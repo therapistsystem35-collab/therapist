@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Jobs;
 
+use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
@@ -13,10 +14,13 @@ use App\Domains\Appointments\Support\AppointmentWhatsAppMessageBuilder;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Services\BookingConfirmationFailureService;
 use App\Domains\Settings\Services\AdminSettingService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -33,6 +37,11 @@ use Throwable;
  * Meta only: there is no Twilio template for it, so with WHATSAPP_PROVIDER=twilio it does
  * nothing (the log channel still logs it on staging). The admin WhatsApp switch applies, like
  * reminders. Dispatched after commit, so a rolled back accept sends nothing.
+ *
+ * A send error a retry cannot fix (MessageDeliveryException::isPermanent(): an invalid number, not a
+ * WhatsApp user, a policy or template refusal) fails the job at once; any other error keeps the 3 tries.
+ * Either way failed() audits it and tells the therapist. A failure Meta reports later through the webhook
+ * reaches the same record through RecordFailedBookingConfirmationListener.
  */
 final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
 {
@@ -98,28 +107,47 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
         $location = $appointment->therapistLocation ?? $request->therapistLocation;
         $message = $builder->build($appointment, $location, $name !== '' ? $name : 'Patient', WhatsAppTemplate::BookingConfirmed);
 
-        $channel->send(new MessageData(
-            to: $phone,
-            body: '',
-            variables: $message->variables,
-            template: $message->meta,
-            context: new MessageContext(MessageContext::BOOKING_REQUEST, (int) $request->id),
-        ));
+        try {
+            $channel->send(new MessageData(
+                to: $phone,
+                body: '',
+                variables: $message->variables,
+                template: $message->meta,
+                context: new MessageContext(MessageContext::BOOKING_REQUEST, (int) $request->id),
+            ));
+        } catch (MessageDeliveryException $e) {
+            // A bad number, a number without WhatsApp, a policy or template refusal: the next try would fail
+            // the same way. Fail now, so the therapist hears about it at once instead of after the backoff.
+            if ($e->isPermanent()) {
+                $this->fail($e);
+
+                return;
+            }
+
+            throw $e;
+        }
 
         // The message is out: an audit failure must not throw, or the retry would send it twice.
         try {
+            // Sent by the queue on its own, never by whoever happens to be signed in (spec 21.1).
             $auditLogService->log(
                 'booking_request.confirmation_whatsapp_sent',
                 $request,
                 null,
                 [],
                 ['channel' => 'whatsapp', 'patient_type' => $request->patient_type->value, 'date' => $request->date->toDateString()],
+                actorType: AuditActorType::System,
+                withoutActor: true,
             );
         } catch (Throwable $e) {
             Log::warning('Booking confirmation WhatsApp audit failed.', ['booking_request_id' => $this->bookingRequestId, 'exception_class' => $e::class]);
         }
     }
 
+    /**
+     * The confirmation did not go out: the tries ran out, or a permanent refusal failed the job at once.
+     * Reported to system errors, then audited and told to the therapist (BookingConfirmationFailureService).
+     */
     public function failed(Throwable $failure): void
     {
         try {
@@ -130,6 +158,18 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
             ], $failure);
         } catch (Throwable) {
             // Logging must never escape the queue failure boundary.
+        }
+
+        try {
+            $previous = $failure->getPrevious();
+
+            app(BookingConfirmationFailureService::class)->record(
+                $this->bookingRequestId,
+                BookingConfirmationFailureService::STAGE_SEND,
+                $previous instanceof MetaWhatsAppApiException && $previous->graphCode !== null ? (string) $previous->graphCode : null,
+            );
+        } catch (Throwable $e) {
+            Log::warning('Booking confirmation failure could not be recorded.', ['booking_request_id' => $this->bookingRequestId, 'exception_class' => $e::class]);
         }
     }
 }

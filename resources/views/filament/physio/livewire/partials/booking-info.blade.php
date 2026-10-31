@@ -12,7 +12,7 @@
     <button
         type="button"
         class="bkset__info-btn"
-        aria-label="More info about {{ $label }}"
+        aria-label="{{ __('booking.settings.info_label', ['label' => $label]) }}"
         aria-describedby="{{ $id }}"
         aria-expanded="false"
         x-bind:aria-expanded="open.toString()"

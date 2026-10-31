@@ -262,7 +262,8 @@ it('replays the same idempotency key and creates nothing twice', function (): vo
 
     expect($first->status)->toBe(R::PENDING)
         ->and($second->status)->toBe(R::REPLAYED)
-        ->and($second->plainToken)->toBeNull()
+        // The same manage link again, derived from the request (A11).
+        ->and($second->plainToken)->toBe($first->plainToken)
         ->and($second->request->id)->toBe($first->request->id)
         ->and(BookingRequest::query()->count())->toBe(1);
 });

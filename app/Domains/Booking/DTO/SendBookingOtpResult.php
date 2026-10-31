@@ -8,14 +8,12 @@ use App\Domains\Booking\Support\BookingRateLimits;
 
 /**
  * What BookingOtpService::issue() answers. `sent` is returned for every path that
- * gets past the checks, including a filled honeypot, and never depends on
- * whether the phone belongs to an existing patient (spec 15.4.1).
+ * gets past the checks, and never depends on whether the phone belongs to an
+ * existing patient, has a request waiting or is at the strike limit (spec 15.4.1).
  */
 final readonly class SendBookingOtpResult
 {
     public const string SENT = 'sent';
-
-    public const string BLOCKED = 'blocked';
 
     public const string RATE_LIMITED = 'rate_limited';
 

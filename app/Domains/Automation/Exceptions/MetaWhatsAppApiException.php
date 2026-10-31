@@ -13,6 +13,43 @@ use Throwable;
  */
 final class MetaWhatsAppApiException extends RuntimeException
 {
+    /**
+     * Graph error codes a retry cannot fix: the same send fails the same way a minute later. A job that
+     * meets one fails at once instead of spending its tries (Cloud API error codes reference).
+     *
+     *   Invalid or unreachable number:
+     *     100     invalid parameter (a malformed or unknown recipient number among them)
+     *     131021  recipient cannot be the sender
+     *     131026  message undeliverable (not a WhatsApp user, old app, terms not accepted)
+     *     131030  recipient not in the allowed list (test numbers)
+     *   Policy:
+     *     368     sender temporarily blocked for policy violations
+     *     131031  business account locked
+     *     131049  not delivered to keep ecosystem engagement healthy (per user template limit)
+     *     131050  the user stopped marketing messages
+     *     130472  the number is part of a Meta experiment
+     *   Template or parameters rejected:
+     *     131008  required parameter missing
+     *     131009  parameter value not valid
+     *     132000  number of parameters does not match the template
+     *     132001  template does not exist in that language
+     *     132005  translated text too long
+     *     132007  template format character policy violated
+     *     132012  parameter format does not match the template
+     *     132015  template paused for low quality
+     *     132016  template disabled
+     *
+     * Everything else (1, 2, 4, 80007, 130429, 131000, 131016, 131048, 131056, 133004, an expired token,
+     * a timeout) may pass on a later try and keeps the normal retries.
+     *
+     * @var list<int>
+     */
+    public const array PERMANENT_CODES = [
+        100, 131021, 131026, 131030,
+        368, 131031, 131049, 131050, 130472,
+        131008, 131009, 132000, 132001, 132005, 132007, 132012, 132015, 132016,
+    ];
+
     public function __construct(
         string $message,
         public readonly ?int $graphCode = null,
@@ -22,6 +59,23 @@ final class MetaWhatsAppApiException extends RuntimeException
         ?Throwable $previous = null,
     ) {
         parent::__construct($message, $graphCode ?? 0, $previous);
+    }
+
+    /**
+     * True when retrying the same send cannot succeed (PERMANENT_CODES).
+     */
+    public function isPermanent(): bool
+    {
+        return $this->graphCode !== null && in_array($this->graphCode, self::PERMANENT_CODES, true);
+    }
+
+    /**
+     * The same failure under another message, for a copy whose text has been redacted. The Graph
+     * codes, the trace id and the HTTP status stay.
+     */
+    public function withMessage(string $message): self
+    {
+        return new self($message, $this->graphCode, $this->graphSubcode, $this->traceId, $this->httpStatus, $this->getPrevious());
     }
 
     /**

@@ -30,29 +30,39 @@ final class BookingBlockValidator
     public function normalise(User $therapist, CreateBookingBlockData $data): array
     {
         $kind = $data->kind;
+        $timed = $kind === CreateBookingBlockData::KIND_PARTIAL;
+
+        // A timed block may end on a later date: then it is one stretch from the start date and time to
+        // the end date and time (Monday 14:00 to Wednesday 10:00), not those hours on every day. Without an
+        // end date it is part of one day, as before.
+        $endDate = match (true) {
+            $kind === CreateBookingBlockData::KIND_RANGE => $data->endDate,
+            $timed && $data->endDate !== null && trim($data->endDate) !== '' => $data->endDate,
+            default => $data->startDate,
+        };
 
         $input = [
             'kind' => $kind,
             'start_date' => $data->startDate,
-            'end_date' => $kind === CreateBookingBlockData::KIND_RANGE ? $data->endDate : $data->startDate,
+            'end_date' => $endDate,
             'start_time' => $kind === CreateBookingBlockData::KIND_PARTIAL ? $data->startTime : null,
             'end_time' => $kind === CreateBookingBlockData::KIND_PARTIAL ? $data->endTime : null,
             'label' => $data->label !== null && trim($data->label) !== '' ? trim($data->label) : null,
         ];
 
         $messages = [
-            'kind.in' => 'Choose whether the block is a full day, a date range or part of a day.',
-            'start_date.required' => 'Pick the date the block starts.',
-            'start_date.date_format' => 'Pick the start date from the calendar.',
-            'end_date.required' => 'Pick the date the block ends.',
-            'end_date.date_format' => 'Pick the end date from the calendar.',
-            'end_date.after_or_equal' => 'The end date cannot be before the start date. Pick a later end date.',
-            'start_time.required' => 'Add a start time for a part of a day block.',
-            'start_time.date_format' => 'Enter the start time as hours and minutes, for example 13:00.',
-            'end_time.required' => 'Add an end time for a part of a day block.',
-            'end_time.date_format' => 'Enter the end time as hours and minutes, for example 15:00.',
-            'end_time.after' => 'The end time must be after the start time. Pick a later end time.',
-            'label.max' => 'Keep the label under 100 characters.',
+            'kind.in' => __('booking.settings.errors.block_kind'),
+            'start_date.required' => __('booking.settings.errors.block_start_required'),
+            'start_date.date_format' => __('booking.settings.errors.block_start_format'),
+            'end_date.required' => __('booking.settings.errors.block_end_required'),
+            'end_date.date_format' => __('booking.settings.errors.block_end_format'),
+            'end_date.after_or_equal' => __('booking.settings.errors.block_end_order'),
+            'start_time.required' => __('booking.settings.errors.block_start_time_required'),
+            'start_time.date_format' => __('booking.settings.errors.block_start_time_format'),
+            'end_time.required' => __('booking.settings.errors.block_end_time_required'),
+            'end_time.date_format' => __('booking.settings.errors.block_end_time_format'),
+            'end_time.after' => __('booking.settings.errors.block_end_time_order'),
+            'label.max' => __('booking.settings.errors.block_label'),
         ];
 
         $validated = Validator::make($input, [
@@ -64,7 +74,9 @@ final class BookingBlockValidator
             'start_date' => ['required', 'date_format:Y-m-d'],
             'end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'start_time' => [$kind === CreateBookingBlockData::KIND_PARTIAL ? 'required' : 'nullable', 'date_format:H:i'],
-            'end_time' => [$kind === CreateBookingBlockData::KIND_PARTIAL ? 'required' : 'nullable', 'date_format:H:i', 'after:start_time'],
+            // On one date the end time comes after the start time. Across dates any end time does, because
+            // the end date is already later.
+            'end_time' => [$timed ? 'required' : 'nullable', 'date_format:H:i', ...($endDate === $data->startDate ? ['after:start_time'] : [])],
             'label' => ['nullable', 'string', 'max:100'],
         ], $messages)->validate();
 
@@ -74,27 +86,27 @@ final class BookingBlockValidator
 
         if ($end->lt($now->startOfDay())) {
             throw ValidationException::withMessages([
-                'start_date' => 'A block cannot be in the past. Pick today or a later date.',
+                'start_date' => __('booking.settings.errors.block_past'),
             ]);
         }
 
         if ($start->lt($now->startOfDay())) {
             throw ValidationException::withMessages([
-                'start_date' => 'A block cannot start in the past. Pick today or a later date.',
+                'start_date' => __('booking.settings.errors.block_start_past'),
             ]);
         }
 
         if ($start->diffInDays($end) > self::MAX_RANGE_DAYS) {
             throw ValidationException::withMessages([
-                'end_date' => 'A block can cover at most one year. Pick an earlier end date or split it in two.',
+                'end_date' => __('booking.settings.errors.block_too_long'),
             ]);
         }
 
-        if ($kind === CreateBookingBlockData::KIND_PARTIAL) {
-            $blockEnd = CarbonImmutable::createFromFormat('Y-m-d H:i', $validated['start_date'].' '.$validated['end_time'], $now->getTimezone());
+        if ($timed) {
+            $blockEnd = CarbonImmutable::createFromFormat('Y-m-d H:i', $validated['end_date'].' '.$validated['end_time'], $now->getTimezone());
             if ($blockEnd->lte($now)) {
                 throw ValidationException::withMessages([
-                    'end_time' => 'That time has already passed. Pick a time later today or a later date.',
+                    'end_time' => __('booking.settings.errors.block_time_passed'),
                 ]);
             }
         }

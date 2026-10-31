@@ -52,7 +52,7 @@ final class ActivityPresenterRegistry
             'min_notice_hours', 'horizon_days', 'daily_cap', 'response_window_hours',
             'cancel_cutoff_hours', 'strike_limit', 'max_upcoming_per_phone', 'intake_enabled', 'notify_email', 'section',
         ],
-        'booking_request.' => ['status', 'patient_type', 'date', 'start_time', 'duration_min', 'consent', 'reason', 'verification', 'otp_verified'],
+        'booking_request.' => ['status', 'patient_type', 'date', 'start_time', 'duration_min', 'consent', 'reason', 'verification', 'otp_verified', 'resolution'],
         'booking_link.' => ['slug'],
         'booking_strike.' => ['appointment_schedule_id', 'date', 'removed'],
         'booking_block.' => ['start_date', 'end_date', 'start_time', 'end_time', 'label'],
@@ -140,10 +140,20 @@ final class ActivityPresenterRegistry
             'booking_request.rejected' => $actor.' rejected an online booking request.',
             'booking_request.confirmed_direct' => 'A returning patient booked an appointment online and it was confirmed automatically.',
             'booking_request.confirmation_whatsapp_sent' => 'A WhatsApp confirmation was sent to a new patient whose online booking was accepted.',
+            'booking_request.confirmation_whatsapp_failed' => 'The WhatsApp confirmation to a new patient whose online booking was accepted could not be delivered. The therapist was told to contact them.',
+            'booking_request.holder_changed' => $actor.' changed the patient of an online booked appointment. Its booking limits and no-shows now follow that patient.',
             'whatsapp.inbound_autoreplied' => 'Someone wrote to the TheraLink WhatsApp number and got the automatic reply.',
-            'booking_strike.added' => 'A missed online booking was recorded as a no-show.',
-            'booking_strike.removed' => 'A no-show was removed because the appointment is no longer marked missed.',
-            'booking_strike.reset' => $actor.' reset the no-shows of a phone number for online booking.',
+            'booking_strike.added' => $log->user_id !== null
+                ? $actor.' marked an online booked appointment as missed, so it was recorded as a no-show.'
+                : 'A missed online booking was recorded as a no-show.',
+            'booking_strike.removed' => match (true) {
+                ($new['reason'] ?? null) === 'appointment_deleted' => $actor.' deleted an online booked appointment, so its no-show was removed.',
+                $log->user_id !== null => $actor.' changed an appointment that was marked missed, so its no-show was removed.',
+                default => 'A no-show was removed because the appointment is no longer marked missed.',
+            },
+            'booking_strike.reset' => ($subject['kind'] ?? null) === 'patient'
+                ? $actor.' reset the online booking no-shows of '.$person.'.'
+                : $actor.' reset the no-shows of a phone number for online booking.',
             'booking_settings.updated' => $actor.' updated their online booking settings.',
             'booking_link.slug_changed' => $actor.' changed their booking link. The old link now redirects to the new one.',
             'booking_link.reset' => $actor.' reset their booking link. Links shared earlier no longer work.',
@@ -168,6 +178,7 @@ final class ActivityPresenterRegistry
             'patient.reports_access_approved', 'patient.reports_access_auto_approved' => $actor.' approved report access for '.$person.'.',
             'patient.reports_access_declined', 'patient.reports_access_auto_declined' => $actor.' declined report access for '.$person.'.',
             'patient.reports_access_resent' => $actor.' resent a report-access request for '.$person.'.',
+            'patient.restored' => $actor.' restored the removed file of '.$person.'.',
             'patient.portal_activation_sent' => $actor.' sent a portal activation link for '.$person.'.',
             'patient.portal_activation_resent' => $actor.' resent a portal activation link for '.$person.'.',
             'patient.case_report_viewed' => $actor.' viewed a case report for '.$this->caseAbout($subject).'.',
@@ -543,6 +554,7 @@ final class ActivityPresenterRegistry
             'subscription_ends_at' => 'Ends on',
             'is_active' => 'Active',
             'is_free_trial' => 'Free trial',
+            'resolution' => 'Patient file',
             default => Str::headline($field),
         };
     }
@@ -552,6 +564,18 @@ final class ActivityPresenterRegistry
         // `max_upcoming_per_phone` is a count, not a phone number.
         if (str_contains($field, 'phone') && $field !== 'max_upcoming_per_phone') {
             return $this->maskPhone((string) $value);
+        }
+        // How the therapist added the patient when accepting an online booking (BookingAcceptResolution).
+        if ($field === 'resolution') {
+            return match ((string) $value) {
+                'auto' => 'No choice was needed',
+                'book_file' => 'Booked for an existing file',
+                'link_existing' => 'Opened a file for the existing account',
+                'create_dependent' => 'Added as a dependent of the number\'s owner',
+                'restore_file' => 'Restored the removed file',
+                'create_new' => 'Created a new file',
+                default => $this->plainValue($value),
+            };
         }
         if ($field === 'channel') {
             return Str::upper((string) $value) === 'WHATSAPP' ? 'WhatsApp' : Str::headline((string) $value);

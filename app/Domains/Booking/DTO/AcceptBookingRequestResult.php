@@ -23,10 +23,13 @@ final readonly class AcceptBookingRequestResult
     /** The slot fails the availability check now. Reject is still possible. */
     public const string SLOT_FULL = 'slot_full';
 
-    /** The chosen file is deleted or no longer reachable from the phone (edge 35). Reject or create new. */
+    /** The file can no longer be booked or restored (gone, or the person has a live file again). Reject or create new. */
     public const string PATIENT_UNRESOLVABLE = 'patient_unresolvable';
 
-    /** The phone has an owner and the therapist has not chosen link or dependent yet. */
+    /**
+     * The request needs a choice the therapist has not made, or the one sent is not offered any more
+     * (BookingPatientResolver::options() under the lock). Nothing was created.
+     */
     public const string CHOICE_REQUIRED = 'choice_required';
 
     /** Plan patient limit reached (edge 36). Nothing was created. */

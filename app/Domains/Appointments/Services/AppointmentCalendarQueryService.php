@@ -32,6 +32,7 @@ final class AppointmentCalendarQueryService
             patientId: $query->patientId,
             locationType: $query->locationType,
             guestName: $query->guestName,
+            source: $query->source,
         );
     }
 }

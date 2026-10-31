@@ -158,3 +158,82 @@ it('prunes expired codes', function (): void {
 
     expect(AppointmentLinkCode::query()->count())->toBe(0);
 });
+
+// ─── B11: unknown and expired are one answer, every answer is private ──────
+
+/**
+ * Every header but the clock, the session cookie and the throttle's running count, nonces blanked.
+ *
+ * @return array<string, mixed>
+ */
+function linkHeaders(Illuminate\Testing\TestResponse $response): array
+{
+    $headers = $response->headers->all();
+    unset($headers['date'], $headers['set-cookie'], $headers['x-ratelimit-remaining']);
+    ksort($headers);
+
+    return array_map(fn (array $values): array => array_map(fn ($v) => preg_replace("/'nonce-[^']*'/", "'nonce-'", (string) $v), $values), $headers);
+}
+
+function linkBody(Illuminate\Testing\TestResponse $response): string
+{
+    return (string) preg_replace('/nonce="[^"]*"/', 'nonce=""', (string) $response->getContent());
+}
+
+function linkPrivate(Illuminate\Testing\TestResponse $response): void
+{
+    $response->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertHeader('Referrer-Policy', 'no-referrer');
+    expect($response->headers->get('Cache-Control'))->toContain('no-store');
+}
+
+it('answers an unknown and an expired code with the same status, headers and page, and a valid one privately too', function (string $path, AppointmentLinkPurpose $purpose): void {
+    [$appointment, $location] = linkAppointment(['maps_url' => null]);
+    $code = linkCode($appointment, $purpose, $location);
+
+    $valid = $this->get("/{$path}/{$code}");
+
+    Carbon::setTestNow(Carbon::create(2026, 8, 9, 0, 0, 1));
+    $expired = $this->get("/{$path}/{$code}");
+    $unknown = $this->get("/{$path}/".str_repeat('Z', 22));
+
+    expect($valid->status())->toBeIn([200, 302])
+        ->and($expired->status())->toBe(404)->and($unknown->status())->toBe(404)
+        ->and(linkHeaders($expired))->toBe(linkHeaders($unknown))
+        ->and(linkBody($expired))->toBe(linkBody($unknown));
+
+    foreach ([$valid, $expired, $unknown] as $response) {
+        linkPrivate($response);
+    }
+})->with([
+    'map' => ['map', AppointmentLinkPurpose::Map],
+    'contact' => ['contact', AppointmentLinkPurpose::Contact],
+]);
+
+it('keeps the private headers on the map redirect', function (): void {
+    [$appointment, $location] = linkAppointment();
+
+    linkPrivate($this->get('/map/'.linkCode($appointment, AppointmentLinkPurpose::Map, $location))->assertRedirect('https://maps.app.goo.gl/abc123'));
+});
+
+it('looks an expired code up with the same single query as an unknown one', function (): void {
+    [$appointment, $location] = linkAppointment();
+    $code = linkCode($appointment, AppointmentLinkPurpose::Map, $location);
+    Carbon::setTestNow(Carbon::create(2026, 8, 9, 0, 0, 1));
+    $codes = app(AppointmentLinkCodeService::class);
+
+    $queries = function (string $code) use ($codes): array {
+        Illuminate\Support\Facades\DB::flushQueryLog();
+        Illuminate\Support\Facades\DB::enableQueryLog();
+        $found = $codes->resolve($code, AppointmentLinkPurpose::Map);
+        Illuminate\Support\Facades\DB::disableQueryLog();
+
+        return [$found, array_map(fn (array $q): string => $q['query'], Illuminate\Support\Facades\DB::getQueryLog())];
+    };
+
+    [$expiredFound, $expired] = $queries($code);
+    [$unknownFound, $unknown] = $queries(str_repeat('Z', 22));
+
+    expect($expiredFound)->toBeNull()->and($unknownFound)->toBeNull()
+        ->and($expired)->toHaveCount(1)->and($expired)->toBe($unknown)
+        ->and($expired[0])->toContain('"code_hash" = ?');
+});

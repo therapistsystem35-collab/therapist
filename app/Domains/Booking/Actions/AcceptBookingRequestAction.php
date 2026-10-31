@@ -19,6 +19,7 @@ use App\Domains\Booking\Interface\Services\IBookingConfirmationService;
 use App\Domains\Booking\Interface\Services\IBookingLockService;
 use App\Domains\Booking\Jobs\SendBookingConfirmedWhatsAppJob;
 use App\Domains\Booking\Services\BookingPatientResolver;
+use App\Domains\Booking\Services\BookingRequestExpiry;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,7 @@ final class AcceptBookingRequestAction
         private readonly BookingPatientResolver $patients,
         private readonly IBookingConfirmationService $confirmation,
         private readonly IAvailabilityService $availability,
+        private readonly BookingRequestExpiry $expiry,
     ) {}
 
     public function execute(AcceptBookingRequestData $data): R
@@ -56,22 +58,24 @@ final class AcceptBookingRequestAction
 
                 // Another therapist's request looks the same as a missing one.
                 if ($request === null || (int) $request->therapist_id !== (int) $therapist->id) {
-                    return new R(R::ALREADY_HANDLED, 'This request was already handled.');
+                    return new R(R::ALREADY_HANDLED, __('booking.sheet.error_handled'));
                 }
 
                 Gate::forUser($therapist)->authorize('decide', $request);
 
                 if ($request->status !== BookingRequestStatus::Pending) {
-                    return new R(R::ALREADY_HANDLED, 'This request was already handled.', $request);
+                    return new R(R::ALREADY_HANDLED, __('booking.sheet.error_handled'), $request);
                 }
 
-                // The request ran out (response window or slot start). The expiry job flips the status later.
-                if ($request->expires_at === null || CarbonImmutable::instance($request->expires_at)->lte(CarbonImmutable::now())) {
-                    return new R(R::EXPIRED, 'This request has expired.', $request);
+                // The request ran out (response window or slot start) and the sweep has not reached it yet:
+                // it expires here, the same transition and audit the sweep writes, and nothing is accepted.
+                if ($this->expiry->expireIfDue($request, CarbonImmutable::now()) || $request->expires_at === null) {
+                    return new R(R::EXPIRED, __('booking.sheet.error_expired'), $request);
                 }
 
                 // Step 3 before any patient file exists, so a full slot never creates one and never
-                // fires the patient events. The confirm step checks it again.
+                // fires the patient events. The confirm step checks it again. Sized with the length
+                // snapshotted on the request, the one the appointment is booked with (spec 6.2.3).
                 $slot = new SlotQueryData(
                     (int) $therapist->id,
                     (int) $request->therapist_location_id,
@@ -79,10 +83,11 @@ final class AcceptBookingRequestAction
                     $request->patient_type,
                     excludeBookingRequestId: (int) $request->id,
                     isRecheck: true,
+                    durationMin: (int) $request->duration_min,
                 );
 
                 if (! $this->availability->isSlotAvailable($slot, substr((string) $request->start_time, 0, 5))) {
-                    return new R(R::SLOT_FULL, 'This time is now full.', $request);
+                    return new R(R::SLOT_FULL, __('booking.sheet.error_full'), $request);
                 }
 
                 // Steps 4.1 to 4.5. A stop here has created nothing, a later stop rolls the file back.
@@ -111,13 +116,14 @@ final class AcceptBookingRequestAction
                     actorUserId: (int) $therapist->id,
                     source: $request->source,
                     existingRequestId: (int) $request->id,
+                    acceptResolution: $data->resolution,
                 ));
 
                 return match ($confirmed->status) {
                     BookingConfirmationResult::CONFIRMED => $this->accepted($confirmed),
-                    BookingConfirmationResult::SLOT_FULL => throw new BookingAcceptStopped(new R(R::SLOT_FULL, 'This time is now full.', $confirmed->request)),
-                    BookingConfirmationResult::NOT_PENDING => throw new BookingAcceptStopped(new R(R::ALREADY_HANDLED, 'This request was already handled.', $confirmed->request)),
-                    default => throw new BookingAcceptStopped(new R(R::PATIENT_UNRESOLVABLE, 'This patient file is no longer available. Reject the request or create a new file.', $confirmed->request)),
+                    BookingConfirmationResult::SLOT_FULL => throw new BookingAcceptStopped(new R(R::SLOT_FULL, __('booking.sheet.error_full'), $confirmed->request)),
+                    BookingConfirmationResult::NOT_PENDING => throw new BookingAcceptStopped(new R(R::ALREADY_HANDLED, __('booking.sheet.error_handled'), $confirmed->request)),
+                    default => throw new BookingAcceptStopped(new R(R::PATIENT_UNRESOLVABLE, __('booking.sheet.error_unresolvable'), $confirmed->request)),
                 };
             });
         } catch (BookingAcceptStopped $stopped) {
@@ -135,6 +141,6 @@ final class AcceptBookingRequestAction
             SendBookingConfirmedWhatsAppJob::dispatch((int) $confirmed->request->id, (int) $confirmed->appointment->id)->afterCommit();
         }
 
-        return new R(R::ACCEPTED, 'Appointment booked.', $confirmed->request, $confirmed->appointment);
+        return new R(R::ACCEPTED, __('booking.sheet.booked'), $confirmed->request, $confirmed->appointment);
     }
 }

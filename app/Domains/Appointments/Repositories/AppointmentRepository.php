@@ -7,6 +7,7 @@ namespace App\Domains\Appointments\Repositories;
 use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
+use App\Domains\Appointments\Events\AppointmentDeleting;
 use App\Domains\Appointments\Events\AppointmentStatusChanged;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Models\AppointmentStatusEvent;
@@ -79,6 +80,7 @@ class AppointmentRepository
         ?int $patientId = null,
         ?string $locationType = null,
         ?string $guestName = null,
+        ?string $source = null,
     ): Collection {
         $this->assertRangeWithinMaxDays($start, $end);
 
@@ -95,6 +97,7 @@ class AppointmentRepository
             ->when($patientId !== null, fn ($q) => $q->where('appointment_schedules.patient_id', $patientId))
             ->when($guestName !== null, fn ($q) => $q->where('appointment_schedules.guest_patient_name', $guestName))
             ->when($locationType !== null, fn ($q) => $q->where('appointment_schedules.location_type', $locationType))
+            ->when($source !== null, fn ($q) => $q->where('appointment_schedules.source', $source))
             ->orderBy('appointment_schedules.date')
             ->orderBy('appointment_schedules.time')
             ->get();
@@ -266,9 +269,9 @@ class AppointmentRepository
             $therapistId = (int) $appointment->therapist_id;
             // The status is already committed. A listener that cannot even be built must not turn a
             // finished status change (calendar drag, no show, auto close, cancel) into an error.
-            DB::afterCommit(function () use ($id, $therapistId, $from, $status): void {
+            DB::afterCommit(function () use ($id, $therapistId, $from, $status, $source, $actorId): void {
                 try {
-                    AppointmentStatusChanged::dispatch($id, $therapistId, $from, $status);
+                    AppointmentStatusChanged::dispatch($id, $therapistId, $from, $status, $source, $actorId);
                 } catch (\Throwable $e) {
                     report($e);
                 }
@@ -316,6 +319,10 @@ class AppointmentRepository
                 $source,
                 $actorId,
             );
+
+            // Inside the transaction, before the row goes: rows of other domains that the delete removes
+            // with it (foreign key cascades) can still be read and recorded, and roll back with it.
+            AppointmentDeleting::dispatch((int) $appointment->id, (int) $appointment->therapist_id, $source, $actorId);
 
             $appointment->delete();
         });

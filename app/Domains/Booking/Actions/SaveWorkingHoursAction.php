@@ -74,16 +74,17 @@ final class SaveWorkingHoursAction
 
         foreach ($ranges as $weekday => $dayRanges) {
             if (! is_int($weekday) && ! (is_string($weekday) && ctype_digit($weekday))) {
-                throw ValidationException::withMessages(['hours' => 'Unknown weekday. Refresh the page and try again.']);
+                throw ValidationException::withMessages(['hours' => __('booking.settings.errors.unknown_weekday')]);
             }
 
             $weekday = (int) $weekday;
 
             if ($weekday < BookingWorkingHours::WEEKDAY_MIN || $weekday > BookingWorkingHours::WEEKDAY_MAX || ! is_array($dayRanges)) {
-                throw ValidationException::withMessages(['hours' => 'Unknown weekday. Refresh the page and try again.']);
+                throw ValidationException::withMessages(['hours' => __('booking.settings.errors.unknown_weekday')]);
             }
 
-            $dayName = self::dayName($weekday);
+            // Messages name the day in the panel language; the audit summary keeps dayName() in English.
+            $dayName = (string) __('booking.settings.days.'.$weekday);
             $parsed = [];
 
             foreach ($dayRanges as $range) {
@@ -99,13 +100,13 @@ final class SaveWorkingHoursAction
 
                 if ($startMin === null || $endMin === null) {
                     throw ValidationException::withMessages([
-                        'hours' => "{$dayName}: enter both times in 15 minute steps, for example 09:00 and 13:00.",
+                        'hours' => __('booking.settings.errors.hours_steps', ['day' => $dayName]),
                     ]);
                 }
 
                 if ($startMin >= $endMin) {
                     throw ValidationException::withMessages([
-                        'hours' => "{$dayName}: the start time must be before the end time. Change {$start} to {$end}.",
+                        'hours' => __('booking.settings.errors.hours_order', ['day' => $dayName, 'start' => $start, 'end' => $end]),
                     ]);
                 }
 
@@ -114,7 +115,7 @@ final class SaveWorkingHoursAction
 
             if (count($parsed) > self::MAX_RANGES_PER_DAY) {
                 throw ValidationException::withMessages([
-                    'hours' => "{$dayName}: at most ".self::MAX_RANGES_PER_DAY.' time ranges per day. Merge some of them.',
+                    'hours' => __('booking.settings.errors.hours_max', ['day' => $dayName, 'max' => self::MAX_RANGES_PER_DAY]),
                 ]);
             }
 
@@ -123,7 +124,7 @@ final class SaveWorkingHoursAction
             foreach ($parsed as $i => $range) {
                 if ($i > 0 && $range['start'] < $parsed[$i - 1]['end']) {
                     throw ValidationException::withMessages([
-                        'hours' => "{$dayName}: two ranges overlap at {$locationName}. Change or remove one of them.",
+                        'hours' => __('booking.settings.errors.hours_overlap', ['day' => $dayName, 'location' => $locationName]),
                     ]);
                 }
             }

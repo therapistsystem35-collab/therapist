@@ -342,7 +342,7 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\RateLimiter::for(
             'appointment-links',
             function (\Illuminate\Http\Request $request): \Illuminate\Cache\RateLimiting\Limit {
-                return \Illuminate\Cache\RateLimiting\Limit::perMinute(30)->by((string) $request->ip());
+                return \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('appointment_links.per_minute'))->by((string) $request->ip());
             },
         );
 
@@ -407,7 +407,7 @@ class AppServiceProvider extends ServiceProvider
                     'connection' => $event->connectionName,
                     'queue' => $event->job->getQueue(),
                     'exception' => $event->exception->getMessage(),
-                    'trace' => $event->exception->getTraceAsString(),
+                    // No raw trace here: the reporter writes the exception's own trace, without call arguments.
                 ], $event->exception);
             });
         }

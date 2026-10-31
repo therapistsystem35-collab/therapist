@@ -92,6 +92,32 @@ it('audits the expiry as a system event with no actor', function (): void {
     expect($log->actor_type)->toBe(AuditActorType::System)->and($log->user_id)->toBeNull()->and($log->new_values['status'])->toBe('expired');
 });
 
+it('sets decided_at to the moment the request ran out, so the manage link days count from it (A5, A9)', function (): void {
+    [$therapist, [$location]] = acceptSetUp(['response_window_hours' => 24]);
+    $request = acceptPending($therapist, $location);
+    $ranOut = Carbon\CarbonImmutable::instance($request->expires_at);
+
+    // The sweep runs late: the decision time is still when it ran out, not when it was noticed.
+    $this->travel(30)->hours();
+    sweepExpire();
+
+    $request->refresh();
+    expect($request->status)->toBe(BookingRequestStatus::Expired)
+        ->and($request->decided_by)->toBeNull()
+        ->and(Carbon\CarbonImmutable::instance($request->decided_at)->equalTo($ranOut))->toBeTrue();
+});
+
+it('sets decided_at when it voids a request', function (): void {
+    [$therapist, [$location]] = acceptSetUp(['response_window_hours' => 72]);
+    $request = acceptPending($therapist, $location);
+    $therapist->therapistProfile->update(['subscription_ends_at' => now()->subDays(10)]);
+
+    sweepExpire();
+
+    expect($request->refresh()->status)->toBe(BookingRequestStatus::Void)
+        ->and($request->decided_at?->equalTo(now()))->toBeTrue();
+});
+
 it('keeps the slot free after the expiry of a hold, with codes on (edge 31 style release)', function (): void {
     [$therapist, [$location]] = acceptSetUp(['response_window_hours' => 2]);
     config()->set('booking.otp_enabled', true);

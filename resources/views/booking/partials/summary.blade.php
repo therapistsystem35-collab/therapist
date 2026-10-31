@@ -17,8 +17,8 @@
     {{-- Day and time in one row: they are changed together, and read together. --}}
     @if (($summary['date'] ?? null) || ! empty($summary['time']))
         <div><dt>{{ __('booking.review.when') }}</dt><dd class="flex items-baseline justify-between gap-3"><span>
-            @if ($summary['date'] ?? null)<span class="block">{{ $summary['date']->translatedFormat('l j F Y') }}</span>@endif
-            @if (! empty($summary['time']))<span class="block">{{ \Carbon\CarbonImmutable::createFromFormat('H:i', $summary['time'])->translatedFormat('g:i A') }}@if (! empty($summary['zone'])) <span class="font-normal text-tl-muted">({{ $summary['zone'] }})</span>@endif</span>@endif
+            @if ($summary['date'] ?? null)<span class="block">{{ \App\Domains\Booking\Support\BookingPatientDate::dayWithYear($summary['date']) }}</span>@endif
+            @if (! empty($summary['time']))<span class="block">{{ \App\Domains\Booking\Support\BookingPatientDate::time($summary['time']) }}@if (! empty($summary['zone'])) <span class="font-normal text-tl-muted">({{ $summary['zone'] }})</span>@endif</span>@endif
         </span>{!! $change('when', __('booking.review.when')) !!}</dd></div>
     @endif
     @if (($summary['duration'] ?? 0) > 0)

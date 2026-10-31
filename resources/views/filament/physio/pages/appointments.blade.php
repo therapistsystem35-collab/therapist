@@ -48,6 +48,8 @@
         pendingDeleteAppointmentName: '',
         appointmentDeleteSubmitting: false,
         legendsModalOpen: false,
+        calendarCapacityOpen: false,
+        calendarCapacitySubmitting: false,
         calendarBooting: true,
         bookingWire() {
             return window.theralinkAppointmentBookingWire?.() ?? null;
@@ -441,6 +443,23 @@
                     this.appointmentDeleteSubmitting = false;
                 });
         },
+        // A drag or resize that would pass the online booking capacity waits here (spec 10.13).
+        closeCalendarCapacity() {
+            if (this.calendarCapacitySubmitting) return;
+            this.calendarCapacityOpen = false;
+            $wire.dismissCalendarCapacityWarning();
+        },
+        confirmCalendarCapacity() {
+            if (this.calendarCapacitySubmitting) return;
+            this.calendarCapacitySubmitting = true;
+            $wire.saveCalendarMoveAnyway()
+                .then(() => {
+                    this.calendarCapacityOpen = false;
+                })
+                .finally(() => {
+                    this.calendarCapacitySubmitting = false;
+                });
+        },
         apptChangeView(view) {
             this.calView = view;
             $wire.changeCalendarView(view);
@@ -478,12 +497,15 @@
         pendingDeleteAppointmentName: '',
         appointmentDeleteSubmitting: false,
         legendsModalOpen: false,
+        calendarCapacityOpen: false,
+        calendarCapacitySubmitting: false,
         calendarBooting: true,
     }"
     x-on:open-appointment-modal.window="openAppointmentCreateModal(true, $event.detail?.date)"
     x-on:open-appointment-detail.window="openAppointmentDetail($event.detail)"
     x-on:close-appointment-modal.window="appointmentModalOpen = false; saveAppointmentSubmitting = false; isEditingLocal = false; editingEditId = ''; patientPickerOpen = false; typeof appointmentDraftHandleSaved === 'function' && appointmentDraftHandleSaved(bookingWire())"
-    x-effect="window.theralinkBodyScrollLock?.syncOwner('appointments', (appointmentModalOpen || showDetail || deleteAppointmentModalOpen || legendsModalOpen))"
+    x-on:appointments-capacity-warning.window="calendarCapacityOpen = true"
+    x-effect="window.theralinkBodyScrollLock?.syncOwner('appointments', (appointmentModalOpen || showDetail || deleteAppointmentModalOpen || legendsModalOpen || calendarCapacityOpen))"
 >
     {{-- ── ROW 1: title + stat strip, one line ────────────────────── --}}
     <div class="appt-row1">
@@ -669,7 +691,7 @@
                         <button
                             type="button"
                             class="appt-icon-btn"
-                            x-bind:class="{ 'appt-icon-btn--active': $wire.statusFilter !== 'all' || $wire.locationFilter !== 'all' }"
+                            x-bind:class="{ 'appt-icon-btn--active': $wire.statusFilter !== 'all' || $wire.locationFilter !== 'all' || $wire.sourceFilter !== 'all' }"
                             title="Filters"
                             aria-label="Filters"
                         >
@@ -692,6 +714,14 @@
                             <option value="clinic">Clinic</option>
                             <option value="private">Private</option>
                         </select>
+
+                        @if (config('booking.enabled'))
+                            <label class="appt-filters-popover__label" for="appt-source-filter">{{ __('booking.physio_calendar.filter_source') }}</label>
+                            <select id="appt-source-filter" class="status-select" wire:model.live="sourceFilter">
+                                <option value="all">{{ __('booking.physio_calendar.filter_source_all') }}</option>
+                                <option value="online">{{ __('booking.physio_calendar.filter_source_online') }}</option>
+                            </select>
+                        @endif
                     </div>
                 </x-laralcn.dropdown-menu>
 
@@ -818,11 +848,12 @@
     </div>
 
     <div class="appt-phone-only appt-active-filters"
-        x-show="$wire.statusFilter !== 'all' || $wire.locationFilter !== 'all'"
+        x-show="$wire.statusFilter !== 'all' || $wire.locationFilter !== 'all' || $wire.sourceFilter !== 'all'"
         x-cloak role="group" aria-label="Active calendar filters">
         <span x-show="$wire.statusFilter !== 'all'" x-text="'Status: ' + $wire.statusFilter"></span>
         <span x-show="$wire.locationFilter !== 'all'" x-text="'Location: ' + $wire.locationFilter"></span>
-        <button type="button" x-on:click="$wire.$set('statusFilter', 'all', false); $wire.$set('locationFilter', 'all')">Clear filters</button>
+        <span x-show="$wire.sourceFilter !== 'all'">{{ __('booking.physio_calendar.filter_chip_online') }}</span>
+        <button type="button" x-on:click="$wire.$set('statusFilter', 'all', false); $wire.$set('sourceFilter', 'all', false); $wire.$set('locationFilter', 'all')">Clear filters</button>
     </div>
     <div id="appt-week-presentation" class="appt-week-presentation" wire:ignore hidden>
         <div class="appt-week-presentation__switch" role="group" aria-label="Week layout">
@@ -847,12 +878,13 @@
                 'initialDate'  => $this->getCalendarAnchorDate(),
                 'calendarView' => $calendarView,
                 'now'          => $this->getCalendarNow(),
+                'labels'       => $this->getCalendarLabels(),
             ];
         @endphp
         <script
             type="application/json"
             id="appt-calendar-config"
-            wire:key="appt-cal-{{ $calendarView }}-{{ $currentYear }}-{{ $currentMonth }}-{{ $currentDay }}-{{ $statusFilter }}-{{ $locationFilter }}-{{ $toolbarSelectedPatientId }}"
+            wire:key="appt-cal-{{ $calendarView }}-{{ $currentYear }}-{{ $currentMonth }}-{{ $currentDay }}-{{ $statusFilter }}-{{ $locationFilter }}-{{ $sourceFilter }}-{{ $toolbarSelectedPatientId }}"
         >@json($calendarConfig)</script>
 
         <div id="appt-fullcalendar" class="appt-fc-root" wire:ignore></div>
@@ -902,7 +934,7 @@
                     <div class="leg"><div class="leg-dot leg-dot--missed"></div> Missed</div>
                     <div class="leg"><div class="leg-dot leg-dot--cancelled"></div> Cancelled</div>
                     @if (config('booking.enabled'))
-                        <div class="leg"><div class="leg-dot leg-dot--pending"></div> Booking request waiting (faded, not an appointment)</div>
+                        <div class="leg"><div class="leg-dot leg-dot--pending" aria-hidden="true"></div> {{ __('booking.physio_calendar.legend_pending') }}</div>
                     @endif
                 </div>
             </section>
@@ -919,9 +951,13 @@
 
             @if (config('booking.enabled'))
                 <section class="appt-legends-dialog__group" aria-labelledby="appt-legends-online-heading">
-                    <h3 id="appt-legends-online-heading" class="appt-legends-dialog__title">Source</h3>
+                    <h3 id="appt-legends-online-heading" class="appt-legends-dialog__title">{{ __('booking.physio_calendar.legend_source') }}</h3>
                     <div class="appt-legends-dialog__items">
-                        <div class="leg"><span class="appt-online-pill">Online booked</span> Booked by the patient through your booking link. In month view a <span class="leg-dot leg-dot--online" aria-hidden="true"></span> teal dot before the time.</div>
+                        <div class="leg leg--online">
+                            <span class="leg-online-chip" aria-hidden="true"><span class="leg-online-globe"></span></span>
+                            <span class="appt-online-pill">{{ __('booking.physio_calendar.online_badge') }}</span>
+                            {{ __('booking.physio_calendar.legend_online') }}
+                        </div>
                     </div>
                 </section>
             @endif
@@ -990,6 +1026,41 @@
                 x-on:click="confirmDeleteAppointment()"
             >
                 <x-loading.busy-button alpine-busy="appointmentDeleteSubmitting" idle-label="Delete appointment" busy-label="Deleting…" />
+            </button>
+        </x-slot>
+    </x-confirm-modal>
+
+    {{-- A drag or resize into a time online booking counts as full: the same warning and "Save anyway"
+         as the booking modal (spec 10.13). Nothing is saved until the therapist picks. --}}
+    <x-confirm-modal
+        :title="__('booking.capacity.title')"
+        alpine-show="calendarCapacityOpen"
+        alpine-close-method="closeCalendarCapacity"
+        lock-when="calendarCapacitySubmitting"
+        dialog-id="appointment-calendar-capacity"
+    >
+        <div class="tm-alert tm-alert--warn" data-calendar-capacity-warning>
+            @if ($calendarCapacityWarning)
+                @include('filament.physio.partials.booking-capacity-warning', ['warning' => $calendarCapacityWarning])
+            @endif
+        </div>
+
+        <x-slot name="footer">
+            <button
+                type="button"
+                class="tm-btn tm-btn--cancel"
+                x-bind:disabled="calendarCapacitySubmitting"
+                x-on:click="closeCalendarCapacity()"
+            >
+                {{ __('booking.capacity.change_time') }}
+            </button>
+            <button
+                type="button"
+                class="tm-btn tm-btn--primary"
+                x-bind:disabled="calendarCapacitySubmitting"
+                x-on:click="confirmCalendarCapacity()"
+            >
+                <x-loading.busy-button alpine-busy="calendarCapacitySubmitting" :idle-label="__('booking.capacity.save_anyway')" :busy-label="__('booking.capacity.saving')" />
             </button>
         </x-slot>
     </x-confirm-modal>

@@ -14,5 +14,7 @@ final readonly class TherapistCalendarRangeQueryData
         public ?int $patientId = null,
         public ?string $locationType = null,
         public ?string $guestName = null,
+        /** An AppointmentSource value, for example `online_booking` for the calendar's "Online booked" filter. */
+        public ?string $source = null,
     ) {}
 }

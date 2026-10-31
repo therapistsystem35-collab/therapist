@@ -12,7 +12,6 @@ use App\Domains\Booking\Actions\ResetBookingLinkAction;
 use App\Domains\Booking\Actions\SaveLocationSettingsAction;
 use App\Domains\Booking\Actions\SaveWorkingHoursAction;
 use App\Domains\Booking\Actions\UpdateBookingSettingsAction;
-use App\Domains\Booking\DTO\CreateBlockAndRejectRequestsData;
 use App\Domains\Booking\DTO\CreateBookingBlockData;
 use App\Domains\Booking\DTO\UpdateBookingSettingsData;
 use App\Domains\Booking\Interface\IBookingBlockRepository;
@@ -24,16 +23,19 @@ use App\Domains\Booking\Services\BookingLinkStatsService;
 use App\Domains\Booking\Services\BookingPageStatusService;
 use App\Domains\Booking\Services\BookingSetupService;
 use App\Domains\Booking\Support\BookingLinkBuilder;
+use App\Domains\Booking\Support\BookingPatientDate;
 use App\Domains\Booking\Support\BookingQrCode;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Concerns\InteractsWithPhysioSettingsSupport;
 use App\Filament\Physio\Pages\Subscription;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Closure;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -84,6 +86,7 @@ final class PhysioSettingsBookingTab extends Component
      *
      * @var array{form: array<string, mixed>, locations: array<int, array{offered: bool, capacity: int|string}>, hours: array<int, array<int, list<array{start: string, end: string}>>>}
      */
+    #[Locked]
     public array $saved = ['form' => [], 'locations' => [], 'hours' => []];
 
     /**
@@ -99,8 +102,14 @@ final class PhysioSettingsBookingTab extends Component
     /** @var array{appointments: list<array<string, string>>, requests: list<array<string, string>>}|null */
     public ?array $blockPreview = null;
 
+    /**
+     * The link and switch as stored, set only from the database. Locked, so the QR download and the page
+     * status can never be pointed at another therapist's link from the browser.
+     */
+    #[Locked]
     public string $currentSlug = '';
 
+    #[Locked]
     public bool $persistedEnabled = false;
 
     public function mount(): void
@@ -148,7 +157,8 @@ final class PhysioSettingsBookingTab extends Component
 
         return view('filament.physio.livewire.physio-settings-booking-tab', [
             'weekdayOrder' => self::WEEKDAY_ORDER,
-            'dayNames' => array_map(fn (int $d): string => SaveWorkingHoursAction::dayName($d), range(0, 6)),
+            'dayNames' => array_map(fn (int $d): string => self::dayName($d), range(0, 6)),
+            'blockDate' => fn (CarbonInterface $date, bool $withYear = true): string => self::displayDate($date, $withYear),
             'blocks' => $this->upcomingBlocks($therapist),
             'locationNames' => collect($this->locationRows)->pluck('name', 'location_id')->all(),
             'linkUrl' => $links->url($this->currentSlug),
@@ -194,7 +204,7 @@ final class PhysioSettingsBookingTab extends Component
         $this->currentSlug = (string) $settings->slug;
 
         if ($this->locationsChanged()) {
-            $this->savePart('Locations', function () use ($locationsAction): void {
+            $this->savePart(__('booking.settings.part_locations'), function () use ($locationsAction): void {
                 $locationsAction->execute(array_map(fn (array $row): array => [
                     'location_id' => $row['location_id'] ?? null,
                     'offered' => (bool) ($row['offered'] ?? false),
@@ -212,9 +222,9 @@ final class PhysioSettingsBookingTab extends Component
                 continue;
             }
 
-            $this->savePart('Weekly hours for '.$row['name'], function () use ($hoursAction, $locationId): void {
+            $this->savePart(__('booking.settings.part_hours', ['name' => $row['name']]), function () use ($hoursAction, $locationId): void {
                 if ($this->locationProblemCount($locationId) > 0) {
-                    throw ValidationException::withMessages(['hours' => 'Fix the times marked in red, then save again.']);
+                    throw ValidationException::withMessages(['hours' => __('booking.settings.errors.fix_red')]);
                 }
 
                 $hoursAction->execute($locationId, $this->hours[$locationId] ?? []);
@@ -223,7 +233,7 @@ final class PhysioSettingsBookingTab extends Component
         }
 
         if ($this->settingsChanged()) {
-            $this->savePart('Settings', function () use ($settingsAction): void {
+            $this->savePart(__('booking.settings.part_settings'), function () use ($settingsAction): void {
                 try {
                     $settings = $settingsAction->execute($this->buildSettingsData());
                 } catch (ValidationException $e) {
@@ -239,14 +249,14 @@ final class PhysioSettingsBookingTab extends Component
         }
 
         if ($this->failedParts === []) {
-            Notification::make()->title('Booking settings saved')->success()->send();
+            Notification::make()->title(__('booking.settings.saved'))->success()->send();
 
             return;
         }
 
         Notification::make()
-            ->title('Some changes were not saved')
-            ->body('Not saved: '.implode(', ', $this->failedParts).'. Fix the messages shown and save again.')
+            ->title(__('booking.settings.partly_saved'))
+            ->body(__('booking.settings.partly_saved_body', ['parts' => implode(__('booking.settings.list_separator'), $this->failedParts)]))
             ->warning()
             ->send();
     }
@@ -290,10 +300,10 @@ final class PhysioSettingsBookingTab extends Component
         $this->resetErrorBag($errorKey);
 
         $day = array_values($this->hours[$locationId][$weekday] ?? []);
-        $dayName = SaveWorkingHoursAction::dayName($weekday);
+        $dayName = self::dayName($weekday);
 
         if (count($day) >= SaveWorkingHoursAction::MAX_RANGES_PER_DAY) {
-            $this->addError($errorKey, "{$dayName}: at most ".SaveWorkingHoursAction::MAX_RANGES_PER_DAY.' time ranges per day. Remove one or widen an existing range.');
+            $this->addError($errorKey, __('booking.settings.errors.max_ranges', ['day' => $dayName, 'max' => SaveWorkingHoursAction::MAX_RANGES_PER_DAY]));
 
             return;
         }
@@ -301,7 +311,7 @@ final class PhysioSettingsBookingTab extends Component
         $next = $this->nextFreeRange($day);
 
         if ($next === null) {
-            $this->addError($errorKey, "{$dayName}: there is no time left after the last range. Shorten a range or remove one first.");
+            $this->addError($errorKey, __('booking.settings.errors.no_room', ['day' => $dayName]));
 
             return;
         }
@@ -422,23 +432,22 @@ final class PhysioSettingsBookingTab extends Component
         $this->blockPreview = null;
         $this->resetBlockForm();
 
-        Notification::make()->title('Block added')->success()->send();
+        Notification::make()->title(__('booking.settings.block_added'))->success()->send();
         $this->dispatch('bkset-block-saved');
     }
 
     /**
-     * "Reject all" (spec 5.4.2): the block and the rejects of the requests the preview listed, in one
-     * transaction (CreateBlockAndRejectRequestsAction). A request answered meanwhile is skipped, never an
-     * error. If a reject fails, nothing is saved and the toast says so.
+     * "Reject all" (spec 5.4.2): the block and the rejects of every request it runs into, in one
+     * transaction (CreateBlockAndRejectRequestsAction). The requests are worked out again under the lock,
+     * so one that arrived after the preview is rejected too. If a reject fails, nothing is saved and the
+     * toast says so.
      */
     public function confirmBlockAndRejectRequests(CreateBlockAndRejectRequestsAction $action): void
     {
         $this->resetErrorBag();
 
-        $ids = array_map(fn (array $request): int => (int) $request['id'], (array) ($this->blockPreview['requests'] ?? []));
-
         try {
-            $result = $action->execute(new CreateBlockAndRejectRequestsData($this->blockData(), $ids));
+            $result = $action->execute($this->blockData());
         } catch (ValidationException $e) {
             $this->surface($e);
 
@@ -446,8 +455,8 @@ final class PhysioSettingsBookingTab extends Component
         } catch (Throwable $e) {
             report($e);
             Notification::make()
-                ->title('Nothing was saved')
-                ->body('The waiting requests could not be rejected, so the block was not added either. Try again.')
+                ->title(__('booking.settings.nothing_saved'))
+                ->body(__('booking.settings.nothing_saved_body'))
                 ->danger()
                 ->send();
 
@@ -458,7 +467,9 @@ final class PhysioSettingsBookingTab extends Component
         $this->resetBlockForm();
 
         Notification::make()
-            ->title($result->rejectedIds !== [] ? 'Block added. '.count($result->rejectedIds).' waiting '.(count($result->rejectedIds) === 1 ? 'request was' : 'requests were').' rejected.' : 'Block added')
+            ->title($result->rejectedIds !== []
+                ? trans_choice('booking.settings.block_added_rejected', count($result->rejectedIds), ['count' => count($result->rejectedIds)])
+                : __('booking.settings.block_added'))
             ->success()
             ->send();
         $this->dispatch('appointments-updated');
@@ -477,7 +488,7 @@ final class PhysioSettingsBookingTab extends Component
             return;
         }
 
-        Notification::make()->title('Block removed')->success()->send();
+        Notification::make()->title(__('booking.settings.block_removed'))->success()->send();
     }
 
     // ─── Link ────────────────────────────────────────────────────────────────
@@ -497,8 +508,8 @@ final class PhysioSettingsBookingTab extends Component
         $this->currentSlug = (string) $settings->slug;
 
         Notification::make()
-            ->title('Link reset')
-            ->body('Your old links no longer work. Share the new link with your patients.')
+            ->title(__('booking.settings.link_reset'))
+            ->body(__('booking.settings.link_reset_body'))
             ->success()
             ->send();
     }
@@ -739,11 +750,11 @@ final class PhysioSettingsBookingTab extends Component
         $endMin = $this->minutes($end);
 
         if ($startMin === null || $endMin === null) {
-            return 'Enter both times, in 15 minute steps. Or remove this range.';
+            return __('booking.settings.errors.range_both');
         }
 
         if ($startMin >= $endMin) {
-            return 'The end time must be after the start time. Change the end time, or remove this range.';
+            return __('booking.settings.errors.range_order');
         }
 
         foreach ($day as $other => $range) {
@@ -756,7 +767,7 @@ final class PhysioSettingsBookingTab extends Component
 
             if ($otherStart !== null && $otherEnd !== null && $otherStart < $otherEnd
                 && $startMin < $otherEnd && $otherStart < $endMin) {
-                return 'This range overlaps another one. Change a time, or remove one of them.';
+                return __('booking.settings.errors.range_overlap');
             }
         }
 
@@ -875,9 +886,9 @@ final class PhysioSettingsBookingTab extends Component
         $hoursDone = $placesDone && $withoutHours === [];
 
         $reason = match (true) {
-            $this->locationRows === [] => 'Add a location under the Practice tab first.',
-            ! $placesDone => 'Turn on "Offered online" for a location below first.',
-            ! $hoursDone => 'Set hours for '.implode(', ', array_column($withoutHours, 'name')).' below first.',
+            $this->locationRows === [] => __('booking.settings.reason_no_location'),
+            ! $placesDone => __('booking.settings.reason_not_offered'),
+            ! $hoursDone => __('booking.settings.reason_no_hours', ['names' => implode(__('booking.settings.list_separator'), array_column($withoutHours, 'name'))]),
             default => '',
         };
 
@@ -886,9 +897,9 @@ final class PhysioSettingsBookingTab extends Component
             'reason' => $reason,
             'offeredCount' => count($offered),
             'steps' => [
-                ['label' => 'Choose where you see patients', 'done' => $placesDone],
-                ['label' => 'Set your hours', 'done' => $hoursDone],
-                ['label' => 'Turn on online booking', 'done' => (bool) ($this->form['enabled'] ?? false)],
+                ['label' => __('booking.settings.step_places'), 'done' => $placesDone],
+                ['label' => __('booking.settings.step_hours'), 'done' => $hoursDone],
+                ['label' => __('booking.settings.step_enable'), 'done' => (bool) ($this->form['enabled'] ?? false)],
             ],
         ];
     }
@@ -906,13 +917,13 @@ final class PhysioSettingsBookingTab extends Component
             : app(BookingPageStatusService::class)->statusFor($this->therapist());
 
         return match ($key) {
-            BookingPageStatusService::LIVE => ['state' => $key, 'tone' => 'ok', 'text' => 'Live, patients can book.', 'linkLabel' => 'Open your page', 'linkUrl' => app(BookingLinkBuilder::class)->url($this->currentSlug)],
-            BookingPageStatusService::SWITCHED_OFF => ['state' => $key, 'tone' => 'warn', 'text' => 'Off, turn on Accept online bookings.', 'linkLabel' => 'Go to the switch', 'linkUrl' => '#bkset-enabled'],
-            BookingPageStatusService::SUBSCRIPTION_ENDED => ['state' => $key, 'tone' => 'bad', 'text' => 'Your subscription has ended.', 'linkLabel' => 'Renew your subscription', 'linkUrl' => Subscription::getUrl(panel: 'physio')],
-            BookingPageStatusService::NO_LOCATION => ['state' => $key, 'tone' => 'warn', 'text' => 'No location is offered online.', 'linkLabel' => 'Choose a location', 'linkUrl' => '#bkset-where-and-when'],
-            BookingPageStatusService::NO_HOURS => ['state' => $key, 'tone' => 'warn', 'text' => 'No hours set for any offered location.', 'linkLabel' => 'Set your hours', 'linkUrl' => '#bkset-where-and-when'],
-            'unsaved' => ['state' => $key, 'tone' => 'warn', 'text' => 'Changes not saved yet.', 'linkLabel' => 'Save changes', 'linkUrl' => '#bkset-savebar'],
-            default => ['state' => $key, 'tone' => 'warn', 'text' => 'Online booking is switched off for the whole site.', 'linkLabel' => null, 'linkUrl' => null],
+            BookingPageStatusService::LIVE => ['state' => $key, 'tone' => 'ok', 'text' => __('booking.settings.status_live'), 'linkLabel' => __('booking.settings.status_live_link'), 'linkUrl' => app(BookingLinkBuilder::class)->url($this->currentSlug)],
+            BookingPageStatusService::SWITCHED_OFF => ['state' => $key, 'tone' => 'warn', 'text' => __('booking.settings.status_off'), 'linkLabel' => __('booking.settings.status_off_link'), 'linkUrl' => '#bkset-enabled'],
+            BookingPageStatusService::SUBSCRIPTION_ENDED => ['state' => $key, 'tone' => 'bad', 'text' => __('booking.settings.status_ended'), 'linkLabel' => __('booking.settings.status_ended_link'), 'linkUrl' => Subscription::getUrl(panel: 'physio')],
+            BookingPageStatusService::NO_LOCATION => ['state' => $key, 'tone' => 'warn', 'text' => __('booking.settings.status_no_location'), 'linkLabel' => __('booking.settings.status_no_location_link'), 'linkUrl' => '#bkset-where-and-when'],
+            BookingPageStatusService::NO_HOURS => ['state' => $key, 'tone' => 'warn', 'text' => __('booking.settings.status_no_hours'), 'linkLabel' => __('booking.settings.status_no_hours_link'), 'linkUrl' => '#bkset-where-and-when'],
+            'unsaved' => ['state' => $key, 'tone' => 'warn', 'text' => __('booking.settings.status_unsaved'), 'linkLabel' => __('booking.settings.status_unsaved_link'), 'linkUrl' => '#bkset-savebar'],
+            default => ['state' => $key, 'tone' => 'warn', 'text' => __('booking.settings.status_site_off'), 'linkLabel' => null, 'linkUrl' => null],
         };
     }
 
@@ -926,8 +937,8 @@ final class PhysioSettingsBookingTab extends Component
     {
         $saved = $this->saved['form'];
         $f = $this->form;
-        $hours = fn (int $n): string => $n === 1 ? '1 hour' : "{$n} hours";
-        $minutes = fn (int $n): string => "{$n} minutes";
+        $hours = fn (int $n): string => trans_choice('booking.settings.value_hours', $n, ['count' => $n]);
+        $minutes = fn (int $n): string => __('booking.settings.value_minutes', ['count' => $n]);
 
         $capacity = [];
 
@@ -944,9 +955,9 @@ final class PhysioSettingsBookingTab extends Component
             'new_duration_min' => $this->numericOptions(range(15, 90, 15), null, null, $minutes),
             'returning_duration_min' => $this->numericOptions(range(15, 90, 15), null, null, $minutes),
             'min_notice_hours' => $this->numericOptions(self::NOTICE_HOURS, $saved['min_notice_hours'] ?? null, $f['min_notice_hours'] ?? null, $hours),
-            'horizon_days' => $this->numericOptions(self::HORIZON_DAYS, $saved['horizon_days'] ?? null, $f['horizon_days'] ?? null, fn (int $n): string => $n === 1 ? '1 day' : "{$n} days"),
+            'horizon_days' => $this->numericOptions(self::HORIZON_DAYS, $saved['horizon_days'] ?? null, $f['horizon_days'] ?? null, fn (int $n): string => trans_choice('booking.settings.value_days', $n, ['count' => $n])),
             'cancel_cutoff_hours' => $this->numericOptions(self::CANCEL_HOURS, $saved['cancel_cutoff_hours'] ?? null, $f['cancel_cutoff_hours'] ?? null, $hours),
-            'buffer_min' => $this->numericOptions(self::BUFFER_MINUTES, $saved['buffer_min'] ?? null, $f['buffer_min'] ?? null, fn (int $n): string => $n === 0 ? 'None' : "{$n} minutes"),
+            'buffer_min' => $this->numericOptions(self::BUFFER_MINUTES, $saved['buffer_min'] ?? null, $f['buffer_min'] ?? null, fn (int $n): string => $n === 0 ? __('booking.settings.value_none') : $minutes($n)),
             'capacity' => $capacity,
         ];
     }
@@ -1074,5 +1085,24 @@ final class PhysioSettingsBookingTab extends Component
     private function today(User $therapist): CarbonImmutable
     {
         return CarbonImmutable::now($this->timezoneName($therapist))->startOfDay();
+    }
+
+    /** A weekday (0 = Sunday) in the panel language. */
+    private static function dayName(int $weekday): string
+    {
+        return (string) __('booking.settings.days.'.$weekday);
+    }
+
+    /**
+     * A block or preview date in the panel language. Arabic follows the WhatsApp messages (Levantine
+     * months, Western digits); English keeps "Wed 4 Nov 2026".
+     */
+    private static function displayDate(CarbonInterface $date, bool $withYear): string
+    {
+        if (app()->getLocale() === 'ar') {
+            return BookingPatientDate::day($date, 'ar').($withYear ? ' '.$date->format('Y') : '');
+        }
+
+        return $date->format($withYear ? 'D j M Y' : 'D j M');
     }
 }

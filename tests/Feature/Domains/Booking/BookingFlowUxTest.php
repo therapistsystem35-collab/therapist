@@ -391,7 +391,8 @@ it('uses one next available format on the landing page and the cards, with the t
         'start_date' => '2026-11-02', 'end_date' => '2026-11-02', 'start_time' => '00:00', 'end_time' => '18:30',
     ]);
 
-    // Landing: the type is not known, so the shorter session decides.
+    // Landing: the type is not known, so the line above the choices shows the earliest of the two, and
+    // each choice its own (BookingTakenAndNextAvailableTest).
     $this->get("/book/{$slug}")->assertSee('Next available: Today, 6:30 PM');
 
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
@@ -430,13 +431,14 @@ it('offers Try again next to Continue as a new patient after a miss', function (
         ->assertSee('Try again')->assertSee('Continue as a new patient');
 });
 
-it('keeps the booking submit buttons enabled and answers a too early submit next to the check', function (): void {
+it('holds a too early submit on the booking pages instead of disabling the button', function (): void {
     [, , $slug] = publicFlowSetUp();
     uxToReview($slug);
 
     $this->get("/book/{$slug}/review")
         ->assertSee('var gate = false;', false)
-        ->assertSee('data-turnstile-wait', false)
+        ->assertSee('data-turnstile-submit', false)
+        ->assertDontSee('data-turnstile-wait', false)
         ->assertSee('data-required-message="Please agree to the cancellation policy to continue."', false);
 
     // The sign in page keeps its gate.

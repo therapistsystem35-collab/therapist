@@ -86,23 +86,95 @@ final class AvailabilityService implements IAvailabilityService
         return $dates;
     }
 
-    public function nextAvailableDate(int $therapistId, int $locationId, BookingPatientType $patientType): ?string
+    public function firstSlotByType(int $therapistId, int $locationId, array $types): array
     {
-        // The load clamps both ends to today and the horizon.
-        return $this->availableDates($therapistId, $locationId, $patientType, '1970-01-01', '9999-12-31')[0] ?? null;
+        $first = [];
+
+        foreach ($types as $type) {
+            $first[$type->value] = null;
+        }
+
+        if ($types === []) {
+            return $first;
+        }
+
+        // One load for every type: occupancy, hours and blocks do not depend on it. The load clamps both
+        // ends to today and the horizon.
+        $context = $this->load($therapistId, $locationId, $types[0], '1970-01-01', '9999-12-31', null);
+
+        if (is_string($context)) {
+            return $first;
+        }
+
+        foreach ($types as $type) {
+            $session = $context->sessions[$type->value];
+            $typed = $context->withSession($session['duration'], $session['step']);
+
+            for ($day = CarbonImmutable::parse($typed->fromDate); $day->toDateString() <= $typed->toDate; $day = $day->addDay()) {
+                $slots = $this->evaluateDay($typed, $day->toDateString(), null, true)->slots;
+
+                if ($slots !== []) {
+                    $first[$type->value] = $slots[0];
+
+                    break;
+                }
+            }
+        }
+
+        return $first;
     }
 
-    public function nextSlots(SlotQueryData $query, string $afterTime, int $limit = 3): array
+    public function nearestSlots(SlotQueryData $query, string $aroundTime, int $limit = 3): array
     {
-        $after = $this->normaliseTime($afterTime);
+        $around = $this->normaliseTime($aroundTime);
 
-        if ($after === null || $limit < 1) {
+        if ($around === null || $limit < 1 || ! $this->isDate($query->date)) {
             return [];
         }
 
-        $later = array_filter($this->slotsForDate($query), fn (SlotData $slot): bool => $slot->startTime > $after);
+        // Times offered to a patient meet every rule a new request meets, so this is never a re-check.
+        $context = $this->load(
+            $query->therapistId,
+            $query->therapistLocationId,
+            $query->patientType,
+            $query->date,
+            '9999-12-31',
+            $query->excludeBookingRequestId,
+            durationMin: $query->durationMin,
+        );
 
-        return array_slice(array_values($later), 0, $limit);
+        if (is_string($context)) {
+            return [];
+        }
+
+        // The same day first, nearest to the asked time either way; a tie goes to the earlier time.
+        $target = $this->minutes($around);
+        $sameDay = $query->date >= $context->fromDate
+            ? array_values(array_filter(
+                $this->evaluateDay($context, $query->date, null, false)->slots,
+                fn (SlotData $slot): bool => $slot->startTime !== $around,
+            ))
+            : [];
+
+        usort($sameDay, fn (SlotData $a, SlotData $b): int => [abs($this->minutes($a->startTime) - $target), $a->startTime]
+            <=> [abs($this->minutes($b->startTime) - $target), $b->startTime]);
+
+        $picked = array_slice($sameDay, 0, $limit);
+
+        // Then the next days in order, up to the end of the horizon.
+        $next = CarbonImmutable::parse(max($query->date, $context->fromDate))->addDay();
+
+        for ($day = $next; count($picked) < $limit && $day->toDateString() <= $context->toDate; $day = $day->addDay()) {
+            foreach ($this->evaluateDay($context, $day->toDateString(), null, false)->slots as $slot) {
+                $picked[] = $slot;
+
+                if (count($picked) === $limit) {
+                    break;
+                }
+            }
+        }
+
+        return $picked;
     }
 
     public function diagnose(SlotQueryData $query): D
@@ -126,19 +198,22 @@ final class AvailabilityService implements IAvailabilityService
             $query->date,
             $query->excludeBookingRequestId,
             $query->isRecheck,
+            $query->durationMin,
         );
 
         if (is_string($context)) {
             return D::closed($context);
         }
 
-        return $this->evaluateDay($context, $query->date, $onlyStart, false);
+        // A re-check tests the exact start the patient asked for, on or off today's step grid.
+        return $this->evaluateDay($context, $query->date, $onlyStart, false, exactStart: $query->isRecheck);
     }
 
     /**
+     * @param  int|null  $durationMin  the session length to test; null takes the setting for the patient type
      * @return AvailabilityContext|string the context, or the reason the range is closed
      */
-    private function load(int $therapistId, int $locationId, BookingPatientType $patientType, string $fromDate, string $toDate, ?int $excludeRequestId, bool $isRecheck = false): AvailabilityContext|string
+    private function load(int $therapistId, int $locationId, BookingPatientType $patientType, string $fromDate, string $toDate, ?int $excludeRequestId, bool $isRecheck = false, ?int $durationMin = null): AvailabilityContext|string
     {
         if (! (bool) config('booking.enabled')) {
             return D::CLOSED_FEATURE_OFF;
@@ -178,16 +253,25 @@ final class AvailabilityService implements IAvailabilityService
         $today = $now->toDateString();
         $lastDate = $now->startOfDay()->addDays($settings->horizon_days)->toDateString();
 
+        // The horizon limits how far ahead a patient may ask. A re-check of a request already made skips
+        // its end, so shrinking the horizon later does not void what was asked for. Past dates never pass.
         $from = max($fromDate, $today);
-        $to = min($toDate, $lastDate);
+        $to = $isRecheck ? $toDate : min($toDate, $lastDate);
 
         if ($from > $to) {
             return D::CLOSED_DATE_RANGE;
         }
 
-        $duration = $patientType === BookingPatientType::Returning
-            ? $settings->returning_duration_min
-            : $settings->new_duration_min;
+        $sessions = [];
+
+        foreach (BookingPatientType::cases() as $type) {
+            $length = $type === BookingPatientType::Returning
+                ? (int) $settings->returning_duration_min
+                : (int) $settings->new_duration_min;
+            $sessions[$type->value] = ['duration' => $length, 'step' => $settings->effectiveSlotStepMin($length)];
+        }
+
+        $duration = $durationMin !== null && $durationMin > 0 ? $durationMin : $sessions[$patientType->value]['duration'];
         $buffer = max(0, (int) $settings->buffer_min);
         $bufferSeconds = $buffer * 60;
 
@@ -242,12 +326,7 @@ final class AvailabilityService implements IAvailabilityService
         }
 
         $blocks = $this->occupancy->blocksBetween($therapistId, $locationId, $from, $to)
-            ->map(fn (BookingBlock $block): array => [
-                'start_date' => $block->start_date->toDateString(),
-                'end_date' => $block->end_date->toDateString(),
-                'start_time' => $block->start_time !== null ? substr((string) $block->start_time, 0, 5) : null,
-                'end_time' => $block->end_time !== null ? substr((string) $block->end_time, 0, 5) : null,
-            ])
+            ->map(fn (BookingBlock $block): array => $this->blockInterval($block, $zone))
             ->values()
             ->all();
 
@@ -262,6 +341,7 @@ final class AvailabilityService implements IAvailabilityService
             durationMin: $duration,
             bufferMin: $buffer,
             stepMin: $settings->effectiveSlotStepMin($duration),
+            sessions: $sessions,
             minNoticeHours: $isRecheck ? 0 : (int) $settings->min_notice_hours,
             capacity: max(1, (int) $locationSettings->capacity),
             dailyCap: $settings->daily_cap,
@@ -273,13 +353,38 @@ final class AvailabilityService implements IAvailabilityService
         );
     }
 
+    /**
+     * A block without times covers whole days, from its start date to its end date. A block with times is
+     * one continuous stretch from its start date and time to its end date and time: from Monday 14:00 to
+     * Wednesday 10:00 is Monday afternoon, all of Tuesday and Wednesday morning, not 14:00 to 10:00 on each
+     * day. A block on one date is that date's hours, as before.
+     *
+     * @return array{start_date: string, end_date: string, start: ?int, end: ?int}
+     */
+    private function blockInterval(BookingBlock $block, string $zone): array
+    {
+        $startDate = $block->start_date->toDateString();
+        $endDate = $block->end_date->toDateString();
+        $timed = $block->start_time !== null && $block->end_time !== null;
+
+        return [
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'start' => $timed ? $this->clock->localToInstant($startDate, substr((string) $block->start_time, 0, 5), $zone)->getTimestamp() : null,
+            'end' => $timed ? $this->clock->localToInstant($endDate, substr((string) $block->end_time, 0, 5), $zone)->getTimestamp() : null,
+        ];
+    }
+
     // ─── Evaluation (pure, in memory) ────────────────────────────────────────
 
     /**
      * Every candidate start of one day goes through the same ordered rules. The
      * first rule that fails is the one counted in the diagnostics.
+     *
+     * With $exactStart, $onlyStart is tested as it is, whether or not the step grid of the range would
+     * offer it: a re-check of a request made before the spacing changed.
      */
-    private function evaluateDay(AvailabilityContext $c, string $date, ?string $onlyStart, bool $stopAtFirst): D
+    private function evaluateDay(AvailabilityContext $c, string $date, ?string $onlyStart, bool $stopAtFirst, bool $exactStart = false): D
     {
         if ($date < $c->fromDate || $date > $c->toDate) {
             return D::closed(D::CLOSED_DATE_RANGE);
@@ -306,11 +411,33 @@ final class AvailabilityService implements IAvailabilityService
 
         $minStart = $c->now + $c->minNoticeHours * 3600;
         $span = ($c->durationMin + $c->bufferMin) * 60;
+
+        usort($ranges, fn (array $a, array $b): int => $a['start'] <=> $b['start']);
+
+        if ($exactStart && $onlyStart !== null) {
+            // The range the start falls in decides; outside every range it does not fit.
+            $reason = D::REJECT_RANGE;
+
+            foreach ($ranges as $range) {
+                $rangeStart = $this->clock->localToInstant($date, $range['start'], $c->zone)->getTimestamp();
+                $rangeEnd = $this->clock->localToInstant($date, $range['end'], $c->zone)->getTimestamp();
+                $why = $this->rejectReason($c, $date, $onlyStart, $rangeStart, $rangeEnd, $minStart, $span, $fullDayBlocked, $blockIntervals, $here, $elsewhere);
+
+                if ($why === null) {
+                    return new D([$this->slot($c, $date, $onlyStart)], null, []);
+                }
+
+                if ($why !== D::REJECT_RANGE) {
+                    $reason = $why;
+                }
+            }
+
+            return new D([], null, [$reason => 1]);
+        }
+
         $slots = [];
         $rejected = [];
         $seen = [];
-
-        usort($ranges, fn (array $a, array $b): int => $a['start'] <=> $b['start']);
 
         foreach ($ranges as $range) {
             $rangeStart = $this->clock->localToInstant($date, $range['start'], $c->zone)->getTimestamp();
@@ -332,15 +459,7 @@ final class AvailabilityService implements IAvailabilityService
                     continue;
                 }
 
-                $start = $this->clock->localToInstant($date, $time, $c->zone);
-                $slots[] = new SlotData(
-                    date: $date,
-                    startTime: $time,
-                    endTime: $start->addSeconds($c->durationMin * 60)->setTimezone($c->zone)->format('H:i'),
-                    durationMin: $c->durationMin,
-                    partOfDay: SlotData::partOfDayFor($time),
-                    zoneLabel: $c->zoneLabel,
-                );
+                $slots[] = $this->slot($c, $date, $time);
 
                 if ($stopAtFirst) {
                     return new D($slots, null, $rejected);
@@ -349,6 +468,20 @@ final class AvailabilityService implements IAvailabilityService
         }
 
         return new D($slots, null, $rejected);
+    }
+
+    private function slot(AvailabilityContext $c, string $date, string $time): SlotData
+    {
+        $start = $this->clock->localToInstant($date, $time, $c->zone);
+
+        return new SlotData(
+            date: $date,
+            startTime: $time,
+            endTime: $start->addSeconds($c->durationMin * 60)->setTimezone($c->zone)->format('H:i'),
+            durationMin: $c->durationMin,
+            partOfDay: SlotData::partOfDayFor($time),
+            zoneLabel: $c->zoneLabel,
+        );
     }
 
     /**
@@ -411,6 +544,8 @@ final class AvailabilityService implements IAvailabilityService
     }
 
     /**
+     * Whether a whole day block covers the date, and the timed blocks that reach into it.
+     *
      * @return array{0: bool, 1: list<array{start: int, end: int}>}
      */
     private function blocksForDay(AvailabilityContext $c, string $date): array
@@ -422,15 +557,11 @@ final class AvailabilityService implements IAvailabilityService
                 continue;
             }
 
-            if ($block['start_time'] === null || $block['end_time'] === null) {
+            if ($block['start'] === null || $block['end'] === null) {
                 return [true, []];
             }
 
-            // A timed block covers those hours on every day it spans.
-            $intervals[] = [
-                'start' => $this->clock->localToInstant($date, $block['start_time'], $c->zone)->getTimestamp(),
-                'end' => $this->clock->localToInstant($date, $block['end_time'], $c->zone)->getTimestamp(),
-            ];
+            $intervals[] = ['start' => $block['start'], 'end' => $block['end']];
         }
 
         return [false, $intervals];

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
@@ -41,24 +40,50 @@ final class BookingPublicPageService
      */
     public function offeredLocations(int $therapistId, BookingPatientType $type): array
     {
+        return $this->locationRows($therapistId, [$type])[$type->value];
+    }
+
+    /**
+     * offeredLocations() for every patient type, keyed by type value: the landing page, before the
+     * patient picks one, shows each choice with its own next time. Each location is read once for all
+     * types, since only the session length and start spacing differ between them.
+     *
+     * @return array<string, list<array{location: TherapistLocation, nextDate: ?string, nextTime: ?string}>>
+     */
+    public function offeredLocationsByType(int $therapistId): array
+    {
+        return $this->locationRows($therapistId, BookingPatientType::cases());
+    }
+
+    /**
+     * @param  list<BookingPatientType>  $types
+     * @return array<string, list<array{location: TherapistLocation, nextDate: ?string, nextTime: ?string}>>
+     */
+    private function locationRows(int $therapistId, array $types): array
+    {
         $settings = $this->locations->settingsByLocation($therapistId);
         $rows = [];
+
+        foreach ($types as $type) {
+            $rows[$type->value] = [];
+        }
 
         foreach ($this->locations->ownedLocations($therapistId) as $location) {
             if (! ($settings->get($location->id)?->offered ?? false)) {
                 continue;
             }
 
-            $nextDate = $this->availability->nextAvailableDate($therapistId, (int) $location->id, $type);
-            $nextTime = $nextDate !== null
-                ? ($this->availability->slotsForDate(new SlotQueryData($therapistId, (int) $location->id, $nextDate, $type))[0]->startTime ?? null)
-                : null;
+            $first = $this->availability->firstSlotByType($therapistId, (int) $location->id, $types);
 
-            $rows[] = [
-                'location' => $location,
-                'nextDate' => $nextTime !== null ? $nextDate : null,
-                'nextTime' => $nextTime,
-            ];
+            foreach ($types as $type) {
+                $slot = $first[$type->value] ?? null;
+
+                $rows[$type->value][] = [
+                    'location' => $location,
+                    'nextDate' => $slot?->date,
+                    'nextTime' => $slot?->startTime,
+                ];
+            }
         }
 
         return $rows;
@@ -79,6 +104,38 @@ final class BookingPublicPageService
             ->first();
 
         return $best !== null ? ['date' => $best['nextDate'], 'time' => $best['nextTime'], 'location' => $best['location']] : null;
+    }
+
+    /**
+     * The landing page, before the patient picks a type (spec 5.7.4): the earliest free time across the
+     * offered locations for each type, each at that type's own session length, so a choice never shows
+     * a time it cannot book. The line above the choices keeps the earliest of them. A type in $closed
+     * (the new patient path while the link is paused) shows no time and does not count for that line.
+     *
+     * @param  list<BookingPatientType>  $closed
+     * @return array{locations: int, soonest: array{date: string, time: string, location: TherapistLocation}|null, byType: array<string, array{date: string, time: string, location: TherapistLocation}|null>}
+     */
+    public function landingNextAvailable(int $therapistId, array $closed = []): array
+    {
+        $rows = $this->offeredLocationsByType($therapistId);
+        $byType = [];
+        $open = [];
+
+        foreach (BookingPatientType::cases() as $type) {
+            $isClosed = in_array($type, $closed, true);
+            $byType[$type->value] = $isClosed ? null : $this->nextAvailable($rows[$type->value]);
+
+            if (! $isClosed) {
+                $open = [...$open, ...$rows[$type->value]];
+            }
+        }
+
+        return [
+            // Every type lists the same offered locations.
+            'locations' => count($rows[BookingPatientType::New->value]),
+            'soonest' => $this->nextAvailable($open),
+            'byType' => $byType,
+        ];
     }
 
     public function offeredLocation(int $therapistId, ?int $locationId): ?TherapistLocation

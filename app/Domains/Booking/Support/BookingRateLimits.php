@@ -45,6 +45,17 @@ final class BookingRateLimits
         return hash_hmac('sha256', (string) ($ip ?? ''), $key);
     }
 
+    /**
+     * The same HMAC as ipHash(), shaped for `audit_logs.ip_address` (45 characters): "h:" and the 32 bytes in
+     * base64url. A public booking event stores this instead of the visitor's IP (AuditLogService
+     * `hashClientIp`). bin2hex() of the decoded part is the row's `booking_requests.ip_hash`, so the two can
+     * still be matched.
+     */
+    public static function auditIpHash(?string $ip): string
+    {
+        return 'h:'.rtrim(strtr(base64_encode((string) hex2bin(self::ipHash($ip))), '+/', '-_'), '=');
+    }
+
     public static function otpPhoneKey(string $phoneHash): string
     {
         return 'booking-otp-send:phone:'.$phoneHash;
@@ -242,10 +253,18 @@ final class BookingRateLimits
         return false;
     }
 
+    /**
+     * Gives one place back, never below zero. The decrement is one atomic step (INCRBY on Redis), with
+     * no read before it, so two refunds cannot both act on the same reading. When the counter was
+     * already at zero (it expired since the place was taken) the step went below zero, and exactly
+     * that one place is added back, again atomically. Concurrent refunds each undo only their own
+     * step, so the sum always ends at zero or above. A concurrent spend in that instant sees a count
+     * one lower than true, at a count of zero, where it passes anyway.
+     */
     private static function refund(string $key, int $decaySeconds): void
     {
-        if (RateLimiter::attempts($key) > 0) {
-            RateLimiter::increment($key, $decaySeconds, -1);
+        if (RateLimiter::decrement($key, $decaySeconds) < 0) {
+            RateLimiter::increment($key, $decaySeconds);
         }
     }
 }

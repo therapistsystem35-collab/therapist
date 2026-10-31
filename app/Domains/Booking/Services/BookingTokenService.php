@@ -36,6 +36,18 @@ final class BookingTokenService
         return substr(rtrim(strtr(base64_encode($raw), '+/', '-_'), '='), 0, self::LENGTH);
     }
 
+    /**
+     * The manage link on a done screen that created nothing: a bot, or an unproven new patient phone that
+     * already has a request waiting or reached the created per phone limit (spec 15.4 item 1, edge 55).
+     * Same derivation, length and alphabet as a real token, so it costs and looks the same. Its seed is never
+     * a request uuid, so its hash matches no request and it opens the page an unknown token opens. Stable
+     * per seed, so a second submit of the same booking shows the same link, as a real replay does.
+     */
+    public function decoy(string $seed): string
+    {
+        return $this->forRequest('decoy|'.$seed);
+    }
+
     public function hash(string $token): string
     {
         return hash('sha256', $token);

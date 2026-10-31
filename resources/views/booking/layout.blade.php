@@ -16,10 +16,11 @@
 @php
     $currentLocale = $locale ?? 'en';
     // Same switcher as the public site. Here the language travels as ?lang= and lands in the same
-    // tl_locale cookie, so the patient stays on the step they are on.
+    // tl_locale cookie, so the patient stays on the step they are on. A screen answered straight from a
+    // form post passes $switchUrl: a GET that shows that same screen again (BookingPublicController::screen).
     $localeUrls = [
-        'en' => request()->fullUrlWithQuery(['lang' => 'en']),
-        'ar' => request()->fullUrlWithQuery(['lang' => 'ar']),
+        'en' => isset($switchUrl) ? $switchUrl.'?lang=en' : request()->fullUrlWithQuery(['lang' => 'en']),
+        'ar' => isset($switchUrl) ? $switchUrl.'?lang=ar' : request()->fullUrlWithQuery(['lang' => 'ar']),
     ];
 @endphp
 <body class="flex flex-col font-sans text-base leading-relaxed text-tl-text antialiased">
@@ -52,7 +53,8 @@
                 @if (! empty($headerPhotoUrl))
                     <img class="size-12 flex-none rounded-full object-cover" src="{{ $headerPhotoUrl }}" alt="" width="48" height="48" data-therapist-photo>
                 @else
-                    <span class="inline-flex size-12 flex-none items-center justify-center rounded-full bg-tl-blue text-base font-bold text-white" aria-hidden="true" data-therapist-initials>{{ isset($therapist) && $therapist ? $therapist->initials() : 'T' }}</span>
+                    {{-- White on the darker brand blue (5.2:1); on the plain blue it was 4.3:1. --}}
+                    <span class="inline-flex size-12 flex-none items-center justify-center rounded-full bg-tl-blue-dark text-base font-bold text-white" aria-hidden="true" data-therapist-initials>{{ isset($therapist) && $therapist ? $therapist->initials() : 'T' }}</span>
                 @endif
                 <div class="min-w-0">
                     <p class="m-0 truncate text-[1.05rem] leading-tight font-bold" data-therapist-name>{{ isset($therapist) && $therapist ? ($therapistName ?? $therapist->fullName()) : __('booking.brand') }}</p>

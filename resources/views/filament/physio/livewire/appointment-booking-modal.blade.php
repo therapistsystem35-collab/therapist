@@ -293,15 +293,7 @@
 
         @if ($capacityWarning)
             <div class="tm-alert tm-alert--warn" role="alert" data-capacity-warning>
-                <p class="tm-alert__title"><strong>This time is already full for online booking.</strong></p>
-                <p>
-                    This location takes {{ $capacityWarning['capacity'] }} {{ \Illuminate\Support\Str::plural('patient', $capacityWarning['capacity']) }} at a time.
-                    Right now {{ $capacityWarning['appointments'] }} {{ \Illuminate\Support\Str::plural('appointment', $capacityWarning['appointments']) }}
-                    @if ($capacityWarning['holds'] > 0)
-                        and {{ $capacityWarning['holds'] }} waiting {{ \Illuminate\Support\Str::plural('request', $capacityWarning['holds']) }}
-                    @endif
-                    overlap it. If you save anyway, waiting requests that no longer fit are marked as conflicts and cannot be accepted.
-                </p>
+                @include('filament.physio.partials.booking-capacity-warning', ['warning' => $capacityWarning])
                 <div class="tm-footer">
                     <button type="button" class="tm-btn tm-btn--cancel" wire:click="dismissCapacityWarning">Change the time</button>
                     <button type="button" class="tm-btn tm-btn--primary" wire:click="saveAppointmentAnyway" wire:loading.attr="disabled">Save anyway</button>

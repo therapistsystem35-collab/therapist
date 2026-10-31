@@ -13,12 +13,14 @@ use Carbon\CarbonImmutable;
 final readonly class BookingCalendarEvent
 {
     public function __construct(
-        /** Stable per booking, so importing the file twice updates one entry. */
+        /** Stable per booking, so importing the file twice updates one entry (with a higher SEQUENCE). */
         public string $uid,
         public CarbonImmutable $start,
         public CarbonImmutable $end,
         public string $title,
         public string $location,
+        /** Grows with every change to the appointment, so a calendar replaces the entry it imported earlier. */
+        public int $sequence = 0,
     ) {}
 
     public function googleUrl(): string
@@ -42,6 +44,7 @@ final readonly class BookingCalendarEvent
             'BEGIN:VEVENT',
             'UID:'.$this->escape($this->uid),
             'DTSTAMP:'.$this->utc(CarbonImmutable::now()),
+            'SEQUENCE:'.max(0, $this->sequence),
             'DTSTART:'.$this->utc($this->start),
             'DTEND:'.$this->utc($this->end),
             'SUMMARY:'.$this->escape($this->title),

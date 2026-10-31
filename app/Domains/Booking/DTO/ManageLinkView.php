@@ -8,14 +8,19 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
+use Carbon\CarbonImmutable;
 
 /**
  * What the private manage page shows (spec 13). Built by BookingManageLinkService. No
  * identity beyond the booking itself, never another patient's data (spec 13.7).
+ *
+ * Once the request became an appointment, the appointment is the truth: `date`, `time`, `durationMin`,
+ * `zone` and `location` are the appointment's, so a reschedule or a new location shows here. Before
+ * that they are the request's.
  */
 final readonly class ManageLinkView
 {
-    /** The link is not valid any more (unknown token, or 7 days after a final non accepted status). */
+    /** The link is not valid any more (unknown token, or its days after the booking closed are over). */
     public const string GONE = 'gone';
 
     /** Waiting for the therapist. */
@@ -24,8 +29,11 @@ final readonly class ManageLinkView
     /** An appointment exists and has not ended. */
     public const string CONFIRMED = 'confirmed';
 
-    /** The appointment ended (edge 24). */
+    /** The appointment ended (edge 24) without being marked completed: its time is over, or it was missed. */
     public const string PASSED = 'passed';
+
+    /** The clinic marked the appointment completed: the visit took place. */
+    public const string COMPLETED = 'completed';
 
     public const string REJECTED = 'rejected';
 
@@ -33,8 +41,17 @@ final readonly class ManageLinkView
 
     public const string CANCELLED_BY_PATIENT = 'cancelled_by_patient';
 
-    /** The appointment was cancelled, by the therapist or by the patient. */
+    /** The patient cancelled the appointment. */
     public const string APPOINTMENT_CANCELLED = 'appointment_cancelled';
+
+    /** The clinic cancelled the appointment (its last cancel was not the patient's). No actions. */
+    public const string CLINIC_CANCELLED = 'clinic_cancelled';
+
+    /**
+     * The clinic moved the appointment to another patient, who is not reached through this phone. View
+     * only, without the appointment's details: it is someone else's now (spec 13.7). "Please contact the clinic".
+     */
+    public const string REASSIGNED = 'reassigned';
 
     /** Closed by the system because the clinic stopped taking online bookings (edge 10). */
     public const string VOIDED = 'voided';
@@ -55,5 +72,11 @@ final readonly class ManageLinkView
         /** Accepted, not ended, but inside the cancel cutoff: "Please contact the clinic". */
         public bool $insideCutoff = false,
         public int $cutoffHours = 0,
+        /** The wall date, start time (H:i) and length of the booking. Null and 0 when the page must not show them. */
+        public ?CarbonImmutable $date = null,
+        public ?string $time = null,
+        public int $durationMin = 0,
+        /** The zone the times are labelled in. */
+        public string $zone = 'UTC',
     ) {}
 }

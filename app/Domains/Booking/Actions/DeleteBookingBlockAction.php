@@ -30,7 +30,7 @@ final class DeleteBookingBlockAction
 
         if ($block === null) {
             throw ValidationException::withMessages([
-                'block' => 'That block no longer exists. Refresh the page to see your current blocks.',
+                'block' => __('booking.settings.errors.block_gone'),
             ]);
         }
 

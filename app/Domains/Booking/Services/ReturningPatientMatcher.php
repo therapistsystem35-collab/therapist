@@ -15,7 +15,8 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Reads Patient and GuardianPatient directly, the same way BookingPhoneService::findPhoneOwner()
  * reads User. Patients of other therapists are never returned or counted (edges 44, 49). Guardian
- * links count only while `revoked_at` is null. Soft deleted patients never match.
+ * links count only while `revoked_at` is null. Soft deleted patients never match: the removedFile
+ * reads are the only ones that see them, so the accept dialog can offer to restore one (edge 35).
  */
 final class ReturningPatientMatcher implements IReturningPatientMatcher
 {
@@ -64,7 +65,7 @@ final class ReturningPatientMatcher implements IReturningPatientMatcher
         return $owner !== null && $this->reachable($therapistId, $owner)->exists();
     }
 
-    public function reachableFileNames(int $therapistId, string $comparablePhone): array
+    public function reachableFiles(int $therapistId, string $comparablePhone, int $limit): array
     {
         $owner = $this->owner($comparablePhone);
 
@@ -74,31 +75,52 @@ final class ReturningPatientMatcher implements IReturningPatientMatcher
 
         return $this->reachable($therapistId, $owner)
             ->with('user:id,first_name,last_name')
+            ->orderByRaw('(user_id = ?) desc', [$owner->id])
             ->orderBy('id')
-            ->limit(3)
+            ->limit($limit)
             ->get()
-            ->map(fn (Patient $patient): string => trim((string) $patient->user?->fullName()))
-            ->filter(fn (string $name): bool => $name !== '')
+            ->map(fn (Patient $patient): array => [
+                'id' => (int) $patient->id,
+                'name' => trim((string) $patient->user?->fullName()),
+                'fileNo' => trim((string) $patient->file_no),
+                'own' => (int) $patient->user_id === (int) $owner->id,
+            ])
             ->values()
             ->all();
     }
 
-    public function reachableFileNumbers(int $therapistId, string $comparablePhone): array
+    public function removedFile(int $therapistId, int $patientId): ?array
+    {
+        return $this->summary(Patient::onlyTrashed()
+            ->where('therapist_id', $therapistId)
+            ->whereKey($patientId)
+            ->with('user:id,first_name,last_name')
+            ->first());
+    }
+
+    public function removedFileForPhone(int $therapistId, string $comparablePhone): ?array
     {
         $owner = $this->owner($comparablePhone);
 
         if ($owner === null) {
-            return [];
+            return null;
         }
 
-        return $this->reachable($therapistId, $owner)
-            ->orderBy('id')
-            ->limit(3)
-            ->pluck('file_no')
-            ->map(fn ($fileNo): string => trim((string) $fileNo))
-            ->filter(fn (string $fileNo): bool => $fileNo !== '')
-            ->values()
-            ->all();
+        // The owner's own removed file first, then a dependent's still linked to them, the latest removed first.
+        return $this->summary(Patient::onlyTrashed()
+            ->where('therapist_id', $therapistId)
+            ->where(function (Builder $q) use ($owner): void {
+                $q->where('user_id', $owner->id)
+                    ->orWhereIn('id', GuardianPatient::query()
+                        ->active()
+                        ->where('guardian_user_id', $owner->id)
+                        ->select('patient_id'));
+            })
+            ->with('user:id,first_name,last_name')
+            ->orderByRaw('(user_id = ?) desc', [$owner->id])
+            ->orderByDesc('deleted_at')
+            ->orderByDesc('id')
+            ->first());
     }
 
     public function maskedName(int $patientId): ?string
@@ -106,6 +128,19 @@ final class ReturningPatientMatcher implements IReturningPatientMatcher
         $patient = Patient::query()->with('user:id,first_name,last_name')->find($patientId);
 
         return $patient !== null ? BookingNameMasker::mask($patient->user?->first_name, $patient->user?->last_name) : null;
+    }
+
+    /**
+     * @return array{id: int, userId: int, name: string, fileNo: string}|null
+     */
+    private function summary(?Patient $patient): ?array
+    {
+        return $patient === null ? null : [
+            'id' => (int) $patient->id,
+            'userId' => (int) $patient->user_id,
+            'name' => trim((string) $patient->user?->fullName()),
+            'fileNo' => trim((string) $patient->file_no),
+        ];
     }
 
     /**

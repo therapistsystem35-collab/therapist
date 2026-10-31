@@ -10,6 +10,7 @@ use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
+use App\Domains\Appointments\Events\AppointmentPatientChanged;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
@@ -277,7 +278,26 @@ final class AppointmentService
             }
         }
 
+        if ($patientChanged) {
+            $this->announcePatientChanged((int) $updated->id, $therapistId, $originalPatientId, $updated->patient_id !== null ? (int) $updated->patient_id : null);
+        }
+
         return $updated->refresh();
+    }
+
+    /**
+     * After commit, like AppointmentStatusChanged: a listener that cannot even be built must not turn a
+     * saved edit into an error, so a failure is reported and the edit stands.
+     */
+    private function announcePatientChanged(int $appointmentId, int $therapistId, ?int $fromPatientId, ?int $toPatientId): void
+    {
+        DB::afterCommit(function () use ($appointmentId, $therapistId, $fromPatientId, $toPatientId): void {
+            try {
+                AppointmentPatientChanged::dispatch($appointmentId, $therapistId, $fromPatientId, $toPatientId);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
     }
 
     private function assertPatientBelongsToTherapist(?int $patientId, int $therapistId): void

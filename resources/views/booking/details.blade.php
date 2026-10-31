@@ -13,9 +13,8 @@
         {{-- One answer for every reason (spec 7.2 step 4 item 4): never which part was wrong. --}}
         <div class="tlb-alert tlb-alert--warn mt-0" role="alert" data-file-no-match>
             <p class="m-0 font-semibold">{{ __('booking.details.no_match') }}</p>
-            @if ($locked)
-                <p class="mt-1 mb-0">{{ __('booking.details.locked') }}</p>
-            @endif
+            {{-- And what to do next: try again, or go on as new; once locked, only the second. --}}
+            <p class="mt-1 mb-0">{{ $locked ? __('booking.details.locked') : __('booking.details.no_match_next') }}</p>
         </div>
         {{-- The two ways on (spec 7.2 step 4 item 4, decision 23). Try again is a link to the field, so it
              works without the script; with it, the field is also cleared. --}}
@@ -77,12 +76,12 @@
                 @include('booking.partials.turnstile')
             </div>
             <div class="tlb-actionbar">
-                <button type="submit" class="tlb-btn tlb-btn--primary">{{ $otp ? __('booking.details.send_code') : __('booking.continue') }}</button>
+                @include('booking.partials.turnstile-submit', ['label' => $otp ? __('booking.details.send_code') : __('booking.continue')])
             </div>
         </form>
     @endif
 
     @if ($returning && $clinicPhone !== '')
-        <p class="mt-6 mb-0 text-sm text-tl-muted">{{ __('booking.details.no_file') }} <a class="tlb-link tlb-tap font-semibold" dir="ltr" href="{{ \App\Domains\Booking\Support\BookingContactLinks::tel($clinicPhone) }}">{{ $clinicPhone }}</a></p>
+        <p class="mt-6 mb-0 text-sm text-tl-muted">{{ __('booking.details.no_file') }} <a class="tlb-link tlb-tap font-semibold whitespace-nowrap [overflow-wrap:normal]" dir="ltr" href="{{ \App\Domains\Booking\Support\BookingContactLinks::tel($clinicPhone) }}">{{ $clinicPhone }}</a></p>
     @endif
 @endsection

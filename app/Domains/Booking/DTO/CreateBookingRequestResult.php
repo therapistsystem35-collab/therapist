@@ -26,7 +26,7 @@ final readonly class CreateBookingRequestResult
     /** Returning: the file did not match under the lock (edge 43). Counted as a failed match. */
     public const string FILE_NOT_FOUND = 'file_not_found';
 
-    /** Same idempotency key as an earlier submit. No token: it is stored hashed. */
+    /** Same idempotency key as an earlier submit. Carries that request's token again, derived from its uuid. */
     public const string REPLAYED = 'replayed';
 
     public const string SLOT_UNAVAILABLE = 'slot_unavailable';
@@ -49,11 +49,18 @@ final readonly class CreateBookingRequestResult
 
     /**
      * A new patient on an unproven phone that already has a request waiting (spec 15.4 item 1, edge 55).
-     * The controller renders the normal "request sent" screen, without a link. Nothing was created.
+     * The controller renders the screen of a real pending request with a decoy link. Nothing was created.
      */
     public const string ALREADY_PENDING = 'already_pending';
 
-    /** A bot filled the hidden field. The controller renders the normal "request sent" screen. */
+    /**
+     * A new patient on an unproven phone that reached the created per phone limit (`submit_per_phone_per_day`).
+     * Told as RATE_LIMITED it would say the number booked that often today, so the controller renders the
+     * same screen as ALREADY_PENDING. Nothing was created.
+     */
+    public const string DAILY_LIMIT_DISGUISED = 'daily_limit_disguised';
+
+    /** A bot filled the hidden field. The controller renders the same screen as ALREADY_PENDING. */
     public const string HONEYPOT = 'honeypot';
 
     public const string INVALID_INPUT = 'invalid_input';
@@ -65,7 +72,7 @@ final readonly class CreateBookingRequestResult
     public function __construct(
         public string $status,
         public ?BookingRequest $request = null,
-        /** The manage link secret. Shown once, never stored, only on CONFIRMED and PENDING. */
+        /** The manage link secret, never stored: on CONFIRMED, PENDING and REPLAYED (the same request's link again). Never on a decoy outcome. */
         public ?string $plainToken = null,
         public array $nextSlots = [],
         public int $retryAfterSeconds = 0,

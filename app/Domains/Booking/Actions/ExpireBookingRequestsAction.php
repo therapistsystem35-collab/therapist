@@ -10,6 +10,7 @@ use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\IBookingRequestSweepRepository;
 use App\Domains\Booking\Interface\Services\IBookingLockService;
+use App\Domains\Booking\Services\BookingRequestExpiry;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
@@ -23,8 +24,10 @@ use Illuminate\Support\Facades\DB;
  * Safe to run twice and while a therapist is deciding. Each request is its own transaction: the
  * therapist lock, then a row lock, then the same checks again. "Claiming" is the status change itself
  * under that row lock, so a request answered a moment earlier (accept, reject, patient cancel) is
- * skipped (edge 6, accept and expiry racing: only one wins). Nothing is sent to the patient: the
- * manage link page shows the new status (spec 12, 13).
+ * skipped (edge 6, accept and expiry racing: only one wins). A decision that meets a request already
+ * past its expiry closes it as expired itself, through the same BookingRequestExpiry, so whichever comes
+ * first writes the one expiry. Nothing is sent to the patient: the manage link page shows the new status
+ * (spec 12, 13).
  */
 final class ExpireBookingRequestsAction
 {
@@ -34,6 +37,7 @@ final class ExpireBookingRequestsAction
         private readonly IBookingRequestSweepRepository $sweep,
         private readonly IBookingRequestRepository $requests,
         private readonly IBookingLockService $lock,
+        private readonly BookingRequestExpiry $expiry,
         private readonly AuditLogService $audit,
     ) {}
 
@@ -90,17 +94,18 @@ final class ExpireBookingRequestsAction
                 return false;
             }
 
-            // Re-check under the lock. A request answered or changed meanwhile is not ours to close.
-            if ($to === BookingRequestStatus::Expired
-                && ($request->expires_at === null || CarbonImmutable::instance($request->expires_at)->gt($now))) {
-                return false;
+            // Re-checked under the lock by the same transition the decisions use: a request answered or
+            // changed meanwhile is not ours to close.
+            if ($to === BookingRequestStatus::Expired) {
+                return $this->expiry->expireIfDue($request, $now);
             }
 
-            $request->forceFill(['status' => $to->value]);
+            // decided_at is when it closed, so the manage link's days count from it (spec 13.3).
+            $request->forceFill(['status' => $to->value, 'decided_at' => $now]);
             $this->requests->save($request);
 
             $this->audit->log(
-                action: $to === BookingRequestStatus::Expired ? 'booking_request.expired' : 'booking_request.voided',
+                action: 'booking_request.voided',
                 newValues: [
                     'status' => $to->value,
                     'date' => $request->date->toDateString(),

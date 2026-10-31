@@ -193,7 +193,6 @@ it('says No times left this day and offers the next available day as a button', 
     $fake = Mockery::mock(IAvailabilityService::class);
     $fake->shouldReceive('availableDates')->andReturn(['2026-11-03', '2026-11-05']);
     $fake->shouldReceive('slotsForDate')->andReturn([]);
-    $fake->shouldReceive('nextAvailableDate')->andReturn('2026-11-03');
     app()->instance(IAvailabilityService::class, $fake);
 
     $this->get("/book/{$slug}/time?date=2026-11-03")

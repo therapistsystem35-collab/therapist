@@ -17,6 +17,11 @@ final readonly class VerifyBookingOtpResult
     public function __construct(
         public string $status,
         public int $attemptsLeft = 0,
+        /**
+         * VERIFIED only: why the proved phone cannot book here now, as CreateBookingRequestResult::BLOCKED,
+         * ::PENDING_LIMIT or ::UPCOMING_LIMIT, or null when it may go on.
+         */
+        public ?string $refusal = null,
     ) {}
 
     public function isVerified(): bool

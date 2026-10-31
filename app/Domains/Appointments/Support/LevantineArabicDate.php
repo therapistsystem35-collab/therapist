@@ -34,7 +34,23 @@ final class LevantineArabicDate
 
     public static function date(CarbonInterface $date): string
     {
-        return $date->format('j').' '.self::MONTHS[(int) $date->format('n')].' '.$date->format('Y');
+        return self::dayMonth($date).' '.$date->format('Y');
+    }
+
+    /**
+     * The day and month without the year, "5 تشرين الثاني", for a date the reader knows is close.
+     */
+    public static function dayMonth(CarbonInterface $date): string
+    {
+        return $date->format('j').' '.self::MONTHS[(int) $date->format('n')];
+    }
+
+    /**
+     * The month and year, "تشرين الثاني 2026", for a calendar heading.
+     */
+    public static function monthYear(CarbonInterface $date): string
+    {
+        return self::MONTHS[(int) $date->format('n')].' '.$date->format('Y');
     }
 
     public static function time(CarbonInterface $time): string

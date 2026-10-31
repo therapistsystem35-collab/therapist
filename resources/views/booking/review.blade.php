@@ -22,7 +22,7 @@
             @include('booking.partials.field-error', ['name' => 'consent'])
             @include('booking.partials.turnstile')
             <div class="tlb-actionbar">
-                <button type="submit" class="tlb-btn tlb-btn--primary">{{ $summary['type'] === 'returning' ? __('booking.review.submit_returning') : __('booking.review.submit_new') }}</button>
+                @include('booking.partials.turnstile-submit', ['label' => $summary['type'] === 'returning' ? __('booking.review.submit_returning') : __('booking.review.submit_new')])
             </div>
         </form>
     </div>

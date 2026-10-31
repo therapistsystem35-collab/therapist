@@ -85,13 +85,13 @@ final class UpdateBookingSettingsAction
             'max_upcoming_per_phone' => ['required', 'integer', 'between:1,10'],
             'notify_email' => ['boolean'],
         ], [
-            'new_duration_min.*' => 'New patient session length must be 15 to 180 minutes, in steps of 5.',
-            'returning_duration_min.*' => 'Returning patient session length must be 15 to 180 minutes, in steps of 5.',
-            'buffer_min.*' => 'Buffer after a session must be 0 to 60 minutes.',
-            'min_notice_hours.*' => 'Minimum notice must be 0 to 72 hours.',
-            'horizon_days.*' => 'Booking horizon must be 1 to 90 days.',
-            'cancel_cutoff_hours.*' => 'Cancel cutoff must be 0 to 72 hours.',
-            'max_upcoming_per_phone.*' => 'Upcoming bookings per patient must be 1 to 10.',
+            'new_duration_min.*' => __('booking.settings.errors.new_duration'),
+            'returning_duration_min.*' => __('booking.settings.errors.returning_duration'),
+            'buffer_min.*' => __('booking.settings.errors.buffer'),
+            'min_notice_hours.*' => __('booking.settings.errors.notice'),
+            'horizon_days.*' => __('booking.settings.errors.horizon'),
+            'cancel_cutoff_hours.*' => __('booking.settings.errors.cutoff'),
+            'max_upcoming_per_phone.*' => __('booking.settings.errors.upcoming'),
         ])->validate();
 
         return $attributes;

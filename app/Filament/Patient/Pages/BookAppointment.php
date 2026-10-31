@@ -15,11 +15,13 @@ use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Services\BookingPortalService;
+use App\Domains\Booking\Support\BookingPatientDate;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Models\User;
 use App\Support\Localization\PublicLocale;
 use BackedEnum;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Str;
@@ -31,7 +33,8 @@ use Illuminate\Support\Str;
  * away when the slot has room. The same engine, limits, strikes and capacity lock as the public link,
  * through CreateBookingRequestAction::executeForPortal().
  *
- * Their own requests and appointments are listed below, with cancel where allowed.
+ * Their own and their dependents' appointments, and the requests sent from their phone, are listed below,
+ * with cancel where allowed. Every word on the page is in the booking_portal lang file.
  */
 class BookAppointment extends Page
 {
@@ -42,8 +45,6 @@ class BookAppointment extends Page
     protected static bool $shouldRegisterNavigation = false;
 
     protected string $view = 'filament.patient.pages.book-appointment';
-
-    protected static ?string $title = 'Book appointment';
 
     public ?int $therapistId = null;
 
@@ -79,9 +80,14 @@ class BookAppointment extends Page
         }
     }
 
+    public function getTitle(): string
+    {
+        return __('booking_portal.title');
+    }
+
     public function getBreadcrumbs(): array
     {
-        return [Reports::getUrl(panel: 'patient') => 'Home', null => 'Book appointment'];
+        return [Reports::getUrl(panel: 'patient') => __('booking_portal.breadcrumb_home'), null => __('booking_portal.title')];
     }
 
     // ─── Choices ─────────────────────────────────────────────────────────────
@@ -151,17 +157,16 @@ class BookAppointment extends Page
         $this->nextSlots = [];
 
         $this->outcome = match ($result->status) {
-            R::CONFIRMED => ['status' => 'ok', 'message' => 'Your appointment is confirmed. It is in the list below.'],
-            R::PENDING => ['status' => 'ok', 'message' => 'Request sent. The clinic will contact you to confirm.'],
-            R::REPLAYED => ['status' => 'ok', 'message' => 'This booking was already sent.'],
-            R::SLOT_UNAVAILABLE => ['status' => 'warn', 'message' => 'This time was just taken. Pick another time.'],
-            R::BLOCKED => ['status' => 'error', 'message' => 'Online booking is not available for this number. Please contact the clinic directly.'],
-            R::PENDING_LIMIT => ['status' => 'warn', 'message' => 'You already have a request waiting for this clinic. The clinic will contact you.'],
-            R::UPCOMING_LIMIT => ['status' => 'warn', 'message' => 'You have the most upcoming bookings allowed. To book more, please call the clinic.'],
-            R::LINK_PAUSED => ['status' => 'warn', 'message' => 'The clinic is not accepting new requests right now. Please try again later or call the clinic.'],
-            R::RATE_LIMITED => ['status' => 'warn', 'message' => 'Too many attempts. Please wait a few minutes.'],
-            R::INVALID_INPUT => ['status' => 'error', 'message' => (string) collect($result->errors)->flatten()->first() ?: 'Please check your choices.'],
-            default => ['status' => 'error', 'message' => 'This clinic is not taking online bookings right now. Please call to book.'],
+            R::CONFIRMED => ['status' => 'ok', 'message' => __('booking_portal.outcome.confirmed')],
+            R::PENDING => ['status' => 'ok', 'message' => __('booking_portal.outcome.pending')],
+            R::REPLAYED => ['status' => 'ok', 'message' => __('booking_portal.outcome.replayed')],
+            R::SLOT_UNAVAILABLE => ['status' => 'warn', 'message' => __('booking_portal.outcome.slot_unavailable')],
+            R::BLOCKED => ['status' => 'error', 'message' => __('booking_portal.outcome.blocked')],
+            R::PENDING_LIMIT => ['status' => 'warn', 'message' => __('booking_portal.outcome.pending_limit')],
+            R::UPCOMING_LIMIT => ['status' => 'warn', 'message' => __('booking_portal.outcome.upcoming_limit')],
+            R::RATE_LIMITED => ['status' => 'warn', 'message' => __('booking_portal.outcome.rate_limited')],
+            R::INVALID_INPUT => ['status' => 'error', 'message' => (string) collect($result->errors)->flatten()->first() ?: __('booking_portal.outcome.invalid')],
+            default => ['status' => 'error', 'message' => __('booking_portal.outcome.closed')],
         };
 
         if ($result->created() || $result->status === R::REPLAYED) {
@@ -197,9 +202,12 @@ class BookAppointment extends Page
     {
         $notification = Notification::make();
 
+        // Already cancelled by the clinic, or a request that ran out first: said as it is, never as "Cancelled".
         match (true) {
-            $result?->cancelled() === true => $notification->title('Cancelled')->success(),
-            default => $notification->title('This can no longer be cancelled here. Please contact the clinic.')->warning(),
+            $result?->cancelledBy === ManageCancelResult::BY_CLINIC => $notification->title(__('booking.manage.notice_clinic_cancelled'))->warning(),
+            $result?->cancelled() === true => $notification->title(__('booking_portal.cancelled'))->success(),
+            $result?->status === ManageCancelResult::EXPIRED => $notification->title(__('booking.manage.lead_expired'))->warning(),
+            default => $notification->title(__('booking_portal.cannot_cancel'))->warning(),
         };
 
         $notification->send();
@@ -259,7 +267,7 @@ class BookAppointment extends Page
 
         if ($this->date !== null && in_array($this->date, $days, true)) {
             foreach ($availability->slotsForDate(new SlotQueryData($this->therapistId, $this->locationId, $this->date, BookingPatientType::Returning)) as $slot) {
-                $slots[] = ['start' => $slot->startTime, 'label' => CarbonImmutable::createFromFormat('H:i', $slot->startTime)->format('g:i A')];
+                $slots[] = ['start' => $slot->startTime, 'label' => BookingPatientDate::time($slot->startTime)];
                 $label = $slot->zoneLabel;
                 $duration = $slot->durationMin;
             }
@@ -269,7 +277,26 @@ class BookAppointment extends Page
     }
 
     /**
-     * @return list<array{request: \App\Domains\Booking\Models\BookingRequest, view: \App\Domains\Booking\DTO\ManageLinkView}>
+     * A day in the picker, in the app language: "Wednesday 4 November", Levantine month names in Arabic.
+     */
+    public function dayLabel(string $date): string
+    {
+        return BookingPatientDate::day(CarbonImmutable::parse($date));
+    }
+
+    /**
+     * A booking's date and time in the list: "Wed 4 Nov 2026, 10:00 AM" in English.
+     */
+    public function whenLabel(CarbonInterface $date, string $time): string
+    {
+        return BookingPatientDate::shortDay($date).' '.$date->format('Y').', '.BookingPatientDate::time($time);
+    }
+
+    /**
+     * Viewers' own and dependents' appointments, then the requests sent from their phone that have no
+     * appointment yet (BookingPortalService::requestsFor()).
+     *
+     * @return list<array{request: \App\Domains\Booking\Models\BookingRequest, view: \App\Domains\Booking\DTO\ManageLinkView, patientName: ?string}>
      */
     public function myBookings(): array
     {

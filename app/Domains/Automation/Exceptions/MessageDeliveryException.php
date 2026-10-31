@@ -19,4 +19,21 @@ final class MessageDeliveryException extends RuntimeException
 
         return $previous instanceof TwilioException || $previous instanceof MetaWhatsAppApiException;
     }
+
+    /**
+     * True when sending the same message again cannot succeed: Meta refused it with a permanent Graph
+     * code (MetaWhatsAppApiException::PERMANENT_CODES), or it was refused before any provider call
+     * (no template configured, a recipient that is not a valid international number). A Twilio error or
+     * a transient Graph error is not permanent.
+     */
+    public function isPermanent(): bool
+    {
+        $previous = $this->getPrevious();
+
+        if ($previous instanceof MetaWhatsAppApiException) {
+            return $previous->isPermanent();
+        }
+
+        return $previous === null;
+    }
 }
