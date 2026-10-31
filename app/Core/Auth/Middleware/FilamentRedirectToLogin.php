@@ -42,6 +42,10 @@ class FilamentRedirectToLogin extends FilamentAuthenticate
         ) {
             $request->session()->flash('error', self::IDLE_EXPIRY_MESSAGE);
 
+            if ($request->isMethod('GET')) {
+                redirect()->setIntendedUrl($request->fullUrl());
+            }
+
             return redirect('/login');
         }
 

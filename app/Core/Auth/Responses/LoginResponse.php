@@ -138,7 +138,7 @@ class LoginResponse implements LoginResponseContract
         $path = self::redirectPathForUser($user);
 
         if ($path !== null) {
-            return redirect($path);
+            return $this->redirectToIntendedOrHome($request, $path);
         }
 
         Auth::guard('web')->logout();
@@ -146,6 +146,41 @@ class LoginResponse implements LoginResponseContract
         $request->session()->regenerateToken();
 
         return redirect('/login')->with('error', 'Your account does not have access to this application.');
+    }
+
+    /**
+     * Honour the URL the user originally asked for, but only when it lives under
+     * their own home path (a patient's saved /admin-dashboard URL must not 403).
+     */
+    private function redirectToIntendedOrHome(Request $request, string $path): Response
+    {
+        $intended = $request->session()->get('url.intended');
+
+        if (is_string($intended) && self::isUnderHomePath($request, $intended, $path)) {
+            return redirect()->intended($path);
+        }
+
+        $request->session()->forget('url.intended');
+
+        return redirect($path);
+    }
+
+    private static function isUnderHomePath(Request $request, string $url, string $path): bool
+    {
+        $parts = parse_url($url);
+
+        if ($parts === false) {
+            return false;
+        }
+
+        if (isset($parts['host']) && $parts['host'] !== $request->getHost()) {
+            return false;
+        }
+
+        $intendedPath = $parts['path'] ?? '';
+        $home = rtrim($path, '/');
+
+        return $intendedPath === $home || str_starts_with($intendedPath, $home.'/');
     }
 
     /**
