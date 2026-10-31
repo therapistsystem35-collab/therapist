@@ -553,6 +553,21 @@ html[dir='rtl'] {
         cursor: progress;
     }
 
+    /* Without JavaScript nothing will ever finish checking: the button keeps its own label. */
+    @media (scripting: none) {
+        [data-turnstile-submit] [data-label-checking] {
+            display: none;
+        }
+
+        [data-turnstile-submit][data-turnstile-state='checking'] [data-label-ready] {
+            display: inline;
+        }
+
+        .tlb-btn--primary[data-turnstile-state='checking'] {
+            cursor: pointer;
+        }
+    }
+
     .tlb-spinner {
         display: inline-block;
         width: 1rem;

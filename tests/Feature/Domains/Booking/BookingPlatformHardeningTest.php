@@ -100,7 +100,7 @@ it('keys the booking route throttle on the hashed IP, never the raw one', functi
 
     expect($limit->key)->toBe('booking-route:'.BookingRateLimits::ipHash('198.51.100.9'))
         ->and($limit->key)->not->toContain('198.51.100.9')
-        ->and($limit->maxAttempts)->toBe(120);
+        ->and($limit->maxAttempts)->toBe((int) config('booking.route_throttle_per_minute'));
 });
 
 it('answers a disabled booking link with 404 before the throttle counts it', function (): void {
