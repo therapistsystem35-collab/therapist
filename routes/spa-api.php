@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\Notifications\NotificationMarkAllAsReadController;
 use App\Http\Controllers\Api\Notifications\NotificationMarkAsReadController;
 use App\Http\Controllers\Api\Notifications\NotificationUnreadCountController;
 use App\Http\Controllers\Api\Patient\PatientHomeController;
+use App\Http\Controllers\Api\Physio\PhysioAppointmentsCalendarController;
 use App\Http\Controllers\Api\Physio\PhysioHomeController;
 use App\Http\Controllers\Api\Physio\PhysioPatientListController;
 use App\Http\Controllers\Api\Physio\PhysioPatientStoreController;
@@ -78,6 +79,8 @@ Route::prefix('api')->group(function (): void {
             Route::get('/home', PhysioHomeController::class)->name('api.physio.home');
             Route::get('/patients', PhysioPatientListController::class)->name('api.physio.patients.index');
             Route::post('/patients', PhysioPatientStoreController::class)->name('api.physio.patients.store');
+            Route::get('/appointments/calendar', PhysioAppointmentsCalendarController::class)
+                ->name('api.physio.appointments.calendar');
             Route::get('/settings/practice', [PhysioPracticeSettingsController::class, 'show'])
                 ->name('api.physio.settings.practice.show');
             Route::patch('/settings/timezone', [PhysioPracticeSettingsController::class, 'updateTimezone'])

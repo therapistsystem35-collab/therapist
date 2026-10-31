@@ -29,6 +29,7 @@ export const ROLE_ROUTES: Record<
         nav: [
             { to: '/physio', label: 'Home' },
             { to: '/physio/patients', label: 'Patients' },
+            { to: '/physio/appointments', label: 'Appointments' },
             { to: '/physio/notifications', label: 'Notifications' },
             { to: '/physio/settings', label: 'Settings' },
             { to: '/physio/subscription', label: 'Subscription' },
