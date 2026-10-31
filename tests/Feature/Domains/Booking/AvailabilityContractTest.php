@@ -65,18 +65,49 @@ it('accepts a start time with seconds in isSlotAvailable', function (): void {
     expect(app(IAvailabilityService::class)->isSlotAvailable($query, $first.':00'))->toBeTrue();
 });
 
-// ─── nextSlots, availableDates, nextAvailableDate ──────────────────────────
+// ─── nearestSlots, availableDates, firstSlotByType ─────────────────────────
 
-it('returns the next slots after a taken time, up to the limit', function (): void {
+/**
+ * @param  list<App\Domains\Booking\DTO\SlotData>  $slots
+ * @return list<string> "Y-m-d H:i"
+ */
+function availabilityStarts(array $slots): array
+{
+    return array_map(fn ($s): string => $s->date.' '.$s->startTime, $slots);
+}
+
+it('offers the free times nearest to a taken one, earlier or later, up to the limit (edge 42)', function (): void {
     [$user, , [$loc]] = availabilityScenario();
     availabilityHours($user, $loc, 3, '09:00', '17:00');
     availabilityAppointment($user, $loc, '2026-11-04', '11:00');
     $service = app(IAvailabilityService::class);
     $query = availabilityQuery($user, $loc, '2026-11-04');
 
-    expect(array_map(fn ($s) => $s->startTime, $service->nextSlots($query, '10:00')))->toBe(['12:00', '12:30', '13:00'])
-        ->and(array_map(fn ($s) => $s->startTime, $service->nextSlots($query, '10:00', 1)))->toBe(['12:00'])
-        ->and($service->nextSlots($query, '16:00'))->toBe([]);
+    // Free: 09:00, 09:30, 10:00, then 12:00 to 16:00. Around 10:00 the earlier times are nearest.
+    expect(availabilityStarts($service->nearestSlots($query, '10:00')))->toBe(['2026-11-04 09:30', '2026-11-04 09:00', '2026-11-04 12:00'])
+        ->and(availabilityStarts($service->nearestSlots($query, '10:00', 1)))->toBe(['2026-11-04 09:30'])
+        // A tie goes to the earlier time.
+        ->and(availabilityStarts($service->nearestSlots($query, '12:30')))->toBe(['2026-11-04 12:00', '2026-11-04 13:00', '2026-11-04 13:30'])
+        ->and($service->nearestSlots($query, 'soon'))->toBe([]);
+});
+
+it('goes on to the next days in order when the day has nothing else free', function (): void {
+    [$user, , [$loc]] = availabilityScenario(['horizon_days' => 10]);
+    availabilityHours($user, $loc, [3, 4], '09:00', '11:00');
+    availabilityAppointment($user, $loc, '2026-11-04', '09:00');
+    availabilityAppointment($user, $loc, '2026-11-04', '10:00');
+    $service = app(IAvailabilityService::class);
+
+    expect(availabilityStarts($service->nearestSlots(availabilityQuery($user, $loc, '2026-11-04'), '10:00')))
+        ->toBe(['2026-11-05 09:00', '2026-11-05 09:30', '2026-11-05 10:00'])
+        // One free time that day, then the next day.
+        ->and(availabilityStarts($service->nearestSlots(availabilityQuery($user, $loc, '2026-11-05'), '09:30')))
+        ->toBe(['2026-11-05 09:00', '2026-11-05 10:00', '2026-11-11 09:00']);
+
+    // Nothing left in the horizon: nothing to offer.
+    App\Domains\Booking\Models\BookingWorkingHours::query()->where('weekday', 4)->delete();
+    App\Domains\Booking\Models\BookingWorkingHours::query()->where('weekday', 3)->delete();
+    expect($service->nearestSlots(availabilityQuery($user, $loc, '2026-11-04'), '10:00'))->toBe([]);
 });
 
 it('lists dates with at least one slot, clamped to today and the horizon', function (): void {
@@ -87,15 +118,43 @@ it('lists dates with at least one slot, clamped to today and the horizon', funct
 
     expect($service->availableDates($user->id, $loc->id, BookingPatientType::New, '2026-10-01', '2026-12-31'))
         ->toBe(['2026-11-06', '2026-11-11'])
-        ->and($service->nextAvailableDate($user->id, $loc->id, BookingPatientType::New))->toBe('2026-11-06')
+        ->and($service->firstSlotByType($user->id, $loc->id, [BookingPatientType::New])['new']?->date)->toBe('2026-11-06')
         ->and($service->availableDates($user->id, $loc->id, BookingPatientType::New, '2026-11-07', '2026-11-10'))->toBe([])
         ->and($service->availableDates($user->id, $loc->id, BookingPatientType::New, 'soon', '2026-11-10'))->toBe([]);
 });
 
-it('returns null for the next available date when nothing is open', function (): void {
+it('returns no first slot for any type when nothing is open', function (): void {
     [$user, , [$loc]] = availabilityScenario();
 
-    expect(app(IAvailabilityService::class)->nextAvailableDate($user->id, $loc->id, BookingPatientType::New))->toBeNull();
+    expect(app(IAvailabilityService::class)->firstSlotByType($user->id, $loc->id, BookingPatientType::cases()))
+        ->toBe(['new' => null, 'returning' => null]);
+});
+
+it('finds each type\'s first slot at its own session length, in the same queries as one type (A18)', function (): void {
+    // New 60 minutes, returning 30. Wednesday has 09:00 to 09:30 only; Thursday 09:00 to 11:00.
+    [$user, , [$loc]] = availabilityScenario(['new_duration_min' => 60, 'returning_duration_min' => 30]);
+    availabilityHours($user, $loc, 3, '09:00', '09:30');
+    availabilityHours($user, $loc, 4, '09:00', '11:00');
+    $service = app(IAvailabilityService::class);
+
+    $count = function (array $types) use ($service, $user, $loc): array {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $first = $service->firstSlotByType($user->id, $loc->id, $types);
+        $queries = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return [$first, $queries];
+    };
+
+    [$both, $bothQueries] = $count(BookingPatientType::cases());
+    [, $oneQueries] = $count([BookingPatientType::New]);
+
+    expect($both['returning']?->date.' '.$both['returning']?->startTime)->toBe('2026-11-04 09:00')
+        ->and($both['returning']?->durationMin)->toBe(30)
+        ->and($both['new']?->date.' '.$both['new']?->startTime)->toBe('2026-11-05 09:00')
+        ->and($both['new']?->durationMin)->toBe(60)
+        ->and($bothQueries)->toBe($oneQueries);
 });
 
 // ─── 6.15 Fixed number of queries, read only ───────────────────────────────

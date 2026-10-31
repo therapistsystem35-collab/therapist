@@ -1,5 +1,5 @@
 @php
-    $weekdayPreset = 'Weekdays 9 to 5';
+    $weekdayPreset = __('booking.settings.weekday_preset');
     $info = 'filament.physio.livewire.partials.booking-info';
 @endphp
 
@@ -118,11 +118,11 @@
     @endphp
     <section class="tm-settings-sheet bkset__card bkset__status" aria-labelledby="bkset-heading">
         <header class="bkset__card-head">
-            <h2 id="bkset-heading" class="bkset__card-title">Online booking</h2>
+            <h2 id="bkset-heading" class="bkset__card-title">{{ __('booking.settings.heading') }}</h2>
             <span class="bkset__master">
                 <span class="bkset__label-row">
-                    <label id="bkset-enabled-label" class="bkset__master-label" for="bkset-enabled">Accept online bookings</label>
-                    @include($info, ['id' => 'bkset-enabled-info', 'label' => 'Accept online bookings', 'text' => 'Patients book from your link. Returning patients confirm with their phone and file number and are booked right away. New patients send a request, and you contact them to confirm. While this is off, your page says you are not taking online bookings.'])
+                    <label id="bkset-enabled-label" class="bkset__master-label" for="bkset-enabled">{{ __('booking.settings.enabled_label') }}</label>
+                    @include($info, ['id' => 'bkset-enabled-info', 'label' => __('booking.settings.enabled_label'), 'text' => __('booking.settings.enabled_info')])
                 </span>
                 <input
                     id="bkset-enabled"
@@ -138,7 +138,7 @@
 
         <p class="bkset__pagestatus bkset__pagestatus--{{ $pageStatus['tone'] }}" data-page-status="{{ $pageStatus['state'] }}" role="status">
             <span class="bkset__pagestatus-dot" aria-hidden="true"></span>
-            <span class="bkset__pagestatus-label">Your booking page</span>
+            <span class="bkset__pagestatus-label">{{ __('booking.settings.page_label') }}</span>
             <span class="bkset__pagestatus-text">{{ $pageStatus['text'] }}</span>
             @if ($pageStatus['linkUrl'])
                 <a class="bkset__pagestatus-link" href="{{ $pageStatus['linkUrl'] }}" @if ($pageStatus['state'] === 'live') target="_blank" rel="noopener noreferrer" @endif>
@@ -156,7 +156,7 @@
         @error('enabled')<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
 
         @if (! $persistedEnabled)
-            <ol class="bkset__steps" aria-label="Setup steps">
+            <ol class="bkset__steps" aria-label="{{ __('booking.settings.steps_label') }}">
                 @foreach ($status['steps'] as $n => $step)
                     <li class="bkset__step @if ($step['done']) is-done @endif">
                         <span class="bkset__step-mark" aria-hidden="true">
@@ -167,14 +167,14 @@
                             @endif
                         </span>
                         <span>{{ $step['label'] }}</span>
-                        <span class="bkset__sr">{{ $step['done'] ? 'Done' : 'Not done yet' }}</span>
+                        <span class="bkset__sr">{{ $step['done'] ? __('booking.settings.step_done') : __('booking.settings.step_todo') }}</span>
                     </li>
                 @endforeach
             </ol>
         @endif
 
         <div class="bkset__link-block">
-            <span class="bkset__sr" id="bkset-link-label">Your booking link</span>
+            <span class="bkset__sr" id="bkset-link-label">{{ __('booking.settings.link_label') }}</span>
             <div class="bkset__link-row">
                 <span class="bkset__link" id="bkset-link-text" dir="ltr">
                     <x-heroicon-o-link class="bkset__link-icon" aria-hidden="true" />
@@ -184,12 +184,12 @@
                     <button type="button" class="tm-btn tm-btn--primary bkset__btn" x-bind:class="{ 'is-copied': copied }" x-on:click="copyLink(@js($linkUrl))">
                         <x-heroicon-o-clipboard-document class="bkset__btn-icon" aria-hidden="true" x-show="! copied" />
                         <x-heroicon-o-check class="bkset__btn-icon" aria-hidden="true" x-show="copied" x-cloak />
-                        <span x-show="! copied">Copy link</span>
-                        <span x-show="copied" x-cloak>Copied</span>
+                        <span x-show="! copied">{{ __('booking.settings.copy_link') }}</span>
+                        <span x-show="copied" x-cloak>{{ __('booking.settings.copied') }}</span>
                     </button>
                     <a class="tm-btn bkset__btn bkset__btn-quiet" href="{{ $whatsAppUrl }}" target="_blank" rel="noopener noreferrer">
                         <x-heroicon-o-chat-bubble-left-ellipsis class="bkset__btn-icon" aria-hidden="true" />
-                        <span>Share on WhatsApp</span>
+                        <span>{{ __('booking.settings.share_whatsapp') }}</span>
                     </a>
                     {{-- Reset breaks every shared link and QR code, so it sits behind a menu, away from the everyday actions. --}}
                     <div class="bkset__menu bkset__link-menu" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="open = false">
@@ -197,7 +197,7 @@
                             type="button"
                             class="tm-btn bkset__btn bkset__btn-quiet bkset__link-menu-btn"
                             id="bkset-link-menu-btn"
-                            aria-label="More link actions"
+                            aria-label="{{ __('booking.settings.link_menu') }}"
                             aria-haspopup="menu"
                             aria-controls="bkset-link-menu"
                             aria-expanded="false"
@@ -220,7 +220,7 @@
                         >
                             <button type="button" role="menuitem" class="bkset__menu-item bkset__menu-item--danger" x-on:click="open = false; resetOpen = true">
                                 <x-heroicon-o-arrow-path class="bkset__btn-icon" aria-hidden="true" />
-                                Reset link…
+                                {{ __('booking.settings.reset_menu') }}
                             </button>
                         </div>
                     </div>
@@ -228,15 +228,19 @@
             </div>
 
             <div class="bkset__link-foot">
-                <span class="bkset__qr" role="group" aria-label="Download QR code">
+                <span class="bkset__qr" role="group" aria-label="{{ __('booking.settings.qr_group') }}">
                     <x-heroicon-o-qr-code class="bkset__foot-icon" aria-hidden="true" />
-                    <span class="bkset__qr-label">QR code</span>
-                    <button type="button" class="bkset__text-btn" aria-label="Download QR code as PNG" wire:click="downloadQr('png')">PNG</button>
-                    <button type="button" class="bkset__text-btn" aria-label="Download QR code as SVG" wire:click="downloadQr('svg')">SVG</button>
+                    <span class="bkset__qr-label">{{ __('booking.settings.qr_label') }}</span>
+                    <button type="button" class="bkset__text-btn" aria-label="{{ __('booking.settings.qr_png') }}" wire:click="downloadQr('png')">PNG</button>
+                    <button type="button" class="bkset__text-btn" aria-label="{{ __('booking.settings.qr_svg') }}" wire:click="downloadQr('svg')">SVG</button>
                 </span>
                 <span class="bkset__month" data-month-stats>
                     <x-heroicon-o-chart-bar class="bkset__foot-icon" aria-hidden="true" />
-                    <span><strong class="bkset__month-num">{{ number_format($monthStats['visits']) }}</strong> {{ \Illuminate\Support\Str::plural('visit', $monthStats['visits']) }} and <strong class="bkset__month-num">{{ number_format($monthStats['bookings']) }}</strong> {{ $monthStats['bookings'] === 1 ? 'booking or request' : 'bookings or requests' }} this month</span>
+                    {{-- Spec 5.7.5: "This month: N visits to your link, M bookings and requests from it." --}}
+                    <span>{{ __('booking.settings.month_line', [
+                        'visits' => trans_choice('booking.settings.month_visits', $monthStats['visits'], ['count' => number_format($monthStats['visits'])]),
+                        'bookings' => trans_choice('booking.settings.month_bookings', $monthStats['bookings'], ['count' => number_format($monthStats['bookings'])]),
+                    ]) }}</span>
                 </span>
             </div>
         </div>
@@ -246,12 +250,12 @@
     <section class="tm-settings-sheet bkset__card" id="bkset-where-and-when" aria-labelledby="bkset-where-heading">
         <header class="bkset__card-head">
             <span class="bkset__label-row">
-                <h3 id="bkset-where-heading" class="bkset__card-title">Where and when</h3>
-                @include($info, ['id' => 'bkset-where-info', 'label' => 'Where and when', 'text' => 'Choose where patients can book and the hours they can pick from. Each place you offer needs its own weekly hours.'])
+                <h3 id="bkset-where-heading" class="bkset__card-title">{{ __('booking.settings.where_title') }}</h3>
+                @include($info, ['id' => 'bkset-where-info', 'label' => __('booking.settings.where_title'), 'text' => __('booking.settings.where_info')])
             </span>
-            <span class="bkset__chip" title="Your practice time zone">
+            <span class="bkset__chip" title="{{ __('booking.settings.timezone_title') }}">
                 <x-heroicon-o-globe-alt class="bkset__chip-icon" aria-hidden="true" />
-                <span><span class="bkset__sr">Times are in your practice time zone: </span>{{ $practiceTimezone }}</span>
+                <span><span class="bkset__sr">{{ __('booking.settings.timezone_sr') }} </span>{{ $practiceTimezone }}</span>
             </span>
         </header>
 
@@ -283,7 +287,7 @@
                                         x-on:click="open = ! open"
                                     >
                                         <x-heroicon-o-bolt class="bkset__btn-icon" aria-hidden="true" />
-                                        <span>Quick fill</span>
+                                        <span>{{ __('booking.settings.quick_fill') }}</span>
                                         <x-heroicon-o-chevron-down class="bkset__menu-chevron" x-bind:class="{ 'is-open': open }" aria-hidden="true" />
                                     </button>
                                     <div
@@ -298,7 +302,7 @@
                                         x-transition:leave-end="bkset-pop-from"
                                         x-cloak
                                     >
-                                        <button type="button" role="menuitem" class="bkset__menu-item" x-on:click="open = false" wire:click="copyToAllDays({{ $locId }})">Copy to all days</button>
+                                        <button type="button" role="menuitem" class="bkset__menu-item" x-on:click="open = false" wire:click="copyToAllDays({{ $locId }})">{{ __('booking.settings.copy_all_days') }}</button>
                                         <button type="button" role="menuitem" class="bkset__menu-item" x-on:click="open = false" wire:click="applyWeekdayPreset({{ $locId }})">{{ $weekdayPreset }}</button>
                                     </div>
                                 </div>
@@ -306,9 +310,9 @@
                             <span class="bkset__loc-toggle">
                                 <label class="bkset__inline-switch" for="bkset-offered-{{ $locId }}">
                                     <input id="bkset-offered-{{ $locId }}" type="checkbox" role="switch" class="bkset__switch" wire:model.live="locationRows.{{ $i }}.offered">
-                                    <span>Offered online</span>
+                                    <span>{{ __('booking.settings.offered_online') }}</span>
                                 </label>
-                                @include($info, ['id' => 'bkset-offered-info-'.$locId, 'label' => 'Offered online at '.$row['name'], 'text' => 'Turn this on to let patients book here. Then set the hours they can pick from.'])
+                                @include($info, ['id' => 'bkset-offered-info-'.$locId, 'label' => __('booking.settings.offered_info_label', ['name' => $row['name']]), 'text' => __('booking.settings.offered_info')])
                             </span>
                         </div>
                     </header>
@@ -332,7 +336,7 @@
                                             wire:click="toggleDay({{ $locId }}, {{ $wd }})"
                                         >
                                         <label class="bkset__day-name" for="{{ $dayId }}">{{ $dayNames[$wd] }}</label>
-                                        @if ($isOpen)<span class="bkset__sr">Open</span>@endif
+                                        @if ($isOpen)<span class="bkset__sr">{{ __('booking.settings.day_open') }}</span>@endif
                                     </div>
 
                                     <div class="bkset__day-body">
@@ -340,10 +344,10 @@
                                             @foreach ($ranges as $idx => $range)
                                                 <div class="bkset__range" wire:key="bkset-range-{{ $locId }}-{{ $wd }}-{{ $idx }}">
                                                     <div class="bkset__range-fields">
-                                                        <input type="time" step="900" dir="ltr" class="tm-input bkset__time" aria-label="{{ $dayNames[$wd] }} start time" wire:model.live.debounce.400ms="hours.{{ $locId }}.{{ $wd }}.{{ $idx }}.start">
+                                                        <input type="time" step="900" dir="ltr" class="tm-input bkset__time" aria-label="{{ __('booking.settings.start_time_label', ['day' => $dayNames[$wd]]) }}" wire:model.live.debounce.400ms="hours.{{ $locId }}.{{ $wd }}.{{ $idx }}.start">
                                                         <span class="bkset__to" aria-hidden="true">–</span>
-                                                        <input type="time" step="900" dir="ltr" class="tm-input bkset__time" aria-label="{{ $dayNames[$wd] }} end time" wire:model.live.debounce.400ms="hours.{{ $locId }}.{{ $wd }}.{{ $idx }}.end">
-                                                        <button type="button" class="bkset__icon-btn" title="Remove" aria-label="Remove {{ $dayNames[$wd] }} hours{{ count($ranges) > 1 ? ', range '.($idx + 1) : '' }}" wire:click="removeRange({{ $locId }}, {{ $wd }}, {{ $idx }})">
+                                                        <input type="time" step="900" dir="ltr" class="tm-input bkset__time" aria-label="{{ __('booking.settings.end_time_label', ['day' => $dayNames[$wd]]) }}" wire:model.live.debounce.400ms="hours.{{ $locId }}.{{ $wd }}.{{ $idx }}.end">
+                                                        <button type="button" class="bkset__icon-btn" title="{{ __('booking.settings.remove') }}" aria-label="{{ count($ranges) > 1 ? __('booking.settings.remove_hours_range', ['day' => $dayNames[$wd], 'number' => $idx + 1]) : __('booking.settings.remove_hours', ['day' => $dayNames[$wd]]) }}" wire:click="removeRange({{ $locId }}, {{ $wd }}, {{ $idx }})">
                                                             <x-heroicon-o-x-mark class="bkset__icon-btn-icon" aria-hidden="true" />
                                                         </button>
                                                     </div>
@@ -352,13 +356,13 @@
                                                     @endif
                                                 </div>
                                             @endforeach
-                                            <button type="button" class="bkset__add" wire:click="addRange({{ $locId }}, {{ $wd }})" aria-label="Add hours on {{ $dayNames[$wd] }}">
+                                            <button type="button" class="bkset__add" wire:click="addRange({{ $locId }}, {{ $wd }})" aria-label="{{ __('booking.settings.add_hours_label', ['day' => $dayNames[$wd]]) }}">
                                                 <x-heroicon-o-plus class="bkset__add-icon" aria-hidden="true" />
-                                                <span>Add hours</span>
+                                                <span>{{ __('booking.settings.add_hours') }}</span>
                                             </button>
                                             @error("hours.{$locId}.{$wd}")<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
                                         @else
-                                            <span class="bkset__day-closed">Closed</span>
+                                            <span class="bkset__day-closed">{{ __('booking.settings.day_closed') }}</span>
                                         @endif
                                     </div>
                                 </div>
@@ -372,11 +376,11 @@
                 <x-ui.empty-state
                     icon="map-pin"
                     size="compact"
-                    title="No locations yet"
-                    description="Add a location under the Practice tab, then come back to offer it online."
+                    :title="__('booking.settings.no_locations_title')"
+                    :description="__('booking.settings.no_locations_lead')"
                 >
                     <x-slot:actions>
-                        <button type="button" class="tm-btn tm-btn--primary" x-on:click="typeof setTab === 'function' && setTab('practice')">Go to Practice</button>
+                        <button type="button" class="tm-btn tm-btn--primary" x-on:click="typeof setTab === 'function' && setTab('practice')">{{ __('booking.settings.go_practice') }}</button>
                     </x-slot:actions>
                 </x-ui.empty-state>
             @endforelse
@@ -386,18 +390,18 @@
     {{-- 3. Session length --}}
     <section class="tm-settings-sheet bkset__card" aria-labelledby="bkset-length-heading">
         <header class="bkset__card-head">
-            <h3 id="bkset-length-heading" class="bkset__card-title">Session length</h3>
+            <h3 id="bkset-length-heading" class="bkset__card-title">{{ __('booking.settings.length_title') }}</h3>
         </header>
         <div class="bkset__fields">
             @include('filament.physio.livewire.partials.booking-setting-select', [
                 'field' => 'new_duration_min',
-                'label' => 'New patients',
+                'label' => __('booking.settings.new_patients'),
                 'choices' => $options['new_duration_min'],
                 'manual' => true,
             ])
             @include('filament.physio.livewire.partials.booking-setting-select', [
                 'field' => 'returning_duration_min',
-                'label' => 'Returning patients',
+                'label' => __('booking.settings.returning_patients'),
                 'choices' => $options['returning_duration_min'],
                 'manual' => true,
             ])
@@ -408,27 +412,33 @@
     <section class="tm-settings-sheet bkset__card" aria-labelledby="bkset-blocks-heading">
         <header class="bkset__card-head">
             <span class="bkset__label-row">
-                <h3 id="bkset-blocks-heading" class="bkset__card-title">Time off</h3>
-                @include($info, ['id' => 'bkset-blocks-info', 'label' => 'Time off', 'text' => 'Block a day, a holiday or part of a day so patients cannot book online. Appointments you already have are never changed.'])
+                <h3 id="bkset-blocks-heading" class="bkset__card-title">{{ __('booking.settings.time_off') }}</h3>
+                @include($info, ['id' => 'bkset-blocks-info', 'label' => __('booking.settings.time_off'), 'text' => __('booking.blocks.info')])
             </span>
             <button type="button" class="tm-btn bkset__btn bkset__btn-quiet bkset__btn-small" x-on:click="blockOpen = true">
                 <x-heroicon-o-plus class="bkset__btn-icon" aria-hidden="true" />
-                <span>Add time off</span>
+                <span>{{ __('booking.settings.add_time_off') }}</span>
             </button>
         </header>
         @if ($blocks->isEmpty())
-            <p class="bkset__empty">No upcoming time off.</p>
+            <p class="bkset__empty">{{ __('booking.settings.no_time_off') }}</p>
         @else
             <ul class="bkset__block-list">
                 @foreach ($blocks as $block)
                     @php
-                        $when = $block->start_date->equalTo($block->end_date)
-                            ? $block->start_date->format('D j M Y')
-                            : $block->start_date->format('D j M Y').' to '.$block->end_date->format('D j M Y');
-                        if ($block->start_time !== null) {
-                            $when .= ', '.substr((string) $block->start_time, 0, 5).' to '.substr((string) $block->end_time, 0, 5);
-                        }
-                        $where = $block->therapist_location_id === null ? 'All locations' : ($locationNames[$block->therapist_location_id] ?? $block->therapistLocation?->name ?? 'A location');
+                        $sameDay = $block->start_date->equalTo($block->end_date);
+                        $startTime = $block->start_time !== null ? substr((string) $block->start_time, 0, 5) : null;
+                        $endTime = $block->end_time !== null ? substr((string) $block->end_time, 0, 5) : null;
+                        // A timed block across dates is one stretch, so each end carries its own time.
+                        $startDay = $blockDate($block->start_date);
+                        $endDay = $blockDate($block->end_date);
+                        $when = match (true) {
+                            $startTime !== null && ! $sameDay => __('booking.blocks.span', ['start' => __('booking.settings.block_when_time', ['date' => $startDay, 'time' => $startTime]), 'end' => __('booking.settings.block_when_time', ['date' => $endDay, 'time' => $endTime])]),
+                            $startTime !== null => __('booking.settings.block_when_time', ['date' => $startDay, 'time' => __('booking.blocks.span', ['start' => $startTime, 'end' => $endTime])]),
+                            $sameDay => $startDay,
+                            default => __('booking.blocks.span', ['start' => $startDay, 'end' => $endDay]),
+                        };
+                        $where = $block->therapist_location_id === null ? __('booking.settings.all_locations') : ($locationNames[$block->therapist_location_id] ?? $block->therapistLocation?->name ?? __('booking.settings.a_location'));
                     @endphp
                     <li class="bkset__block" wire:key="bkset-block-{{ $block->id }}">
                         <x-heroicon-o-calendar-days class="bkset__block-icon" aria-hidden="true" />
@@ -439,7 +449,7 @@
                                 <span class="bkset__hint">{{ $block->label }}</span>
                             @endif
                         </div>
-                        <button type="button" class="bkset__icon-btn" title="Remove" aria-label="Remove time off {{ $when }}" x-on:click="askDelete(@js($block->id), @js($when))">
+                        <button type="button" class="bkset__icon-btn" title="{{ __('booking.settings.remove') }}" aria-label="{{ __('booking.settings.remove_time_off_label', ['when' => $when]) }}" x-on:click="askDelete(@js($block->id), @js($when))">
                             <x-heroicon-o-trash class="bkset__icon-btn-icon" aria-hidden="true" />
                         </button>
                     </li>
@@ -462,8 +472,8 @@
                 aria-controls="bkset-more-panel"
             >
                 <span class="bkset__more-text">
-                    <span class="bkset__card-title">More options</span>
-                    <span class="bkset__hint">Booking window, cancellations and emails</span>
+                    <span class="bkset__card-title">{{ __('booking.settings.more_options') }}</span>
+                    <span class="bkset__hint">{{ __('booking.settings.more_hint') }}</span>
                 </span>
                 <x-heroicon-o-chevron-down class="bkset__chevron" x-bind:class="{ 'is-open': more }" aria-hidden="true" />
             </button>
@@ -471,55 +481,55 @@
 
         <div id="bkset-more-panel" class="bkset__more-panel" x-show="more" x-transition:enter="bkset-reveal-enter" x-transition:enter-start="bkset-reveal-from" x-cloak>
             <div class="bkset__subsection">
-                <h4 class="bkset__sub-title">Booking window</h4>
+                <h4 class="bkset__sub-title">{{ __('booking.settings.window_title') }}</h4>
                 <div class="bkset__fields bkset__fields--3">
                     @include('filament.physio.livewire.partials.booking-setting-select', [
                         'field' => 'min_notice_hours',
-                        'label' => 'Booking closes',
+                        'label' => __('booking.settings.notice_label'),
                         'choices' => $options['min_notice_hours'],
-                        'suffix' => 'before the session',
-                        'hint' => 'Booking for a session closes this long before it starts.',
+                        'suffix' => __('booking.settings.notice_suffix'),
+                        'hint' => __('booking.settings.notice_hint'),
                     ])
                     @include('filament.physio.livewire.partials.booking-setting-select', [
                         'field' => 'horizon_days',
-                        'label' => 'Patients can book up to',
+                        'label' => __('booking.settings.horizon_label'),
                         'choices' => $options['horizon_days'],
-                        'suffix' => 'ahead',
-                        'hint' => 'How far into the future patients can pick a time.',
+                        'suffix' => __('booking.settings.horizon_suffix'),
+                        'hint' => __('booking.settings.horizon_hint'),
                     ])
                     @include('filament.physio.livewire.partials.booking-setting-select', [
                         'field' => 'cancel_cutoff_hours',
-                        'label' => 'Patients can cancel up to',
+                        'label' => __('booking.settings.cutoff_label'),
                         'choices' => $options['cancel_cutoff_hours'],
-                        'suffix' => 'before',
-                        'hint' => 'After that, patients need to contact you to cancel.',
+                        'suffix' => __('booking.settings.cutoff_suffix'),
+                        'hint' => __('booking.settings.cutoff_hint'),
                     ])
                 </div>
             </div>
 
             <div class="bkset__subsection">
-                <h4 class="bkset__sub-title">Sessions</h4>
+                <h4 class="bkset__sub-title">{{ __('booking.settings.sessions_title') }}</h4>
                 <div class="bkset__fields bkset__fields--3">
                     @include('filament.physio.livewire.partials.booking-setting-select', [
                         'field' => 'buffer_min',
-                        'label' => 'Break between sessions',
+                        'label' => __('booking.settings.buffer_label'),
                         'choices' => $options['buffer_min'],
-                        'hint' => 'Time kept free after each session.',
+                        'hint' => __('booking.settings.buffer_hint'),
                     ])
                     @include('filament.physio.livewire.partials.booking-setting-number', [
                         'field' => 'max_upcoming_per_phone',
-                        'label' => 'Upcoming bookings per patient',
+                        'label' => __('booking.settings.upcoming_label'),
                         'min' => 1,
                         'max' => 10,
-                        'hint' => 'How many future appointments a returning patient can book online at the same time.',
+                        'hint' => __('booking.settings.upcoming_hint'),
                     ])
                     @php($capacityRows = array_filter($locationRows, fn (array $row): bool => $row['offered']))
                     @if (count($capacityRows) > 1)
                         {{-- Several places: one group, one dropdown per place labelled by its name, so labels stay short and line up. --}}
                         <div class="bkset__opt bkset__capacity" role="group" aria-labelledby="bkset-capacity-label">
                             <span class="bkset__label-row">
-                                <span class="bkset__label" id="bkset-capacity-label">Patients at the same time</span>
-                                @include($info, ['id' => 'bkset-capacity-info', 'label' => 'Patients at the same time', 'text' => 'How many patients you see in the same time slot.'])
+                                <span class="bkset__label" id="bkset-capacity-label">{{ __('booking.settings.capacity_label') }}</span>
+                                @include($info, ['id' => 'bkset-capacity-info', 'label' => __('booking.settings.capacity_label'), 'text' => __('booking.settings.capacity_hint')])
                             </span>
                             <div class="bkset__capacity-grid">
                                 @foreach ($capacityRows as $i => $row)
@@ -538,12 +548,12 @@
                         @foreach ($capacityRows as $i => $row)
                             @include('filament.physio.livewire.partials.booking-setting-select', [
                                 'field' => 'capacity',
-                                'label' => 'Patients at the same time',
+                                'label' => __('booking.settings.capacity_label'),
                                 'model' => "locationRows.{$i}.capacity",
                                 'fieldId' => 'bkset-capacity-'.$row['location_id'],
                                 'errorKey' => 'capacity-'.$row['location_id'],
                                 'choices' => $options['capacity'][$row['location_id']],
-                                'hint' => 'How many patients you see in the same time slot.',
+                                'hint' => __('booking.settings.capacity_hint'),
                             ])
                         @endforeach
                     @endif
@@ -551,11 +561,11 @@
             </div>
 
             <div class="bkset__subsection">
-                <h4 class="bkset__sub-title">Emails</h4>
+                <h4 class="bkset__sub-title">{{ __('booking.settings.emails_title') }}</h4>
                 <div class="bkset__field bkset__field--switch">
                     <span class="bkset__label-row">
-                        <label class="bkset__label" for="bkset-notify_email">Email me about online bookings</label>
-                        @include($info, ['id' => 'bkset-notify-info', 'label' => 'Email me about online bookings', 'text' => 'You always see them in the app. This also sends you an email.'])
+                        <label class="bkset__label" for="bkset-notify_email">{{ __('booking.settings.notify_label') }}</label>
+                        @include($info, ['id' => 'bkset-notify-info', 'label' => __('booking.settings.notify_label'), 'text' => __('booking.settings.notify_info')])
                     </span>
                     <input id="bkset-notify_email" type="checkbox" role="switch" class="bkset__switch" wire:model.live="form.notify_email">
                 </div>
@@ -566,19 +576,19 @@
 
     {{-- 6. Save bar --}}
     @if ($dirty)
-        <div id="bkset-savebar" class="bkset__savebar" role="region" aria-label="Unsaved changes">
+        <div id="bkset-savebar" class="bkset__savebar" role="region" aria-label="{{ __('booking.settings.savebar_label') }}">
             <div class="bkset__savebar-msg">
                 @if ($failedParts !== [])
-                    <p class="bkset__error" role="alert">Not saved: {{ implode(', ', $failedParts) }}. Fix the messages above and save again.</p>
+                    <p class="bkset__error" role="alert">{{ __('booking.settings.savebar_failed', ['parts' => implode(__('booking.settings.list_separator'), $failedParts)]) }}</p>
                 @else
-                    <p class="bkset__savebar-text"><span class="bkset__savebar-dot" aria-hidden="true"></span>You have unsaved changes.</p>
+                    <p class="bkset__savebar-text"><span class="bkset__savebar-dot" aria-hidden="true"></span>{{ __('booking.settings.savebar_unsaved') }}</p>
                 @endif
             </div>
             <div class="bkset__savebar-actions">
-                <button type="button" class="tm-btn tm-btn--cancel bkset__btn" wire:click="discardChanges" wire:loading.attr="disabled" wire:target="saveChanges,discardChanges">Discard</button>
+                <button type="button" class="tm-btn tm-btn--cancel bkset__btn" wire:click="discardChanges" wire:loading.attr="disabled" wire:target="saveChanges,discardChanges">{{ __('booking.settings.discard') }}</button>
                 <button type="button" class="tm-btn tm-btn--primary bkset__btn" wire:click="saveChanges" wire:loading.attr="disabled" wire:target="saveChanges,discardChanges">
-                    <span wire:loading.remove wire:target="saveChanges">Save changes</span>
-                    <span wire:loading wire:target="saveChanges">Saving…</span>
+                    <span wire:loading.remove wire:target="saveChanges">{{ __('booking.settings.save') }}</span>
+                    <span wire:loading wire:target="saveChanges">{{ __('booking.settings.saving') }}</span>
                 </button>
             </div>
         </div>
@@ -586,8 +596,8 @@
 
     {{-- Add time off --}}
     <x-form-modal
-        title="Add time off"
-        subtitle="Patients cannot book online during this time."
+        :title="__('booking.settings.block_title')"
+        :subtitle="__('booking.settings.block_subtitle')"
         alpine-show="blockOpen"
         alpine-close-method="closeBlock()"
         dialog-id="bkset-block"
@@ -596,19 +606,19 @@
         <form class="bkset__block-form" wire:submit="submitBlock">
             <div class="bkset__grid">
                 <div class="bkset__field">
-                    <label class="bkset__label" for="bkset-block-kind">Type</label>
+                    <label class="bkset__label" for="bkset-block-kind">{{ __('booking.settings.block_type') }}</label>
                     <select id="bkset-block-kind" class="tm-input" wire:model.live="blockForm.kind">
-                        <option value="full_day">One full day</option>
-                        <option value="range">Several days, such as a vacation</option>
-                        <option value="partial">Part of a day</option>
+                        <option value="full_day">{{ __('booking.settings.kind_full_day') }}</option>
+                        <option value="range">{{ __('booking.settings.kind_range') }}</option>
+                        <option value="partial">{{ __('booking.blocks.kind_timed') }}</option>
                     </select>
                     @error('kind')<span class="bkset__error" role="alert">{{ $message }}</span>@enderror
                 </div>
 
                 <div class="bkset__field">
-                    <label class="bkset__label" for="bkset-block-location">Where</label>
+                    <label class="bkset__label" for="bkset-block-location">{{ __('booking.settings.block_where') }}</label>
                     <select id="bkset-block-location" class="tm-input" wire:model="blockForm.location_id">
-                        <option value="all">All locations</option>
+                        <option value="all">{{ __('booking.settings.all_locations') }}</option>
                         @foreach ($locationRows as $row)
                             <option value="{{ $row['location_id'] }}">{{ $row['name'] }}</option>
                         @endforeach
@@ -617,14 +627,14 @@
                 </div>
 
                 <div class="bkset__field">
-                    <label class="bkset__label" for="bkset-block-start">{{ ($blockForm['kind'] ?? '') === 'range' ? 'First day' : 'Date' }}</label>
+                    <label class="bkset__label" for="bkset-block-start">{{ match ($blockForm['kind'] ?? '') { 'range' => __('booking.settings.block_first_day'), 'partial' => __('booking.blocks.start_date'), default => __('booking.settings.block_date') } }}</label>
                     <input id="bkset-block-start" type="date" class="tm-input" min="{{ $today }}" wire:model="blockForm.start_date">
                     @error('start_date')<span class="bkset__error" role="alert">{{ $message }}</span>@enderror
                 </div>
 
                 @if (($blockForm['kind'] ?? '') === 'range')
                     <div class="bkset__field">
-                        <label class="bkset__label" for="bkset-block-end">Last day</label>
+                        <label class="bkset__label" for="bkset-block-end">{{ __('booking.settings.block_last_day') }}</label>
                         <input id="bkset-block-end" type="date" class="tm-input" min="{{ $today }}" wire:model="blockForm.end_date">
                         @error('end_date')<span class="bkset__error" role="alert">{{ $message }}</span>@enderror
                     </div>
@@ -632,20 +642,27 @@
 
                 @if (($blockForm['kind'] ?? '') === 'partial')
                     <div class="bkset__field">
-                        <label class="bkset__label" for="bkset-block-from">From</label>
+                        <label class="bkset__label" for="bkset-block-from">{{ __('booking.settings.block_from') }}</label>
                         <input id="bkset-block-from" type="time" dir="ltr" class="tm-input bkset__time" wire:model="blockForm.start_time">
                         @error('start_time')<span class="bkset__error" role="alert">{{ $message }}</span>@enderror
                     </div>
+                    {{-- Empty or the start date: hours on one day. A later date: one stretch across the days. --}}
                     <div class="bkset__field">
-                        <label class="bkset__label" for="bkset-block-until">Until</label>
+                        <label class="bkset__label" for="bkset-block-end-date">{{ __('booking.blocks.end_date') }}</label>
+                        <input id="bkset-block-end-date" type="date" class="tm-input" min="{{ $today }}" wire:model="blockForm.end_date" aria-describedby="bkset-block-end-date-hint">
+                        <span id="bkset-block-end-date-hint" class="bkset__hint">{{ __('booking.blocks.end_date_hint') }}</span>
+                        @error('end_date')<span class="bkset__error" role="alert">{{ $message }}</span>@enderror
+                    </div>
+                    <div class="bkset__field">
+                        <label class="bkset__label" for="bkset-block-until">{{ __('booking.settings.block_until') }}</label>
                         <input id="bkset-block-until" type="time" dir="ltr" class="tm-input bkset__time" wire:model="blockForm.end_time">
                         @error('end_time')<span class="bkset__error" role="alert">{{ $message }}</span>@enderror
                     </div>
                 @endif
 
                 <div class="bkset__field">
-                    <label class="bkset__label" for="bkset-block-label">Note (only you see it)</label>
-                    <input id="bkset-block-label" type="text" class="tm-input" maxlength="100" placeholder="Optional, for example Summer holiday" wire:model="blockForm.label">
+                    <label class="bkset__label" for="bkset-block-label">{{ __('booking.settings.block_note') }}</label>
+                    <input id="bkset-block-label" type="text" class="tm-input" maxlength="100" placeholder="{{ __('booking.settings.block_note_placeholder') }}" wire:model="blockForm.label">
                     @error('label')<span class="bkset__error" role="alert">{{ $message }}</span>@enderror
                 </div>
             </div>
@@ -655,39 +672,39 @@
             @if ($blockPreview !== null)
                 <div class="bkset__warning" role="alert">
                     @if ($blockPreview['appointments'] !== [])
-                        <p class="bkset__warning-title">You already have appointments in this time.</p>
-                        <p class="bkset__hint">They stay as they are. Contact these patients yourself if you need to move them.</p>
+                        <p class="bkset__warning-title">{{ __('booking.settings.preview_appointments') }}</p>
+                        <p class="bkset__hint">{{ __('booking.settings.preview_appointments_hint') }}</p>
                         <ul class="bkset__warning-list">
                             @foreach ($blockPreview['appointments'] as $appt)
-                                <li>{{ $appt['patient'] }}, {{ \Carbon\CarbonImmutable::parse($appt['date'])->format('D j M') }} at {{ $appt['time'] }}</li>
+                                <li>{{ __('booking.settings.preview_item', ['patient' => $appt['patient'], 'date' => $blockDate(\Carbon\CarbonImmutable::parse($appt['date']), false), 'time' => $appt['time']]) }}</li>
                             @endforeach
                         </ul>
                     @endif
                     @if ($blockPreview['requests'] !== [])
-                        <p class="bkset__warning-title">These booking requests are still waiting for you.</p>
-                        <p class="bkset__hint">You can keep them waiting and answer each one from your Appointments page, or reject them all now. The patients are not messaged. They will see the status on their booking link.</p>
+                        <p class="bkset__warning-title">{{ __('booking.settings.preview_requests') }}</p>
+                        <p class="bkset__hint">{{ __('booking.settings.preview_requests_hint') }}</p>
                         <ul class="bkset__warning-list">
                             @foreach ($blockPreview['requests'] as $req)
-                                <li>{{ $req['patient'] }}, {{ \Carbon\CarbonImmutable::parse($req['date'])->format('D j M') }} at {{ $req['time'] }}</li>
+                                <li>{{ __('booking.settings.preview_item', ['patient' => $req['patient'], 'date' => $blockDate(\Carbon\CarbonImmutable::parse($req['date']), false), 'time' => $req['time']]) }}</li>
                             @endforeach
                         </ul>
                     @endif
                     <div class="bkset__actions">
-                        <button type="button" class="tm-btn tm-btn--cancel" wire:click="cancelBlockPreview">Go back</button>
+                        <button type="button" class="tm-btn tm-btn--cancel" wire:click="cancelBlockPreview">{{ __('booking.settings.go_back') }}</button>
                         @if ($blockPreview['requests'] !== [])
-                            <button type="button" class="tm-btn tm-btn--danger" wire:click="confirmBlockAndRejectRequests">Reject all</button>
+                            <button type="button" class="tm-btn tm-btn--danger" wire:click="confirmBlockAndRejectRequests">{{ __('booking.settings.reject_all') }}</button>
                         @endif
                         <button type="button" class="tm-btn tm-btn--primary" wire:click="confirmBlock">
-                            {{ $blockPreview['requests'] !== [] ? 'Keep them and add the block' : 'Add the block anyway' }}
+                            {{ $blockPreview['requests'] !== [] ? __('booking.settings.keep_and_add') : __('booking.settings.add_anyway') }}
                         </button>
                     </div>
                 </div>
             @else
                 <div class="bkset__actions">
-                    <button type="button" class="tm-btn tm-btn--cancel" x-on:click="closeBlock()">Cancel</button>
+                    <button type="button" class="tm-btn tm-btn--cancel" x-on:click="closeBlock()">{{ __('booking.settings.cancel') }}</button>
                     <button type="submit" class="tm-btn tm-btn--primary" wire:loading.attr="disabled" wire:target="submitBlock">
-                        <span wire:loading.remove wire:target="submitBlock">Add time off</span>
-                        <span wire:loading wire:target="submitBlock">Checking…</span>
+                        <span wire:loading.remove wire:target="submitBlock">{{ __('booking.settings.add_time_off') }}</span>
+                        <span wire:loading wire:target="submitBlock">{{ __('booking.settings.checking') }}</span>
                     </button>
                 </div>
             @endif
@@ -695,27 +712,27 @@
     </x-form-modal>
 
     <x-confirm-modal
-        title="Reset your booking link?"
-        subtitle="You get a new link with a new random code."
+        :title="__('booking.settings.reset_title')"
+        :subtitle="__('booking.settings.reset_subtitle')"
         alpine-show="resetOpen"
         lock-when="resetBusy"
         dialog-id="bkset-reset-confirm"
     >
         <p class="tm-confirm-text">
-            Your old link will stop working. Anyone with it will see that the link is no longer active.
+            {{ __('booking.settings.reset_text') }}
         </p>
         <x-slot name="footer">
-            <button type="button" class="tm-btn tm-btn--cancel" x-bind:disabled="resetBusy" x-on:click="resetOpen = false">Keep my link</button>
+            <button type="button" class="tm-btn tm-btn--cancel" x-bind:disabled="resetBusy" x-on:click="resetOpen = false">{{ __('booking.settings.keep_link') }}</button>
             <button type="button" class="tm-btn tm-btn--danger" x-bind:disabled="resetBusy" x-on:click="confirmReset()">
-                <span x-show="! resetBusy">Reset link</span>
-                <span x-show="resetBusy" x-cloak>Resetting…</span>
+                <span x-show="! resetBusy">{{ __('booking.settings.reset_link') }}</span>
+                <span x-show="resetBusy" x-cloak>{{ __('booking.settings.resetting') }}</span>
             </button>
         </x-slot>
     </x-confirm-modal>
 
     <x-confirm-modal
-        title="Remove this time off?"
-        subtitle="Patients will be able to book this time again."
+        :title="__('booking.settings.delete_title')"
+        :subtitle="__('booking.settings.delete_subtitle')"
         alpine-show="deleteOpen"
         lock-when="deleteBusy"
         dialog-id="bkset-delete-confirm"
@@ -724,10 +741,10 @@
             <strong class="tm-confirm-name" x-text="pendingBlockLabel"></strong>
         </p>
         <x-slot name="footer">
-            <button type="button" class="tm-btn tm-btn--cancel" x-bind:disabled="deleteBusy" x-on:click="cancelDelete()">Keep it</button>
+            <button type="button" class="tm-btn tm-btn--cancel" x-bind:disabled="deleteBusy" x-on:click="cancelDelete()">{{ __('booking.settings.keep_it') }}</button>
             <button type="button" class="tm-btn tm-btn--danger" x-bind:disabled="deleteBusy" x-on:click="confirmDelete()">
-                <span x-show="! deleteBusy">Remove time off</span>
-                <span x-show="deleteBusy" x-cloak>Removing…</span>
+                <span x-show="! deleteBusy">{{ __('booking.settings.remove_time_off') }}</span>
+                <span x-show="deleteBusy" x-cloak>{{ __('booking.settings.removing') }}</span>
             </button>
         </x-slot>
     </x-confirm-modal>

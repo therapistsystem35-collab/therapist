@@ -6,11 +6,17 @@
 @php($whatsAppUrl = \App\Domains\Booking\Support\BookingContactLinks::whatsApp($clinicPhone ?? ''))
 @if ($callUrl !== null)
     <div class="flex flex-col gap-3 sm:flex-row @if ($quiet) [&>a]:sm:flex-1 @else sm:justify-center @endif" data-clinic-buttons>
-        <a class="tlb-btn {{ $quiet ? 'tlb-btn--secondary' : 'tlb-btn--primary' }} w-full sm:w-auto" href="{{ $callUrl }}" dir="ltr">
-            <x-heroicon-o-phone class="size-5" aria-hidden="true" /><span>{{ __('booking.call_clinic', ['phone' => $clinicPhone]) }}</span>
+        {{-- The label and the number are two pieces that may sit on two lines; the number itself never breaks,
+             and reads left to right on an Arabic page too. --}}
+        <a class="tlb-btn {{ $quiet ? 'tlb-btn--secondary' : 'tlb-btn--primary' }} w-full sm:w-auto" href="{{ $callUrl }}" data-call-clinic>
+            <x-heroicon-o-phone class="size-5 flex-none" aria-hidden="true" />
+            <span class="flex flex-wrap items-center justify-center gap-x-1.5">
+                <span>{{ __('booking.call_clinic') }}</span>
+                <span class="whitespace-nowrap tabular-nums [overflow-wrap:normal]" dir="ltr" data-clinic-number>{{ $clinicPhone }}</span>
+            </span>
         </a>
         <a class="tlb-btn tlb-btn--secondary w-full sm:w-auto" href="{{ $whatsAppUrl }}" target="_blank" rel="noopener noreferrer">
-            <x-heroicon-o-chat-bubble-left-ellipsis class="size-5" aria-hidden="true" /><span>{{ __('booking.whatsapp_clinic') }}</span>
+            <x-heroicon-o-chat-bubble-left-ellipsis class="size-5 flex-none" aria-hidden="true" /><span>{{ __('booking.whatsapp_clinic') }}</span>
         </a>
     </div>
 @endif

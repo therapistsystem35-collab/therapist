@@ -26,7 +26,7 @@ it('has every English key in Arabic and nothing extra, for the pages and the ema
     foreach ($ar as $key => $value) {
         expect(trim((string) $value))->not->toBe('', "empty Arabic text for {$key}");
     }
-})->with(['booking', 'booking_mail']);
+})->with(['booking', 'booking_mail', 'turnstile', 'booking_portal']);
 
 it('keeps the placeholders identical between English and Arabic', function (string $file): void {
     $en = flatLang($file, 'en');
@@ -41,7 +41,7 @@ it('keeps the placeholders identical between English and Arabic', function (stri
     foreach ($en as $key => $value) {
         expect($placeholders((string) $ar[$key]))->toBe($placeholders((string) $value), "placeholders differ for {$key}");
     }
-})->with(['booking', 'booking_mail']);
+})->with(['booking', 'booking_mail', 'turnstile', 'booking_portal']);
 
 it('uses only translation keys that exist in both languages in every booking view', function (): void {
     $en = flatLang('booking', 'en');
@@ -78,7 +78,7 @@ it('has every translation key the views build at run time, in both languages', f
         $keys[] = "notice.{$kind}_title";
         $keys[] = "notice.{$kind}_lead";
     }
-    foreach (['pending', 'confirmed', 'passed', 'rejected', 'expired', 'voided', 'cancelled_by_patient', 'appointment_cancelled', 'closed'] as $state) {
+    foreach (['pending', 'confirmed', 'passed', 'completed', 'rejected', 'expired', 'voided', 'cancelled_by_patient', 'appointment_cancelled', 'clinic_cancelled', 'reassigned', 'closed'] as $state) {
         $keys[] = "manage.status_{$state}";
         $keys[] = "manage.lead_{$state}";
     }

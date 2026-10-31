@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Livewire;
 
 use App\Domains\Booking\Actions\ResetStrikesAction;
-use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Services\BookingPhoneService;
-use App\Domains\Patients\Models\Patient;
 use App\Filament\Concerns\NotifiesWithFilament;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -24,6 +23,8 @@ final class PatientBookingStrikes extends Component
 {
     use NotifiesWithFilament;
 
+    /** Set once on mount from a patient of this therapist. Locked, so the browser cannot point it at another file. */
+    #[Locked]
     public int $patientId = 0;
 
     public function mount(int $patientId): void
@@ -32,18 +33,17 @@ final class PatientBookingStrikes extends Component
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
         $this->patientId = $patientId;
-        abort_unless($this->patient() !== null, 404);
+        abort_unless(app(BookingPhoneService::class)->isTherapistPatient((int) auth()->id(), $patientId), 404);
     }
 
     public function resetStrikes(): void
     {
-        $hash = $this->phoneHash();
-
-        if ($hash === null) {
+        if ($this->phoneHash() === null) {
             return;
         }
 
-        $removed = app(ResetStrikesAction::class)->execute($hash);
+        // The Action works the phone out again under the lock, from this therapist's patient only.
+        $removed = app(ResetStrikesAction::class)->execute(patientId: $this->patientId);
 
         $removed > 0
             ? $this->notifySuccess('No-shows reset. This number can book online again.')
@@ -61,29 +61,11 @@ final class PatientBookingStrikes extends Component
         ]);
     }
 
-    private function patient(): ?Patient
-    {
-        return Patient::query()
-            ->with('user')
-            ->where('therapist_id', (int) auth()->id())
-            ->find($this->patientId);
-    }
-
     /**
      * The patient's own phone as the booking domain keys it, or null when they have none online booking can read.
      */
     private function phoneHash(): ?string
     {
-        $phone = trim((string) $this->patient()?->user?->phone);
-
-        if ($phone === '') {
-            return null;
-        }
-
-        try {
-            return app(BookingPhoneService::class)->parse($phone)->hash;
-        } catch (InvalidBookingPhoneException) {
-            return null;
-        }
+        return app(BookingPhoneService::class)->patientPhoneHash((int) auth()->id(), $this->patientId);
     }
 }

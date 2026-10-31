@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Booking\DTO;
 
 use App\Core\Audit\Enums\AuditActorType;
+use App\Domains\Booking\Enums\BookingAcceptResolution;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestSource;
 
@@ -45,5 +46,7 @@ final readonly class BookingConfirmationInput
         public string $locale = 'en',
         /** Direct confirm: how the patient proved the file, for the audit (file_number, otp or portal). */
         public ?string $verificationMethod = null,
+        /** Therapist accept: how the therapist chose to add the patient, for the audit. Auto when there was nothing to choose. */
+        public ?BookingAcceptResolution $acceptResolution = null,
     ) {}
 }

@@ -12,5 +12,7 @@ final readonly class RejectBookingRequestResult
         /** Requests that were not pending any more, or not the therapist's. */
         public array $skippedIds,
         public string $reason,
+        /** @var list<int> The skipped ones that had run out: they expired, nothing was rejected. */
+        public array $expiredIds = [],
     ) {}
 }

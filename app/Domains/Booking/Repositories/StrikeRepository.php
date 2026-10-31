@@ -23,6 +23,11 @@ final class StrikeRepository implements IStrikeRepository
         return BookingStrike::query()->where('appointment_schedule_id', $appointmentId)->first();
     }
 
+    public function findForAppointmentForUpdate(int $appointmentId): ?BookingStrike
+    {
+        return BookingStrike::query()->where('appointment_schedule_id', $appointmentId)->lockForUpdate()->first();
+    }
+
     public function add(int $therapistId, string $phoneHash, int $appointmentId, CarbonImmutable $at): BookingStrike
     {
         return BookingStrike::query()->firstOrCreate(

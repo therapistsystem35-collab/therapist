@@ -76,11 +76,11 @@ final class BookingSetupService
         $ready = $this->readiness($therapist);
 
         if ($ready['offered'] === 0) {
-            return ['Offer at least one location online before turning booking on. Switch a location to "Offered online" under Where and when, then save.'];
+            return [__('booking.settings.errors.enable_no_location')];
         }
 
         if ($ready['missing'] !== []) {
-            return ['Add weekly hours before turning booking on. These offered locations have none: '.implode(', ', $ready['missing']).'.'];
+            return [__('booking.settings.errors.enable_no_hours', ['names' => implode(__('booking.settings.list_separator'), $ready['missing'])])];
         }
 
         return [];

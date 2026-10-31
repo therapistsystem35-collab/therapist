@@ -241,11 +241,13 @@ html[dir='rtl'] {
             box-shadow 160ms ease;
     }
 
+    /* The same 3px ring as every other control on these pages: a shadow alone was too faint to see. */
     .tl-nav__locale-trigger:focus-visible {
         border-color: color-mix(in srgb, var(--tl-blue) 42%, transparent);
         background: #fff;
         box-shadow: 0 8px 18px rgba(31, 42, 55, 0.08);
-        outline: none;
+        outline: 3px solid color-mix(in srgb, var(--tl-blue) 45%, transparent);
+        outline-offset: 2px;
     }
 
     .tl-nav__locale-trigger[aria-expanded='true'] {
@@ -332,7 +334,14 @@ html[dir='rtl'] {
     .tl-nav__locale-option:focus-visible {
         background: var(--tl-pale-blue);
         color: var(--tl-blue-dark);
-        outline: none;
+        outline: 2px solid var(--tl-blue);
+        outline-offset: -2px;
+    }
+
+    .tl-nav__logo:focus-visible {
+        border-radius: 0.5rem;
+        outline: 3px solid color-mix(in srgb, var(--tl-blue) 45%, transparent);
+        outline-offset: 2px;
     }
 
     .tl-nav__locale-option.is-active {
@@ -509,6 +518,11 @@ html[dir='rtl'] {
         border-inline-end-color: transparent;
     }
 
+    .tlb-btn--danger-quiet[aria-busy='true']::after {
+        border-color: var(--tl-danger);
+        border-inline-end-color: transparent;
+    }
+
     @keyframes tlb-spin {
         to {
             transform: rotate(360deg);
@@ -517,6 +531,37 @@ html[dir='rtl'] {
 
     .tlb-btn--primary:is(:disabled, [aria-disabled='true']) {
         background: color-mix(in srgb, var(--tl-blue) 55%, var(--tl-surface));
+    }
+
+    /* A form with the bot check: its button reads "Checking…" with a small spinner until the token is there
+       (partials/turnstile-submit, components/turnstile-scripts). The full colour keeps the label at 5.2:1;
+       the label and the spinner say it is not ready, and a press is held, not lost. */
+    /* No utility classes on the two labels: utilities win over this layer and would undo the hiding. */
+    [data-turnstile-submit] [data-label-checking] {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    [data-turnstile-submit][data-turnstile-state='checking'] [data-label-ready],
+    [data-turnstile-submit]:not([data-turnstile-state='checking']) [data-label-checking] {
+        display: none;
+    }
+
+    .tlb-btn--primary[data-turnstile-state='checking'] {
+        background: var(--tl-blue-dark);
+        cursor: progress;
+    }
+
+    .tlb-spinner {
+        display: inline-block;
+        width: 1rem;
+        height: 1rem;
+        flex: none;
+        border: 2px solid currentColor;
+        border-inline-end-color: transparent;
+        border-radius: 999px;
+        animation: tlb-spin 0.7s linear infinite;
     }
 
     /* The confirm of a cancel: filled red, the only red button in the flow. */
@@ -700,14 +745,15 @@ html[dir='rtl'] {
         transform: scale(0.99);
     }
 
-    /* Selected: the blue edge plus a tick, so it never depends on the colour, and never looks like hover. */
+    /* Selected: the blue edge plus a tick (below), so it never depends on the colour, and never looks like hover. */
     .tlb-choice:has(:checked),
     .tlb-choice[data-chosen='true'] {
         border-color: var(--tl-blue);
         background: var(--tl-pale-blue);
     }
 
-    .tlb-choice:has(:checked)::before,
+    /* The tick marks a picked card (landing, location) only. A card holding a checkbox (the consent row)
+       already shows its own tick in the box: a second one in the corner read as a stray mark. */
     .tlb-choice[data-chosen='true']::before {
         content: '\2713';
         position: absolute;
@@ -780,8 +826,21 @@ html[dir='rtl'] {
         outline-offset: 2px;
     }
 
-    /* Seven columns have to fit 288px (a 320px screen less the gutters): 41px each. The 1px transparent
-       border keeps the painted face apart from its neighbour without shrinking the tap target. */
+    /* Seven columns have to fit 288px (a 320px screen less the gutters), 41px each. Under 360px the table
+       reaches 12px into each gutter instead, 312px: 44.5px a day, the touch target minimum. The 1px
+       transparent border keeps the painted face apart from its neighbour without shrinking the target. */
+    .tlb-cal-grid {
+        width: 100%;
+    }
+
+    @media (max-width: 359.98px) {
+        .tlb-cal-grid {
+            width: calc(100% + 1.5rem);
+            max-width: none;
+            margin-inline: -0.75rem;
+        }
+    }
+
     .tlb-day {
         position: relative;
         display: flex;

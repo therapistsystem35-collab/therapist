@@ -275,7 +275,8 @@ it('replays a direct confirm with the same key and creates one appointment', fun
     expect($first->status)->toBe(R::CONFIRMED)
         ->and($second->status)->toBe(R::REPLAYED)
         ->and($second->request->status)->toBe(BookingRequestStatus::Accepted)
-        ->and($second->plainToken)->toBeNull()
+        // The same manage link again, derived from the request (A11): the patient never loses it.
+        ->and($second->plainToken)->toBe($first->plainToken)
         ->and(AppointmentSchedule::query()->count())->toBe(1)
         ->and(BookingRequest::query()->count())->toBe(1);
 });

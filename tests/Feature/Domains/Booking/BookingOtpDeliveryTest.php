@@ -7,6 +7,7 @@ use App\Domains\Automation\Channels\LogMessageChannel;
 use App\Domains\Automation\Channels\TwilioWhatsAppChannel;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Support\WhatsAppParameterRedactor;
 use App\Domains\Booking\Actions\VerifyBookingOtpAction;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use Illuminate\Log\Events\MessageLogged;
@@ -74,9 +75,11 @@ it('logs messages with only the last 3 digits of the recipient', function (): vo
     $written = (string) file_get_contents($path);
     @unlink($path);
 
+    // The code is masked outside production too (Part C, PB3).
     expect($written)->toContain('********456')
         ->toContain('HXabc')
-        ->toContain('482913')
+        ->toContain('[redacted]')
+        ->not->toContain('482913')
         ->not->toContain('71123456')
         ->and(LogMessageChannel::maskRecipient('whatsapp:+96171123456'))->toBe('********456')
         ->and(LogMessageChannel::maskRecipient('12'))->toBe('**');
@@ -128,7 +131,7 @@ it('scrubs the code from a provider error that echoes it back', function (): voi
 
     (new SendBookingOtpJob('+96171123456', '482913', 'HXbookingotpen000000000000000000'))->handle($this->channel);
 
-    expect(implode("\n", $logged))->toContain('******')->not->toContain('482913');
+    expect(implode("\n", $logged))->toContain(WhatsAppParameterRedactor::MASK)->not->toContain('482913');
 });
 
 // ─── 7.7 The job ───────────────────────────────────────────────────────────
@@ -161,7 +164,7 @@ it('retries twice with backoff, then lands in failed_jobs without the code or ph
 
     $failed = DB::table('failed_jobs')->first();
     expect((string) $failed->exception)->toContain('Booking OTP delivery failed')
-        ->toContain('******')
+        ->toContain(WhatsAppParameterRedactor::MASK)
         ->not->toContain('482913')
         ->and((string) $failed->payload)->not->toContain('482913')
         ->not->toContain('96171123456');

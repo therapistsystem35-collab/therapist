@@ -23,8 +23,11 @@
         @endif
     </div>
 
-    {{-- A plain table of links: no role="grid", which would promise arrow key moves it does not have. --}}
-    <table class="w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-1 text-center" aria-label="{{ $calendar['label'] }}">
+    {{-- A plain table of links: they work as links without the script. With it the month is one tab stop and
+         the arrow keys move between open days (booking-public.js), which then names the hint as the table's description. Under 360px the table
+         reaches a little into the page gutters, so each day is at least 44px wide (booking-public.css). --}}
+    <p id="cal-keys-hint" hidden>{{ __('booking.time.keys_hint') }}</p>
+    <table class="tlb-cal-grid table-fixed border-separate border-spacing-x-0 border-spacing-y-1 text-center" aria-label="{{ $calendar['label'] }}" data-cal-grid data-keys-hint="cal-keys-hint">
         <thead>
             <tr>
                 @foreach ($calendar['weekdays'] as $weekday)

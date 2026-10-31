@@ -18,4 +18,21 @@ final class BookingTherapistName
     {
         return TherapistProfilePresenter::reminderDisplayName($therapist->therapistProfile, $therapist);
     }
+
+    /**
+     * The same name for a text in the patient's language: in Arabic the leading "Dr." becomes "د.", so an
+     * Arabic sentence never carries the Latin title. The name itself stays as the therapist wrote it.
+     */
+    public static function forLocale(User $therapist, string $locale): string
+    {
+        $name = self::for($therapist);
+
+        if (BookingMessageText::normalizeLocale($locale) !== 'ar') {
+            return $name;
+        }
+
+        $localized = preg_replace('/^dr\b\.?\s*/iu', __('booking.sheet.doctor_title', [], 'ar').' ', $name);
+
+        return is_string($localized) ? $localized : $name;
+    }
 }

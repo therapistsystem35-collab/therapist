@@ -93,8 +93,8 @@ final class BookingFlowState
     {
         $this->set('date', $date);
         $this->set('time', $time);
-        // A different slot is a different request: a new key.
-        $this->forget(['idempotency_key']);
+        // A different slot is a different request: a new key. The "just taken" screen is answered.
+        $this->forget(['idempotency_key', 'screen']);
     }
 
     public function clearSlot(): void
@@ -173,7 +173,8 @@ final class BookingFlowState
     }
 
     /**
-     * Captured on the first visit only (spec 7.2 steps 1 to 3.3). Known keys, short values.
+     * Captured on the first visit only, on whichever page it opens (spec 7.2 steps 1 to 3.3). Known keys,
+     * short values.
      *
      * @param  array<string, mixed>  $query
      */
@@ -246,12 +247,34 @@ final class BookingFlowState
     }
 
     /**
+     * The screen a form post answered with directly ("This time was just taken", a notice), so the language
+     * switch on it, a GET, shows the same screen again (BookingPublicController::screen). Only what the
+     * screen needs: its kind, its numbers, the location id and the offered times. No name and no phone.
+     *
+     * @param  array<string, mixed>  $screen
+     */
+    public function rememberScreen(array $screen): void
+    {
+        $this->set('screen', $screen);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function screen(): ?array
+    {
+        $screen = $this->get('screen');
+
+        return is_array($screen) && in_array($screen['view'] ?? null, ['notice', 'taken'], true) ? $screen : null;
+    }
+
+    /**
      * Starts a new booking after a finished one. Keeps UTM and the phone, so a second booking does not
      * ask for the number again.
      */
     public function resetBooking(): void
     {
-        $this->forget(['patient_type', 'location_id', 'date', 'time', 'patient_id', 'file_number', 'full_name', 'idempotency_key']);
+        $this->forget(['patient_type', 'location_id', 'date', 'time', 'patient_id', 'file_number', 'full_name', 'idempotency_key', 'screen']);
     }
 
     private function get(string $key): mixed

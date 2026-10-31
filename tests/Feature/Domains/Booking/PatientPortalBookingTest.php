@@ -23,6 +23,7 @@ use App\Filament\Patient\Pages\Reports;
 use Livewire\Livewire;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
+require_once __DIR__.'/Support/AppointmentEditTestHelpers.php';
 
 /**
  * A therapist taking online bookings, and a signed in patient with a file there.
@@ -347,4 +348,94 @@ it('hides bookings older than the manage link window', function (): void {
 
     $this->travel(8)->days();
     Livewire::test(BookAppointment::class)->assertDontSee('Not confirmed');
+});
+
+// ─── Your bookings follow the appointment's patient (Part C, Q2) ───────────
+
+/**
+ * The viewer books on the portal, then the therapist moves the appointment to another patient on another phone.
+ *
+ * @return array{0: User, 1: User, 2: BookingRequest, 3: Patient}
+ */
+function portalMovedToOther(): array
+{
+    [$therapist, , $viewer] = portalSetUp();
+    Livewire::test(BookAppointment::class)->set('date', '2026-11-04')->call('chooseTime', '10:00')->set('consent', true)->call('book');
+    $request = BookingRequest::query()->sole();
+    $other = createRequestPatient($therapist, '71 555 444', 'Karim', 'Haddad');
+    bookingEditAppointment($therapist, AppointmentSchedule::query()->sole(), ['patientId' => $other->id]);
+
+    return [$therapist, $viewer, $request, $other];
+}
+
+it('lists an appointment for the patient it was moved to, with its date, and drops it for the requester', function (): void {
+    [, $viewer, , $other] = portalMovedToOther();
+
+    Livewire::test(BookAppointment::class)->assertDontSee('Your bookings')->assertDontSee('Wed 4 Nov 2026');
+
+    $this->actingAs($other->user);
+    Livewire::test(BookAppointment::class)
+        ->assertSee('Your bookings')->assertSee('Wed 4 Nov 2026, 10:00 AM')->assertSee('Confirmed')->assertSee('Cancel appointment')
+        ->assertDontSee(__('booking.manage.lead_reassigned'));
+});
+
+it('lets the new holder cancel from the portal, and answers the requester as missing, under the lock', function (): void {
+    [, $viewer, $request, $other] = portalMovedToOther();
+
+    expect(app(CancelAppointmentByPatientAction::class)->executeForPortal($request->id, $viewer)->status)->toBe('gone')
+        ->and(AppointmentSchedule::query()->sole()->status->value)->toBe('scheduled');
+
+    $this->actingAs($other->user);
+    expect(app(CancelAppointmentByPatientAction::class)->executeForPortal($request->id, $other->user)->cancelled())->toBeTrue()
+        ->and(AppointmentSchedule::query()->sole()->status->value)->toBe('cancelled');
+});
+
+it('lists a dependent appointment for the guardian, named, next to the requests sent from their phone', function (): void {
+    [$therapist, $location, $viewer, $patient] = portalSetUp(['max_upcoming_per_phone' => 3]);
+    $child = createRequestDependent($therapist, $patient, 'Lina', 'Nasser');
+    Livewire::test(BookAppointment::class)->set('patientId', $child->id)->set('date', '2026-11-04')->call('chooseTime', '10:00')->set('consent', true)->call('book');
+    createRequestPhone($therapist, '71 123 456');
+    portalPending($therapist, $location, ['date' => '2026-11-05']);
+
+    $rows = app(App\Domains\Booking\Services\BookingPortalService::class)->requestsFor($viewer);
+
+    expect($rows)->toHaveCount(2)
+        ->and($rows[0]['view']->state)->toBe('pending')->and($rows[0]['patientName'])->toBeNull()
+        ->and($rows[1]['view']->state)->toBe('confirmed')->and($rows[1]['patientName'])->toBe($child->user->fullName());
+
+    Livewire::test(BookAppointment::class)->assertSee('For '.$child->user->fullName())->assertSee('Waiting for the clinic')->assertSee('Thu 5 Nov 2026');
+});
+
+it('drops a dependent appointment once the guardian link is revoked', function (): void {
+    [$therapist, , $viewer, $patient] = portalSetUp();
+    $child = createRequestDependent($therapist, $patient, 'Lina', 'Nasser');
+    Livewire::test(BookAppointment::class)->set('patientId', $child->id)->set('date', '2026-11-04')->call('chooseTime', '10:00')->set('consent', true)->call('book');
+
+    App\Domains\Patients\Models\GuardianPatient::query()->update(['revoked_at' => now()]);
+
+    expect(app(App\Domains\Booking\Services\BookingPortalService::class)->requestsFor($viewer))->toBe([]);
+});
+
+it('reads the page in Arabic with Levantine dates when the app speaks Arabic', function (): void {
+    portalSetUp();
+    app()->setLocale('ar');
+
+    Livewire::test(BookAppointment::class)->set('date', '2026-11-04')
+        ->assertSee('احجز موعداً')->assertSee('تشرين الثاني')->assertSee('10:00 صباحاً')
+        ->call('chooseTime', '10:00')->set('consent', true)->call('book')
+        ->assertSee('تم تأكيد موعدك.')->assertSee('حجوزاتك')->assertSee('مؤكد')
+        ->assertDontSee('Book an appointment')->assertDontSee('Your bookings');
+});
+
+it('uses only portal translation keys that exist in both languages', function (): void {
+    $view = (string) file_get_contents(resource_path('views/filament/patient/pages/book-appointment.blade.php'))
+        .file_get_contents(app_path('Filament/Patient/Pages/BookAppointment.php'));
+    preg_match_all("/__\\('booking_portal\\.([a-z_.]+)'/", $view, $found);
+    $en = Illuminate\Support\Arr::dot(require base_path('lang/en/booking_portal.php'));
+    $ar = Illuminate\Support\Arr::dot(require base_path('lang/ar/booking_portal.php'));
+
+    expect($found[1])->not->toBeEmpty();
+    foreach (array_unique($found[1]) as $key) {
+        expect(isset($en[$key], $ar[$key]))->toBeTrue("missing booking_portal.{$key}");
+    }
 });

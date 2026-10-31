@@ -28,7 +28,9 @@ use App\Domains\Booking\Interface\Services\IBookingConfirmationService;
 use App\Domains\Booking\Interface\Services\IBookingLockService;
 use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Interface\Services\ISessionPhoneResolver;
+use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Booking\Services\BookingLinkPause;
 use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPhoneService;
@@ -54,9 +56,15 @@ use Throwable;
  * Abusive traffic never queues on the lock.
  *
  * Inside one transaction, the therapist lock is the first statement. Everything that decides the
- * outcome runs after it: the open gate, location, session phone, the file match, strikes and
- * strikes, idempotency replay, the limits and the slot. The commit releases the lock. This class
- * holds no availability rule of its own: IAvailabilityService is the one engine.
+ * outcome runs after it: the open gate, location, session phone, the file match, idempotency replay,
+ * the flood pause, strikes, the slot (pending path), the created per phone counter and the limits.
+ * Facts about the link and the slot come before facts about the phone, so they read the same for every
+ * phone. The commit releases the lock. This class holds no availability rule of its own:
+ * IAvailabilityService is the one engine.
+ *
+ * Before proof (a new patient on the public link with no verified code), no answer tells whether the
+ * phone has a request waiting or reached the created per phone limit: both look like a sent request and
+ * create nothing (spec 15.4 item 1). The upcoming limit sounds like a blocked number.
  *
  * Routes: a returning patient whose phone and file number match a file of this therapist is
  * confirmed directly if the slot has room; no match creates nothing and counts as a failed match.
@@ -65,8 +73,6 @@ use Throwable;
  */
 final class CreateBookingRequestAction
 {
-    private const int LINK_PAUSE_AT = 30;
-
     public function __construct(
         private readonly VerifyTurnstileTokenAction $turnstile,
         private readonly IBookingLockService $lock,
@@ -82,6 +88,7 @@ final class CreateBookingRequestAction
         private readonly BookingTokenService $tokens,
         private readonly IAppointmentClock $clock,
         private readonly BookingPhoneLimits $limits,
+        private readonly BookingLinkPause $pause,
         private readonly AuditLogService $audit,
     ) {}
 
@@ -163,7 +170,7 @@ final class CreateBookingRequestAction
 
     /**
      * The limits around one submit. The attempt is counted for good. The places in the created counters
-     * (the IP's here, the phone's recorded by decide()) are given back unless a request was created, and
+     * (the IP's here, the phone's recorded by create()) are given back unless a request was created, and
      * also when anything throws, the commit included.
      *
      * @param  Closure(SubmitPlaces): CreateBookingRequestResult  $run
@@ -259,36 +266,44 @@ final class CreateBookingRequestAction
             }
         }
 
-        if ($this->strikes->countFor($therapistId, $phone->hash) >= (int) $settings->strike_limit) {
-            return new CreateBookingRequestResult(CreateBookingRequestResult::BLOCKED);
-        }
-
         // Same patient, same key: the first answer again. Skips the limits so a second
-        // submit cannot fail "1 pending per phone" against itself.
+        // submit cannot fail "1 pending per phone" against itself. The key is scoped to this therapist,
+        // this phone and this browser's key, so a replay only ever finds the request it made itself, and
+        // it tells nothing about the phone to anyone else.
         $storedKey = hash('sha256', $therapistId.'|'.$phone->hash.'|'.$data->idempotencyKey);
         $existing = $this->requests->findByIdempotencyKey($storedKey);
 
         if ($existing !== null) {
-            return new CreateBookingRequestResult(CreateBookingRequestResult::REPLAYED, request: $existing);
+            return new CreateBookingRequestResult(CreateBookingRequestResult::REPLAYED, request: $existing, plainToken: $this->replayToken($existing));
         }
 
-        // After the file match, the strike check and the replay, so this answer never tells a stranger
-        // anything about the phone. The place is recorded so limited() can give it back.
-        if (! BookingRateLimits::spendCreatedPhone($phone->hash)) {
-            return new CreateBookingRequestResult(
-                CreateBookingRequestResult::RATE_LIMITED,
-                retryAfterSeconds: BookingRateLimits::createdPhoneRetryAfter($phone->hash),
-            );
+        // The flood pause stops new pending requests only (spec 15.2, edge 33): a matched returning patient
+        // or a portal booking is confirmed directly and adds none. It is a fact about the link, answered
+        // before the strike check and every per phone limit, so during a pause every new patient hears the
+        // same thing, a struck phone included.
+        if ($patientId === null && $this->pause->isPaused($therapistId)) {
+            DB::afterCommit(fn () => BookingLinkPaused::dispatch($therapistId));
+
+            return new CreateBookingRequestResult(CreateBookingRequestResult::LINK_PAUSED);
         }
 
-        $places->phoneHash = $phone->hash;
+        // After the file match, so on the returning path a blocked message is only shown after a match. An
+        // unproven new patient phone still hears it while codes are off (spec 15.4 item 1.4).
+        if ($this->strikes->countFor($therapistId, $phone->hash) >= (int) $settings->strike_limit) {
+            return new CreateBookingRequestResult(CreateBookingRequestResult::BLOCKED);
+        }
 
-        return $this->create($data, $fullName, $ipHash, $settings, $phone, $session, $patientId, $storedKey);
+        return $this->create($data, $fullName, $ipHash, $settings, $phone, $session, $patientId, $storedKey, $places);
     }
 
     /**
-     * The limits on pending requests and upcoming bookings, the slot, and the write. Runs under the
-     * therapist lock, after decide() took a place in the created-per-phone counter. Gives nothing back itself.
+     * The created per phone counter, the limits on pending requests and upcoming bookings, the slot, and the
+     * write. Runs under the therapist lock. A place taken in the counter is recorded in $places, so limited()
+     * can give it back; nothing is given back here.
+     *
+     * On the pending path the slot is checked before anything about the phone: a taken time reads the same
+     * for every phone, and the answers that must look like a sent request (ALREADY_PENDING,
+     * DAILY_LIMIT_DISGUISED) do the same work as a real one up to the write.
      */
     private function create(
         CreateBookingRequestData $data,
@@ -299,31 +314,44 @@ final class CreateBookingRequestAction
         SessionPhone $session,
         ?int $patientId,
         string $storedKey,
+        SubmitPlaces $places,
     ): CreateBookingRequestResult {
         $therapistId = $data->therapistId;
         $portal = $data->source === BookingRequestSource::PatientPortal;
         $direct = $patientId !== null;
-        $now = CarbonImmutable::now();
+        $unproven = $this->unproven($direct, $portal, $session);
 
-        // A direct confirm adds no pending row, so the one pending per phone limit skips it (edge 55).
-        $limit = $this->limits->reached($therapistId, $phone->hash, (int) $settings->max_upcoming_per_phone, $direct);
-
-        if ($limit !== null) {
-            return new CreateBookingRequestResult($this->unproven($direct, $portal, $session) ? $this->disguised($limit) : $limit);
-        }
-
-        if ($this->requests->countLivePendingForTherapist($therapistId, $now) >= self::LINK_PAUSE_AT) {
-            DB::afterCommit(fn () => BookingLinkPaused::dispatch($therapistId));
-
-            return new CreateBookingRequestResult(CreateBookingRequestResult::LINK_PAUSED);
-        }
-
+        // Worked out for every path that gets this far, the disguised answers included.
         $uuid = (string) Str::uuid();
         $token = $this->tokens->forRequest($uuid);
         $duration = $data->patientType === BookingPatientType::Returning
             ? (int) $settings->returning_duration_min
             : (int) $settings->new_duration_min;
         $ownerId = $this->phones->findPhoneOwner($phone)?->id;
+
+        // Sized with the length the request stores, so the request and every later re-check agree. A direct
+        // confirm checks its slot in the confirmation, under the same lock.
+        if (! $direct && ! $this->availability->isSlotAvailable(new SlotQueryData($therapistId, $data->therapistLocationId, $data->date, $data->patientType, durationMin: $duration), $data->startTime)) {
+            return $this->slotUnavailable($data);
+        }
+
+        if (! BookingRateLimits::spendCreatedPhone($phone->hash)) {
+            return $unproven
+                ? new CreateBookingRequestResult(CreateBookingRequestResult::DAILY_LIMIT_DISGUISED)
+                : new CreateBookingRequestResult(
+                    CreateBookingRequestResult::RATE_LIMITED,
+                    retryAfterSeconds: BookingRateLimits::createdPhoneRetryAfter($phone->hash),
+                );
+        }
+
+        $places->phoneHash = $phone->hash;
+
+        // A direct confirm adds no pending row, so the one pending per phone limit skips it (edge 55).
+        $limit = $this->limits->reached($therapistId, $phone->hash, (int) $settings->max_upcoming_per_phone, $direct);
+
+        if ($limit !== null) {
+            return new CreateBookingRequestResult($unproven ? $this->disguised($limit) : $limit);
+        }
 
         if ($direct) {
             $result = $this->confirmation->confirm(new BookingConfirmationInput(
@@ -356,12 +384,6 @@ final class CreateBookingRequestAction
             };
         }
 
-        $query = new SlotQueryData($therapistId, $data->therapistLocationId, $data->date, $data->patientType);
-
-        if (! $this->availability->isSlotAvailable($query, $data->startTime)) {
-            return $this->slotUnavailable($data);
-        }
-
         return $this->createPending($data, $settings, $phone, $session->otpVerified, $storedKey, $uuid, $token, $duration, $ownerId !== null ? (int) $ownerId : null, $fullName, $ipHash);
     }
 
@@ -388,13 +410,27 @@ final class CreateBookingRequestAction
 
     /**
      * What an unproven phone hears at a limit: a duplicate looks like any sent request and creates
-     * nothing, the upcoming limit sounds like a blocked number. Some disclosure stays while OTP is off.
+     * nothing (as DAILY_LIMIT_DISGUISED does), the upcoming limit sounds like a blocked number. Some
+     * disclosure stays while OTP is off.
      */
     private function disguised(string $limit): string
     {
         return $limit === CreateBookingRequestResult::PENDING_LIMIT
             ? CreateBookingRequestResult::ALREADY_PENDING
             : CreateBookingRequestResult::BLOCKED;
+    }
+
+    /**
+     * The manage link of a replayed request (spec 13.1, edge 2): derived again from its uuid, so a second
+     * submit shows the same link the first one did and the patient never loses it. Only when it still
+     * opens the request: after a key rotation the stored hash no longer matches, and the replay then shows
+     * no link rather than a dead one.
+     */
+    private function replayToken(BookingRequest $request): ?string
+    {
+        $token = $this->tokens->forRequest((string) $request->uuid);
+
+        return hash_equals((string) $request->manage_token_hash, $this->tokens->hash($token)) ? $token : null;
     }
 
     /**
@@ -496,6 +532,8 @@ final class CreateBookingRequestAction
             entityId: (int) $request->id,
             actorType: AuditActorType::Patient,
             withoutActor: true,
+            // A visitor on the public link keeps only the hashed IP (Part C, PB2); the portal is signed in.
+            hashClientIp: $data->source === BookingRequestSource::PatientPortal ? null : BookingRateLimits::auditIpHash(...),
         );
 
         $createdId = (int) $request->id;
@@ -504,13 +542,17 @@ final class CreateBookingRequestAction
         return new CreateBookingRequestResult(CreateBookingRequestResult::PENDING, request: $request, plainToken: $token);
     }
 
+    /**
+     * "This time was just taken" (spec 7.2 step 3.1, edge 42): the free times that day nearest to the one
+     * asked for, earlier or later, then the next days.
+     */
     private function slotUnavailable(CreateBookingRequestData $data): CreateBookingRequestResult
     {
         $query = new SlotQueryData($data->therapistId, $data->therapistLocationId, $data->date, $data->patientType);
 
         return new CreateBookingRequestResult(
             CreateBookingRequestResult::SLOT_UNAVAILABLE,
-            nextSlots: $this->availability->nextSlots($query, $data->startTime, 3),
+            nextSlots: $this->availability->nearestSlots($query, $data->startTime, max(1, (int) config('booking.taken_alternatives', 3))),
         );
     }
 

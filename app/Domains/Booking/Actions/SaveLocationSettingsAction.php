@@ -45,7 +45,7 @@ final class SaveLocationSettingsAction
                 || (int) $capacity < BookingLocationSettings::MIN_CAPACITY
                 || (int) $capacity > BookingLocationSettings::MAX_CAPACITY) {
                 throw ValidationException::withMessages([
-                    'locations' => 'Patients at the same time must be a number from 1 to 10 for '.$location->name.'.',
+                    'locations' => __('booking.settings.errors.capacity', ['location' => $location->name]),
                 ]);
             }
 

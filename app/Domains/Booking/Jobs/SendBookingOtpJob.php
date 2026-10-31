@@ -8,6 +8,7 @@ use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Support\WhatsAppParameterRedactor;
 use App\Domains\Booking\Exceptions\BookingOtpDeliveryException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -88,7 +89,7 @@ final class SendBookingOtpJob implements ShouldBeEncrypted, ShouldQueue
 
     private function scrub(string $message): string
     {
-        return LogRedactor::maskSensitiveSubstrings(str_replace($this->code, '******', $message));
+        return WhatsAppParameterRedactor::redact($message, [$this->code]);
     }
 
     /**

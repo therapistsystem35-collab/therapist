@@ -23,7 +23,8 @@ interface IAvailabilityService
 
     /**
      * Same rules as slotsForDate(): true only when $startTime (H:i) is one of
-     * the slots slotsForDate() would return.
+     * the slots slotsForDate() would return. A re-check ($query->isRecheck)
+     * tests the exact start, whether or not today's step grid offers it.
      */
     public function isSlotAvailable(SlotQueryData $query, string $startTime): bool;
 
@@ -36,16 +37,21 @@ interface IAvailabilityService
     public function availableDates(int $therapistId, int $locationId, BookingPatientType $patientType, string $fromDate, string $toDate): array;
 
     /**
-     * First date with a slot from today to the end of the horizon, or null.
+     * The first slot from today to the end of the horizon for each type, at that type's own session
+     * length and start spacing, or null when it has none. One load serves every type.
+     *
+     * @param  list<BookingPatientType>  $types
+     * @return array<string, SlotData|null> patient type value => first slot
      */
-    public function nextAvailableDate(int $therapistId, int $locationId, BookingPatientType $patientType): ?string;
+    public function firstSlotByType(int $therapistId, int $locationId, array $types): array;
 
     /**
-     * The first $limit slots of the query's date that start after $afterTime.
+     * Up to $limit slots to offer instead of $aroundTime on the query's date: that day's free times
+     * nearest to it first, earlier or later, then the next days' times in order, within the horizon.
      *
      * @return list<SlotData>
      */
-    public function nextSlots(SlotQueryData $query, string $afterTime, int $limit = 3): array;
+    public function nearestSlots(SlotQueryData $query, string $aroundTime, int $limit = 3): array;
 
     /**
      * slotsForDate() plus why the day is closed or how many candidates each

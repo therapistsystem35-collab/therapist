@@ -72,7 +72,7 @@ it('shows this month\'s link visits and bookings on the Booking tab', function (
     DB::table('booking_link_visits')->insert(['therapist_id' => $therapist->id, 'date' => '2026-10-31', 'visits' => 40]);
 
     Livewire::test(PhysioSettingsBookingTab::class)
-        ->assertSeeInOrder(['1', 'visit', '1', 'booking or request', 'this month']);
+        ->assertSee('This month: 1 visit to your link, 1 booking or request from it.');
 });
 
 // ─── Next available on the landing page ────────────────────────────────────

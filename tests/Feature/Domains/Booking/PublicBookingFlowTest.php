@@ -208,10 +208,13 @@ it('refuses a tampered time without a 500', function (): void {
 
 it('limits slot listing requests per IP', function (): void {
     [, , $slug] = publicFlowSetUp();
-    $this->get("/book/{$slug}");
+    // Pinned: the default is now 180 per IP per minute (carrier NAT); the counting is what is tested here.
+    config()->set('booking.slots_per_ip_per_minute', 60);
+    $this->get("/book/{$slug}")->assertOk();
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
 
-    for ($i = 0; $i < 60; $i++) {
+    // The landing page runs the same engine and spent the first of the 60.
+    for ($i = 0; $i < 59; $i++) {
         $this->get("/book/{$slug}/time")->assertOk();
     }
 
@@ -265,7 +268,7 @@ it('maps phone errors to messages with a next step', function (string $phone, st
         ->assertRedirect(route('booking.public.details', ['slug' => $slug]))
         ->assertSessionHasErrors(['phone' => $message]);
 })->with([
-    'not a number' => ['abc', 'That does not look like a valid mobile number.'],
+    'not a number' => ['abc', 'That does not look like a valid mobile number. Please check the number and the country code.'],
     'landline' => ['01 234 567', 'Please use a mobile number that has WhatsApp.'],
     'other country' => ['+33 6 12 34 56 78', 'Online booking accepts numbers from supported countries only. Please call the clinic.'],
 ]);
@@ -289,7 +292,10 @@ it('shows a bot that fills the honeypot the normal request sent screen and store
 
     expect(App\Domains\Booking\Support\BookingFlowState::for($therapist->id)->phone())->toBeNull()
         ->and(BookingRequest::query()->count())->toBe(0);
-    $this->get("/book/{$slug}/done")->assertSee('The clinic will contact you to confirm the time.')->assertDontSee(url('/booking/'), false);
+
+    // The screen of a real pending request, manage link box included. The link opens nothing (B1).
+    $done = $this->get("/book/{$slug}/done")->assertSee('The clinic will contact you to confirm the time.')->assertSee('Save this link to check or cancel your booking.');
+    $this->get((string) publicFlowDoneManageUrl($done->getContent()))->assertNotFound()->assertSee('This link is not active');
 });
 
 it('validates the name', function (string $name): void {
@@ -406,6 +412,90 @@ it('shows the same done screen on a double submit and creates nothing twice', fu
     expect($this->get("/book/{$slug}/done")->getContent())->toContain('The clinic will contact you to confirm the time.');
 });
 
+/**
+ * The manage link the done screen shows, or null.
+ */
+function publicFlowDoneManageUrl(string $html): ?string
+{
+    return preg_match('#'.preg_quote(url('/booking'), '#').'/([A-Za-z0-9_-]{48})#', $html, $m) === 1 ? $m[0] : null;
+}
+
+it('rebuilds the done screen with the same manage link when a second submit reaches the replay (A11, edge 2)', function (string $type): void {
+    [$therapist, , $slug] = publicFlowSetUp();
+
+    if ($type === 'returning') {
+        $patient = createRequestPatient($therapist, '71 123 456', 'Ahmad', 'Nasser');
+        publicFlowPickSlot($slug, 'returning');
+        publicFlowReturningDetails($slug, $patient->file_no)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+    } else {
+        publicFlowToReview($slug);
+    }
+
+    // The review page gives the booking its idempotency key. Two submits then leave with the same session:
+    // the second was sent before the first answer came back.
+    $this->get("/book/{$slug}/review")->assertOk();
+    $sentWith = session()->all();
+    publicFlowSubmit($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
+    $first = publicFlowDoneManageUrl($this->get("/book/{$slug}/done")->getContent());
+
+    session()->flush();
+    session()->put($sentWith);
+    publicFlowSubmit($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
+    $done = $this->get("/book/{$slug}/done")->assertOk()->assertSee('Save this link to check or cancel your booking.');
+
+    $request = BookingRequest::query()->sole();
+    $token = app(App\Domains\Booking\Services\BookingTokenService::class)->forRequest($request->uuid);
+
+    expect($first)->not->toBeNull()
+        ->and(publicFlowDoneManageUrl($done->getContent()))->toBe($first)
+        ->and($first)->toBe(route('booking.manage.show', ['token' => $token]))
+        ->and(hash('sha256', $token))->toBe($request->manage_token_hash)
+        ->and(AppointmentSchedule::query()->count())->toBe($type === 'returning' ? 1 : 0);
+
+    if ($type === 'returning') {
+        $done->assertSee('Your appointment is confirmed')->assertSee('Add to Google Calendar');
+    }
+
+    // The link opens the booking, and the flow starts over like after the first answer.
+    $this->get($first)->assertOk();
+    $this->get("/book/{$slug}/review")->assertRedirect();
+})->with(['new', 'returning']);
+
+it('never hands a replay another request token: the key is scoped to the therapist, the phone and the browser', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(capacities: [3]);
+    $key = (string) Illuminate\Support\Str::uuid();
+
+    createRequestPhone($therapist, '71 111 111');
+    $first = createRequestSubmit($therapist, $location, ['idempotencyKey' => $key]);
+
+    // Another phone with the same key is another booking, with its own link.
+    createRequestPhone($therapist, '71 222 222');
+    $other = createRequestSubmit($therapist, $location, ['idempotencyKey' => $key, 'fullName' => 'Other Person']);
+
+    // The first phone with the same key replays its own request and its own link.
+    createRequestPhone($therapist, '71 111 111');
+    $replay = createRequestSubmit($therapist, $location, ['idempotencyKey' => $key]);
+
+    expect($first->status)->toBe('pending')
+        ->and($other->status)->toBe('pending')
+        ->and($other->request->id)->not->toBe($first->request->id)
+        ->and($other->plainToken)->not->toBe($first->plainToken)
+        ->and($replay->status)->toBe('replayed')
+        ->and($replay->request->id)->toBe($first->request->id)
+        ->and($replay->plainToken)->toBe($first->plainToken);
+});
+
+it('shows no link on a replay once the token key was rotated, rather than a dead one', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $key = (string) Illuminate\Support\Str::uuid();
+    createRequestPhone($therapist, '71 111 111');
+    createRequestSubmit($therapist, $location, ['idempotencyKey' => $key]);
+
+    config()->set('booking.manage_token_key', 'a-rotated-booking-manage-token-key');
+
+    expect(createRequestSubmit($therapist, $location, ['idempotencyKey' => $key])->plainToken)->toBeNull();
+});
+
 it('shows "This time was just taken" with the next three times and lets the patient pick one', function (): void {
     [$therapist, [$location], $slug] = publicFlowSetUp();
     publicFlowToReview($slug);
@@ -488,7 +578,8 @@ it('shows a bot the normal request sent screen at submit and creates nothing', f
     publicFlowSubmit($slug, ['website' => 'http://spam'])->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
     expect(BookingRequest::query()->count())->toBe(0);
-    $this->get("/book/{$slug}/done")->assertSee('The clinic will contact you to confirm the time.')->assertDontSee(url('/booking/'), false);
+    $done = $this->get("/book/{$slug}/done")->assertSee('The clinic will contact you to confirm the time.')->assertSee('Save this link to check or cancel your booking.');
+    $this->get((string) publicFlowDoneManageUrl($done->getContent()))->assertNotFound()->assertSee('This link is not active');
 });
 
 it('renders the done screen in Arabic with right to left', function (): void {

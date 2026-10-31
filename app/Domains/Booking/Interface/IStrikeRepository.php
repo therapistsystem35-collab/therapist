@@ -13,6 +13,9 @@ interface IStrikeRepository
 
     public function findForAppointment(int $appointmentId): ?BookingStrike;
 
+    /** The same row, locked for the rest of the transaction. */
+    public function findForAppointmentForUpdate(int $appointmentId): ?BookingStrike;
+
     /**
      * Idempotent: the unique appointment id makes a second call return the existing row.
      */

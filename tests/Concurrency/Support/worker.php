@@ -18,6 +18,8 @@ declare(strict_types=1);
 | Usage: php worker.php <job.json>
 |
 | A job may carry env_overrides (a shared CACHE_STORE for the limit tests) and config (a lowered limit).
+| Its mode is submit (the default), accept, reject, expire (the expiry sweep) or cancel_request (a
+| patient cancel by manage token).
 |
 | It rebinds three things in its own container only:
 |   1. the verified phone, because a child has no HTTP session,
@@ -126,14 +128,14 @@ if (($job['sleep_ms'] ?? 0) > 0) {
             return $this->inner->availableDates($therapistId, $locationId, $patientType, $fromDate, $toDate);
         }
 
-        public function nextAvailableDate(int $therapistId, int $locationId, BookingPatientType $patientType): ?string
+        public function firstSlotByType(int $therapistId, int $locationId, array $types): array
         {
-            return $this->inner->nextAvailableDate($therapistId, $locationId, $patientType);
+            return $this->inner->firstSlotByType($therapistId, $locationId, $types);
         }
 
-        public function nextSlots(SlotQueryData $query, string $afterTime, int $limit = 3): array
+        public function nearestSlots(SlotQueryData $query, string $aroundTime, int $limit = 3): array
         {
-            return $this->inner->nextSlots($query, $afterTime, $limit);
+            return $this->inner->nearestSlots($query, $aroundTime, $limit);
         }
 
         public function diagnose(SlotQueryData $query): App\Domains\Booking\Support\AvailabilityDiagnostics
@@ -218,6 +220,25 @@ while (! is_file($job['gate_file'])) {
     usleep(1000);
 }
 
+if (in_array($job['mode'] ?? 'submit', ['expire', 'cancel_request'], true)) {
+    // The expiry sweep, or a patient cancel from the manage link, racing a decision. Neither has a session user.
+    try {
+        if ($job['mode'] === 'expire') {
+            $swept = $app->make(App\Domains\Booking\Actions\ExpireBookingRequestsAction::class)->execute();
+            $out = ['status' => $swept['expired'] > 0 ? 'expired' : 'nothing'];
+        } else {
+            $r = $app->make(App\Domains\Booking\Actions\CancelBookingRequestByPatientAction::class)->execute((string) $job['token']);
+            $out = ['status' => $r->status];
+        }
+    } catch (Throwable $e) {
+        $out = ['status' => 'exception', 'message' => $e->getMessage()];
+    }
+
+    DB::disconnect();
+    echo 'RESULT:'.json_encode($out)."\n";
+    exit(0);
+}
+
 if (in_array($job['mode'] ?? 'submit', ['accept', 'reject'], true)) {
     // A therapist decision racing another one. The session user is the therapist.
     Illuminate\Support\Facades\Auth::setUser(App\Domains\Users\Models\User::query()->findOrFail((int) $job['therapist_id']));
@@ -230,7 +251,7 @@ if (in_array($job['mode'] ?? 'submit', ['accept', 'reject'], true)) {
         } else {
             $r = $app->make(App\Domains\Booking\Actions\RejectBookingRequestAction::class)
                 ->execute(new App\Domains\Booking\DTO\RejectBookingRequestData([(int) $job['request_id']], 'time_unavailable'));
-            $out = ['status' => $r->rejectedIds !== [] ? 'rejected' : 'skipped'];
+            $out = ['status' => $r->rejectedIds !== [] ? 'rejected' : ($r->expiredIds !== [] ? 'expired' : 'skipped')];
         }
     } catch (Throwable $e) {
         $out = ['status' => 'exception', 'message' => $e->getMessage()];
@@ -259,7 +280,8 @@ $data = new CreateBookingRequestData(
 
 try {
     $result = $app->make(CreateBookingRequestAction::class)->execute($data);
-    $out = ['status' => $result->status, 'request_id' => $result->request?->id, 'appointment_id' => $result->appointmentId];
+    // The token too, so a replay test can compare the link every answer carries.
+    $out = ['status' => $result->status, 'request_id' => $result->request?->id, 'appointment_id' => $result->appointmentId, 'token' => $result->plainToken];
 } catch (Throwable $e) {
     $out = ['status' => 'exception', 'message' => $e->getMessage()];
 }

@@ -60,7 +60,7 @@
                         x-bind:checked="mode === @js($choice['value'])"
                         x-on:change="pick(@js($choice['value']))"
                     >
-                    <span class="bkset__pill-face">{{ $choice['value'] }}<span class="bkset__pill-unit"> min</span></span>
+                    <span class="bkset__pill-face">{{ $choice['value'] }}<span class="bkset__pill-unit"> {{ __('booking.settings.minutes_unit') }}</span></span>
                 </label>
             @endforeach
             <label class="bkset__pill">
@@ -75,7 +75,7 @@
                 >
                 <span class="bkset__pill-face">
                     <x-heroicon-o-pencil-square class="bkset__pill-icon" aria-hidden="true" />
-                    Custom
+                    {{ __('booking.settings.custom') }}
                 </span>
             </label>
         </div>
@@ -88,7 +88,7 @@
             @if (! $startsManual) x-cloak @endif
         >
             <div class="bkset__stepper">
-                <button type="button" class="bkset__stepper-btn" x-on:click="nudge(-stepBy)" x-bind:disabled="Number(duration) <= min" aria-label="5 minutes less">
+                <button type="button" class="bkset__stepper-btn" x-on:click="nudge(-stepBy)" x-bind:disabled="Number(duration) <= min" aria-label="{{ __('booking.settings.less_minutes') }}">
                     <x-heroicon-o-minus class="bkset__stepper-icon" aria-hidden="true" />
                 </button>
                 <input
@@ -104,15 +104,15 @@
                     x-model.number.debounce.300ms="duration"
                     x-on:blur="settle()"
                     x-on:keydown.enter.prevent="settle()"
-                    aria-label="{{ $label }} session length in minutes"
+                    aria-label="{{ __('booking.settings.length_input_label', ['label' => $label]) }}"
                     aria-describedby="{{ $fieldId }}-range"
                 >
-                <button type="button" class="bkset__stepper-btn" x-on:click="nudge(stepBy)" x-bind:disabled="Number(duration) >= max" aria-label="5 minutes more">
+                <button type="button" class="bkset__stepper-btn" x-on:click="nudge(stepBy)" x-bind:disabled="Number(duration) >= max" aria-label="{{ __('booking.settings.more_minutes') }}">
                     <x-heroicon-o-plus class="bkset__stepper-icon" aria-hidden="true" />
                 </button>
             </div>
-            <span class="bkset__suffix">minutes</span>
-            <span id="{{ $fieldId }}-range" class="bkset__hint">15 to 180, in steps of 5</span>
+            <span class="bkset__suffix">{{ __('booking.settings.minutes') }}</span>
+            <span id="{{ $fieldId }}-range" class="bkset__hint">{{ __('booking.settings.length_range') }}</span>
         </div>
         @error($errorKey ?? $field)<span class="bkset__error" role="alert">{{ $message }}</span>@enderror
     </div>

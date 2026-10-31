@@ -12,8 +12,10 @@ use App\Domains\Booking\Enums\BookingRejectReason;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\Services\IBookingLockService;
+use App\Domains\Booking\Services\BookingRequestExpiry;
 use App\Domains\Booking\Support\BookingText;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -22,7 +24,8 @@ use Illuminate\Validation\ValidationException;
  *
  * Each request is its own transaction: lock, row lock, verify pending, set rejected, store the
  * sanitized reason, audit. One that is no longer pending, or is not the therapist's, is skipped
- * and reported, never an error for the rest. Nothing is sent to the patient (spec 11.3).
+ * and reported, never an error for the rest. One still pending but past its expiry is closed as
+ * expired, exactly as the sweep would, and reported as expired. Nothing is sent to the patient (spec 11.3).
  */
 final class RejectBookingRequestAction
 {
@@ -31,6 +34,7 @@ final class RejectBookingRequestAction
     public function __construct(
         private readonly IBookingLockService $lock,
         private readonly IBookingRequestRepository $requests,
+        private readonly BookingRequestExpiry $expiry,
         private readonly AuditLogService $audit,
     ) {}
 
@@ -41,17 +45,25 @@ final class RejectBookingRequestAction
 
         $rejected = [];
         $skipped = [];
+        $expired = [];
 
         foreach (array_values(array_unique(array_map('intval', $data->requestIds))) as $id) {
-            $done = DB::transaction(function () use ($id, $therapist, $reason, $data): bool {
+            $outcome = DB::transaction(function () use ($id, $therapist, $reason, $data): string {
                 $this->lock->acquireForTherapist((int) $therapist->id);
 
                 $request = $this->requests->findForUpdate($id);
 
-                if ($request === null
-                    || (int) $request->therapist_id !== (int) $therapist->id
-                    || ! $request->status->canTransitionTo(BookingRequestStatus::Rejected)) {
-                    return false;
+                if ($request === null || (int) $request->therapist_id !== (int) $therapist->id) {
+                    return 'skipped';
+                }
+
+                // Its time ran out before the sweep reached it: it expires now, it is not rejected (spec 9.3).
+                if ($this->expiry->expireIfDue($request, CarbonImmutable::now())) {
+                    return 'expired';
+                }
+
+                if (! $request->status->canTransitionTo(BookingRequestStatus::Rejected)) {
+                    return 'skipped';
                 }
 
                 $request->forceFill([
@@ -68,8 +80,9 @@ final class RejectBookingRequestAction
                     newValues: [
                         'status' => BookingRequestStatus::Rejected->value,
                         'reason' => $data->reasonCode,
-                        // The free text is already one clean line of 200 characters at most (reasonText()).
-                        ...($data->reasonCode === BookingRejectReason::Other->value ? ['reason_text' => $reason] : []),
+                        // The free text is already one clean line of 200 characters at most (reasonText()). The
+                        // audit copy has any phone or email the therapist typed into it masked (spec 21.3).
+                        ...($data->reasonCode === BookingRejectReason::Other->value ? ['reason_text' => BookingText::masked($reason)] : []),
                         'date' => $request->date->toDateString(),
                         'start_time' => substr((string) $request->start_time, 0, 5),
                     ],
@@ -78,13 +91,18 @@ final class RejectBookingRequestAction
                     actorType: AuditActorType::Therapist,
                 );
 
-                return true;
+                return 'rejected';
             });
 
-            $done ? $rejected[] = $id : $skipped[] = $id;
+            match ($outcome) {
+                'rejected' => $rejected[] = $id,
+                // An expired one is not pending any more either: listed with the skipped, and on its own.
+                'expired' => [$skipped[] = $id, $expired[] = $id],
+                default => $skipped[] = $id,
+            };
         }
 
-        return new RejectBookingRequestResult($rejected, $skipped, $reason);
+        return new RejectBookingRequestResult($rejected, $skipped, $reason, $expired);
     }
 
     /**
@@ -96,7 +114,7 @@ final class RejectBookingRequestAction
         $reason = BookingRejectReason::tryFrom($data->reasonCode);
 
         if ($reason === null) {
-            throw ValidationException::withMessages(['reason' => 'Pick a reason.']);
+            throw ValidationException::withMessages(['reason' => __('booking.sheet.error_reason')]);
         }
 
         if ($reason !== BookingRejectReason::Other) {
@@ -106,11 +124,11 @@ final class RejectBookingRequestAction
         $text = BookingText::line($data->otherText);
 
         if ($text === '') {
-            throw ValidationException::withMessages(['reason_text' => 'Write a short reason for your records.']);
+            throw ValidationException::withMessages(['reason_text' => __('booking.sheet.error_reason_text')]);
         }
 
         if (mb_strlen($text) > BookingRejectReason::OTHER_MAX_LENGTH) {
-            throw ValidationException::withMessages(['reason_text' => 'Keep the reason to '.BookingRejectReason::OTHER_MAX_LENGTH.' characters.']);
+            throw ValidationException::withMessages(['reason_text' => __('booking.sheet.error_reason_long', ['max' => BookingRejectReason::OTHER_MAX_LENGTH])]);
         }
 
         return $text;

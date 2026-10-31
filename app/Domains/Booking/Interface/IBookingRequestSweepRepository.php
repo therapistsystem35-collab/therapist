@@ -21,6 +21,14 @@ interface IBookingRequestSweepRepository
     public function expiredPendingIds(CarbonImmutable $now, int $limit): array;
 
     /**
+     * Pending requests not nudged yet whose `expires_at` is after $now and not after $until: the ones about
+     * to expire that the therapist has not been told about (config booking.expiry_nudge_minutes).
+     *
+     * @return list<int>
+     */
+    public function nudgeCandidateIds(CarbonImmutable $now, CarbonImmutable $until, int $limit): array;
+
+    /**
      * Therapists with at least one pending request.
      *
      * @return list<int>

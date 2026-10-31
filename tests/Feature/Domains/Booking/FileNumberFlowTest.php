@@ -158,6 +158,8 @@ it('locks the file number option after five misses for a phone, even for the rig
 
 it('locks the option for an IP after ten misses across phones, and leaves another IP alone', function (): void {
     [$therapist, , $slug] = publicFlowSetUp();
+    // Pinned: the default is now 30 per IP per hour (carrier NAT); the lock itself is what is tested here.
+    config()->set('booking.file_match_fails_per_ip_per_hour', 10);
     $patient = createRequestPatient($therapist, '71 123 456');
     fileFlowToDetails($slug);
 
@@ -187,7 +189,7 @@ it('keeps the limits per therapist for a phone and counts only misses', function
     expect($hits($therapist->id, '71 123 456'))->toBe(1)
         ->and($hits($therapist->id + 1, '71 123 456'))->toBe(0)
         ->and(config('booking.file_match_fails_per_phone_per_hour'))->toBe(5)
-        ->and(config('booking.file_match_fails_per_ip_per_hour'))->toBe(10);
+        ->and(config('booking.file_match_fails_per_ip_per_hour'))->toBe(30);
 });
 
 // ─── New patients: pending, no hold, the therapist decides (edges 52, 53) ──
@@ -301,7 +303,8 @@ it('gives each pending row a WhatsApp link with the prefilled text in the reques
         ->assertSee('https://wa.me/96171123456', false)->assertSee('href="tel:+96171123456"', false);
 })->with([
     'English' => ['en', 'Hi Rami, this is Dr. Rana Haddad\'s clinic about your booking request for Wednesday 4 November at 10:00 AM at Hamra Clinic.'],
-    'Arabic' => ['ar', 'مرحباً Rami، معك عيادة Dr. Rana Haddad بخصوص طلب حجزك يوم الأربعاء 4 نوفمبر الساعة 10:00 ص في Hamra Clinic.'],
+    // Levantine month and صباحاً as in the WhatsApp templates, and the title in Arabic (C10).
+    'Arabic' => ['ar', 'مرحباً Rami، معك عيادة د. Rana Haddad بخصوص طلب حجزك يوم الأربعاء 4 تشرين الثاني الساعة 10:00 صباحاً في Hamra Clinic.'],
 ]);
 
 // ─── Where the patient finds the file number (spec 7.5) ────────────────────

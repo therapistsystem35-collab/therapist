@@ -8,6 +8,7 @@ use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Appointments\Actions\GetTherapistAppointmentStatsAction;
 use App\Domains\Appointments\DTO\TherapistCalendarRangeQueryData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -15,6 +16,7 @@ use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentCalendarQueryService;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Services\BookingCapacityProbeService;
 use App\Domains\Booking\Services\BookingRequestSheetService;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
@@ -28,6 +30,7 @@ use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Throwable;
 
@@ -106,6 +109,34 @@ class Appointments extends Page
         } else {
             $this->calendarView = PhysioUiPrefs::calendarView('day');
         }
+
+        $this->applyDeepLink();
+    }
+
+    /**
+     * Deep links from the booking emails (BookingTherapistNotifier). `?date=Y-m-d` opens the calendar on
+     * that day in the day view (a confirmed or cancelled online booking); `?booking_requests=1` opens the
+     * pending requests sheet over the page through its existing `open-booking-requests` event. Anything
+     * else in the query is ignored, and a bad date leaves the calendar on today.
+     */
+    private function applyDeepLink(): void
+    {
+        $date = request()->query('date');
+
+        if (is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1) {
+            $day = Carbon::createFromFormat('!Y-m-d', $date);
+
+            if ($day !== false && $day->format('Y-m-d') === $date) {
+                $this->currentYear = (int) $day->year;
+                $this->currentMonth = (int) $day->month;
+                $this->currentDay = (int) $day->day;
+                $this->calendarView = 'day';
+            }
+        }
+
+        if ((bool) config('booking.enabled') && request()->query('booking_requests') === '1') {
+            $this->dispatch('open-booking-requests');
+        }
     }
 
     private static function requestPrefersMobileWeekCalendar(): bool
@@ -129,6 +160,20 @@ class Appointments extends Page
     {
         $this->dispatch('appointments-updated');
     }
+
+    /** "all" or "online": only appointments booked through the booking link (spec 10.11), plus waiting requests. */
+    public string $sourceFilter = 'all';
+
+    public function updatedSourceFilter(): void
+    {
+        if ($this->sourceFilter !== self::SOURCE_FILTER_ONLINE) {
+            $this->sourceFilter = 'all';
+        }
+
+        $this->dispatch('appointments-updated');
+    }
+
+    public const string SOURCE_FILTER_ONLINE = 'online';
 
     // Toolbar patient filter — separate from the slide-over patient search.
     public string $toolbarPatientSearch = '';
@@ -281,6 +326,7 @@ class Appointments extends Page
                     ? $this->toolbarSelectedPatientId : null,
                 locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
                 guestName: $this->toolbarGuestNameFilter(),
+                source: $this->sourceFilter === self::SOURCE_FILTER_ONLINE ? AppointmentSource::OnlineBooking->value : null,
             ))
             ->map(fn (AppointmentSchedule $appt): array => $this->mapAppointmentToCalendarEvent($appt, $practiceTimezone))
             ->values()
@@ -290,9 +336,14 @@ class Appointments extends Page
     }
 
     /**
-     * Pending booking requests as faded, non draggable placeholders (spec 10.9). They are not
-     * appointments: no detail, no appointment id, never editable. Hidden while a status, location
-     * type or patient filter is on, because none of those describe a request.
+     * Pending booking requests as faded, non draggable placeholders on their slot (spec 10.9), in the
+     * month, week and day views alike. They are not appointments: no detail, no appointment id, never
+     * editable. Hidden while a status, location type or patient filter is on, because none of those
+     * describe a request. The "Online booked" source filter keeps them: every request came through the
+     * booking link, so it is the online booking that is still waiting.
+     *
+     * The feed is read again whenever the waiting requests change (BookingRequestsSheet poll, and as soon
+     * as the browser tab is shown again), so a request sent while the calendar is open appears on its own.
      *
      * @return list<array<string, mixed>>
      */
@@ -318,7 +369,7 @@ class Appointments extends Page
                     : trim((string) $request->full_name);
 
                 return [
-                    'title' => ($name !== '' ? $name : 'Patient').' (request)',
+                    'title' => __('booking.physio_calendar.request_title', ['name' => $name !== '' ? $name : __('booking.physio_calendar.request_patient')]),
                     'start' => $startWall->format(self::CALENDAR_WALL_FORMAT),
                     'end' => $displayEnd->format(self::CALENDAR_WALL_FORMAT),
                     'editable' => false,
@@ -329,6 +380,7 @@ class Appointments extends Page
                         'status' => 'pending',
                         'pending_request' => true,
                         'request_id' => (int) $request->id,
+                        'duration_minutes' => (int) $request->duration_min,
                     ],
                 ];
             })
@@ -384,6 +436,7 @@ class Appointments extends Page
         $dayEnd = $startWall->endOfDay();
         $displayEnd = $endAt->gt($dayEnd) ? $dayEnd : $endAt;
         $displayName = $this->bookingAppointmentPatientDisplayName($appt);
+        $online = $appt->source === AppointmentSource::OnlineBooking;
 
         // Prefer classNames over FullCalendar `color` — `color` forces white text
         // on pastel fills and breaks contrast. Theme fills/text live in CSS.
@@ -393,8 +446,10 @@ class Appointments extends Page
             'appt-fc-event-type--'.$appt->type->value,
             'appt-loc-fc-event--'.$appt->location_type->value,
             $endAt->gt($dayEnd) ? 'appt-fc-event--continues-next-day' : null,
-            // The badge follows provenance, not status, and stays for the life of the appointment (spec 10.10).
-            $appt->source === AppointmentSource::OnlineBooking ? 'appt-fc-event--online' : null,
+            // The badge, the teal edge and the globe follow provenance, not status, and stay for the life of
+            // the appointment (spec 10.10). The globe takes the place of the clinic icon: online is clinic only.
+            $online ? 'appt-fc-event--online' : null,
+            $online ? 'appt-fc-icon--globe' : null,
         ]));
 
         return [
@@ -411,7 +466,7 @@ class Appointments extends Page
                 'location_type' => $appt->location_type->value,
                 'appointment_id' => (int) $appt->id,
                 'is_guest' => $appt->patient_id === null,
-                'online_booked' => $appt->source === AppointmentSource::OnlineBooking,
+                'online_booked' => $online,
                 'injury_id' => $appt->injury_id !== null ? (int) $appt->injury_id : null,
                 'duration_minutes' => $durationMinutes,
                 'continues_next_day' => $endAt->gt($dayEnd),
@@ -421,6 +476,20 @@ class Appointments extends Page
                     currentPracticeTimezone: $practiceTimezone,
                 ),
             ],
+        ];
+    }
+
+    /**
+     * The words the calendar script draws itself (badge, agenda rows), in the panel language.
+     *
+     * @return array<string, string>
+     */
+    public function getCalendarLabels(): array
+    {
+        return [
+            'onlineBooked' => __('booking.physio_calendar.online_badge'),
+            'requestStatus' => __('booking.physio_calendar.request_status'),
+            'requestOpen' => __('booking.physio_calendar.request_open'),
         ];
     }
 
@@ -504,11 +573,76 @@ class Appointments extends Page
 
     // ─── Drag and Resize Handlers ────────────────────────────────────────────
 
-    public function rescheduleFromCalendar(int $id, string $newDate, string $newTime): bool
+    /** What a drag or resize answers while the capacity warning waits for "Save anyway". */
+    public const string CALENDAR_MOVE_NEEDS_CONFIRM = 'confirm';
+
+    /**
+     * The drag or resize waiting on the capacity warning, saved as it is by "Save anyway".
+     *
+     * @var array{id: int, date: string, time: string, duration: ?int}|null
+     */
+    #[Locked]
+    public ?array $calendarMove = null;
+
+    /** @var array{capacity: int, appointments: int, holds: int, peak: int}|null BookingCapacityProbeService::probe() */
+    public ?array $calendarCapacityWarning = null;
+
+    public function rescheduleFromCalendar(int $id, string $newDate, string $newTime): bool|string
+    {
+        return $this->moveFromCalendar($id, $newDate, $newTime, null, false);
+    }
+
+    public function resizeFromCalendar(int $id, string $newDate, string $newTime, int $newDuration): bool|string
+    {
+        return $this->moveFromCalendar($id, $newDate, $newTime, $newDuration, false);
+    }
+
+    /**
+     * "Save anyway" after the capacity warning: the move the warning was about, never a hard block.
+     */
+    public function saveCalendarMoveAnyway(): bool
+    {
+        $move = $this->calendarMove;
+        $this->calendarMove = null;
+        $this->calendarCapacityWarning = null;
+
+        if ($move === null) {
+            return false;
+        }
+
+        $saved = $this->moveFromCalendar($move['id'], $move['date'], $move['time'], $move['duration'], true);
+
+        if ($saved !== true) {
+            // The calendar still shows the dropped place: read the stored times again.
+            $this->invalidateCache(refreshCalendar: true);
+        }
+
+        return $saved === true;
+    }
+
+    /**
+     * "Change the time": nothing was saved, so the calendar reads the stored times and the event goes back.
+     */
+    public function dismissCalendarCapacityWarning(): void
+    {
+        $this->calendarMove = null;
+        $this->calendarCapacityWarning = null;
+        $this->dispatch('appointments-updated');
+    }
+
+    /**
+     * true when saved, false on an error (the calendar puts the event back), or
+     * CALENDAR_MOVE_NEEDS_CONFIRM when the new time would pass the location's online booking capacity
+     * (spec 10.13): the same probe and "Save anyway" step as the booking modal, before anything is saved.
+     */
+    private function moveFromCalendar(int $id, string $newDate, string $newTime, ?int $newDuration, bool $saveAnyway): bool|string
     {
         try {
-            $this->persistCalendarReschedule($id, $newDate, $newTime, null);
-            $this->notifySuccess('Appointment rescheduled.');
+            if (! $this->persistCalendarReschedule($id, $newDate, $newTime, $newDuration, $saveAnyway)) {
+                return self::CALENDAR_MOVE_NEEDS_CONFIRM;
+            }
+
+            $this->notifySuccess($newDuration === null ? 'Appointment rescheduled.' : 'Appointment updated.');
 
             return true;
         } catch (Throwable $e) {
@@ -519,27 +653,16 @@ class Appointments extends Page
         }
     }
 
-    public function resizeFromCalendar(int $id, string $newDate, string $newTime, int $newDuration): bool
-    {
-        try {
-            $this->persistCalendarReschedule($id, $newDate, $newTime, $newDuration);
-            $this->notifySuccess('Appointment updated.');
-
-            return true;
-        } catch (Throwable $e) {
-            report($e);
-            $this->notifyError($e->getMessage());
-
-            return false;
-        }
-    }
-
+    /**
+     * Saves the move, or stops before saving for the capacity warning and returns false.
+     */
     private function persistCalendarReschedule(
         int $id,
         string $newDate,
         string $newTime,
         ?int $newDuration,
-    ): void {
+        bool $saveAnyway,
+    ): bool {
         $appt = $this->repository->findForTherapist($id, $this->therapistId());
 
         if ($appt === null) {
@@ -561,6 +684,25 @@ class Appointments extends Page
 
         $duration = $newDuration ?? (int) $appt->duration;
 
+        if (! $saveAnyway && $appt->location_type === AppointmentLocationType::Clinic) {
+            $warning = app(BookingCapacityProbeService::class)->probe(
+                $this->therapistId(),
+                $appt->therapist_location_id !== null ? (int) $appt->therapist_location_id : null,
+                $newDate,
+                $timeNormalized,
+                $duration,
+                (int) $appt->id,
+            );
+
+            if ($warning !== null) {
+                $this->calendarMove = ['id' => (int) $appt->id, 'date' => $newDate, 'time' => $newTime, 'duration' => $newDuration];
+                $this->calendarCapacityWarning = $warning;
+                $this->dispatch('appointments-capacity-warning');
+
+                return false;
+            }
+        }
+
         $data = new UpdateAppointmentData(
             appointmentId: $id,
             date: $newDate,
@@ -578,6 +720,8 @@ class Appointments extends Page
         app(AppointmentService::class)->update($data, $this->therapistId());
 
         $this->invalidateCache(refreshCalendar: true);
+
+        return true;
     }
 
     // ─── Detail-panel actions (see ManagesAppointmentDetail) ─────────────────

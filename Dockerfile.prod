@@ -111,6 +111,10 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY docker/php/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
 COPY docker/php/uploads.ini /usr/local/etc/php/conf.d/uploads.ini
 
+# Stack traces keep no call arguments (names, phones, tokens). Exceptions serialised into
+# failed_jobs.exception are the one copy the app's own redaction cannot reach.
+RUN echo 'zend.exception_ignore_args=On' > /usr/local/etc/php/conf.d/zz-exception-args.ini
+
 
 WORKDIR /var/www/html
 

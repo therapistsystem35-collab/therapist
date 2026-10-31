@@ -60,7 +60,12 @@ final class BookingRequestRepository implements IBookingRequestRepository
     {
         return BookingRequest::query()
             ->where('therapist_id', $therapistId)
-            ->where('phone_hash', $phoneHash)
+            // Counted for whoever holds the appointment now: the requester, or the patient the clinic moved
+            // it to (holder_changed_at set, keyed by that patient's phone, none when they have no phone).
+            ->where(function (Builder $who) use ($phoneHash): void {
+                $who->where(fn (Builder $own) => $own->whereNull('holder_changed_at')->where('phone_hash', $phoneHash))
+                    ->orWhere(fn (Builder $moved) => $moved->whereNotNull('holder_changed_at')->where('holder_phone_hash', $phoneHash));
+            })
             ->where('status', BookingRequestStatus::Accepted->value)
             ->whereHas('appointmentSchedule', function (Builder $q) use ($nowLocal): void {
                 $q->where('status', AppointmentStatus::Scheduled->value)

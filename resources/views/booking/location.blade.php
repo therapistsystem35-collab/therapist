@@ -14,9 +14,14 @@
             @php($location = $row['location'])
             {{-- The button names the place; the address and the next time are read with it. --}}
             @php($described = trim((trim((string) $location->address) !== '' ? 'loc-'.$location->id.'-address ' : '').'loc-'.$location->id.'-next'))
-            <div class="tlb-choice flex-col gap-1 pe-12 @if ($row['nextDate'] === null) cursor-not-allowed opacity-60 @endif">
-                <button type="submit" name="location_id" value="{{ $location->id }}" class="tlb-choice__stretch cursor-pointer border-0 bg-transparent p-0 text-start text-[1.05rem] font-bold text-inherit disabled:cursor-not-allowed" @disabled($row['nextDate'] === null) aria-describedby="{{ $described }}" data-location-choice>
+            {{-- Back from a later step: the place picked before is marked, like the landing choice. --}}
+            @php($chosen = ($selected ?? null) === (int) $location->id && $row['nextDate'] !== null)
+            <div class="tlb-choice flex-col gap-1 pe-12 @if ($row['nextDate'] === null) cursor-not-allowed opacity-60 @endif" data-chosen="{{ $chosen ? 'true' : 'false' }}">
+                <button type="submit" name="location_id" value="{{ $location->id }}" class="tlb-choice__stretch cursor-pointer border-0 bg-transparent p-0 text-start text-[1.05rem] font-bold text-inherit disabled:cursor-not-allowed" @disabled($row['nextDate'] === null) aria-describedby="{{ $described }}" @if ($chosen) aria-current="true" @endif data-location-choice>
                     <span class="inline-flex flex-wrap items-center gap-1.5"><x-heroicon-o-map-pin class="size-5 flex-none text-tl-blue" aria-hidden="true" />{{ $location->name }}
+                        @if ($chosen)
+                            <span class="sr-only">, {{ __('booking.location.chosen') }}</span>
+                        @endif
                         @if ($soonestId === $location->id)
                             <span class="rounded-full bg-tl-pale-green px-2 py-0.5 text-xs font-bold text-tl-green-dark" data-soonest>{{ __('booking.location.soonest') }}</span>
                         @endif

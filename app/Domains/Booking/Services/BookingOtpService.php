@@ -8,7 +8,6 @@ use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\DTO\VerifyBookingOtpResult;
 use App\Domains\Booking\Interface\IBookingOtpRepository;
-use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use App\Domains\Booking\Support\BookingOtpTemplate;
 use App\Domains\Booking\Support\BookingPhone;
@@ -33,14 +32,21 @@ final class BookingOtpService
     public function __construct(
         private readonly BookingOpenGate $gate,
         private readonly IBookingOtpRepository $otps,
-        private readonly IStrikeRepository $strikes,
     ) {}
 
     /**
      * Everything after the bot checks and phone parsing, in spec order:
      * booking open (including a booking OTP template for the patient's
-     * language), strikes, rate limits, invalidate, create,
-     * dispatch. Shared by SendBookingOtpAction and the booking:test-otp command.
+     * language), rate limits, invalidate, create, dispatch. Shared by
+     * SubmitBookingDetailsAction and the booking:test-otp command.
+     *
+     * Strikes are not looked at here. Nothing is answered about a phone before its
+     * code is proved (spec 15.4 item 1.4), so a struck phone gets a code like any
+     * other, through the same limits, and hears the strike answer only after it
+     * verified (VerifyBookingOtpAction). Sending, rather than answering "sent"
+     * without a code, keeps one path for every phone (the same work and timing) and
+     * lets the real owner learn the answer; it adds no pumping room, since every
+     * send still counts toward the per phone and per IP limits.
      */
     public function issue(int $therapistId, BookingPhone $phone, string $ipHash): SendBookingOtpResult
     {
@@ -59,10 +65,6 @@ final class BookingOtpService
             BookingOtpTemplate::reportMissing();
 
             return new SendBookingOtpResult(SendBookingOtpResult::UNAVAILABLE);
-        }
-
-        if ($this->strikes->countFor($therapistId, $phone->hash) >= (int) $settings->strike_limit) {
-            return new SendBookingOtpResult(SendBookingOtpResult::BLOCKED);
         }
 
         $wait = BookingRateLimits::otpRetryAfter($phone->hash, $ipHash);

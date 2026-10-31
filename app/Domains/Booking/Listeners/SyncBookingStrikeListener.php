@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Listeners;
 
+use App\Core\Audit\Enums\AuditActorType;
+use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Events\AppointmentStatusChanged;
 use App\Domains\Booking\Actions\SyncStrikeForAppointmentAction;
 use Throwable;
@@ -22,8 +24,15 @@ final class SyncBookingStrikeListener
             return;
         }
 
+        // A therapist's own status change (a no-show they marked) is theirs; everything else is the system's.
+        $byTherapist = $event->source === AppointmentStatusSource::Therapist && $event->actorId !== null;
+
         try {
-            $this->sync->execute($event->appointmentId);
+            $this->sync->execute(
+                $event->appointmentId,
+                $byTherapist ? AuditActorType::Therapist : AuditActorType::System,
+                $byTherapist ? $event->actorId : null,
+            );
         } catch (Throwable $e) {
             report($e);
         }

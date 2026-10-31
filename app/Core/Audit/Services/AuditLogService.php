@@ -7,6 +7,7 @@ namespace App\Core\Audit\Services;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Users\Models\User;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Request;
@@ -29,6 +30,11 @@ final class AuditLogService
         // events (patient, system) must not be attributed to a therapist or patient
         // who happens to be testing the link in the same browser (spec 21.1).
         bool $withoutActor = false,
+        // Set for public events made by someone who is not signed in (a patient on a booking link). The
+        // client IP is stored only as this function's hash of it, and no user agent is kept, so the audit
+        // row holds no more about the visitor than the booking tables do. Every other caller stores the raw
+        // IP and user agent as before.
+        ?Closure $hashClientIp = null,
     ): AuditLog {
         $resolvedActorId = $withoutActor ? null : $this->resolveActorId($actorId);
 
@@ -40,8 +46,8 @@ final class AuditLogService
             'entity_id' => $target !== null ? (int) $target->getKey() : $entityId,
             'old_values' => $oldValues !== [] ? $oldValues : null,
             'new_values' => $newValues !== [] ? $newValues : null,
-            'ip_address' => Request::ip(),
-            'user_agent' => Request::userAgent(),
+            'ip_address' => $hashClientIp !== null ? (string) $hashClientIp(Request::ip()) : Request::ip(),
+            'user_agent' => $hashClientIp !== null ? null : Request::userAgent(),
         ]);
     }
 

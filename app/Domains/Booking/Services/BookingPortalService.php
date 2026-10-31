@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\DTO\ManageLinkView;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Models\BookingRequest;
-use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\Booking\Repositories\BookingPortalRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
@@ -29,20 +30,15 @@ final class BookingPortalService
         private readonly BookingPublicPageService $pages,
         private readonly BookingPhoneService $phones,
         private readonly BookingManageLinkService $links,
+        private readonly BookingPortalRepository $portal,
     ) {}
 
     /**
-     * @return list<array{therapist: User, patients: list<array{id: int, name: string}>, locations: list<TherapistLocation>}>
+     * @return list<array{therapist: User, patients: list<array{id: int, name: string, fileNo: string}>, locations: list<TherapistLocation>}>
      */
     public function bookableTherapists(User $viewer): array
     {
-        $guardianPatientIds = GuardianPatient::query()->active()->where('guardian_user_id', $viewer->id)->pluck('patient_id');
-
-        $patients = Patient::query()
-            ->with(['user', 'therapist'])
-            ->where(fn ($q) => $q->where('user_id', $viewer->id)->orWhereIn('id', $guardianPatientIds))
-            ->get()
-            ->groupBy('therapist_id');
+        $patients = $this->portal->visiblePatients((int) $viewer->id)->groupBy('therapist_id');
 
         $options = [];
 
@@ -75,31 +71,56 @@ final class BookingPortalService
     }
 
     /**
-     * The viewer's booking requests and appointments, newest first (spec 8.6): pending, accepted,
-     * rejected, expired and cancelled, with what can still be cancelled.
+     * "Your bookings" (spec 8.6), newest first: the online bookings whose appointment belongs to a patient the
+     * viewer can see (their own file and their active dependents), and the requests sent from the viewer's
+     * phone that have no appointment yet (BookingPortalRepository::bookingsForViewer()). Who asked does not
+     * decide an appointment: one the clinic moved to another patient leaves the requester's list and shows on
+     * that patient's, with its date, time and place. `patientName` is the patient the appointment is for, so
+     * a guardian can tell a dependent's booking from their own; null for a request without an appointment.
      *
-     * @return list<array{request: BookingRequest, view: ManageLinkView}>
+     * @return list<array{request: BookingRequest, view: ManageLinkView, patientName: ?string}>
      */
     public function requestsFor(User $viewer, int $limit = 30): array
     {
+        $patients = $this->portal->visiblePatients((int) $viewer->id)->keyBy('id');
+
         try {
             $hash = $this->phones->parse((string) $viewer->phone)->hash;
         } catch (InvalidBookingPhoneException) {
-            return [];
+            $hash = null;
         }
 
         $rows = [];
 
-        foreach (BookingRequest::query()->where('phone_hash', $hash)->orderByDesc('date')->orderByDesc('id')->limit($limit)->get() as $request) {
-            $view = $this->links->viewForRequest($request);
+        foreach ($this->portal->bookingsForViewer($hash, array_map('intval', $patients->keys()->all()), $limit) as $request) {
+            $holds = $request->appointment_schedule_id !== null;
+            $view = $this->links->viewForRequest($request, viewerHoldsAppointment: $holds);
 
-            // A request past the 7 day window of the manage link is history the page no longer shows.
-            if ($view->state !== ManageLinkView::GONE) {
-                $rows[] = ['request' => $request, 'view' => $view];
+            // A request past the manage link's days (booking.manage_link_days) is history the page no longer
+            // shows. The view carries the appointment's date, time and place once there is one.
+            if ($view->state === ManageLinkView::GONE) {
+                continue;
             }
+
+            $patient = $holds && $view->appointment?->patient_id !== null ? $patients->get((int) $view->appointment->patient_id) : null;
+
+            $rows[] = ['request' => $request, 'view' => $view, 'patientName' => $patient !== null ? trim((string) $patient->user?->fullName()) : null];
         }
 
         return $rows;
+    }
+
+    /**
+     * Whether the appointment belongs to a patient the viewer can see (own file or active dependent). The
+     * portal's "Cancel appointment" asks this, under the lock, on the locked appointment row.
+     */
+    public function holdsAppointment(User $viewer, AppointmentSchedule $appointment): bool
+    {
+        if ($appointment->patient_id === null) {
+            return false;
+        }
+
+        return $this->portal->visiblePatients((int) $viewer->id)->contains('id', (int) $appointment->patient_id);
     }
 
     public function hasBookableTherapist(User $viewer): bool

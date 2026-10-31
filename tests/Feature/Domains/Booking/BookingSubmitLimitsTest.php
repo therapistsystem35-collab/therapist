@@ -36,17 +36,19 @@ function limitsReturning(App\Domains\Users\Models\User $therapist, App\Domains\T
 // ─── 3A: created counters ──────────────────────────────────────────────────
 
 it('keeps the limit numbers in config with the agreed defaults', function (): void {
-    expect(config('booking.submit_created_per_ip_per_day'))->toBe(10)
+    // Per IP limits raised for carrier NAT (Part C, PB1); per phone limits unchanged.
+    expect(config('booking.submit_created_per_ip_per_day'))->toBe(30)
         ->and(config('booking.submit_per_phone_per_day'))->toBe(5)
-        ->and(config('booking.submit_attempts_per_ip_per_hour'))->toBe(30)
+        ->and(config('booking.submit_attempts_per_ip_per_hour'))->toBe(90)
         ->and(config('booking.otp_per_phone_per_day'))->toBe(6)
         ->and(config('booking.otp_per_phone_per_hour'))->toBe(3)
         ->and(config('booking.otp_per_ip_per_hour'))->toBe(10)
-        ->and(config('booking.slots_per_ip_per_minute'))->toBe(60)
+        ->and(config('booking.slots_per_ip_per_minute'))->toBe(180)
         ->and(config('booking.manage_per_ip_per_minute'))->toBe(30)
         ->and(config('booking.file_match_fails_per_phone_per_hour'))->toBe(5)
-        ->and(config('booking.file_match_fails_per_ip_per_hour'))->toBe(10)
-        ->and(config('booking.route_throttle_per_minute'))->toBe(120);
+        ->and(config('booking.file_match_fails_per_ip_per_hour'))->toBe(30)
+        ->and(config('booking.route_throttle_per_minute'))->toBe(240)
+        ->and(config('booking.route_throttle_per_minute'))->toBeGreaterThan(config('booking.slots_per_ip_per_minute'));
 });
 
 it('does not spend the created counters on a failed file match, and spends them on a created request', function (): void {
@@ -85,6 +87,8 @@ it('gives the places back for every outcome that creates nothing', function (): 
 
 it('limits created requests to ten per IP per day and counts slot taken and pending limit answers for nothing', function (): void {
     [$therapist, [$location]] = createRequestSetUp(capacities: [10]);
+    // Pinned: the default is now 30 per IP (carrier NAT); the counting is what is tested here.
+    config()->set('booking.submit_created_per_ip_per_day', 10);
     $ip = '198.51.100.30';
 
     foreach (range(1, 9) as $n) {
@@ -126,7 +130,9 @@ it('blocks submit_per_phone_per_day across therapists', function (): void {
         $statuses[] = createRequestSubmit($therapist, $location)->status;
     }
 
-    expect($statuses)->toBe([R::PENDING, R::PENDING, R::RATE_LIMITED]);
+    // Nothing proved the number, so the third hears what a sent request hears and nothing is created (B1).
+    expect($statuses)->toBe([R::PENDING, R::PENDING, R::DAILY_LIMIT_DISGUISED])
+        ->and(BookingRequest::query()->where('therapist_id', $therapist->id)->count())->toBe(0);
 
     // Another phone is unaffected.
     createRequestPhone($therapist, '71 999 888');
@@ -156,6 +162,8 @@ it('uses five created requests per phone per day by default, direct confirms inc
 
 it('blocks the attempts cap after thirty attempts, failed matches included', function (): void {
     [$therapist, [$location]] = createRequestSetUp();
+    // Pinned: the default is now 90 per IP per hour (carrier NAT); the cap itself is what is tested here.
+    config()->set('booking.submit_attempts_per_ip_per_hour', 30);
     createRequestPatient($therapist, '71 123 456');
     createRequestPhone($therapist, '71 123 456');
     $ip = '198.51.100.40';

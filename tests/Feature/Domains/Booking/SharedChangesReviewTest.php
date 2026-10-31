@@ -199,8 +199,10 @@ it('keeps the audit log signature for old callers: the new parameter is last, de
     $service = app(AuditLogService::class);
     $parameters = (new ReflectionMethod(AuditLogService::class, 'log'))->getParameters();
 
-    expect(array_map(fn ($p) => $p->getName(), $parameters))->toBe(['action', 'target', 'actorId', 'oldValues', 'newValues', 'entityType', 'entityId', 'actorType', 'withoutActor'])
-        ->and($parameters[8]->isDefaultValueAvailable() && $parameters[8]->getDefaultValue() === false)->toBeTrue();
+    // hashClientIp (Part C, PB2) is appended last and defaults to null, so positional callers are unchanged.
+    expect(array_map(fn ($p) => $p->getName(), $parameters))->toBe(['action', 'target', 'actorId', 'oldValues', 'newValues', 'entityType', 'entityId', 'actorType', 'withoutActor', 'hashClientIp'])
+        ->and($parameters[8]->isDefaultValueAvailable() && $parameters[8]->getDefaultValue() === false)->toBeTrue()
+        ->and($parameters[9]->isDefaultValueAvailable() && $parameters[9]->getDefaultValue() === null)->toBeTrue();
 
     $row = $service->log('review.old_caller', null, null, [], ['a' => 1], 'thing', 7);
     $explicit = $service->log('review.old_caller', null, $therapist->id, [], [], 'thing', 7);
@@ -275,16 +277,21 @@ it('runs no booking query at all in the manual modal while the flag is off', fun
 it('only appended the booking notification types, no existing value renamed or reordered', function (): void {
     $values = array_map(fn (SystemNotificationType $case) => $case->value, SystemNotificationType::cases());
     $original = $values;
-    // booking_message_failed went with the patient messages in T15 (no booking WhatsApp to fail).
-    $newCases = ['booking_request', 'booking_confirmed', 'booking_cancelled', 'booking_link_paused'];
+    // booking_message_failed went with the patient messages in T15. Part C appended the booking_confirmed
+    // delivery failure and the two pending request nudges after them.
+    $newCases = [
+        'booking_request', 'booking_confirmed', 'booking_cancelled', 'booking_link_paused',
+        'booking_confirmation_failed', 'booking_request_expiring', 'booking_request_expired',
+    ];
+    $count = count($newCases);
 
-    expect(array_slice($values, -4))->toBe($newCases)
-        ->and(array_slice($original, -5, 1))->toBe(['admin_broadcast'])
+    expect(array_slice($values, -$count))->toBe($newCases)
+        ->and(array_slice($original, -$count - 1, 1))->toBe(['admin_broadcast'])
         ->and(count($values))->toBe(count(array_unique($values)));
 
     // The cases that existed before booking, in their original order (git show eb17f5ae:...SystemNotificationType.php).
     $before = (string) file_get_contents(__DIR__.'/Support/system-notification-types-before-booking.txt');
-    expect(array_slice($values, 0, count($values) - 4))->toBe(array_values(array_filter(explode("\n", $before))));
+    expect(array_slice($values, 0, count($values) - $count))->toBe(array_values(array_filter(explode("\n", $before))));
 });
 
 // ─── 10. Calendar JS ────────────────────────────────────────────────────────

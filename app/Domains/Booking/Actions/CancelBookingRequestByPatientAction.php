@@ -13,13 +13,17 @@ use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\Services\IBookingLockService;
 use App\Domains\Booking\Services\BookingManageLinkService;
 use App\Domains\Booking\Services\BookingPhoneService;
+use App\Domains\Booking\Services\BookingRequestExpiry;
+use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
  * "Cancel request" on the manage page (spec 13.5.1, 9.2): pending to cancelled_by_patient (which
  * also releases its hold when its phone passed a code). Idempotent: a second call on an already cancelled request is a success.
- * A request that was accepted meanwhile is not cancelled here (that is "Cancel appointment").
+ * A request that was accepted meanwhile is not cancelled here (that is "Cancel appointment"). One whose time
+ * ran out is expired, not cancelled, even when the sweep has not reached it yet.
  */
 final class CancelBookingRequestByPatientAction
 {
@@ -28,6 +32,7 @@ final class CancelBookingRequestByPatientAction
         private readonly IBookingRequestRepository $requests,
         private readonly BookingManageLinkService $links,
         private readonly BookingPhoneService $phones,
+        private readonly BookingRequestExpiry $expiry,
         private readonly AuditLogService $audit,
     ) {}
 
@@ -53,17 +58,21 @@ final class CancelBookingRequestByPatientAction
             return new ManageCancelResult(ManageCancelResult::GONE);
         }
 
-        return $this->cancel($requestId, (int) $request->therapist_id);
+        return $this->cancel($requestId, (int) $request->therapist_id, $viewer);
     }
 
-    private function cancel(int $requestId, int $therapistId): ManageCancelResult
+    /**
+     * @param  User|null  $viewer  the portal user, whose phone must still own the request under the lock; null for the manage link
+     */
+    private function cancel(int $requestId, int $therapistId, ?User $viewer = null): ManageCancelResult
     {
-        return DB::transaction(function () use ($requestId, $therapistId): ManageCancelResult {
+        return DB::transaction(function () use ($requestId, $therapistId, $viewer): ManageCancelResult {
             $this->lock->acquireForTherapist($therapistId);
 
             $request = $this->requests->findForUpdate($requestId);
 
-            if ($request === null) {
+            // The owner is checked again on the locked row: the portal's earlier read decided only which lock to take.
+            if ($request === null || ($viewer !== null && ! $this->phones->ownsRequest($viewer, $request))) {
                 return new ManageCancelResult(ManageCancelResult::GONE);
             }
 
@@ -71,11 +80,18 @@ final class CancelBookingRequestByPatientAction
                 return new ManageCancelResult(ManageCancelResult::CANCELLED, wasAlreadyCancelled: true);
             }
 
+            // Past its expiry, swept or not: it expired, the patient did not cancel it (spec 9.3). Closing it
+            // here writes the same expiry the sweep would, and the page then shows the expired state.
+            if ($this->expiry->expireIfDue($request, CarbonImmutable::now()) || $request->status === BookingRequestStatus::Expired) {
+                return new ManageCancelResult(ManageCancelResult::EXPIRED);
+            }
+
             if (! $request->status->canTransitionTo(BookingRequestStatus::CancelledByPatient)) {
                 return new ManageCancelResult(ManageCancelResult::NOT_ALLOWED);
             }
 
-            $request->forceFill(['status' => BookingRequestStatus::CancelledByPatient->value]);
+            // decided_at is when it closed, so the manage link's days count from it (spec 13.3).
+            $request->forceFill(['status' => BookingRequestStatus::CancelledByPatient->value, 'decided_at' => now()]);
             $this->requests->save($request);
 
             $this->audit->log(
@@ -89,6 +105,8 @@ final class CancelBookingRequestByPatientAction
                 entityId: (int) $request->id,
                 actorType: AuditActorType::Patient,
                 withoutActor: true,
+                // The manage link is public: only the hashed IP (Part C, PB2). The portal is signed in.
+                hashClientIp: $viewer === null ? BookingRateLimits::auditIpHash(...) : null,
             );
 
             // After commit: nothing is told about a request that rolled back.

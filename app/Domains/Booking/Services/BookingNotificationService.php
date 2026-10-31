@@ -15,6 +15,9 @@ namespace App\Domains\Booking\Services;
  *   appointment cancelled  therapist: in-app, email if on.
  *   request cancelled      therapist: in-app only.
  *   link paused (30 live)  therapist: in-app, at most once every 6 hours.
+ *   request expiring soon  therapist: in-app, once per request (booking.expiry_nudge_*).
+ *   request expired        therapist: in-app, when booking.notify_expired is on.
+ *   confirmation failed    therapist: in-app, when booking_confirmed did not reach a new patient.
  */
 final class BookingNotificationService
 {
@@ -43,5 +46,20 @@ final class BookingNotificationService
     public function requestCancelledByPatient(int $requestId): void
     {
         $this->therapist->requestCancelledByPatient($requestId);
+    }
+
+    public function requestExpiringSoon(int $requestId): void
+    {
+        $this->therapist->requestExpiringSoon($requestId);
+    }
+
+    public function requestExpired(int $requestId): void
+    {
+        $this->therapist->requestExpired($requestId);
+    }
+
+    public function confirmationNotDelivered(int $requestId): void
+    {
+        $this->therapist->confirmationNotDelivered($requestId);
     }
 }

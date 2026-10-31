@@ -38,18 +38,26 @@ interface IReturningPatientMatcher
     public function phoneHasFile(int $therapistId, string $comparablePhone): bool;
 
     /**
-     * The names of this therapist's own files the phone reaches, for the pending sheet hint. Only ever
-     * this therapist's patients, never another therapist's and never an account without a file here.
+     * The live files of this therapist the phone reaches (the owner's own first, then dependents through an
+     * active guardian link), for the pending sheet and the accept choices. Only ever this therapist's
+     * patients, never another therapist's, never an account without a file here, never a soft deleted file.
      *
-     * @return list<string>
+     * @return list<array{id: int, name: string, fileNo: string, own: bool}>
      */
-    public function reachableFileNames(int $therapistId, string $comparablePhone): array;
+    public function reachableFiles(int $therapistId, string $comparablePhone, int $limit): array;
 
     /**
-     * The file numbers (for example "P-0042") of this therapist's own files the phone reaches, for the
-     * pending sheet. Same rule as reachableFileNames(): this therapist only, soft deleted files never.
+     * The patient when it is a soft deleted file of this therapist (edge 35), else null.
      *
-     * @return list<string>
+     * @return array{id: int, userId: int, name: string, fileNo: string}|null
      */
-    public function reachableFileNumbers(int $therapistId, string $comparablePhone): array;
+    public function removedFile(int $therapistId, int $patientId): ?array;
+
+    /**
+     * The soft deleted file of this therapist the phone would reach if it were live: the owner's own, else
+     * a dependent's whose guardian link to the owner is still active. Null when there is none.
+     *
+     * @return array{id: int, userId: int, name: string, fileNo: string}|null
+     */
+    public function removedFileForPhone(int $therapistId, string $comparablePhone): ?array;
 }

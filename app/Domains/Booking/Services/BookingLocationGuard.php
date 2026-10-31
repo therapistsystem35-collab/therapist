@@ -24,7 +24,7 @@ final class BookingLocationGuard
 
         if ($location === null) {
             throw ValidationException::withMessages([
-                $errorKey => 'That location is not available. Refresh the page and pick one of your current locations.',
+                $errorKey => __('booking.settings.errors.location_unavailable'),
             ]);
         }
 

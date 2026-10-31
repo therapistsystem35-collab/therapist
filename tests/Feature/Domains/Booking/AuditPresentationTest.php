@@ -16,7 +16,7 @@ use App\Domains\Users\Models\User;
 const BOOKING_AUDIT_EVENTS = [
     'booking_request.created', 'booking_request.confirmed_direct', 'booking_request.accepted', 'booking_request.rejected',
     'booking_request.expired', 'booking_request.cancelled_by_patient', 'booking_request.voided', 'booking_request.purged',
-    'booking_request.confirmation_whatsapp_sent',
+    'booking_request.confirmation_whatsapp_sent', 'booking_request.confirmation_whatsapp_failed', 'booking_request.holder_changed',
     'booking_settings.updated', 'booking_link.slug_changed', 'booking_link.reset', 'booking_block.created', 'booking_block.deleted',
     'appointment.cancelled_by_patient', 'booking_strike.added', 'booking_strike.removed', 'booking_strike.reset',
 ];
@@ -95,4 +95,45 @@ it('lists only approved detail fields for booking events', function (): void {
     $labels = collect(presentLog($log)['details'])->pluck('label')->all();
 
     expect($labels)->not->toBeEmpty()->and(implode(' ', $labels))->not->toContain('Phone');
+});
+
+it('shows how the therapist added the patient on an accept, in plain words', function (string $resolution, string $words): void {
+    $log = new AuditLog(['action' => 'booking_request.accepted', 'entity_type' => 'booking_request', 'entity_id' => 1, 'actor_type' => AuditActorType::Therapist, 'new_values' => ['status' => 'accepted', 'resolution' => $resolution]]);
+
+    $row = collect(presentLog($log)['details'])->firstWhere('label', 'Patient file');
+
+    expect($row)->toBe(['label' => 'Patient file', 'value' => $words]);
+})->with([
+    ['auto', 'No choice was needed'],
+    ['book_file', 'Booked for an existing file'],
+    ['link_existing', 'Opened a file for the existing account'],
+    ['create_dependent', 'Added as a dependent of the number\'s owner'],
+    ['restore_file', 'Restored the removed file'],
+    ['create_new', 'Created a new file'],
+]);
+
+it('names the patient whose no-shows were reset from the profile, and only a phone number from the sheet', function (): void {
+    $therapist = User::factory()->therapist()->create(['first_name' => 'Rana', 'middle_name' => null, 'last_name' => 'Haddad']);
+    $patient = App\Domains\Patients\Models\Patient::factory()->create([
+        'therapist_id' => $therapist->id,
+        'user_id' => User::factory()->patient()->create(['first_name' => 'Ahmad', 'middle_name' => null, 'last_name' => 'Nasser'])->id,
+    ]);
+    $fromProfile = AuditLog::query()->create(['user_id' => $therapist->id, 'actor_type' => AuditActorType::Therapist, 'action' => 'booking_strike.reset', 'entity_type' => 'patient', 'entity_id' => $patient->id, 'new_values' => ['removed' => 2]]);
+    $fromSheet = AuditLog::query()->create(['user_id' => $therapist->id, 'actor_type' => AuditActorType::Therapist, 'action' => 'booking_strike.reset', 'entity_type' => 'booking_request', 'entity_id' => 5, 'new_values' => ['removed' => 1]]);
+
+    expect(presentLog($fromProfile)['headline'])->toBe('Rana Haddad reset the online booking no-shows of Ahmad Nasser.')
+        ->and(presentLog($fromSheet)['headline'])->toBe('Rana Haddad reset the no-shows of a phone number for online booking.');
+});
+
+it('says who marked the no-show or deleted the appointment, and stays automatic for the system', function (): void {
+    $therapist = User::factory()->therapist()->create(['first_name' => 'Rana', 'middle_name' => null, 'last_name' => 'Haddad']);
+    $mk = fn (string $action, ?int $userId, AuditActorType $type, array $new = []) => presentLog(AuditLog::query()->create([
+        'user_id' => $userId, 'actor_type' => $type, 'action' => $action, 'entity_type' => 'booking_request', 'entity_id' => 1,
+        'new_values' => ['appointment_schedule_id' => 3, 'date' => '2026-11-04', ...$new],
+    ]))['headline'];
+
+    expect($mk('booking_strike.added', $therapist->id, AuditActorType::Therapist))->toBe('Rana Haddad marked an online booked appointment as missed, so it was recorded as a no-show.')
+        ->and($mk('booking_strike.added', null, AuditActorType::System))->toBe('A missed online booking was recorded as a no-show.')
+        ->and($mk('booking_strike.removed', $therapist->id, AuditActorType::Therapist, ['reason' => 'appointment_deleted']))->toBe('Rana Haddad deleted an online booked appointment, so its no-show was removed.')
+        ->and($mk('booking_strike.removed', null, AuditActorType::System))->toBe('A no-show was removed because the appointment is no longer marked missed.');
 });

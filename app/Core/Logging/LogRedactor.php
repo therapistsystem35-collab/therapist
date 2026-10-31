@@ -30,7 +30,7 @@ final class LogRedactor
             $message = $e::class;
         }
 
-        $trace = self::maskSensitiveSubstrings($e->getTraceAsString());
+        $trace = self::maskSensitiveSubstrings(self::traceWithoutArguments($e));
         if (strlen($trace) > self::MAX_TRACE_LENGTH) {
             $trace = substr($trace, 0, self::MAX_TRACE_LENGTH);
         }
@@ -44,6 +44,24 @@ final class LogRedactor
             'url' => $url === null ? null : self::maskManageLinkToken($url),
             'user_id' => $userId,
         ];
+    }
+
+    /**
+     * The trace in getTraceAsString() form, minus the call arguments. With zend.exception_ignore_args off
+     * (the PHP default) those hold whatever was passed: a patient name, a phone with no +, a token.
+     */
+    private static function traceWithoutArguments(\Throwable $e): string
+    {
+        $lines = [];
+
+        foreach ($e->getTrace() as $i => $frame) {
+            $where = isset($frame['file']) ? $frame['file'].'('.($frame['line'] ?? 0).')' : '[internal function]';
+            $lines[] = '#'.$i.' '.$where.': '.($frame['class'] ?? '').($frame['type'] ?? '').($frame['function'] ?? '').'()';
+        }
+
+        $lines[] = '#'.count($lines).' {main}';
+
+        return implode("\n", $lines);
     }
 
     public static function maskSensitiveSubstrings(string $value): string

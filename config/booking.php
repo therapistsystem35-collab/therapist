@@ -45,7 +45,8 @@ return [
     | keeps spam and, with codes on, OTP pumping to premium numbers abroad out
     | (spec 15.1, 19.20); the code rate limits still apply with '*'. Validated
     | at the booking boundary by BookingPhoneService. `default_country` is the
-    | one selected first on the phone step.
+    | one selected first on the phone step. Production refuses to boot with
+    | otp_enabled on and '*' here (BookingConfigGuard).
     |
     */
 
@@ -111,6 +112,35 @@ return [
 
     /*
     |---------------------------------------------------------------------------
+    | Manage link lifetime (spec 13.3)
+    |---------------------------------------------------------------------------
+    |
+    | How many days the patient's manage link keeps answering once the booking
+    | is over. A request that never became an appointment: this many days after
+    | it was decided (rejected, expired, voided or cancelled). An appointment:
+    | this many days after it ends, read from the appointment on the practice
+    | clock. A cancelled appointment: this many days after the cancel or after
+    | the end, whichever is later. A pending request lives until it is decided.
+    | After that the link shows the same "not active" page as an unknown link.
+    |
+    */
+
+    'manage_link_days' => 7, // days the manage link answers after a decision, an appointment's end or a cancel
+
+    /*
+    |---------------------------------------------------------------------------
+    | No-show window (spec 14.2, edge 40)
+    |---------------------------------------------------------------------------
+    |
+    | An online booked appointment marked missed within this many days after
+    | its end records a strike. Marked missed later, it changes status only.
+    |
+    */
+
+    'strike_window_days' => 7, // days after an online appointment's end in which a missed mark records a strike
+
+    /*
+    |---------------------------------------------------------------------------
     | Phone verification codes (spec 7.4, 16.8), only with otp_enabled
     |---------------------------------------------------------------------------
     |
@@ -145,13 +175,17 @@ return [
     |
     | The hourly OTP and file-match limits count sends and failures.
     |
+    | Every per IP limit is generous: in Lebanon many phones share one
+    | carrier NAT address, so one IP can be a whole neighbourhood. The per phone limits stay tight and fixed; they are
+    | what actually stops one person.
+    |
     */
 
-    'submit_created_per_ip_per_day' => 10,
+    'submit_created_per_ip_per_day' => 30, // per IP per day, was 10 (carrier NAT)
 
     'submit_per_phone_per_day' => 5,
 
-    'submit_attempts_per_ip_per_hour' => 30,
+    'submit_attempts_per_ip_per_hour' => 90, // per IP per hour, was 30
 
     'otp_per_phone_per_hour' => 3,
 
@@ -159,20 +193,124 @@ return [
 
     'otp_per_ip_per_hour' => 10,
 
-    'slots_per_ip_per_minute' => 60,
+    'slots_per_ip_per_minute' => 180, // per IP per minute, was 60
 
     'manage_per_ip_per_minute' => 30,
 
     'file_match_fails_per_phone_per_hour' => 5,
 
-    'file_match_fails_per_ip_per_hour' => 10,
+    'file_match_fails_per_ip_per_hour' => 30, // per IP per hour, was 10
 
     /*
     | Route level backstop on every public booking page, per IP per minute. It sits
     | ahead of the Action limits and is generous on purpose: a real patient moving
     | through the flow makes a few requests a minute.
+    |
+    | `slots_per_ip_per_minute` above is one bucket for every page that runs the
+    | availability engine: the landing page, the location step, the date and time
+    | step and the times under the calendar. The backstop stays above it, so
+    | the slot listing limit is the one a busy shared IP meets first.
     */
 
-    'route_throttle_per_minute' => 120,
+    'route_throttle_per_minute' => 240, // per IP per minute, was 120; stays above slots_per_ip_per_minute
+
+    /*
+    |---------------------------------------------------------------------------
+    | Link pause (spec 15.2, edge 33)
+    |---------------------------------------------------------------------------
+    |
+    | When this many live pending requests wait on one link, new patient
+    | requests are paused: the landing page shows "not accepting new requests
+    | right now" on the new patient path and a new patient submit is refused.
+    | Verified returning patients and the patient portal still book directly,
+    | because they add no pending request. The therapist gets one in-app notice
+    | per pause, at most once every `link_pause_notice_hours`.
+    |
+    */
+
+    'link_pause_at' => 30, // waiting requests on one link that pause new patient requests
+
+    'link_pause_notice_hours' => 6, // at most one paused-link notice to the therapist per this many hours
+
+    /*
+    |---------------------------------------------------------------------------
+    | "This time was just taken" (spec 7.2 step 3.1, edge 42)
+    |---------------------------------------------------------------------------
+    |
+    | How many other times the screen offers: the free times that day nearest
+    | to the one asked for, earlier or later, then the next days.
+    |
+    */
+
+    'taken_alternatives' => 3, // free times offered on the "This time was just taken" screen
+
+    /*
+    |---------------------------------------------------------------------------
+    | Accept dialog (spec 10.4, 11.1 step 4)
+    |---------------------------------------------------------------------------
+    |
+    | How many of this therapist's files a request's phone reaches are offered
+    | to book for, how many of their names the pending row's hint shows, and
+    | how long the optional note on a dependent's relationship may be.
+    |
+    */
+
+    'accept_files_listed' => 10, // files a phone reaches that the accept dialog lists
+
+    'sheet_owner_names_shown' => 3, // patient names shown in the pending sheet's owner hint
+
+    'relationship_note_max_length' => 40, // characters in the optional note next to a dependent's relationship
+
+    /*
+    |---------------------------------------------------------------------------
+    | Pending request nudges (Part C, C2)
+    |---------------------------------------------------------------------------
+    |
+    | In-app notices to the therapist, never an email. `expiry_nudge_enabled`:
+    | once per request, when less than `expiry_nudge_minutes` are left before
+    | it expires, from the 5 minute ExpireBookingRequestsJob. The request's
+    | `nudged_at` records it, so the notice survives a cache flush and a
+    | second run of the sweep says nothing again. `notify_expired`: when a
+    | request expires unanswered, after the expiry commits, whichever path
+    | closed it.
+    |
+    */
+
+    'expiry_nudge_enabled' => true, // in-app notice once per request before it expires
+
+    'expiry_nudge_minutes' => 120, // minutes left before expiry that trigger the notice
+
+    'notify_expired' => true, // in-app notice when a request expires unanswered
+
+    /*
+    |---------------------------------------------------------------------------
+    | Pending sheet and calendar placeholders (spec 10)
+    |---------------------------------------------------------------------------
+    |
+    | Seconds between two checks for new or answered requests while the
+    | Appointments page is open. A change redraws the calendar, so a new
+    | request's faded placeholder shows without a reload. The page also checks
+    | as soon as its tab is shown again. A row is highlighted when less than
+    | `sheet_expires_soon_minutes` are left before it expires.
+    |
+    */
+
+    'sheet_poll_seconds' => 30, // at least 10; a change redraws the calendar
+
+    'sheet_expires_soon_minutes' => 120, // highlight a row with less than this left
+
+    /*
+    |---------------------------------------------------------------------------
+    | Bot check on the public pages (spec 7.2 step 4 item 4)
+    |---------------------------------------------------------------------------
+    |
+    | Seconds the details and review steps wait for a Turnstile token before
+    | they say the check failed and offer Try again. Until then the submit
+    | button reads "Checking…" and a press is held and sent by itself. 0 waits
+    | for Cloudflare's own error and timeout answers only.
+    |
+    */
+
+    'turnstile_timeout_seconds' => 20, // seconds before Try again; 0 waits for Cloudflare only
 
 ];

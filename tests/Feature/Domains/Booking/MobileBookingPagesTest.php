@@ -105,7 +105,8 @@ it('puts the review and cancel confirmation actions in the sticky action bar', f
     preg_match('#/booking/([A-Za-z0-9_-]{20,128})#', $this->get("/book/{$slug}/done")->getContent(), $m);
     $confirm = $this->get("/booking/{$m[1]}/cancel/request")->getContent();
 
-    expect($review)->toMatch('#class="tlb-actionbar">\s*<button type="submit" class="tlb-btn tlb-btn--primary">Send request#')
+    // The review button waits for the bot check (partials/turnstile-submit).
+    expect($review)->toMatch('#class="tlb-actionbar">\s*<button type="submit" class="tlb-btn tlb-btn--primary"[^>]*data-turnstile-submit[^>]*>\s*<span data-label-ready>Send request#')
         ->and($review)->toContain('data-consent-row')
         ->and($confirm)->toMatch('#class="tlb-actionbar">\s*<button type="submit" class="tlb-btn tlb-btn--primary tlb-btn--danger">#');
 });

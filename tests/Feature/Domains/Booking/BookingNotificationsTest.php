@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Queue;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 require_once __DIR__.'/Support/OtpTestHelpers.php';
+require_once __DIR__.'/Support/AppointmentEditTestHelpers.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -232,6 +233,48 @@ it('emails and notifies the therapist when a patient cancels a confirmed appoint
         ->and($channel->sent)->toBe([]);
 });
 
+it('names the appointment as it is now in the cancel notice and email after a reschedule, a new place and a new length (A6)', function (): void {
+    [$therapist, [$a, $b]] = notifySetUp(capacities: [1, 1]);
+    $a->update(['name' => 'Hamra Clinic']);
+    $b->update(['name' => 'Jounieh Clinic']);
+    $confirmed = notifyDirect($therapist, $a, '71 111 111');
+    $appointment = AppointmentSchedule::query()->findOrFail($confirmed->appointment_schedule_id);
+    bookingEditAppointment($therapist, $appointment, ['date' => '2026-11-06', 'time' => '14:30:00', 'duration' => 60, 'therapistLocationId' => $b->id]);
+    $token = app(BookingTokenService::class)->forRequest($confirmed->uuid);
+    Mail::fake();
+
+    $this->post("/booking/{$token}/cancel/appointment");
+
+    Mail::assertQueued(BookingCancelledByPatientMail::class, fn ($mail) => $mail->dateLabel === 'Fri, Nov 6' && $mail->timeLabel === '2:30 PM'
+        && $mail->durationMin === 60 && $mail->locationName === 'Jounieh Clinic');
+    $note = Notification::query()->where('type', 'booking_cancelled')->sole();
+    expect($note->message)->toContain('on Fri, Nov 6 at 2:30 PM at Jounieh Clinic')->not->toContain('Hamra')->not->toContain('Nov 4');
+});
+
+it('names the patient now on the appointment in the cancel notice (A6, A7)', function (): void {
+    [$therapist, [$location]] = notifySetUp();
+    $confirmed = notifyDirect($therapist, $location, '71 111 111');
+    $parent = App\Domains\Patients\Models\Patient::query()->findOrFail($confirmed->patient_id);
+    $child = createRequestDependent($therapist, $parent, 'Lina', 'Saab');
+    bookingEditAppointment($therapist, AppointmentSchedule::query()->findOrFail($confirmed->appointment_schedule_id), ['patientId' => $child->id]);
+
+    $this->post('/booking/'.app(BookingTokenService::class)->forRequest($confirmed->uuid).'/cancel/appointment');
+
+    expect(Notification::query()->where('type', 'booking_cancelled')->sole()->message)->toContain($child->user->fullName().' cancelled the appointment');
+});
+
+it('writes the therapist notice with Levantine Arabic dates when the app speaks Arabic', function (): void {
+    [$therapist, [$location]] = notifySetUp();
+    config()->set('app.locale', 'ar');
+    createRequestPhone($therapist, '71 123 456');
+
+    createRequestSubmit($therapist, $location, ['startTime' => '14:30']);
+
+    $note = Notification::query()->where('type', 'booking_request')->sole();
+    expect($note->message)->toContain('4 تشرين الثاني 2026')->toContain('2:30 مساءً')->not->toContain('Nov');
+    Mail::assertQueued(BookingRequestMail::class, fn ($mail) => $mail->dateLabel === '4 تشرين الثاني 2026');
+});
+
 it('sends no email for a patient cancel when emails are off', function (): void {
     [$therapist, [$location]] = notifySetUp();
     BookingSettings::query()->where('therapist_id', $therapist->id)->update(['notify_email' => false]);
@@ -311,4 +354,161 @@ it('derives a stable token per request and a different one per request', functio
     expect($tokens->forRequest('a-uuid'))->toBe($tokens->forRequest('a-uuid'))
         ->and($tokens->forRequest('a-uuid'))->not->toBe($tokens->forRequest('b-uuid'))
         ->and($tokens->forRequest('a-uuid'))->toMatch('/^[A-Za-z0-9_-]{48}$/');
+});
+
+// ─── Part C: request cancel wording (C4) ───────────────────────────────────
+
+it('says a patient cancelled their booking request, not the appointment, for a pending request', function (): void {
+    [$therapist, [$location]] = notifySetUp();
+    $pending = acceptPending($therapist, $location);
+
+    $this->post('/booking/'.app(BookingTokenService::class)->forRequest($pending->uuid).'/cancel/request');
+
+    $note = Notification::query()->where('type', 'booking_cancelled')->sole();
+    expect($note->title)->toBe('Rami Khoury cancelled their booking request for Wed, Nov 4 at 10:00 AM')
+        ->and($note->message)->toBe('Rami Khoury cancelled their booking request for Wed, Nov 4 at 10:00 AM.')
+        ->and($note->message)->not->toContain('the appointment');
+});
+
+// ─── Part C: email buttons and Arabic emails (C3) ──────────────────────────
+
+it('links the request email to the pending sheet and the confirmed and cancelled emails to the calendar day', function (): void {
+    [$therapist, [$a, $b]] = notifySetUp(capacities: [1, 1]);
+    createRequestPhone($therapist, '71 123 456');
+    createRequestSubmit($therapist, $a);
+    Mail::assertQueued(BookingRequestMail::class, fn ($mail) => $mail->buttonUrl === route('filament.physio.pages.appointments', ['booking_requests' => 1]));
+
+    $confirmed = notifyDirect($therapist, $a, '71 222 333', ['startTime' => '14:00']);
+    Mail::assertQueued(BookingConfirmedMail::class, fn ($mail) => $mail->buttonUrl === route('filament.physio.pages.appointments', ['date' => '2026-11-04']));
+
+    bookingEditAppointment($therapist, AppointmentSchedule::query()->findOrFail($confirmed->appointment_schedule_id), ['date' => '2026-11-06', 'time' => '14:30:00', 'therapistLocationId' => $b->id]);
+    Mail::fake();
+    $this->post('/booking/'.app(BookingTokenService::class)->forRequest($confirmed->uuid).'/cancel/appointment');
+
+    Mail::assertQueued(BookingCancelledByPatientMail::class, fn ($mail) => str_ends_with($mail->buttonUrl, '?date=2026-11-06'));
+});
+
+it('writes the Arabic therapist email with Levantine dates and times, in the subject and the body', function (): void {
+    [$therapist, [$location]] = notifySetUp();
+    config()->set('app.locale', 'ar');
+
+    notifyDirect($therapist, $location, '71 123 456', ['startTime' => '14:30']);
+
+    $mail = null;
+    Mail::assertQueued(BookingConfirmedMail::class, function (BookingConfirmedMail $queued) use (&$mail): bool {
+        $mail = $queued;
+
+        return true;
+    });
+
+    $html = $mail->render();
+    expect($mail->dateLabel)->toBe('4 تشرين الثاني 2026')
+        ->and($mail->timeLabel)->toBe('2:30 مساءً')
+        ->and($mail->envelope()->subject)->toContain('4 تشرين الثاني 2026')->toContain('2:30 مساءً')
+        ->and($html)->toContain('4 تشرين الثاني 2026')->toContain('2:30 مساءً')->toContain('dir="rtl"')
+        ->and($html)->not->toContain('Nov')->not->toContain('PM');
+});
+
+it('opens the calendar on the linked day and the sheet from the email links', function (): void {
+    [$therapist] = notifySetUp();
+
+    Livewire\Livewire::withQueryParams(['date' => '2026-11-20'])->test(App\Filament\Physio\Pages\Appointments::class)
+        ->assertSet('currentYear', 2026)->assertSet('currentMonth', 11)->assertSet('currentDay', 20)->assertSet('calendarView', 'day')
+        ->assertNotDispatched('open-booking-requests');
+
+    Livewire\Livewire::withQueryParams(['booking_requests' => '1'])->test(App\Filament\Physio\Pages\Appointments::class)
+        ->assertDispatched('open-booking-requests');
+
+    // A date that does not exist leaves the calendar on today.
+    Livewire\Livewire::withQueryParams(['date' => '2026-02-31'])->test(App\Filament\Physio\Pages\Appointments::class)
+        ->assertSet('currentMonth', 11)->assertSet('currentDay', 2);
+});
+
+// ─── Part C: pending request nudges (C2) ───────────────────────────────────
+
+function nudgeSweep(): void
+{
+    app()->call([new App\Domains\Booking\Jobs\ExpireBookingRequestsJob, 'handle']);
+}
+
+it('tells the therapist once, in-app only, when a request has less than 2 hours left', function (): void {
+    [$therapist, [$location]] = notifySetUp(['response_window_hours' => 3]);
+    $request = acceptPending($therapist, $location);
+    Mail::fake();
+
+    // 10:00 + 3 hours: at 10:30 there are 2.5 hours left, nothing yet.
+    $this->travel(30)->minutes();
+    nudgeSweep();
+    expect(Notification::query()->where('type', 'booking_request_expiring')->count())->toBe(0);
+
+    $this->travel(35)->minutes();
+    nudgeSweep();
+    nudgeSweep();
+
+    $note = Notification::query()->where('type', 'booking_request_expiring')->sole();
+    expect($note->to_user_id)->toBe($therapist->id)
+        ->and($note->title)->toBe('A booking request expires soon')
+        ->and($note->message)->toBe("Rami Khoury's booking request for Wed, Nov 4 at 10:00 AM expires at 1:00 PM. Accept or reject it before then in Booking requests on your Appointments page.")
+        ->and($request->refresh()->nudged_at)->not->toBeNull()
+        ->and($request->status)->toBe(BookingRequestStatus::Pending);
+    Mail::assertNothingQueued();
+});
+
+it('does not nudge an answered request, and not at all when nudges are off', function (): void {
+    [$therapist, [$location]] = notifySetUp(['response_window_hours' => 3], [2]);
+    $answered = acceptPending($therapist, $location, '71 100 001');
+    app(RejectBookingRequestAction::class)->execute(new RejectBookingRequestData([$answered->id], 'time_unavailable'));
+    $waiting = acceptPending($therapist, $location, '71 100 002');
+    config()->set('booking.expiry_nudge_enabled', false);
+
+    $this->travel(90)->minutes();
+    nudgeSweep();
+
+    expect(Notification::query()->where('type', 'booking_request_expiring')->count())->toBe(0)
+        ->and($waiting->refresh()->nudged_at)->toBeNull();
+
+    config()->set('booking.expiry_nudge_enabled', true);
+    config()->set('booking.expiry_nudge_minutes', 60);
+    nudgeSweep();
+    expect(Notification::query()->where('type', 'booking_request_expiring')->count())->toBe(0);
+
+    $this->travel(31)->minutes();
+    nudgeSweep();
+    expect(Notification::query()->where('type', 'booking_request_expiring')->sole()->metadata)->toBe(['booking_request_id' => $waiting->id]);
+});
+
+it('tells the therapist in-app when a request expires unanswered, from the sweep or from a late answer', function (): void {
+    [$therapist, [$location]] = notifySetUp(['response_window_hours' => 2], [2]);
+    $swept = acceptPending($therapist, $location, '71 100 001');
+    $late = acceptPending($therapist, $location, '71 100 002', 'Lina Saab');
+    Mail::fake();
+
+    $this->travel(3)->hours();
+    app(RejectBookingRequestAction::class)->execute(new RejectBookingRequestData([$late->id], 'time_unavailable'));
+    app(ExpireBookingRequestsAction::class)->execute();
+    app(ExpireBookingRequestsAction::class)->execute();
+
+    $notes = Notification::query()->where('type', 'booking_request_expired')->orderBy('id')->get();
+    expect($notes)->toHaveCount(2)
+        ->and($notes[0]->message)->toBe("Lina Saab's booking request for Wed, Nov 4 at 10:00 AM expired before it was answered. The patient sees that the clinic could not confirm it.")
+        ->and($notes[1]->metadata)->toBe(['booking_request_id' => $swept->id])
+        ->and($late->refresh()->status)->toBe(BookingRequestStatus::Expired);
+    Mail::assertNothingQueued();
+});
+
+it('sends no expired notice when that notice is off, and none for an expiry that rolled back', function (): void {
+    [$therapist, [$location]] = notifySetUp(['response_window_hours' => 2]);
+    $request = acceptPending($therapist, $location);
+    $this->travel(3)->hours();
+
+    Illuminate\Support\Facades\DB::beginTransaction();
+    app(App\Domains\Booking\Services\BookingRequestExpiry::class)->expireIfDue(BookingRequest::query()->findOrFail($request->id), Carbon\CarbonImmutable::now());
+    Illuminate\Support\Facades\DB::rollBack();
+    expect(Notification::query()->where('type', 'booking_request_expired')->count())->toBe(0);
+
+    config()->set('booking.notify_expired', false);
+    app(ExpireBookingRequestsAction::class)->execute();
+
+    expect($request->refresh()->status)->toBe(BookingRequestStatus::Expired)
+        ->and(Notification::query()->where('type', 'booking_request_expired')->count())->toBe(0);
 });

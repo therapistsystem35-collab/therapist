@@ -9,6 +9,9 @@ use App\Domains\Booking\Events\BookingConfirmedDirectly;
 use App\Domains\Booking\Events\BookingLinkPaused;
 use App\Domains\Booking\Events\BookingRequestCancelledByPatient;
 use App\Domains\Booking\Events\BookingRequestCreated;
+use App\Domains\Booking\Events\BookingRequestExpired;
+use App\Domains\Booking\Events\BookingRequestExpiringSoon;
+use App\Domains\Booking\Jobs\NotifyTherapistOfBookingRequestJob;
 use App\Domains\Booking\Services\BookingNotificationService;
 use Closure;
 use Illuminate\Events\Dispatcher;
@@ -25,11 +28,14 @@ final class BookingNotificationSubscriber
 
     public function subscribe(Dispatcher $events): void
     {
-        $events->listen(BookingRequestCreated::class, fn (BookingRequestCreated $e) => $this->safely(fn () => $this->notifications->requestCreated($e->bookingRequestId)));
+        // On the queue: the "Request sent" answer then costs the same whether a request was created or not.
+        $events->listen(BookingRequestCreated::class, fn (BookingRequestCreated $e) => $this->safely(fn () => NotifyTherapistOfBookingRequestJob::dispatch($e->bookingRequestId, app()->getLocale())));
         $events->listen(BookingConfirmedDirectly::class, fn (BookingConfirmedDirectly $e) => $this->safely(fn () => $this->notifications->confirmedDirectly($e->bookingRequestId)));
         $events->listen(BookingLinkPaused::class, fn (BookingLinkPaused $e) => $this->safely(fn () => $this->notifications->linkPaused($e->therapistId)));
         $events->listen(AppointmentCancelledByPatient::class, fn (AppointmentCancelledByPatient $e) => $this->safely(fn () => $this->notifications->appointmentCancelledByPatient($e->bookingRequestId)));
         $events->listen(BookingRequestCancelledByPatient::class, fn (BookingRequestCancelledByPatient $e) => $this->safely(fn () => $this->notifications->requestCancelledByPatient($e->bookingRequestId)));
+        $events->listen(BookingRequestExpiringSoon::class, fn (BookingRequestExpiringSoon $e) => $this->safely(fn () => $this->notifications->requestExpiringSoon($e->bookingRequestId)));
+        $events->listen(BookingRequestExpired::class, fn (BookingRequestExpired $e) => $this->safely(fn () => $this->notifications->requestExpired($e->bookingRequestId)));
     }
 
     /**

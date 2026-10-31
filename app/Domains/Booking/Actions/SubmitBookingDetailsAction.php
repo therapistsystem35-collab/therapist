@@ -31,9 +31,9 @@ use Illuminate\Validation\ValidationException;
  *   checked only after a match, so it never tells a stranger that a phone exists.
  *   New: the full name. With codes on (spec 7.4) a WhatsApp code is sent through BookingOtpService.
  *
- * The per phone limits (BookingPhoneLimits) are told here once the phone is proven: after a file match,
- * or for a new patient with codes off (the submit would say the same for the same typed number). With
- * codes on, a new patient's number is proven only by the code, so the code step checks them instead.
+ * The per phone limits (BookingPhoneLimits) and the strike limit are told here only once the phone is
+ * proven, after a file match. A new patient's number is proven by nothing with codes off (the submit
+ * answers them, disguised) and only by the code with codes on (VerifyBookingOtpAction answers them).
  *
  * Nothing is created here. The submit matches the file again under the lock.
  */
@@ -95,8 +95,9 @@ final class SubmitBookingDetailsAction
             return new R(R::INVALID_NAME, phone: $phone);
         }
 
-        // No limit answer here: nothing has proven this phone yet, so the pending and upcoming limits are
-        // checked at submit, under the lock, where their answers give nothing away (spec 15.4 item 1).
+        // No limit or strike answer here: nothing has proven this phone yet. With codes off the submit
+        // answers them under the lock, where they give nothing away (spec 15.4 item 1). With codes on every
+        // phone gets a code, and the code step answers them once it is proved.
         if (! (bool) config('booking.otp_enabled')) {
             return new R(R::ACCEPTED, phone: $phone, fullName: $name);
         }
@@ -105,7 +106,6 @@ final class SubmitBookingDetailsAction
 
         return match ($sent->status) {
             SendBookingOtpResult::SENT => new R(R::CODE_SENT, phone: $phone, fullName: $name),
-            SendBookingOtpResult::BLOCKED => new R(R::BLOCKED),
             SendBookingOtpResult::RATE_LIMITED => new R(R::RATE_LIMITED, phone: $phone, fullName: $name, retryAfterSeconds: $sent->retryAfterSeconds),
             default => new R(R::CLOSED),
         };

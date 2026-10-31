@@ -6,6 +6,7 @@ namespace App\Domains\Booking\Services;
 
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Support\BookingPhone;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\PhoneNumberRules;
@@ -196,5 +197,35 @@ final class BookingPhoneService
     public function findPhoneOwner(BookingPhone $phone): ?User
     {
         return User::query()->where('phone_normalized', $phone->comparable)->orderBy('id')->first();
+    }
+
+    /**
+     * The patient is a live file of this therapist. Another therapist's patient reads as missing.
+     */
+    public function isTherapistPatient(int $therapistId, int $patientId): bool
+    {
+        return Patient::query()->where('therapist_id', $therapistId)->whereKey($patientId)->exists();
+    }
+
+    /**
+     * The patient's own phone as the booking tables key it, for their no-shows on the profile (spec 14.4).
+     * Null when the patient is not this therapist's, or has no phone online booking can read.
+     */
+    public function patientPhoneHash(int $therapistId, int $patientId): ?string
+    {
+        $phone = trim((string) Patient::query()
+            ->with('user:id,phone')
+            ->where('therapist_id', $therapistId)
+            ->find($patientId)?->user?->phone);
+
+        if ($phone === '') {
+            return null;
+        }
+
+        try {
+            return $this->parse($phone)->hash;
+        } catch (InvalidBookingPhoneException) {
+            return null;
+        }
     }
 }

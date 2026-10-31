@@ -5,80 +5,181 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Services;
 
 use App\Domains\Booking\DTO\AcceptBookingRequestData;
-use App\Domains\Booking\DTO\AcceptBookingRequestResult;
-use App\Domains\Booking\Enums\BookingAcceptResolution;
+use App\Domains\Booking\DTO\AcceptBookingRequestResult as R;
+use App\Domains\Booking\DTO\BookingAcceptOptions as Options;
+use App\Domains\Booking\Enums\BookingAcceptResolution as Choice;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Support\BookingPhone;
+use App\Domains\Booking\Support\BookingText;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
+use App\Domains\Patients\Requests\StorePhysioPatientRules;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Users\Models\User;
 
 /**
- * Spec 11.1 step 4: which patients row a therapist accept books for. Runs inside the accept
- * transaction. The only things it may create (rule 6) are a new patient, a patients row that
- * links an existing user to this therapist, or a dependent with a guardian link. A returning,
- * linked or restored file is never edited.
+ * Spec 11.1 step 4: which patients row a therapist accept books for, and what the therapist may
+ * choose. options() is read by the pending sheet and worked out again by resolve() inside the accept
+ * transaction, after the therapist lock, from the phone's owner as it is now. A choice that is not
+ * offered any more is refused, never mapped to something else.
  *
- * Returns the patient id, or an AcceptBookingRequestResult that stops the accept. A failure
+ * The only things it may create (rule 6) are a new patient, a patients row that links an existing
+ * user to this therapist, or a dependent with a guardian link. A removed file comes back only through
+ * "Restore old file", and that restore counts toward the plan patient limit (edges 35, 36). A
+ * returning, linked or restored file is never edited.
+ *
+ * resolve() returns the patient id, or an AcceptBookingRequestResult that stops the accept. A failure
  * here has created nothing.
  */
 final class BookingPatientResolver
 {
+    /** The relationship words the Add patient form stores, so a booking dependent reads the same on the profile. */
+    public const array RELATIONSHIPS = StorePhysioPatientRules::GUARDIAN_RELATIONSHIPS;
+
     public function __construct(
         private readonly IReturningPatientMatcher $matcher,
         private readonly BookingPhoneService $phones,
         private readonly PatientService $patientService,
     ) {}
 
-    public function resolve(BookingRequest $request, AcceptBookingRequestData $data): int|AcceptBookingRequestResult
+    public function options(BookingRequest $request): Options
+    {
+        $phone = $this->phone($request);
+
+        return $phone !== null
+            ? $this->optionsFor($request, $phone, $this->phones->findPhoneOwner($phone))
+            : new Options(Options::INVALID_PHONE, []);
+    }
+
+    public function resolve(BookingRequest $request, AcceptBookingRequestData $data): int|R
     {
         $therapistId = (int) $request->therapist_id;
+        $phone = $this->phone($request);
 
-        try {
-            $comparable = $this->phones->parse((string) $request->phone_e164)->comparable;
-        } catch (InvalidBookingPhoneException) {
-            return new AcceptBookingRequestResult(AcceptBookingRequestResult::INVALID_INPUT, 'The phone number on this request is not valid any more. Reject it and ask the patient to book again.');
+        if ($phone === null) {
+            return new R(R::INVALID_INPUT, __('booking.accept.error_phone'));
         }
+
+        $owner = $this->phones->findPhoneOwner($phone);
+        $options = $this->optionsFor($request, $phone, $owner);
+
+        if (! in_array($data->resolution, $options->choices, true)) {
+            return new R(R::CHOICE_REQUIRED, __($data->resolution === Choice::Auto ? 'booking.accept.error_choose' : 'booking.accept.error_changed'));
+        }
+
+        return match ($data->resolution) {
+            Choice::Auto => $request->patient_id !== null
+                ? (int) $request->patient_id
+                : $this->createPerson($therapistId, $request, $data, (string) $request->phone_e164),
+            Choice::BookFile => $this->bookFile($options, $data->patientId),
+            Choice::LinkExisting => $this->create($therapistId, $this->existingPerson($therapistId, $owner), (int) $owner->id),
+            Choice::CreateDependent => $this->createDependent($therapistId, $request, $data, $owner),
+            Choice::RestoreFile => $this->restore($therapistId, (int) $options->removedFile['id']),
+            Choice::CreateNew => $options->removedFile !== null
+                // A new file for the same person, next to the removed one, which stays as it is.
+                ? $this->create($therapistId, $this->existingPerson($therapistId, null), (int) $options->removedFile['userId'])
+                // A new person. A staff account's number is never put on a patient, so that one has no phone.
+                : $this->createPerson($therapistId, $request, $data, $owner === null ? (string) $request->phone_e164 : null),
+        };
+    }
+
+    private function optionsFor(BookingRequest $request, BookingPhone $phone, ?User $owner): Options
+    {
+        $therapistId = (int) $request->therapist_id;
+        $hasOwner = $owner !== null;
+        $unresolvable = false;
 
         // 4.1 Returning with a chosen file.
         if ($request->patient_id !== null) {
-            if ($this->matcher->isCandidate($therapistId, $comparable, (int) $request->patient_id)) {
-                return (int) $request->patient_id;
+            if ($this->matcher->isCandidate($therapistId, $phone->comparable, (int) $request->patient_id)) {
+                return new Options(Options::READY, [Choice::Auto], phoneHasOwner: $hasOwner);
             }
 
-            // Soft deleted since the request (edge 35), or not reachable any more. The only way on is to
-            // treat the request like a new patient: link the phone owner's file or create a dependent.
-            if ($data->resolution === BookingAcceptResolution::Auto) {
-                return new AcceptBookingRequestResult(
-                    AcceptBookingRequestResult::PATIENT_UNRESOLVABLE,
-                    'This patient file is no longer available. Reject the request, link the phone owner, or create a dependent.',
-                );
+            // Edge 35: a removed file is never restored silently, the therapist picks.
+            $removed = $this->matcher->removedFile($therapistId, (int) $request->patient_id);
+
+            if ($removed !== null) {
+                return new Options(Options::REMOVED_FILE, [Choice::RestoreFile, Choice::CreateNew], removedFile: $removed, unresolvable: true, phoneHasOwner: $hasOwner);
             }
+
+            // Not reachable from the phone any more: go on like a new patient on this phone.
+            $unresolvable = true;
         }
 
-        $name = $this->splitName($request->full_name ?: $data->fullName);
+        // 4.3 No owner: name and phone only, nothing to choose.
+        if ($owner === null) {
+            return $unresolvable
+                ? new Options(Options::NEW_FILE_ONLY, [Choice::CreateNew], unresolvable: true, createNewNeedsName: true)
+                : new Options(Options::READY, [Choice::Auto]);
+        }
+
+        // A therapist or admin account is never linked or made a guardian.
+        if (! $owner->isPatient()) {
+            return new Options(Options::STAFF_ACCOUNT, [Choice::CreateNew], unresolvable: $unresolvable, createNewNeedsName: true, phoneHasOwner: true);
+        }
+
+        // 4.2 The phone has an owner. Live files here are booked as they are: the owner's own, or a
+        // dependent's. The guardian's own record is never linked when the phone only reaches a child.
+        $files = $this->matcher->reachableFiles($therapistId, $phone->comparable, (int) config('booking.accept_files_listed'));
+
+        if ($files !== []) {
+            return new Options(
+                Options::FILES,
+                [Choice::BookFile, Choice::CreateDependent],
+                files: $files,
+                ownerIsPatientHere: in_array(true, array_column($files, 'own'), true),
+                unresolvable: $unresolvable,
+                phoneHasOwner: true,
+            );
+        }
+
+        // 4.2.1 The owner's own file here, or a linked dependent's, was removed (edge 35).
+        $removed = $this->matcher->removedFileForPhone($therapistId, $phone->comparable);
+
+        if ($removed !== null) {
+            return new Options(Options::REMOVED_FILE, [Choice::RestoreFile, Choice::CreateNew], removedFile: $removed, unresolvable: $unresolvable, phoneHasOwner: true);
+        }
+
+        return new Options(Options::ACCOUNT, [Choice::LinkExisting, Choice::CreateDependent], unresolvable: $unresolvable, phoneHasOwner: true);
+    }
+
+    private function bookFile(Options $options, ?int $patientId): int|R
+    {
+        return in_array($patientId, array_column($options->files, 'id'), true)
+            ? (int) $patientId
+            : new R(R::CHOICE_REQUIRED, __('booking.accept.error_changed'));
+    }
+
+    /**
+     * A new patients row for an existing person. The user row is untouched, so only the practice flags
+     * of the DTO are read. Never restores a removed file of theirs.
+     */
+    private function existingPerson(int $therapistId, ?User $owner): CreatePatientData
+    {
+        return new CreatePatientData(
+            therapistUserId: $therapistId,
+            firstName: (string) $owner?->first_name,
+            middleName: null,
+            lastName: (string) $owner?->last_name,
+            dateOfBirth: '',
+            gender: '',
+            phone: $owner?->phone,
+        );
+    }
+
+    /**
+     * A new user and file from the name. Date of birth, gender and email stay empty for the therapist.
+     */
+    private function createPerson(int $therapistId, BookingRequest $request, AcceptBookingRequestData $data, ?string $phone): int|R
+    {
+        $name = $this->name($request, $data);
 
         if ($name === null) {
-            return new AcceptBookingRequestResult(AcceptBookingRequestResult::INVALID_INPUT, 'Enter the patient name to create a new file.');
+            return new R(R::INVALID_INPUT, __('booking.accept.error_name'));
         }
 
-        $owner = $this->phones->findPhoneOwner($this->phones->parse((string) $request->phone_e164));
-
-        // 4.2 The phone has an owner: the therapist must choose.
-        if ($owner !== null) {
-            return match ($data->resolution) {
-                BookingAcceptResolution::LinkExisting => $this->linkExisting($therapistId, $owner),
-                BookingAcceptResolution::CreateDependent => $this->createDependent($therapistId, $owner, $name, $data->relationship),
-                default => new AcceptBookingRequestResult(
-                    AcceptBookingRequestResult::CHOICE_REQUIRED,
-                    'This phone number already belongs to a TheraLink user. Choose "Link to existing" or "Create as dependent".',
-                ),
-            };
-        }
-
-        // 4.3 No owner: name and phone only. Date of birth, gender and email stay empty for the therapist.
         return $this->create($therapistId, new CreatePatientData(
             therapistUserId: $therapistId,
             firstName: $name['first'],
@@ -86,36 +187,33 @@ final class BookingPatientResolver
             lastName: $name['last'],
             dateOfBirth: '',
             gender: '',
-            phone: (string) $request->phone_e164,
-        ), null);
+            phone: $phone,
+        ), null, requireContact: $phone !== null);
     }
 
-    private function linkExisting(int $therapistId, User $owner): int|AcceptBookingRequestResult
+    private function createDependent(int $therapistId, BookingRequest $request, AcceptBookingRequestData $data, User $owner): int|R
     {
-        // The user row is untouched. createForTherapist creates or restores the link for this therapist.
-        return $this->create($therapistId, new CreatePatientData(
-            therapistUserId: $therapistId,
-            firstName: (string) $owner->first_name,
-            middleName: null,
-            lastName: (string) $owner->last_name,
-            dateOfBirth: '',
-            gender: '',
-            phone: (string) $owner->phone,
-        ), (int) $owner->id);
-    }
+        $name = $this->name($request, $data);
 
-    /**
-     * @param  array{first: string, last: string}  $name
-     */
-    private function createDependent(int $therapistId, User $owner, array $name, ?string $relationship): int|AcceptBookingRequestResult
-    {
-        $relationship = trim((string) $relationship);
+        if ($name === null) {
+            return new R(R::INVALID_INPUT, __('booking.accept.error_name'));
+        }
 
-        if ($relationship === '') {
-            return new AcceptBookingRequestResult(AcceptBookingRequestResult::INVALID_INPUT, 'Pick the relationship, for example mother or father.');
+        $relationship = trim((string) $data->relationship);
+
+        if (! in_array($relationship, self::RELATIONSHIPS, true)) {
+            return new R(R::INVALID_INPUT, __('booking.accept.error_relationship'));
+        }
+
+        $note = BookingText::line($data->relationshipNote);
+        $max = (int) config('booking.relationship_note_max_length');
+
+        if (mb_strlen($note) > $max) {
+            return new R(R::INVALID_INPUT, __('booking.accept.error_note', ['max' => $max]));
         }
 
         // No phone of their own: the guardian mechanism links the owner (found by phone) as guardian.
+        // The note rides on the relationship, the one place the profile shows it: "other (aunt)".
         return $this->create($therapistId, new CreatePatientData(
             therapistUserId: $therapistId,
             firstName: $name['first'],
@@ -127,30 +225,59 @@ final class BookingPatientResolver
             guardianFirstName: (string) $owner->first_name,
             guardianLastName: (string) $owner->last_name,
             guardianPhone: (string) $owner->phone,
-            guardianRelationship: $relationship,
+            guardianRelationship: $note !== '' ? $relationship.' ('.$note.')' : $relationship,
         ), null);
     }
 
-    private function create(int $therapistId, CreatePatientData $data, ?int $existingUserId): int|AcceptBookingRequestResult
+    private function restore(int $therapistId, int $patientId): int|R
     {
         try {
-            $patient = $this->patientService->createForTherapist($data, $therapistId, $existingUserId);
+            $patient = $this->patientService->restoreForTherapist($patientId, $therapistId);
         } catch (PatientLimitExceededException) {
-            return new AcceptBookingRequestResult(
-                AcceptBookingRequestResult::PLAN_LIMIT,
-                "You've reached your plan's patient limit. Upgrade or reject this request.",
+            return new R(R::PLAN_LIMIT, __('booking.accept.error_plan_limit'));
+        }
+
+        return $patient !== null
+            ? (int) $patient->id
+            : new R(R::PATIENT_UNRESOLVABLE, __('booking.accept.error_restore'));
+    }
+
+    private function create(int $therapistId, CreatePatientData $data, ?int $existingUserId, bool $requireContact = true): int|R
+    {
+        try {
+            $patient = $this->patientService->createForTherapist(
+                $data,
+                $therapistId,
+                $existingUserId,
+                restoreRemovedFile: false,
+                requireContact: $requireContact,
             );
+        } catch (PatientLimitExceededException) {
+            return new R(R::PLAN_LIMIT, __('booking.accept.error_plan_limit'));
         }
 
         return (int) $patient->id;
     }
 
+    private function phone(BookingRequest $request): ?BookingPhone
+    {
+        try {
+            return $this->phones->parse((string) $request->phone_e164);
+        } catch (InvalidBookingPhoneException) {
+            return null;
+        }
+    }
+
     /**
+     * The name the therapist confirmed in the dialog, else the one the requester typed. A returning
+     * request never had one.
+     *
      * @return array{first: string, last: string}|null
      */
-    private function splitName(?string $fullName): ?array
+    private function name(BookingRequest $request, AcceptBookingRequestData $data): ?array
     {
-        $parts = preg_split('/\s+/u', trim((string) $fullName), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $typed = trim((string) $data->fullName);
+        $parts = preg_split('/\s+/u', $typed !== '' ? $typed : trim((string) $request->full_name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
         if ($parts === []) {
             return null;

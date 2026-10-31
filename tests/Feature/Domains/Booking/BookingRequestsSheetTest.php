@@ -13,6 +13,7 @@ use App\Domains\Users\Models\User;
 use App\Filament\Physio\Livewire\BookingRequestsSheet;
 use App\Filament\Physio\Livewire\PhysioSettingsBookingTab;
 use App\Filament\Physio\Pages\Appointments;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -211,6 +212,131 @@ it('asks for the relationship when creating a dependent and keeps the dialog ope
     expect($request->refresh()->status)->toBe(BookingRequestStatus::Accepted);
 });
 
+it('opens the accept dialog with nothing picked, keeps Accept off and refuses a confirm without a choice', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    User::factory()->patient()->create(['phone' => '+96171123456']);
+    $request = acceptPending($therapist, $location, '71 123 456', 'Karim Fares');
+
+    $sheet = Livewire::test(BookingRequestsSheet::class)->call('openSheet')
+        ->call('startAccept', $request->id)
+        ->assertSet('acceptId', $request->id)
+        ->assertSet('acceptChoice', '')
+        ->assertSeeHtml('wire:click="confirmAccept" disabled')
+        ->assertDontSeeHtml('checked');
+
+    $sheet->call('confirmAccept')->assertHasErrors('acceptChoice')->assertSet('acceptId', $request->id);
+
+    // The relationship is a pick list, the same words the Add patient form stores.
+    $sheet->set('acceptChoice', 'create_dependent')
+        ->assertSeeHtml('<option value="legal guardian">Legal guardian</option>')
+        ->assertSee('Note (optional)');
+
+    expect(Patient::query()->count())->toBe(0)
+        ->and($request->refresh()->status)->toBe(BookingRequestStatus::Pending);
+});
+
+it('opens the dialog for a phone owner account made after the request, even when it appears during the accept', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    $later = acceptPending($therapist, $location, '71 123 456', 'Karim Fares');
+    $sheet = Livewire::test(BookingRequestsSheet::class)->call('openSheet');
+
+    // Made after the submit: the row reads the owner live and asks.
+    User::factory()->patient()->create(['phone' => '+96171123456']);
+    $sheet->call('$refresh')->assertSee('This number already has a TheraLink account.')
+        ->call('startAccept', $later->id)->assertSet('acceptId', $later->id)->assertSee('Link to existing');
+
+    // Made while the accept runs, after the row was read: the dialog opens instead of a dead end toast.
+    $race = acceptPending($therapist, $location, '71 222 333', 'Rana Haddad', ['startTime' => '11:00']);
+    $made = false;
+    DB::listen(function ($query) use (&$made): void {
+        if (! $made && str_contains($query->sql, 'pg_advisory_xact_lock')) {
+            $made = true;
+            User::factory()->patient()->create(['phone' => '+96171222333']);
+        }
+    });
+
+    $sheet->call('closeDialogs')->call('startAccept', $race->id)
+        ->assertSet('acceptId', $race->id)
+        ->assertHasErrors('accept')
+        ->assertNotNotified();
+
+    expect($made)->toBeTrue()
+        ->and($race->refresh()->status)->toBe(BookingRequestStatus::Pending)
+        ->and(Patient::query()->count())->toBe(0);
+});
+
+it('names the child file when the owner is only a guardian here, books it, and never offers to link the guardian', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    User::factory()->patient()->create(['first_name' => 'Nadahidden', 'last_name' => 'Fareshidden', 'phone' => '+96171123456']);
+    $guardian = User::query()->where('phone_normalized', '71123456')->sole();
+    $child = Patient::factory()->create(['user_id' => User::factory()->patient()->create(['first_name' => 'Lina', 'last_name' => 'Fares', 'phone' => null])->id, 'therapist_id' => $therapist->id]);
+    App\Domains\Patients\Models\GuardianPatient::factory()->create(['guardian_user_id' => $guardian->id, 'patient_id' => $child->id, 'relationship' => 'mother']);
+    $request = acceptPending($therapist, $location, '71 123 456', 'Lina Fares');
+
+    Livewire::test(BookingRequestsSheet::class)->call('openSheet')
+        ->assertSee('This number belongs to your patient Lina Fares.')
+        ->call('startAccept', $request->id)
+        ->assertSee('Book for Lina Fares ('.$child->file_no.')')
+        ->assertSee('The appointment goes into this file.')
+        ->assertSee('Create as dependent')->assertSee('A new patient linked to the account as guardian.')
+        ->assertDontSee('Link to existing')
+        ->assertDontSee('Nadahidden')
+        ->set('acceptChoice', 'book_file:'.$child->id)
+        ->call('confirmAccept')
+        ->assertSet('acceptId', null);
+
+    expect($request->refresh()->status)->toBe(BookingRequestStatus::Accepted)
+        ->and(AppointmentSchedule::query()->sole()->patient_id)->toBe($child->id)
+        ->and(Patient::query()->where('user_id', $guardian->id)->exists())->toBeFalse();
+});
+
+it('offers exactly restore, a new file or reject when the file was removed (edge 35)', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    $old = createRequestPatient($therapist, '71 123 456', 'Nada', 'Fares');
+    $old->delete();
+    $request = acceptPending($therapist, $location, '71 123 456', 'Someone New');
+
+    $sheet = Livewire::test(BookingRequestsSheet::class)->call('openSheet')
+        ->assertSee('The file this request was made for was removed.')
+        ->call('startAccept', $request->id)
+        ->assertSee('The file of Nada Fares ('.$old->file_no.') was removed from your patients.')
+        // Each choice: a heading and one plain line under it (C5).
+        ->assertSeeInOrder(['Restore old file', 'Bring back the file of Nada Fares with its history.'])
+        ->assertSeeInOrder(['Create new file', 'Open a new file for Nada Fares and leave the old one removed.'])
+        ->assertDontSee('Link to existing')
+        ->assertDontSee('Create as dependent')
+        ->assertSet('acceptChoice', '');
+
+    $sheet->call('rejectFromAccept')
+        ->assertSet('acceptId', null)
+        ->assertSet('rejectOpen', true)
+        ->assertSet('rejectIds', [$request->id]);
+
+    expect(Patient::withTrashed()->findOrFail($old->id)->trashed())->toBeTrue();
+});
+
+it('offers only a new file without the number when the phone belongs to a staff account', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    User::factory()->therapist()->create(['first_name' => 'Stafftherapist', 'phone' => '+96171123456']);
+    $request = acceptPending($therapist, $location, '71 123 456', 'Karim Fares');
+
+    Livewire::test(BookingRequestsSheet::class)->call('openSheet')
+        ->assertSee('This number already has a TheraLink account.')
+        ->call('startAccept', $request->id)
+        ->assertSee('This number belongs to an account that cannot be added as a patient.')
+        ->assertSeeInOrder(['Create new file', 'Add this patient without a phone number.'])
+        ->assertDontSee('Link to existing')
+        ->assertDontSee('Create as dependent')
+        ->assertDontSee('Stafftherapist')
+        ->set('acceptChoice', 'create_new')
+        ->assertSet('acceptName', 'Karim Fares')
+        ->call('confirmAccept')
+        ->assertSet('acceptId', null);
+
+    expect($request->refresh()->status)->toBe(BookingRequestStatus::Accepted)
+        ->and(User::query()->findOrFail(Patient::query()->sole()->user_id)->phone)->toBeNull();
+});
+
 it('shows "already handled" when the request was answered in another tab (edge 5)', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     $request = acceptPending($therapist, $location);
@@ -385,6 +511,52 @@ it('rejects the waiting requests when the therapist picks "Reject all" on a bloc
         ->and($a->refresh()->status)->toBe(BookingRequestStatus::Rejected)
         ->and($a->reject_reason)->toBe('Time no longer available')
         ->and($b->refresh()->status)->toBe(BookingRequestStatus::Pending);
+});
+
+it('also rejects a request that arrived between the preview and "Reject all", under the same lock', function (): void {
+    [$therapist, [$location]] = acceptSetUp(capacities: [3]);
+    $seen = acceptPending($therapist, $location, '71 100 001');
+    $outside = acceptPending($therapist, $location, '71 100 002', 'Other Person', ['date' => '2026-11-10']);
+
+    $tab = Livewire::test(PhysioSettingsBookingTab::class)
+        ->set('blockForm.kind', 'full_day')
+        ->set('blockForm.start_date', '2026-11-04')
+        ->set('blockForm.end_date', '2026-11-04')
+        ->set('blockForm.location_id', 'all')
+        ->call('submitBlock');
+
+    expect(array_column($tab->get('blockPreview')['requests'], 'id'))->toBe([$seen->id]);
+
+    // A patient sends a request for the blocked day while the therapist reads the preview.
+    $late = acceptPending($therapist, $location, '71 100 003', 'Late Person', ['startTime' => '12:00']);
+
+    $tab->call('confirmBlockAndRejectRequests')->assertNotified('Block added. 2 waiting requests were rejected.');
+
+    expect(BookingBlock::query()->count())->toBe(1)
+        ->and($seen->refresh()->status)->toBe(BookingRequestStatus::Rejected)
+        ->and($late->refresh()->status)->toBe(BookingRequestStatus::Rejected)
+        ->and($late->reject_reason)->toBe('Time no longer available')
+        ->and($outside->refresh()->status)->toBe(BookingRequestStatus::Pending);
+});
+
+it('takes the therapist lock before it reads the waiting requests for "Reject all"', function (): void {
+    [$therapist, [$location]] = acceptSetUp(capacities: [3]);
+    acceptPending($therapist, $location, '71 100 001');
+    $order = [];
+
+    DB::listen(function ($query) use (&$order): void {
+        if (str_contains($query->sql, 'pg_advisory_xact_lock')) {
+            $order[] = 'lock';
+        } elseif (str_contains($query->sql, 'from "booking_requests"') && str_contains($query->sql, '"status" = ?')) {
+            $order[] = 'requests';
+        }
+    });
+
+    app(App\Domains\Booking\Actions\CreateBlockAndRejectRequestsAction::class)->execute(new App\Domains\Booking\DTO\CreateBookingBlockData(
+        kind: 'full_day', startDate: '2026-11-04', endDate: '2026-11-04', startTime: null, endTime: null, locationId: null, label: null,
+    ));
+
+    expect($order[0] ?? null)->toBe('lock')->and($order)->toContain('requests');
 });
 
 it('rolls the block back and says nothing was saved when a reject fails (A2)', function (): void {

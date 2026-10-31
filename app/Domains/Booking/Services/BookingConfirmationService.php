@@ -16,12 +16,16 @@ use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Booking\DTO\BookingConfirmationInput;
 use App\Domains\Booking\DTO\BookingConfirmationResult;
 use App\Domains\Booking\DTO\SlotQueryData;
+use App\Domains\Booking\Enums\BookingAcceptResolution;
+use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Enums\BookingRequestSource;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Interface\Services\IBookingConfirmationService;
 use App\Domains\Booking\Interface\Services\IBookingLockService;
 use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
+use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -62,8 +66,8 @@ final class BookingConfirmationService implements IBookingConfirmationService
         }
 
         // Step 3: the same engine as the public page, under the lock, ignoring nothing
-        // because this request has no hold of its own yet.
-        $slot = new SlotQueryData($input->therapistId, $input->therapistLocationId, $input->date, $input->patientType);
+        // because this request has no hold of its own yet. Sized with the length the appointment gets.
+        $slot = new SlotQueryData($input->therapistId, $input->therapistLocationId, $input->date, $input->patientType, durationMin: $input->durationMin);
 
         if (! $this->availability->isSlotAvailable($slot, $input->startTime)) {
             return new BookingConfirmationResult(BookingConfirmationResult::SLOT_FULL);
@@ -134,6 +138,8 @@ final class BookingConfirmationService implements IBookingConfirmationService
             entityId: (int) $request->id,
             actorType: $input->actorType,
             withoutActor: $input->actorUserId === null,
+            // A returning patient on the public link is not signed in: only the hashed IP (Part C, PB2).
+            hashClientIp: $input->source === BookingRequestSource::PublicLink ? BookingRateLimits::auditIpHash(...) : null,
         );
 
         return new BookingConfirmationResult(BookingConfirmationResult::CONFIRMED, $request, $appointment);
@@ -152,8 +158,9 @@ final class BookingConfirmationService implements IBookingConfirmationService
             return new BookingConfirmationResult(BookingConfirmationResult::NOT_PENDING, $request);
         }
 
-        // Re-check ignoring this request's own hold, and without the minimum notice: the patient met
-        // it when they asked, and the time the therapist took to answer must not close the slot.
+        // Re-check ignoring this request's own hold and the rules the patient met when they asked (see
+        // SlotQueryData::$isRecheck), sized with the length snapshotted on the request (spec 6.2.3): the
+        // same length the appointment below is booked with.
         $slot = new SlotQueryData(
             $input->therapistId,
             $input->therapistLocationId,
@@ -161,6 +168,7 @@ final class BookingConfirmationService implements IBookingConfirmationService
             $input->patientType,
             excludeBookingRequestId: (int) $request->id,
             isRecheck: true,
+            durationMin: $input->durationMin,
         );
 
         if (! $this->availability->isSlotAvailable($slot, $input->startTime)) {
@@ -182,11 +190,14 @@ final class BookingConfirmationService implements IBookingConfirmationService
         ]);
         $this->requests->save($request);
 
+        // The therapist's choice is recorded with the accept (restore, new file, link, dependent, book a
+        // file, or auto when there was nothing to choose). Ids and the choice only, never a name or phone.
         $this->audit->log(
             action: 'booking_request.accepted',
             actorId: $input->actorUserId,
             newValues: [
                 'status' => BookingRequestStatus::Accepted->value,
+                'resolution' => ($input->acceptResolution ?? BookingAcceptResolution::Auto)->value,
                 'source' => $request->source->value,
                 'patient_type' => $request->patient_type->value,
                 'date' => $input->date,
@@ -205,7 +216,9 @@ final class BookingConfirmationService implements IBookingConfirmationService
     }
 
     /**
-     * Spec 11.1 step 5. Null when AppointmentService refused the patient or location (403).
+     * Spec 11.1 step 5. Null when AppointmentService refused the patient or location (403). A new
+     * patient's first visit is an initial session; a returning patient (a direct confirm or the portal)
+     * comes for a follow-up.
      */
     private function createAppointment(BookingConfirmationInput $input): ?AppointmentSchedule
     {
@@ -217,7 +230,7 @@ final class BookingConfirmationService implements IBookingConfirmationService
                 date: $input->date,
                 time: $input->startTime,
                 duration: $input->durationMin,
-                type: AppointmentType::FollowUp,
+                type: $input->patientType === BookingPatientType::New ? AppointmentType::Initial : AppointmentType::FollowUp,
                 injuryId: null,
                 notes: null,
                 locationType: AppointmentLocationType::Clinic,

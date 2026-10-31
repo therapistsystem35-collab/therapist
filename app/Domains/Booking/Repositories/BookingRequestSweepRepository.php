@@ -26,6 +26,23 @@ final class BookingRequestSweepRepository implements IBookingRequestSweepReposit
             ->all();
     }
 
+    public function nudgeCandidateIds(CarbonImmutable $now, CarbonImmutable $until, int $limit): array
+    {
+        $zone = (string) config('app.timezone');
+
+        return BookingRequest::query()
+            ->where('status', BookingRequestStatus::Pending->value)
+            ->whereNull('nudged_at')
+            // expires_at is a naive timestamp stored in the app zone.
+            ->where('expires_at', '>', $now->setTimezone($zone))
+            ->where('expires_at', '<=', $until->setTimezone($zone))
+            ->orderBy('expires_at')
+            ->limit($limit)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+    }
+
     public function therapistIdsWithPending(): array
     {
         return BookingRequest::query()

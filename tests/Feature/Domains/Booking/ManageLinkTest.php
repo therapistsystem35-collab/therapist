@@ -13,10 +13,12 @@ use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Events\AppointmentCancelledByPatient;
 use App\Domains\Booking\Events\BookingRequestCancelledByPatient;
 use App\Domains\Booking\Models\BookingRequest;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
+require_once __DIR__.'/Support/AppointmentEditTestHelpers.php';
 
 /**
  * A pending request made through the real action. Returns its plain manage token.
@@ -261,7 +263,8 @@ it('cancels an appointment: status event with actor patient, close job cleared, 
         ->and($request->refresh()->status)->toBe(BookingRequestStatus::Accepted);
     Event::assertDispatched(AppointmentCancelledByPatient::class, fn ($e) => $e->appointmentId === $appointment->id && $e->therapistId === $therapist->id);
 
-    $this->get("/booking/{$token}")->assertSee('This appointment was cancelled')->assertSee('Your appointment is cancelled.')->assertDontSee('Cancel appointment');
+    $this->get("/booking/{$token}")->assertSee('You cancelled this appointment')->assertSee('Your appointment is cancelled. The clinic has been told.')
+        ->assertDontSee('The clinic cancelled this appointment')->assertDontSee('Cancel appointment');
 });
 
 it('cancels an appointment idempotently', function (): void {
@@ -273,6 +276,9 @@ it('cancels an appointment idempotently', function (): void {
 
     expect(AuditLog::query()->where('action', 'appointment.cancelled_by_patient')->count())->toBe(1)
         ->and(DB::table('appointment_status_events')->where('appointment_schedule_id', $appointment->id)->where('to_status', 'cancelled')->count())->toBe(1);
+
+    // The second answer says it is already cancelled, and does not claim to tell the clinic again.
+    $this->get("/booking/{$token}")->assertSee('This appointment is already cancelled.')->assertDontSee('The clinic has been told.');
 });
 
 it('offers no cancel button inside the cutoff and refuses a forged post (edge 23)', function (): void {
@@ -323,12 +329,73 @@ it('shows the closed state when the appointment was hard deleted (edge 39)', fun
     expect($request->refresh()->status)->toBe(BookingRequestStatus::Accepted)->and($request->appointment_schedule_id)->toBeNull();
 });
 
-it('shows a cancelled appointment when the therapist cancelled it', function (): void {
+it('shows "The clinic cancelled this appointment" with no actions when the therapist cancelled it (A8)', function (): void {
     [$therapist, [$location]] = createRequestSetUp();
     [$token, $appointment] = manageTokenConfirmed($therapist, $location);
     app(App\Domains\Appointments\Services\AppointmentService::class)->cancel($appointment->id, $therapist->id);
 
-    $this->get("/booking/{$token}")->assertSee('This appointment was cancelled');
+    $this->get("/booking/{$token}")->assertOk()
+        ->assertSee('The clinic cancelled this appointment')
+        ->assertDontSee('You cancelled this appointment')
+        ->assertSee('Wednesday 4 November 2026')->assertSee($location->phone)
+        ->assertDontSee('Cancel appointment')->assertDontSee('Add to Google Calendar')->assertDontSee('Book another time');
+    $this->get("/booking/{$token}/cancel/appointment")->assertRedirect("/booking/{$token}");
+    $this->get("/booking/{$token}/calendar/ics")->assertRedirect("/booking/{$token}");
+});
+
+it('answers a patient cancel after the clinic cancelled with who cancelled, and never "The clinic has been told" (A8)', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    [$token, $appointment] = manageTokenConfirmed($therapist, $location);
+    app(App\Domains\Appointments\Services\AppointmentService::class)->cancel($appointment->id, $therapist->id);
+    Event::fake([AppointmentCancelledByPatient::class]);
+
+    // The confirm page was open before the clinic cancelled; the form is posted after.
+    $this->post("/booking/{$token}/cancel/appointment")->assertRedirect("/booking/{$token}");
+
+    $this->get("/booking/{$token}")
+        ->assertSee('The clinic had already cancelled this appointment, so there was nothing to cancel.')
+        ->assertSee('The clinic cancelled this appointment')
+        ->assertDontSee('The clinic has been told.');
+
+    Event::assertNotDispatched(AppointmentCancelledByPatient::class);
+    expect(AuditLog::query()->where('action', 'appointment.cancelled_by_patient')->count())->toBe(0)
+        ->and(DB::table('appointment_status_events')->where('appointment_schedule_id', $appointment->id)->where('source', 'patient')->count())->toBe(0);
+});
+
+it('tells the clinic cancel from the patient cancel by the last cancel, and reopens cancel after revertToScheduled (A8)', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    [$token, $appointment] = manageTokenConfirmed($therapist, $location);
+    $service = app(App\Domains\Appointments\Services\AppointmentService::class);
+
+    // The patient cancels, the clinic sets it back to scheduled: the normal confirmed page again.
+    $this->post("/booking/{$token}/cancel/appointment");
+    $this->get("/booking/{$token}")->assertSee('You cancelled this appointment');
+
+    $service->revertToScheduled($appointment->id, $therapist->id);
+
+    $this->get("/booking/{$token}")->assertSee('Confirmed')->assertSee('Cancel appointment')->assertSee('Add to Google Calendar')
+        ->assertDontSee('You cancelled this appointment');
+
+    // Then the clinic cancels: the last cancel is the clinic's.
+    $service->cancel($appointment->id, $therapist->id);
+    $this->get("/booking/{$token}")->assertSee('The clinic cancelled this appointment')->assertDontSee('Cancel appointment');
+
+    // And back once more: the patient can cancel again, and this time it is theirs.
+    $service->revertToScheduled($appointment->id, $therapist->id);
+    $this->post("/booking/{$token}/cancel/appointment")->assertRedirect("/booking/{$token}");
+    $this->get("/booking/{$token}")->assertSee('You cancelled this appointment')->assertSee('Your appointment is cancelled. The clinic has been told.');
+});
+
+it('answers a portal cancel after the clinic cancelled with the clinic cancel, not "Cancelled" (A8)', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    [, $appointment, $request] = manageTokenConfirmed($therapist, $location);
+    app(App\Domains\Appointments\Services\AppointmentService::class)->cancel($appointment->id, $therapist->id);
+    $patientUser = App\Domains\Patients\Models\Patient::query()->findOrFail($appointment->patient_id)->user;
+
+    $result = app(App\Domains\Booking\Actions\CancelAppointmentByPatientAction::class)->executeForPortal($request->id, $patientUser);
+
+    expect($result->wasAlreadyCancelled)->toBeTrue()
+        ->and($result->cancelledBy)->toBe(App\Domains\Booking\DTO\ManageCancelResult::BY_CLINIC);
 });
 
 // ─── Final states and the 7 day window ─────────────────────────────────────
@@ -380,6 +447,176 @@ it('shows a pending request past its hold as expired even before the sweep', fun
     $this->get("/booking/{$token}")->assertSee("The clinic couldn't confirm this time.")->assertDontSee('Cancel request');
 });
 
+// ─── Expiry before the sweep (A5) ──────────────────────────────────────────
+
+it('expires a request past its expiry instead of cancelling it when the patient posts cancel before the sweep (A5)', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(['response_window_hours' => 2]);
+    [$token, $request] = manageTokenPending($therapist, $location);
+    Event::fake([BookingRequestCancelledByPatient::class]);
+
+    // The cancel page was open when the hold ran out.
+    $this->travel(3)->hours();
+    $this->post("/booking/{$token}/cancel/request")->assertRedirect("/booking/{$token}");
+
+    $request->refresh();
+    $log = AuditLog::query()->where('action', 'booking_request.expired')->sole();
+
+    expect($request->status)->toBe(BookingRequestStatus::Expired)
+        ->and($request->decided_at?->equalTo($request->expires_at))->toBeTrue()
+        ->and($log->actor_type)->toBe(AuditActorType::System)
+        ->and($log->user_id)->toBeNull()
+        ->and(AuditLog::query()->where('action', 'booking_request.cancelled_by_patient')->count())->toBe(0);
+    Event::assertNotDispatched(BookingRequestCancelledByPatient::class);
+
+    $this->get("/booking/{$token}")->assertSee("The clinic couldn't confirm this time.")
+        ->assertDontSee('Your request is cancelled.')->assertDontSee('This can no longer be cancelled here.');
+
+    // The sweep finds nothing left to do, and a second post changes nothing.
+    expect(app(App\Domains\Booking\Actions\ExpireBookingRequestsAction::class)->execute()['expired'])->toBe(0);
+    $this->post("/booking/{$token}/cancel/request");
+    expect(AuditLog::query()->where('action', 'booking_request.expired')->count())->toBe(1);
+});
+
+it('expires a request past its expiry instead of cancelling it from the portal (A5)', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(['response_window_hours' => 2]);
+    [, $request] = manageTokenPending($therapist, $location);
+    $viewer = App\Domains\Users\Models\User::factory()->patient()->create(['phone' => '+96171123456']);
+
+    $this->travel(3)->hours();
+    $result = app(App\Domains\Booking\Actions\CancelBookingRequestByPatientAction::class)->executeForPortal($request->id, $viewer);
+
+    expect($result->status)->toBe(App\Domains\Booking\DTO\ManageCancelResult::EXPIRED)
+        ->and($request->refresh()->status)->toBe(BookingRequestStatus::Expired)
+        ->and(AuditLog::query()->where('action', 'booking_request.expired')->count())->toBe(1);
+});
+
+it('still cancels a request one minute before its expiry', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(['response_window_hours' => 2]);
+    [$token, $request] = manageTokenPending($therapist, $location);
+
+    $this->travelTo(CarbonImmutable::instance($request->expires_at)->subMinute());
+    $this->post("/booking/{$token}/cancel/request");
+
+    expect($request->refresh()->status)->toBe(BookingRequestStatus::CancelledByPatient)
+        ->and($request->decided_at)->not->toBeNull();
+});
+
+// ─── Link lifetime (A9, booking.manage_link_days) ──────────────────────────
+
+it('keeps a rejected request link for exactly the configured days after the decision', function (int $days): void {
+    config()->set('booking.manage_link_days', $days);
+    [$therapist, [$location]] = createRequestSetUp();
+    [$token, $request] = manageTokenPending($therapist, $location);
+    $this->actingAs($therapist);
+    app(App\Domains\Booking\Actions\RejectBookingRequestAction::class)->execute(new App\Domains\Booking\DTO\RejectBookingRequestData([$request->id], 'time_unavailable'));
+    auth()->logout();
+    $decidedAt = CarbonImmutable::instance($request->refresh()->decided_at);
+
+    $this->travelTo($decidedAt->addDays($days)->subMinute());
+    $this->get("/booking/{$token}")->assertOk()->assertSee('Not confirmed');
+
+    $this->travelTo($decidedAt->addDays($days));
+    $this->get("/booking/{$token}")->assertNotFound()->assertSee('This link is not active');
+})->with([7, 2]);
+
+it('keeps a pending request link while it waits, and an expired one for 7 days after it ran out, swept or not', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(['response_window_hours' => 24]);
+    [$tokenSwept, $swept] = manageTokenPending($therapist, $location, '71 111 111');
+    [$tokenWaiting, $waiting] = manageTokenPending($therapist, $location, '71 222 222');
+    $ranOut = CarbonImmutable::instance($swept->expires_at);
+
+    // Waiting: no end while it waits.
+    $this->travelTo($ranOut->subMinute());
+    $this->get("/booking/{$tokenSwept}")->assertOk()->assertSee('Waiting for the clinic');
+
+    // Only the first is swept: the sweep writes decided_at as the moment it ran out.
+    $this->travelTo($ranOut->addMinutes(3));
+    app(App\Domains\Booking\Actions\ExpireBookingRequestsAction::class)->execute(CarbonImmutable::now());
+    expect($swept->refresh()->status)->toBe(BookingRequestStatus::Expired)
+        ->and(CarbonImmutable::instance($swept->decided_at)->equalTo($ranOut))->toBeTrue();
+    // The second one was set back to pending, as if the sweep never reached it.
+    BookingRequest::query()->whereKey($waiting->id)->update(['status' => 'pending', 'decided_at' => null]);
+
+    $this->travelTo($ranOut->addDays(7)->subMinute());
+    $this->get("/booking/{$tokenSwept}")->assertOk()->assertSee("The clinic couldn't confirm this time.");
+    $this->get("/booking/{$tokenWaiting}")->assertOk()->assertSee("The clinic couldn't confirm this time.");
+
+    $this->travelTo($ranOut->addDays(7));
+    $this->get("/booking/{$tokenSwept}")->assertNotFound();
+    $this->get("/booking/{$tokenWaiting}")->assertNotFound();
+});
+
+it('counts a cancelled request from the cancel', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    [$token, $request] = manageTokenPending($therapist, $location);
+    $this->post("/booking/{$token}/cancel/request");
+    $cancelledAt = CarbonImmutable::instance($request->refresh()->decided_at);
+
+    $this->travelTo($cancelledAt->addDays(7)->subMinute());
+    $this->get("/booking/{$token}")->assertOk()->assertSee('You cancelled this request');
+
+    $this->travelTo($cancelledAt->addDays(7));
+    $this->get("/booking/{$token}")->assertNotFound();
+});
+
+it('keeps an appointment link until 7 days after the appointment ends, then shows the gone page', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    [$token, $appointment] = manageTokenConfirmed($therapist, $location);
+
+    // 4 Nov 10:00 Beirut, 45 minutes: it ends at 10:45. Edits to the row do not move the end of the link.
+    $end = CarbonImmutable::parse('2026-11-04 10:45', 'Asia/Beirut');
+    DB::table('appointment_schedules')->where('id', $appointment->id)->update(['updated_at' => now()->addDays(30)]);
+
+    $this->travelTo($end->addDays(7)->subMinute());
+    $this->get("/booking/{$token}")->assertOk()->assertSee('This appointment has passed');
+
+    $this->travelTo($end->addDays(7));
+    $this->get("/booking/{$token}")->assertNotFound()->assertSee('This link is not active');
+});
+
+it('moves the end of an appointment link with a reschedule', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    [$token, $appointment] = manageTokenConfirmed($therapist, $location);
+    bookingEditAppointment($therapist, $appointment, ['date' => '2026-11-20', 'time' => '09:00:00']);
+
+    $this->travelTo(CarbonImmutable::parse('2026-11-04 10:45', 'Asia/Beirut')->addDays(8));
+    $this->get("/booking/{$token}")->assertOk()->assertSee('Confirmed');
+
+    $this->travelTo(CarbonImmutable::parse('2026-11-20 09:45', 'Asia/Beirut')->addDays(7));
+    $this->get("/booking/{$token}")->assertNotFound();
+});
+
+it('keeps a cancelled appointment link 7 days after the end when the cancel came first', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    [$token, $appointment] = manageTokenConfirmed($therapist, $location);
+    app(App\Domains\Appointments\Services\AppointmentService::class)->cancel($appointment->id, $therapist->id);
+    $end = CarbonImmutable::parse('2026-11-04 10:45', 'Asia/Beirut');
+
+    // More than 7 days after the cancel, but less than 7 after the end it was booked for: still readable.
+    $this->travelTo($end->addDays(7)->subMinute());
+    $this->get("/booking/{$token}")->assertOk()->assertSee('The clinic cancelled this appointment');
+
+    $this->travelTo($end->addDays(7));
+    $this->get("/booking/{$token}")->assertNotFound();
+});
+
+it('keeps a cancelled appointment link 7 days after the cancel when the cancel came after the end', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    [$token, $appointment] = manageTokenConfirmed($therapist, $location);
+
+    // Two days after it ended, still scheduled (the auto close never ran), the clinic cancels it.
+    $this->travelTo(CarbonImmutable::parse('2026-11-06 10:00', 'Asia/Beirut'));
+    DB::table('appointment_schedules')->where('id', $appointment->id)->update(['status' => 'scheduled']);
+    app(App\Domains\Appointments\Services\AppointmentService::class)->cancel($appointment->id, $therapist->id);
+    $cancelledAt = CarbonImmutable::now();
+
+    $this->travelTo($cancelledAt->addDays(7)->subMinute());
+    $this->get("/booking/{$token}")->assertOk()->assertSee('The clinic cancelled this appointment');
+
+    $this->travelTo($cancelledAt->addDays(7));
+    $this->get("/booking/{$token}")->assertNotFound();
+});
+
 it('renders in Arabic right to left', function (): void {
     [$therapist, [$location]] = createRequestSetUp();
     [$token] = manageTokenPending($therapist, $location);
@@ -423,4 +660,142 @@ it('still clears an unclaimed reminder job on cancel', function (): void {
     $this->post("/booking/{$token}/cancel/appointment");
 
     expect(DB::table('appointment_schedules')->where('id', $appointment->id)->value('reminder_job_id'))->toBeNull();
+});
+
+// ─── C8: each state, with its own actions only ─────────────────────────────
+
+/**
+ * The actions the manage page offers, by name, sorted. "contact" is the Call and WhatsApp pair, "keep-link"
+ * Copy and Share; the rest are the page's data-action names.
+ *
+ * @return list<string>
+ */
+function manageActions(string $html): array
+{
+    preg_match_all('/data-action="([a-z-]+)"/', $html, $m);
+    $actions = array_values(array_unique($m[1]));
+
+    if (str_contains($html, 'data-keep-link')) {
+        $actions[] = 'keep-link';
+    }
+
+    if (str_contains($html, 'data-clinic-buttons')) {
+        $actions[] = 'contact';
+    }
+
+    sort($actions);
+
+    return $actions;
+}
+
+it('offers each state its own actions only', function (string $state, Closure $make, array $actions, string $status): void {
+    [$therapist, [$location]] = createRequestSetUp(['cancel_cutoff_hours' => 12]);
+    $token = $make($therapist, $location);
+
+    $html = $this->get("/booking/{$token}")->assertOk()->getContent();
+
+    expect($html)->toContain('data-state="'.$state.'"')->toContain($status)
+        ->and(manageActions($html))->toBe($actions);
+})->with([
+    'pending' => ['pending', fn ($t, $l) => manageTokenPending($t, $l)[0], ['cancel-request', 'contact', 'keep-link'], 'Waiting for the clinic'],
+    'confirmed' => ['confirmed', fn ($t, $l) => manageTokenConfirmed($t, $l)[0], ['add-to-calendar', 'cancel-appointment', 'contact', 'keep-link'], 'Your appointment is booked.'],
+    'confirmed inside the cutoff' => ['confirmed', function ($t, $l) {
+        $token = manageTokenConfirmed($t, $l)[0];
+        test()->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 3)->setTime(22, 0));
+
+        return $token;
+    }, ['add-to-calendar', 'contact', 'inside-cutoff', 'keep-link'], 'can no longer be cancelled here'],
+    'request cancelled by the patient' => ['cancelled_by_patient', function ($t, $l) {
+        $token = manageTokenPending($t, $l)[0];
+        test()->post("/booking/{$token}/cancel/request");
+
+        return $token;
+    }, ['book-again', 'contact'], 'You cancelled this request'],
+    'appointment cancelled by the patient' => ['appointment_cancelled', function ($t, $l) {
+        $token = manageTokenConfirmed($t, $l)[0];
+        test()->post("/booking/{$token}/cancel/appointment");
+
+        return $token;
+    }, ['book-again', 'contact'], 'You cancelled this appointment'],
+    'cancelled by the clinic' => ['clinic_cancelled', function ($t, $l) {
+        [$token, $appointment] = manageTokenConfirmed($t, $l);
+        app(App\Domains\Appointments\Services\AppointmentService::class)->cancel($appointment->id, $t->id);
+
+        return $token;
+    }, ['contact'], 'The clinic cancelled this appointment'],
+    'expired' => ['expired', function ($t, $l) {
+        [$token, $request] = manageTokenPending($t, $l);
+        $request->update(['status' => 'expired']);
+
+        return $token;
+    }, ['book-again', 'contact'], 'Not confirmed'],
+    'rejected' => ['rejected', function ($t, $l) {
+        [$token, $request] = manageTokenPending($t, $l);
+        $request->update(['status' => 'rejected', 'decided_at' => now()]);
+
+        return $token;
+    }, ['book-again', 'contact'], 'Not confirmed'],
+    'voided' => ['voided', function ($t, $l) {
+        [$token, $request] = manageTokenPending($t, $l);
+        $request->update(['status' => 'void']);
+
+        return $token;
+    }, ['contact'], 'Not confirmed'],
+    'completed' => ['completed', function ($t, $l) {
+        [$token, $appointment] = manageTokenConfirmed($t, $l);
+        DB::table('appointment_schedules')->where('id', $appointment->id)->update(['status' => AppointmentStatus::Completed->value]);
+
+        return $token;
+    }, ['book-again', 'contact'], 'This appointment is completed'],
+    'past' => ['passed', function ($t, $l) {
+        $token = manageTokenConfirmed($t, $l)[0];
+        test()->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
+
+        return $token;
+    }, ['book-again', 'contact'], 'This appointment has passed'],
+    'missed' => ['passed', function ($t, $l) {
+        [$token, $appointment] = manageTokenConfirmed($t, $l);
+        DB::table('appointment_schedules')->where('id', $appointment->id)->update(['status' => AppointmentStatus::Missed->value]);
+
+        return $token;
+    }, ['book-again', 'contact'], 'This appointment has passed'],
+    'reassigned to another patient' => ['reassigned', function ($t, $l) {
+        [$token, $appointment] = manageTokenConfirmed($t, $l);
+        $other = createRequestPatient($t, '71 999 888', 'Other', 'Person');
+        DB::table('appointment_schedules')->where('id', $appointment->id)->update(['patient_id' => $other->id]);
+
+        return $token;
+    }, ['contact'], 'The clinic has changed this booking.'],
+    'appointment deleted' => ['closed', function ($t, $l) {
+        [$token, $appointment] = manageTokenConfirmed($t, $l);
+        DB::table('appointment_schedules')->where('id', $appointment->id)->delete();
+
+        return $token;
+    }, ['contact'], 'This booking is no longer active'],
+]);
+
+it('tells a completed appointment from a passed one and offers no calendar or cancel for either', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    [$token, $appointment] = manageTokenConfirmed($therapist, $location);
+    DB::table('appointment_schedules')->where('id', $appointment->id)->update(['status' => AppointmentStatus::Completed->value]);
+
+    $this->get("/booking/{$token}")->assertOk()
+        ->assertSee('This appointment is completed')->assertDontSee('This appointment has passed')
+        // The visit's day stays readable; nothing to add to a calendar or cancel.
+        ->assertSee('Wednesday 4 November 2026')
+        ->assertDontSee('Add to Google Calendar')->assertDontSee('Cancel appointment');
+
+    $this->get("/booking/{$token}/calendar/ics")->assertRedirect("/booking/{$token}");
+    $this->get("/booking/{$token}/cancel/appointment")->assertRedirect("/booking/{$token}");
+});
+
+it('shows a reassigned booking without its day, time or patient', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    [$token, $appointment] = manageTokenConfirmed($therapist, $location);
+    $other = createRequestPatient($therapist, '71 999 888', 'Other', 'Person');
+    DB::table('appointment_schedules')->where('id', $appointment->id)->update(['patient_id' => $other->id]);
+
+    $this->get("/booking/{$token}")->assertOk()
+        ->assertDontSee('Wednesday 4 November 2026')->assertDontSee('10:00 AM')->assertDontSee('Other Person')
+        ->assertDontSee('data-copy=', false);
 });

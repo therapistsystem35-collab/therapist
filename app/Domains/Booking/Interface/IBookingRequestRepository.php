@@ -46,8 +46,9 @@ interface IBookingRequestRepository
     public function countLivePendingForTherapist(int $therapistId, CarbonImmutable $now): int;
 
     /**
-     * Accepted online bookings of this phone whose appointment is still scheduled and starts
-     * after $nowLocal (practice local wall clock). Direct confirms and accepts count alike.
+     * Accepted online bookings held by this phone whose appointment is still scheduled and starts
+     * after $nowLocal (practice local wall clock). Direct confirms and accepts count alike. Held: the
+     * requester's phone, or once the clinic moved the appointment to another patient, that patient's.
      */
     public function countUpcomingOnlineForPhone(int $therapistId, string $phoneHash, CarbonImmutable $nowLocal): int;
 

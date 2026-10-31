@@ -214,7 +214,7 @@ it('never shows the name of an account that is not this therapist patient, in th
     $sheet->call('startAccept', $noFile->id)
         ->assertSee('Add Karim Typed as a patient')
         ->assertSee('This number already has a TheraLink account.')
-        ->assertSee('Link to existing: use the account as the patient')
+        ->assertSeeInOrder(['Link to existing', 'Use the account as the patient.'])
         ->assertDontSee('Nada')->assertDontSee('Fares', false)->assertDontSee('Zed');
 
     $sheet->call('closeDialogs')->call('startAccept', $otherOnly->id)->assertDontSee('Zed')->assertDontSee('Elsewhere');

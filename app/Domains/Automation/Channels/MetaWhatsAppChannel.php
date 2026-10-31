@@ -13,6 +13,7 @@ use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Interface\Clients\IMetaWhatsAppClient;
 use App\Domains\Automation\Interface\Repositories\IWhatsAppMessageRepository;
+use App\Domains\Automation\Support\WhatsAppParameterRedactor;
 use App\Domains\Automation\Support\WhatsAppRecipientNumber;
 use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
 
@@ -42,14 +43,18 @@ final class MetaWhatsAppChannel implements IMessageChannel
 
         try {
             $wamid = $this->client->sendTemplate($this->payload(ltrim($e164, '+'), $message));
-        } catch (MetaWhatsAppApiException $e) {
+        } catch (MetaWhatsAppApiException $raw) {
+            // Graph may echo the parameters it was sent (an OTP code, a name). Only a redacted copy
+            // goes on: to system_errors, the log, and up to the job as the previous exception.
+            $e = $raw->withMessage(WhatsAppParameterRedactor::redact($raw->getMessage(), WhatsAppParameterRedactor::parametersOf($data)));
+
             try {
                 SystemErrorReporter::report('whatsapp.send_failed', 'error', [
                     'provider' => 'meta',
                     'template' => $message->template->metaName(),
                     'graph_code' => $e->graphCode,
                     'exception_class' => $e::class,
-                    'message' => LogRedactor::maskSensitiveSubstrings($e->getMessage()),
+                    'message' => $e->getMessage(),
                     'url' => request()?->fullUrl(),
                     'user_id' => auth()->id(),
                 ], $e);

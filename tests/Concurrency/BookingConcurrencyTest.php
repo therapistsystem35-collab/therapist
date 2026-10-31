@@ -352,7 +352,8 @@ it('lets only one of two simultaneous submits of one phone at two therapists tak
         concurrencyLimitJob($b, $locationB, $date, concurrencyPhone(7), '198.51.100.92', $config),
     ];
 
-    expect(concurrencyCounts(concurrencyRun($jobs)))->toBe(['pending' => 1, 'rate_limited' => 1])
+    // Nothing proved the number, so the loser hears what a sent request hears and creates nothing (B1).
+    expect(concurrencyCounts(concurrencyRun($jobs)))->toBe(['daily_limit_disguised' => 1, 'pending' => 1])
         ->and(BookingRequest::query()->count())->toBe(1);
 });
 
@@ -511,3 +512,95 @@ it('accepts exactly capacity of several pending requests for the same time when 
     expect(concurrencyCounts(concurrencyRun($jobs)))->toBe(['accepted' => $capacity, 'slot_full' => 2])
         ->and(AppointmentSchedule::query()->where('therapist_id', $therapist->id)->count())->toBe($capacity);
 })->with([1, 3]);
+
+// ─── Expiry racing the decisions (A5, edge 6) ──────────────────────────────
+
+/**
+ * A committed pending request whose expiry has passed, as if the sweep had not reached it yet.
+ */
+function concurrencyRanOutRequest(User $therapist, TherapistLocation $location, string $date, string $phone): BookingRequest
+{
+    $request = concurrencyPendingRequest($therapist, $location, $date, $phone);
+    DB::table('booking_requests')->where('id', $request->id)->update(['expires_at' => now()->subMinute()]);
+
+    return $request->refresh();
+}
+
+function concurrencyAudits(BookingRequest $request, string $action): int
+{
+    return App\Core\Audit\Models\AuditLog::query()->where('entity_type', 'booking_request')->where('entity_id', $request->id)->where('action', $action)->count();
+}
+
+it('expires a ran out request exactly once when the sweep races a reject, and never rejects it', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([1]);
+    $request = concurrencyRanOutRequest($therapist, $location, $date, concurrencyPhone(1));
+
+    [$sweep, $reject] = concurrencyRun([
+        ['mode' => 'expire', 'sleep_ms' => 0],
+        ['mode' => 'reject', 'therapist_id' => $therapist->id, 'request_id' => $request->id, 'sleep_ms' => 0],
+    ]);
+
+    // Whoever takes the lock first expires it; the other finds it already closed.
+    expect([$sweep['status'], $reject['status']])->toBeIn([['expired', 'skipped'], ['nothing', 'expired']])
+        ->and($request->refresh()->status)->toBe(BookingRequestStatus::Expired)
+        ->and($request->decided_at?->equalTo($request->expires_at))->toBeTrue()
+        ->and(concurrencyAudits($request, 'booking_request.expired'))->toBe(1)
+        ->and(concurrencyAudits($request, 'booking_request.rejected'))->toBe(0);
+});
+
+it('expires a ran out request exactly once when the sweep races a patient cancel, and never cancels it', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([1]);
+    $request = concurrencyRanOutRequest($therapist, $location, $date, concurrencyPhone(1));
+    $token = app(App\Domains\Booking\Services\BookingTokenService::class)->forRequest($request->uuid);
+
+    [$sweep, $cancel] = concurrencyRun([
+        ['mode' => 'expire', 'sleep_ms' => 0],
+        ['mode' => 'cancel_request', 'token' => $token, 'sleep_ms' => 0],
+    ]);
+
+    // The patient's answer is "expired" either way: closed by the cancel itself, or by the sweep first.
+    expect($cancel['status'])->toBe('expired')
+        ->and($sweep['status'])->toBeIn(['expired', 'nothing'])
+        ->and($request->refresh()->status)->toBe(BookingRequestStatus::Expired)
+        ->and(concurrencyAudits($request, 'booking_request.expired'))->toBe(1)
+        ->and(concurrencyAudits($request, 'booking_request.cancelled_by_patient'))->toBe(0);
+});
+
+it('expires a ran out request exactly once when the sweep races an accept, and books nothing', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([1]);
+    $request = concurrencyRanOutRequest($therapist, $location, $date, concurrencyPhone(1));
+
+    [$sweep, $accept] = concurrencyRun([
+        ['mode' => 'expire', 'sleep_ms' => 0],
+        ['mode' => 'accept', 'therapist_id' => $therapist->id, 'request_id' => $request->id, 'sleep_ms' => 0],
+    ]);
+
+    expect([$sweep['status'], $accept['status']])->toBeIn([['expired', 'already_handled'], ['nothing', 'expired']])
+        ->and($request->refresh()->status)->toBe(BookingRequestStatus::Expired)
+        ->and(concurrencyAudits($request, 'booking_request.expired'))->toBe(1)
+        ->and(concurrencyAudits($request, 'booking_request.accepted'))->toBe(0)
+        ->and(AppointmentSchedule::query()->where('therapist_id', $therapist->id)->count())->toBe(0)
+        ->and(App\Domains\Patients\Models\Patient::query()->where('therapist_id', $therapist->id)->count())->toBe(0);
+});
+
+// ─── Racing submits in one session (A11, edge 2) ───────────────────────────
+
+it('answers every racing submit of one session with the one booking and its one manage link', function (string $type): void {
+    [$therapist, [$location], $date] = concurrencySetUp([1]);
+    $overrides = ['idempotency_key' => 'one-session-'.bin2hex(random_bytes(4)), 'ip' => '198.51.100.7'];
+
+    if ($type === 'returning') {
+        $patient = createRequestPatient($therapist, concurrencyPhone(1), 'Patient', 'One');
+        $overrides += ['patient_type' => 'returning', 'file_number' => $patient->file_no];
+    }
+
+    $results = concurrencyRun(array_map(fn () => concurrencyJob($therapist, $location, $date, concurrencyPhone(1), $overrides), range(1, 4)));
+    $request = BookingRequest::query()->where('therapist_id', $therapist->id)->sole();
+    $tokens = array_values(array_unique(array_column($results, 'token')));
+
+    expect(concurrencyCounts($results))->toBe([$type === 'returning' ? 'confirmed' : 'pending' => 1, 'replayed' => 3])
+        ->and(array_values(array_unique(array_column($results, 'request_id'))))->toBe([$request->id])
+        ->and($tokens)->toHaveCount(1)
+        ->and(hash('sha256', (string) $tokens[0]))->toBe($request->manage_token_hash)
+        ->and(AppointmentSchedule::query()->where('therapist_id', $therapist->id)->count())->toBe($type === 'returning' ? 1 : 0);
+})->with(['new', 'returning']);

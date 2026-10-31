@@ -13,6 +13,8 @@
  *                  instead of reloading the page, with a skeleton while it loads, then scrolls the times
  *                  into view and says what loaded. Any failure falls back to following the day's link.
  *  - form[method=post] the pressed button shows a spinner and a second press is ignored until the next page.
+ *  - a.tlb-btn     a link drawn as a button that opens another page does the same.
+ *  - [data-booking-calendar] arrow keys move between the open days (one tab stop, roving tabindex).
  *  - [aria-invalid] after a failed submit, the first field with an error gets the focus.
  *  - [data-therapist-id] the header photo follows a change made in Profile settings in another tab of the
  *                  same browser (BroadcastChannel), without a reload.
@@ -307,10 +309,91 @@ function timesSkeleton() {
     return wrap;
 }
 
+// "2026-11-04" moved by a number of days, as the same form.
+function shiftDate(date, days) {
+    const day = new Date(`${date}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() + days);
+
+    return day.toISOString().slice(0, 10);
+}
+
+/*
+ * One tab stop for the month: the picked day (or the first open one) is in the tab order, the others are
+ * reached with the arrow keys. Left and right go to the open day before or after (mirrored on an Arabic
+ * page), up and down to the open day a week away or the nearest one past it, Home and End to the first
+ * and last. Enter follows the day's link as before. Returns the function that moves the tab stop.
+ */
+function initCalendarKeys(root) {
+    const grid = root.querySelector('[data-cal-grid]');
+    const days = () => Array.from(root.querySelectorAll('[data-cal-day]'));
+    const rove = (target) => days().forEach((day) => {
+        day.tabIndex = day === target ? 0 : -1;
+    });
+
+    if (!grid) {
+        return () => {};
+    }
+
+    rove(root.querySelector('[data-cal-day][aria-current="true"]') ?? days()[0]);
+    if (grid.dataset.keysHint) {
+        grid.setAttribute('aria-describedby', grid.dataset.keysHint);
+    }
+
+    grid.addEventListener('keydown', (event) => {
+        const current = event.target.closest('[data-cal-day]');
+
+        if (!current || event.altKey || event.ctrlKey || event.metaKey) {
+            return;
+        }
+
+        const all = days();
+        const index = all.indexOf(current);
+        const rtl = window.getComputedStyle(grid).direction === 'rtl';
+        let next;
+
+        switch (event.key) {
+            case 'ArrowRight':
+                next = all[index + (rtl ? -1 : 1)];
+                break;
+            case 'ArrowLeft':
+                next = all[index + (rtl ? 1 : -1)];
+                break;
+            case 'ArrowDown': {
+                const target = shiftDate(current.dataset.calDay, 7);
+                next = all.find((day) => day.dataset.calDay >= target);
+                break;
+            }
+            case 'ArrowUp': {
+                const target = shiftDate(current.dataset.calDay, -7);
+                next = [...all].reverse().find((day) => day.dataset.calDay <= target);
+                break;
+            }
+            case 'Home':
+                next = all[0];
+                break;
+            case 'End':
+                next = all[all.length - 1];
+                break;
+            default:
+                return;
+        }
+
+        event.preventDefault();
+
+        if (next) {
+            rove(next);
+            next.focus();
+        }
+    });
+
+    return rove;
+}
+
 function initCalendar(root) {
     const url = root.dataset.timesUrl;
     const slot = root.querySelector('[data-times-slot]');
     const status = root.querySelector('[data-times-status]');
+    const rove = initCalendarKeys(root);
 
     if (!url || !slot) {
         return;
@@ -349,6 +432,7 @@ function initCalendar(root) {
                     day.removeAttribute('aria-current');
                 }
             });
+            rove(link);
             window.history.replaceState(null, '', link.href);
 
             // The new section is not a live region (it was just replaced), so the status line says it.
@@ -387,7 +471,7 @@ function initCalendar(root) {
 }
 
 const PHOTO_CLASS = 'size-12 flex-none rounded-full object-cover';
-const INITIALS_CLASS = 'inline-flex size-12 flex-none items-center justify-center rounded-full bg-tl-blue text-base font-bold text-white';
+const INITIALS_CLASS = 'inline-flex size-12 flex-none items-center justify-center rounded-full bg-tl-blue-dark text-base font-bold text-white';
 
 function initLivePhoto(root) {
     if (typeof BroadcastChannel !== 'function') {
@@ -435,9 +519,10 @@ function initLivePhoto(root) {
 }
 
 /*
- * Submit buttons stay enabled. A form sent before it can pass says why, next to the field that blocks:
- * an unticked box with data-required-message, or a bot check that has no token yet. Nothing is sent, so
- * the Turnstile token is not spent on a request that would fail anyway. The server checks both again.
+ * Submit buttons stay enabled. A form sent with an unticked box (data-required-message) says why next to
+ * the box, and nothing is sent, so the Turnstile token is not spent on a request that would fail anyway.
+ * A press before the bot check has its token is held and sent by itself (components/turnstile-scripts,
+ * which catches it before this runs). The server checks both again.
  */
 function showFieldError(field, message) {
     const id = `${field.id}-error`;
@@ -459,27 +544,15 @@ function showFieldError(field, message) {
 function initSubmitGate(form) {
     form.addEventListener('submit', (event) => {
         const unticked = form.querySelector('input[type="checkbox"][data-required-message]:not(:checked)');
-        const wait = form.querySelector('[data-turnstile-wait]');
-        const token = form.querySelector('[name="cf-turnstile-response"]');
-        const noToken = wait && form.querySelector('.cf-turnstile') && (!token || token.value === '');
 
-        if (wait) {
-            wait.hidden = !noToken;
-        }
-
-        if (!unticked && !noToken) {
+        if (!unticked) {
             return;
         }
 
         event.preventDefault();
         event.stopImmediatePropagation();
-
-        if (unticked) {
-            showFieldError(unticked, unticked.dataset.requiredMessage);
-            unticked.focus();
-        } else {
-            wait.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
-        }
+        showFieldError(unticked, unticked.dataset.requiredMessage);
+        unticked.focus();
     });
 
     form.querySelectorAll('input[type="checkbox"][data-required-message]').forEach((box) => {
@@ -543,6 +616,41 @@ function initSubmitOnce(form) {
 }
 
 /*
+ * A link drawn as a button that opens another page (Manage your booking, Cancel request, Pick another day)
+ * gets the same spinner as a sent form, and a second press is ignored until that page comes. Links that
+ * leave this page in place are left alone: a new tab, tel:, an in-page anchor, the calendar file
+ * ([data-no-busy]) and the next day button the calendar loads in place.
+ */
+const BUSY_LINK = 'a.tlb-btn[href]:not([target]):not([href^="tel:"]):not([href^="#"]):not([data-no-busy]):not([data-next-day])';
+
+function initBusyLinks() {
+    const live = document.querySelector('[data-busy-status]');
+
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest(BUSY_LINK);
+
+        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+
+        if (link.getAttribute('aria-busy') === 'true') {
+            event.preventDefault();
+
+            return;
+        }
+
+        link.setAttribute('aria-busy', 'true');
+        if (live) {
+            live.textContent = live.dataset.label ?? '';
+        }
+    });
+
+    window.addEventListener('pageshow', () => {
+        document.querySelectorAll(`${BUSY_LINK}[aria-busy="true"]`).forEach((link) => link.removeAttribute('aria-busy'));
+    });
+}
+
+/*
  * After a failed submit: the first field with an error gets the focus, so it is on screen and its error is
  * read with it. The links in the error list at the top go to their field; the code boxes stand in for the
  * plain code field when they replaced it.
@@ -589,4 +697,5 @@ document.querySelectorAll('[data-copy]').forEach(initCopy);
 document.querySelectorAll('[data-share]').forEach(initShare);
 document.querySelectorAll('[data-persist-form]').forEach(initLanguagePersist);
 document.querySelectorAll('[data-therapist-id]').forEach(initLivePhoto);
+initBusyLinks();
 initErrorFocus();

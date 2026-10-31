@@ -8,7 +8,8 @@ use Carbon\CarbonImmutable;
 
 /**
  * The one way the public pages say when the next free time is: "Today, 10:30 AM", "Tomorrow, 10:30 AM"
- * or "Wed 28 Oct, 10:30 AM". The landing line and the location cards both use it.
+ * or "Wed 4 Nov, 10:30 AM", in Arabic with Levantine months and صباحاً / مساءً (BookingPatientDate). The
+ * landing line, the choice cards and the location cards all use it.
  */
 final class BookingNextAvailable
 {
@@ -20,12 +21,12 @@ final class BookingNextAvailable
     public static function when(string $date, string $time, string $today): string
     {
         $day = CarbonImmutable::parse($date);
-        $clock = CarbonImmutable::createFromFormat('H:i', $time)->translatedFormat('g:i A');
+        $clock = BookingPatientDate::time($time);
 
         return match (true) {
             $date === $today => __('booking.landing.when_today', ['time' => $clock]),
             $date === CarbonImmutable::parse($today)->addDay()->toDateString() => __('booking.landing.when_tomorrow', ['time' => $clock]),
-            default => __('booking.landing.when_day', ['day' => $day->translatedFormat('D j M'), 'time' => $clock]),
+            default => __('booking.landing.when_day', ['day' => BookingPatientDate::shortDay($day), 'time' => $clock]),
         };
     }
 }

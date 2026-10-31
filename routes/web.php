@@ -139,7 +139,7 @@ Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
 
 // Map and contact buttons of WhatsApp appointment messages. The code is unguessable, holds no id or
 // phone, and expires 7 days after the appointment.
-Route::middleware(['throttle:appointment-links', PrivatePageHeaders::class])
+Route::middleware([PrivatePageHeaders::class, 'throttle:appointment-links'])
     ->where(['code' => '[A-Za-z0-9_-]{22}'])
     ->name('appointment-links.')
     ->group(function (): void {
@@ -165,9 +165,11 @@ Route::get('/avatars/{therapist}/{size}.webp', [TherapistPhotoController::class,
     ->name('therapist-photo');
 
 // Online booking, public flow (spec 7). Outside the {locale} prefix: the language comes from the
-// tl_locale cookie. 404 while BOOKING_ENABLED is off (BookingPublicPage runs first, so that 404 keeps
-// the default headers).
-Route::middleware(['web', 'throttle:booking-public', BookingPublicPage::class, PrivatePageHeaders::class])
+// tl_locale cookie. 404 while BOOKING_ENABLED is off. BookingPublicPage runs before the throttle (its
+// place in the middleware priority list, bootstrap/app.php), so a disabled link is never counted, and
+// before PrivatePageHeaders, so that 404 keeps the default headers. PrivatePageHeaders runs before the
+// throttle, so its 429 is private too.
+Route::middleware(['web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public'])
     ->prefix('book/{slug}')
     ->where(['slug' => '[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*'])
     ->name('booking.public.')
@@ -187,10 +189,13 @@ Route::middleware(['web', 'throttle:booking-public', BookingPublicPage::class, P
         Route::get('/review', [BookingPublicController::class, 'review'])->name('review');
         Route::post('/review', [BookingPublicController::class, 'submit'])->name('submit');
         Route::get('/done', [BookingPublicController::class, 'done'])->name('done');
+        // The language switch of a screen answered straight from a post (a notice, "This time was just taken").
+        Route::get('/screen', [BookingPublicController::class, 'screen'])->name('screen');
     });
 
-// The patient's private manage link (spec 13). Same wrapper: flag 404, noindex, no referrer, no cache.
-Route::middleware(['web', 'throttle:booking-public', BookingPublicPage::class, PrivatePageHeaders::class])
+// The patient's private manage link (spec 13). Same wrapper: flag 404 before the throttle, noindex, no
+// referrer, no cache.
+Route::middleware(['web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public'])
     ->prefix('booking/{token}')
     ->where(['token' => '[A-Za-z0-9_-]{20,128}'])
     ->name('booking.manage.')

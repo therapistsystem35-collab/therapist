@@ -28,6 +28,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * `phone_e164` stays encrypted, is nulled by the purge job and is never queried; lookups use `phone_hash`,
  * which is indexed. Patient matching is a separate concern and goes through
  * `users.phone_normalized` (decision 8).
+ *
+ * `holder_changed_at` is set while the clinic has moved the appointment to another patient; the limits
+ * and strikes then key by `holder_phone_hash` (that patient's phone, null when they have none) instead
+ * of `phone_hash`. Written by SyncBookingHolderAction only.
  */
 class BookingRequest extends Model
 {
@@ -58,6 +62,8 @@ class BookingRequest extends Model
         'status',
         'phone_e164',
         'phone_hash',
+        'holder_phone_hash',
+        'holder_changed_at',
         'locale',
         'full_name',
         'utm',
@@ -70,6 +76,7 @@ class BookingRequest extends Model
         'appointment_schedule_id',
         'purged_at',
         'ip_hash',
+        'nudged_at',
     ];
 
     protected function casts(): array
@@ -84,6 +91,8 @@ class BookingRequest extends Model
             'phone_verified' => 'boolean',
             'expires_at' => 'datetime',
             'decided_at' => 'datetime',
+            'holder_changed_at' => 'datetime',
+            'nudged_at' => 'datetime',
             'purged_at' => 'datetime',
             // Encrypted at rest (spec 15.4.4). Eloquent-only writes.
             'phone_e164' => 'encrypted',

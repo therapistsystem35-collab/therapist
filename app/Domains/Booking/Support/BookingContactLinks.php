@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Support;
 
+use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
+
 /**
  * WhatsApp and Call links that open the user's own apps (spec 10.7, 13.4). Nothing is sent by
  * TheraLink. A number that is not E.164 gives no link.
  */
 final class BookingContactLinks
 {
-    /** Longest prefilled text, after newline sanitizing. */
+    /** Longest prefilled text, after sanitizing. */
     private const int TEXT_MAX_LENGTH = 500;
 
     public static function whatsApp(?string $e164, ?string $text = null): ?string
@@ -21,9 +23,10 @@ final class BookingContactLinks
             return null;
         }
 
-        $text = trim((string) preg_replace('/\s+/u', ' ', (string) $text));
+        // One line, cleaned and capped like a WhatsApp template variable (spec 12.1.5). Nothing when empty.
+        $text = app(WhatsAppVariableSanitizer::class)->sanitize(['text' => (string) $text], ['text' => ''], self::TEXT_MAX_LENGTH)['text'];
 
-        return 'https://wa.me/'.$digits.($text !== '' ? '?text='.rawurlencode(mb_substr($text, 0, self::TEXT_MAX_LENGTH)) : '');
+        return 'https://wa.me/'.$digits.($text !== '' ? '?text='.rawurlencode($text) : '');
     }
 
     public static function tel(?string $e164): ?string

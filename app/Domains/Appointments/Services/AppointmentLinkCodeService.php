@@ -25,8 +25,6 @@ final class AppointmentLinkCodeService
 {
     public const int LENGTH = 22;
 
-    public const int DAYS_AFTER_APPOINTMENT = 7;
-
     public function __construct(private readonly IAppointmentLinkCodeRepository $codes) {}
 
     public function codeFor(
@@ -85,6 +83,6 @@ final class AppointmentLinkCodeService
             ? CarbonImmutable::parse($appointment->date->toDateString())
             : CarbonImmutable::now();
 
-        return $day->endOfDay()->addDays(self::DAYS_AFTER_APPOINTMENT);
+        return $day->endOfDay()->addDays((int) config('appointment_links.days_after_appointment'));
     }
 }

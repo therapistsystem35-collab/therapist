@@ -647,7 +647,6 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
 .leg-dot--completed { background: var(--appt-status-completed-accent, #1a6b9e); }
 .leg-dot--missed    { background: var(--appt-status-missed-accent, #dc2626); }
 .leg-dot--cancelled { background: var(--appt-status-cancelled-accent, #9ca3af); }
-.leg-dot--online    { background: #0a6c74; }
 .leg-dot--pending   { background: repeating-linear-gradient(45deg, #cbd5e1, #cbd5e1 3px, #f1f5f9 3px, #f1f5f9 6px); border: 1px dashed #94a3b8; }
 
 /* "Online booked": small and quiet, never hides the patient name (spec 10.10, 20.5). */
@@ -655,6 +654,20 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
     display: inline-block; padding: 1px 7px; border-radius: 9px;
     background: rgba(10, 108, 116, 0.12); color: #0a6c74;
     font-size: 0.6875rem; font-weight: 700; line-height: 1.5; white-space: nowrap;
+}
+
+/* Legend sample of an online booked chip: the teal edge and the globe the calendar draws (spec 10.11). */
+.leg--online { flex-wrap: wrap; }
+.leg-online-chip {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    inline-size: 22px; block-size: 16px; border-radius: 4px;
+    border-inline-start: 3px solid var(--appt-online-accent, #0a6c74);
+    background: var(--appt-status-scheduled-bg, #d6e8f2);
+}
+.leg-online-globe {
+    display: inline-block; inline-size: 11px; block-size: 11px; background-color: var(--appt-online-accent, #0a6c74);
+    -webkit-mask: var(--appt-globe-mask) center / contain no-repeat;
+    mask: var(--appt-globe-mask) center / contain no-repeat;
 }
 
 .leg-dot--type-initial      { background: #7c3aed; }

@@ -16,6 +16,7 @@
             data-sitekey="{{ config('services.turnstile.site_key') }}"
             @if ($appearance) data-appearance="{{ $appearance }}" @endif
             data-callback="theralink_turnstileOnSuccess"
+            data-before-interactive-callback="theralink_turnstileBeforeInteractive"
             data-after-interactive-callback="theralink_turnstileAfterInteractive"
             data-expired-callback="theralink_turnstileOnExpired"
             data-error-callback="theralink_turnstileOnError"

@@ -33,7 +33,7 @@
              the one button on this page is Verify. --}}
         <a class="tlb-link tlb-tap font-semibold" href="{{ route('booking.public.details', ['slug' => $slug]) }}" data-resend data-seconds="{{ $cooldown }}" data-label-wait="{{ __('booking.code.resend_in', ['time' => ':time']) }}" data-label-ready="{{ __('booking.code.resend') }}">{{ __('booking.code.resend') }}</a>
         @if ($clinicPhone !== '')
-            <p class="m-0 text-sm text-tl-muted">{{ __('booking.code.not_received') }} <a class="tlb-link tlb-tap font-semibold" dir="ltr" href="{{ \App\Domains\Booking\Support\BookingContactLinks::tel($clinicPhone) }}">{{ $clinicPhone }}</a></p>
+            <p class="m-0 text-sm text-tl-muted">{{ __('booking.code.not_received') }} <a class="tlb-link tlb-tap font-semibold whitespace-nowrap [overflow-wrap:normal]" dir="ltr" href="{{ \App\Domains\Booking\Support\BookingContactLinks::tel($clinicPhone) }}">{{ $clinicPhone }}</a></p>
         @endif
     </div>
 @endsection

@@ -360,8 +360,8 @@ it('returns empty results and never throws when booking is closed', function (Cl
     expect($service->slotsForDate($query))->toBe([])
         ->and($service->isSlotAvailable($query, '10:00'))->toBeFalse()
         ->and($service->availableDates($user->id, $target->id, BookingPatientType::New, '2026-11-02', '2026-11-30'))->toBe([])
-        ->and($service->nextAvailableDate($user->id, $target->id, BookingPatientType::New))->toBeNull()
-        ->and($service->nextSlots($query, '08:00'))->toBe([])
+        ->and($service->firstSlotByType($user->id, $target->id, [BookingPatientType::New]))->toBe(['new' => null])
+        ->and($service->nearestSlots($query, '08:00'))->toBe([])
         ->and($service->diagnose($query)->closedReason)->toBe($reason);
 })->with([
     'feature flag off' => [fn () => config()->set('booking.enabled', false), AvailabilityDiagnostics::CLOSED_FEATURE_OFF],

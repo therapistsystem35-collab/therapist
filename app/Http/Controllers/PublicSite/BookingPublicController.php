@@ -17,16 +17,17 @@ use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\DTO\VerifyBookingOtpResult as Verify;
 use App\Domains\Booking\Enums\BookingPatientType;
-use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Interface\IBookingLinkVisitRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Booking\Services\BookingDoneScreenService;
+use App\Domains\Booking\Services\BookingLinkPause;
 use App\Domains\Booking\Services\BookingOtpService;
-use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingFlowState;
+use App\Domains\Booking\Support\BookingPatientDate;
 use App\Domains\Booking\Support\BookingNextAvailable;
 use App\Domains\Booking\Support\BookingPhoneFormatter;
 use App\Domains\Booking\Support\BookingRateLimits;
@@ -54,19 +55,24 @@ use libphonenumber\PhoneNumberUtil;
  *
  *   CONFIRMED         done, "Your appointment is confirmed", manage link
  *   PENDING           done, "Request sent. The clinic will contact you to confirm.", manage link
- *   HONEYPOT          the same screen as PENDING, without a link, nothing was created
+ *   HONEYPOT          the screen of a PENDING request, with a decoy link (BookingDoneScreenService);
+ *                     nothing was created
  *   ALREADY_PENDING   the same as HONEYPOT: an unproven new patient phone with a request waiting (edge 55)
- *   REPLAYED          the screen of the first submit (kept in the session), or a link free version
+ *   DAILY_LIMIT_DISGUISED  the same as HONEYPOT: an unproven new patient phone at the created per phone limit
+ *   REPLAYED          the screen of the first submit (kept in the session), or the same screen rebuilt
+ *                     with the same manage link (derived again from the request)
  *   FILE_NOT_FOUND    back to details with the neutral no match message (counts as a failed match)
- *   SLOT_UNAVAILABLE  "This time was just taken" with the next three times as buttons
+ *   SLOT_UNAVAILABLE  "This time was just taken" with the nearest free times as buttons (that day either
+ *                     side first, then the next days), the session length and the zone
  *   CLOSED            "not accepting online bookings" with the clinic phone
  *   BLOCKED           one generic message with the clinic phone, no reason
  *   NOT_VERIFIED      back to the details step
  *   PENDING_LIMIT     "you already have a request waiting", clinic phone (proven phones only)
  *   UPCOMING_LIMIT    "you have the maximum number of upcoming bookings", clinic phone (proven phones
  *                     only; an unproven new patient phone gets BLOCKED instead, spec 15.4 item 1)
- *   LINK_PAUSED       "not accepting new requests right now", clinic phone
- *   RATE_LIMITED      "too many attempts", wait time, clinic phone
+ *   LINK_PAUSED       "not accepting new requests right now", clinic phone (new patients only; the landing
+ *                     page already says so on the new patient choice)
+ *   RATE_LIMITED      "too many attempts", wait time, clinic phone (per IP, or a proven phone's own count)
  *   TURNSTILE_FAILED  back to review with a retry message
  *   INVALID_INPUT     back to the step that owns the field
  */
@@ -83,7 +89,8 @@ final class BookingPublicController
         private readonly CreateBookingRequestAction $create,
         private readonly IBookingLinkVisitRepository $visits,
         private readonly IAppointmentClock $clock,
-        private readonly BookingPhoneLimits $limits,
+        private readonly BookingLinkPause $pause,
+        private readonly BookingDoneScreenService $doneScreens,
     ) {}
 
     // ─── Step 1: landing ─────────────────────────────────────────────────────
@@ -96,6 +103,11 @@ final class BookingPublicController
             return $this->notActive($link, $slug);
         }
 
+        // Runs the availability engine for every offered location: the slot listing limit applies.
+        if (! BookingRateLimits::attemptSlots(BookingRateLimits::ipHash($request->ip()))) {
+            return response()->view('booking.notice', $this->notice($slug, $link->therapist, null, 'rate_limited_slots'), 429);
+        }
+
         $therapistId = (int) $link->settings->therapist_id;
         $state = BookingFlowState::for($therapistId);
         $state->captureUtm($request->query());
@@ -105,19 +117,24 @@ final class BookingPublicController
             $this->visits->increment($therapistId, $this->clock->nowFor($therapistId)->toDateString());
         }
 
-        // The patient type is not known yet: the shorter session fits the most times, so its first free
-        // time is the honest "from" for both.
-        $shorter = (int) $link->settings->returning_duration_min <= (int) $link->settings->new_duration_min
-            ? BookingPatientType::Returning
-            : BookingPatientType::New;
-        $locations = $this->pages->offeredLocations($therapistId, $shorter);
-        $next = $this->pages->nextAvailable($locations);
+        // The patient type is not known yet: each choice shows its own first free time at its own session
+        // length, and the line above them the earliest of the two. While the link is paused the new patient
+        // choice says so up front, a fact about the link and never about a phone (spec 15.2, edge 33).
+        $newPaused = $this->pause->isPaused($therapistId);
+        $landing = $this->pages->landingNextAvailable($therapistId, $newPaused ? [BookingPatientType::New] : []);
+        $multiple = $landing['locations'] > 1;
+        $today = $this->today($therapistId);
 
         return view('booking.landing', [
             'slug' => $slug,
             'therapist' => $link->therapist,
-            'locations' => $locations,
-            'nextAvailable' => $next !== null ? $this->nextAvailableText($therapistId, $next, count($locations) > 1) : null,
+            'locationCount' => $landing['locations'],
+            'nextAvailable' => $landing['soonest'] !== null ? $this->nextAvailableText($therapistId, $landing['soonest'], $multiple) : null,
+            'typeNext' => array_map(
+                fn (?array $next): ?string => $next !== null ? BookingNextAvailable::when($next['date'], $next['time'], $today) : null,
+                $landing['byType'],
+            ),
+            'newPaused' => $newPaused,
             'clinicPhone' => $this->pages->clinicPhoneInternational($link->therapist),
             'chosen' => $state->patientType(),
         ]);
@@ -138,10 +155,16 @@ final class BookingPublicController
                 ->withErrors(['patient_type' => __('booking.errors.pick_type')]);
         }
 
+        $therapistId = (int) $link->settings->therapist_id;
+
+        // A paused link takes no new patient request; the landing page says so on that choice.
+        if ($type === BookingPatientType::New && $this->pause->isPaused($therapistId)) {
+            return redirect()->route('booking.public.landing', ['slug' => $slug]);
+        }
+
         // Another type is another session length and another details step.
         $state->setPatientType($type);
 
-        $therapistId = (int) $link->settings->therapist_id;
         $locations = $this->pages->offeredLocationsList($therapistId);
 
         if ($locations === []) {
@@ -170,6 +193,11 @@ final class BookingPublicController
 
         if ($state->patientType() === null) {
             return redirect()->route('booking.public.landing', ['slug' => $slug]);
+        }
+
+        // The next free time per location runs the availability engine: the slot listing limit applies.
+        if (! BookingRateLimits::attemptSlots(BookingRateLimits::ipHash($request->ip()))) {
+            return response()->view('booking.notice', $this->notice($slug, $link->therapist, null, 'rate_limited_slots'), 429);
         }
 
         $therapistId = (int) $link->settings->therapist_id;
@@ -366,12 +394,12 @@ final class BookingPublicController
                 // Past the booking horizon: not closed, just not open for booking yet.
                 'beyond' => $key > $last->toDateString(),
                 'selected' => $key === $date,
-                'label' => $d->translatedFormat('l j F'),
+                'label' => BookingPatientDate::day($d),
             ];
         }
 
         return [
-            'label' => $month->translatedFormat('F Y'),
+            'label' => BookingPatientDate::monthYear($month),
             'hasBeyond' => collect($days)->contains(fn (array $day): bool => $day['inMonth'] && $day['beyond']),
             'month' => $month->format('Y-m'),
             'prev' => $month->gt($firstMonth) ? $month->subMonth()->format('Y-m') : null,
@@ -531,20 +559,21 @@ final class BookingPublicController
 
             case Details::PENDING_LIMIT:
             case Details::UPCOMING_LIMIT:
-                return $this->limitNotice($slug, $link, $location, $result->status);
+                return $this->limitNotice($state, $slug, $link, $location, $result->status);
 
             case Details::HONEYPOT:
-                // A bot sees the normal "request sent" screen. Nothing was looked up or stored.
-                $state->rememberResult($state->idempotencyKey(), $this->botPayload($link, $state, $location));
+                // A bot sees the screen of a real pending request. Nothing was looked up or stored.
+                $state->rememberResult($state->idempotencyKey(), $this->doneScreens->decoy($link, $state, $location));
+                $state->resetBooking();
 
                 return redirect()->route('booking.public.done', ['slug' => $slug]);
 
             case Details::BLOCKED:
-                return response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'blocked'));
+                return $this->postedNotice($state, $slug, $link->therapist, $location, 'blocked');
 
             case Details::CLOSED:
             default:
-                return response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'closed'));
+                return $this->postedNotice($state, $slug, $link->therapist, $location, 'closed');
         }
     }
 
@@ -561,9 +590,15 @@ final class BookingPublicController
         }
 
         $therapistId = (int) $link->settings->therapist_id;
+        $location = $this->pages->offeredLocation($therapistId, $state->locationId());
+
+        // The same answer for every reason the file did not match: the link takes no new requests now.
+        if ($this->pause->isPaused($therapistId)) {
+            return $this->postedNotice($state, $slug, $link->therapist, $location, 'link_paused');
+        }
+
         $state->continueAsNew();
 
-        $location = $this->pages->offeredLocation($therapistId, $state->locationId());
         $stillFits = $location !== null && $state->date() !== null && $state->time() !== null
             && $this->availability->isSlotAvailable(new SlotQueryData($therapistId, (int) $location->id, (string) $state->date(), BookingPatientType::New), (string) $state->time());
 
@@ -622,13 +657,13 @@ final class BookingPublicController
         $back = redirect()->route('booking.public.code', ['slug' => $slug]);
         $result = $this->verifyOtp->execute($therapistId, $phone->e164, (string) $request->input('code'));
 
-        // The code proved the number: now the per phone limits can be told without telling a stranger.
-        if ($result->status === Verify::VERIFIED) {
-            $limit = $this->limits->reached($therapistId, $phone->phoneHash, (int) $link->settings->max_upcoming_per_phone, direct: false);
+        // The code proved the number: now its strikes and limits can be told without telling a stranger.
+        if ($result->refusal === R::BLOCKED) {
+            return $this->postedNotice($state, $slug, $link->therapist, $this->pages->offeredLocation($therapistId, $state->locationId()), 'blocked');
+        }
 
-            if ($limit !== null) {
-                return $this->limitNotice($slug, $link, $this->pages->offeredLocation($therapistId, $state->locationId()), $limit);
-            }
+        if ($result->refusal !== null) {
+            return $this->limitNotice($state, $slug, $link, $this->pages->offeredLocation($therapistId, $state->locationId()), $result->refusal);
         }
 
         return match ($result->status) {
@@ -729,16 +764,19 @@ final class BookingPublicController
         switch ($result->status) {
             case R::CONFIRMED:
             case R::PENDING:
-                $state->rememberResult($key, $this->donePayload($result, $link, $state, $location, $result->plainToken));
+                $state->rememberResult($key, $this->doneScreens->forResult($result, $link, $state, $location));
                 $state->resetBooking();
 
                 return redirect()->route('booking.public.done', ['slug' => $slug]);
 
             case R::HONEYPOT:
             case R::ALREADY_PENDING:
-                // A bot, or an unproven phone with a request already waiting: the normal "request sent"
-                // screen. Nothing was created and nobody is notified (spec 15.4 item 1, edge 55).
-                $state->rememberResult($key, $this->botPayload($link, $state, $location));
+            case R::DAILY_LIMIT_DISGUISED:
+                // A bot, or an unproven phone with a request already waiting or at the created per phone
+                // limit: the screen of a real pending request, with a decoy link, and the booking is finished
+                // here as after a real one. Nothing was created and nobody is notified (spec 15.4 item 1, edge 55).
+                $state->rememberResult($key, $this->doneScreens->decoy($link, $state, $location));
+                $state->resetBooking();
 
                 return redirect()->route('booking.public.done', ['slug' => $slug]);
 
@@ -749,7 +787,11 @@ final class BookingPublicController
                     return redirect()->route('booking.public.done', ['slug' => $slug]);
                 }
 
-                $state->rememberResult($key, $this->donePayload($result, $link, $state, $location, null));
+                // A second submit of the same booking that raced the first in this session: the same done
+                // screen with the same manage link, derived again from the request (spec 13.1), and the
+                // booking is finished here too.
+                $state->rememberResult($key, $this->doneScreens->forResult($result, $link, $state, $location));
+                $state->resetBooking();
 
                 return redirect()->route('booking.public.done', ['slug' => $slug]);
 
@@ -763,11 +805,9 @@ final class BookingPublicController
             case R::SLOT_UNAVAILABLE:
                 $state->clearSlot();
 
-                return response()->view('booking.taken', [
-                    'slug' => $slug,
-                    'therapist' => $link->therapist,
-                    'slots' => $result->nextSlots,
-                ]);
+                // The other times, with the session length they are for and the zone, in the page language.
+                return $this->takenScreen($state, $slug, $link, $location, $result->nextSlots,
+                    $result->nextSlots[0]->durationMin ?? ($type === BookingPatientType::Returning ? (int) $link->settings->returning_duration_min : (int) $link->settings->new_duration_min));
 
             case R::NOT_VERIFIED:
                 return redirect()->route('booking.public.details', ['slug' => $slug])
@@ -780,23 +820,23 @@ final class BookingPublicController
                 return $this->invalidInput($result, $slug, $state);
 
             case R::RATE_LIMITED:
-                return response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'rate_limited', [
+                return $this->postedNotice($state, $slug, $link->therapist, $location, 'rate_limited', [
                     'minutes' => max(1, (int) ceil($result->retryAfterSeconds / 60)),
-                ]), 429);
+                ], 429);
 
             case R::PENDING_LIMIT:
             case R::UPCOMING_LIMIT:
-                return $this->limitNotice($slug, $link, $location, $result->status);
+                return $this->limitNotice($state, $slug, $link, $location, $result->status);
 
             case R::LINK_PAUSED:
-                return response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'link_paused'));
+                return $this->postedNotice($state, $slug, $link->therapist, $location, 'link_paused');
 
             case R::BLOCKED:
-                return response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'blocked'));
+                return $this->postedNotice($state, $slug, $link->therapist, $location, 'blocked');
 
             case R::CLOSED:
             default:
-                return response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'closed'));
+                return $this->postedNotice($state, $slug, $link->therapist, $location, 'closed');
         }
     }
 
@@ -820,48 +860,6 @@ final class BookingPublicController
         }
 
         return redirect()->route('booking.public.review', ['slug' => $slug])->withErrors($errors);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function donePayload(R $result, BookingLinkResolution $link, BookingFlowState $state, mixed $location, ?string $token): array
-    {
-        $request = $result->request;
-        $confirmed = $result->status === R::CONFIRMED
-            || ($result->status === R::REPLAYED && $request?->status === BookingRequestStatus::Accepted);
-
-        return [
-            'status' => $confirmed ? 'confirmed' : 'pending',
-            'date' => $request?->date?->toDateString() ?? (string) $state->date(),
-            'time' => substr((string) ($request?->start_time ?? $state->time()), 0, 5),
-            'duration' => (int) ($request?->duration_min ?? 0),
-            'location_name' => (string) ($location?->name ?? ''),
-            'location_address' => (string) ($location?->address ?? ''),
-            'directions_url' => $location !== null ? $this->pages->directionsUrl($location) : null,
-            'clinic_phone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
-            'token' => $token,
-        ];
-    }
-
-    /**
-     * What a bot is shown: the normal "request sent" screen, without a link.
-     *
-     * @return array<string, mixed>
-     */
-    private function botPayload(BookingLinkResolution $link, BookingFlowState $state, mixed $location): array
-    {
-        return [
-            'status' => 'pending',
-            'date' => (string) ($state->date() ?? CarbonImmutable::now()->toDateString()),
-            'time' => (string) ($state->time() ?? ''),
-            'duration' => 0,
-            'location_name' => (string) ($location?->name ?? ''),
-            'location_address' => (string) ($location?->address ?? ''),
-            'directions_url' => null,
-            'clinic_phone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
-            'token' => null,
-        ];
     }
 
     /**
@@ -921,6 +919,33 @@ final class BookingPublicController
         ]);
     }
 
+    /**
+     * Where the language switch of a screen answered straight from a post lands (a notice, "This time was
+     * just taken"): the same screen again, now in the new language. Nothing remembered: the step to resume.
+     */
+    public function screen(Request $request, string $slug): View|RedirectResponse|Response
+    {
+        [$link, $state] = $this->active($slug);
+
+        if ($this->isResponse($link)) {
+            return $link;
+        }
+
+        $screen = $state->screen();
+
+        if ($screen === null) {
+            return $this->resume($link->settings, $state, $slug);
+        }
+
+        $location = $this->pages->offeredLocation((int) $link->settings->therapist_id, is_numeric($screen['location_id'] ?? null) ? (int) $screen['location_id'] : null);
+
+        if ($screen['view'] === 'taken') {
+            return $this->takenScreen($state, $slug, $link, $location, array_map(fn (array $slot): object => (object) $slot, (array) ($screen['slots'] ?? [])), (int) ($screen['duration'] ?? 0));
+        }
+
+        return $this->postedNotice($state, $slug, $link->therapist, $location, (string) $screen['kind'], (array) ($screen['replace'] ?? []), (int) ($screen['status'] ?? 200));
+    }
+
     // ─── Shared helpers ──────────────────────────────────────────────────────
 
     /**
@@ -934,7 +959,14 @@ final class BookingPublicController
             return [$this->notActive($link, $slug), null];
         }
 
-        return [$link, BookingFlowState::for((int) $link->settings->therapist_id)];
+        $state = BookingFlowState::for((int) $link->settings->therapist_id);
+
+        // UTM from whichever page a visit opens on, not only the landing page (spec 7.2 steps 1 to 3.3).
+        if (request()->isMethod('GET')) {
+            $state->captureUtm(request()->query());
+        }
+
+        return [$link, $state];
     }
 
     private function isResponse(mixed $value): bool
@@ -944,8 +976,10 @@ final class BookingPublicController
 
     private function notActive(BookingLinkResolution $link, string $slug): RedirectResponse|Response
     {
-        if ($link->status === BookingLinkResolution::REDIRECT) {
-            // Old name based link after it moved to a code (edge 25). The rest of the path is kept.
+        // Old name based link after it moved to a code (edge 25). The rest of the path is kept. Only a GET or
+        // HEAD moves: a form posted to the old path would lose its fields in a redirect, so it gets the page
+        // of an unknown link below.
+        if ($link->status === BookingLinkResolution::REDIRECT && in_array(request()->getMethod(), ['GET', 'HEAD'], true)) {
             $path = substr((string) request()->getPathInfo(), strlen('/book/'.$slug));
             $query = request()->getQueryString();
 
@@ -959,7 +993,7 @@ final class BookingPublicController
             ]);
         }
 
-        // Reset link and unknown slug: the same page (edge 26).
+        // Reset link, unknown slug and a post to an old name based link: the same page (edge 26).
         return response()->view('booking.inactive', [], 404);
     }
 
@@ -1055,12 +1089,53 @@ final class BookingPublicController
     /**
      * "You already have a request waiting" or "Booking limit reached", with how many and with whom.
      */
-    private function limitNotice(string $slug, BookingLinkResolution $link, mixed $location, string $kind): Response
+    private function limitNotice(BookingFlowState $state, string $slug, BookingLinkResolution $link, mixed $location, string $kind): Response
     {
-        return response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, $kind, [
+        return $this->postedNotice($state, $slug, $link->therapist, $location, $kind, [
             'count' => (int) $link->settings->max_upcoming_per_phone,
             'therapist' => BookingTherapistName::for($link->therapist),
-        ]));
+        ]);
+    }
+
+    /**
+     * A notice answered straight from a form post. The language switch on it is a GET, so it goes to
+     * /screen, which shows this notice again in the other language instead of the step the post came from.
+     *
+     * @param  array<string, mixed>  $replace
+     */
+    private function postedNotice(BookingFlowState $state, string $slug, User $therapist, mixed $location, string $kind, array $replace = [], int $status = 200): Response
+    {
+        $state->rememberScreen(['view' => 'notice', 'kind' => $kind, 'replace' => $replace, 'location_id' => $location?->id, 'status' => $status]);
+
+        return response()->view('booking.notice', $this->notice($slug, $therapist, $location, $kind, $replace) + [
+            'switchUrl' => route('booking.public.screen', ['slug' => $slug]),
+        ], $status);
+    }
+
+    /**
+     * "This time was just taken" with the other times (A17), remembered like a posted notice. The times are
+     * kept as day and start only: the patient picks one, and choosing it checks it again.
+     *
+     * @param  list<object>  $slots  with date (Y-m-d) and startTime (H:i)
+     */
+    private function takenScreen(BookingFlowState $state, string $slug, BookingLinkResolution $link, mixed $location, array $slots, int $duration): Response
+    {
+        $state->rememberScreen([
+            'view' => 'taken',
+            'slots' => array_map(fn (object $slot): array => ['date' => (string) $slot->date, 'startTime' => (string) $slot->startTime], $slots),
+            'duration' => $duration,
+            'location_id' => $location?->id,
+        ]);
+
+        return response()->view('booking.taken', [
+            'slug' => $slug,
+            'therapist' => $link->therapist,
+            'slots' => $slots,
+            'duration' => $duration,
+            'zoneLabel' => $this->zoneLabel((int) $link->settings->therapist_id),
+            'clinicPhone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
+            'switchUrl' => route('booking.public.screen', ['slug' => $slug]),
+        ]);
     }
 
     private function notice(string $slug, User $therapist, mixed $location, string $kind, array $replace = []): array
