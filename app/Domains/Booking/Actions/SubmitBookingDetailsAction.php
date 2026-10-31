@@ -95,9 +95,10 @@ final class SubmitBookingDetailsAction
             return new R(R::INVALID_NAME, phone: $phone);
         }
 
+        // No limit answer here: nothing has proven this phone yet, so the pending and upcoming limits are
+        // checked at submit, under the lock, where their answers give nothing away (spec 15.4 item 1).
         if (! (bool) config('booking.otp_enabled')) {
-            return $this->limited($data->therapistId, $phone, (int) $settings->max_upcoming_per_phone, direct: false)
-                ?? new R(R::ACCEPTED, phone: $phone, fullName: $name);
+            return new R(R::ACCEPTED, phone: $phone, fullName: $name);
         }
 
         $sent = $this->otps->issue($data->therapistId, $phone, $ipHash);

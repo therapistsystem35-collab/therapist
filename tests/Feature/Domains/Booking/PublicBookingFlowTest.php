@@ -423,20 +423,20 @@ it('shows "This time was just taken" with the next three times and lets the pati
     expect(BookingRequest::query()->sole()->start_time)->toStartWith('11:00');
 });
 
-it('refuses a second request while one is pending, with the edge 55 message', function (): void {
-    [, [$location], $slug] = publicFlowSetUp(capacities: [3]);
+it('answers a second request while one is pending with the normal request sent screen and creates nothing (edge 55)', function (): void {
+    [, , $slug] = publicFlowSetUp(capacities: [3]);
     publicFlowToReview($slug);
     publicFlowSubmit($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
-    // The phone stays in the session, so a second booking only asks for the name again. The limit is told
-    // on the details step, before the patient checks and sends anything.
+    // The phone stays in the session, so a second booking only asks for the name again. The details step
+    // says nothing about the waiting request: nothing has proven the phone (spec 15.4 item 1).
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
     $this->post("/book/{$slug}/time", ['date' => '2026-11-04', 'time' => '12:00'])->assertRedirect(route('booking.public.details', ['slug' => $slug]));
 
-    publicFlowNewDetails($slug)->assertOk()
-        ->assertSee('You already have a request waiting')
-        ->assertSee('The clinic will contact you to confirm it.')
-        ->assertSee($location->phone);
+    publicFlowNewDetails($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+    publicFlowSubmit($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
+
+    $this->get("/book/{$slug}/done")->assertOk()->assertSee('Request sent')->assertDontSee('You already have a request waiting');
     expect(BookingRequest::query()->count())->toBe(1);
 });
 

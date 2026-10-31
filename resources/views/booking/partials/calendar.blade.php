@@ -56,7 +56,9 @@
             @endforeach
         </tbody>
     </table>
-    <p class="mt-2 mb-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-tl-muted" aria-hidden="true">
+    {{-- Manrope's word space is narrow at 12px ("Days with free times" read as one word): a little extra
+         word spacing, and more room between the entries. --}}
+    <p class="mt-2 mb-0 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs leading-5 text-tl-muted [word-spacing:0.2em]" aria-hidden="true">
         {{-- Each swatch is a small day tile with a number, so it reads as a day and not as a checkbox. --}}
         <span class="inline-flex items-center gap-2"><span class="tlb-legend-day tlb-day--open">12</span>{{ __('booking.time.legend_open') }}</span>
         @if ($calendar['hasBeyond'])

@@ -434,7 +434,10 @@
                         <x-heroicon-o-calendar-days class="bkset__block-icon" aria-hidden="true" />
                         <div class="bkset__block-main">
                             <span class="bkset__block-when">{{ $when }}</span>
-                            <span class="bkset__hint">{{ $where }}@if ($block->label) · {{ $block->label }}@endif</span>
+                            <span class="bkset__hint">{{ $where }}</span>
+                            @if ($block->label)
+                                <span class="bkset__hint">{{ $block->label }}</span>
+                            @endif
                         </div>
                         <button type="button" class="bkset__icon-btn" title="Remove" aria-label="Remove time off {{ $when }}" x-on:click="askDelete(@js($block->id), @js($when))">
                             <x-heroicon-o-trash class="bkset__icon-btn-icon" aria-hidden="true" />
@@ -656,7 +659,7 @@
                         <p class="bkset__hint">They stay as they are. Contact these patients yourself if you need to move them.</p>
                         <ul class="bkset__warning-list">
                             @foreach ($blockPreview['appointments'] as $appt)
-                                <li>{{ \Carbon\CarbonImmutable::parse($appt['date'])->format('D j M') }}, {{ $appt['time'] }} · {{ $appt['patient'] }}</li>
+                                <li>{{ $appt['patient'] }}, {{ \Carbon\CarbonImmutable::parse($appt['date'])->format('D j M') }} at {{ $appt['time'] }}</li>
                             @endforeach
                         </ul>
                     @endif
@@ -665,7 +668,7 @@
                         <p class="bkset__hint">You can keep them waiting and answer each one from your Appointments page, or reject them all now. The patients are not messaged. They will see the status on their booking link.</p>
                         <ul class="bkset__warning-list">
                             @foreach ($blockPreview['requests'] as $req)
-                                <li>{{ \Carbon\CarbonImmutable::parse($req['date'])->format('D j M') }}, {{ $req['time'] }} · {{ $req['patient'] }}</li>
+                                <li>{{ $req['patient'] }}, {{ \Carbon\CarbonImmutable::parse($req['date'])->format('D j M') }} at {{ $req['time'] }}</li>
                             @endforeach
                         </ul>
                     @endif

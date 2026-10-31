@@ -55,14 +55,16 @@ use libphonenumber\PhoneNumberUtil;
  *   CONFIRMED         done, "Your appointment is confirmed", manage link
  *   PENDING           done, "Request sent. The clinic will contact you to confirm.", manage link
  *   HONEYPOT          the same screen as PENDING, without a link, nothing was created
+ *   ALREADY_PENDING   the same as HONEYPOT: an unproven new patient phone with a request waiting (edge 55)
  *   REPLAYED          the screen of the first submit (kept in the session), or a link free version
  *   FILE_NOT_FOUND    back to details with the neutral no match message (counts as a failed match)
  *   SLOT_UNAVAILABLE  "This time was just taken" with the next three times as buttons
  *   CLOSED            "not accepting online bookings" with the clinic phone
  *   BLOCKED           one generic message with the clinic phone, no reason
  *   NOT_VERIFIED      back to the details step
- *   PENDING_LIMIT     "you already have a request waiting" (edge 55), clinic phone
- *   UPCOMING_LIMIT    "you have the maximum number of upcoming bookings", clinic phone
+ *   PENDING_LIMIT     "you already have a request waiting", clinic phone (proven phones only)
+ *   UPCOMING_LIMIT    "you have the maximum number of upcoming bookings", clinic phone (proven phones
+ *                     only; an unproven new patient phone gets BLOCKED instead, spec 15.4 item 1)
  *   LINK_PAUSED       "not accepting new requests right now", clinic phone
  *   RATE_LIMITED      "too many attempts", wait time, clinic phone
  *   TURNSTILE_FAILED  back to review with a retry message
@@ -733,7 +735,9 @@ final class BookingPublicController
                 return redirect()->route('booking.public.done', ['slug' => $slug]);
 
             case R::HONEYPOT:
-                // A bot sees the normal "request sent" screen. Nothing was created.
+            case R::ALREADY_PENDING:
+                // A bot, or an unproven phone with a request already waiting: the normal "request sent"
+                // screen. Nothing was created and nobody is notified (spec 15.4 item 1, edge 55).
                 $state->rememberResult($key, $this->botPayload($link, $state, $location));
 
                 return redirect()->route('booking.public.done', ['slug' => $slug]);

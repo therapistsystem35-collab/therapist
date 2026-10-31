@@ -12,8 +12,9 @@ use Carbon\CarbonImmutable;
 /**
  * The two limits per phone (spec 7.3): one request waiting, and at most `max_upcoming_per_phone`
  * upcoming online bookings. The submit checks them under the therapist lock; the flow also checks them
- * as soon as the phone is proven (a file match, a verified code, or a new patient's phone with codes
- * off), so a patient at the limit hears it before picking everything else, not after.
+ * as soon as the phone is proven (a file match or a verified code), so a patient at the limit hears it
+ * before picking everything else. A new patient's phone with codes off is proven by nothing, so it is
+ * checked at submit only, with answers that give nothing away (spec 15.4 item 1).
  */
 final class BookingPhoneLimits
 {

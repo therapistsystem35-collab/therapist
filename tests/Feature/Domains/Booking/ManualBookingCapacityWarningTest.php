@@ -121,7 +121,7 @@ it('does not count the appointment being edited against itself', function (): vo
         ->and(app(BookingCapacityProbeService::class)->probe($therapist->id, $location->id, '2026-11-04', '10:00', 45, null))->not->toBeNull();
 });
 
-it('stays silent when booking is off, the flag is off, or the location is not offered', function (): void {
+it('stays silent when booking is off with nothing waiting, the flag is off, or the location is not offered', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     availabilityAppointment($therapist, $location, '2026-11-04', '10:00', 45);
     $probe = fn () => app(BookingCapacityProbeService::class)->probe($therapist->id, $location->id, '2026-11-04', '10:00', 45);
@@ -132,8 +132,17 @@ it('stays silent when booking is off, the flag is off, or the location is not of
     expect($probe())->toBeNull();
     BookingLocationSettings::query()->update(['offered' => true]);
 
+    // Booking off and no request waiting: no place is promised to anyone.
     BookingSettings::query()->update(['enabled' => false]);
     expect($probe())->toBeNull();
+
+    // Booking off with a request still waiting (edge 11): probed as when booking is on (B2).
+    App\Domains\Booking\Models\BookingRequest::factory()->create([
+        'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id, 'date' => '2026-11-20',
+        'start_time' => '10:00:00', 'status' => 'pending', 'expires_at' => now()->addDay(),
+    ]);
+    expect($probe())->not->toBeNull();
+    App\Domains\Booking\Models\BookingRequest::query()->delete();
     BookingSettings::query()->update(['enabled' => true]);
 
     config()->set('booking.enabled', false);
@@ -149,4 +158,20 @@ it('ignores cancelled appointments and expired holds', function (): void {
     ]);
 
     expect(app(BookingCapacityProbeService::class)->probe($therapist->id, $location->id, '2026-11-04', '10:00', 45))->toBeNull();
+});
+
+it('warns when booking is switched off and a held request would be pushed over capacity (spec 10.13, edge 11)', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    config()->set('booking.otp_enabled', true);
+    createRequestPhone($therapist, '71 123 456', otpVerified: true);
+    createRequestSubmit($therapist, $location);
+    BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
+
+    Livewire::test(AppointmentBookingModal::class)
+        ->call('saveAppointmentFromClient', manualDraft($location->id))
+        ->assertNotSet('capacityWarning', null)
+        ->assertSee('1 waiting request')
+        ->assertSee('Save anyway');
+
+    expect(AppointmentSchedule::query()->count())->toBe(0);
 });

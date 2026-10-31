@@ -159,7 +159,7 @@ it('holds a file phone to the one pending request per phone limit like any other
     createRequestPhone($therapist, '71 123 456');
 
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING)
-        ->and(createRequestSubmit($therapist, $location, ['startTime' => '14:00'])->status)->toBe(R::PENDING_LIMIT)
+        ->and(createRequestSubmit($therapist, $location, ['startTime' => '14:00'])->status)->toBe(R::ALREADY_PENDING)
         ->and(BookingRequest::query()->count())->toBe(1);
 });
 

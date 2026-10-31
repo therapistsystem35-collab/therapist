@@ -47,6 +47,12 @@ final readonly class CreateBookingRequestResult
 
     public const string TURNSTILE_FAILED = 'turnstile_failed';
 
+    /**
+     * A new patient on an unproven phone that already has a request waiting (spec 15.4 item 1, edge 55).
+     * The controller renders the normal "request sent" screen, without a link. Nothing was created.
+     */
+    public const string ALREADY_PENDING = 'already_pending';
+
     /** A bot filled the hidden field. The controller renders the normal "request sent" screen. */
     public const string HONEYPOT = 'honeypot';
 
