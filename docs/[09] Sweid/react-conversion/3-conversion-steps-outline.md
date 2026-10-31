@@ -1,0 +1,104 @@
+# React conversion — realistic steps outline
+
+**Date:** 2026-10-31  
+**Approach:** Strangler migration in one repo. Laravel domain stays. Filament / Livewire / Blade panels go away **per batch**, not in one big bang.
+
+---
+
+## Phase 0 — Decide (1–2 days)
+
+1. Confirm **one repo**; React under `resources/js` (or `frontend/`).
+2. Pick API style: **JSON API + Sanctum (cookie SPA)** — usual for same-domain Laravel.
+3. Pick cutover style: **strangler** (old UI + new UI side by side).
+4. Freeze “no new Filament pages” for surfaces you’re about to migrate.
+
+---
+
+## Phase 1 — Inventory (before coding UI)
+
+Collect, per panel (**Admin / Physio / Patient / Public**):
+
+1. List of **pages/routes** (Filament pages + Livewire islands).
+2. Per page: **reads** (lists, detail, charts) vs **writes** (modals → Actions).
+3. Shared chrome: nav, auth, notifications, uploads, PDF/export, calendar, SurveyJS, realtime.
+4. Mark each item: **API already exists?** / **needs new endpoint?** / **depends on EncryptedId + Policy**.
+5. Rank by risk: auth → shell → low-write lists → high-write clinical flows last.
+
+**Output:** checklist — `page → Actions used → API needed → React batch #`.
+
+---
+
+## Phase 2 — Foundation (do once)
+
+1. Scaffold React + Vite + Tailwind + router + TanStack Query + form lib.
+2. Wire Laravel to serve SPA + `routes/api.php` prefix.
+3. Auth end-to-end: login, logout, session, CSRF, role → panel redirect.
+4. Shared API client (errors, 401, EncryptedId params).
+5. App shell: layout, nav, empty states, loading patterns.
+6. One **spike feature** end-to-end (e.g. tiny read-only list): React → API → Policy → Service/Repo.
+
+Do **not** migrate clinical UI before this works.
+
+---
+
+## Phase 3 — Migrate in batches (strangler)
+
+**Batch rule:** one vertical slice = UI + API + authorize + tests. Ship behind a flag or alternate URL (`/app/...` vs Filament).
+
+| Batch | What | Why |
+|-------|------|-----|
+| **A** | Auth + shell + role home | Everything else hangs on this |
+| **B** | Simple Admin/Physio **read lists** (patients/therapists indexes) | Low write risk; proves tables/filters |
+| **C** | Simple **CRUD modals** on those lists | Replaces Pattern A create/edit |
+| **D** | Settings / profile / notifications | Medium; shared everywhere |
+| **E** | Appointments + FullCalendar | Isolated but complex UI |
+| **F** | Case detail + session panel | Many Actions — **sub-batch** (overview → notes → payments → exercises) |
+| **G** | Clinical (SurveyJS, pain-map, medical history) | Specialized widgets |
+| **H** | Analytics/charts + exports/PDF | Mostly read + download endpoints |
+| **I** | Patient portal | Separate panel; reuse patterns |
+| **J** | Public site (optional last) | Often still Blade is fine |
+
+### Per batch
+
+1. Inventory Actions/Policies already used by that page.
+2. Add thin API controllers → call existing Actions (no domain rewrite).
+3. Build React page + wire Query/mutations.
+4. Feature-test API; smoke-test UI.
+5. Point traffic at React URL; keep Filament until stable.
+6. Only then delete that Filament/Livewire page.
+
+---
+
+## Phase 4 — Hardening
+
+1. Parity pass: every old route has a React owner (or deliberate drop).
+2. Perf: keep repo pagination/eager-load — don’t reintroduce N+1 in API resources.
+3. Security: every endpoint `authorize` + therapist tenant checks (same as today).
+4. Remove Filament panel providers, Livewire components, dead Blade for migrated areas.
+5. CI: Pest for API + React checks as you adopt them.
+
+---
+
+## Phase 5 — Cleanup
+
+1. Uninstall Filament/Livewire if nothing left.
+2. Drop Alpine-only panel chrome.
+3. Update project rules/docs: thin React page → API → Action.
+
+---
+
+## What not to do
+
+- Don’t rewrite Domains/Actions “for React”.
+- Don’t migrate all panels at once.
+- Don’t start with Case Session / clinical — start with auth + one boring list.
+
+---
+
+## Timeline feel (honest)
+
+| Scope | Feel |
+|-------|------|
+| Foundation + first list | Days to a couple of weeks |
+| Full Physio clinical surface | Months, many batches |
+| Whole product (all panels) | Multi-month program — not one PR |
