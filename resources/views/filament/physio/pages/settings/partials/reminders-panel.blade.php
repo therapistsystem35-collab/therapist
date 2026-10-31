@@ -153,6 +153,8 @@
                                         Private
                                     </button>
                                 </div>
+                                {{-- Twilio only: under Meta patients get one bilingual message, so there is one bubble. --}}
+                                @unless($metaReminderPreview)
                                 <div class="appt-template-toggle appt-lang-toggle" role="group" aria-label="Preview language">
                                     <button
                                         type="button"
@@ -174,6 +176,7 @@
                                         العربية
                                     </button>
                                 </div>
+                                @endunless
                             @endif
                         </div>
                     @endif

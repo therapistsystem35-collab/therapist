@@ -144,3 +144,45 @@ it('leaves values too short to matter alone and catches the JSON escaped form', 
     expect(WhatsAppParameterRedactor::redact($text, ['1', 'رنا']))
         ->toBe('error 132000 for "1" and "[redacted]" and [redacted]');
 });
+
+it('redacts whole values only, never inside the template name', function (): void {
+    $text = '(#132001) template name (login_ready) does not exist in en; button: login; code=otp482913; "Rana Haddad"';
+
+    expect(WhatsAppParameterRedactor::redact($text, ['login', '482913', 'Rana Haddad']))
+        ->toBe('(#132001) template name (login_ready) does not exist in en; button: [redacted]; code=otp[redacted]; "[redacted]"');
+});
+
+it('keeps the template name in a refused login_ready send', function (): void {
+    Http::fake([
+        'graph.facebook.com/*' => Http::response(['error' => [
+            'message' => '(#132001) Template name does not exist in the translation',
+            'type' => 'OAuthException',
+            'code' => 132001,
+            'error_data' => ['messaging_product' => 'whatsapp', 'details' => 'template name (login_ready) does not exist in en'],
+            'fbtrace_id' => 'AbCdEf123',
+        ]], 404),
+    ]);
+
+    try {
+        app(MetaWhatsAppChannel::class)->send(new MessageData(
+            to: '+96171123456',
+            body: '',
+            template: new WhatsAppTemplateMessage(WhatsAppTemplate::LoginReady, buttonParameters: [0 => 'login']),
+        ));
+        $this->fail('Expected a delivery failure.');
+    } catch (MessageDeliveryException $e) {
+        expect($e->getMessage())->toContain('(login_ready)')->not->toContain('[redacted]_ready');
+    }
+});
+
+it('redacts an Arabic half value whether the echo keeps its isolate marks or not', function (): void {
+    $message = new MessageData(
+        to: '+96171123456',
+        body: '',
+        template: new WhatsAppTemplateMessage(WhatsAppTemplate::AppointmentReminder, 'en', ["\u{2068}Rana Haddad\u{2069}"]),
+    );
+    $secrets = WhatsAppParameterRedactor::parametersOf($message);
+    $echo = 'got ["Rana Haddad"] and '.json_encode(["\u{2068}Rana Haddad\u{2069}"]);
+
+    expect(WhatsAppParameterRedactor::redact($echo, $secrets))->not->toContain('Rana')->not->toContain('Haddad');
+});

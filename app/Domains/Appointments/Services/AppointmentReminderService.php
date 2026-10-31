@@ -21,6 +21,7 @@ use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Support\UnicodeIsolate;
 use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
@@ -801,6 +802,8 @@ class AppointmentReminderService
         $redacted = [];
 
         foreach ($message->meta->bodyParameters as $index => $value) {
+            // The Arabic half's isolate marks would hide a phone from the phone mask.
+            $value = UnicodeIsolate::strip($value);
             $redacted[(string) ($index + 1)] = match ($message->metaSlots[$index] ?? null) {
                 AppointmentWhatsAppMessage::SLOT_DATE, AppointmentWhatsAppMessage::SLOT_TIME => $value,
                 AppointmentWhatsAppMessage::SLOT_NAME => LogRedactor::maskContact($value) ?? '***',

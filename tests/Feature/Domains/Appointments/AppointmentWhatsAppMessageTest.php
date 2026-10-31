@@ -50,6 +50,17 @@ function waClinicLocation(int $therapistProfileId, array $overrides = []): Thera
     ], $overrides));
 }
 
+/**
+ * Arabic half values as the builder sends them: each in a first strong isolate pair.
+ *
+ * @param  list<string>  $values
+ * @return list<string>
+ */
+function waIsolated(array $values): array
+{
+    return array_map(fn (string $value): string => "\u{2068}{$value}\u{2069}", $values);
+}
+
 // ─── Levantine Arabic ──────────────────────────────────────────────────────
 
 it('writes Arabic dates with Levantine month names and Western digits', function (): void {
@@ -86,7 +97,7 @@ it('builds the clinic reminder: Twilio map unchanged, Meta body with an Arabic h
         ->and($message->meta->language)->toBe('en')
         ->and($message->meta->bodyParameters)->toBe([
             'Rana Saleh', 'Aug 1, 2026', '2:30 PM', 'Maya Haddad', 'Hamra Street, Beirut', '01 234 567',
-            'Rana Saleh', '1 آب 2026', '2:30 مساءً', 'Maya Haddad', 'Hamra Street, Beirut', '01 234 567',
+            ...waIsolated(['Rana Saleh', '1 آب 2026', '2:30 مساءً', 'Maya Haddad', 'Hamra Street, Beirut', '01 234 567']),
         ])
         ->and(array_keys($message->meta->buttonParameters))->toBe([0, 1]);
 
@@ -133,7 +144,7 @@ it('builds the private reminder with ten parameters and one contact button', fun
         ->and($message->variables)->not->toHaveKey('6')
         ->and($message->meta->bodyParameters)->toBe([
             'Rana Saleh', 'Aug 1, 2026', '2:30 PM', 'Maya Haddad', '+961 70 999 999',
-            'Rana Saleh', '1 آب 2026', '2:30 مساءً', 'Maya Haddad', '+961 70 999 999',
+            ...waIsolated(['Rana Saleh', '1 آب 2026', '2:30 مساءً', 'Maya Haddad', '+961 70 999 999']),
         ])
         ->and(array_keys($message->meta->buttonParameters))->toBe([0])
         ->and(AppointmentLinkCode::query()->sole()->purpose)->toBe(AppointmentLinkPurpose::Contact);
@@ -147,8 +158,38 @@ it('uses Arabic fallbacks in the Arabic half when the clinic has no address or p
 
     $body = app(AppointmentWhatsAppMessageBuilder::class)->build($appointment->fresh(), $location, 'Rana', WhatsAppTemplate::AppointmentReminder)->meta->bodyParameters;
 
-    expect([$body[4], $body[5], $body[10], $body[11]])->toBe(['Clinic location', 'Contact your clinic', 'موقع العيادة', 'تواصل مع عيادتك']);
+    expect([$body[4], $body[5], $body[10], $body[11]])->toBe(['Clinic location', 'Contact your clinic', ...waIsolated(['موقع العيادة', 'تواصل مع عيادتك'])]);
 });
+
+it('isolates every Arabic half parameter and none of the English half, for all three appointment templates', function (WhatsAppTemplate $template, int $half): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $therapist->forceFill(['phone' => '+96170222222'])->save();
+    $location = waClinicLocation((int) $profile->id, ['address' => '123 Hamra Street, Beirut', 'phone' => '+96170222222']);
+    $appointment = reminderAppointment($therapist, reminderPatient($therapist), ['therapist_location_id' => $location->id]);
+
+    $body = app(AppointmentWhatsAppMessageBuilder::class)->build($appointment->fresh(), $location, 'Rana', $template)->meta->bodyParameters;
+
+    expect($body)->toHaveCount($half * 2);
+
+    foreach (array_slice($body, 0, $half) as $english) {
+        expect($english)->not->toContain("\u{2068}")->not->toContain("\u{2069}");
+    }
+
+    foreach (array_slice($body, $half) as $arabic) {
+        expect($arabic)->toStartWith("\u{2068}")->toEndWith("\u{2069}")
+            ->and(mb_substr_count($arabic, "\u{2068}"))->toBe(1);
+    }
+
+    expect($body)->toContain("\u{2068}+961 70 222 222\u{2069}");
+
+    if ($template !== WhatsAppTemplate::AppointmentReminderPrivate) {
+        expect($body)->toContain("\u{2068}123 Hamra Street, Beirut\u{2069}");
+    }
+})->with([
+    'clinic reminder' => [WhatsAppTemplate::AppointmentReminder, 6],
+    'booking confirmed' => [WhatsAppTemplate::BookingConfirmed, 6],
+    'private reminder' => [WhatsAppTemplate::AppointmentReminderPrivate, 5],
+]);
 
 // ─── Reminder send under Meta ──────────────────────────────────────────────
 

@@ -17,7 +17,7 @@ Each has a recommendation. Phase 2 follows the recommendation unless you say oth
 | D3 | Reminder settings preview | Gated on the provider: dev's current Twilio preview under twilio, the Meta preview under meta. On play the preview changed for everyone, which would show therapists a message that Twilio does not send. |
 | D4 | Link codes under Twilio | Kept as on play: the reminder builder writes `appointment_link_codes` rows on every reminder, even under Twilio. Nobody sees these rows, the daily prune deletes them, and the builder stays identical to play. |
 | D5 | Strict CSP on /map and /contact | Left out. It needs `CSP_STRICT_REPORT_ONLY`, a key outside WHATSAPP_PROVIDER and META_*, and booking shares the code. The pages load no script. They get dev's default policy plus PrivatePageHeaders. |
-| D6 | `whatsapp:test-template` | **Approved, changed:** runs in local, testing and staging. Refuses production only. |
+| D6 | `whatsapp:test-template` | **Approved, changed (2026-11-01):** local and testing send to any number. Staging and production send only to a number in `WHATSAPP_TEST_PHONES` (comma separated, empty by default, so both refuse every number until it is set). `--local-links` runs in local and testing only. |
 | D7 | `MESSAGE_CHANNEL=log` / LogMessageChannel | Left out. It is a staging tool built for booking testers and needs MESSAGE_CHANNEL and a `messages` log channel. The provider switch on dev has two branches, twilio and meta. |
 | D8 | Queue moves on play | Left out: login-ready and activation-resend moving onto queues, plus SendLoginReadyWhatsAppJob and SendTherapistActivationWhatsAppJob. They change when and how those sends happen, which rule 4 forbids. Only the `template:` and `context:` arguments are ported into the existing synchronous calls. |
 
@@ -146,6 +146,7 @@ config/services.php: port only `whatsapp_provider` and the `meta_whatsapp` block
 |---|---|
 | app/Console/Commands/WhatsAppTestTemplateCommand.php | `whatsapp:test-template {template} {phone}`. Design below. |
 | tests/Feature/Console/WhatsAppTestTemplateCommandTest.php | Tests for it |
+| app/Console/Commands/WhatsAppCheckTemplatesCommand.php | `whatsapp:check-templates`: read only. Fetches the WABA's templates and prints PASS or FAIL per template the app sends: exists in `en`, APPROVED, every URL button starts with `https://theralink.cloud/`, holds no `%7B`, and is the URL in `WhatsAppTemplate::buttonUrls()`. Needs META_WA_WABA_ID and a token with whatsapp_business_management. |
 | database/migrations/2026_11_01_000001_add_meta_columns_to_outbound_messages_table.php | Section 5 |
 
 `whatsapp:test-template` design:
@@ -153,9 +154,9 @@ config/services.php: port only `whatsapp_provider` and the `meta_whatsapp` block
 - `{phone}` goes through WhatsAppRecipientNumber, so a bare Lebanese number works. Anything else is refused.
 - It sends through MetaWhatsAppChannel directly, not the bound IMessageChannel, so it tests Meta even while WHATSAPP_PROVIDER=twilio locally.
 - Sample values: reminder clinic with 12 body parameters (English half, then Arabic with LevantineArabicDate) and 2 button codes, private with 10 and 1, subscription with the name twice, login_ready with button `login`, account_activation with button `sample-activation-token`, verification_code with `123456`. Button codes are random 22-character strings that are not stored, so the buttons open the neutral 404 page.
-- Refuses in production (D6). The check runs first, before any config or network call.
+- Outside local and testing it sends only to a number in `WHATSAPP_TEST_PHONES` (D6). The check runs before any network call.
 - Prints the wamid on success and the redacted Graph error on failure. It never prints the token.
-- Tests: refuses in production, runs in staging, refuses an unknown template, and posts the right name, language, parameter counts and buttons for each template (Http::fake).
+- Tests: staging and production refuse every number while the list is empty and any number not on it, send to a listed number, local and testing send to any number; refuses an unknown template, and posts the right name, language, parameter counts and buttons for each template (Http::fake).
 
 ## 3. Booking dependencies and how each is cut
 

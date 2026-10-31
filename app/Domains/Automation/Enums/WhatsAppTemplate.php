@@ -38,6 +38,31 @@ enum WhatsAppTemplate
     /** The language every approved template exists in. */
     public const string LANGUAGE = 'en';
 
+    /** The host every approved URL button starts with. */
+    public const string BUTTON_HOST = 'https://theralink.cloud';
+
+    /**
+     * URL buttons exactly as approved in WhatsApp Manager, keyed by button index. {{1}} is the
+     * dynamic suffix a send fills in. A copy code button is not a URL button and is not listed.
+     *
+     * @return array<int, string>
+     */
+    public function buttonUrls(): array
+    {
+        return match ($this) {
+            self::AppointmentReminder, self::BookingConfirmed => [
+                0 => self::BUTTON_HOST.'/map/{{1}}',
+                1 => self::BUTTON_HOST.'/contact/{{1}}',
+            ],
+            self::AppointmentReminderPrivate => [0 => self::BUTTON_HOST.'/contact/{{1}}'],
+            self::SubscriptionExpiry => [0 => self::BUTTON_HOST.'/physio-dashboard/subscription'],
+            self::LoginReady => [0 => self::BUTTON_HOST.'/{{1}}'],
+            self::AccountLocked => [0 => self::BUTTON_HOST.'/forgot-password'],
+            self::AccountActivation => [0 => self::BUTTON_HOST.'/activate/{{1}}'],
+            self::VerificationCode => [],
+        };
+    }
+
     public function metaName(): string
     {
         return match ($this) {

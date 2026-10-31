@@ -49,6 +49,12 @@ return [
     */
     'whatsapp_provider' => env('WHATSAPP_PROVIDER', 'twilio'),
 
+    /*
+    | Comma separated numbers whatsapp:test-template may send to outside local and testing. Empty
+    | (the default) means staging and production refuse every number.
+    */
+    'whatsapp_test_phones' => env('WHATSAPP_TEST_PHONES', ''),
+
     'meta_whatsapp' => [
         'access_token' => env('META_WA_ACCESS_TOKEN'),
         'phone_number_id' => env('META_WA_PHONE_NUMBER_ID'),

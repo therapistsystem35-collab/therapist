@@ -47,15 +47,19 @@
                                 For questions or rescheduling, contact your therapist directly at <strong x-text="previewPhone()"></strong>.
                             </p>
                             <p aria-hidden="true">━━━━━━━━━━</p>
+                            {{-- Every value in <bdi>, as the real message isolates them (U+2068 … U+2069):
+                                 "123 Hamra Street, Beirut" and "+961 70 111 111" keep their order in RTL.
+                                 The phone is dir="ltr": a <bdi> with no letters takes the RTL parent's
+                                 direction, while an isolate with no letters falls back to left to right. --}}
                             <div dir="rtl" lang="ar">
                                 <p class="appt-phone__rtl">
-                                    مرحباً <strong x-text="samplePatientName"></strong>، نذكّرك بموعدك يوم <strong x-text="sampleAppointmentDateAr"></strong>
-                                    الساعة <strong x-text="sampleAppointmentTimeAr"></strong> مع <strong x-text="previewTherapistName()"></strong>.
+                                    مرحباً <strong><bdi x-text="samplePatientName"></bdi></strong>، نذكّرك بموعدك يوم <strong><bdi x-text="sampleAppointmentDateAr"></bdi></strong>
+                                    الساعة <strong><bdi x-text="sampleAppointmentTimeAr"></bdi></strong> مع <strong><bdi x-text="previewTherapistName()"></bdi></strong>.
                                 </p>
-                                <p class="appt-phone__rtl" x-show="template === 'clinic'">📍 المكان: <strong x-text="previewLocationLine()"></strong></p>
+                                <p class="appt-phone__rtl" x-show="template === 'clinic'">📍 المكان: <strong><bdi x-text="previewLocationLine()"></bdi></strong></p>
                                 <p class="appt-phone__rtl">
                                     <span x-text="template === 'clinic' ? 'يرجى الحضور في الموعد المحدد.' : 'يرجى الاستعداد في الموعد المحدد.'"></span><br>
-                                    للاستفسار أو تغيير الموعد، يرجى التواصل مباشرة مع المعالج على <strong x-text="previewPhone()"></strong>.
+                                    للاستفسار أو تغيير الموعد، يرجى التواصل مباشرة مع المعالج على <strong><bdi dir="ltr" x-text="previewPhone()"></bdi></strong>.
                                 </p>
                                 <p class="appt-phone__rtl">شكراً لكم،<br>فريق TheraLink</p>
                             </div>

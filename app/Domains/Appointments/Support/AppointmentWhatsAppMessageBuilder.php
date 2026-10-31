@@ -10,6 +10,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentLinkCodeService;
 use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
+use App\Domains\Automation\Support\UnicodeIsolate;
 use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver;
@@ -127,9 +128,10 @@ final class AppointmentWhatsAppMessageBuilder
             $fallbacksAr[] = self::FALLBACK_PHONE_AR;
         }
 
-        // A fallback phone text is English; the Arabic half gets the Arabic one.
+        // A fallback phone text is English; the Arabic half gets the Arabic one. Every Arabic half
+        // value is isolated, so a Latin address or a +961 phone keeps its order in the RTL text.
         $arabic = array_map(
-            static fn (string $value): string => $value === self::FALLBACK_PHONE_EN ? self::FALLBACK_PHONE_AR : $value,
+            static fn (string $value): string => UnicodeIsolate::wrap($value === self::FALLBACK_PHONE_EN ? self::FALLBACK_PHONE_AR : $value),
             $arabic,
         );
 

@@ -65,3 +65,33 @@ it('falls back to the therapist phone in the Meta preview only', function (): vo
 
     Livewire::test(PhysioSettingsRemindersTab::class)->assertSet('previewReminderPhoneLine', '+961 70 999 999');
 });
+
+it('shows one bilingual bubble without the language switch under meta, and keeps the switch under twilio', function (): void {
+    $this->actingAs(reminderPreviewTherapist());
+
+    config(['services.whatsapp_provider' => 'meta']);
+    Livewire::test(PhysioSettingsRemindersTab::class)
+        ->assertSee('Patients receive both languages in one message.')
+        ->assertDontSeeHtml('aria-label="Preview language"')
+        ->assertDontSeeHtml("x-show=\"lang === 'en'\"");
+
+    config(['services.whatsapp_provider' => 'twilio']);
+    Livewire::test(PhysioSettingsRemindersTab::class)
+        ->assertSeeHtml('aria-label="Preview language"')
+        ->assertSeeHtml("x-show=\"lang === 'ar'\"");
+});
+
+it('isolates every value of the Arabic half of the Meta preview in bdi', function (): void {
+    config(['services.whatsapp_provider' => 'meta']);
+    $this->actingAs(reminderPreviewTherapist());
+
+    $html = Livewire::test(PhysioSettingsRemindersTab::class)->html();
+    $arabicHalf = Illuminate\Support\Str::between($html, '<div dir="rtl" lang="ar">', 'شكراً لكم');
+
+    foreach (['samplePatientName', 'sampleAppointmentDateAr', 'sampleAppointmentTimeAr', 'previewTherapistName()', 'previewLocationLine()'] as $value) {
+        expect($arabicHalf)->toContain('<bdi x-text="'.$value.'"></bdi>');
+    }
+
+    // No letters in a phone: without dir="ltr" the bdi would take the RTL direction ("111 111 70 961+").
+    expect($arabicHalf)->toContain('<bdi dir="ltr" x-text="previewPhone()"></bdi>');
+});

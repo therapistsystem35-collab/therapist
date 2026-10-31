@@ -109,3 +109,23 @@ it('trims after the cap and uses the fallback for an empty variable', function (
         ->and($clean['2'])->toBe('soon')
         ->and($clean['9'])->toBe('n/a');
 });
+
+it('keeps the Unicode isolate pair around an Arabic half value, cleaning only the inside', function (): void {
+    $fsi = "\u{2068}";
+    $pdi = "\u{2069}";
+    $sanitizer = new WhatsAppVariableSanitizer;
+
+    $clean = $sanitizer->sanitize([
+        'address' => $fsi."123 Hamra Street,\nBeirut ".$pdi,
+        'phone' => $fsi.'+961 70 111 111'.$pdi,
+        'empty' => $fsi.'  '.$pdi,
+        'long' => $fsi.str_repeat('a', 205).$pdi,
+        'plain' => '+961 70 111 111',
+    ], ['empty' => 'تواصل مع عيادتك']);
+
+    expect($clean['address'])->toBe($fsi.'123 Hamra Street, Beirut'.$pdi)
+        ->and($clean['phone'])->toBe($fsi.'+961 70 111 111'.$pdi)
+        ->and($clean['empty'])->toBe($fsi.'تواصل مع عيادتك'.$pdi)
+        ->and($clean['long'])->toBe($fsi.str_repeat('a', 200).$pdi)
+        ->and($clean['plain'])->toBe('+961 70 111 111');
+});

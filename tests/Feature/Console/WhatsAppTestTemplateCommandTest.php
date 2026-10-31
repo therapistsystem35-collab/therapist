@@ -55,22 +55,72 @@ function templateShape(array $template): array
     return ['body' => $body, 'buttons' => $buttons];
 }
 
-it('refuses to run in production without calling Meta', function (): void {
-    app()->detectEnvironment(fn () => 'production');
+it('refuses every number in staging and production while WHATSAPP_TEST_PHONES is empty', function (string $environment): void {
+    app()->detectEnvironment(fn () => $environment);
+    config(['services.whatsapp_test_phones' => '']);
 
     $this->artisan('whatsapp:test-template', ['template' => 'login_ready', 'phone' => '+96170111111'])
-        ->expectsOutputToContain('does not run in production')
+        ->expectsOutputToContain('only sends to a number in WHATSAPP_TEST_PHONES')
         ->assertFailed();
 
     Http::assertNothingSent();
-});
+})->with(['staging', 'production']);
 
-it('runs in staging', function (): void {
-    app()->detectEnvironment(fn () => 'staging');
+it('sends in staging and production to a number in WHATSAPP_TEST_PHONES, written in any accepted form', function (string $environment, string $phone): void {
+    app()->detectEnvironment(fn () => $environment);
+    config(['services.whatsapp_test_phones' => ' +96171000000 , 70 111 111,not-a-number']);
 
-    $this->artisan('whatsapp:test-template', ['template' => 'account_locked', 'phone' => '+96170111111'])->assertSuccessful();
+    $this->artisan('whatsapp:test-template', ['template' => 'account_locked', 'phone' => $phone])
+        ->expectsOutputToContain('Sent account_locked')
+        ->assertSuccessful();
 
     Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request): bool => $request['to'] === '96170111111');
+})->with([
+    'staging, E.164' => ['staging', '+96170111111'],
+    'staging, local form' => ['staging', '70 111 111'],
+    'production, E.164' => ['production', '+96170111111'],
+    'production, local form' => ['production', '70111111'],
+]);
+
+it('refuses a number not in WHATSAPP_TEST_PHONES in staging and production', function (string $environment): void {
+    app()->detectEnvironment(fn () => $environment);
+    config(['services.whatsapp_test_phones' => '+96170111111']);
+
+    $this->artisan('whatsapp:test-template', ['template' => 'account_locked', 'phone' => '+96170111112'])
+        ->expectsOutputToContain('only sends to a number in WHATSAPP_TEST_PHONES')
+        ->assertFailed();
+
+    Http::assertNothingSent();
+})->with(['staging', 'production']);
+
+it('sends to any number in local and testing, whatever WHATSAPP_TEST_PHONES says', function (string $environment): void {
+    app()->detectEnvironment(fn () => $environment);
+    config(['services.whatsapp_test_phones' => '+96170111111']);
+
+    $this->artisan('whatsapp:test-template', ['template' => 'account_locked', 'phone' => '+96170999999'])->assertSuccessful();
+
+    Http::assertSentCount(1);
+})->with(['local', 'testing']);
+
+it('refuses --local-links outside local and testing, writing nothing', function (string $environment): void {
+    app()->detectEnvironment(fn () => $environment);
+    config(['services.whatsapp_test_phones' => '+96170111111']);
+
+    $this->artisan('whatsapp:test-template', ['template' => 'account_activation', '--local-links' => true])
+        ->expectsOutputToContain('runs in local and testing only')
+        ->assertFailed();
+
+    Http::assertNothingSent();
+    expect(App\Domains\PatientPortal\Models\AccountActivationToken::query()->count())->toBe(0);
+})->with(['staging', 'production']);
+
+it('asks for a phone when none is given', function (): void {
+    $this->artisan('whatsapp:test-template', ['template' => 'login_ready'])
+        ->expectsOutputToContain('Pass the phone number')
+        ->assertFailed();
+
+    Http::assertNothingSent();
 });
 
 it('refuses an unknown template and lists the approved names', function (): void {
@@ -108,3 +158,26 @@ it('sends each approved template with the parameter count and buttons it was app
     'account activation' => ['account_activation', 'account_activation', 0, ['0']],
     'verification code' => ['verification_code', 'verification_code', 1, ['0']],
 ]);
+
+it('prints button URLs live and on APP_URL with --local-links, sending nothing', function (string $name, string $live, string $local): void {
+    config(['app.url' => 'http://localhost:8080']);
+
+    $this->artisan('whatsapp:test-template', ['template' => $name, '--local-links' => true])
+        ->expectsOutputToContain('live:  '.$live)
+        ->expectsOutputToContain('local: '.$local)
+        ->assertSuccessful();
+
+    Http::assertNothingSent();
+})->with([
+    'login ready' => ['login_ready', 'https://theralink.cloud/login', 'http://localhost:8080/login'],
+    'account locked' => ['account_locked', 'https://theralink.cloud/forgot-password', 'http://localhost:8080/forgot-password'],
+    'subscription expiry' => ['subscription_expiry', 'https://theralink.cloud/physio-dashboard/subscription', 'http://localhost:8080/physio-dashboard/subscription'],
+]);
+
+it('says the verification code button opens no page with --local-links', function (): void {
+    $this->artisan('whatsapp:test-template', ['template' => 'verification_code', '--local-links' => true])
+        ->expectsOutputToContain('copy code button only')
+        ->assertSuccessful();
+
+    Http::assertNothingSent();
+});
