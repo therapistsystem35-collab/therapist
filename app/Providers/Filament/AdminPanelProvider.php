@@ -14,6 +14,7 @@ use App\Http\Controllers\Exports\TherapistExportDownloadController;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
+use App\Http\Middleware\RedirectFilamentPanelHomeToSpa;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -94,6 +95,7 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 FilamentRedirectToLogin::class,
                 EnsureUserIsAdmin::class,
+                RedirectFilamentPanelHomeToSpa::class,
                 RecordUserLastSeen::class,
             ])
             ->authenticatedRoutes(function (): void {

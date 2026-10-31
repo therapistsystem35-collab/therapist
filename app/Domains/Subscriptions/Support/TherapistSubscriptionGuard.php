@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Support;
 
+use App\Core\Auth\Support\SpaPanelCutover;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -93,7 +94,9 @@ final class TherapistSubscriptionGuard
 
     public static function subscriptionPath(): string
     {
-        return '/physio-dashboard/subscription';
+        return SpaPanelCutover::enabled()
+            ? SpaPanelCutover::physioSubscriptionHome()
+            : '/physio-dashboard/subscription';
     }
 
     /**
@@ -107,11 +110,32 @@ final class TherapistSubscriptionGuard
             return true;
         }
 
+        if ($path === 'logout' || $path === 'app/login') {
+            return true;
+        }
+
         if ($path === 'physio-dashboard/subscription' || str_starts_with($path, 'physio-dashboard/subscription/')) {
             return true;
         }
 
         if ($path === 'physio-dashboard/settings' || str_starts_with($path, 'physio-dashboard/settings/')) {
+            return true;
+        }
+
+        if ($path === 'app/physio/subscription' || str_starts_with($path, 'app/physio/subscription/')) {
+            return true;
+        }
+
+        if ($path === 'app/physio/settings' || str_starts_with($path, 'app/physio/settings/')) {
+            return true;
+        }
+
+        if ($request->is('api/auth/*')
+            || $request->is('api/me')
+            || $request->is('api/me/*')
+            || $request->is('api/physio/subscription')
+            || $request->is('api/physio/settings/practice')
+            || $request->is('api/physio/settings/practice/*')) {
             return true;
         }
 

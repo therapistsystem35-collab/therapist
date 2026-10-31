@@ -35,6 +35,7 @@ final class PhysioSubscriptionStatusController extends Controller
                 'days_remaining' => $endsAt === null
                     ? null
                     : max(0, (int) $now->diffInDays($endsAt, false)),
+                // Billing UI remains Filament until a dedicated SPA batch.
                 'manage_url' => '/physio-dashboard/subscription',
             ],
         ]);

@@ -17,6 +17,7 @@ use App\Domains\Patients\Actions\RevokeGuardianAccessAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Core\Auth\Support\LoginRejection;
+use App\Core\Auth\Support\SpaPanelCutover;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Http\Resources\Api\AuthUserResource;
@@ -31,9 +32,7 @@ class LoginResponse implements LoginResponseContract
      * Redirect path after login or for authenticated users visiting /login.
      * Therapist specialization lives on therapist_profiles; panel access is enforced by middleware.
      *
-     * - admin    → /admin-dashboard
-     * - therapist → /physio-dashboard (wrong specialization still yields 403 via Filament auth)
-     * - patient  → /patient-dashboard
+     * Cutover off: Filament panel homes. Cutover on: `/app/{role}` (see SpaPanelCutover).
      */
     public static function redirectPathForUser(?User $user): ?string
     {
@@ -41,8 +40,10 @@ class LoginResponse implements LoginResponseContract
             return null;
         }
 
+        $cutover = SpaPanelCutover::enabled();
+
         if ($user->role === UserRole::Admin && $user->isAdmin()) {
-            return '/admin-dashboard';
+            return $cutover ? SpaPanelCutover::adminHome() : '/admin-dashboard';
         }
 
         if ($user->role === UserRole::Therapist && $user->isPhysioTherapist()) {
@@ -50,22 +51,22 @@ class LoginResponse implements LoginResponseContract
                 return TherapistSubscriptionGuard::subscriptionPath();
             }
 
-            return '/physio-dashboard';
+            return $cutover ? SpaPanelCutover::physioHome() : '/physio-dashboard';
         }
 
         if ($user->role === UserRole::Patient && $user->isPatient()) {
-            return '/patient-dashboard';
+            return $cutover ? SpaPanelCutover::patientHome() : '/patient-dashboard';
         }
 
         return null;
     }
 
     /**
-     * React Router path (basename /app) after login. Filament HTML uses redirectPathForUser().
+     * React Router path (basename /app) after login. Always SPA-relative; JSON clients use this.
      */
     public static function spaHomeForUser(?User $user): ?string
     {
-        if (self::redirectPathForUser($user) === null || ! $user instanceof User) {
+        if (! $user instanceof User || ! $user->is_active) {
             return null;
         }
 
@@ -77,6 +78,33 @@ class LoginResponse implements LoginResponseContract
             $user->role === UserRole::Patient && $user->isPatient() => '/patient',
             default => null,
         };
+    }
+
+    /**
+     * Path prefixes the user may resume after login (SPA and/or Filament).
+     *
+     * @return list<string>
+     */
+    public static function intendedHomePrefixesForUser(?User $user): array
+    {
+        if (! $user instanceof User || ! $user->is_active) {
+            return [];
+        }
+
+        $prefixes = [];
+
+        if ($user->role === UserRole::Admin && $user->isAdmin()) {
+            $prefixes[] = '/admin-dashboard';
+            $prefixes[] = SpaPanelCutover::adminHome();
+        } elseif ($user->role === UserRole::Therapist && $user->isPhysioTherapist()) {
+            $prefixes[] = '/physio-dashboard';
+            $prefixes[] = SpaPanelCutover::physioHome();
+        } elseif ($user->role === UserRole::Patient && $user->isPatient()) {
+            $prefixes[] = '/patient-dashboard';
+            $prefixes[] = SpaPanelCutover::patientHome();
+        }
+
+        return $prefixes;
     }
 
     public function toResponse($request): Response
@@ -156,7 +184,7 @@ class LoginResponse implements LoginResponseContract
                 ]);
             }
 
-            return $this->redirectToIntendedOrHome($request, $path);
+            return $this->redirectToIntendedOrHome($request, $user, $path);
         }
 
         return LoginRejection::abort(
@@ -167,13 +195,14 @@ class LoginResponse implements LoginResponseContract
 
     /**
      * Honour the URL the user originally asked for, but only when it lives under
-     * their own home path (a patient's saved /admin-dashboard URL must not 403).
+     * their own home path(s) (a patient's saved /admin-dashboard URL must not 403).
+     * After cutover, Filament deep links remain valid intended targets for Partial UI.
      */
-    private function redirectToIntendedOrHome(Request $request, string $path): Response
+    private function redirectToIntendedOrHome(Request $request, User $user, string $path): Response
     {
         $intended = $request->session()->get('url.intended');
 
-        if (is_string($intended) && self::isUnderHomePath($request, $intended, $path)) {
+        if (is_string($intended) && self::isUnderAnyHomePrefix($request, $intended, self::intendedHomePrefixesForUser($user))) {
             return redirect()->intended($path);
         }
 
@@ -182,7 +211,10 @@ class LoginResponse implements LoginResponseContract
         return redirect($path);
     }
 
-    private static function isUnderHomePath(Request $request, string $url, string $path): bool
+    /**
+     * @param  list<string>  $homes
+     */
+    private static function isUnderAnyHomePrefix(Request $request, string $url, array $homes): bool
     {
         $parts = parse_url($url);
 
@@ -195,9 +227,15 @@ class LoginResponse implements LoginResponseContract
         }
 
         $intendedPath = $parts['path'] ?? '';
-        $home = rtrim($path, '/');
 
-        return $intendedPath === $home || str_starts_with($intendedPath, $home.'/');
+        foreach ($homes as $home) {
+            $prefix = rtrim($home, '/');
+            if ($intendedPath === $prefix || str_starts_with($intendedPath, $prefix.'/')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

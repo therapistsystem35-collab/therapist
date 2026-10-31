@@ -47,4 +47,19 @@ return [
     |
     */
     'public_react_preview' => (bool) env('PUBLIC_REACT_PREVIEW', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | SPA panel cutover (Phase 4 big-bang)
+    |--------------------------------------------------------------------------
+    |
+    | When true: login / role homes and Filament panel *roots* land on /app/{role}.
+    | Deep Filament URLs stay for Partial surfaces. Default on for local; set
+    | SPA_PANEL_CUTOVER=true on staging, keep false in production until smoke OK.
+    |
+    */
+    'spa_panel_cutover' => filter_var(
+        env('SPA_PANEL_CUTOVER', env('APP_ENV') === 'local' ? 'true' : 'false'),
+        FILTER_VALIDATE_BOOLEAN,
+    ),
 ];

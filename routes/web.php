@@ -198,7 +198,8 @@ Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
 require __DIR__.'/spa-api.php';
 require __DIR__.'/spa-api-batch-h.php';
 
-// React SPA shell under /app/* (client router). Filament remains production UI until big-bang.
+// React SPA shell under /app/* (client router). With spa_panel_cutover, panel homes land here;
+// deep Filament URLs remain for Partial surfaces until Phase 5.
 Route::get('/app/{any?}', SpaController::class)
     ->where('any', '.*')
     ->name('spa');

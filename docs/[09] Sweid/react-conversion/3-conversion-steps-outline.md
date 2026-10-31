@@ -88,9 +88,9 @@ Do **not** migrate clinical UI before this works.
 
 ### Cutover (big-bang)
 
-1. Parity checklist green for **Admin / Physio / Patient** panels in scope (**not** public marketing — Batch **J** stays Blade).
-2. Flip routing / panel entry to React (staging first, then prod).
-3. Remove Filament/Livewire for cut-over surfaces after the flip is stable.
+1. ✅ Parity checklist green for **Admin / Physio / Patient** panels in scope (**not** public marketing — Batch **J** stays Blade) — see [7-phase4-parity-matrix.md](./7-phase4-parity-matrix.md).
+2. ✅ Flip routing / panel entry to React via `theralink.spa_panel_cutover` (`SPA_PANEL_CUTOVER`): login + Filament **panel roots** → `/app/{role}`; deep Filament URLs stay for Partial surfaces. Default **on** for `APP_ENV=local`; set `true` on staging; keep **false** in production until smoke OK. Pest forces cutover off (`phpunit.xml`) so Filament suite stays stable.
+3. ⬜ Remove Filament/Livewire for cut-over surfaces after the flip is stable (Phase 4 §4 / Phase 5).
 
 ---
 
@@ -99,7 +99,7 @@ Do **not** migrate clinical UI before this works.
 1. ✅ Parity pass (cutover set): [7-phase4-parity-matrix.md](./7-phase4-parity-matrix.md) — React / Partial / Filament stay / Drop.
 2. ✅ Perf (first slice): practice-zone memo; slim case list query; bulk template-picker hidden ids; patient appointment + session form-entry soft caps. Follow-ups: admin nested subscription/patient caps, calendar row soft-max.
 3. ✅ Security (first pass): explicit `Gate::authorize` on SPA reads that were middleware-only; orphan form-entry context → 403; `SpaApiAuthorizePresenceGuardTest`.
-4. ⬜ Remove Filament panel providers, Livewire components, dead Blade for migrated areas — **after** big-bang flip is stable.
+4. ⬜ Remove Filament panel providers, Livewire components, dead Blade for migrated areas — **after** production cutover is stable (flag on + smoke).
 5. ✅ CI: Pest `tests/Feature/Spa/*` + authorize presence architecture guard.
 
 ---

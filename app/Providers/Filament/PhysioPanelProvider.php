@@ -15,6 +15,7 @@ use App\Http\Controllers\Exports\PhysioExportDownloadController;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
+use App\Http\Middleware\RedirectFilamentPanelHomeToSpa;
 use Filament\Actions\Action;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -112,6 +113,7 @@ class PhysioPanelProvider extends PanelProvider
             ->authMiddleware([
                 FilamentRedirectToLogin::class,
                 EnsureUserIsPhysioTherapist::class,
+                RedirectFilamentPanelHomeToSpa::class,
                 RecordUserLastSeen::class,
             ])
             ->authenticatedRoutes(function (): void {
