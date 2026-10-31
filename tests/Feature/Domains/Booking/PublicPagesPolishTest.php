@@ -130,9 +130,9 @@ it('still posts without JavaScript, and a failed server check says what to do ne
     [, , $slug] = publicFlowSetUp();
     polishToReview($slug);
 
-    // The noscript style gives the button its own label back.
-    expect($this->get("/book/{$slug}/review")->getContent())
-        ->toContain('<noscript><style>[data-turnstile-submit] [data-label-checking] { display: none !important; }');
+    // Without scripting the stylesheet gives the button its own label back; no inline style on the page.
+    expect($this->get("/book/{$slug}/review")->getContent())->not->toContain('<style')
+        ->and((string) file_get_contents(resource_path('css/booking-public.css')))->toContain('@media (scripting: none)');
 
     $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => '', 'website' => ''])
         ->assertRedirect(route('booking.public.review', ['slug' => $slug]));
