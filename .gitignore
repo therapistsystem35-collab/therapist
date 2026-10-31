@@ -2,7 +2,10 @@
 /tmp
 /vendor
 /.claude
-/.cursor
+# Cursor local state — keep shared project rules in git
+/.cursor/*
+!/.cursor/rules/
+!/.cursor/rules/**
 
 .env
 .env.production

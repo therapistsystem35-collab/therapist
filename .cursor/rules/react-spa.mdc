@@ -1,0 +1,88 @@
+---
+description: React SPA under /app — stack, layout, API client, UI patterns (Batches A–J).
+globs: resources/js/app/**/*.{ts,tsx,css},routes/spa-api.php,app/Http/Controllers/Api/**/*.php,app/Http/Controllers/Spa/**/*.php,app/Http/Requests/Api/**/*.php,app/Http/Resources/Api/**/*.php,tests/Feature/Spa/**/*.php,vite.config.js,tsconfig.json,package.json
+alwaysApply: false
+---
+
+# React SPA (`/app`)
+
+**Migration:** Big-bang cutover later. Filament stays production until React parity. Build vertical slices (API + UI + Pest). Outline: `docs/[09] Sweid/react-conversion/3-conversion-steps-outline.md`.
+
+## Stack
+
+| Concern | Choice |
+|---------|--------|
+| UI | React 19 + TypeScript (strict) |
+| Bundler | Vite 7 + `@vitejs/plugin-react` + Laravel Vite plugin |
+| Router | `react-router-dom` v7 — basename `/app` |
+| Server state | TanStack Query v5 |
+| Forms | Prefer thin controlled forms + `ApiError.fieldErrors`; RHF + Zod OK for heavy forms |
+| Styles | Tailwind 4 (`resources/css/react-app.css`) — match panel accents |
+| HTTP | `fetch` via `lib/api/client.ts` (`apiGet` / `apiPost` / `apiPatch`) — **same-origin cookies + CSRF**; no Sanctum, no axios |
+| Calendar | FullCalendar 6 (`@fullcalendar/*`) when Batch E lands |
+| Charts / Survey | Chart.js / SurveyJS when those batches land — domain still owns series/schema |
+
+## Repo layout
+
+```
+resources/js/app/
+  main.tsx              # QueryClient + BrowserRouter basename=/app
+  App.tsx               # route table
+  components/
+    auth/               # AuthGate, RequireAuth, RequireRole, TurnstileField
+    layout/             # AppNav
+    lists/              # FilterBar, DataTableShell, ListPager
+    ui/                 # Button, FormModal, EmptyState, fields, …
+    admin|physio|…/     # feature modals/islands
+  pages/
+    admin|physio|patient|shared/
+  lib/
+    api/                # client, errors, query
+    auth/               # AuthContext, session types
+    lists/              # useDeferredFilters, ListMeta
+    {admin|physio|patient|me|notifications}/  # *Api.ts
+    routing.ts          # ROLE_ROUTES, homeForRole, navForRole
+
+resources/views/spa.blade.php
+app/Http/Controllers/Spa/SpaController.php
+routes/spa-api.php        # required from web.php (web middleware / session)
+app/Http/Controllers/Api/{Auth,Admin,Physio,Patient,Me,Notifications}/
+app/Http/Requests/Api/
+app/Http/Resources/Api/
+tests/Feature/Spa/
+```
+
+Path alias: `@/*` → `resources/js/app/*` (`tsconfig.json`).
+
+## Auth & API contract
+
+1. Session probe: `GET /api/auth/session` (401 → guest).
+2. Login / logout / 2FA: Fortify JSON (`POST /login`, `/logout`, `/two-factor-challenge`) + Turnstile where required.
+3. Feature JSON: `/api/...` in `routes/spa-api.php`, `auth` + `throttle:api` + role middleware.
+4. Controllers stay thin: `Gate::authorize` → existing Action/Service → Resource/array JSON. **No domain rewrite.**
+5. Public IDs in JSON: EncryptedId strings where Filament used EncryptedId. Never treat EncryptedId as authz.
+6. Errors: Laravel validation → `{ message, errors }` mapped by `ApiError`. 401 from client redirects to `/app/login` (except session probe).
+
+## React UI patterns (parity with Pattern A intent)
+
+| Concern | Pattern |
+|---------|---------|
+| Create/edit overlays | `<FormModal>` — always mounted; busy on primary via `Button busy`; do not close on validation failure |
+| List filters | `useDeferredFilters` + `FilterBar` Apply/Clear (Pattern A tables) |
+| Tables | `DataTableShell` + `ListPager` (page or cursor meta) |
+| Empty | `<EmptyState>` — true-empty vs filtered; no CTA when filtered |
+| Loading | page `Loading`; button `busy`/`busyLabel`; list overlay via FilterBar `busy` |
+| Nav | `ROLE_ROUTES` only — one map for home, nav, CTAs |
+| Mutations | `useMutation` → invalidate related `queryKey`s |
+
+**Do not:** public Eloquent in React state; duplicate Action logic in TS; call Filament/Livewire from the SPA; add a second API auth scheme.
+
+## Batches (do not skip ahead into clinical)
+
+A auth/shell/homes → B read lists → C create modals → D settings/notifications → E appointments/FullCalendar → F case/session → G clinical widgets → H analytics/exports → I patient portal depth → J public (optional).
+
+## Tests & verify
+
+- Pest: `tests/Feature/Spa/*` for every new endpoint (authz + happy path).
+- `npm run typecheck` + `npm run build` (prefer Docker `app` container on WSL).
+- Keep architecture Pest guards intact.
