@@ -38,7 +38,7 @@ export function PatientCasesPage() {
         <div className="space-y-4">
             <PageHeader
                 title={patient ? `${patient.name} — Cases` : 'Cases'}
-                description="Case list and create. Session panel, notes, payments, and exercises land in later F sub-batches."
+                description="Open a case for sessions, notes, documents, payments, templates, and exercises."
                 actions={
                     <div className="flex flex-wrap gap-2">
                         <Link

@@ -53,7 +53,7 @@ Do **not** migrate clinical UI before this works.
 | **C** ✅ | Simple **CRUD modals** on those lists | Replaces Pattern A create/edit |
 | **D** ✅ | Settings / profile / notifications | Medium; shared everywhere |
 | **E** ✅ | Appointments + FullCalendar | Isolated but complex UI |
-| **F** 🟡 | Case detail + session panel | Many Actions — **F1+F2 read** landed; F3–F5 notes/payments/exercises later |
+| **F** ✅ | Case detail + session panel | Case workspace + sessions + notes/docs + payments/templates assign + exercise log |
 | **G** | Clinical (SurveyJS, pain-map, medical history) | Specialized widgets |
 | **H** | Analytics/charts + exports/PDF | Mostly read + download endpoints |
 | **I** | Patient portal | Separate panel; reuse patterns |
@@ -74,7 +74,7 @@ Do **not** migrate clinical UI before this works.
 - Create modals: physio patient, admin therapist, admin patient (`FormModal` + POST APIs). Link-existing / pin / detail edits still Filament.
 - **D:** shared notifications inbox + unread badge; `/api/me/profile` (role-aware); physio practice timezone/currency; subscription status page. Deeper settings tabs (security/2FA, reminders, locations, categories) and admin platform toggles stay Filament.
 - **E:** physio calendar (FullCalendar) + book/edit modal + drag/resize schedule + detail status/delete + patient appointment chain. Day/week/month PDF exports stay for Batch H.
-- **F (partial):** patient cases list + create + thin case overview (`/physio/patients/:id/cases`). Session panel, notes, payments, templates, exercise log still Filament (F3–F5).
+- **F:** patient cases list/create + case workspace (`/physio/patients/:id/cases/:caseId`) with sessions, notes/treatment, documents, payments, template assign/unassign, exercise log (`…/sessions/:sessionId`). SurveyJS fill stays Batch G; PDF/exports Batch H.
 
 ### Cutover (big-bang)
 

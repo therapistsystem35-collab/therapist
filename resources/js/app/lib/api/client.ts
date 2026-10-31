@@ -81,8 +81,40 @@ export async function apiPatch<T>(url: string, body?: unknown): Promise<T> {
     return request<T>(url, { method: 'PATCH', body: body ?? {} });
 }
 
-export async function apiDelete<T>(url: string): Promise<T> {
-    return request<T>(url, { method: 'DELETE' });
+export async function apiDelete<T>(url: string, body?: unknown): Promise<T> {
+    return request<T>(url, { method: 'DELETE', body });
+}
+
+export async function apiUpload<T>(url: string, formData: FormData): Promise<T> {
+    const headers: Record<string, string> = {
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+    };
+
+    const token = csrfToken();
+    if (token) {
+        headers['X-XSRF-TOKEN'] = token;
+        headers['X-CSRF-TOKEN'] = token;
+    }
+
+    let response: Response;
+
+    try {
+        response = await fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers,
+            body: formData,
+        });
+    } catch (error) {
+        throw asApiError(error);
+    }
+
+    if (!response.ok) {
+        throw await toApiError(response);
+    }
+
+    return (await response.json()) as T;
 }
 
 export { ApiError };

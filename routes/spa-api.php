@@ -27,6 +27,15 @@ use App\Http\Controllers\Api\Physio\PhysioAppointmentStoreController;
 use App\Http\Controllers\Api\Physio\PhysioAppointmentUpdateController;
 use App\Http\Controllers\Api\Physio\PhysioAppointmentsCalendarController;
 use App\Http\Controllers\Api\Physio\PhysioHomeController;
+use App\Http\Controllers\Api\Physio\PhysioCaseDocumentsController;
+use App\Http\Controllers\Api\Physio\PhysioCaseMutationsController;
+use App\Http\Controllers\Api\Physio\PhysioCasePainMapController;
+use App\Http\Controllers\Api\Physio\PhysioCaseSessionsController;
+use App\Http\Controllers\Api\Physio\PhysioCaseTemplatesController;
+use App\Http\Controllers\Api\Physio\PhysioFormEntryFillController;
+use App\Http\Controllers\Api\Physio\PhysioMedicalHistoryRecordsController;
+use App\Http\Controllers\Api\Physio\PhysioMedicalHistoryShowController;
+use App\Http\Controllers\Api\Physio\PhysioMedicalHistorySleepController;
 use App\Http\Controllers\Api\Physio\PhysioPatientAppointmentsController;
 use App\Http\Controllers\Api\Physio\PhysioPatientCaseListController;
 use App\Http\Controllers\Api\Physio\PhysioPatientCaseShowController;
@@ -35,6 +44,9 @@ use App\Http\Controllers\Api\Physio\PhysioPatientListController;
 use App\Http\Controllers\Api\Physio\PhysioPatientShowController;
 use App\Http\Controllers\Api\Physio\PhysioPatientStoreController;
 use App\Http\Controllers\Api\Physio\PhysioPracticeSettingsController;
+use App\Http\Controllers\Api\Physio\PhysioSessionExercisesController;
+use App\Http\Controllers\Api\Physio\PhysioSessionPaymentController;
+use App\Http\Controllers\Api\Physio\PhysioSessionTemplatesController;
 use App\Http\Controllers\Api\Physio\PhysioSubscriptionStatusController;
 use App\Http\Controllers\Api\Physio\PhysioTherapistLocationsController;
 use Illuminate\Http\JsonResponse;
@@ -99,6 +111,62 @@ Route::prefix('api')->group(function (): void {
                 ->name('api.physio.patients.cases.store');
             Route::get('/patients/{patient}/cases/{case}', PhysioPatientCaseShowController::class)
                 ->name('api.physio.patients.cases.show');
+            Route::patch('/patients/{patient}/cases/{case}', [PhysioCaseMutationsController::class, 'update'])
+                ->name('api.physio.patients.cases.update');
+            Route::post('/patients/{patient}/cases/{case}/close', [PhysioCaseMutationsController::class, 'close'])
+                ->name('api.physio.patients.cases.close');
+            Route::post('/patients/{patient}/cases/{case}/reopen', [PhysioCaseMutationsController::class, 'reopen'])
+                ->name('api.physio.patients.cases.reopen');
+            Route::delete('/patients/{patient}/cases/{case}', [PhysioCaseMutationsController::class, 'destroy'])
+                ->name('api.physio.patients.cases.destroy');
+
+            Route::get('/patients/{patient}/cases/{case}/sessions', [PhysioCaseSessionsController::class, 'index'])
+                ->name('api.physio.patients.cases.sessions.index');
+            Route::post('/patients/{patient}/cases/{case}/sessions', [PhysioCaseSessionsController::class, 'store'])
+                ->name('api.physio.patients.cases.sessions.store');
+            Route::get('/patients/{patient}/cases/{case}/sessions/{session}', [PhysioCaseSessionsController::class, 'show'])
+                ->name('api.physio.patients.cases.sessions.show');
+            Route::patch('/patients/{patient}/cases/{case}/sessions/{session}', [PhysioCaseSessionsController::class, 'update'])
+                ->name('api.physio.patients.cases.sessions.update');
+            Route::delete('/patients/{patient}/cases/{case}/sessions/{session}', [PhysioCaseSessionsController::class, 'destroy'])
+                ->name('api.physio.patients.cases.sessions.destroy');
+            Route::patch('/patients/{patient}/cases/{case}/sessions/{session}/treatment', [PhysioCaseSessionsController::class, 'updateTreatment'])
+                ->name('api.physio.patients.cases.sessions.treatment');
+            Route::post('/patients/{patient}/cases/{case}/sessions/{session}/payments', PhysioSessionPaymentController::class)
+                ->name('api.physio.patients.cases.sessions.payments.store');
+
+            Route::get('/patients/{patient}/cases/{case}/documents', [PhysioCaseDocumentsController::class, 'index'])
+                ->name('api.physio.patients.cases.documents.index');
+            Route::post('/patients/{patient}/cases/{case}/documents', [PhysioCaseDocumentsController::class, 'store'])
+                ->name('api.physio.patients.cases.documents.store');
+            Route::delete('/patients/{patient}/cases/{case}/documents/{document}', [PhysioCaseDocumentsController::class, 'destroy'])
+                ->name('api.physio.patients.cases.documents.destroy');
+
+            Route::get('/templates/assignable', [PhysioCaseTemplatesController::class, 'picker'])
+                ->name('api.physio.templates.assignable');
+            Route::get('/patients/{patient}/cases/{case}/templates', [PhysioCaseTemplatesController::class, 'index'])
+                ->name('api.physio.patients.cases.templates.index');
+            Route::post('/patients/{patient}/cases/{case}/templates', [PhysioCaseTemplatesController::class, 'store'])
+                ->name('api.physio.patients.cases.templates.store');
+            Route::delete('/patients/{patient}/cases/{case}/templates/{entry}', [PhysioCaseTemplatesController::class, 'destroy'])
+                ->name('api.physio.patients.cases.templates.destroy');
+
+            Route::get('/patients/{patient}/cases/{case}/sessions/{session}/templates', [PhysioSessionTemplatesController::class, 'index'])
+                ->name('api.physio.patients.cases.sessions.templates.index');
+            Route::post('/patients/{patient}/cases/{case}/sessions/{session}/templates', [PhysioSessionTemplatesController::class, 'store'])
+                ->name('api.physio.patients.cases.sessions.templates.store');
+            Route::delete('/patients/{patient}/cases/{case}/sessions/{session}/templates/{entry}', [PhysioSessionTemplatesController::class, 'destroy'])
+                ->name('api.physio.patients.cases.sessions.templates.destroy');
+
+            Route::get('/exercises/session-picker', [PhysioSessionExercisesController::class, 'picker'])
+                ->name('api.physio.exercises.session-picker');
+            Route::get('/patients/{patient}/cases/{case}/sessions/{session}/exercises', [PhysioSessionExercisesController::class, 'index'])
+                ->name('api.physio.patients.cases.sessions.exercises.index');
+            Route::post('/patients/{patient}/cases/{case}/sessions/{session}/exercises', [PhysioSessionExercisesController::class, 'store'])
+                ->name('api.physio.patients.cases.sessions.exercises.store');
+            Route::delete('/patients/{patient}/cases/{case}/sessions/{session}/exercises/{assignment}', [PhysioSessionExercisesController::class, 'destroy'])
+                ->name('api.physio.patients.cases.sessions.exercises.destroy');
+
             Route::get('/appointments/calendar', PhysioAppointmentsCalendarController::class)
                 ->name('api.physio.appointments.calendar');
             Route::get('/appointments/locations', PhysioTherapistLocationsController::class)

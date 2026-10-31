@@ -20,6 +20,7 @@ import { PhysioHomePage } from './pages/physio/PhysioHomePage';
 import { PatientsListPage } from './pages/physio/PatientsListPage';
 import { PhysioSettingsPage } from './pages/physio/PhysioSettingsPage';
 import { PhysioSubscriptionPage } from './pages/physio/PhysioSubscriptionPage';
+import { SessionWorkspacePage } from './pages/physio/SessionWorkspacePage';
 import { NotificationsPage } from './pages/shared/NotificationsPage';
 import { TwoFactorChallengePage } from './pages/TwoFactorChallengePage';
 
@@ -66,6 +67,10 @@ export function App() {
                         <Route
                             path="physio/patients/:patientId/cases/:caseId"
                             element={<CaseOverviewPage />}
+                        />
+                        <Route
+                            path="physio/patients/:patientId/cases/:caseId/sessions/:sessionId"
+                            element={<SessionWorkspacePage />}
                         />
                         <Route path="physio/appointments" element={<AppointmentsPage />} />
                         <Route path="physio/notifications" element={<NotificationsPage />} />
