@@ -97,7 +97,7 @@ Do **not** migrate clinical UI before this works.
 ## Phase 4 — Hardening (in progress)
 
 1. ✅ Parity pass (cutover set): [7-phase4-parity-matrix.md](./7-phase4-parity-matrix.md) — React / Partial / Filament stay / Drop.
-2. ⬜ Perf: keep repo pagination/eager-load — don’t reintroduce N+1 in API resources.
+2. ✅ Perf (first slice): practice-zone memo; slim case list query; bulk template-picker hidden ids; patient appointment + session form-entry soft caps. Follow-ups: admin nested subscription/patient caps, calendar row soft-max.
 3. ✅ Security (first pass): explicit `Gate::authorize` on SPA reads that were middleware-only; orphan form-entry context → 403; `SpaApiAuthorizePresenceGuardTest`.
 4. ⬜ Remove Filament panel providers, Livewire components, dead Blade for migrated areas — **after** big-bang flip is stable.
 5. ✅ CI: Pest `tests/Feature/Spa/*` + authorize presence architecture guard.

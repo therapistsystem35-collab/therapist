@@ -37,13 +37,14 @@ final class PhysioCaseTemplatesController extends Controller
         $context = (string) $request->query('context', 'case');
         abort_unless(in_array($context, ['case', 'session'], true), 404);
 
+        $hiddenSystemIds = $templates->hiddenSystemTemplateIdSet($therapistId);
         $options = $templates->listVisibleToTherapist($therapistId)
-            ->filter(static function ($template) use ($templates, $therapistId, $context): bool {
+            ->filter(static function ($template) use ($templates, $therapistId, $context, $hiddenSystemIds): bool {
                 $applies = $context === 'session'
                     ? (bool) $template->applies_to_session
                     : (bool) $template->applies_to_case;
 
-                return $applies && $templates->isActiveForTherapist($template, $therapistId);
+                return $applies && $templates->isActiveForTherapist($template, $therapistId, $hiddenSystemIds);
             })
             ->map(static fn ($template): array => [
                 'id' => EncryptedId::encode((int) $template->id),

@@ -30,6 +30,9 @@ final class AppointmentClock implements IAppointmentClock
     /** @var array<string, true> */
     private array $reportedZones = [];
 
+    /** @var array<int, string> */
+    private array $practiceZones = [];
+
     /** @var array<string, list<int>> */
     private array $candidateCache = [];
 
@@ -61,19 +64,23 @@ final class AppointmentClock implements IAppointmentClock
 
     public function practiceZone(int $therapistId): string
     {
+        if (array_key_exists($therapistId, $this->practiceZones)) {
+            return $this->practiceZones[$therapistId];
+        }
+
         $stored = trim((string) (TherapistProfile::query()
             ->where('user_id', $therapistId)
             ->value('timezone') ?? ''));
 
         if ($stored !== '' && $this->isValidZone($stored)) {
-            return $stored;
+            return $this->practiceZones[$therapistId] = $stored;
         }
 
         if ($stored !== '') {
             $this->reportInvalidZone($stored, 'therapist_profiles.timezone', $therapistId);
         }
 
-        return TherapistTimezone::DEFAULT;
+        return $this->practiceZones[$therapistId] = TherapistTimezone::DEFAULT;
     }
 
     public function isValidZone(string $zone): bool

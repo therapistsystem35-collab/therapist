@@ -29,6 +29,11 @@ class AppointmentRepository
     public const int MAX_RANGE_DAYS = 62;
 
     /**
+     * Soft cap for patient appointment-history chrome (newest first).
+     */
+    public const int PATIENT_LIST_MAX = 250;
+
+    /**
      * Lightweight payload for the month-view calendar dots.
      * Returns one row per (date, status) pair with an aggregate count —
      * no eager loads, no patient/injury joins.
@@ -145,6 +150,7 @@ class AppointmentRepository
             ->orderByDesc('appointment_schedules.date')
             ->orderByDesc('appointment_schedules.time')
             ->orderByDesc('appointment_schedules.id')
+            ->limit(self::PATIENT_LIST_MAX)
             ->get();
     }
 

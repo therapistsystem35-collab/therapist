@@ -288,14 +288,35 @@ class TemplateService
         return $this->templateRepository->isSystemTemplateHiddenForTherapist($templateId, $therapistId);
     }
 
-    public function isActiveForTherapist(Template $template, int $therapistId): bool
-    {
+    /**
+     * @param  array<int, true>|null  $hiddenSystemTemplateIdSet  flipped ids from {@see hiddenSystemTemplateIdSet()}
+     */
+    public function isActiveForTherapist(
+        Template $template,
+        int $therapistId,
+        ?array $hiddenSystemTemplateIdSet = null,
+    ): bool {
         if ($template->type === TemplateType::System) {
-            return $template->isActive()
-                && ! $this->isSystemTemplateHiddenForTherapist($template, $therapistId);
+            if (! $template->isActive()) {
+                return false;
+            }
+
+            $hidden = $hiddenSystemTemplateIdSet ?? $this->hiddenSystemTemplateIdSet($therapistId);
+
+            return ! isset($hidden[(int) $template->id]);
         }
 
         return $template->isActive();
+    }
+
+    /**
+     * @return array<int, true>
+     */
+    public function hiddenSystemTemplateIdSet(int $therapistId): array
+    {
+        return array_flip(
+            $this->templateRepository->hiddenSystemTemplateIdsForTherapist($therapistId),
+        );
     }
 
     public function templateRowFlags(int $therapistId, Collection $templates): array

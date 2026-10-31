@@ -41,6 +41,7 @@ class FormEntryRepository
             ->where('is_active', true)
             ->with('template')
             ->orderByDesc('assigned_at')
+            ->limit(self::CASE_LIST_MAX)
             ->get();
     }
 

@@ -10,6 +10,7 @@ use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 
 function clockTherapist(string $zone = 'Asia/Beirut'): User
@@ -120,6 +121,22 @@ describe('zone resolution', function (): void {
     it('reads the practice zone from the therapist profile', function (): void {
         expect(clock()->practiceZone((int) clockTherapist('America/Toronto')->id))->toBe('America/Toronto')
             ->and(clock()->practiceZone(999_999))->toBe('Asia/Beirut');
+    });
+
+    it('memoizes practiceZone lookups within the scoped clock', function (): void {
+        $therapist = clockTherapist('America/Toronto');
+        $clock = clock();
+        $queries = 0;
+
+        DB::listen(function ($query) use (&$queries): void {
+            if (str_contains($query->sql, 'therapist_profiles')) {
+                $queries++;
+            }
+        });
+
+        expect($clock->practiceZone((int) $therapist->id))->toBe('America/Toronto')
+            ->and($clock->practiceZone((int) $therapist->id))->toBe('America/Toronto')
+            ->and($queries)->toBe(1);
     });
 
     it('accepts any zone PHP can load and rejects the rest', function (): void {

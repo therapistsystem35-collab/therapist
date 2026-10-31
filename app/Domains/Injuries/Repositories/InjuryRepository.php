@@ -55,7 +55,6 @@ class InjuryRepository
     {
         return Injury::query()
             ->select(self::CASE_LIST_COLUMNS)
-            ->with('formEntries.template')
             ->where('user_id', $patientUserId)
             ->where('therapist_id', $therapistUserId)
             ->orderByDesc('id')

@@ -76,7 +76,7 @@ EncryptedId ≠ authorization. SPA controllers must `Gate::authorize` (or shared
 1. ✅ Parity matrix (this file) — React vs Filament vs Partial for cutover set.
 2. ✅ Explicit `Gate::authorize` on previously middleware-only SPA reads (admin analytics/home/plans, locations, subscription, pickers, export payloads, orphan form-entry context).
 3. ✅ Architecture guard: `SpaApiAuthorizePresenceGuardTest`.
-4. ⬜ Perf pass on list Resources (N+1) — follow-up.
+4. ✅ Perf pass (first slice): `AppointmentClock::practiceZone` request memo; drop unused `formEntries.template` on case list; bulk hidden-template ids in SPA picker; `listForPatient` appointments + session form-entries soft caps.
 5. ⬜ Big-bang route flip — only after staging smoke of **React** + accepted **Partial** rows.
 6. ⬜ Remove Filament for migrated surfaces — **after** flip stable (Phase 4 §4 / Phase 5).
 
