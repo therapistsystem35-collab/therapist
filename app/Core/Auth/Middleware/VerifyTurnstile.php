@@ -30,10 +30,18 @@ final class VerifyTurnstile
                 $request->ip(),
             );
         } catch (ValidationException) {
+            $message = VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE;
+
+            if ($request->expectsJson()) {
+                throw ValidationException::withMessages([
+                    'cf-turnstile-response' => [$message],
+                ]);
+            }
+
             throw new HttpResponseException(
                 redirect('/login')
                     ->withInput($request->only(Fortify::username()))
-                    ->with('error', VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE),
+                    ->with('error', $message),
             );
         }
 

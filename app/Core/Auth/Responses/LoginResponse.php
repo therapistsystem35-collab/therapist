@@ -16,8 +16,10 @@ use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\RevokeGuardianAccessAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
+use App\Core\Auth\Support\LoginRejection;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Http\Resources\Api\AuthUserResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
@@ -58,6 +60,25 @@ class LoginResponse implements LoginResponseContract
         return null;
     }
 
+    /**
+     * React Router path (basename /app) after login. Filament HTML uses redirectPathForUser().
+     */
+    public static function spaHomeForUser(?User $user): ?string
+    {
+        if (self::redirectPathForUser($user) === null || ! $user instanceof User) {
+            return null;
+        }
+
+        return match (true) {
+            $user->role === UserRole::Admin && $user->isAdmin() => '/admin',
+            $user->role === UserRole::Therapist && $user->isPhysioTherapist() => TherapistSubscriptionGuard::isLockedOut($user)
+                ? '/physio/subscription'
+                : '/physio',
+            $user->role === UserRole::Patient && $user->isPatient() => '/patient',
+            default => null,
+        };
+    }
+
     public function toResponse($request): Response
     {
         // Prefer the authenticated user so phone-based logins still hit lock/
@@ -68,19 +89,17 @@ class LoginResponse implements LoginResponseContract
             if ($loginKey !== '') {
                 $lockStatus = LoginAttemptService::isLocked($loginKey);
                 if ($lockStatus['locked']) {
-                    \Illuminate\Support\Facades\Auth::guard('web')->logout();
-                    $request->session()->invalidate();
-                    $request->session()->regenerateToken();
                     $request->session()->flash(
                         'login_lockout',
                         LoginAttemptService::flashDataForStatus($lockStatus)
                     );
 
-                    return redirect('/login')
-                        ->withInput($request->only('email'))
-                        ->with('error', $lockStatus['message'] ?? LoginAttemptService::genericFailureMessage());
+                    return LoginRejection::abort(
+                        $request,
+                        $lockStatus['message'] ?? LoginAttemptService::genericFailureMessage(),
+                        423,
+                    );
                 }
-                // Reset attempts on successful login
                 LoginAttemptService::resetAttempts($loginKey);
             }
         }
@@ -91,34 +110,26 @@ class LoginResponse implements LoginResponseContract
             $maintenanceLogin = app(MaintenanceModeLoginService::class);
 
             if (! $maintenanceLogin->canLogin((string) $user->email)) {
-                Auth::guard('web')->logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-
-                return redirect('/login')
-                    ->withInput($request->only('email'))
-                    ->with('error', $maintenanceLogin->maintenanceBlockedMessage());
+                return LoginRejection::abort($request, $maintenanceLogin->maintenanceBlockedMessage());
             }
         }
 
         if ($user instanceof User && ! $user->is_active) {
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return redirect('/login')
-                ->withInput($request->only('email'))
-                ->with('error', 'Your account is suspended. Contact your administrator.');
+            return LoginRejection::abort(
+                $request,
+                'Your account is suspended. Contact your administrator.',
+            );
         }
 
         if ($user && $user->isTherapist()) {
             $deviceResult = DeviceDetectionService::handle($user, $request);
             if ($deviceResult === 'max_devices') {
-                Auth::guard('web')->logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-
-                return redirect('/login')->with('error', 'Maximum devices reached. Please logout from another device first.');
+                return LoginRejection::abort(
+                    $request,
+                    'Maximum devices reached. Please logout from another device first.',
+                    403,
+                    withEmailInput: false,
+                );
             }
         }
 
@@ -137,15 +148,21 @@ class LoginResponse implements LoginResponseContract
 
         $path = self::redirectPathForUser($user);
 
-        if ($path !== null) {
+        if ($path !== null && $user instanceof User) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'user' => AuthUserResource::make($user)->resolve(),
+                    'home' => self::spaHomeForUser($user),
+                ]);
+            }
+
             return $this->redirectToIntendedOrHome($request, $path);
         }
 
-        Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect('/login')->with('error', 'Your account does not have access to this application.');
+        return LoginRejection::abort(
+            $request,
+            'Your account does not have access to this application.',
+        );
     }
 
     /**

@@ -98,6 +98,19 @@ class AppServiceProvider extends ServiceProvider
                     };
                 }
 
+                // Local without Cloudflare keys: accept non-empty tokens (React uses "local-dev").
+                if ($app->environment('local') && blank(config('services.turnstile.secret_key'))) {
+                    return new class implements \App\Core\Security\Interface\Services\ITurnstileService
+                    {
+                        public function verify(string $token, ?string $remoteIp = null): \App\Core\Security\DTO\TurnstileVerificationResult
+                        {
+                            return new \App\Core\Security\DTO\TurnstileVerificationResult(
+                                success: trim($token) !== '',
+                            );
+                        }
+                    };
+                }
+
                 return new \App\Core\Security\Services\TurnstileService;
             },
         );
@@ -371,6 +384,16 @@ class AppServiceProvider extends ServiceProvider
                 $key = (string) ($request->user()?->getAuthIdentifier() ?: $request->ip());
 
                 return \Illuminate\Cache\RateLimiting\Limit::perMinute($max)->by($key);
+            },
+        );
+
+        // React SPA `/api/*` (routes/api.php).
+        \Illuminate\Support\Facades\RateLimiter::for(
+            'api',
+            function (\Illuminate\Http\Request $request): \Illuminate\Cache\RateLimiting\Limit {
+                $key = (string) ($request->user()?->getAuthIdentifier() ?: $request->ip());
+
+                return \Illuminate\Cache\RateLimiting\Limit::perMinute(120)->by($key);
             },
         );
 

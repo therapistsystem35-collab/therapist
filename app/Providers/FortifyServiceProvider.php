@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Core\Auth\Responses\LoginResponse;
+use App\Core\Auth\Responses\LogoutResponse;
 use App\Core\Auth\Responses\TwoFactorLoginResponse;
 use App\Core\Auth\Services\CreateNewUser;
 use App\Core\Auth\Services\LoginAttemptService;
@@ -18,6 +19,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
+use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 use Laravel\Fortify\Fortify;
 
@@ -32,6 +34,7 @@ class FortifyServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
+        $this->app->singleton(LogoutResponseContract::class, LogoutResponse::class);
         $this->app->singleton(TwoFactorLoginResponseContract::class, TwoFactorLoginResponse::class);
         $this->app->bind(
             \Laravel\Fortify\Http\Requests\LoginRequest::class,
@@ -120,13 +123,23 @@ class FortifyServiceProvider extends ServiceProvider
                     ->by('login-ip:'.$request->ip())
                     ->response(function (Request $request, array $headers) {
                         $retryAfter = (int) ($headers['Retry-After'] ?? 60);
+                        $message = trans('auth.throttle', [
+                            'seconds' => $retryAfter,
+                            'minutes' => (int) ceil($retryAfter / 60),
+                        ]);
+
+                        if ($request->expectsJson()) {
+                            return response()->json([
+                                'message' => $message,
+                                'errors' => [
+                                    Fortify::username() => [$message],
+                                ],
+                            ], 429);
+                        }
 
                         return redirect('/login')
                             ->withInput($request->only(Fortify::username()))
-                            ->with('error', trans('auth.throttle', [
-                                'seconds' => $retryAfter,
-                                'minutes' => (int) ceil($retryAfter / 60),
-                            ]));
+                            ->with('error', $message);
                     }),
             ];
 
