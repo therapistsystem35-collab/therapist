@@ -56,3 +56,35 @@ it('renders reminders tab with a root tag when automation is disabled', function
         ->assertOk()
         ->assertSeeHtml('physio-settings-reminders-island');
 });
+
+it('opens a new location with empty text fields and maps saved values for editing', function (): void {
+    $therapist = physioSettingsIslandsTherapist();
+    assignTherapistPlanFeatures($therapist, SubscriptionPlanFeatureCatalog::basicFeatures());
+    $location = $therapist->therapistProfile->locations()->create([
+        'name' => 'Saved Clinic',
+        'address' => 'Saved address',
+        'phone' => '+96170123456',
+        'maps_url' => 'https://maps.example/saved',
+        'is_default' => true,
+    ]);
+    $this->actingAs($therapist);
+
+    $component = Livewire::test(PhysioSettingsLocationsTab::class);
+    $html = $component->html();
+
+    expect($component->get('formLocation.name'))->toBe('')
+        ->and($component->get('formLocation.address'))->toBe('')
+        ->and($component->get('formLocation.phone'))->toBe('')
+        ->and($component->get('formLocation.maps_url'))->toBe('')
+        ->and($html)->toContain('this.locationDraft = this.defaultLocationDraft();')
+        ->and($html)->toContain('placeholder="+961 70 123 456"')
+        ->and($html)->toContain('placeholder="123 Hamra Street, Beirut"')
+        ->and($html)->toContain('name: row.name || \'\'')
+        ->and($html)->toContain('address: row.address || \'\'')
+        ->and($html)->toContain('phone: row.phone || \'\'')
+        ->and($html)->toContain('maps_url: row.maps_url || \'\'')
+        ->and($html)->toContain('Saved Clinic')
+        ->and($html)->toContain('Saved address')
+        ->and($html)->toContain('+96170123456')
+        ->and($html)->toContain('https://maps.example/saved');
+});

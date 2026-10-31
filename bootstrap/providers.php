@@ -22,4 +22,5 @@ return [
     App\Providers\Filament\PublicPanelProvider::class,
     App\Providers\FortifyServiceProvider::class,
     App\Domains\Automation\AutomationServiceProvider::class,
+    App\Domains\Booking\BookingServiceProvider::class,
 ];

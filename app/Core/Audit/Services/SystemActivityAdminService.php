@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Services;
 
+use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Presentation\ActivityEntityResolverRegistry;
 use App\Core\Audit\Presentation\ActivityPresenterRegistry;
@@ -178,7 +179,11 @@ final class SystemActivityAdminService
         }
 
         if ($actorId === 'system') {
-            $query->whereNull($query->qualifyColumn('user_id'));
+            // No user, and not a patient acting through a booking link (spec 21.4).
+            $query->whereNull($query->qualifyColumn('user_id'))
+                ->where(fn (Builder $q) => $q->whereNull($q->qualifyColumn('actor_type'))->orWhere($q->qualifyColumn('actor_type'), '!=', AuditActorType::Patient->value));
+        } elseif ($actorId === 'patient') {
+            $query->whereNull($query->qualifyColumn('user_id'))->where($query->qualifyColumn('actor_type'), AuditActorType::Patient->value);
         } elseif ($actorId !== 'all' && ctype_digit($actorId)) {
             $query->where($query->qualifyColumn('user_id'), (int) $actorId);
         }

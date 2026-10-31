@@ -6,6 +6,9 @@
         <link href="{{ asset('css/filament/form-modal.css') }}?v={{ @filemtime(public_path('css/filament/form-modal.css')) }}" rel="stylesheet">
         <link href="{{ asset('css/filament/Physio/Pages/settings.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/settings.css')) }}" rel="stylesheet">
         <link href="{{ asset('css/filament/Physio/Pages/income-statement.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/income-statement.css')) }}" rel="stylesheet">
+        @if ($bookingTabEnabled ?? false)
+            <link href="{{ asset('css/filament/Physio/Pages/booking-settings.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/booking-settings.css')) }}" rel="stylesheet">
+        @endif
     @endpush
 
     @php
@@ -20,6 +23,12 @@
         $appointmentRemindersEnabled = (bool) ($appointmentRemindersEnabled ?? false);
         if (! $appointmentRemindersEnabled) {
             unset($tabs['reminders']);
+        }
+        $bookingTabEnabled = (bool) ($bookingTabEnabled ?? false);
+        if ($bookingTabEnabled) {
+            $tabs = array_slice($tabs, 0, 2, true)
+                + ['booking' => ['label' => 'Booking', 'hint' => 'Online appointments', 'icon' => 'calendar-days']]
+                + array_slice($tabs, 2, null, true);
         }
     @endphp
 
@@ -135,6 +144,12 @@
             <div class="tm-settings-panel tm-tab-section tm-stage-locations tm-settings-workspace tm-settings-workspace--appointment appt-settings-layout appt-settings-layout--locations-only" x-show="activeTab === 'practice'" x-cloak>
                 @livewire(\App\Filament\Physio\Livewire\PhysioSettingsLocationsTab::class, key('physio-settings-locations'))
             </div>
+
+            @if ($bookingTabEnabled)
+                <div class="tm-settings-panel tm-tab-section" x-show="activeTab === 'booking'" x-cloak>
+                    @livewire(\App\Filament\Physio\Livewire\PhysioSettingsBookingTab::class, key('physio-settings-booking'))
+                </div>
+            @endif
 
             <div class="tm-settings-panel tm-stage-profile" x-show="['profile', 'practice', 'security'].includes(activeTab)" x-cloak>
                 @livewire(\App\Filament\Physio\Livewire\PhysioSettingsProfileTab::class, key('physio-settings-profile'))

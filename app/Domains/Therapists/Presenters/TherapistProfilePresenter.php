@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Presenters;
 
+use App\Domains\Therapists\Support\TherapistTitledName;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 
@@ -11,6 +12,9 @@ final class TherapistProfilePresenter
 {
     /**
      * Get the reminder display name for a therapist, falling back to account user name or 'Therapist'.
+     * This is the one therapist display name: WhatsApp reminders (variable 4), booking messages and the
+     * public booking pages all use it. The optional title ("Dr.") goes before the account name; a
+     * custom reminder display name is used as typed.
      *
      * When `$fallbackUser` is provided and the profile has no override/linked user name,
      * the fallback user's full name is used (preserves Settings page behavior).
@@ -29,7 +33,7 @@ final class TherapistProfilePresenter
 
         $accountName = trim($fallbackUser?->fullName() ?? '');
 
-        return $accountName !== '' ? $accountName : 'Therapist';
+        return $accountName !== '' ? TherapistTitledName::for($accountName) : 'Therapist';
     }
 
     /**

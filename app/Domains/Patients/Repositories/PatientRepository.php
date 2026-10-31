@@ -99,9 +99,13 @@ class PatientRepository
 
     public function findOrRestoreTherapistLink(int $userId, int $therapistUserId): ?Patient
     {
+        // A live file wins over a removed one: since online booking can open a new file next to a removed
+        // one, a person may have several rows here, only one of them live (patients_user_therapist_unique).
         $patient = Patient::withTrashed()
             ->where('user_id', $userId)
             ->where('therapist_id', $therapistUserId)
+            ->orderByRaw('deleted_at is null desc')
+            ->orderByDesc('id')
             ->first();
 
         if ($patient === null) {
@@ -113,6 +117,22 @@ class PatientRepository
         }
 
         return $patient;
+    }
+
+    public function findLiveTherapistLink(int $userId, int $therapistUserId): ?Patient
+    {
+        return Patient::query()
+            ->where('user_id', $userId)
+            ->where('therapist_id', $therapistUserId)
+            ->first();
+    }
+
+    public function findRemovedForTherapist(int $patientId, int $therapistUserId): ?Patient
+    {
+        return Patient::onlyTrashed()
+            ->whereKey($patientId)
+            ->where('therapist_id', $therapistUserId)
+            ->first();
     }
 
     public function createPatientUser(array $attributes): User

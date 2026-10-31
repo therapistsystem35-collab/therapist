@@ -28,6 +28,28 @@ return [
     'Appointments|App\\Domains\\Subscriptions\\Services\\FeatureAccessService|Appointments/Services/AppointmentReminderService.php',
     'Appointments|App\\Domains\\Subscriptions\\Services\\FeatureAccessService|Appointments/Support/AppointmentReminderEligibility.php',
     'Appointments|App\\Domains\\Therapists\\Services\\TherapistLocationService|Appointments/Services/AppointmentReminderService.php',
+    // booking T3: the availability engine reads appointment instants through the clock port (spec 6.3.1).
+    'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/AvailabilityService.php',
+    // booking T6: direct confirm creates the appointment through the normal service (spec 11.1 step 5),
+    // reads the practice clock for the hold expiry, and the matcher reads Patient and
+    // GuardianPatient (models, scanner excluded, listed here for the record).
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentService|Booking/Services/BookingConfirmationService.php',
+    'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/BookingConfirmationService.php',
+    'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Actions/CreateBookingRequestAction.php',
+    // booking T7: accept creates the patients row through the normal patient service (spec 11.1 step 4).
+    'Booking|App\\Domains\\Patients\\Services\\PatientService|Booking/Services/BookingPatientResolver.php',
+    'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/BookingCapacityProbeService.php',
+    // booking T9: the manage link reads the practice clock and the patient cancel runs the appointment cancel path.
+    'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/BookingManageLinkService.php',
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentService|Booking/Actions/CancelAppointmentByPatientAction.php',
+    // booking T11: the strike window counts from the appointment end on the practice clock.
+    'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Actions/SyncStrikeForAppointmentAction.php',
+    // booking T15: the public page header shows the therapist's photo (Therapists owns it).
+    'Booking|App\\Domains\\Therapists\\Services\\TherapistPhotoService|Booking/Support/BookingHeaderComposer.php',
+    // booking T15: the Booking tab's monthly line counts the practice's calendar month.
+    'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/BookingLinkStatsService.php',
+    // booking: the per phone upcoming limit counts from now on the practice clock (spec 7.3).
+    'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/BookingPhoneLimits.php',
     'Exercises|App\\Domains\\PatientPortal\\Repositories\\PatientPortalRepository|Exercises/Services/ExerciseDocumentService.php',
     'Exercises|App\\Domains\\Sessions\\Repositories\\SessionExerciseRepository|Exercises/Actions/ListExerciseSessionUsageAction.php',
     'Exports|App\\Domains\\Analytics\\Physio\\Actions\\ExportPhysioAnalyticsExcelAction|Exports/Actions/GeneratePhysioExportAction.php',

@@ -22,8 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // No `at:` here: TrustProxies reads config/trustedproxy.php (Cloudflare edges and private ranges,
+        // TRUSTED_PROXIES to override), never every peer.
         $middleware->trustProxies(
-            at: '*',
             headers: Request::HEADER_X_FORWARDED_FOR
                 | Request::HEADER_X_FORWARDED_HOST
                 | Request::HEADER_X_FORWARDED_PORT
@@ -42,9 +43,23 @@ return Application::configure(basePath: dirname(__DIR__))
             'rum/web-vitals',
             'whish/callback/*',
             'webhooks/twilio/*',
+            'webhooks/meta/whatsapp',
         ]);
 
         $middleware->append(\App\Http\Middleware\ApplySecurityHeaders::class);
+
+        // The booking feature flag 404 runs before any route throttle, so a disabled link costs nothing.
+        // Without this the priority sort moves `throttle` ahead of BookingPublicPage whatever the route lists.
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Routing\Middleware\ThrottleRequests::class,
+            prepend: \App\Http\Middleware\BookingPublicPage::class,
+        );
+
+        // Private pages keep noindex, no-referrer and no-store on the route throttle's 429 too.
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Routing\Middleware\ThrottleRequests::class,
+            prepend: \App\Http\Middleware\PrivatePageHeaders::class,
+        );
 
         $middleware->web(prepend: [
             \App\Http\Middleware\ForceHttpsUrls::class,

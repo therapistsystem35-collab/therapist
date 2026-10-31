@@ -86,6 +86,24 @@ it('sends the template with the therapist name inside the true under-24-hour win
             ->exists())->toBeTrue();
 });
 
+it('names the template of the provider that sent it in the audit entry', function (string $provider, string $template): void {
+    config(['services.whatsapp_provider' => $provider]);
+    $user = User::factory()->therapist()->create(['phone' => '+96170123456']);
+    assignTherapistBasicAutomationPlan($user);
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => now()->addHours(23)->addMinutes(30),
+    ]);
+
+    $this->artisan(SendSubscriptionExpiryWhatsAppCommand::class)->assertSuccessful();
+
+    expect($this->channel->sent)->toHaveCount(1)
+        ->and($this->channel->sent[0]->template?->template->metaName())->toBe('subscription_expirysubscription_reminder___')
+        ->and(AuditLog::query()->where('action', 'therapist.subscription_expiry_whatsapp_sent')->sole()->new_values['template'])->toBe($template);
+})->with([
+    'twilio' => ['twilio', 'theralink_subscription_expiry'],
+    'meta' => ['meta', 'subscription_expirysubscription_reminder___'],
+]);
+
 it('does not send at exactly 24 hours, in the 7-day window, or when past due', function (): void {
     $exactlyTwentyFourHours = User::factory()->therapist()->create();
     assignTherapistBasicAutomationPlan($exactlyTwentyFourHours);

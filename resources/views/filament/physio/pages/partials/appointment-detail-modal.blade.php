@@ -128,6 +128,10 @@
                         ></span>
                     </td>
                 </tr>
+                <tr x-show="detail?.isOnlineBooked">
+                    <th scope="row">{{ __('booking.physio_calendar.legend_source') }}</th>
+                    <td><span class="appt-online-pill">{{ __('booking.physio_calendar.online_badge') }}</span></td>
+                </tr>
                 <tr x-show="detail?.phoneDisplay">
                     <th scope="row">Phone</th>
                     <td>

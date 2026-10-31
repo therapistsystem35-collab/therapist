@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Models;
 
 use App\Domains\Appointments\Enums\AppointmentLocationType;
+use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
@@ -44,6 +45,7 @@ class AppointmentSchedule extends Model
         'location_type',
         'therapist_location_id',
         'status',
+        'source',
         'notes',
         'workout_session_id',
     ];
@@ -54,6 +56,7 @@ class AppointmentSchedule extends Model
     {
         return [
             'status' => AppointmentStatus::class,
+            'source' => AppointmentSource::class,
             'type' => AppointmentType::class,
             'location_type' => AppointmentLocationType::class,
             'date' => 'date',

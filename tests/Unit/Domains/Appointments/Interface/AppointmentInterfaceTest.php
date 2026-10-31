@@ -250,8 +250,13 @@ describe('AppointmentService', function () {
         $m = new ReflectionMethod(AppointmentService::class, 'create');
         $params = $m->getParameters();
 
-        expect($params)->toHaveCount(1);
+        // The second parameter is the optional system actor flag (online booking direct confirm).
+        // It must stay optional and default false so every existing caller is unchanged.
+        expect($params)->toHaveCount(2);
         expect((string) $params[0]->getType())->toBe(CreateAppointmentData::class);
+        expect($params[1]->getName())->toBe('bySystem')
+            ->and($params[1]->isOptional())->toBeTrue()
+            ->and($params[1]->getDefaultValue())->toBeFalse();
     });
 
     it('update accepts UpdateAppointmentData DTO and therapistId separately', function () {

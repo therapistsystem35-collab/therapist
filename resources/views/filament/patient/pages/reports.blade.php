@@ -56,6 +56,10 @@
         </div>
     @endif
 
+    @if (config('booking.enabled') && app(\App\Domains\Booking\Services\BookingPortalService::class)->hasBookableTherapist(auth()->user()))
+        <p><a class="pt-back-link" href="{{ \App\Filament\Patient\Pages\BookAppointment::getUrl(panel: 'patient') }}" data-book-appointment-link>Book an appointment</a></p>
+    @endif
+
     <div class="pt-page">
 
         <x-ui.admin-page-header

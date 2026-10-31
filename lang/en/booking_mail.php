@@ -1,0 +1,56 @@
+<?php
+
+return [
+    'greeting' => 'Hello :name,',
+    'minutes' => ':count min',
+    'detail_when' => 'When',
+    'detail_duration' => 'Length',
+    'detail_location' => 'Location',
+    'detail_patient' => 'Patient',
+    'new' => 'New patient',
+    'returning' => 'Returning patient',
+    'confirmed' => [
+        'subject' => ':patient booked an appointment on :date at :time',
+        'line' => ':patient booked an appointment on :date at :time at :location. It\'s in your calendar.',
+        'button' => 'Open your calendar',
+    ],
+    'request' => [
+        'subject' => ':patient wants to book an appointment on :date at :time',
+        'line' => ':patient wants to book an appointment on :date at :time at :location. Contact them to confirm, then accept or reject the request.',
+        'button' => 'Review the request',
+    ],
+    'cancelled' => [
+        'subject' => ':patient cancelled the appointment on :date at :time',
+        'line' => ':patient cancelled the appointment on :date at :time at :location.',
+        'button' => 'Open your calendar',
+    ],
+    // In-app only (spec 15.2, edge 33). :count is booking.link_pause_at.
+    'link_paused' => [
+        'title' => 'Your booking link is paused',
+        'line' => ':count or more booking requests are waiting, so new patient requests are paused. Returning patients can still book. Answer some in Booking requests on your Appointments page and the link opens again.',
+    ],
+    // In-app only (spec 12.1). A request the patient cancelled while it was still waiting.
+    'request_cancelled' => [
+        'subject' => ':patient cancelled their booking request for :date at :time',
+        'line' => ':patient cancelled their booking request for :date at :time.',
+    ],
+    // In-app only. booking_confirmed did not reach a new patient (Meta refused it or reported it failed).
+    // :name is the patient's first name.
+    'confirmation_failed' => [
+        'subject' => 'A booking confirmation was not delivered',
+        'line' => 'We could not deliver the confirmation to :name. Please contact them.',
+    ],
+    // In-app only, once per request, when less than booking.expiry_nudge_minutes are left. :expires is a time.
+    'expiring' => [
+        'subject' => 'A booking request expires soon',
+        'line' => ':patient\'s booking request for :date at :time expires at :expires. Accept or reject it before then in Booking requests on your Appointments page.',
+    ],
+    // In-app only, when a request closes unanswered.
+    'expired' => [
+        'subject' => 'A booking request expired',
+        'line' => ':patient\'s booking request for :date at :time expired before it was answered. The patient sees that the clinic could not confirm it.',
+    ],
+    // Fallbacks when a request has no name to show.
+    'a_patient' => 'A patient',
+    'the_patient' => 'the patient',
+];

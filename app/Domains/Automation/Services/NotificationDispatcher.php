@@ -6,6 +6,7 @@ namespace App\Domains\Automation\Services;
 
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
@@ -59,6 +60,8 @@ class NotificationDispatcher
                 body: $body,
                 variables: ActivationWhatsAppVariables::fromToken($activationToken),
                 contentSid: ActivationWhatsAppVariables::activationTemplateSid(),
+                template: ActivationWhatsAppVariables::metaMessage($activationToken),
+                context: new MessageContext(MessageContext::USER, (int) $patient->id),
             ));
         } catch (MessageDeliveryException $e) {
             try {

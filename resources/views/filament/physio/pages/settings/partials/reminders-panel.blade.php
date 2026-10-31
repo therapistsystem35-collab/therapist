@@ -92,6 +92,8 @@
                         samplePatientName: 'Patient',
                         sampleAppointmentDate: @js($previewSampleAppointmentDate),
                         sampleAppointmentTime: @js($previewSampleAppointmentTime),
+                        sampleAppointmentDateAr: @js($previewSampleAppointmentDateAr),
+                        sampleAppointmentTimeAr: @js($previewSampleAppointmentTimeAr),
                         reminderLocationLine: $wire.entangle('previewReminderLocationLine').live,
                         reminderPhoneLine: $wire.entangle('previewReminderPhoneLine').live,
                         savedTherapistName: $wire.entangle('previewReminderTherapistName').live,

@@ -1,7 +1,7 @@
 @props(['options'])
 
 @php
-    $actorItems = collect(['all' => 'All actors', 'system' => 'System'] + $options)
+    $actorItems = collect(['all' => 'All actors', 'system' => 'System', 'patient' => 'Patient'] + $options)
         ->map(fn ($label, $value) => ['value' => (string) $value, 'label' => $label])->values()->all();
 @endphp
 

@@ -10,11 +10,12 @@ use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
+use App\Domains\Automation\Support\WhatsAppParameterRedactor;
 use App\Domains\Automation\Support\WhatsAppTemplateKey;
 use Twilio\Exceptions\TwilioException;
 use Twilio\Rest\Client;
 
-final class WhatsAppChannel implements IMessageChannel
+final class TwilioWhatsAppChannel implements IMessageChannel
 {
     /**
      * @param  Client|object|null  $client  Pass a real Client in production.
@@ -67,13 +68,18 @@ final class WhatsAppChannel implements IMessageChannel
             $message = $this->resolveClient()->messages->create($toWhatsapp, $options);
 
             $this->logAccepted($data, $contentSid, $message);
-        } catch (TwilioException $e) {
+        } catch (TwilioException $raw) {
+            // Twilio may echo the content variables (an OTP code, a name). Only a redacted copy goes
+            // on: to system_errors, the log, and up to the caller as the previous exception.
+            $secrets = [...array_map(static fn (mixed $value): string => is_scalar($value) ? (string) $value : '', array_values($variables)), ...WhatsAppParameterRedactor::parametersOf($data)];
+            $e = new TwilioException(WhatsAppParameterRedactor::redact($raw->getMessage(), $secrets), (int) $raw->getCode());
+
             $this->logFailedSend($data, $contentSid ?? '', $e);
 
             try {
                 SystemErrorReporter::report('whatsapp.send_failed', 'error', [
-                    'exception_class' => $e::class,
-                    'message' => LogRedactor::maskSensitiveSubstrings($e->getMessage()),
+                    'exception_class' => $raw::class,
+                    'message' => $e->getMessage(),
                     'url' => request()?->fullUrl(),
                     'user_id' => auth()->id(),
                 ], $e);

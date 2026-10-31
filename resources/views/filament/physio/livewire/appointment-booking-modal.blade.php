@@ -295,6 +295,16 @@
             </div>
         </fieldset>
 
+        @if ($capacityWarning)
+            <div class="tm-alert tm-alert--warn" role="alert" data-capacity-warning>
+                @include('filament.physio.partials.booking-capacity-warning', ['warning' => $capacityWarning])
+                <div class="tm-footer">
+                    <button type="button" class="tm-btn tm-btn--cancel" wire:click="dismissCapacityWarning">Change the time</button>
+                    <button type="button" class="tm-btn tm-btn--primary" wire:click="saveAppointmentAnyway" wire:loading.attr="disabled">Save anyway</button>
+                </div>
+            </div>
+        @endif
+
         <div class="tm-footer">
             <button
                 type="button"

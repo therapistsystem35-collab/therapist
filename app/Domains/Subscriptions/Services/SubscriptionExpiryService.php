@@ -7,8 +7,12 @@ namespace App\Domains\Subscriptions\Services;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
+use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
@@ -371,8 +375,8 @@ final class SubscriptionExpiryService
 
         $therapistName = $this->resolveTherapistName($user);
 
-        // Twilio Content template: past-tense expired notice. Variable count/order
-        // stays {{1}} = therapist display name until a new approved template says otherwise.
+        // Past-tense expired notice. Twilio: {{1}} = therapist display name. Meta
+        // subscription_expiry: {{1}} English half, {{2}} the same name for the Arabic half.
         $this->messageChannel->send(new MessageData(
             to: $phone,
             body: '',
@@ -380,6 +384,8 @@ final class SubscriptionExpiryService
             contentSid: trim((string) config('services.twilio.whatsapp_subscription_expiry_template')),
             therapistId: (int) $user->id,
             userId: (int) $user->id,
+            template: new WhatsAppTemplateMessage(WhatsAppTemplate::SubscriptionExpiry, 'en', [$therapistName, $therapistName]),
+            context: new MessageContext(MessageContext::USER, (int) $user->id),
         ));
 
         $this->markWhatsAppStatus($deliveryId, SubscriptionExpiryWhatsAppDelivery::STATUS_SENT, sent: true);
@@ -393,7 +399,7 @@ final class SubscriptionExpiryService
                 [
                     'subscription_ends_at' => $capturedEndsAt->toIso8601String(),
                     'channel' => 'whatsapp',
-                    'template' => 'theralink_subscription_expiry',
+                    'template' => $this->whatsAppTemplateName(),
                     'phone_last4' => substr($phone, -4),
                 ],
             );
@@ -409,6 +415,16 @@ final class SubscriptionExpiryService
     // -------------------------------------------------------------------------
     // Private helpers
     // -------------------------------------------------------------------------
+
+    /**
+     * The template the bound provider sends: the Meta name, or the Twilio Content Template name.
+     */
+    private function whatsAppTemplateName(): string
+    {
+        return WhatsAppProvider::isMeta()
+            ? WhatsAppTemplate::SubscriptionExpiry->metaName()
+            : 'theralink_subscription_expiry';
+    }
 
     private function markPlanExpiredIfNeeded(User $user): void
     {
@@ -666,7 +682,7 @@ final class SubscriptionExpiryService
                     'delivery_id' => $deliveryId,
                     'subscription_ends_at' => $capturedEndsAt->toIso8601String(),
                     'channel' => 'whatsapp',
-                    'template' => 'theralink_subscription_expiry',
+                    'template' => $this->whatsAppTemplateName(),
                     'phone_last4' => substr($phone, -4),
                 ],
             );

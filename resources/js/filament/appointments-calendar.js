@@ -20,6 +20,27 @@ let installGeneration = 0;
 let disposeMonthAgenda = null;
 let disposeWeekAgenda = null;
 
+/**
+ * What a drag or resize answers while the page asks "Save anyway?" for a time online booking counts as
+ * full (Appointments::CALENDAR_MOVE_NEEDS_CONFIRM). The event stays where it was dropped; the page then
+ * saves it or refetches the stored times.
+ */
+const CALENDAR_MOVE_NEEDS_CONFIRM = 'confirm';
+
+/**
+ * Words this script draws itself, in the panel language (Appointments::getCalendarLabels()).
+ * English stays as the fallback when the config block is missing.
+ */
+let calendarLabels = {
+    onlineBooked: 'Online booked',
+    requestStatus: 'Booking request, waiting for you',
+    requestOpen: 'Open the booking requests',
+};
+
+/** Last time the tab coming back into view refetched, so quick tab flips do not stack requests. */
+let lastVisibleRefetch = 0;
+const VISIBLE_REFETCH_MIN_MS = 5000;
+
 function getLib() {
     return window.FullCalendarLib || null;
 }
@@ -136,25 +157,38 @@ function agendaElement(tag, className, text) {
 function renderAgendaEvent(instance, event) {
     const element = agendaElement;
     const detail = event.extendedProps.detail;
+    const pending = Boolean(event.extendedProps.pending_request);
     const item = element('li', 'appt-month-agenda__item');
-    const row = element(detail ? 'button' : 'div', 'appt-month-agenda__event');
+    const row = element(detail || pending ? 'button' : 'div', 'appt-month-agenda__event');
     if (detail) {
         row.type = 'button';
         row.dataset.apptAgendaKey = String(event.extendedProps.appointment_id);
         row.addEventListener('click', () => {
             window.dispatchEvent(new CustomEvent('open-appointment-detail', { detail }));
         });
+    } else if (pending) {
+        // A waiting request is not an appointment: the row opens the requests sheet, like the calendar chip.
+        row.type = 'button';
+        row.classList.add('appt-month-agenda__event--pending');
+        row.dataset.apptAgendaKey = `request-${event.extendedProps.request_id}`;
+        row.setAttribute('aria-label', `${event.title}, ${calendarLabels.requestStatus}. ${calendarLabels.requestOpen}`);
+        row.addEventListener('click', () => {
+            window.Livewire?.dispatch('open-booking-requests');
+        });
     }
     const agendaTimeText = instance.formatDate(event.start, {
         hour: 'numeric', minute: '2-digit', meridiem: 'short',
-    }) + (detail?.durationMinutes ? ` · ${detail.durationMinutes} min` : '');
+    }) + ((detail?.durationMinutes ?? event.extendedProps.duration_minutes) ? ` · ${detail?.durationMinutes ?? event.extendedProps.duration_minutes} min` : '');
     const agendaTimeEl = element('span', 'appt-month-agenda__time', agendaTimeText);
     row.append(
         agendaTimeEl,
         element('span', 'appt-month-agenda__patient', detail?.patientName || event.title || 'Appointment'),
         element('span', 'appt-month-agenda__location', detail?.locationLabel || ''),
-        element('span', 'appt-month-agenda__status', detail?.statusLabel || event.extendedProps.status || 'Status unavailable'),
+        element('span', 'appt-month-agenda__status', pending ? calendarLabels.requestStatus : (detail?.statusLabel || event.extendedProps.status || 'Status unavailable')),
     );
+    if (detail?.isOnlineBooked) {
+        row.append(element('span', 'appt-month-agenda__continuation appt-month-agenda__badge', calendarLabels.onlineBooked));
+    }
     if (event.extendedProps.continues_next_day) {
         row.append(element('span', 'appt-month-agenda__continuation', 'Continues into the next day'));
     }
@@ -495,6 +529,7 @@ async function buildCalendar($wire, generation) {
     }
 
     const config = readConfig();
+    calendarLabels = { ...calendarLabels, ...(config.labels || {}) };
     const view = config.calendarView || 'day';
     const nowIndicatorClock = practiceNowClock(config.now);
     const isTimeGrid = isTimeGridView(view);
@@ -505,6 +540,9 @@ async function buildCalendar($wire, generation) {
     }
 
     destroyCalendar();
+
+    // The week and day badge is CSS content; its words follow the panel language.
+    mountEl.style.setProperty('--appt-online-label', JSON.stringify(calendarLabels.onlineBooked));
 
     const feedState = { loading: false, failed: false };
     let monthAgenda = null;
@@ -579,12 +617,35 @@ async function buildCalendar($wire, generation) {
         eventDidMount: (info) => {
             const detail = info.event.extendedProps.detail;
             const timeLabel = detail?.timeLabel;
-            if (timeLabel) {
-                info.el.title = `${timeLabel} · ${info.event.title}`;
+
+            // A waiting request says what it is: not an appointment, and a click opens the sheet.
+            if (info.event.extendedProps.pending_request) {
+                const label = `${info.event.title}, ${calendarLabels.requestStatus}. ${calendarLabels.requestOpen}`;
+                info.el.title = label;
+                info.el.setAttribute('aria-label', label);
+
+                return;
+            }
+
+            // The badge is CSS and may be cut in a narrow column, so the full "Online booked" lives here too.
+            const parts = [timeLabel, info.event.title, detail?.isOnlineBooked ? calendarLabels.onlineBooked : null].filter(Boolean);
+            if (timeLabel || detail?.isOnlineBooked) {
+                info.el.title = parts.join(', ');
+            }
+            if (detail?.isOnlineBooked) {
+                info.el.setAttribute('aria-label', parts.join(', '));
             }
         },
         eventClick: (info) => {
             info.jsEvent.preventDefault();
+
+            // A pending booking request is not an appointment: open the requests sheet instead.
+            if (info.event.extendedProps.pending_request) {
+                window.Livewire?.dispatch('open-booking-requests');
+
+                return;
+            }
+
             const detail = info.event.extendedProps.detail;
 
             if (!detail) {
@@ -606,6 +667,10 @@ async function buildCalendar($wire, generation) {
             const { newDate, newTime } = formatDropDateTime(start);
 
             $wire.rescheduleFromCalendar(id, newDate, newTime).then((ok) => {
+                if (ok === CALENDAR_MOVE_NEEDS_CONFIRM) {
+                    return;
+                }
+
                 if (ok === false) {
                     info.revert();
 
@@ -649,6 +714,10 @@ async function buildCalendar($wire, generation) {
             const { newDate, newTime } = formatDropDateTime(start);
 
             $wire.resizeFromCalendar(id, newDate, newTime, newDuration).then((ok) => {
+                if (ok === CALENDAR_MOVE_NEEDS_CONFIRM) {
+                    return;
+                }
+
                 if (ok === false) {
                     info.revert();
 
@@ -680,6 +749,25 @@ function refetchEvents() {
     if (calendar) {
         calendar.refetchEvents();
     }
+}
+
+/**
+ * Back on the tab after a while: read the events again. A request or a direct booking made in another
+ * tab (or on the patient's phone) would otherwise wait for the next requests poll, or a reload, before
+ * it shows on the calendar.
+ */
+function onCalendarVisibilityChange() {
+    if (document.hidden || !calendar) {
+        return;
+    }
+
+    const now = Date.now();
+    if (now - lastVisibleRefetch < VISIBLE_REFETCH_MIN_MS) {
+        return;
+    }
+
+    lastVisibleRefetch = now;
+    refetchEvents();
 }
 
 /**
@@ -918,11 +1006,13 @@ function bindCalendarNavHandlers() {
     window.__physioCalendarInit = true;
     document.addEventListener('livewire:navigated', onAppointmentsNavigated);
     document.addEventListener('livewire:navigating', onAppointmentsNavigating);
+    document.addEventListener('visibilitychange', onCalendarVisibilityChange);
 }
 
 function unbindCalendarNavHandlers() {
     document.removeEventListener('livewire:navigated', onAppointmentsNavigated);
     document.removeEventListener('livewire:navigating', onAppointmentsNavigating);
+    document.removeEventListener('visibilitychange', onCalendarVisibilityChange);
     window.__physioCalendarInit = false;
 }
 

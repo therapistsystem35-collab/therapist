@@ -28,6 +28,13 @@ enum SystemNotificationType: string implements NotificationType
     case EXERCISE_LIBRARY_IMPORT_FINISHED = 'exercise_library_import_finished';
     case EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED = 'exercise_library_images_backfill_finished';
     case AdminBroadcast = 'admin_broadcast';
+    case BOOKING_REQUEST = 'booking_request';
+    case BOOKING_CONFIRMED = 'booking_confirmed';
+    case BOOKING_CANCELLED = 'booking_cancelled';
+    case BOOKING_LINK_PAUSED = 'booking_link_paused';
+    case BOOKING_CONFIRMATION_FAILED = 'booking_confirmation_failed';
+    case BOOKING_REQUEST_EXPIRING = 'booking_request_expiring';
+    case BOOKING_REQUEST_EXPIRED = 'booking_request_expired';
 
     public function value(): string
     {
@@ -57,6 +64,13 @@ enum SystemNotificationType: string implements NotificationType
             self::EXERCISE_LIBRARY_IMPORT_FINISHED => 'Exercise Library Import Finished',
             self::EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED => 'Exercise Library Images Backfill Finished',
             self::AdminBroadcast => 'Admin Broadcast',
+            self::BOOKING_REQUEST => 'Booking Request',
+            self::BOOKING_CONFIRMED => 'Online Booking',
+            self::BOOKING_CANCELLED => 'Booking Cancelled',
+            self::BOOKING_LINK_PAUSED => 'Booking Link Paused',
+            self::BOOKING_CONFIRMATION_FAILED => 'Booking Confirmation Not Delivered',
+            self::BOOKING_REQUEST_EXPIRING => 'Booking Request Expiring',
+            self::BOOKING_REQUEST_EXPIRED => 'Booking Request Expired',
         };
     }
 

@@ -7,11 +7,14 @@ namespace App\Core\Auth\Jobs;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Support\WhatsAppParameterRedactor;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\ResetPasswordNotification;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -19,7 +22,11 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 
-final class DispatchPasswordResetOtpJob implements ShouldQueue
+/**
+ * Encrypted: the payload carries the plain code, so it may not sit readable in the jobs or
+ * failed_jobs tables. A delivery error has the code removed before it is logged or audited.
+ */
+final class DispatchPasswordResetOtpJob implements ShouldBeEncrypted, ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
@@ -61,12 +68,15 @@ final class DispatchPasswordResetOtpJob implements ShouldQueue
                     body: '',
                     variables: ['1' => $this->plainOtp],
                     contentSid: (string) config('services.twilio.whatsapp_otp_template'),
+                    // verification_code is approved in English only.
+                    template: WhatsAppTemplateMessage::verificationCode($this->plainOtp),
                 ));
             } else {
                 $user->notify(new ResetPasswordNotification($this->plainOtp));
             }
         } catch (MessageDeliveryException $exception) {
             RateLimiter::clear($rateLimitKey);
+            $error = WhatsAppParameterRedactor::redact($exception->getMessage(), [$this->plainOtp]);
 
             $user->forceFill([
                 'otp_code' => null,
@@ -78,13 +88,13 @@ final class DispatchPasswordResetOtpJob implements ShouldQueue
                 'user_id' => (int) $user->id,
                 'masked_contact' => LogRedactor::maskContact((string) ($user->phone ?? $user->email)),
                 'channel' => $this->channel,
-                'exception' => $exception->getMessage(),
+                'exception' => $error,
             ]);
 
             Log::error('PasswordReset: reset failed', [
                 'user_id' => (int) $user->id,
                 'masked_contact' => LogRedactor::maskContact((string) ($user->phone ?? $user->email)),
-                'exception' => $exception->getMessage(),
+                'exception' => $error,
             ]);
 
             $auditLogService->log(
@@ -95,7 +105,7 @@ final class DispatchPasswordResetOtpJob implements ShouldQueue
                 [
                     'user_id' => (int) $user->id,
                     'channel' => $this->channel,
-                    'exception' => $exception->getMessage(),
+                    'exception' => $error,
                 ],
             );
 

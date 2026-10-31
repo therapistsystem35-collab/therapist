@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Booking\Repositories;
+
+use App\Domains\Booking\Interface\ILocationSettingsRepository;
+use App\Domains\Booking\Models\BookingLocationSettings;
+use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Therapists\Models\TherapistProfile;
+use Illuminate\Support\Collection;
+
+final class LocationSettingsRepository implements ILocationSettingsRepository
+{
+    public function ownedLocations(int $therapistUserId): Collection
+    {
+        $profileId = $this->profileId($therapistUserId);
+
+        if ($profileId === null) {
+            return collect();
+        }
+
+        // SoftDeletes global scope excludes deleted locations.
+        return TherapistLocation::query()
+            ->where('therapist_profile_id', $profileId)
+            ->orderByDesc('is_default')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get();
+    }
+
+    public function findOwnedLocation(int $therapistUserId, int $locationId): ?TherapistLocation
+    {
+        $profileId = $this->profileId($therapistUserId);
+
+        if ($profileId === null) {
+            return null;
+        }
+
+        return TherapistLocation::query()
+            ->where('therapist_profile_id', $profileId)
+            ->whereKey($locationId)
+            ->first();
+    }
+
+    public function settingsByLocation(int $therapistUserId): Collection
+    {
+        return BookingLocationSettings::query()
+            ->where('therapist_id', $therapistUserId)
+            ->get()
+            ->keyBy('therapist_location_id');
+    }
+
+    public function upsert(int $therapistUserId, int $locationId, bool $offered, int $capacity): BookingLocationSettings
+    {
+        return BookingLocationSettings::query()->updateOrCreate(
+            ['therapist_id' => $therapistUserId, 'therapist_location_id' => $locationId],
+            ['offered' => $offered, 'capacity' => $capacity],
+        );
+    }
+
+    public function createIfMissing(int $therapistUserId, int $locationId, bool $offered, int $capacity): void
+    {
+        BookingLocationSettings::query()->firstOrCreate(
+            ['therapist_id' => $therapistUserId, 'therapist_location_id' => $locationId],
+            ['offered' => $offered, 'capacity' => $capacity],
+        );
+    }
+
+    private function profileId(int $therapistUserId): ?int
+    {
+        $id = TherapistProfile::query()->where('user_id', $therapistUserId)->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
+}

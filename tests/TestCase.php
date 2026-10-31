@@ -14,8 +14,8 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         // Safety guard — abort if tests are about to run against the dev database.
-        // Allowed: therapist_testing, therapist_testing_iso, and ParaTest clones
-        // (therapist_testing_test_1, …). Never plain `therapist`.
+        // Allowed: therapist_testing, therapist_testing_iso, therapist_testing_booking,
+        // and ParaTest clones (therapist_testing_test_1, …). Never plain `therapist`.
         // Skipped on CI where phpunit.xml + the workflow Postgres service are authoritative.
         if (! getenv('GITHUB_ACTIONS')) {
             $currentDb = (string) config('database.connections.pgsql.database');
@@ -87,7 +87,10 @@ abstract class TestCase extends BaseTestCase
      */
     protected function isAllowedLocalTestingDatabase(string $database): bool
     {
-        $bases = ['therapist_testing', 'therapist_testing_iso'];
+        // therapist_testing_booking: isolated DB for the online-booking feature
+        // branch, so booking STOP-gate runs cannot race another suite on
+        // therapist_testing (see online-booking recon §11.2).
+        $bases = ['therapist_testing', 'therapist_testing_iso', 'therapist_testing_booking'];
 
         if (in_array($database, $bases, true)) {
             return true;

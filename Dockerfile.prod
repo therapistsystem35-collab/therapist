@@ -69,6 +69,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     zip \
     libicu-dev \
     libpng-dev \
+    libjpeg62-turbo-dev \
+    libwebp-dev \
+    libfreetype6-dev \
     libpq-dev \
     libzip-dev \
     libonig-dev \
@@ -79,6 +82,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client-16 \
     && docker-php-ext-configure intl \
+    && docker-php-ext-configure gd --with-jpeg --with-webp --with-freetype \
     && docker-php-ext-install -j$(nproc) \
         pdo_pgsql \
         mbstring \
@@ -106,6 +110,10 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 # PHP configuration
 COPY docker/php/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
 COPY docker/php/uploads.ini /usr/local/etc/php/conf.d/uploads.ini
+
+# Stack traces keep no call arguments (names, phones, tokens). Exceptions serialised into
+# failed_jobs.exception are the one copy the app's own redaction cannot reach.
+RUN echo 'zend.exception_ignore_args=On' > /usr/local/etc/php/conf.d/zz-exception-args.ini
 
 
 WORKDIR /var/www/html
