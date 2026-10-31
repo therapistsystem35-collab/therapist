@@ -5,6 +5,7 @@ import { RequireRole } from './components/auth/RequireRole';
 import { AppShell } from './components/AppShell';
 import { useAuth } from './lib/auth/AuthContext';
 import { resolveHome } from './lib/routing';
+import { AdminAnalyticsPage } from './pages/admin/AnalyticsPage';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
 import { AdminPatientsListPage } from './pages/admin/PatientsListPage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
@@ -12,8 +13,10 @@ import { TherapistsListPage } from './pages/admin/TherapistsListPage';
 import { LoginPage } from './pages/LoginPage';
 import { PatientHomePage } from './pages/patient/PatientHomePage';
 import { PatientSettingsPage } from './pages/patient/PatientSettingsPage';
+import { AnalyticsPage } from './pages/physio/AnalyticsPage';
 import { AppointmentsPage } from './pages/physio/AppointmentsPage';
 import { CaseOverviewPage } from './pages/physio/CaseOverviewPage';
+import { IncomeStatementPage } from './pages/physio/IncomeStatementPage';
 import { PatientAppointmentsPage } from './pages/physio/PatientAppointmentsPage';
 import { PatientCasesPage } from './pages/physio/PatientCasesPage';
 import { PhysioHomePage } from './pages/physio/PhysioHomePage';
@@ -48,6 +51,7 @@ export function App() {
                         <Route path="admin" element={<AdminHomePage />} />
                         <Route path="admin/therapists" element={<TherapistsListPage />} />
                         <Route path="admin/patients" element={<AdminPatientsListPage />} />
+                        <Route path="admin/analytics" element={<AdminAnalyticsPage />} />
                         <Route path="admin/notifications" element={<NotificationsPage />} />
                         <Route path="admin/settings" element={<AdminSettingsPage />} />
                     </Route>
@@ -73,6 +77,8 @@ export function App() {
                             element={<SessionWorkspacePage />}
                         />
                         <Route path="physio/appointments" element={<AppointmentsPage />} />
+                        <Route path="physio/analytics" element={<AnalyticsPage />} />
+                        <Route path="physio/income" element={<IncomeStatementPage />} />
                         <Route path="physio/notifications" element={<NotificationsPage />} />
                         <Route path="physio/settings" element={<PhysioSettingsPage />} />
                     </Route>

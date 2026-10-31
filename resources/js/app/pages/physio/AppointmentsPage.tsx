@@ -5,6 +5,7 @@ import { AppointmentDetailPanel } from '../../components/physio/AppointmentDetai
 import { AppointmentsCalendar } from '../../components/physio/AppointmentsCalendar';
 import { Alert, Button, PageHeader, SelectField } from '../../components/ui';
 import { ApiError } from '../../lib/api/errors';
+import { queuePhysioExport } from '../../lib/physio/analyticsApi';
 import {
     fetchAppointment,
     fetchCalendarEvents,
@@ -23,6 +24,7 @@ export function AppointmentsPage() {
     );
     const [editing, setEditing] = useState<AppointmentDetail | null>(null);
     const [detail, setDetail] = useState<AppointmentDetail | null>(null);
+    const [exportMessage, setExportMessage] = useState<string | null>(null);
 
     const onRangeChange = useCallback((start: string, end: string) => {
         setRange({ start, end });
@@ -57,6 +59,20 @@ export function AppointmentsPage() {
         },
     });
 
+    const exportMutation = useMutation({
+        mutationFn: (type: 'appointments_day_pdf' | 'appointments_week_pdf' | 'appointments_month_pdf') => {
+            const anchor = range?.start ? new Date(range.start) : new Date();
+            const year = anchor.getUTCFullYear();
+            const month = anchor.getUTCMonth() + 1;
+            const day = anchor.getUTCDate();
+
+            return queuePhysioExport(type, { year, month, day });
+        },
+        onSuccess: (result) => setExportMessage(`${result.title}. ${result.body}`),
+        onError: (error) =>
+            setExportMessage(error instanceof ApiError ? error.message : 'Export failed'),
+    });
+
     const errorMessage = useMemo(() => {
         if (!query.error) {
             return undefined;
@@ -71,18 +87,46 @@ export function AppointmentsPage() {
                 title="Appointments"
                 description="Calendar with booking, drag-reschedule, and status actions."
                 actions={
-                    <Button
-                        type="button"
-                        onClick={() => {
-                            setEditing(null);
-                            setBookingInitial(null);
-                            setBookingOpen(true);
-                        }}
-                    >
-                        Book appointment
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            busy={exportMutation.isPending}
+                            onClick={() => exportMutation.mutate('appointments_day_pdf')}
+                        >
+                            Day PDF
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            busy={exportMutation.isPending}
+                            onClick={() => exportMutation.mutate('appointments_week_pdf')}
+                        >
+                            Week PDF
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            busy={exportMutation.isPending}
+                            onClick={() => exportMutation.mutate('appointments_month_pdf')}
+                        >
+                            Month PDF
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={() => {
+                                setEditing(null);
+                                setBookingInitial(null);
+                                setBookingOpen(true);
+                            }}
+                        >
+                            Book appointment
+                        </Button>
+                    </div>
                 }
             />
+
+            {exportMessage ? <Alert tone="info" title="Export">{exportMessage}</Alert> : null}
 
             <div className="grid gap-3 sm:grid-cols-2">
                 <SelectField

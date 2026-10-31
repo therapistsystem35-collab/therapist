@@ -54,10 +54,17 @@ Do **not** migrate clinical UI before this works.
 | **D** ✅ | Settings / profile / notifications | Medium; shared everywhere |
 | **E** ✅ | Appointments + FullCalendar | Isolated but complex UI |
 | **F** ✅ | Case detail + session panel | Case workspace + sessions + notes/docs + payments/templates assign + exercise log |
-| **G** | Clinical (SurveyJS, pain-map, medical history) | Specialized widgets |
-| **H** | Analytics/charts + exports/PDF | Mostly read + download endpoints |
+| **G** ✅ | Clinical (SurveyJS, pain-map, medical history) | Specialized widgets |
+| **H** ✅ | Analytics/charts + exports/PDF | Physio analytics + income + appointment PDFs; admin analytics sections + CSV |
 | **I** | Patient portal | Separate panel; reuse patterns |
-| **J** | Public site (optional last) | Often still Blade is fine |
+| **J** | Public site — **keep Blade** (not in cutover set) | Marketing/blog/contact/waitlist already Blade controllers; converting adds little vs panel risk. Park while parallel agents ship **G–I**. |
+
+### Parallel agents (G–I vs J)
+
+- **Do** run **G / H / I** (and remaining Admin slices) in parallel — each owns distinct panel routes under `/app` + matching `Api/**` + `tests/Feature/Spa`.
+- **Do not** start a React public-site batch in parallel: it would fight for shared Vite/router/shell and is **out of scope for big-bang panel cutover**.
+- **J rule:** leave `resources/views/public/**`, public HTTP controllers, blog, waitlist, exercise-share as Blade until panels flip; revisit only if product wants a marketing SPA later.
+- Coordinate only on shared primitives (API client, FormModal, shell nav) — prefer one owner per shared file when batches overlap.
 
 ### Per batch
 
@@ -73,12 +80,14 @@ Do **not** migrate clinical UI before this works.
 - Read lists + shared FilterBar / DataTableShell / ListPager.
 - Create modals: physio patient, admin therapist, admin patient (`FormModal` + POST APIs). Link-existing / pin / detail edits still Filament.
 - **D:** shared notifications inbox + unread badge; `/api/me/profile` (role-aware); physio practice timezone/currency; subscription status page. Deeper settings tabs (security/2FA, reminders, locations, categories) and admin platform toggles stay Filament.
-- **E:** physio calendar (FullCalendar) + book/edit modal + drag/resize schedule + detail status/delete + patient appointment chain. Day/week/month PDF exports stay for Batch H.
-- **F:** patient cases list/create + case workspace (`/physio/patients/:id/cases/:caseId`) with sessions, notes/treatment, documents, payments, template assign/unassign, exercise log (`…/sessions/:sessionId`). SurveyJS fill stays Batch G; PDF/exports Batch H.
+- **E:** physio calendar (FullCalendar) + book/edit modal + drag/resize schedule + detail status/delete + patient appointment chain.
+- **F:** patient cases list/create + case workspace (`/physio/patients/:id/cases/:caseId`) with sessions, notes/treatment, documents, payments, template assign/unassign, exercise log (`…/sessions/:sessionId`).
+- **G:** medical history CRUD + sleep (`/physio/patients/:id/medical-history`); case pain-map GET/PUT; SurveyJS fill for assigned case/session entries (`GET/PUT /api/physio/form-entries/{entry}`). Template designer + subjective intake still Filament.
+- **H:** physio analytics + Chart.js + income statement (`/physio/analytics`, `/physio/income`); appointment day/week/month PDF queue; admin analytics sections + CSV (`/admin/analytics`). Routes live in `routes/spa-api-batch-h.php` to avoid colliding with parallel G edits on `spa-api.php`. Transaction category CRUD stays Filament.
 
 ### Cutover (big-bang)
 
-1. Parity checklist green for panels in scope.
+1. Parity checklist green for **Admin / Physio / Patient** panels in scope (**not** public marketing — Batch **J** stays Blade).
 2. Flip routing / panel entry to React (staging first, then prod).
 3. Remove Filament/Livewire for cut-over surfaces after the flip is stable.
 
