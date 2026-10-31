@@ -1,6 +1,6 @@
 # Public site design freeze — MANIFEST
 
-**Generated:** 2026-10-31T23:07:40+02:00 via `php artisan public:freeze`
+**Generated:** 2026-10-31T23:42:44+02:00 via `php artisan public:freeze`
 
 Baseline for Batch J quiet React transfer. Live Blade remains production until per-route flip.
 

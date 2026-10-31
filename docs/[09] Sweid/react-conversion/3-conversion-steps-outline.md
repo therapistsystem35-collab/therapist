@@ -99,16 +99,16 @@ Do **not** migrate clinical UI before this works.
 1. ✅ Parity pass (cutover set): [7-phase4-parity-matrix.md](./7-phase4-parity-matrix.md) — React / Partial / Filament stay / Drop.
 2. ✅ Perf (first slice): practice-zone memo; slim case list query; bulk template-picker hidden ids; patient appointment + session form-entry soft caps. Follow-ups: admin nested subscription/patient caps, calendar row soft-max.
 3. ✅ Security (first pass): explicit `Gate::authorize` on SPA reads that were middleware-only; orphan form-entry context → 403; `SpaApiAuthorizePresenceGuardTest`.
-4. ⬜ Remove Filament panel providers, Livewire components, dead Blade for migrated areas — **after** production cutover is stable (flag on + smoke).
-5. ✅ CI: Pest `tests/Feature/Spa/*` + authorize presence architecture guard.
+4. ✅ Remove Filament panel providers / Livewire panel trees (Phase 5 wipe). Legacy export URL paths kept under `routes/legacy-panel-exports.php`.
+5. ✅ CI: Pest `tests/Feature/Spa/*` + authorize presence architecture guard (Filament/Browser suites removed).
 
 ---
 
-## Phase 5 — Cleanup
+## Phase 5 — Cleanup ✅ (panel wipe)
 
-1. Uninstall Filament/Livewire if nothing left.
-2. Drop Alpine-only panel chrome.
-3. Update project rules/docs: thin React page → API → Action.
+1. ✅ Uninstalled `filament/filament` (and Livewire-via-Filament). Deleted `app/Filament`, `app/Livewire`, panel providers, panel CSS (kept `public/css/filament/public` for Blade marketing).
+2. ✅ Dropped Alpine/Livewire panel chrome; SPA is sole panel UI. Gaps that were **Partial/Filament-only** (admin ops, exercise library designer, Whish billing UI, etc.) need new SPA batches — not restored Filament.
+3. ✅ Updated `.cursor/rules/theralink.mdc` for SPA-only panels.
 
 ---
 
