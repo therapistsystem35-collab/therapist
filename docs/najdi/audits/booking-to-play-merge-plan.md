@@ -120,7 +120,7 @@ History will be ordered DONE then NOT DONE once Parts A to C are committed: the 
 3. A temporary branch is cut from `origin/play`, for example `merge/booking-into-play`.
 4. `git merge --no-ff <that commit>` on the temporary branch. Conflicts are resolved with play's version for anything outside booking and WhatsApp, and line by line inside booking and WhatsApp (section 5.1). Each resolution is reported.
 5. Tests (section 8). Najdi merges the temporary branch into play and pushes. No rebase, no force push, play history untouched.
-6. Back to `booking-appointment` for Parts D and E. Later merges from `booking-appointment` into play are again plain merges. Play is never merged into `booking-appointment` (rule 1).
+6. Back to `booking-appointment` for Parts D and E. Later merges from `booking-appointment` into play are again plain merges. ~~Play is never merged into `booking-appointment` (rule 1).~~ Replaced 2026-10-31 (section 10.3): `booking-appointment` and play are kept identical, so play is merged into `booking-appointment` too.
 
 Why wait for Part C: it is the only way to bring Parts A and B with no hand reconstruction. Splitting them from Part C would mean undoing Part C's edits inside shared files without a baseline, which risks losing approved work.
 
@@ -155,3 +155,70 @@ The 42 commits are all DONE and sit before all NOT DONE work, so cherry picking 
     5. The plan goes to `docs/najdi/audits/whatsapp-log-unification-plan.md` first, then STOP for approval before building.
 3. **Env slimming** applies before the merge, so the env keys that land on play are only secrets, switches and environment specific settings. Received 2026-10-31: env keys stay only for `BOOKING_PHONE_HASH_KEY`, `BOOKING_MANAGE_TOKEN_KEY`, `BOOKING_IP_HASH_KEY`, `BOOKING_ENABLED`, `BOOKING_OTP_ENABLED`, `BOOKING_ALLOWED_COUNTRIES`, `TRUSTED_PROXIES`, `CSP_STRICT_REPORT_ONLY`, `WHATSAPP_PROVIDER`, the `META_*` keys, the Turnstile keys, and any key that existed before 2026-10-31. Every other key added on this branch loses its `env()` wrapper and its `.env.example` line and keeps its default in config. Done after Part C; section 6.4 is updated.
 4. **Merge report:** list every conflict resolution in a file ali changed on play, so Najdi can show him. From section 5.1 these include `.env.example`, `.env.staging.example`, `.gitignore`, `Dockerfile`, `vite.config.js`, `AutomationServiceProvider.php`, `AppointmentReminderService.php` (via the dev merge), `SubscriptionExpiryService.php`, `AppServiceProvider.php`, `bootstrap/app.php`, `routes/web.php`, `Settings.php`, `settings.blade.php`, `settings.css`, `form-modal.css`, `location-form-fields-alpine.blade.php` and `patients/profile.blade.php`; the final list comes from `git log` per file at merge time.
+
+---
+
+## 10. Merge result (2026-10-31)
+
+Najdi asked to merge `booking-appointment` into play after Parts A to C were committed and pushed (`46e5e010`). The combined Part C run then found 3 failing booking tests; they were fixed in `e8e70d6a` on `booking-appointment` (Turnstile button no-JS rule moved from an inline `<style>` to `@media (scripting: none)` in `booking-public.css`, the route throttle test reads the configured 240, the calendar test expects the Levantine month name).
+
+The merge was done in a separate worktree (`.merge-play/`, on branch `merge/booking-into-play` cut from `origin/play` at `6d553caf`), so the main working tree and its uncommitted unrelated files were never touched.
+
+| Commit | What |
+|---|---|
+| `ccd3e5da` | Merge of `booking-appointment` at `46e5e010` into play, 26 conflicted files resolved |
+| `f08f0495` | Merge of the test fix `e8e70d6a` |
+
+### 10.1 Conflict resolutions
+
+Rule: play's version outside booking and WhatsApp; inside them, both sides combined line by line.
+
+**Files ali changed on play** (to show ali):
+
+| File | Resolution |
+|---|---|
+| `.env.example` | Both kept: play's `TWILIO_STATUS_CALLBACK_ENABLED` and `BLOG_ARABIC_ENABLED`, booking's `MESSAGE_CHANNEL`, `WHATSAPP_PROVIDER`, `META_*`, the booking keys and `AVATARS_DISK` |
+| `vite.config.js` | Both inputs kept: play's `public-exercise-share.css`, booking's `booking-public.css` and `booking-public.js` |
+| `app/Domains/Automation/AutomationServiceProvider.php` | Play's Twilio `Client` singleton and `IOutboundMessageRepository` binding kept. Booking's provider switch (log, Meta, Twilio) kept; its Twilio branch now builds `TwilioWhatsAppChannel` with play's client and outbound repository, so play's outbound log keeps working. Booking's production boot checks kept |
+| `app/Domains/Appointments/Services/AppointmentReminderService.php` | Both methods kept: play's `auditPatientOptedOut()` and booking's `invalidateKeepingClaim()`. The reminder send passes play's `therapistId` and booking's Meta `template` and `context` |
+| `app/Domains/Subscriptions/Services/SubscriptionExpiryService.php` | The expiry send passes play's `therapistId` and `userId` and booking's Meta `template` and `context` |
+| `app/Filament/Admin/Pages/SystemActivity.php` (2 places) | Play's cursor pagination (`resetActivityCursor()`) kept, booking's "patient" actor filter added |
+| `app/Filament/Physio/Pages/Settings.php` | Both tabs: play's Categories and booking's Booking (hidden behind the booking flag) |
+| `app/Providers/AppServiceProvider.php` | Both listeners: play's reminder preference listener, booking's WhatsApp failure listener |
+| `bootstrap/app.php` | Both CSRF exemptions: play's `webhooks/twilio/*`, booking's `webhooks/meta/whatsapp`. The rest merged without conflict (play's performance middleware, booking's trusted proxies and middleware priority) |
+| `routes/web.php` | Both import lists, sorted, one duplicate (`WhishCallbackController`) removed. Routes merged without conflict |
+| `config/logging.php` | Both channels: play's `rum`, booking's `messages` |
+| `public/css/filament/Physio/Pages/settings.css` | Both: play's file plus booking's profile photo styles appended at the end. Booking's earlier settings CSS rework merged without conflict into ali's changes; check the Settings page visually |
+| `public/css/filament/form-modal.css` | Both: play's exercise attachment list, booking's capacity warning |
+| `resources/views/filament/physio/pages/settings.blade.php` (6 places) | Both tabs and both stylesheets (play's income statement, booking's booking settings). Play's intro text, which already mentions categories |
+| `resources/views/filament/physio/patients/profile.blade.php` | Combined: booking's title block with the file number and copy button, and play's "Reminders off" badge under the name |
+
+**Files only Najdi changed on play:**
+
+| File | Resolution |
+|---|---|
+| `.env.staging.example` | Both: play's `BLOG_ARABIC_ENABLED`, booking's three booking secrets |
+| `.gitignore` | Both: play's audit screenshot folders, booking's mobile screenshot folders |
+| `Dockerfile` | Play's package names (`libjpeg-dev`, `libfreetype-dev`); play already added `libwebp-dev` itself |
+| `app/Domains/Automation/DTO/MessageData.php` | Both: play's `templateKey`, `therapistId`, `userId` and booking's `template`, `context`. Every caller uses named arguments |
+| `app/Domains/Therapists/Actions/SendTherapistActivationMessageAction.php` | Both: play's ids and booking's Meta template and context |
+| `app/Domains/Automation/Channels/TwilioWhatsAppChannel.php` (renamed from `WhatsAppChannel`) | Play's status callback, `logAccepted()` and `logFailedSend()` kept; booking's redaction of template values on a failure kept, and the failed send is logged with the redacted message. Play's `LogRedactor` import, dropped by the automatic merge, restored |
+| `resources/views/components/appointment-reminder-preview.blade.php` | Booking's version: the approved Meta template as one bilingual bubble replaces the old preview, so play's language toggle on the old preview is not needed |
+| `resources/views/filament/physio/pages/partials/location-form-fields-alpine.blade.php` | Play's placeholder ("e.g. 123 Hamra Street, Beirut") |
+| `config/filesystems.php` | Both: play's `blog_disk`, booking's `avatars_disk` |
+| `composer.lock` | Play's lock, plus booking's `giggsey/libphonenumber-for-php` 9.0.40 and `giggsey/locale` 2.9.0 at the versions booking used. Nothing else changed. `chillerlan/php-qrcode` 5.0.5 was already in play's lock |
+| `skills-lock.json` (add/add) | JSON union of both skill lists (14 skills) |
+
+### 10.2 Not merged
+
+The five unrelated files stay out: they were never committed on `booking-appointment`.
+
+### 10.3 Branch sync and new rule (2026-10-31)
+
+Najdi asked for `booking-appointment` and play to be the same branch.
+
+1. `merge/booking-into-play` (`bae76270`) was pushed to play as a fast-forward from `6d553caf`.
+2. `booking-appointment` was fast-forwarded to `bae76270` and pushed with `--force-with-lease`. This replaced `66ae2e34` on `origin/booking-appointment`, a copy of the test fix commit that had accidentally included the five unrelated files. Its booking content is in `bae76270` as `e8e70d6a`. The five files are still staged locally and were not pushed.
+3. `main` and `dev` were not touched.
+
+**New rule, replacing rule 1:** `booking-appointment` and play are kept identical. Booking work lands on `booking-appointment` and is merged into play, then `booking-appointment` is fast-forwarded to play. Work that lands on play first (for example ali's commits) is merged into `booking-appointment`. Merges only: no rebase, and no force push on play. Nothing goes to `main` or `dev` from either branch until Najdi decides to release.

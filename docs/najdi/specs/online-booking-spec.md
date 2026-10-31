@@ -933,7 +933,7 @@ Settles the conflicts listed in `docs/najdi/audits/online-booking-flow-review.md
 12. Precondition: `2026_09_29_000001` applied before any booking migration.
 13. STOP gate runs use an isolated test database. Work branches from `dev`.
 14. `booking_requests.therapist_location_id` is SET NULL, not CASCADE, so a hard location delete never erases request history.
-15. Branching: work happens on `booking-appointment`. The branch stays isolated and is never merged into `play` or `dev` until Najdi decides to release. `dev` is merged into it periodically with a merge, never a rebase.
+15. Branching: work happens on `booking-appointment`. Since 2026-10-31 it is kept identical to `play`: booking work is merged into `play`, then `booking-appointment` is fast-forwarded to `play`, and new work on `play` is merged into `booking-appointment`. Neither is merged into `main` or `dev` until Najdi decides to release. Merges only, never a rebase.
 
 ---
 
