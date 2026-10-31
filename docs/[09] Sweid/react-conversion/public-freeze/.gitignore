@@ -1,0 +1,4 @@
+# Optional visual binaries — keep README only
+screenshots/*.png
+screenshots/*.webp
+screenshots/*.jpg

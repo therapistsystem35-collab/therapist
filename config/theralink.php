@@ -36,4 +36,15 @@ return [
         'enabled' => (bool) env('THERALINK_RUM_ENABLED', true),
         'sample_rate' => max(0.0, min(1.0, (float) env('THERALINK_RUM_SAMPLE_RATE', 1.0))),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Public React preview (Batch J1)
+    |--------------------------------------------------------------------------
+    |
+    | Shadow host at /__react/{locale}/{page}. Always on when APP_ENV=local.
+    | Set PUBLIC_REACT_PREVIEW=true to enable on staging without flipping Blade.
+    |
+    */
+    'public_react_preview' => (bool) env('PUBLIC_REACT_PREVIEW', false),
 ];

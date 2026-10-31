@@ -17,7 +17,9 @@ use App\Http\Controllers\PublicSite\ContactController;
 use App\Http\Controllers\PublicSite\CsrfTokenController;
 use App\Http\Controllers\PublicSite\ExerciseShareController;
 use App\Http\Controllers\PublicSite\HomeController;
+use App\Http\Controllers\PublicSite\PublicReactPreviewController;
 use App\Http\Controllers\PublicSite\WaitingListController;
+use App\Http\Middleware\EnsurePublicReactPreviewEnabled;
 use App\Http\Controllers\Rum\WebVitalsBeaconController;
 use App\Http\Controllers\Spa\SpaController;
 use App\Http\Controllers\Webhooks\TwilioStatusCallbackController;
@@ -87,6 +89,16 @@ Route::middleware('web')->group(function (): void {
         ->name('blog.preview.open');
 
     Route::get('/csrf-token', CsrfTokenController::class)->name('csrf-token');
+
+    // Batch J1 — public React shadow preview (Blade remains production).
+    Route::prefix('__react/{locale}')
+        ->where(['locale' => 'en|ar'])
+        ->middleware([EnsurePublicReactPreviewEnabled::class, SetPublicLocale::class])
+        ->group(function (): void {
+            Route::get('/{page?}', PublicReactPreviewController::class)
+                ->where(['page' => 'home|about|policies|contact'])
+                ->name('public.react.preview');
+        });
 
     Route::post('/waiting-list', [WaitingListController::class, 'store'])
         ->middleware('throttle:waiting-list')

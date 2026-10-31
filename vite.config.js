@@ -13,6 +13,7 @@ export default defineConfig({
                 'resources/css/filament-panel.css',
                 'resources/css/public-exercise-share.css',
                 'resources/js/app/main.tsx',
+                'resources/js/public/main.tsx',
                 'resources/js/filament/appointments-calendar.js',
                 'resources/js/filament/physio/template-survey-preview.js',
                 'resources/js/filament/filament-realtime.js',

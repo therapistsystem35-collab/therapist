@@ -1,0 +1,16 @@
+/*
+ * Batch J — public marketing CSS entry (design-locked).
+ *
+ * Do NOT import react-theme.css / panel tl-* tokens here.
+ * Live + preview pages load the freeze stylesheets from Blade via asset():
+ *   public/css/filament/public/{home,about,policies,contact,blog,waiting-list}.css
+ *   public/css/public-home.css
+ *   public/css/public/contact-phone-picker.css
+ *
+ * This file is a documentation hook for Vite; sheets stay verbatim on disk
+ * so Blade and React share one CSS source until J7 cleanup.
+ */
+
+#public-react-root:empty {
+    min-height: 0;
+}
