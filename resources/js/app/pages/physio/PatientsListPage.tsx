@@ -141,7 +141,7 @@ export function PatientsListPage() {
                                 <th className="px-3 py-2 font-medium">Phone</th>
                                 <th className="px-3 py-2 font-medium">Portal</th>
                                 <th className="px-3 py-2 font-medium">Case</th>
-                                <th className="px-3 py-2 font-medium">Appointments</th>
+                                <th className="px-3 py-2 font-medium">Links</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -165,12 +165,20 @@ export function PatientsListPage() {
                                         </Badge>
                                     </td>
                                     <td className="px-3 py-2.5">
-                                        <Link
-                                            to={`/physio/patients/${row.id}/appointments`}
-                                            className="text-sky-700 hover:underline"
-                                        >
-                                            View
-                                        </Link>
+                                        <div className="flex flex-wrap gap-3">
+                                            <Link
+                                                to={`/physio/patients/${row.id}/cases`}
+                                                className="text-sky-700 hover:underline"
+                                            >
+                                                Cases
+                                            </Link>
+                                            <Link
+                                                to={`/physio/patients/${row.id}/appointments`}
+                                                className="text-sky-700 hover:underline"
+                                            >
+                                                Appointments
+                                            </Link>
+                                        </div>
                                     </td>
                                 </tr>
                             ))}

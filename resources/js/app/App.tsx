@@ -13,7 +13,9 @@ import { LoginPage } from './pages/LoginPage';
 import { PatientHomePage } from './pages/patient/PatientHomePage';
 import { PatientSettingsPage } from './pages/patient/PatientSettingsPage';
 import { AppointmentsPage } from './pages/physio/AppointmentsPage';
+import { CaseOverviewPage } from './pages/physio/CaseOverviewPage';
 import { PatientAppointmentsPage } from './pages/physio/PatientAppointmentsPage';
+import { PatientCasesPage } from './pages/physio/PatientCasesPage';
 import { PhysioHomePage } from './pages/physio/PhysioHomePage';
 import { PatientsListPage } from './pages/physio/PatientsListPage';
 import { PhysioSettingsPage } from './pages/physio/PhysioSettingsPage';
@@ -56,6 +58,14 @@ export function App() {
                         <Route
                             path="physio/patients/:patientId/appointments"
                             element={<PatientAppointmentsPage />}
+                        />
+                        <Route
+                            path="physio/patients/:patientId/cases"
+                            element={<PatientCasesPage />}
+                        />
+                        <Route
+                            path="physio/patients/:patientId/cases/:caseId"
+                            element={<CaseOverviewPage />}
                         />
                         <Route path="physio/appointments" element={<AppointmentsPage />} />
                         <Route path="physio/notifications" element={<NotificationsPage />} />

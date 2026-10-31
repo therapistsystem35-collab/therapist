@@ -28,7 +28,11 @@ use App\Http\Controllers\Api\Physio\PhysioAppointmentUpdateController;
 use App\Http\Controllers\Api\Physio\PhysioAppointmentsCalendarController;
 use App\Http\Controllers\Api\Physio\PhysioHomeController;
 use App\Http\Controllers\Api\Physio\PhysioPatientAppointmentsController;
+use App\Http\Controllers\Api\Physio\PhysioPatientCaseListController;
+use App\Http\Controllers\Api\Physio\PhysioPatientCaseShowController;
+use App\Http\Controllers\Api\Physio\PhysioPatientCaseStoreController;
 use App\Http\Controllers\Api\Physio\PhysioPatientListController;
+use App\Http\Controllers\Api\Physio\PhysioPatientShowController;
 use App\Http\Controllers\Api\Physio\PhysioPatientStoreController;
 use App\Http\Controllers\Api\Physio\PhysioPracticeSettingsController;
 use App\Http\Controllers\Api\Physio\PhysioSubscriptionStatusController;
@@ -87,6 +91,14 @@ Route::prefix('api')->group(function (): void {
             Route::get('/home', PhysioHomeController::class)->name('api.physio.home');
             Route::get('/patients', PhysioPatientListController::class)->name('api.physio.patients.index');
             Route::post('/patients', PhysioPatientStoreController::class)->name('api.physio.patients.store');
+            Route::get('/patients/{patient}', PhysioPatientShowController::class)
+                ->name('api.physio.patients.show');
+            Route::get('/patients/{patient}/cases', PhysioPatientCaseListController::class)
+                ->name('api.physio.patients.cases.index');
+            Route::post('/patients/{patient}/cases', PhysioPatientCaseStoreController::class)
+                ->name('api.physio.patients.cases.store');
+            Route::get('/patients/{patient}/cases/{case}', PhysioPatientCaseShowController::class)
+                ->name('api.physio.patients.cases.show');
             Route::get('/appointments/calendar', PhysioAppointmentsCalendarController::class)
                 ->name('api.physio.appointments.calendar');
             Route::get('/appointments/locations', PhysioTherapistLocationsController::class)
