@@ -31,11 +31,16 @@ final class PhysioCaseTemplatesController extends Controller
         TemplateService $templates,
     ): JsonResponse {
         $therapistId = (int) $request->user()?->getAuthIdentifier();
+        $context = (string) $request->query('context', 'case');
+        abort_unless(in_array($context, ['case', 'session'], true), 404);
 
         $options = $templates->listVisibleToTherapist($therapistId)
-            ->filter(static function ($template) use ($templates, $therapistId): bool {
-                return (bool) $template->applies_to_case
-                    && $templates->isActiveForTherapist($template, $therapistId);
+            ->filter(static function ($template) use ($templates, $therapistId, $context): bool {
+                $applies = $context === 'session'
+                    ? (bool) $template->applies_to_session
+                    : (bool) $template->applies_to_case;
+
+                return $applies && $templates->isActiveForTherapist($template, $therapistId);
             })
             ->map(static fn ($template): array => [
                 'id' => EncryptedId::encode((int) $template->id),

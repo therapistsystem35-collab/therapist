@@ -56,14 +56,14 @@ Do **not** migrate clinical UI before this works.
 | **F** ✅ | Case detail + session panel | Case workspace + sessions + notes/docs + payments/templates assign + exercise log |
 | **G** ✅ | Clinical (SurveyJS, pain-map, medical history) | Specialized widgets |
 | **H** ✅ | Analytics/charts + exports/PDF | Physio analytics + income + appointment PDFs; admin analytics sections + CSV |
-| **I** | Patient portal | Separate panel; reuse patterns |
-| **J** | Public site — **keep Blade** (not in cutover set) | Marketing/blog/contact/waitlist already Blade controllers; converting adds little vs panel risk. Park while parallel agents ship **G–I**. |
+| **I** ✅ | Patient portal | Separate panel; reuse patterns |
+| **J** | Public site — Blade live; **J0–J1 ✅** | Freeze pack + `/__react` shadow shell. Plan: [6-public-site-quiet-transfer-plan.md](./6-public-site-quiet-transfer-plan.md). J2+ markup port next. |
 
 ### Parallel agents (G–I vs J)
 
 - **Do** run **G / H / I** (and remaining Admin slices) in parallel — each owns distinct panel routes under `/app` + matching `Api/**` + `tests/Feature/Spa`.
-- **Do not** start a React public-site batch in parallel: it would fight for shared Vite/router/shell and is **out of scope for big-bang panel cutover**.
-- **J rule:** leave `resources/views/public/**`, public HTTP controllers, blog, waitlist, exercise-share as Blade until panels flip; revisit only if product wants a marketing SPA later.
+- **J (quiet):** Blade stays production. Optional **J0 freeze** (checksums / HTML goldens / screenshots) can run in parallel — **new files only** under freeze docs + later `resources/js/public/**` (separate Vite entry). Do **not** restyle onto `react-theme.css` or edit panel `App.tsx`.
+- **J rule:** no public redesign; port markup 1:1 + reuse `public/css/filament/public/*.css`; flip per-route only after visual/SEO parity. Exercise-share + webhooks stay Blade.
 - Coordinate only on shared primitives (API client, FormModal, shell nav) — prefer one owner per shared file when batches overlap.
 
 ### Per batch
@@ -84,6 +84,7 @@ Do **not** migrate clinical UI before this works.
 - **F:** patient cases list/create + case workspace (`/physio/patients/:id/cases/:caseId`) with sessions, notes/treatment, documents, payments, template assign/unassign, exercise log (`…/sessions/:sessionId`).
 - **G:** medical history CRUD + sleep (`/physio/patients/:id/medical-history`); case pain-map GET/PUT; SurveyJS fill for assigned case/session entries (`GET/PUT /api/physio/form-entries/{entry}`). Template designer + subjective intake still Filament.
 - **H:** physio analytics + Chart.js + income statement (`/physio/analytics`, `/physio/income`); appointment day/week/month PDF queue; admin analytics sections + CSV (`/admin/analytics`). Routes live in `routes/spa-api-batch-h.php` to avoid colliding with parallel G edits on `spa-api.php`. Transaction category CRUD stays Filament.
+- **I:** patient home (relationships + approve/decline access + notices); therapist detail + cases; case detail + session exercises. PDF case/session reports stay **H**; guardian transfer / reminders stay Filament. Owns `Api/Patient/**` + `pages/patient/**` only (shared `App.tsx` / `spa-api.php` patient block appends).
 
 ### Cutover (big-bang)
 

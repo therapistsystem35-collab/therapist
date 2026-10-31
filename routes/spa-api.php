@@ -18,7 +18,11 @@ use App\Http\Controllers\Api\Notifications\NotificationInboxController;
 use App\Http\Controllers\Api\Notifications\NotificationMarkAllAsReadController;
 use App\Http\Controllers\Api\Notifications\NotificationMarkAsReadController;
 use App\Http\Controllers\Api\Notifications\NotificationUnreadCountController;
+use App\Http\Controllers\Api\Patient\PatientCaseShowController;
 use App\Http\Controllers\Api\Patient\PatientHomeController;
+use App\Http\Controllers\Api\Patient\PatientReportsAccessController;
+use App\Http\Controllers\Api\Patient\PatientSessionExercisesController;
+use App\Http\Controllers\Api\Patient\PatientTherapistShowController;
 use App\Http\Controllers\Api\Physio\PhysioAppointmentDestroyController;
 use App\Http\Controllers\Api\Physio\PhysioAppointmentScheduleController;
 use App\Http\Controllers\Api\Physio\PhysioAppointmentShowController;
@@ -142,6 +146,25 @@ Route::prefix('api')->group(function (): void {
             Route::delete('/patients/{patient}/cases/{case}/documents/{document}', [PhysioCaseDocumentsController::class, 'destroy'])
                 ->name('api.physio.patients.cases.documents.destroy');
 
+            Route::get('/patients/{patient}/cases/{case}/pain-map', [PhysioCasePainMapController::class, 'show'])
+                ->name('api.physio.patients.cases.pain-map.show');
+            Route::put('/patients/{patient}/cases/{case}/pain-map', [PhysioCasePainMapController::class, 'update'])
+                ->name('api.physio.patients.cases.pain-map.update');
+
+            Route::get('/patients/{patient}/medical-history', PhysioMedicalHistoryShowController::class)
+                ->name('api.physio.patients.medical-history.show');
+            Route::patch('/patients/{patient}/medical-history/sleep-pattern', PhysioMedicalHistorySleepController::class)
+                ->name('api.physio.patients.medical-history.sleep');
+            Route::post('/patients/{patient}/medical-history/{section}', [PhysioMedicalHistoryRecordsController::class, 'store'])
+                ->whereIn('section', ['chronic', 'allergy', 'surgical', 'rehab', 'medications'])
+                ->name('api.physio.patients.medical-history.store');
+            Route::patch('/patients/{patient}/medical-history/{section}/{record}', [PhysioMedicalHistoryRecordsController::class, 'update'])
+                ->whereIn('section', ['chronic', 'allergy', 'surgical', 'rehab', 'medications'])
+                ->name('api.physio.patients.medical-history.update');
+            Route::delete('/patients/{patient}/medical-history/{section}/{record}', [PhysioMedicalHistoryRecordsController::class, 'destroy'])
+                ->whereIn('section', ['chronic', 'allergy', 'surgical', 'rehab', 'medications'])
+                ->name('api.physio.patients.medical-history.destroy');
+
             Route::get('/templates/assignable', [PhysioCaseTemplatesController::class, 'picker'])
                 ->name('api.physio.templates.assignable');
             Route::get('/patients/{patient}/cases/{case}/templates', [PhysioCaseTemplatesController::class, 'index'])
@@ -150,6 +173,10 @@ Route::prefix('api')->group(function (): void {
                 ->name('api.physio.patients.cases.templates.store');
             Route::delete('/patients/{patient}/cases/{case}/templates/{entry}', [PhysioCaseTemplatesController::class, 'destroy'])
                 ->name('api.physio.patients.cases.templates.destroy');
+            Route::get('/form-entries/{entry}', [PhysioFormEntryFillController::class, 'show'])
+                ->name('api.physio.form-entries.show');
+            Route::put('/form-entries/{entry}/answers', [PhysioFormEntryFillController::class, 'save'])
+                ->name('api.physio.form-entries.answers');
 
             Route::get('/patients/{patient}/cases/{case}/sessions/{session}/templates', [PhysioSessionTemplatesController::class, 'index'])
                 ->name('api.physio.patients.cases.sessions.templates.index');
@@ -200,6 +227,18 @@ Route::prefix('api')->group(function (): void {
         ->prefix('patient')
         ->group(function (): void {
             Route::get('/home', PatientHomeController::class)->name('api.patient.home');
+            Route::post('/relationships/{patient}/approve-access', [PatientReportsAccessController::class, 'approve'])
+                ->name('api.patient.relationships.approve');
+            Route::post('/relationships/{patient}/decline-access', [PatientReportsAccessController::class, 'decline'])
+                ->name('api.patient.relationships.decline');
+            Route::post('/relationships/{patient}/dismiss-notice', [PatientReportsAccessController::class, 'dismissNotice'])
+                ->name('api.patient.relationships.dismiss-notice');
+            Route::get('/relationships/{patient}', PatientTherapistShowController::class)
+                ->name('api.patient.relationships.show');
+            Route::get('/cases/{case}', PatientCaseShowController::class)
+                ->name('api.patient.cases.show');
+            Route::get('/cases/{case}/sessions/{session}/exercises', PatientSessionExercisesController::class)
+                ->name('api.patient.cases.sessions.exercises');
         });
 });
 

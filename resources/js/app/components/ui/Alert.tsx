@@ -9,15 +9,15 @@ type AlertProps = {
 };
 
 const tones: Record<AlertTone, string> = {
-    info: 'border-sky-200 bg-sky-50 text-sky-950',
-    success: 'border-olive-200 bg-green-50 text-green-950',
-    warning: 'border-amber-200 bg-amber-50 text-amber-950',
-    danger: 'border-red-200 bg-red-50 text-red-950',
+    info: 'border-tl-info-border bg-tl-info-bg text-tl-info-text',
+    success: 'border-tl-success-border bg-tl-success-bg text-tl-success-text',
+    warning: 'border-tl-warning-border bg-tl-warning-bg text-tl-warning-text',
+    danger: 'border-tl-error-border bg-tl-error-bg text-tl-error-text',
 };
 
 export function Alert({ tone = 'info', title, children }: AlertProps) {
     return (
-        <div className={`rounded-md border px-3 py-2 text-sm ${tones[tone]}`} role="status">
+        <div className={`rounded-tl-md border px-3 py-2 text-sm ${tones[tone]}`} role="status">
             {title ? <p className="font-medium">{title}</p> : null}
             <div className={title ? 'mt-1' : undefined}>{children}</div>
         </div>

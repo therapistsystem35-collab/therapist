@@ -1,0 +1,337 @@
+/*
+ * TheraLink React SPA — global theme engine (light mode).
+ * Single source of truth for color, space, type, radius, shadow, size, breakpoint, z-index.
+ * All SPA pages inherit via `react-app.css` → this file. Do not invent ad-hoc hex in components.
+ *
+ * 60-30-10
+ *   60% foundation — --tl-bg / quiet page chrome
+ *   30% structure  — borders, muted text, secondary surfaces
+ *   10% accent     — panel brand (--tl-accent); semantic status is separate (not brand budget)
+ *
+ * Panel accent switch: set data-panel="admin|physio|patient" on .tl-app (AppShell).
+ * Auth / guest default = physio (matches public/login authority).
+ */
+
+@font-face {
+    font-family: 'Manrope';
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url('/fonts/manrope/manrope-latin-wght-normal.woff2') format('woff2');
+}
+
+/* ---------------------------------------------------------------------------
+ * Breakpoint reference (also registered in @theme for Tailwind md:/sm: parity)
+ * sm 640 · md 768 · lg 1024 · xl 1280 · 2xl 1536
+ * --------------------------------------------------------------------------- */
+:root {
+    --tl-bp-sm: 640px;
+    --tl-bp-md: 768px;
+    --tl-bp-lg: 1024px;
+    --tl-bp-xl: 1280px;
+    --tl-bp-2xl: 1536px;
+
+    /* ---- Brand (panel accents ≤10%) -------------------------------------- */
+    --tl-brand-admin: #3e6ab3;
+    --tl-brand-admin-hover: #345a98;
+    --tl-brand-admin-soft: #e8eef7;
+    --tl-brand-admin-soft-text: #2f518a;
+
+    --tl-brand-physio: #1a6b9e;
+    --tl-brand-physio-hover: #155a7f;
+    --tl-brand-physio-soft: #e8f2f8;
+    --tl-brand-physio-soft-text: #155a7f;
+
+    --tl-brand-patient: #0ea5e9;
+    --tl-brand-patient-hover: #0284c7;
+    --tl-brand-patient-soft: #e0f2fe;
+    --tl-brand-patient-soft-text: #0369a1;
+
+    /* Active accent — overridden by [data-panel] */
+    --tl-accent: var(--tl-brand-physio);
+    --tl-accent-hover: var(--tl-brand-physio-hover);
+    --tl-accent-soft: var(--tl-brand-physio-soft);
+    --tl-accent-soft-text: var(--tl-brand-physio-soft-text);
+    --tl-accent-contrast: #ffffff;
+    --tl-accent-ring: color-mix(in srgb, var(--tl-accent) 28%, transparent);
+
+    /* ---- 60% foundation / 30% structure (light) --------------------------- */
+    --tl-bg: #f8fafc;
+    --tl-bg-strong: #f1f5f9;
+    --tl-surface: #ffffff;
+    --tl-surface-alt: #f1f5f9;
+    --tl-surface-muted: #eef5fa;
+    --tl-overlay: rgba(15, 23, 42, 0.45);
+
+    --tl-text: #0f172a;
+    --tl-text-muted: #6b7280;
+    --tl-text-soft: #94a3b8;
+    --tl-text-inverse: #ffffff;
+
+    --tl-border: #e5e7eb;
+    --tl-border-strong: #dbe3ed;
+    --tl-input-border: #d1d5db;
+    --tl-input-bg: #ffffff;
+    --tl-ring: var(--tl-accent-ring);
+
+    /* ---- Semantic (status only — not 60-30-10 brand) --------------------- */
+    --tl-success: #639922;
+    --tl-success-bg: #eaf3de;
+    --tl-success-text: #3b6d11;
+    --tl-success-border: color-mix(in srgb, var(--tl-success) 28%, #ffffff);
+
+    --tl-warning: #b8791f;
+    --tl-warning-bg: #faeeda;
+    --tl-warning-text: #854f0b;
+    --tl-warning-border: color-mix(in srgb, var(--tl-warning) 28%, #ffffff);
+
+    --tl-error: #dc2626;
+    --tl-error-bg: #fcebeb;
+    --tl-error-text: #a32d2d;
+    --tl-error-border: color-mix(in srgb, var(--tl-error) 28%, #ffffff);
+
+    --tl-info: #0369a1;
+    --tl-info-bg: #e0f2fe;
+    --tl-info-text: #0c4a6e;
+    --tl-info-border: color-mix(in srgb, var(--tl-info) 28%, #ffffff);
+
+    --tl-disabled-bg: #f3f4f6;
+    --tl-disabled-text: #9ca3af;
+    --tl-disabled-border: #e5e7eb;
+
+    /* ---- Typography (Manrope) -------------------------------------------- */
+    --tl-font-sans: 'Manrope', 'Segoe UI', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --tl-font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace;
+
+    --tl-type-dashboard-size: 1.75rem; /* 28px */
+    --tl-type-dashboard-weight: 700;
+    --tl-type-title-size: 1.25rem; /* 20px */
+    --tl-type-title-weight: 600;
+    --tl-type-name-size: 1rem; /* 16px */
+    --tl-type-name-weight: 600;
+    --tl-type-section-size: 0.9375rem; /* 15px */
+    --tl-type-section-weight: 600;
+    --tl-type-body-size: 0.875rem; /* 14px */
+    --tl-type-body-weight: 400;
+    --tl-type-label-size: 0.75rem; /* 12px */
+    --tl-type-label-weight: 500;
+    --tl-type-stat-weight: 700;
+    --tl-leading-tight: 1.25;
+    --tl-leading-normal: 1.5;
+    --tl-leading-relaxed: 1.625;
+
+    /* ---- Spacing scale (4px base) ---------------------------------------- */
+    --tl-space-0: 0;
+    --tl-space-0-5: 0.125rem; /* 2 */
+    --tl-space-1: 0.25rem; /* 4 */
+    --tl-space-1-5: 0.375rem; /* 6 */
+    --tl-space-2: 0.5rem; /* 8 */
+    --tl-space-2-5: 0.625rem; /* 10 */
+    --tl-space-3: 0.75rem; /* 12 */
+    --tl-space-4: 1rem; /* 16 */
+    --tl-space-5: 1.25rem; /* 20 */
+    --tl-space-6: 1.5rem; /* 24 */
+    --tl-space-8: 2rem; /* 32 */
+    --tl-space-10: 2.5rem; /* 40 */
+    --tl-space-12: 3rem; /* 48 */
+    --tl-space-16: 4rem; /* 64 */
+
+    --tl-space-page-x: 1rem;
+    --tl-space-page-y: 2rem;
+    --tl-space-section: 1.5rem;
+    --tl-space-stack: 1rem;
+    --tl-space-inline: 0.75rem;
+    --tl-space-control-x: 0.875rem;
+    --tl-space-control-y: 0.5rem;
+
+    /* ---- Radius ---------------------------------------------------------- */
+    --tl-radius-none: 0;
+    --tl-radius-sm: 0.25rem; /* 4 */
+    --tl-radius-md: 0.375rem; /* 6 — controls, badges */
+    --tl-radius-lg: 0.5rem; /* 8 — cards, modals */
+    --tl-radius-xl: 0.75rem; /* 12 */
+    --tl-radius-2xl: 1rem; /* 16 */
+    --tl-radius-full: 9999px;
+
+    /* ---- Shadow ---------------------------------------------------------- */
+    --tl-shadow-none: none;
+    --tl-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --tl-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --tl-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
+    --tl-shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.12), 0 4px 8px rgba(15, 23, 42, 0.06);
+    --tl-shadow-focus: 0 0 0 3px var(--tl-accent-ring);
+
+    /* ---- Sizes (controls / chrome) --------------------------------------- */
+    --tl-size-icon-sm: 1rem; /* 16 */
+    --tl-size-icon-md: 1.25rem; /* 20 */
+    --tl-size-icon-lg: 1.5rem; /* 24 */
+    --tl-size-control-sm: 2rem; /* 32 */
+    --tl-size-control-md: 2.375rem; /* 38 */
+    --tl-size-control-lg: 2.75rem; /* 44 — mobile tap target */
+    --tl-size-avatar-sm: 2rem;
+    --tl-size-avatar-md: 2.5rem;
+    --tl-size-avatar-lg: 3rem;
+    --tl-width-content: 72rem; /* max-w-6xl */
+    --tl-width-modal-sm: 24rem;
+    --tl-width-modal-md: 32rem;
+    --tl-width-modal-lg: 42rem;
+    --tl-width-sidebar: 16rem;
+
+    /* ---- Z-index --------------------------------------------------------- */
+    --tl-z-base: 0;
+    --tl-z-raised: 10;
+    --tl-z-sticky: 20;
+    --tl-z-dropdown: 30;
+    --tl-z-overlay: 40;
+    --tl-z-modal: 50;
+    --tl-z-toast: 60;
+    --tl-z-tooltip: 70;
+}
+
+/* Panel accent (10%) */
+.tl-app[data-panel='admin'] {
+    --tl-accent: var(--tl-brand-admin);
+    --tl-accent-hover: var(--tl-brand-admin-hover);
+    --tl-accent-soft: var(--tl-brand-admin-soft);
+    --tl-accent-soft-text: var(--tl-brand-admin-soft-text);
+    --tl-surface-muted: #eef2f9;
+}
+
+.tl-app[data-panel='physio'] {
+    --tl-accent: var(--tl-brand-physio);
+    --tl-accent-hover: var(--tl-brand-physio-hover);
+    --tl-accent-soft: var(--tl-brand-physio-soft);
+    --tl-accent-soft-text: var(--tl-brand-physio-soft-text);
+    --tl-surface-muted: #eef5fa;
+}
+
+.tl-app[data-panel='patient'] {
+    --tl-accent: var(--tl-brand-patient);
+    --tl-accent-hover: var(--tl-brand-patient-hover);
+    --tl-accent-soft: var(--tl-brand-patient-soft);
+    --tl-accent-soft-text: var(--tl-brand-patient-soft-text);
+    --tl-surface-muted: #f0f9ff;
+}
+
+/* Mobile denser page chrome; keep control min height for touch */
+@media (max-width: 639px) {
+    :root {
+        --tl-space-page-x: 1rem;
+        --tl-space-page-y: 1.25rem;
+        --tl-space-section: 1.25rem;
+        --tl-type-dashboard-size: 1.5rem; /* 24px */
+        --tl-size-control-md: 2.75rem; /* prefer tap target on small screens */
+    }
+}
+
+@media (min-width: 768px) {
+    :root {
+        --tl-space-page-x: 1.5rem;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+ * Tailwind v4 — map tokens → utilities (bg-tl-accent, text-tl-muted, …)
+ * --------------------------------------------------------------------------- */
+@theme {
+    --font-sans: var(--tl-font-sans);
+    --font-mono: var(--tl-font-mono);
+
+    --breakpoint-sm: 640px;
+    --breakpoint-md: 768px;
+    --breakpoint-lg: 1024px;
+    --breakpoint-xl: 1280px;
+    --breakpoint-2xl: 1536px;
+
+    --color-tl-bg: var(--tl-bg);
+    --color-tl-bg-strong: var(--tl-bg-strong);
+    --color-tl-surface: var(--tl-surface);
+    --color-tl-surface-alt: var(--tl-surface-alt);
+    --color-tl-surface-muted: var(--tl-surface-muted);
+    --color-tl-overlay: var(--tl-overlay);
+
+    --color-tl-text: var(--tl-text);
+    --color-tl-muted: var(--tl-text-muted);
+    --color-tl-soft: var(--tl-text-soft);
+    --color-tl-inverse: var(--tl-text-inverse);
+
+    --color-tl-border: var(--tl-border);
+    --color-tl-border-strong: var(--tl-border-strong);
+    --color-tl-input: var(--tl-input-border);
+    --color-tl-input-bg: var(--tl-input-bg);
+    --color-tl-ring: var(--tl-ring);
+
+    --color-tl-accent: var(--tl-accent);
+    --color-tl-accent-hover: var(--tl-accent-hover);
+    --color-tl-accent-soft: var(--tl-accent-soft);
+    --color-tl-accent-soft-text: var(--tl-accent-soft-text);
+    --color-tl-accent-contrast: var(--tl-accent-contrast);
+
+    --color-tl-success: var(--tl-success);
+    --color-tl-success-bg: var(--tl-success-bg);
+    --color-tl-success-text: var(--tl-success-text);
+    --color-tl-success-border: var(--tl-success-border);
+
+    --color-tl-warning: var(--tl-warning);
+    --color-tl-warning-bg: var(--tl-warning-bg);
+    --color-tl-warning-text: var(--tl-warning-text);
+    --color-tl-warning-border: var(--tl-warning-border);
+
+    --color-tl-error: var(--tl-error);
+    --color-tl-error-bg: var(--tl-error-bg);
+    --color-tl-error-text: var(--tl-error-text);
+    --color-tl-error-border: var(--tl-error-border);
+
+    --color-tl-info: var(--tl-info);
+    --color-tl-info-bg: var(--tl-info-bg);
+    --color-tl-info-text: var(--tl-info-text);
+    --color-tl-info-border: var(--tl-info-border);
+
+    --color-tl-disabled-bg: var(--tl-disabled-bg);
+    --color-tl-disabled: var(--tl-disabled-text);
+    --color-tl-disabled-border: var(--tl-disabled-border);
+
+    --radius-tl-sm: var(--tl-radius-sm);
+    --radius-tl-md: var(--tl-radius-md);
+    --radius-tl-lg: var(--tl-radius-lg);
+    --radius-tl-xl: var(--tl-radius-xl);
+    --radius-tl-2xl: var(--tl-radius-2xl);
+
+    --shadow-tl-xs: var(--tl-shadow-xs);
+    --shadow-tl-sm: var(--tl-shadow-sm);
+    --shadow-tl-md: var(--tl-shadow-md);
+    --shadow-tl-lg: var(--tl-shadow-lg);
+    --shadow-tl-focus: var(--tl-shadow-focus);
+
+    --spacing-tl-page-x: var(--tl-space-page-x);
+    --spacing-tl-page-y: var(--tl-space-page-y);
+    --spacing-tl-section: var(--tl-space-section);
+    --spacing-tl-stack: var(--tl-space-stack);
+    --spacing-tl-inline: var(--tl-space-inline);
+
+    --z-index-tl-base: 0;
+    --z-index-tl-raised: 10;
+    --z-index-tl-sticky: 20;
+    --z-index-tl-dropdown: 30;
+    --z-index-tl-overlay: 40;
+    --z-index-tl-modal: 50;
+    --z-index-tl-toast: 60;
+    --z-index-tl-tooltip: 70;
+
+    --max-width-tl-content: var(--tl-width-content);
+    --max-width-tl-modal-sm: var(--tl-width-modal-sm);
+    --max-width-tl-modal-md: var(--tl-width-modal-md);
+    --max-width-tl-modal-lg: var(--tl-width-modal-lg);
+}
+
+/* App root defaults — pages inherit; avoid fighting Tailwind utilities */
+.tl-app {
+    background-color: var(--tl-bg);
+    color: var(--tl-text);
+    font-family: var(--tl-font-sans);
+    font-size: var(--tl-type-body-size);
+    font-weight: var(--tl-type-body-weight);
+    line-height: var(--tl-leading-normal);
+    -webkit-font-smoothing: antialiased;
+}

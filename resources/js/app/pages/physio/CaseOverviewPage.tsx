@@ -15,6 +15,8 @@ import {
 } from '../../components/ui';
 import { ApiError } from '../../lib/api/errors';
 import { CASE_BODY_AREAS, fetchCaseOverview, fetchPatient } from '../../lib/physio/casesApi';
+import { PainMapModal } from '../../components/physio/PainMapModal';
+import { SurveyFillModal } from '../../components/physio/SurveyFillModal';
 import {
     assignCaseTemplate,
     closeCase,
@@ -42,6 +44,8 @@ export function CaseOverviewPage() {
     const [createSessionOpen, setCreateSessionOpen] = useState(false);
     const [closeOpen, setCloseOpen] = useState(false);
     const [assignOpen, setAssignOpen] = useState(false);
+    const [painMapOpen, setPainMapOpen] = useState(false);
+    const [fillEntryId, setFillEntryId] = useState<string | null>(null);
     const [endDate, setEndDate] = useState(() => new Date().toISOString().slice(0, 10));
     const [templateId, setTemplateId] = useState('');
     const [docCategory, setDocCategory] = useState('');
@@ -250,6 +254,9 @@ export function CaseOverviewPage() {
                         >
                             All cases
                         </Link>
+                        <Button type="button" variant="secondary" onClick={() => setPainMapOpen(true)}>
+                            Pain map
+                        </Button>
                         {!closed ? (
                             <>
                                 <Button type="button" variant="secondary" onClick={openEdit}>
@@ -400,16 +407,25 @@ export function CaseOverviewPage() {
                                     <p className="font-medium text-zinc-900">{entry.name}</p>
                                     <p className="text-xs text-zinc-500">{entry.status}</p>
                                 </div>
-                                {!closed ? (
+                                <div className="flex flex-wrap gap-2">
                                     <Button
                                         type="button"
                                         variant="secondary"
-                                        busy={removeTemplateMutation.isPending}
-                                        onClick={() => removeTemplateMutation.mutate(entry.id)}
+                                        onClick={() => setFillEntryId(entry.id)}
                                     >
-                                        Remove
+                                        {closed ? 'View' : 'Fill'}
                                     </Button>
-                                ) : null}
+                                    {!closed ? (
+                                        <Button
+                                            type="button"
+                                            variant="secondary"
+                                            busy={removeTemplateMutation.isPending}
+                                            onClick={() => removeTemplateMutation.mutate(entry.id)}
+                                        >
+                                            Remove
+                                        </Button>
+                                    ) : null}
+                                </div>
                             </li>
                         ))}
                     </ul>
@@ -595,7 +611,7 @@ export function CaseOverviewPage() {
             <FormModal
                 open={assignOpen}
                 title="Assign template"
-                description="Survey fill stays in Batch G — this assigns the form only."
+                description="Assign a published case template, then open Fill to complete it with SurveyJS."
                 onClose={() => setAssignOpen(false)}
                 busy={assignMutation.isPending}
                 submitLabel="Assign"
@@ -625,6 +641,20 @@ export function CaseOverviewPage() {
                     }
                 />
             </FormModal>
+
+            <PainMapModal
+                open={painMapOpen}
+                patientId={patientId}
+                caseId={caseId}
+                onClose={() => setPainMapOpen(false)}
+            />
+
+            <SurveyFillModal
+                open={fillEntryId !== null}
+                entryId={fillEntryId}
+                onClose={() => setFillEntryId(null)}
+                invalidateKeys={[['physio', 'cases', patientId, caseId, 'templates']]}
+            />
         </div>
     );
 }

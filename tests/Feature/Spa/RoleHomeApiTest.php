@@ -73,6 +73,8 @@ it('returns patient home for patients only', function (): void {
     $this->actingAs($patient)
         ->getJson('/api/patient/home')
         ->assertOk()
-        ->assertJsonPath('user.id', $patient->id)
-        ->assertJsonStructure(['user', 'message']);
+        ->assertJsonPath('data.user.id', $patient->id)
+        ->assertJsonStructure([
+            'data' => ['user', 'stats', 'relationships', 'pending_access', 'care_team_notices'],
+        ]);
 });

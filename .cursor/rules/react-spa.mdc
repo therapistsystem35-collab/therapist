@@ -1,6 +1,6 @@
 ---
-description: React SPA under /app — stack, layout, API client, UI patterns (Batches A–J).
-globs: resources/js/app/**/*.{ts,tsx,css},routes/spa-api.php,app/Http/Controllers/Api/**/*.php,app/Http/Controllers/Spa/**/*.php,app/Http/Requests/Api/**/*.php,app/Http/Resources/Api/**/*.php,tests/Feature/Spa/**/*.php,vite.config.js,tsconfig.json,package.json
+description: React SPA under /app — stack, layout, API client, UI patterns (Batches A–J). Theme: react-theme.mdc.
+globs: resources/js/app/**/*.{ts,tsx,css},resources/css/react-*.css,routes/spa-api.php,app/Http/Controllers/Api/**/*.php,app/Http/Controllers/Spa/**/*.php,app/Http/Requests/Api/**/*.php,app/Http/Resources/Api/**/*.php,tests/Feature/Spa/**/*.php,vite.config.js,tsconfig.json,package.json
 alwaysApply: false
 ---
 
@@ -17,7 +17,7 @@ alwaysApply: false
 | Router | `react-router-dom` v7 — basename `/app` |
 | Server state | TanStack Query v5 |
 | Forms | Prefer thin controlled forms + `ApiError.fieldErrors`; RHF + Zod OK for heavy forms |
-| Styles | Tailwind 4 (`resources/css/react-app.css`) — match panel accents |
+| Styles | Tailwind 4 (`resources/css/react-app.css` → **`react-theme.css`**) — see `.cursor/rules/react-theme.mdc` |
 | HTTP | `fetch` via `lib/api/client.ts` (`apiGet` / `apiPost` / `apiPatch`) — **same-origin cookies + CSRF**; no Sanctum, no axios |
 | Calendar | FullCalendar 6 (`@fullcalendar/*`) when Batch E lands |
 | Charts / Survey | Chart.js / SurveyJS when those batches land — domain still owns series/schema |
@@ -39,10 +39,15 @@ resources/js/app/
   lib/
     api/                # client, errors, query
     auth/               # AuthContext, session types
+    theme/tokens.ts     # typed mirror of react-theme.css
     lists/              # useDeferredFilters, ListMeta
     {admin|physio|patient|me|notifications}/  # *Api.ts
     routing.ts          # ROLE_ROUTES, homeForRole, navForRole
 
+resources/css/react-app.css     # Tailwind entry
+resources/css/react-theme.css   # global theme tokens
+resources/js/public/            # Batch J public shadow SPA (not panel theme)
+resources/views/public-spa.blade.php
 resources/views/spa.blade.php
 app/Http/Controllers/Spa/SpaController.php
 routes/spa-api.php        # required from web.php (web middleware / session)
@@ -75,7 +80,9 @@ Path alias: `@/*` → `resources/js/app/*` (`tsconfig.json`).
 | Nav | `ROLE_ROUTES` only — one map for home, nav, CTAs |
 | Mutations | `useMutation` → invalidate related `queryKey`s |
 
-**Do not:** public Eloquent in React state; duplicate Action logic in TS; call Filament/Livewire from the SPA; add a second API auth scheme.
+**Theme:** Shell uses `.tl-app` + `data-panel`; colors/spacing/type from `react-theme.css` (`tl-*` utilities). New UI reads the theme — no ad-hoc hex.
+
+**Do not:** public Eloquent in React state; duplicate Action logic in TS; call Filament/Livewire from the SPA; add a second API auth scheme; invent a second style token tree.
 
 ## Batches (do not skip ahead into clinical)
 

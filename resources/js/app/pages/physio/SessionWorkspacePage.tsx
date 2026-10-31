@@ -12,6 +12,7 @@ import {
     SelectField,
     TextField,
 } from '../../components/ui';
+import { SurveyFillModal } from '../../components/physio/SurveyFillModal';
 import { ApiError } from '../../lib/api/errors';
 import { fetchCaseOverview, fetchPatient } from '../../lib/physio/casesApi';
 import {
@@ -48,6 +49,7 @@ export function SessionWorkspacePage() {
     });
     const [paymentAmount, setPaymentAmount] = useState('');
     const [assignOpen, setAssignOpen] = useState(false);
+    const [fillEntryId, setFillEntryId] = useState<string | null>(null);
     const [exerciseOpen, setExerciseOpen] = useState(false);
     const [templateId, setTemplateId] = useState('');
     const [exerciseSearch, setExerciseSearch] = useState('');
@@ -440,18 +442,27 @@ export function SessionWorkspacePage() {
                                             <p className="font-medium text-zinc-900">{entry.name}</p>
                                             <p className="text-xs text-zinc-500">{entry.status}</p>
                                         </div>
-                                        {!closed ? (
+                                        <div className="flex flex-wrap gap-2">
                                             <Button
                                                 type="button"
                                                 variant="secondary"
-                                                busy={removeTemplateMutation.isPending}
-                                                onClick={() =>
-                                                    removeTemplateMutation.mutate(entry.id)
-                                                }
+                                                onClick={() => setFillEntryId(entry.id)}
                                             >
-                                                Remove
+                                                {closed ? 'View' : 'Fill'}
                                             </Button>
-                                        ) : null}
+                                            {!closed ? (
+                                                <Button
+                                                    type="button"
+                                                    variant="secondary"
+                                                    busy={removeTemplateMutation.isPending}
+                                                    onClick={() =>
+                                                        removeTemplateMutation.mutate(entry.id)
+                                                    }
+                                                >
+                                                    Remove
+                                                </Button>
+                                            ) : null}
+                                        </div>
                                     </li>
                                 ))}
                             </ul>
@@ -581,6 +592,15 @@ export function SessionWorkspacePage() {
                     }
                 />
             </FormModal>
+
+            <SurveyFillModal
+                open={fillEntryId !== null}
+                entryId={fillEntryId}
+                onClose={() => setFillEntryId(null)}
+                invalidateKeys={[
+                    ['physio', 'cases', patientId, caseId, 'sessions', sessionId, 'templates'],
+                ]}
+            />
         </div>
     );
 }

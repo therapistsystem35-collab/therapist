@@ -1,0 +1,54 @@
+---
+description: React SPA global theme — tokens, 60-30-10, semantic colors; inherit from react-theme.css.
+globs: resources/js/app/**/*.{ts,tsx,css},resources/css/react-*.css
+alwaysApply: false
+---
+
+# React theme engine
+
+**Authority file:** `resources/css/react-theme.css` (imported by `resources/css/react-app.css`).  
+**TS mirror (charts / non-CSS):** `resources/js/app/lib/theme/tokens.ts`.
+
+All SPA pages inherit via `.tl-app` + CSS vars. **Do not** hardcode panel hex (`#1A6B9E`, sky/zinc/green Tailwind palette) in new UI — use `tl-*` utilities or `var(--tl-*)`.
+
+## 60-30-10
+
+| Share | Tokens | Use |
+|------:|--------|-----|
+| **60%** | `bg-tl-bg`, quiet chrome | Page foundation |
+| **30%** | `border-tl-border`, `text-tl-muted`, `bg-tl-surface` | Structure |
+| **10%** | `bg-tl-accent` / `text-tl-accent` | Panel brand only |
+
+Accent switches with `data-panel="admin|physio|patient"` on `.tl-app` (AppShell). Guest/auth → physio. Success olive is **semantic**, not brand fill.
+
+## Brand (locked)
+
+| Panel | Accent | Hover |
+|-------|--------|-------|
+| Admin | `#3E6AB3` | `#345A98` |
+| Physio / auth | `#1A6B9E` | `#155A7F` |
+| Patient | `#0EA5E9` | `#0284C7` |
+
+## Semantic (status only)
+
+`success` `#639922` · `warning` `#B8791F` · `error` `#DC2626` · `info` `#0369A1` · `disabled` text `#9CA3AF`  
+Pair with `*-bg` / `*-text` / `*-border` tokens (`bg-tl-success-bg text-tl-success-text`).
+
+## Surfaces (light · web + mobile)
+
+`tl-bg` `#F8FAFC` · `tl-surface` `#FFF` · `tl-text` `#0F172A` · `tl-muted` · `tl-border` `#E5E7EB`  
+Mobile: theme tightens `--tl-space-page-*` and bumps control height for tap targets — no separate dark theme.
+
+## Use these utilities
+
+- Color: `bg-tl-*`, `text-tl-*`, `border-tl-*`, `ring-tl-*`
+- Radius: `rounded-tl-md` / `lg` / `xl`
+- Shadow: `shadow-tl-sm` / `md` / `focus`
+- Layout: `px-tl-page-x`, `py-tl-page-y`, `max-w-tl-content`, `z-tl-modal`
+- Type: Manrope via `font-sans`; sizes from `--tl-type-*` when writing custom CSS
+
+## Do not
+
+- Invent a second theme tree or copy Filament `theme-tokens.css` into components
+- Use purple / emerald / generic `sky-*` / `zinc-*` as brand stand-ins on new work
+- Put semantic red/amber/olive on chrome that should be quiet 60/30

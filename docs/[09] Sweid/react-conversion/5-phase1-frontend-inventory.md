@@ -263,7 +263,7 @@ Registered `Gate::policy` (must authorize in controllers, same as Pages today):
 | 10 | Exercises library (Admin+Physio) | Extend `/physio-api`/`admin-api` | Medium |
 | 11 | **I** | Patient portal pages | Medium (reuse EncId patterns) |
 | 12 | Admin finance / plans / leads / storage / seeds / errors | After core Physio | Medium–low product risk |
-| 13 | **J** | Public site + Blog resources | Optional; Blade OK longer |
+| 13 | **J** | Public site + Blog — Blade live; quiet design-locked React later | See [6-public-site-quiet-transfer-plan.md](./6-public-site-quiet-transfer-plan.md); J0 freeze OK in parallel; not panel cutover |
 
 **Spike (Phase 2):** smallest end-to-end = Authenticated Physio **Patients list read-only** (Batch B) after Auth shell (A).
 

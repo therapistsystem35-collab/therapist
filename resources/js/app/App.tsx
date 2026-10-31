@@ -11,12 +11,15 @@ import { AdminPatientsListPage } from './pages/admin/PatientsListPage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 import { TherapistsListPage } from './pages/admin/TherapistsListPage';
 import { LoginPage } from './pages/LoginPage';
+import { PatientCasePage } from './pages/patient/PatientCasePage';
 import { PatientHomePage } from './pages/patient/PatientHomePage';
 import { PatientSettingsPage } from './pages/patient/PatientSettingsPage';
+import { PatientTherapistPage } from './pages/patient/PatientTherapistPage';
 import { AnalyticsPage } from './pages/physio/AnalyticsPage';
 import { AppointmentsPage } from './pages/physio/AppointmentsPage';
 import { CaseOverviewPage } from './pages/physio/CaseOverviewPage';
 import { IncomeStatementPage } from './pages/physio/IncomeStatementPage';
+import { MedicalHistoryPage } from './pages/physio/MedicalHistoryPage';
 import { PatientAppointmentsPage } from './pages/physio/PatientAppointmentsPage';
 import { PatientCasesPage } from './pages/physio/PatientCasesPage';
 import { PhysioHomePage } from './pages/physio/PhysioHomePage';
@@ -69,6 +72,10 @@ export function App() {
                             element={<PatientCasesPage />}
                         />
                         <Route
+                            path="physio/patients/:patientId/medical-history"
+                            element={<MedicalHistoryPage />}
+                        />
+                        <Route
                             path="physio/patients/:patientId/cases/:caseId"
                             element={<CaseOverviewPage />}
                         />
@@ -85,6 +92,11 @@ export function App() {
 
                     <Route element={<RequireRole roles={['patient']} />}>
                         <Route path="patient" element={<PatientHomePage />} />
+                        <Route
+                            path="patient/therapists/:patientId"
+                            element={<PatientTherapistPage />}
+                        />
+                        <Route path="patient/cases/:caseId" element={<PatientCasePage />} />
                         <Route path="patient/notifications" element={<NotificationsPage />} />
                         <Route path="patient/settings" element={<PatientSettingsPage />} />
                     </Route>

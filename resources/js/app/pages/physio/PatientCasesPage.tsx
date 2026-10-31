@@ -47,6 +47,12 @@ export function PatientCasesPage() {
                         >
                             Appointments
                         </Link>
+                        <Link
+                            to={`/physio/patients/${patientId}/medical-history`}
+                            className="inline-flex items-center justify-center rounded-md bg-white px-3.5 py-2 text-sm font-medium text-zinc-800 ring-1 ring-zinc-300 hover:bg-zinc-50"
+                        >
+                            Medical history
+                        </Link>
                         <Button type="button" onClick={() => setCreateOpen(true)}>
                             Open case
                         </Button>

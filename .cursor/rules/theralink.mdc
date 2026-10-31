@@ -125,6 +125,7 @@ No decorative filters. No Alpine `$watch` → `$wire.fetch*` without ignore isla
 ### Design tokens
 
 - Tailwind utilities + scoped CSS in `public/css/filament/`. CSS variables for theme. Shells: Filament tokens + laralcn sidebars + `tm-*` modals.
+- **React SPA:** global theme engine `resources/css/react-theme.css` (60-30-10, semantic, space/type/radius/shadow/z-index) — see `.cursor/rules/react-theme.mdc`. Do not fork a second palette.
 - **Icons:** Heroicons only. **Charts:** Chart.js 4.4.1 via `<x-chart-js-script />` (domain supplies series; `wire:ignore` on canvas). **Calendar:** FullCalendar 6 where used.
 - **Empty:** `<x-ui.empty-state>` — different copy for true-empty vs filtered no-results; omit CTA when filters are active. Guard: `EmptyStateComponentGuardTest`.
 - **No** inline `style=""` in panel UI. Exempt: `resources/views/exports/**`, appointment `*-print` + `pdf-header`, `resources/views/mail/**`. Runtime allowlist: Alpine `x-cloak`, interpolated metric `width`/`height`, CSS vars like `--sidebar-width`. Guard: `InlineStylesGuardTest`.

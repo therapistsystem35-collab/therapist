@@ -6,7 +6,7 @@ export function PatientSettingsPage() {
         <div className="space-y-6">
             <PageHeader
                 title="Settings"
-                description="Your account profile. Clinical portal details land in a later batch."
+                description="Account profile. Guardian transfer and appointment reminders stay Filament for now."
             />
             <ProfileForm mode="identity" />
         </div>

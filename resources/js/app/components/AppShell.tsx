@@ -1,25 +1,36 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth/AuthContext';
+import type { PanelTheme } from '../lib/theme/tokens';
 import { AppNav } from './layout/AppNav';
 import { Badge, Button, Loading } from './ui';
+
+function panelFromRole(role: string | null | undefined): PanelTheme {
+    if (role === 'admin' || role === 'patient') {
+        return role;
+    }
+
+    // API role is `therapist`; theme panel key is `physio`.
+    return 'physio';
+}
 
 export function AppShell() {
     const { user, status, logout } = useAuth();
     const location = useLocation();
     const isAuthSurface =
         location.pathname === '/login' || location.pathname === '/two-factor';
+    const panel = panelFromRole(user?.role);
 
     return (
-        <div className="min-h-screen bg-zinc-50 font-sans text-zinc-900">
-            <header className="border-b border-zinc-200 bg-white">
-                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="tl-app min-h-screen" data-panel={panel}>
+            <header className="border-b border-tl-border bg-tl-surface shadow-tl-xs">
+                <div className="mx-auto flex max-w-tl-content flex-wrap items-center justify-between gap-tl-inline px-tl-page-x py-3">
                     <div className="flex items-center gap-4">
-                        <Link to="/" className="text-sm font-semibold tracking-tight">
+                        <Link to="/" className="text-sm font-semibold tracking-tight text-tl-text">
                             TheraLink
                         </Link>
                         {!isAuthSurface ? <AppNav /> : null}
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-zinc-500">
+                    <div className="flex items-center gap-2 text-xs text-tl-muted">
                         {status === 'loading' ? <Loading label="Session…" /> : null}
                         {status === 'authenticated' && user ? (
                             <>
@@ -39,14 +50,14 @@ export function AppShell() {
                             </>
                         ) : null}
                         {status === 'guest' && !isAuthSurface ? (
-                            <Link to="/login" className="text-sky-700 hover:underline">
+                            <Link to="/login" className="text-tl-accent hover:underline">
                                 Sign in
                             </Link>
                         ) : null}
                     </div>
                 </div>
             </header>
-            <main className="relative mx-auto max-w-6xl px-4 py-8">
+            <main className="relative mx-auto max-w-tl-content px-tl-page-x py-tl-page-y">
                 <Outlet />
             </main>
         </div>

@@ -1,13 +1,12 @@
 /*
  * React SPA Tailwind entry (Admin / Physio / Patient React shell).
  * Filament panels keep filament-panel.css until big-bang cutover.
+ *
+ * Theme authority: `react-theme.css` (tokens + @theme utilities).
  */
 @import 'tailwindcss' source(none);
+@import './react-theme.css';
 
 @source '../js/app';
 
 @custom-variant dark (&:where(.dark, .dark *));
-
-@theme {
-    --font-sans: 'Manrope', 'Segoe UI', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-}

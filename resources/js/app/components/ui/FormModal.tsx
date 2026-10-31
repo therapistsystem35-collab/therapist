@@ -10,7 +10,15 @@ type FormModalProps = {
     busy?: boolean;
     submitLabel?: string;
     busyLabel?: string;
+    size?: 'md' | 'lg' | 'xl';
+    hideSubmit?: boolean;
     children: ReactNode;
+};
+
+const sizeClass: Record<NonNullable<FormModalProps['size']>, string> = {
+    md: 'max-w-lg',
+    lg: 'max-w-2xl',
+    xl: 'max-w-4xl',
 };
 
 /**
@@ -25,6 +33,8 @@ export function FormModal({
     busy = false,
     submitLabel = 'Save',
     busyLabel = 'Saving…',
+    size = 'md',
+    hideSubmit = false,
     children,
 }: FormModalProps) {
     return (
@@ -47,7 +57,7 @@ export function FormModal({
             />
             <div className="absolute inset-0 flex items-end justify-center p-4 sm:items-center">
                 <form
-                    className="relative z-10 w-full max-w-lg rounded-lg border border-zinc-200 bg-white p-5 shadow-lg"
+                    className={`relative z-10 w-full rounded-lg border border-zinc-200 bg-white p-5 shadow-lg ${sizeClass[size]}`}
                     onSubmit={onSubmit}
                 >
                     <h2 id="spa-form-modal-title" className="text-lg font-semibold text-zinc-900">
@@ -63,9 +73,11 @@ export function FormModal({
                         <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
                             Cancel
                         </Button>
-                        <Button type="submit" busy={busy} busyLabel={busyLabel}>
-                            {submitLabel}
-                        </Button>
+                        {hideSubmit ? null : (
+                            <Button type="submit" busy={busy} busyLabel={busyLabel}>
+                                {submitLabel}
+                            </Button>
+                        )}
                     </div>
                 </form>
             </div>

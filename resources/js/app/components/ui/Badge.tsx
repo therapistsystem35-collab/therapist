@@ -8,16 +8,18 @@ type BadgeProps = {
 };
 
 const tones: Record<BadgeTone, string> = {
-    neutral: 'bg-zinc-100 text-zinc-700',
-    success: 'bg-green-100 text-green-800',
-    warning: 'bg-amber-100 text-amber-900',
-    danger: 'bg-red-100 text-red-800',
-    info: 'bg-sky-100 text-sky-900',
+    neutral: 'bg-tl-surface-alt text-tl-muted',
+    success: 'bg-tl-success-bg text-tl-success-text',
+    warning: 'bg-tl-warning-bg text-tl-warning-text',
+    danger: 'bg-tl-error-bg text-tl-error-text',
+    info: 'bg-tl-info-bg text-tl-info-text',
 };
 
 export function Badge({ tone = 'neutral', children }: BadgeProps) {
     return (
-        <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>
+        <span
+            className={`inline-flex items-center rounded-tl-md px-2 py-0.5 text-xs font-medium ${tones[tone]}`}
+        >
             {children}
         </span>
     );
