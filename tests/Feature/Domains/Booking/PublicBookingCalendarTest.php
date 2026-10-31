@@ -197,7 +197,7 @@ it('switches language and keeps the patient on the same step and day', function 
         ->assertCookie('tl_locale', 'ar')
         ->assertSee('dir="rtl"', false)
         ->assertSee('اختر التاريخ')
-        ->assertSee('aria-label="الأربعاء 4 نوفمبر"', false);
+        ->assertSee('aria-label="الأربعاء 4 تشرين الثاني"', false);
 
     $this->withCookie('tl_locale', 'ar')->get("/book/{$slug}/time?date=2026-11-04&lang=en")->assertOk()->assertSee('dir="ltr"', false)->assertSee('Choose a date');
 });

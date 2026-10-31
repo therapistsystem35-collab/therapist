@@ -6,5 +6,4 @@
     <span data-label-ready>{{ $label }}</span>
     <span data-label-checking><span class="tlb-spinner" aria-hidden="true"></span>{{ __('turnstile.checking') }}</span>
 </button>
-{{-- Without JavaScript nothing will ever finish checking: the button keeps its own label. --}}
-<noscript><style>[data-turnstile-submit] [data-label-checking] { display: none !important; } [data-turnstile-submit] [data-label-ready] { display: inline !important; } [data-turnstile-submit] { cursor: pointer !important; }</style></noscript>
+{{-- Without JavaScript the button keeps its own label: @media (scripting: none) in booking-public.css. --}}
