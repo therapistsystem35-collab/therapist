@@ -19,6 +19,7 @@ use App\Http\Controllers\PublicSite\ExerciseShareController;
 use App\Http\Controllers\PublicSite\HomeController;
 use App\Http\Controllers\PublicSite\WaitingListController;
 use App\Http\Controllers\Rum\WebVitalsBeaconController;
+use App\Http\Controllers\Spa\SpaController;
 use App\Http\Controllers\Webhooks\TwilioStatusCallbackController;
 use App\Http\Controllers\Whish\WhishCallbackController;
 use App\Http\Middleware\MarkExerciseShareResponse;
@@ -181,3 +182,10 @@ Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
             ->whereNumber('exercise')
             ->name('admin.api.exercises.session-usage');
     });
+
+require __DIR__.'/spa-api.php';
+
+// React SPA shell under /app/* (client router). Filament remains production UI until big-bang.
+Route::get('/app/{any?}', SpaController::class)
+    ->where('any', '.*')
+    ->name('spa');

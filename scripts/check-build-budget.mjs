@@ -15,10 +15,10 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 
-/** Soft headroom over ~375 KB measured Vite assets (2026-10-25). */
+/** Soft headroom for Filament panel assets + React SPA main chunk. */
 const BUDGETS = {
-  viteTotalBytes: 512_000, // ~500 KB hard fail
-  viteSingleFileBytes: 225_000, // headroom over FullCalendar ~173 KB
+  viteTotalBytes: 800_000, // React SPA (~312 KB) + FullCalendar (~173 KB) + panel
+  viteSingleFileBytes: 350_000, // React SPA + FullCalendar headroom
   formModalCssBytes: 90_000, // N4 watch — currently ~70 KB
   criticalCssTotalBytes: 100_000, // form-modal + loading + page-loader + modal-overlay
 };

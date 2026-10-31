@@ -30,6 +30,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 | Request::HEADER_X_FORWARDED_PROTO,
         );
 
+        // Named limiter used by SPA JSON routes (`throttle:api` on web stack).
+        $middleware->throttleApi('api');
+
+
         // Authenticated users visiting /login (guest route) redirect to their dashboard by role.
         $middleware->redirectUsersTo(function (Request $request): string {
             $path = LoginResponse::redirectPathForUser($request->user());
