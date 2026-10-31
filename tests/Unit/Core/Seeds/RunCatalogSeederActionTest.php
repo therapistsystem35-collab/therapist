@@ -16,7 +16,12 @@ it('seeds subscription plans and writes an audit log', function (): void {
 
     app(RunCatalogSeederAction::class)->execute(CatalogSeederKey::SubscriptionPlans, (int) $admin->id);
 
-    expect(SubscriptionPlan::query()->where('name', SubscriptionPlanSeeder::FREE_TRIAL_PLAN_NAME)->exists())->toBeTrue()
+    $freeTrial = SubscriptionPlan::query()
+        ->where('name', SubscriptionPlanSeeder::FREE_TRIAL_PLAN_NAME)
+        ->first();
+
+    expect($freeTrial)->not->toBeNull()
+        ->and($freeTrial?->duration_days)->toBe(SubscriptionPlanSeeder::FREE_TRIAL_DURATION_DAYS)
         ->and(SubscriptionPlan::query()->where('name', 'Starter')->exists())->toBeTrue()
         ->and(SubscriptionPlan::query()->where('name', 'Basic')->exists())->toBeTrue();
 
