@@ -92,7 +92,7 @@ export function ensureSurveyJs(): Promise<void> {
     }
 
     const coreCss = '/js/vendor/survey-js/3.0.2/survey-core.min.css';
-    const physioCss = '/css/filament/Physio/Pages/surveyjs-physio.css';
+    const physioCss = '/css/spa/surveyjs-physio.css';
     const coreJs = '/js/vendor/survey-js/3.0.2/survey.core.min.js';
     const uiJs = '/js/vendor/survey-js/3.0.2/survey-js-ui.min.js';
 

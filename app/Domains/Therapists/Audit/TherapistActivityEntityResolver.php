@@ -6,7 +6,6 @@ namespace App\Domains\Therapists\Audit;
 
 use App\Core\Audit\Presentation\AbstractActivityEntityResolver;
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -52,6 +51,7 @@ final class TherapistActivityEntityResolver extends AbstractActivityEntityResolv
 
     public function url(int $id): ?string
     {
-        return TherapistDetails::getUrl(['therapist_id' => encrypt($id)], panel: 'admin');
+        // Admin therapist detail remains a later SPA batch; land on the list.
+        return '/app/admin/therapists';
     }
 }

@@ -197,9 +197,9 @@ Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
 
 require __DIR__.'/spa-api.php';
 require __DIR__.'/spa-api-batch-h.php';
+require __DIR__.'/legacy-panel-exports.php';
 
-// React SPA shell under /app/* (client router). With spa_panel_cutover, panel homes land here;
-// deep Filament URLs remain for Partial surfaces until Phase 5.
+// React SPA shell under /app/* (client router). Phase 5: panels are SPA-only.
 Route::get('/app/{any?}', SpaController::class)
     ->where('any', '.*')
     ->name('spa');

@@ -12,7 +12,8 @@ final class SpaPanelCutover
 {
     public static function enabled(): bool
     {
-        return (bool) config('theralink.spa_panel_cutover', false);
+        // Phase 5: Filament panels removed — SPA is the only panel entry.
+        return true;
     }
 
     public static function adminHome(): string

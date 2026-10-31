@@ -94,9 +94,7 @@ final class TherapistSubscriptionGuard
 
     public static function subscriptionPath(): string
     {
-        return SpaPanelCutover::enabled()
-            ? SpaPanelCutover::physioSubscriptionHome()
-            : '/physio-dashboard/subscription';
+        return SpaPanelCutover::physioSubscriptionHome();
     }
 
     /**
@@ -106,19 +104,7 @@ final class TherapistSubscriptionGuard
     {
         $path = trim($request->path(), '/');
 
-        if ($path === 'physio-dashboard/logout' || str_starts_with($path, 'physio-dashboard/logout/')) {
-            return true;
-        }
-
         if ($path === 'logout' || $path === 'app/login') {
-            return true;
-        }
-
-        if ($path === 'physio-dashboard/subscription' || str_starts_with($path, 'physio-dashboard/subscription/')) {
-            return true;
-        }
-
-        if ($path === 'physio-dashboard/settings' || str_starts_with($path, 'physio-dashboard/settings/')) {
             return true;
         }
 
@@ -139,12 +125,6 @@ final class TherapistSubscriptionGuard
             return true;
         }
 
-        if ($request->is('livewire/*')) {
-            return self::livewireRequestIsForLockedOutAllowlistedPage($request)
-                || self::livewireRequestReferencesComponent($request, 'PhysioReferralGiftModal', 'physio-referral-gift-modal')
-                || self::livewireRequestReferencesComponent($request, 'PhysioExpiryNoticeModal', 'physio-expiry-notice-modal');
-        }
-
         return false;
     }
 
@@ -161,68 +141,5 @@ final class TherapistSubscriptionGuard
         $user->loadMissing('therapistProfile');
 
         return $user->therapistProfile?->subscription_ends_at;
-    }
-
-    private static function livewireRequestIsForLockedOutAllowlistedPage(Request $request): bool
-    {
-        if (self::livewireRequestReferencesPage($request, 'Subscription', 'physio.pages.subscription', '/physio-dashboard/subscription')) {
-            return true;
-        }
-
-        return self::livewireRequestReferencesPage($request, 'Settings', 'physio.pages.settings', '/physio-dashboard/settings');
-    }
-
-    private static function livewireRequestReferencesPage(
-        Request $request,
-        string $pageClassSuffix,
-        string $viewSlug,
-        string $refererPath,
-    ): bool {
-        $referer = (string) $request->headers->get('referer', '');
-
-        if ($referer !== '' && str_contains($referer, $refererPath)) {
-            return true;
-        }
-
-        $payload = $request->all();
-        $encoded = json_encode($payload);
-
-        if (! is_string($encoded) || $encoded === '') {
-            return false;
-        }
-
-        $escapedSuffix = preg_quote($pageClassSuffix, '/');
-
-        return (bool) preg_match('/Filament\\\\\\\\Physio\\\\\\\\Pages\\\\\\\\'.$escapedSuffix.'/', $encoded)
-            || str_contains($encoded, 'Filament\\Physio\\Pages\\'.$pageClassSuffix)
-            || str_contains($encoded, $viewSlug);
-    }
-
-    private static function livewireRequestReferencesComponent(
-        Request $request,
-        string $componentClassSuffix,
-        string $viewSlug,
-    ): bool {
-        $referer = (string) $request->headers->get('referer', '');
-
-        if ($referer !== ''
-            && (str_contains($referer, '/physio-dashboard/subscription')
-                || str_contains($referer, '/physio-dashboard/settings')
-                || str_contains($referer, '/physio-dashboard'))) {
-            $payload = $request->all();
-            $encoded = json_encode($payload);
-
-            if (! is_string($encoded) || $encoded === '') {
-                return false;
-            }
-
-            $escapedSuffix = preg_quote($componentClassSuffix, '/');
-
-            return (bool) preg_match('/Livewire\\\\\\\\'.$escapedSuffix.'/', $encoded)
-                || str_contains($encoded, 'Livewire\\'.$componentClassSuffix)
-                || str_contains($encoded, $viewSlug);
-        }
-
-        return false;
     }
 }

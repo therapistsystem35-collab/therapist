@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Audit;
 
 use App\Core\Audit\Presentation\AbstractActivityEntityResolver;
-use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\Patient;
-use App\Filament\Admin\Pages\PatientDetail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -53,6 +51,7 @@ final class PatientActivityEntityResolver extends AbstractActivityEntityResolver
 
     public function url(int $id): ?string
     {
-        return PatientDetail::getUrl(['patient' => EncryptedId::encode($id)], panel: 'admin');
+        // Admin patient detail remains a later SPA batch; land on the list.
+        return '/app/admin/patients';
     }
 }

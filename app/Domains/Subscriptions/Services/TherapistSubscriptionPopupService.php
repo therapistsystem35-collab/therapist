@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Core\Auth\Support\SpaPanelCutover;
 use App\Domains\Subscriptions\DTO\ExpiryNoticeData;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Subscription;
 
 final class TherapistSubscriptionPopupService
 {
@@ -64,7 +64,7 @@ final class TherapistSubscriptionPopupService
             showPlanGrace: true,
             planGraceDaysRemaining: $daysRemaining,
             subscriptionPath: TherapistSubscriptionGuard::subscriptionPath(),
-            billingPath: Subscription::getUrl(panel: 'physio'),
+            billingPath: SpaPanelCutover::physioSubscriptionHome(),
         );
     }
 

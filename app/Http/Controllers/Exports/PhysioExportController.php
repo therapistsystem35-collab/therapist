@@ -13,7 +13,6 @@ use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
-use Filament\Notifications\Notification;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -212,11 +211,7 @@ final class PhysioExportController extends Controller
                 ]);
             }
 
-            Notification::make()
-                ->title($title)
-                ->body($body)
-                ->info()
-                ->send();
+            return redirect()->back()->with('status', $title.': '.$body);
         } catch (PhysioExportAlreadyInProgressException $exception) {
             $title = 'Export already in progress';
             $body = $exception->getMessage();
@@ -229,14 +224,8 @@ final class PhysioExportController extends Controller
                 ]);
             }
 
-            Notification::make()
-                ->title($title)
-                ->body($body)
-                ->warning()
-                ->send();
+            return redirect()->back()->with('error', $title.': '.$body);
         }
-
-        return redirect()->back();
     }
 
     private function authorizePhysioAnalytics(): void

@@ -50,16 +50,12 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | SPA panel cutover (Phase 4 big-bang)
+    | SPA panel cutover (Phase 5 — always on)
     |--------------------------------------------------------------------------
     |
-    | When true: login / role homes and Filament panel *roots* land on /app/{role}.
-    | Deep Filament URLs stay for Partial surfaces. Default on for local; set
-    | SPA_PANEL_CUTOVER=true on staging, keep false in production until smoke OK.
+    | Filament panels removed. SpaPanelCutover::enabled() always returns true;
+    | this config key remains for leftover readers.
     |
     */
-    'spa_panel_cutover' => filter_var(
-        env('SPA_PANEL_CUTOVER', env('APP_ENV') === 'local' ? 'true' : 'false'),
-        FILTER_VALIDATE_BOOLEAN,
-    ),
+    'spa_panel_cutover' => true,
 ];

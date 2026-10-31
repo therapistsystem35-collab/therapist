@@ -65,7 +65,7 @@
                             <p class="tl-blog-eyebrow">{{ __('public/blog.featured') }}@if ($featured->category) · {{ $featured->category->{'name_'.$locale} }}@endif</p>
                             <h2 id="featured-heading">{{ $featured->title }}</h2>
                             <p>{{ $featured->excerpt }}</p>
-                            <p class="tl-blog-card__meta">{{ __('public/blog.by', ['name' => $featured->author->getFilamentName()]) }} · <time datetime="{{ $featuredAt->toAtomString() }}">{{ $featuredAt->locale($locale)->translatedFormat('M j, Y') }}</time> · {{ __('public/blog.minutes', ['count' => $featured->readingTime()]) }}</p>
+                            <p class="tl-blog-card__meta">{{ __('public/blog.by', ['name' => $featured->author->fullName()]) }} · <time datetime="{{ $featuredAt->toAtomString() }}">{{ $featuredAt->locale($locale)->translatedFormat('M j, Y') }}</time> · {{ __('public/blog.minutes', ['count' => $featured->readingTime()]) }}</p>
                         </div>
                     </a>
                 </section>
