@@ -1,20 +1,20 @@
 # React conversion — realistic steps outline
 
 **Date:** 2026-10-31  
-**Approach:** Strangler migration in one repo. Laravel domain stays. Filament / Livewire / Blade panels go away **per batch**, not in one big bang.
+**Approach:** One repo. Laravel domain stays. Build React in batches, then **big-bang cutover** (flip panels to React together when ready).
 
 ---
 
-## Phase 0 — Decide (1–2 days)
+## Phase 0 — Decide (1–2 days) ✅
 
-1. Confirm **one repo**; React under `resources/js` (or `frontend/`).
-2. Pick API style: **JSON API + Sanctum (cookie SPA)** — usual for same-domain Laravel.
-3. Pick cutover style: **strangler** (old UI + new UI side by side).
-4. Freeze “no new Filament pages” for surfaces you’re about to migrate.
+1. ✅ **One repo**; React under `resources/js` (or `frontend/`).
+2. ✅ API style: **JSON API + Sanctum (cookie SPA)** — same-domain Laravel.
+3. ✅ Cutover style: **big-bang** — keep Filament until React parity is ready, then switch panels over (not side-by-side `/app` strangler).
+4. ✅ Freeze “no new Filament pages” for surfaces in scope of the React rewrite.
 
 ---
 
-## Phase 1 — Inventory (before coding UI)
+## Phase 1 — Inventory (before coding UI) ✅
 
 Collect, per panel (**Admin / Physio / Patient / Public**):
 
@@ -24,7 +24,8 @@ Collect, per panel (**Admin / Physio / Patient / Public**):
 4. Mark each item: **API already exists?** / **needs new endpoint?** / **depends on EncryptedId + Policy**.
 5. Rank by risk: auth → shell → low-write lists → high-write clinical flows last.
 
-**Output:** checklist — `page → Actions used → API needed → React batch #`.
+**Output:** checklist — `page → Actions used → API needed → React batch #`.  
+**Done:** see [5-phase1-frontend-inventory.md](./5-phase1-frontend-inventory.md).
 
 ---
 
@@ -41,9 +42,9 @@ Do **not** migrate clinical UI before this works.
 
 ---
 
-## Phase 3 — Migrate in batches (strangler)
+## Phase 3 — Build in batches (big-bang cutover later)
 
-**Batch rule:** one vertical slice = UI + API + authorize + tests. Ship behind a flag or alternate URL (`/app/...` vs Filament).
+**Batch rule:** one vertical slice = UI + API + authorize + tests. Build/test against React while Filament remains production UI until the flip.
 
 | Batch | What | Why |
 |-------|------|-----|
@@ -63,9 +64,14 @@ Do **not** migrate clinical UI before this works.
 1. Inventory Actions/Policies already used by that page.
 2. Add thin API controllers → call existing Actions (no domain rewrite).
 3. Build React page + wire Query/mutations.
-4. Feature-test API; smoke-test UI.
-5. Point traffic at React URL; keep Filament until stable.
-6. Only then delete that Filament/Livewire page.
+4. Feature-test API; smoke-test UI (staging / internal).
+5. Keep Filament as live UI until full parity for the cutover set.
+
+### Cutover (big-bang)
+
+1. Parity checklist green for panels in scope.
+2. Flip routing / panel entry to React (staging first, then prod).
+3. Remove Filament/Livewire for cut-over surfaces after the flip is stable.
 
 ---
 
