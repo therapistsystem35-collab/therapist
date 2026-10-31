@@ -1,0 +1,69 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { AuthGate } from './components/auth/AuthGate';
+import { RequireAuth } from './components/auth/RequireAuth';
+import { RequireRole } from './components/auth/RequireRole';
+import { AppShell } from './components/AppShell';
+import { useAuth } from './lib/auth/AuthContext';
+import { resolveHome } from './lib/routing';
+import { AdminHomePage } from './pages/admin/AdminHomePage';
+import { AdminPatientsListPage } from './pages/admin/PatientsListPage';
+import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
+import { TherapistsListPage } from './pages/admin/TherapistsListPage';
+import { LoginPage } from './pages/LoginPage';
+import { PatientHomePage } from './pages/patient/PatientHomePage';
+import { PatientSettingsPage } from './pages/patient/PatientSettingsPage';
+import { PhysioHomePage } from './pages/physio/PhysioHomePage';
+import { PatientsListPage } from './pages/physio/PatientsListPage';
+import { PhysioSettingsPage } from './pages/physio/PhysioSettingsPage';
+import { PhysioSubscriptionPage } from './pages/physio/PhysioSubscriptionPage';
+import { NotificationsPage } from './pages/shared/NotificationsPage';
+import { TwoFactorChallengePage } from './pages/TwoFactorChallengePage';
+
+function IndexRedirect() {
+    const { home, user } = useAuth();
+
+    return (
+        <AuthGate loadingLabel="Loading…">
+            <Navigate to={resolveHome(home, user)} replace />
+        </AuthGate>
+    );
+}
+
+export function App() {
+    return (
+        <Routes>
+            <Route element={<AppShell />}>
+                <Route path="login" element={<LoginPage />} />
+                <Route path="two-factor" element={<TwoFactorChallengePage />} />
+
+                <Route element={<RequireAuth />}>
+                    <Route index element={<IndexRedirect />} />
+
+                    <Route element={<RequireRole roles={['admin']} />}>
+                        <Route path="admin" element={<AdminHomePage />} />
+                        <Route path="admin/therapists" element={<TherapistsListPage />} />
+                        <Route path="admin/patients" element={<AdminPatientsListPage />} />
+                        <Route path="admin/notifications" element={<NotificationsPage />} />
+                        <Route path="admin/settings" element={<AdminSettingsPage />} />
+                    </Route>
+
+                    <Route element={<RequireRole roles={['therapist']} />}>
+                        <Route path="physio" element={<PhysioHomePage />} />
+                        <Route path="physio/subscription" element={<PhysioSubscriptionPage />} />
+                        <Route path="physio/patients" element={<PatientsListPage />} />
+                        <Route path="physio/notifications" element={<NotificationsPage />} />
+                        <Route path="physio/settings" element={<PhysioSettingsPage />} />
+                    </Route>
+
+                    <Route element={<RequireRole roles={['patient']} />}>
+                        <Route path="patient" element={<PatientHomePage />} />
+                        <Route path="patient/notifications" element={<NotificationsPage />} />
+                        <Route path="patient/settings" element={<PatientSettingsPage />} />
+                    </Route>
+                </Route>
+
+                <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+        </Routes>
+    );
+}
