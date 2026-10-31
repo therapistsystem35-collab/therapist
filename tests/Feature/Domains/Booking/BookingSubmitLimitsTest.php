@@ -76,8 +76,8 @@ it('gives the places back for every outcome that creates nothing', function (): 
     $ipHash = BookingRateLimits::ipHash('198.51.100.21');
 
     expect(createRequestSubmit($therapist, $location, ['ip' => '198.51.100.21'])->status)->toBe(R::PENDING)
-        ->and(createRequestSubmit($therapist, $location, ['ip' => '198.51.100.21', 'startTime' => '14:00'])->status)->toBe(R::PENDING_LIMIT)
-        ->and(createRequestSubmit($therapist, $location, ['ip' => '198.51.100.21', 'startTime' => '16:00'])->status)->toBe(R::PENDING_LIMIT)
+        ->and(createRequestSubmit($therapist, $location, ['ip' => '198.51.100.21', 'startTime' => '14:00'])->status)->toBe(R::ALREADY_PENDING)
+        ->and(createRequestSubmit($therapist, $location, ['ip' => '198.51.100.21', 'startTime' => '16:00'])->status)->toBe(R::ALREADY_PENDING)
         ->and(RateLimiter::attempts(BookingRateLimits::createdIpKey($ipHash)))->toBe(1)
         ->and(RateLimiter::attempts(BookingRateLimits::createdPhoneKey($phone->hash)))->toBe(1)
         ->and(RateLimiter::attempts(BookingRateLimits::attemptsKey($ipHash)))->toBe(3);
@@ -216,14 +216,14 @@ it('never takes a refund below zero', function (): void {
 
 // ─── 3B: per-therapist rules ───────────────────────────────────────────────
 
-it('blocks a new patient second submit while one is pending, and allows it again after a reject, an expiry or a cancel', function (): void {
+it('creates nothing for a new patient second submit while one is pending, and allows it again after a reject, an expiry or a cancel', function (): void {
     [$therapist, [$location]] = createRequestSetUp(capacities: [3]);
     createRequestPhone($therapist, '71 123 456');
 
     $first = createRequestSubmit($therapist, $location);
 
     expect($first->status)->toBe(R::PENDING)
-        ->and(createRequestSubmit($therapist, $location, ['startTime' => '12:00'])->status)->toBe(R::PENDING_LIMIT);
+        ->and(createRequestSubmit($therapist, $location, ['startTime' => '12:00'])->status)->toBe(R::ALREADY_PENDING);
 
     foreach ([BookingRequestStatus::Rejected, BookingRequestStatus::Expired, BookingRequestStatus::CancelledByPatient] as $n => $ended) {
         BookingRequest::query()->where('status', BookingRequestStatus::Pending->value)->update(['status' => $ended->value]);
@@ -231,7 +231,7 @@ it('blocks a new patient second submit while one is pending, and allows it again
         $again = createRequestSubmit($therapist, $location, ['startTime' => ['12:00', '14:00', '16:00'][$n]]);
 
         expect($again->status)->toBe(R::PENDING)
-            ->and(createRequestSubmit($therapist, $location, ['startTime' => '18:00'])->status)->toBe(R::PENDING_LIMIT);
+            ->and(createRequestSubmit($therapist, $location, ['startTime' => '18:00'])->status)->toBe(R::ALREADY_PENDING);
     }
 });
 
@@ -244,20 +244,27 @@ function limitsSubmitNew(string $slug): Illuminate\Testing\TestResponse
     return publicFlowNewDetails($slug, 'Someone New', '71 123 456');
 }
 
-it('shows the new patient the pending limit message', function (): void {
+it('shows a new patient with a request waiting the normal request sent screen, and creates nothing (edge 55)', function (): void {
     [, , $slug] = publicFlowSetUp(capacities: [3]);
     $review = ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''];
 
     limitsSubmitNew($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
     $this->post("/book/{$slug}/review", $review)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
-    // Codes off: the typed number gets the answer on the details step, as the submit would give it.
+    // Codes off: nothing proves the typed number, so the details step answers as for any phone and the
+    // submit shows "Request sent" without creating a second request (spec 15.4 item 1).
     $this->flushSession();
+    Illuminate\Support\Facades\Event::fake([App\Domains\Booking\Events\BookingRequestCreated::class]);
 
-    limitsSubmitNew($slug)->assertOk()
-        ->assertSee('You already have a request waiting')
-        ->assertSee('The clinic will contact you to confirm it.')
-        ->assertDontSee('for this clinic');
+    limitsSubmitNew($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+    $this->post("/book/{$slug}/review", $review)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
+    $this->get("/book/{$slug}/done")->assertOk()
+        ->assertSee('Request sent')
+        ->assertDontSee('You already have a request waiting');
+
+    expect(BookingRequest::query()->count())->toBe(1);
+    // No therapist email or in-app notice: both hang off this event.
+    Illuminate\Support\Facades\Event::assertNotDispatched(App\Domains\Booking\Events\BookingRequestCreated::class);
 });
 
 it('stops a returning patient at the setting value and allows another after one is cancelled', function (int $setting): void {
@@ -322,4 +329,39 @@ it('throttles the public booking routes per IP as a backstop', function (): void
 
 it('leaves a normal pass through the flow far below the route throttle', function (): void {
     expect(config('booking.route_throttle_per_minute'))->toBeGreaterThanOrEqual(60);
+});
+
+it('answers the new patient details step the same for an unknown phone, a phone with a request waiting and a phone at the limit (S1)', function (): void {
+    require_once __DIR__.'/Support/AcceptTestHelpers.php';
+    [$therapist, [$location], $slug] = publicFlowSetUp(['max_upcoming_per_phone' => 1], capacities: [3]);
+
+    // 71 200 001 has a request waiting; 71 200 002 is at the upcoming limit; 71 200 003 is unknown.
+    acceptPending($therapist, $location, '71 200 001');
+    $accepted = acceptPending($therapist, $location, '71 200 002', 'At Limit');
+    $this->actingAs($therapist);
+    app(App\Domains\Booking\Actions\AcceptBookingRequestAction::class)->execute(new App\Domains\Booking\DTO\AcceptBookingRequestData($accepted->id));
+    auth()->logout();
+
+    $answer = function (string $phone) use ($slug): array {
+        $this->flushSession();
+        test()->get("/book/{$slug}");
+        test()->post("/book/{$slug}/type", ['patient_type' => 'new']);
+        test()->post("/book/{$slug}/time", ['date' => '2026-11-05', 'time' => '10:00']);
+        $response = publicFlowNewDetails($slug, 'Same Name', $phone);
+        $followed = $this->get((string) $response->headers->get('Location'))->getContent();
+
+        return [
+            'status' => $response->getStatusCode(),
+            'location' => $response->headers->get('Location'),
+            'errors' => session('errors')?->getBag('default')->toArray() ?? [],
+            // The next page with the per-request values taken out.
+            'next' => preg_replace(['/name="_token" value="[^"]+"/', '/name="idempotency_key" value="[^"]+"/', '/nonce="[^"]+"/', '/7\d \d{3} \d{3}/'], '', $followed),
+        ];
+    };
+
+    $unknown = $answer('71 200 003');
+
+    expect($answer('71 200 001'))->toBe($unknown)
+        ->and($answer('71 200 002'))->toBe($unknown)
+        ->and($unknown['location'])->toBe(route('booking.public.review', ['slug' => $slug]));
 });

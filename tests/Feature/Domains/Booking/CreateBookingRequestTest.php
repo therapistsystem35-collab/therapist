@@ -289,12 +289,12 @@ it('stores the idempotency key as a hash, not the client value', function (): vo
 
 // ─── Limits ────────────────────────────────────────────────────────────────
 
-it('allows one pending request per phone and therapist', function (): void {
+it('allows one pending request per phone and therapist, and answers a second one as sent without creating it', function (): void {
     [$therapist, [$location]] = createRequestSetUp(capacities: [3]);
     createRequestPhone($therapist);
 
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING)
-        ->and(createRequestSubmit($therapist, $location, ['startTime' => '14:00'])->status)->toBe(R::PENDING_LIMIT)
+        ->and(createRequestSubmit($therapist, $location, ['startTime' => '14:00'])->status)->toBe(R::ALREADY_PENDING)
         ->and(BookingRequest::query()->count())->toBe(1);
 });
 
@@ -322,7 +322,8 @@ it('stops at the upcoming online appointment limit and counts accepted requests 
         ]);
     }
 
-    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::UPCOMING_LIMIT);
+    // An unproven new patient phone hears the blocked number answer, never the limit (spec 15.4 item 1).
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::BLOCKED);
 
     // A manual appointment of the same person does not count, a past or cancelled one neither.
     AppointmentSchedule::query()->where('date', '2026-11-11')->update(['status' => 'cancelled']);

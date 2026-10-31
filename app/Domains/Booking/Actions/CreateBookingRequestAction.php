@@ -309,7 +309,7 @@ final class CreateBookingRequestAction
         $limit = $this->limits->reached($therapistId, $phone->hash, (int) $settings->max_upcoming_per_phone, $direct);
 
         if ($limit !== null) {
-            return new CreateBookingRequestResult($limit);
+            return new CreateBookingRequestResult($this->unproven($direct, $portal, $session) ? $this->disguised($limit) : $limit);
         }
 
         if ($this->requests->countLivePendingForTherapist($therapistId, $now) >= self::LINK_PAUSE_AT) {
@@ -375,6 +375,26 @@ final class CreateBookingRequestAction
         }
 
         return $this->matcher->matchFile($therapistId, $phone->comparable, $fileNumber);
+    }
+
+    /**
+     * A new patient on the public link whose phone nothing has proven: no file match, no portal login,
+     * no verified code. A limit answer here would tell a stranger about the number (spec 15.4 item 1).
+     */
+    private function unproven(bool $direct, bool $portal, SessionPhone $session): bool
+    {
+        return ! $direct && ! $portal && ! $session->otpVerified;
+    }
+
+    /**
+     * What an unproven phone hears at a limit: a duplicate looks like any sent request and creates
+     * nothing, the upcoming limit sounds like a blocked number. Some disclosure stays while OTP is off.
+     */
+    private function disguised(string $limit): string
+    {
+        return $limit === CreateBookingRequestResult::PENDING_LIMIT
+            ? CreateBookingRequestResult::ALREADY_PENDING
+            : CreateBookingRequestResult::BLOCKED;
     }
 
     /**

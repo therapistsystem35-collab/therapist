@@ -241,7 +241,7 @@ it('tells a new patient at the pending limit right after the code, not after the
     $this->post("/book/{$slug}/code", ['code' => $code])->assertOk()->assertSee('You already have a request waiting');
 });
 
-it('says how many bookings and with whom at the upcoming limit, on the details step', function (): void {
+it('says nothing about the upcoming limit on the details step, and gives the blocked number answer at submit', function (): void {
     require_once __DIR__.'/Support/AcceptTestHelpers.php';
     [$therapist, [$location], $slug] = publicFlowSetUp(['max_upcoming_per_phone' => 1], capacities: [3]);
     $request = acceptPending($therapist, $location, '71 123 456');
@@ -251,9 +251,15 @@ it('says how many bookings and with whom at the upcoming limit, on the details s
 
     publicFlowPickSlot($slug, date: '2026-11-05');
 
-    publicFlowNewDetails($slug)->assertOk()
-        ->assertSee('Booking limit reached')
-        ->assertSee('You already have 1 upcoming bookings with');
+    publicFlowNewDetails($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+    $key = [];
+    preg_match('/name="idempotency_key" value="([^"]+)"/', $this->get("/book/{$slug}/review")->getContent(), $key);
+
+    $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '', 'idempotency_key' => $key[1]])
+        ->assertOk()
+        ->assertSee('Online booking is not available for this number. Please contact the clinic directly.')
+        ->assertDontSee('Booking limit reached')
+        ->assertDontSee('upcoming bookings with');
 });
 
 it('shows the picked location in the header after the location step, with Change on the time step only', function (): void {

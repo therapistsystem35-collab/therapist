@@ -7,6 +7,7 @@ namespace App\Domains\Booking\Services;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Interface\IBookingOccupancyRepository;
+use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\IBookingSettingsRepository;
 use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Models\BookingRequest;
@@ -20,8 +21,10 @@ use Carbon\CarbonImmutable;
  * new interval, buffer included, and says so when one more would be over the location's capacity.
  * Pending requests that no longer fit then show as conflicts in the sheet (computed live there).
  *
- * Silent for a therapist who does not use online booking: booking off, or the location is not
- * offered, so no capacity is promised to anyone.
+ * With the booking switch off it still probes while requests sent before wait for an answer: they stay
+ * actionable (edge 11), so a manual appointment must not fill their time unwarned (spec 10.13). Silent
+ * when the feature flag is off, the therapist has no booking setup, booking is off with nothing waiting
+ * (no place is promised to anyone), or the location is not offered (its requests are conflicts, edge 9).
  */
 final class BookingCapacityProbeService
 {
@@ -29,6 +32,7 @@ final class BookingCapacityProbeService
         private readonly IBookingSettingsRepository $settings,
         private readonly ILocationSettingsRepository $locations,
         private readonly IBookingOccupancyRepository $occupancy,
+        private readonly IBookingRequestRepository $requests,
         private readonly IAppointmentClock $clock,
     ) {}
 
@@ -45,7 +49,11 @@ final class BookingCapacityProbeService
         $settings = $this->settings->findForTherapist($therapistId);
         $location = $this->locations->settingsByLocation($therapistId)->get($locationId);
 
-        if ($settings === null || ! $settings->enabled || $location === null || ! $location->offered) {
+        if ($settings === null || $location === null || ! $location->offered) {
+            return null;
+        }
+
+        if (! $settings->enabled && $this->requests->countLivePendingForTherapist($therapistId, CarbonImmutable::now()) === 0) {
             return null;
         }
 

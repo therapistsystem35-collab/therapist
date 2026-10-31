@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Livewire;
 
+use App\Domains\Booking\Actions\CreateBlockAndRejectRequestsAction;
 use App\Domains\Booking\Actions\CreateBookingBlockAction;
 use App\Domains\Booking\Actions\DeleteBookingBlockAction;
 use App\Domains\Booking\Actions\MigrateBookingSlugToCodeAction;
-use App\Domains\Booking\Actions\RejectBookingRequestAction;
 use App\Domains\Booking\Actions\ResetBookingLinkAction;
 use App\Domains\Booking\Actions\SaveLocationSettingsAction;
 use App\Domains\Booking\Actions\SaveWorkingHoursAction;
 use App\Domains\Booking\Actions\UpdateBookingSettingsAction;
+use App\Domains\Booking\DTO\CreateBlockAndRejectRequestsData;
 use App\Domains\Booking\DTO\CreateBookingBlockData;
-use App\Domains\Booking\DTO\RejectBookingRequestData;
 use App\Domains\Booking\DTO\UpdateBookingSettingsData;
-use App\Domains\Booking\Enums\BookingRejectReason;
 use App\Domains\Booking\Interface\IBookingBlockRepository;
 use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\IWorkingHoursRepository;
@@ -38,6 +37,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * Booking tab of Physio Settings (spec 5). Setup screen only: this component
@@ -427,32 +427,38 @@ final class PhysioSettingsBookingTab extends Component
     }
 
     /**
-     * "Reject all" (spec 5.4.2): saves the block, then rejects the requests the
-     * preview listed with one reason. A request answered meanwhile is skipped, never an error.
+     * "Reject all" (spec 5.4.2): the block and the rejects of the requests the preview listed, in one
+     * transaction (CreateBlockAndRejectRequestsAction). A request answered meanwhile is skipped, never an
+     * error. If a reject fails, nothing is saved and the toast says so.
      */
-    public function confirmBlockAndRejectRequests(CreateBookingBlockAction $action, RejectBookingRequestAction $reject): void
+    public function confirmBlockAndRejectRequests(CreateBlockAndRejectRequestsAction $action): void
     {
         $this->resetErrorBag();
 
         $ids = array_map(fn (array $request): int => (int) $request['id'], (array) ($this->blockPreview['requests'] ?? []));
 
         try {
-            $action->execute($this->blockData());
+            $result = $action->execute(new CreateBlockAndRejectRequestsData($this->blockData(), $ids));
         } catch (ValidationException $e) {
             $this->surface($e);
 
             return;
-        }
+        } catch (Throwable $e) {
+            report($e);
+            Notification::make()
+                ->title('Nothing was saved')
+                ->body('The waiting requests could not be rejected, so the block was not added either. Try again.')
+                ->danger()
+                ->send();
 
-        $result = $ids !== []
-            ? $reject->execute(new RejectBookingRequestData($ids, BookingRejectReason::TimeUnavailable->value))
-            : null;
+            return;
+        }
 
         $this->blockPreview = null;
         $this->resetBlockForm();
 
         Notification::make()
-            ->title($result !== null && $result->rejectedIds !== [] ? 'Block added. '.count($result->rejectedIds).' waiting '.(count($result->rejectedIds) === 1 ? 'request was' : 'requests were').' rejected.' : 'Block added')
+            ->title($result->rejectedIds !== [] ? 'Block added. '.count($result->rejectedIds).' waiting '.(count($result->rejectedIds) === 1 ? 'request was' : 'requests were').' rejected.' : 'Block added')
             ->success()
             ->send();
         $this->dispatch('appointments-updated');

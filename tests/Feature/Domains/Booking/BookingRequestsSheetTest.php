@@ -387,6 +387,34 @@ it('rejects the waiting requests when the therapist picks "Reject all" on a bloc
         ->and($b->refresh()->status)->toBe(BookingRequestStatus::Pending);
 });
 
+it('rolls the block back and says nothing was saved when a reject fails (A2)', function (): void {
+    [$therapist, [$location]] = acceptSetUp(capacities: [3]);
+    $request = acceptPending($therapist, $location, '71 100 001');
+
+    $tab = Livewire::test(PhysioSettingsBookingTab::class)
+        ->set('blockForm.kind', 'full_day')
+        ->set('blockForm.start_date', '2026-11-04')
+        ->set('blockForm.end_date', '2026-11-04')
+        ->set('blockForm.location_id', 'all')
+        ->call('submitBlock');
+
+    // The reject takes the therapist lock first: make that fail, as a dropped connection would.
+    app()->instance(App\Domains\Booking\Interface\Services\IBookingLockService::class, new class implements App\Domains\Booking\Interface\Services\IBookingLockService
+    {
+        public function acquireForTherapist(int $therapistId): void
+        {
+            throw new RuntimeException('lock failed');
+        }
+
+        public function assertHeldForTherapist(int $therapistId): void {}
+    });
+
+    $tab->call('confirmBlockAndRejectRequests')->assertNotified('Nothing was saved');
+
+    expect(BookingBlock::query()->count())->toBe(0)
+        ->and($request->refresh()->status)->toBe(BookingRequestStatus::Pending);
+});
+
 it('tells the calendar to fetch again when the poll finds a new request, and not when nothing changed', function (): void {
     [$therapist, [$location]] = acceptSetUp(capacities: [3]);
 
