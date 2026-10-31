@@ -80,9 +80,9 @@
 |------|-------|------|-----|-------|------------------|-----|----------------------|-------|
 | Dashboard | `Admin\Pages\Dashboard` | `/` | R | — | admin | **needs** | — | **A** |
 | Analytics | `Admin\Pages\Analytics` | `analytics` | R | — | analytics reads | **needs** | Chart series via page; User query in page | **H** |
-| Therapists | `Admin\Pages\Therapist\Therapists` | `therapists` | R+W | list ids | `TherapistProfilePolicy` | **needs** | Create via `AdminTherapistCreateModal` → `CreateTherapistAction`; update/delete authorize on page | **B** list → **C** create |
+| Therapists | `Admin\Pages\Therapist\Therapists` | `therapists` | R+W | list ids | `TherapistProfilePolicy` | **partial** `GET+POST /api/admin/therapists` | Create via `CreateTherapistAction` (React modal); update/delete still Filament | **B** ✅ → **C** ✅ create |
 | Therapist details | `…\Therapist\TherapistDetails` | `therapist-details?therapist_id=` | R+W | **Laravel encrypt()** (not EncryptedId) | profile + subscription + quota | **needs** | Tabs: Profile (`UpdateTherapistAction`, `ResendTherapistActivationAction`), Subscription (`AssignPlan…`, `GrantReferralGift…`), Quota tables, Activity; `RequestTherapistExportAction` | **C** then detail sub-batch |
-| Patients | `Admin\Pages\Patients` | `patients` | R+W | EncryptedId | `PatientPolicy` | **needs** | `AdminPatientModal` → `AdminCreatePatientAction` (+ delete/search concerns) | **B** → **C** |
+| Patients | `Admin\Pages\Patients` | `patients` | R+W | EncryptedId | `PatientPolicy` | **partial** `GET+POST /api/admin/patients` | `AdminCreatePatientAction` (React create); unlink/link-existing still Filament | **B** ✅ → **C** ✅ create |
 | Patient detail | `Admin\Pages\PatientDetail` | `patient-detail?patient=` | R+W | EncryptedId | `PatientPolicy` | **needs** | `UpdateGuardianContactAction`, `RemoveGuardianRelationshipAction` | **C** |
 | Admins | `Admin\Pages\Admins` | `admins` | R+W | — | `UserPolicy` | **needs** | `CreateAdminUserAction`, `UpdateAdminUserAction` | **C** |
 | Exercises | `Admin\Pages\Exercises` | `exercises` | R+W | exercise id | `ExercisePolicy` | **partial** (`/admin-api/exercises`) | `ListExerciseLibraryAction`, `CreateExerciseAction`, `UpdateExerciseAction` | catalog after **B** |
@@ -136,7 +136,7 @@
 |------|-------|------|-----|-------|--------|-----|----------------------|-------|
 | Dashboard | `Physio\Pages\Dashboard` | `/` | R | — | `PatientPolicy` viewAny | **needs** | `GetTherapistAppointmentStatsAction` | **A** |
 | Appointments | `Physio\Pages\Appointments` | `appointments` | R+W | — | `AppointmentPolicy` | **needs** | calendar Livewire fetch; stats Action; `AppointmentBookingModal` → `CreateAppointmentAction`, `ResolveAppointmentPatientSelectionAction` | **E** |
-| Patients list | `Physio\Pages\PatientsList` | `patients` | R+W | EncryptedId | `PatientPolicy` | **needs** | pin/unpin/reorder Actions; `PhysioPatientModal` → `CreatePatientAction` | **B** → **C** |
+| Patients list | `Physio\Pages\PatientsList` | `patients` | R+W | EncryptedId | `PatientPolicy` | **partial** `GET+POST /api/physio/patients` | `CreatePatientAction` (React create); pin/link-existing still Filament | **B** ✅ → **C** ✅ create |
 | Exercises | `Physio\Pages\Exercises` | `exercises` | R+W | — | `ExercisePolicy` | **partial** `/physio-api/exercises` | list/pin/visibility Actions; create form concerns | after **B** |
 | Exercise details | `Physio\Pages\ExerciseDetails` | `exercises/details?exercise=` | R+W | query | `ExercisePolicy` | **partial** | update/delete + doc upload/delete Actions | with exercises |
 | Templates list | `Physio\Pages\TemplatesList` | `templates` | R | EncId links | `TemplatePolicy` | **needs** | list/navigate | **G** |

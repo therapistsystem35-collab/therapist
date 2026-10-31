@@ -58,7 +58,7 @@ Optional later: a `node` service in compose for Vite — nice-to-have, not requi
    - SPA: fallback `try_files` / index for React routes (`/app/*` or `/`) so client routing works.
    - During strangler: Filament paths and React paths can coexist until cutover.
 4. **Env**
-   - Sanctum / session domain, `SESSION_DOMAIN`, `SANCTUM_STATEFUL_DOMAINS`, `APP_URL`, CORS only if frontend origin differs (same-domain SPA usually avoids CORS pain).
+   - Session domain (`SESSION_DOMAIN`), `APP_URL`, CORS only if frontend origin differs (same-domain SPA usually avoids CORS pain).
    - No need for a second frontend hosting product (Vercel/Netlify) while one-repo + same origin.
 
 ### Strangler deploy tip
@@ -90,7 +90,7 @@ Optional later: a `node` service in compose for Vite — nice-to-have, not requi
 - [ ] Vite builds React in `Dockerfile.prod` Node stage
 - [ ] `public/build` still copied to nginx on deploy
 - [ ] Nginx SPA fallback for React routes
-- [ ] Staging env: Sanctum/session domains correct
+- [ ] Staging env: session cookie domain / `APP_URL` correct
 - [ ] Staging smoke: login + one API list + hard-refresh on a deep React URL
 - [ ] CI: `npm run build` green; budget updated
 - [ ] (Later) remove Filament from image + compose docs

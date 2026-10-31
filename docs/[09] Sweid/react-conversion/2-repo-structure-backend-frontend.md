@@ -58,7 +58,7 @@ Domain core largely **unchanged**: Actions, DTOs, Services, Repos, Policies, Eve
 | Change | Why |
 |--------|-----|
 | JSON API routes / controllers | React cannot call Filament/Livewire; UI → API → Action |
-| Auth for SPA | Sanctum/session+CSRF **or** tokens (Fortify alone isn’t enough as SPA) |
+| Auth for SPA | Same-origin session cookies + CSRF; Fortify `POST /login`/`/logout` JSON |
 | API validation / error JSON shape | Client needs consistent responses |
 | Upload / download / PDF as API endpoints | Same features, new delivery |
 | Reverb contract for React client | If realtime stays |

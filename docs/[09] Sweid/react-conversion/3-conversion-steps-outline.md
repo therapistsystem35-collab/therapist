@@ -8,7 +8,7 @@
 ## Phase 0 — Decide (1–2 days) ✅
 
 1. ✅ **One repo**; React under `resources/js` (or `frontend/`).
-2. ✅ API style: **JSON API + Sanctum (cookie SPA)** — same-domain Laravel.
+2. ✅ API style: **JSON API + same-origin session cookies/CSRF** (Fortify login; no Sanctum).
 3. ✅ Cutover style: **big-bang** — keep Filament until React parity is ready, then switch panels over (not side-by-side `/app` strangler).
 4. ✅ Freeze “no new Filament pages” for surfaces in scope of the React rewrite.
 
@@ -29,14 +29,14 @@ Collect, per panel (**Admin / Physio / Patient / Public**):
 
 ---
 
-## Phase 2 — Foundation (do once)
+## Phase 2 — Foundation (do once) ✅
 
-1. Scaffold React + Vite + Tailwind + router + TanStack Query + form lib.
-2. Wire Laravel to serve SPA + `routes/api.php` prefix.
-3. Auth end-to-end: login, logout, session, CSRF, role → panel redirect.
-4. Shared API client (errors, 401, EncryptedId params).
-5. App shell: layout, nav, empty states, loading patterns.
-6. One **spike feature** end-to-end (e.g. tiny read-only list): React → API → Policy → Service/Repo.
+1. ✅ Scaffold React + Vite + Tailwind + router + TanStack Query + form lib.
+2. ✅ Wire Laravel to serve SPA + `routes/api.php` prefix.
+3. ✅ Auth end-to-end: login, logout, session, CSRF, role → panel redirect.
+4. ✅ Shared API client (errors, 401, EncryptedId params) + shared UI primitives.
+5. ✅ App shell: layout, nav, empty states, loading patterns.
+6. ✅ One **spike feature** end-to-end: Physio patients read-only list (`/app/physio/patients` → `GET /api/physio/patients`).
 
 Do **not** migrate clinical UI before this works.
 
@@ -48,10 +48,10 @@ Do **not** migrate clinical UI before this works.
 
 | Batch | What | Why |
 |-------|------|-----|
-| **A** | Auth + shell + role home | Everything else hangs on this |
-| **B** | Simple Admin/Physio **read lists** (patients/therapists indexes) | Low write risk; proves tables/filters |
-| **C** | Simple **CRUD modals** on those lists | Replaces Pattern A create/edit |
-| **D** | Settings / profile / notifications | Medium; shared everywhere |
+| **A** ✅ | Auth + shell + role home | Everything else hangs on this |
+| **B** ✅ | Simple Admin/Physio **read lists** (patients/therapists indexes) | Low write risk; proves tables/filters |
+| **C** ✅ | Simple **CRUD modals** on those lists | Replaces Pattern A create/edit |
+| **D** ✅ | Settings / profile / notifications | Medium; shared everywhere |
 | **E** | Appointments + FullCalendar | Isolated but complex UI |
 | **F** | Case detail + session panel | Many Actions — **sub-batch** (overview → notes → payments → exercises) |
 | **G** | Clinical (SurveyJS, pain-map, medical history) | Specialized widgets |
@@ -66,6 +66,13 @@ Do **not** migrate clinical UI before this works.
 3. Build React page + wire Query/mutations.
 4. Feature-test API; smoke-test UI (staging / internal).
 5. Keep Filament as live UI until full parity for the cutover set.
+
+### Landed so far (A–D)
+
+- Auth shell + role homes; Blade keeps forgot/reset/activate.
+- Read lists + shared FilterBar / DataTableShell / ListPager.
+- Create modals: physio patient, admin therapist, admin patient (`FormModal` + POST APIs). Link-existing / pin / detail edits still Filament.
+- **D:** shared notifications inbox + unread badge; `/api/me/profile` (role-aware); physio practice timezone/currency; subscription status page. Deeper settings tabs (security/2FA, reminders, locations, categories) and admin platform toggles stay Filament.
 
 ### Cutover (big-bang)
 
@@ -90,6 +97,15 @@ Do **not** migrate clinical UI before this works.
 1. Uninstall Filament/Livewire if nothing left.
 2. Drop Alpine-only panel chrome.
 3. Update project rules/docs: thin React page → API → Action.
+
+---
+
+## Agent rules
+
+Cursor project rules track the dual UI era:
+
+- `.cursor/rules/theralink.mdc` — always-on DDD + Filament Pattern A + SPA happy path.
+- `.cursor/rules/react-spa.mdc` — React/Vite/TanStack layout, API client, FormModal/list patterns.
 
 ---
 
