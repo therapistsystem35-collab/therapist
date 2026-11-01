@@ -28,6 +28,10 @@ function fakePhysioCreateExercisePng(string $name = 'pose.png'): \Illuminate\Htt
     return TemporaryUploadedFile::fake()->createWithContent($name, (string) $png, 'image/png');
 }
 
+beforeEach(function (): void {
+    config(['theralink.react_preview' => false]);
+});
+
 it('allows physio therapists to create an exercise', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);

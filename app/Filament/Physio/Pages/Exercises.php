@@ -35,6 +35,7 @@ use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use App\Filament\Physio\Concerns\ManagesPhysioExerciseCreateForm;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -167,6 +168,16 @@ class Exercises extends Page
 
     public function mount(): void
     {
+        if (
+            config('theralink.react_preview')
+            && SpaController::previewAllowsUser(request())
+            && request()->is('physio-dashboard/exercises')
+        ) {
+            $this->redirect('/next/physio-dashboard/exercises', navigate: false);
+
+            return;
+        }
+
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
         $this->authorize('viewAny', Exercise::class);

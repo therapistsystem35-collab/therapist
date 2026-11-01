@@ -112,6 +112,7 @@ it('gives a never-subscribing therapist exactly one 3-day grace, then locks ever
         };
 
         if ($state === 'locked') {
+            config(['theralink.react_preview' => false]);
             $this->get('/physio-dashboard')->assertRedirect(TherapistSubscriptionGuard::subscriptionPath());
             $this->get('/physio-dashboard/patients')->assertRedirect(TherapistSubscriptionGuard::subscriptionPath());
             $this->get('/physio-dashboard/subscription')->assertOk();
@@ -143,6 +144,7 @@ it('locks a free-trial therapist exactly 3 days after the trial ends, with no au
 
     Carbon::setTestNow('2026-07-08 12:30:00');
     lifecycleActAs($user);
+    config(['theralink.react_preview' => false]);
     $this->get('/physio-dashboard')->assertRedirect(TherapistSubscriptionGuard::subscriptionPath());
     $this->get('/physio-dashboard/settings')->assertOk();
     $this->get('/physio-dashboard/subscription')->assertOk();

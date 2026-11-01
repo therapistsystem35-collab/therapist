@@ -11,6 +11,10 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\Livewire;
 
+beforeEach(function (): void {
+    config(['theralink.react_preview' => false]);
+});
+
 /**
  * Minimal PNG (1x1) so mime sniffing works without GD jpeg/webp extensions.
  */

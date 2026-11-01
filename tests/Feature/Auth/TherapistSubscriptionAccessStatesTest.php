@@ -65,6 +65,7 @@ it('allows locked-out therapists to open subscription and settings but not other
 
     $therapist = subscriptionAccessTherapist(now()->subDays(5));
     $this->actingAs($therapist);
+    config(['theralink.react_preview' => false]);
 
     $this->get(TherapistSubscriptionGuard::subscriptionPath())->assertOk();
     $this->get('/physio-dashboard/settings')->assertOk();
