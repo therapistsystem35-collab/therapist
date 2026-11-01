@@ -9,6 +9,7 @@ use App\Domains\Notifications\Actions\BroadcastNotificationAction;
 use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Notifications\Requests\BroadcastNotificationRules;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -18,7 +19,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
@@ -108,28 +108,7 @@ final class AdminBroadcastController
         $actor = $this->authorizeBroadcast($request);
         $audience = $this->audience($request);
 
-        $validated = $request->validate([
-            'title' => ['required', 'string', 'min:1', 'max:200'],
-            'message' => ['required', 'string', 'min:1', 'max:5000'],
-            'user_ids' => [
-                Rule::requiredIf($audience === BroadcastAudience::SpecificUser),
-                'array',
-                Rule::when($audience === BroadcastAudience::SpecificUser, ['min:1']),
-            ],
-            'user_ids.*' => ['string'],
-            'plan_id' => [
-                Rule::requiredIf($audience === BroadcastAudience::TherapistsByPlan),
-                'nullable',
-                'string',
-            ],
-        ], [
-            'audience.required' => 'Choose an audience.',
-            'title.required' => 'Enter a title.',
-            'message.required' => 'Enter a message.',
-            'user_ids.required' => 'Select at least one user.',
-            'user_ids.min' => 'Select at least one user.',
-            'plan_id.required' => 'Select a subscription plan.',
-        ]);
+        $validated = $request->validate(BroadcastNotificationRules::api($audience), BroadcastNotificationRules::apiMessages());
 
         $userIds = $audience === BroadcastAudience::SpecificUser ? $this->decodeIds($validated['user_ids'] ?? []) : [];
         $planId = $audience === BroadcastAudience::TherapistsByPlan ? $this->planId($request) : null;
@@ -171,9 +150,9 @@ final class AdminBroadcastController
     private function audience(Request $request): BroadcastAudience
     {
         $validated = $request->validate([
-            'audience' => ['required', 'string', Rule::enum(BroadcastAudience::class)],
+            'audience' => BroadcastNotificationRules::audience(),
         ], [
-            'audience.required' => 'Choose an audience.',
+            'audience.required' => BroadcastNotificationRules::AUDIENCE_REQUIRED,
         ]);
 
         return BroadcastAudience::from((string) $validated['audience']);

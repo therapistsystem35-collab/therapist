@@ -8,6 +8,7 @@ use App\Domains\Notifications\Actions\BroadcastNotificationAction;
 use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Notifications\Requests\BroadcastNotificationRules;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
@@ -17,7 +18,6 @@ use BackedEnum;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use UnitEnum;
 
@@ -336,32 +336,7 @@ class Notifications extends BaseNotificationsPage
      */
     private function broadcastRules(): array
     {
-        $audience = (string) ($this->broadcastData['audience'] ?? '');
-
-        return [
-            'broadcastData.audience' => [
-                'required',
-                'string',
-                Rule::enum(BroadcastAudience::class),
-            ],
-            'broadcastData.title' => ['required', 'string', 'min:1', 'max:200'],
-            'broadcastData.message' => ['required', 'string', 'min:1', 'max:5000'],
-            'broadcastSelectedUsers' => [
-                Rule::requiredIf($audience === BroadcastAudience::SpecificUser->value),
-                'array',
-                Rule::when(
-                    $audience === BroadcastAudience::SpecificUser->value,
-                    ['min:1'],
-                ),
-            ],
-            'broadcastSelectedUsers.*.id' => ['integer', 'min:1'],
-            'broadcastData.plan_id' => [
-                Rule::requiredIf($audience === BroadcastAudience::TherapistsByPlan->value),
-                'nullable',
-                'integer',
-                'exists:subscription_plans,id',
-            ],
-        ];
+        return BroadcastNotificationRules::livewire((string) ($this->broadcastData['audience'] ?? ''));
     }
 
     /**
@@ -369,14 +344,6 @@ class Notifications extends BaseNotificationsPage
      */
     private function broadcastMessages(): array
     {
-        return [
-            'broadcastData.audience.required' => 'Choose an audience.',
-            'broadcastData.title.required' => 'Enter a title.',
-            'broadcastData.message.required' => 'Enter a message.',
-            'broadcastSelectedUsers.required' => 'Select at least one user.',
-            'broadcastSelectedUsers.min' => 'Select at least one user.',
-            'broadcastData.plan_id.required' => 'Select a subscription plan.',
-            'broadcastData.plan_id.exists' => 'Selected plan is invalid.',
-        ];
+        return BroadcastNotificationRules::livewireMessages();
     }
 }
