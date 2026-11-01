@@ -7,6 +7,7 @@ namespace App\Filament\Admin\Pages;
 use App\Core\Seeds\Actions\RunCatalogSeederAction;
 use App\Core\Seeds\Enums\CatalogSeederKey;
 use App\Filament\Concerns\NotifiesWithFilament;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -50,6 +51,16 @@ final class Seeds extends Page
 
     public function mount(): void
     {
+        if (
+            (bool) config('theralink.react_preview')
+            && SpaController::previewAllowsUser(request())
+            && request()->is('admin-dashboard', 'admin-dashboard/*')
+        ) {
+            $this->redirect('/next/admin-dashboard/seeds', navigate: false);
+
+            return;
+        }
+
         $this->authorize('runCatalogSeeder');
     }
 
