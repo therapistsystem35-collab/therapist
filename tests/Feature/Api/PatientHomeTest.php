@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Support\EncryptedId;
+use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+
+/**
+ * @param  array<string, mixed>  $patientOverrides
+ * @return array{patientUser: User, patient: Patient, therapistUser: User}
+ */
+function patientHomeContext(array $patientOverrides = []): array
+{
+    $therapistUser = User::factory()->therapist()->create([
+        'first_name' => 'Jane',
+        'last_name' => 'Doe',
+        'phone' => '+9617'.random_int(1000000, 9999999),
+        'email' => 'jane-home-'.uniqid().'@example.com',
+    ]);
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
+
+    $patientUser = User::factory()->patient()->create([
+        'is_active' => true,
+        'first_name' => 'Alex',
+        'last_name' => 'Patient',
+        'phone' => '+96170'.random_int(100000, 999999),
+    ]);
+
+    $patient = Patient::factory()->create(array_merge([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $therapistUser->id,
+        'reports_access_status' => PatientReportsAccessStatus::Approved,
+    ], $patientOverrides));
+
+    return compact('patientUser', 'patient', 'therapistUser');
+}
+
+function patientHomeUrl(int $patientId, string $action): string
+{
+    return '/api/patient/relationships/'.rawurlencode(EncryptedId::encode($patientId)).'/'.$action;
+}
+
+describe('patient home API', function (): void {
+    it('returns 401 for guests and 403 for a therapist', function (): void {
+        $this->getJson('/api/patient/home')->assertUnauthorized();
+
+        $this->actingAs(User::factory()->therapist()->create())
+            ->getJson('/api/patient/home')
+            ->assertForbidden();
+    });
+
+    it('returns the care team and hides declined relationships from the grid', function (): void {
+        ['patientUser' => $patientUser, 'patient' => $approved] = patientHomeContext();
+        $otherTherapist = User::factory()->therapist()->create([
+            'first_name' => 'Sam',
+            'last_name' => 'Hidden',
+            'phone' => '+96172222000',
+        ]);
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $otherTherapist->id]);
+        Patient::factory()->create([
+            'user_id' => $patientUser->id,
+            'therapist_id' => $otherTherapist->id,
+            'reports_access_status' => PatientReportsAccessStatus::Declined,
+        ]);
+
+        $response = $this->actingAs($patientUser)->getJson('/api/patient/home')->assertOk();
+
+        $response->assertJsonPath('data.stats.therapists', 2)
+            ->assertJsonPath('data.relationships.0.therapist.name', 'Jane Doe')
+            ->assertJsonPath('data.relationships.0.status', 'approved')
+            ->assertJsonPath('data.guardian', null);
+
+        expect($response->json('data.relationships'))->toHaveCount(1)
+            ->and(EncryptedId::decode($response->json('data.relationships.0.encryptedId')))->toBe((int) $approved->id);
+    });
+
+    it('approves a pending relationship and refuses another patient', function (): void {
+        ['patientUser' => $patientUser, 'patient' => $patient] = patientHomeContext([
+            'reports_access_status' => PatientReportsAccessStatus::Pending,
+            'pending_since' => now(),
+        ]);
+        ['patient' => $other] = patientHomeContext([
+            'reports_access_status' => PatientReportsAccessStatus::Pending,
+            'pending_since' => now(),
+        ]);
+
+        $this->actingAs($patientUser)
+            ->postJson(patientHomeUrl((int) $patient->id, 'approve'))
+            ->assertOk()
+            ->assertJsonPath('data.relationships.0.status', 'approved');
+
+        expect($patient->fresh()->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);
+
+        $this->actingAs($patientUser)
+            ->postJson(patientHomeUrl((int) $other->id, 'approve'))
+            ->assertForbidden();
+    });
+
+    it('declines a pending relationship so it leaves the grid', function (): void {
+        ['patientUser' => $patientUser, 'patient' => $patient] = patientHomeContext([
+            'reports_access_status' => PatientReportsAccessStatus::Pending,
+            'pending_since' => now(),
+        ]);
+
+        $this->actingAs($patientUser)
+            ->postJson(patientHomeUrl((int) $patient->id, 'decline'))
+            ->assertNoContent();
+
+        expect($patient->fresh()->reports_access_status)->toBe(PatientReportsAccessStatus::Declined);
+
+        $this->actingAs($patientUser)
+            ->getJson('/api/patient/home')
+            ->assertOk()
+            ->assertJsonPath('data.stats.therapists', 1)
+            ->assertJsonCount(0, 'data.relationships');
+    });
+
+    it('marks a stale pending relationship as expired', function (): void {
+        ['patientUser' => $patientUser] = patientHomeContext([
+            'reports_access_status' => PatientReportsAccessStatus::Pending,
+            'pending_since' => now()->subDays(8),
+        ]);
+
+        $this->actingAs($patientUser)
+            ->getJson('/api/patient/home')
+            ->assertOk()
+            ->assertJsonPath('data.relationships.0.expired', true)
+            ->assertJsonPath('data.relationships.0.countdown', 'Expired');
+    });
+});

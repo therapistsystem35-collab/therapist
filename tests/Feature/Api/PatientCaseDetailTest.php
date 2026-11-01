@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Support\EncryptedId;
+use App\Domains\Exports\Enums\PatientExportType;
+use App\Domains\Exports\Models\PatientExportRequest;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\Models\SessionExercise;
+use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Queue;
+
+/**
+ * @param  array<string, mixed>  $patientOverrides
+ * @return array{patientUser: User, patient: Patient}
+ */
+function patientCaseContext(array $patientOverrides = []): array
+{
+    $therapistUser = User::factory()->therapist()->create([
+        'first_name' => 'Jane',
+        'last_name' => 'Doe',
+        'phone' => '+9617'.random_int(1000000, 9999999),
+    ]);
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
+
+    $patientUser = User::factory()->patient()->create([
+        'is_active' => true,
+        'phone' => '+96170'.random_int(100000, 999999),
+    ]);
+    $patient = Patient::factory()->create(array_merge([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $therapistUser->id,
+        'reports_access_status' => PatientReportsAccessStatus::Approved,
+    ], $patientOverrides));
+
+    return compact('patientUser', 'patient');
+}
+
+function patientCaseUrl(int $injuryId): string
+{
+    return '/api/patient/cases/'.rawurlencode(EncryptedId::encode($injuryId));
+}
+
+describe('patient case detail API', function (): void {
+    it('returns 401 for guests and 403 for a therapist', function (): void {
+        $this->getJson(patientCaseUrl(1))->assertUnauthorized();
+
+        $this->actingAs(User::factory()->therapist()->create())
+            ->getJson(patientCaseUrl(1))
+            ->assertForbidden();
+    });
+
+    it('returns the case, its sessions, and the exercises for one of them', function (): void {
+        ['patientUser' => $patientUser, 'patient' => $patient] = patientCaseContext();
+        $case = Injury::factory()->forPatient($patient)->create([
+            'title' => 'Left shoulder',
+            'status' => 'active',
+            'injury_date' => '2026-01-15',
+        ]);
+        $session = WorkoutSession::factory()->create([
+            'injury_id' => $case->id,
+            'therapist_id' => $patient->therapist_id,
+            'session_date' => '2026-03-02',
+            'duration_minutes' => 40,
+            'pain_level_before' => 6,
+            'pain_level_after' => 2,
+            'notes' => 'Sore after',
+        ]);
+        $exercise = SessionExercise::factory()->create(['session_id' => $session->id]);
+
+        $response = $this->actingAs($patientUser)
+            ->getJson(patientCaseUrl((int) $case->id))
+            ->assertOk()
+            ->assertJsonPath('data.case.title', 'Left shoulder')
+            ->assertJsonPath('data.case.status', 'active')
+            ->assertJsonPath('data.case.subtitle', 'Active since Jan 15, 2026')
+            ->assertJsonPath('data.therapist.name', 'Jane Doe')
+            ->assertJsonPath('data.totalSessions', 1)
+            ->assertJsonPath('data.capped', false)
+            ->assertJsonPath('data.sessions.0.date', 'Mar 02, 2026')
+            ->assertJsonPath('data.sessions.0.durationMinutes', 40)
+            ->assertJsonPath('data.sessions.0.painDot', 'green')
+            ->assertJsonPath('data.sessions.0.paid', false)
+            ->assertJsonPath('data.pain.sessionsWithPainData', 1)
+            ->assertJsonPath('data.pain.hasChart', false);
+
+        expect(EncryptedId::decode($response->json('data.sessions.0.encryptedId')))->toBe((int) $session->id)
+            ->and(EncryptedId::decode($response->json('data.therapist.encryptedPatientId')))->toBe((int) $patient->id)
+            ->and($response->json('data.sessions.0'))->not->toHaveKey('id');
+
+        $this->actingAs($patientUser)
+            ->getJson(patientCaseUrl((int) $case->id).'/sessions/'.rawurlencode(EncryptedId::encode((int) $session->id)).'/exercises')
+            ->assertOk()
+            ->assertJsonPath('data.date', 'Mar 02, 2026')
+            ->assertJsonPath('data.notes', 'Sore after')
+            ->assertJsonPath('data.exercises.0.name', $exercise->exercise->name)
+            ->assertJsonPath('data.exercises.0.sets', $exercise->sets);
+
+        $other = WorkoutSession::factory()->create();
+        $this->actingAs($patientUser)
+            ->getJson(patientCaseUrl((int) $case->id).'/sessions/'.rawurlencode(EncryptedId::encode((int) $other->id)).'/exercises')
+            ->assertNotFound();
+    });
+
+    it('refuses a case the viewer does not own and a missing document', function (): void {
+        ['patientUser' => $patientUser] = patientCaseContext();
+        ['patient' => $otherPatient] = patientCaseContext();
+        $case = Injury::factory()->forPatient($otherPatient)->create();
+
+        $this->actingAs($patientUser)->getJson(patientCaseUrl((int) $case->id))->assertForbidden();
+        $this->actingAs($patientUser)->getJson('/api/patient/cases/not-an-id')->assertNotFound();
+
+        ['patient' => $own] = patientCaseContext();
+        $ownCase = Injury::factory()->forPatient($own)->create();
+        $this->actingAs($own->user)
+            ->postJson(patientCaseUrl((int) $ownCase->id).'/documents/'.rawurlencode(EncryptedId::encode(999999)).'/url', ['download' => true])
+            ->assertNotFound();
+    });
+
+    it('queues a closed case report and a session report, and blocks an active case', function (): void {
+        Queue::fake();
+
+        ['patientUser' => $patientUser, 'patient' => $patient] = patientCaseContext();
+        $closed = Injury::factory()->forPatient($patient)->closed()->create([
+            'report_generated_at' => now()->subDay(),
+        ]);
+        $active = Injury::factory()->forPatient($patient)->create(['status' => 'active']);
+        ['patientUser' => $sessionUser, 'patient' => $sessionPatient] = patientCaseContext();
+        $sessionCase = Injury::factory()->forPatient($sessionPatient)->closed()->create();
+        $session = WorkoutSession::factory()->create([
+            'injury_id' => $sessionCase->id,
+            'therapist_id' => $sessionPatient->therapist_id,
+            'session_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($patientUser);
+
+        $this->postJson('/api/patient/exports/case/'.rawurlencode(EncryptedId::encode((int) $closed->id)))
+            ->assertStatus(202)
+            ->assertJsonPath('title', 'Preparing your PDF');
+
+        $this->postJson('/api/patient/exports/case/'.rawurlencode(EncryptedId::encode((int) $closed->id)))
+            ->assertStatus(409)
+            ->assertJsonPath('title', 'Export already in progress');
+
+        $this->postJson('/api/patient/exports/case/'.rawurlencode(EncryptedId::encode((int) $active->id)))
+            ->assertForbidden();
+
+        $this->actingAs($sessionUser)
+            ->postJson('/api/patient/exports/session/'.rawurlencode(EncryptedId::encode((int) $session->id)))
+            ->assertStatus(202);
+
+        expect(PatientExportRequest::query()
+            ->where('patient_user_id', $patientUser->id)
+            ->where('export_type', PatientExportType::CaseReportPdf)
+            ->exists())->toBeTrue()
+            ->and(PatientExportRequest::query()
+                ->where('patient_user_id', $sessionUser->id)
+                ->where('export_type', PatientExportType::SessionReportPdf)
+                ->exists())->toBeTrue();
+    });
+});
