@@ -19,6 +19,9 @@ declare(strict_types=1);
 | The test fails when that file and the code disagree. It does not fail
 | because the list is non-empty. Phases 5–7 empty it, one portal at a time.
 |
+| Stage 2 fails when a file under resources/js/spa/components contains a
+| tm-, fi-, or laralcn- class.
+|
 | Regenerate the file with UPDATE_DESIGN_SYSTEM_REPORT=1.
 |
 */
@@ -383,4 +386,91 @@ test('admin auth booking and public screens use the design system controls', fun
     ));
 
     expect($left)->toBe([]);
+});
+
+/**
+ * @return list<string> absolute paths
+ */
+function designSystemComponentFiles(): array
+{
+    $directory = dirname(__DIR__, 3).'/resources/js/spa/components';
+    if (! is_dir($directory)) {
+        return [];
+    }
+
+    $files = [];
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+    );
+
+    foreach ($iterator as $file) {
+        if (! $file->isFile()) {
+            continue;
+        }
+
+        if (! in_array($file->getExtension(), ['tsx', 'ts', 'css'], true)) {
+            continue;
+        }
+
+        $files[] = $file->getPathname();
+    }
+
+    sort($files);
+
+    return $files;
+}
+
+/**
+ * tm-, fi-, and laralcn- class tokens under components/.
+ *
+ * @return list<string>
+ */
+function designSystemLegacyComponentClasses(): array
+{
+    $root = dirname(__DIR__, 3).'/';
+    $pattern = '/\b(?:tm|fi|laralcn)-[A-Za-z0-9_-]+/';
+    $hits = [];
+
+    foreach (designSystemComponentFiles() as $path) {
+        $source = (string) file_get_contents($path);
+        $lines = preg_split("/\r\n|\n|\r/", $source) ?: [];
+
+        foreach ($lines as $index => $line) {
+            $matches = [];
+            if (preg_match_all($pattern, $line, $matches) < 1) {
+                continue;
+            }
+
+            $relative = str_replace($root, '', $path);
+            foreach (array_unique($matches[0]) as $token) {
+                $hits[] = $relative.':'.($index + 1).' '.$token;
+            }
+        }
+    }
+
+    sort($hits);
+
+    return $hits;
+}
+
+test('components do not use tm-, fi-, or laralcn- classes', function (): void {
+    // The shell stylesheet still selects these names. Stage 3 rewrites the sidebar and this list becomes empty.
+    $later = [
+        'resources/js/spa/components/laralcn/Sidebar.tsx',
+    ];
+
+    $hits = array_values(array_filter(
+        designSystemLegacyComponentClasses(),
+        function (string $hit) use ($later): bool {
+            foreach ($later as $file) {
+                if (str_starts_with($hit, $file.':')) {
+                    return false;
+                }
+            }
+
+            return true;
+        },
+    ));
+
+    expect($hits)->toBe([]);
 });

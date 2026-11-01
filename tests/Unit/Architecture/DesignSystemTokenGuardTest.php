@@ -9,16 +9,17 @@ declare(strict_types=1);
 |
 | Source: docs/[09] Sweid/react-conversion/6-design-system-plan.md
 |
-| Page stylesheets must not set height, padding, border-radius, or :focus
-| on a text input, select, textarea, button, or the shared control classes
-| (.tm-input, .tm-btn, .fi-btn, and classes ending in -input / -textarea).
+| Legacy CSS sits in the `legacy` cascade layer (Stage 1). An !important
+| there beats a new component, so a text input, select, textarea, button,
+| or shared control class must not lock height, padding, border-radius,
+| font-size, or box-shadow with !important.
 |
-| The one scale is resources/js/spa/styles/tokens.css. It wins with
-| !important, so a leftover page rule cannot change an input's height.
+| The scale lives in resources/js/spa/styles/tokens.css as a Tailwind
+| @theme block. It does not use !important.
 |
 | Exempt: surveyjs-physio.css and appointments-fullcalendar.css (third-party
-| canvases). Checkboxes, radios, toggles, and icon buttons are not the
-| text control.
+| canvases) and filament/app.css (the compiled Filament theme). Checkboxes,
+| radios, toggles, and icon buttons are not the text control.
 |
 */
 
@@ -28,28 +29,19 @@ declare(strict_types=1);
 function designSystemTokenPageFiles(): array
 {
     $root = dirname(__DIR__, 3).'/public/css/filament';
-    $files = [];
-
-    foreach (['Admin/Pages', 'Physio/Pages', 'Patient/Pages', 'Physio/Patient'] as $relative) {
-        $directory = $root.'/'.$relative;
-        if (! is_dir($directory)) {
-            continue;
-        }
-
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
-        );
-
-        foreach ($iterator as $file) {
-            if ($file->isFile() && $file->getExtension() === 'css') {
-                $files[] = $file->getPathname();
-            }
-        }
+    if (! is_dir($root)) {
+        return [];
     }
 
-    $treatment = $root.'/Patient/treatment-experience.css';
-    if (is_file($treatment)) {
-        $files[] = $treatment;
+    $files = [];
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+    );
+
+    foreach ($iterator as $file) {
+        if ($file->isFile() && $file->getExtension() === 'css') {
+            $files[] = $file->getPathname();
+        }
     }
 
     sort($files);
@@ -59,6 +51,11 @@ function designSystemTokenPageFiles(): array
 
 function designSystemTokenIsExempt(string $path): bool
 {
+    $normalized = str_replace('\\', '/', $path);
+    if (str_ends_with($normalized, 'public/css/filament/filament/app.css')) {
+        return true;
+    }
+
     $name = basename($path);
 
     return $name === 'surveyjs-physio.css' || $name === 'appointments-fullcalendar.css';
@@ -226,9 +223,9 @@ function designSystemTokenDeclarationName(string $declaration): ?string
     return trim(explode(':', $raw, 2)[0]);
 }
 
-function designSystemTokenIsShapeProperty(string $name): bool
+function designSystemTokenIsLockedProperty(string $name): bool
 {
-    return preg_match('/^(?:min-|max-)?(?:height|block-size)$|^padding(?:-|$)|^border(?:-[a-z]+)*-radius$/i', $name) === 1;
+    return preg_match('/^(?:min-|max-)?(?:height|block-size)$|^padding(?:-|$)|^border(?:-[a-z]+)*-radius$|^font-size$|^box-shadow$/i', $name) === 1;
 }
 
 /**
@@ -284,16 +281,18 @@ function designSystemTokenViolationsIn(string $css, string $relative): array
                     }
 
                     $snippet = preg_replace('/\s+/', ' ', $part) ?? $part;
-                    if (str_contains($part, ':focus')) {
-                        $violations[] = $relative.':'.$line.' focus '.$snippet;
-                        continue;
-                    }
 
                     foreach (designSystemTokenSplitDeclarations($body) as $declaration) {
                         $name = designSystemTokenDeclarationName($declaration);
-                        if ($name !== null && designSystemTokenIsShapeProperty($name)) {
-                            $violations[] = $relative.':'.$line.' '.$name.' '.$snippet;
+                        if ($name === null || ! designSystemTokenIsLockedProperty($name)) {
+                            continue;
                         }
+
+                        if (preg_match('/!important/i', $declaration) !== 1) {
+                            continue;
+                        }
+
+                        $violations[] = $relative.':'.$line.' '.$name.' '.$snippet;
                     }
                 }
             }
@@ -330,8 +329,89 @@ function designSystemTokenViolations(): array
     return $violations;
 }
 
-test('page stylesheets do not set input or button shape', function (): void {
+test('legacy stylesheets do not lock control shape with important', function (): void {
     $violations = designSystemTokenViolations();
 
     expect($violations)->toBe([]);
+});
+
+test('tokens.css defines the theme scale without an important lock', function (): void {
+    $css = (string) file_get_contents(dirname(__DIR__, 3).'/resources/js/spa/styles/tokens.css');
+
+    expect($css)->toContain('@theme')
+        ->and($css)->toContain('--color-primary:')
+        ->and($css)->toContain('--color-surface:')
+        ->and($css)->toContain('--color-border:')
+        ->and($css)->toContain('--color-muted:')
+        ->and($css)->toContain('--color-success: #639922;')
+        ->and($css)->toContain('--color-danger:')
+        ->and($css)->toContain('--color-warning:')
+        ->and($css)->toContain('--radius-control:')
+        ->and($css)->toContain('--radius-card:')
+        ->and($css)->toContain('--spacing-control:')
+        ->and($css)->toContain('--text-control:')
+        ->and($css)->toContain('--text-label:')
+        ->and($css)->toContain('--text-error:')
+        ->and($css)->toContain('--shadow-card:')
+        ->and($css)->toContain('--shadow-focus:')
+        ->and($css)->toContain('--primary: var(--color-primary);')
+        ->and($css)->toContain('--tl-control-height: var(--spacing-control);')
+        ->and($css)->not->toContain('!important');
+});
+
+test('panel stylesheets import the spa entry and layer the old files', function (): void {
+    $root = dirname(__DIR__, 3).'/resources/js/spa/styles';
+    $app = (string) file_get_contents($root.'/app.css');
+
+    expect($app)->toContain('@layer legacy, theme, base, components, utilities;')
+        ->and($app)->toContain("@import 'tailwindcss';")
+        ->and($app)->toContain("@import './tokens.css';");
+
+    foreach (['admin.css', 'physio.css', 'patient.css'] as $sheet) {
+        $css = (string) file_get_contents($root.'/'.$sheet);
+        expect($css)->toContain("@import './app.css';");
+
+        preg_match_all("/@import\\s+'([^']+)'([^;]*);/", $css, $imports, PREG_SET_ORDER);
+        expect($imports)->not->toBeEmpty();
+
+        foreach ($imports as $import) {
+            if ($import[1] === './app.css') {
+                expect($import[2])->not->toContain('layer(');
+
+                continue;
+            }
+
+            expect($import[2])->toContain('layer(legacy)');
+        }
+    }
+});
+
+test('each portal sets only its primary color, and physio themes swap surfaces', function (): void {
+    $root = dirname(__DIR__, 3).'/resources/js/spa/styles';
+
+    $admin = (string) file_get_contents($root.'/admin.css');
+    expect($admin)->toContain('[data-portal="admin"]')
+        ->and($admin)->toContain('--color-primary: #3e6ab3;')
+        ->and($admin)->not->toContain('--primary:')
+        ->and($admin)->not->toContain('--color-surface:');
+
+    $patient = (string) file_get_contents($root.'/patient.css');
+    expect($patient)->toContain('[data-portal="patient"]')
+        ->and($patient)->toContain('--color-primary: #0ea5e9;')
+        ->and($patient)->not->toContain('--primary:')
+        ->and($patient)->not->toContain('--color-surface:');
+
+    $physio = (string) file_get_contents($root.'/physio.css');
+    expect($physio)->toContain('--color-primary: #1a6b9e;')
+        ->and($physio)->toContain('[data-theme="colored"]')
+        ->and($physio)->toContain('[data-theme="white"]')
+        ->and($physio)->toContain('[data-theme="dark"]')
+        ->and($physio)->toContain('--color-primary: #5ba4e0;')
+        ->and($physio)->toContain('--color-surface: #ffffff;')
+        ->and($physio)->toContain('--color-surface: #0f172a;')
+        ->and($physio)->toContain('--color-border:')
+        ->and($physio)->toContain('--color-muted:')
+        ->and($physio)->not->toContain('--primary:')
+        ->and($physio)->not->toContain('--radius-')
+        ->and($physio)->not->toContain('--spacing-');
 });
