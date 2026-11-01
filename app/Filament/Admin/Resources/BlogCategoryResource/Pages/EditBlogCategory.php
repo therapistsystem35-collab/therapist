@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Resources\BlogCategoryResource\Pages;
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Blog\Actions\DeleteBlogCategoryAction;
 use App\Domains\Blog\Actions\UpdateBlogCategoryAction;
 use App\Domains\Blog\Models\BlogCategory;
 use App\Filament\Admin\Resources\BlogCategoryResource;
+use App\Http\Controllers\Spa\SpaController;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -17,6 +19,22 @@ use Illuminate\Validation\ValidationException;
 final class EditBlogCategory extends EditRecord
 {
     protected static string $resource = BlogCategoryResource::class;
+
+    public function mount(int|string $record): void
+    {
+        if (
+            (bool) config('theralink.react_preview')
+            && SpaController::previewAllowsUser(request())
+            && request()->is('admin-dashboard', 'admin-dashboard/*')
+        ) {
+            $id = $record instanceof BlogCategory ? (int) $record->getKey() : (int) $record;
+            $this->redirect('/next/admin-dashboard/blog-categories/'.rawurlencode(EncryptedId::encode($id)).'/edit', navigate: false);
+
+            return;
+        }
+
+        parent::mount($record);
+    }
 
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
