@@ -34,7 +34,11 @@ it('hides another therapist patient and shows the owner the subjective page', fu
     $this->actingAs($owner)->getJson(subjectiveUrl((int) $patient->id))
         ->assertOk()
         ->assertJsonPath('profileForm.emergency_contact_name', (string) ($patient->emergency_contact_name ?? ''))
-        ->assertJsonStructure(['patient_id', 'name', 'profileForm', 'links', 'editable']);
+        ->assertJsonStructure([
+            'patient_id', 'name', 'profileForm', 'links', 'editable',
+            'phone_countries' => [['iso', 'dial', 'flag']],
+            'nationalities' => [['iso', 'name', 'flag']],
+        ]);
 });
 
 it('saves the clinical note and the emergency contact', function (): void {

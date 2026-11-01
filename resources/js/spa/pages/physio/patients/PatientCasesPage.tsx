@@ -15,7 +15,11 @@ export function PatientCasesPage(): ReactNode {
       return;
     }
 
-    navigate(`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}#section-cases`, { replace: true });
+    navigate({
+      pathname: '/physio-dashboard/patients/profile',
+      search: `?patient_id=${encodeURIComponent(patientId)}`,
+      hash: '#section-cases',
+    }, { replace: true });
   }, [navigate, patientId]);
 
   return <p className="si-title">{patientId === '' ? 'Choose a patient.' : 'Opening cases…'}</p>;

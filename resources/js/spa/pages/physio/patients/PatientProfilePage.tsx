@@ -7,15 +7,18 @@ import {
   ChevronDownIcon,
   ClipboardDocumentIcon,
   EllipsisVerticalIcon,
+  EyeIcon,
   FolderIcon,
   ArrowDownTrayIcon,
   LinkSlashIcon,
+  MagnifyingGlassIcon,
   PaperAirplaneIcon,
+  PencilIcon,
   PlusIcon,
 } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Breadcrumb } from '../../../components/ui/Breadcrumb';
 import { BusyButton } from '../../../components/loading/BusyButton';
 import { ConfirmModal } from '../../../components/modal/ConfirmModal';
@@ -27,8 +30,6 @@ import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';
 import { PanelLink } from '../../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
-import { physioBundleStyles } from '../../../lib/styles/registry';
-import { usePageStyles } from '../../../lib/styles/usePageStyles';
 import { toast } from '../../../lib/toast/toast';
 
 type CaseRow = {
@@ -85,22 +86,26 @@ type BookingOptions = {
   types: Record<string, string>;
 };
 
-const PAGE_CSS = [
-  'css/filament/Physio/Pages/patients.css',
-  'css/filament/Physio/Patient/patientCase.css',
-  'css/filament/Physio/Patient/patientDetails.css',
-  'css/filament/modal-overlay.css',
-];
-
 const SEVERITY: Record<string, string> = { mild: 'Mild', moderate: 'Moderate', severe: 'Severe' };
+
+function CaseStatus({ status, className = '' }: { status: string; className?: string }) {
+  const extra = className === '' ? '' : ` ${className}`;
+  if (status === 'active') {
+    return <span className={`pp-case-status pp-case-status--active inline-flex items-center gap-1.5 text-xs font-medium${extra}`}><span className="pp-case-status__dot size-1.5 rounded-full inline-block" />Active</span>;
+  }
+  if (status === 'on_hold') {
+    return <span className={`inline-flex items-center gap-1.5 text-xs font-medium text-amber-700${extra}`}><span className="size-1.5 rounded-full bg-amber-500 inline-block" />On Hold</span>;
+  }
+  return <span className={`inline-flex items-center gap-1.5 text-xs font-medium text-gray-500${extra}`}><span className="size-1.5 rounded-full bg-gray-400 inline-block" />Closed</span>;
+}
 
 function blankCase(today: string): Record<string, string> {
   return { title: '', body_area: '', severity: '', injury_type: '', cause: '', injury_date: today, diagnose: '', notes: '', discharge_summary: '', status: 'active', end_date: '' };
 }
 
 export function PatientProfilePage() {
-  usePageStyles({ page: PAGE_CSS, bundles: physioBundleStyles('PatientProfile') });
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const patientId = params.get('patient_id') ?? '';
   const queryClient = useQueryClient();
   const profile = useQuery({
@@ -215,6 +220,20 @@ export function PatientProfilePage() {
   const pageSize = 10;
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const pageRows = filtered.slice((casePage - 1) * pageSize, casePage * pageSize);
+
+  const beginEdit = (row: CaseRow): void => {
+    setEditing(row);
+    setCaseForm({ title: row.title, body_area: row.body_area ?? '', severity: row.severity ?? '', injury_type: row.injury_type ?? '', cause: row.cause ?? '', injury_date: row.injury_date ?? '', diagnose: row.diagnose ?? '', notes: row.notes ?? '', discharge_summary: row.discharge_summary ?? '', status: row.status, end_date: row.end_date ?? '' });
+    setCaseErrors({});
+    setEditOpen(true);
+  };
+
+  const openCase = (event: { target: EventTarget | null }, href: string): void => {
+    if (event.target instanceof Element && event.target.closest('a, button')) {
+      return;
+    }
+    navigate(href);
+  };
 
   if (patientId === '') {
     return <p className="pp-header-name">Choose a patient.</p>;
@@ -350,9 +369,11 @@ export function PatientProfilePage() {
         </div>
       </section>
 
-      <section id="section-cases" className="pp-card">
+      <section id="section-cases" className="pp-card pp-card--cases mb-4">
+        <div className="cl-card border-0 shadow-none p-0">
         <div className="cl-toolbar">
           <div className="cl-search">
+            <MagnifyingGlassIcon className="cl-search__icon" aria-hidden="true" />
             <input type="search" placeholder="Search by case title…" autoComplete="off" aria-label="Search cases by title" value={caseSearch} onChange={(event) => { setCaseSearch(event.target.value); setCasePage(1); }} />
           </div>
           <div className="cl-toolbar__actions">
@@ -365,11 +386,13 @@ export function PatientProfilePage() {
           </div>
         </div>
         <div id="pp-cases-body" className={`pp-info-collapse${casesOpen ? ' pp-info-collapse--open' : ''}`} role="region" aria-label="Cases list">
+          <div className="pp-info-collapse__inner">
           {(data.cases.length === 0) ? (
-            <EmptyState title="No cases yet" description="Create the first case for this patient." />
+            <EmptyState title="No cases yet" description="Open a new case to start tracking this patient's injury or rehabilitation episode." icon={FolderIcon} size="compact" />
           ) : filtered.length === 0 ? (
-            <EmptyState title="No cases match your search" description="Try a different title or clear the search." />
+            <EmptyState title="No cases match your search" description="Try a different title or clear the search field." icon={MagnifyingGlassIcon} size="compact" />
           ) : (
+            <>
             <table className="cl-table hidden md:table w-full border-collapse">
               <thead>
                 <tr>
@@ -385,32 +408,70 @@ export function PatientProfilePage() {
               </thead>
               <tbody>
                 {pageRows.map((row, index) => (
-                  <tr key={row.id} className={`cl-table__row cl-table__row--clickable${row.status !== 'active' ? ' cl-table__row--inactive' : ''}`}>
+                  <tr
+                    key={row.id}
+                    className={`cl-table__row cl-table__row--clickable${row.status !== 'active' ? ' cl-table__row--inactive' : ''}`}
+                    role="link"
+                    tabIndex={0}
+                    aria-label={`View case ${row.title || row.id}`}
+                    onClick={(event) => openCase(event, row.href)}
+                    onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openCase(event, row.href); } }}
+                  >
                     <td className="py-3.5 px-6 text-xs text-gray-500">{(casePage - 1) * pageSize + index + 1}</td>
                     <td className="py-3.5 px-3">
-                      <PanelLink to={row.href}><p className="text-[13px] font-medium text-gray-900 dark:text-white">{row.title || '—'}</p></PanelLink>
+                      <p className="text-[13px] font-medium text-gray-900 dark:text-white">{row.title || '—'}</p>
                       {row.cause ? <p className="text-xs text-gray-500 mt-0.5">{row.cause}</p> : null}
                     </td>
                     <td className="py-3.5 px-3 text-[13px]">{row.body_area || '—'}</td>
                     <td className="py-3.5 px-3 text-[13px]">{row.severity ? (SEVERITY[row.severity] ?? '—') : '—'}</td>
                     <td className="py-3.5 px-3 text-[13px]">{row.assessment}</td>
-                    <td className="py-3.5 px-3">
-                      {row.status === 'active' ? <span className="pp-case-status pp-case-status--active inline-flex items-center gap-1.5 text-xs font-medium"><span className="pp-case-status__dot size-1.5 rounded-full inline-block" />Active</span> : null}
-                      {row.status === 'on_hold' ? <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700">On Hold</span> : null}
-                      {row.status !== 'active' && row.status !== 'on_hold' ? <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500">Closed</span> : null}
-                    </td>
+                    <td className="py-3.5 px-3"><CaseStatus status={row.status} /></td>
                     <td className="py-3.5 px-3 text-[13px]">{row.injury_date ?? '—'}</td>
-                    <td>
-                      {!row.closed ? (
-                        <button type="button" className="pp-btn-secondary" onClick={() => { setEditing(row); setCaseForm({ title: row.title, body_area: row.body_area ?? '', severity: row.severity ?? '', injury_type: row.injury_type ?? '', cause: row.cause ?? '', injury_date: row.injury_date ?? '', diagnose: row.diagnose ?? '', notes: row.notes ?? '', discharge_summary: row.discharge_summary ?? '', status: row.status, end_date: row.end_date ?? '' }); setCaseErrors({}); setEditOpen(true); }}>Edit</button>
-                      ) : null}
+                    <td className="py-3.5 pr-6 pl-3">
+                      <div className="cl-row-actions">
+                        {!row.closed ? <button type="button" className="cl-icon-btn" aria-label="Edit case" title="Edit case" onClick={() => beginEdit(row)}><PencilIcon className="pp-icon" aria-hidden="true" /></button> : null}
+                        <PanelLink to={row.href} className="cl-icon-btn cl-icon-btn--view" aria-label="View case details" title="View case details"><EyeIcon className="pp-icon" aria-hidden="true" /></PanelLink>
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            <div className="block md:hidden divide-y divide-gray-100">
+              {pageRows.map((row) => (
+                <div
+                  key={row.id}
+                  className={`cl-case-card cl-case-card--clickable p-4 flex flex-col gap-2${row.status !== 'active' ? ' cl-case-card--inactive' : ''}`}
+                  role="link"
+                  tabIndex={0}
+                  aria-label={`View case ${row.title || row.id}`}
+                  onClick={(event) => openCase(event, row.href)}
+                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openCase(event, row.href); } }}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900 truncate">{row.title || '—'}</p>
+                      {row.cause ? <p className="text-xs text-gray-400 mt-0.5 truncate">{row.cause}</p> : null}
+                    </div>
+                    <CaseStatus status={row.status} className="flex-shrink-0" />
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 items-center text-xs text-gray-600">
+                    {row.body_area ? <span>{row.body_area}</span> : null}
+                    {row.severity && SEVERITY[row.severity] ? <span>{SEVERITY[row.severity]}</span> : null}
+                    <span className="text-gray-500 ml-auto">{row.injury_date ?? '—'}</span>
+                  </div>
+                  <div className="cl-row-actions justify-end">
+                    {!row.closed ? <button type="button" className="cl-icon-btn min-h-[44px] min-w-[44px]" aria-label="Edit case" title="Edit case" onClick={() => beginEdit(row)}><PencilIcon className="pp-icon" aria-hidden="true" /></button> : null}
+                    <PanelLink to={row.href} className="cl-icon-btn cl-icon-btn--view min-h-[44px] min-w-[44px]" aria-label="View case details" title="View case details"><EyeIcon className="pp-icon" aria-hidden="true" /></PanelLink>
+                  </div>
+                </div>
+              ))}
+            </div>
+            </>
           )}
           <PaginationFooter total={filtered.length} perPage={pageSize} currentPage={Math.min(casePage, pageCount)} hasMore={casePage < pageCount} hasPrev={casePage > 1} label="cases" onNext={() => setCasePage((current) => current + 1)} onPrev={() => setCasePage((current) => Math.max(1, current - 1))} />
+          </div>
+        </div>
         </div>
       </section>
 

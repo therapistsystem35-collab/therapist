@@ -20,7 +20,9 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Patients\Services\PatientService;
+use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
+use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
@@ -346,6 +348,8 @@ final class PhysioSubjectiveInfoController
                 'clinical_note' => (string) ($patient->clinical_note ?? ''),
             ],
             'form_blood_type' => (string) ($user?->blood_type ?? ''),
+            'phone_countries' => PhoneCountryHelper::options(),
+            'nationalities' => NationalityHelper::options(),
             'editable' => $user === null ? [] : array_values(array_filter(
                 PatientIdentityService::SHARED_IDENTITY_FIELDS,
                 fn (string $field): bool => $this->identity->canTherapistEditIdentityField($user, $field),
