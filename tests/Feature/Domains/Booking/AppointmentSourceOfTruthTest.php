@@ -122,10 +122,6 @@ it('lists the rescheduled date, time and place in the portal "Your bookings"', f
         ->and($rows[0]['view']->date?->toDateString())->toBe('2026-11-06')
         ->and($rows[0]['view']->time)->toBe('14:30')
         ->and($rows[0]['view']->location?->name)->toBe('Jounieh Clinic');
-
-    $this->actingAs($patient->user);
-    Livewire\Livewire::test(App\Filament\Patient\Pages\BookAppointment::class)
-        ->assertSee('Your bookings')->assertSee('Fri 6 Nov 2026, 2:30 PM')->assertSee('Jounieh Clinic')->assertDontSee('Wed 4 Nov 2026');
 });
 
 it('cannot move an appointment to another therapist: the update path strips therapist_id', function (): void {

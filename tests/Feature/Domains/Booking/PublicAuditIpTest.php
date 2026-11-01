@@ -5,13 +5,14 @@ declare(strict_types=1);
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
+use App\Domains\Booking\Actions\CancelAppointmentByPatientAction;
+use App\Domains\Booking\Actions\CreateBookingRequestAction;
 use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingTokenService;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Models\User;
-use App\Filament\Patient\Pages\BookAppointment;
-use Livewire\Livewire;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
@@ -85,13 +86,19 @@ it('keeps the raw IP and user agent for a therapist accept', function (): void {
 });
 
 it('keeps the raw IP and user agent for a signed in portal booking and portal cancel', function (): void {
-    [$therapist] = createRequestSetUp();
+    [$therapist, [$location]] = createRequestSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
-    $this->actingAs(User::query()->findOrFail($patient->user_id));
+    $viewer = User::query()->findOrFail($patient->user_id);
+    $this->actingAs($viewer);
 
-    $page = Livewire::test(BookAppointment::class)->set('date', '2026-11-04')->call('chooseTime', '10:00')->set('consent', true)->call('book');
+    app(CreateBookingRequestAction::class)->executeForPortal(createRequestData($therapist, $location, [
+        'patientType' => BookingPatientType::Returning,
+        'patientId' => $patient->id,
+        'fullName' => null,
+        'ip' => '127.0.0.1',
+    ]), $viewer);
     expectRawClient(auditIpOf('booking_request.confirmed_direct'));
 
-    $page->call('cancelAppointment', (int) App\Domains\Booking\Models\BookingRequest::query()->sole()->id);
+    app(CancelAppointmentByPatientAction::class)->executeForPortal((int) BookingRequest::query()->sole()->id, $viewer);
     expectRawClient(auditIpOf('appointment.cancelled_by_patient'));
 });

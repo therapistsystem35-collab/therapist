@@ -10,8 +10,10 @@ use App\Core\Auth\Exceptions\PasswordResetDeliveryException;
 use App\Core\Auth\Exceptions\PasswordResetOtpException;
 use App\Core\Auth\Exceptions\PasswordResetRateLimitException;
 use App\Core\Auth\Responses\LoginResponse;
+use App\Core\Auth\Support\AuthSpaResponse;
 use App\Core\Security\Actions\VerifyTurnstileTokenAction;
 use App\Domains\Users\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -36,7 +38,7 @@ final class PasswordRecoveryController extends Controller
         return view('auth.forgot-password');
     }
 
-    public function sendRecovery(Request $request, InitiatePasswordRecoveryAction $action): RedirectResponse
+    public function sendRecovery(Request $request, InitiatePasswordRecoveryAction $action): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'input' => ['required', 'string', 'min:3', 'max:80'],
@@ -50,30 +52,30 @@ final class PasswordRecoveryController extends Controller
                 $request->ip(),
             );
         } catch (ValidationException) {
-            return back()
+            return AuthSpaResponse::fromRedirect(back()
                 ->withInput(['input' => $input])
-                ->with('error', VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE);
+                ->with('error', VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE));
         }
 
         try {
             $action->execute($input);
         } catch (PasswordResetRateLimitException) {
-            return back()
+            return AuthSpaResponse::fromRedirect(back()
                 ->withInput(['input' => $input])
-                ->with('error', 'Please wait before requesting another code.');
+                ->with('error', 'Please wait before requesting another code.'));
         } catch (PasswordResetOtpException $exception) {
-            return back()
+            return AuthSpaResponse::fromRedirect(back()
                 ->withInput(['input' => $input])
-                ->with('error', $exception->getMessage());
+                ->with('error', $exception->getMessage()));
         } catch (PasswordResetDeliveryException $exception) {
-            return back()
+            return AuthSpaResponse::fromRedirect(back()
                 ->withInput(['input' => $input])
-                ->withErrors(['input' => $exception->getMessage()]);
+                ->withErrors(['input' => $exception->getMessage()]));
         }
 
-        return redirect()
+        return AuthSpaResponse::fromRedirect(redirect()
             ->route('password.otp.show')
-            ->with('status', self::GENERIC_STATUS);
+            ->with('status', self::GENERIC_STATUS));
     }
 
     public function showOtpForm(Request $request): View
@@ -81,32 +83,32 @@ final class PasswordRecoveryController extends Controller
         return view('auth.verify-reset-otp');
     }
 
-    public function resendOtp(Request $request, InitiatePasswordRecoveryAction $action): RedirectResponse
+    public function resendOtp(Request $request, InitiatePasswordRecoveryAction $action): RedirectResponse|JsonResponse
     {
         $input = trim((string) $request->session()->get('password_reset_input', ''));
 
         if ($input === '' || ! $request->session()->has('password_reset_user_id')) {
-            return redirect()->route('password'.'.'.'request');
+            return AuthSpaResponse::fromRedirect(redirect()->route('password'.'.'.'request'));
         }
 
         try {
             $action->execute($input);
         } catch (PasswordResetRateLimitException) {
-            return back()->with('error', 'Please wait before requesting another code.');
+            return AuthSpaResponse::fromRedirect(back()->with('error', 'Please wait before requesting another code.'));
         } catch (PasswordResetOtpException $exception) {
-            return back()->with('error', $exception->getMessage());
+            return AuthSpaResponse::fromRedirect(back()->with('error', $exception->getMessage()));
         } catch (PasswordResetDeliveryException $exception) {
-            return back()->withErrors(['otp' => $exception->getMessage()]);
+            return AuthSpaResponse::fromRedirect(back()->withErrors(['otp' => $exception->getMessage()]));
         }
 
         if ($request->session()->has('password_reset_user_id')) {
-            return back()->with('status', self::GENERIC_STATUS);
+            return AuthSpaResponse::fromRedirect(back()->with('status', self::GENERIC_STATUS));
         }
 
-        return back();
+        return AuthSpaResponse::fromRedirect(back());
     }
 
-    public function verifyOtp(Request $request, VerifyPasswordResetOtpAction $action): RedirectResponse
+    public function verifyOtp(Request $request, VerifyPasswordResetOtpAction $action): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'otp' => ['required', 'string', 'digits:6'],
@@ -115,24 +117,24 @@ final class PasswordRecoveryController extends Controller
         $userId = $request->session()->get('password_reset_user_id');
 
         if ($userId === null) {
-            return redirect()
+            return AuthSpaResponse::fromRedirect(redirect()
                 ->route('password.otp.show')
-                ->with('error', self::GENERIC_OTP_ERROR);
+                ->with('error', self::GENERIC_OTP_ERROR));
         }
 
         try {
             $token = $action->execute((int) $userId, (string) $validated['otp']);
         } catch (PasswordResetOtpException) {
-            return back()->with('error', self::GENERIC_OTP_ERROR);
+            return AuthSpaResponse::fromRedirect(back()->with('error', self::GENERIC_OTP_ERROR));
         }
 
         $request->session()->forget(['password_reset_user_id', 'password_reset_input']);
 
         $email = (string) (User::query()->find((int) $userId)?->email ?? '');
 
-        return redirect()->route('password'.'.'.'reset', [
+        return AuthSpaResponse::fromRedirect(redirect()->route('password'.'.'.'reset', [
             'token' => $token,
             'email' => $email,
-        ]);
+        ]));
     }
 }

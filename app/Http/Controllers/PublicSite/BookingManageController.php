@@ -10,13 +10,16 @@ use App\Domains\Booking\DTO\ManageCancelResult;
 use App\Domains\Booking\DTO\ManageLinkView;
 use App\Domains\Booking\Services\BookingManageLinkService;
 use App\Domains\Booking\Services\BookingPublicPageService;
+use App\Domains\Booking\Support\BookingContactLinks;
+use App\Domains\Booking\Support\BookingPageResponse;
+use App\Domains\Booking\Support\BookingPatientDate;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\BookingZoneLabel;
 use App\Domains\Booking\Support\ManageLinkScreen;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\View\View;
 
 /**
  * The patient's private page for one booking (spec 13). No login: the token in the URL is the
@@ -33,35 +36,35 @@ final class BookingManageController
         private readonly CancelAppointmentByPatientAction $cancelAppointment,
     ) {}
 
-    public function show(Request $request, string $token): View|Response
+    public function show(Request $request, string $token): Response|JsonResponse
     {
         if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
-            return response()->view('booking.manage-limited', [], 429);
+            return $this->page('booking.manage-limited', [], 429);
         }
 
         $view = $this->links->viewFor($token);
 
         if ($view->state === ManageLinkView::GONE) {
-            return response()->view('booking.manage-gone', [], 404);
+            return $this->page('booking.manage-gone', [], 404);
         }
 
-        return view('booking.manage', $this->data($view, $token));
+        return $this->page('booking.manage', $this->data($view, $token));
     }
 
     /**
      * The confirm step before any cancel (spec 13.6).
      */
-    public function confirm(Request $request, string $token, string $kind): View|Response|RedirectResponse
+    public function confirm(Request $request, string $token, string $kind): Response|JsonResponse|RedirectResponse
     {
         // The same budget as the page itself: every route that looks a token up counts.
         if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
-            return response()->view('booking.manage-limited', [], 429);
+            return $this->page('booking.manage-limited', [], 429);
         }
 
         $view = $this->links->viewFor($token);
 
         if ($view->state === ManageLinkView::GONE) {
-            return response()->view('booking.manage-gone', [], 404);
+            return $this->page('booking.manage-gone', [], 404);
         }
 
         $allowed = $kind === 'request' ? $view->canCancelRequest : $view->canCancelAppointment;
@@ -70,13 +73,13 @@ final class BookingManageController
             return redirect()->route('booking.manage.show', ['token' => $token]);
         }
 
-        return view('booking.manage-confirm', $this->data($view, $token) + ['kind' => $kind]);
+        return $this->page('booking.manage-confirm', $this->data($view, $token) + ['kind' => $kind]);
     }
 
-    public function cancel(Request $request, string $token, string $kind): View|Response|RedirectResponse
+    public function cancel(Request $request, string $token, string $kind): Response|JsonResponse|RedirectResponse
     {
         if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
-            return response()->view('booking.manage-limited', [], 429);
+            return $this->page('booking.manage-limited', [], 429);
         }
 
         $result = $kind === 'request'
@@ -84,7 +87,7 @@ final class BookingManageController
             : $this->cancelAppointment->execute($token);
 
         if ($result->status === ManageCancelResult::GONE) {
-            return response()->view('booking.manage-gone', [], 404);
+            return $this->page('booking.manage-gone', [], 404);
         }
 
         $show = redirect()->route('booking.manage.show', ['token' => $token]);
@@ -115,16 +118,16 @@ final class BookingManageController
     /**
      * Add to Google Calendar for a confirmed appointment.
      */
-    public function calendar(Request $request, string $token): Response|RedirectResponse
+    public function calendar(Request $request, string $token): Response|JsonResponse|RedirectResponse
     {
         if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
-            return response()->view('booking.manage-limited', [], 429);
+            return $this->page('booking.manage-limited', [], 429);
         }
 
         $view = $this->links->viewFor($token);
 
         if ($view->state === ManageLinkView::GONE) {
-            return response()->view('booking.manage-gone', [], 404);
+            return $this->page('booking.manage-gone', [], 404);
         }
 
         $event = $this->links->calendarEventFor($view);
@@ -165,17 +168,29 @@ final class BookingManageController
                 'therapist' => $view->therapist !== null ? \App\Domains\Booking\Support\BookingTherapistName::for($view->therapist) : null,
                 'date' => $dateCarbon,
                 'time' => $time !== '' ? $time : null,
+                'timeLabel' => $time !== '' ? BookingPatientDate::time($time) : null,
                 'duration' => $view->durationMin,
                 'zone' => $zoneLabel,
                 'location' => $view->location,
                 'directions' => $directionsUrl,
             ],
-            'clinicPhone' => $view->therapist !== null ? $this->pages->clinicPhoneInternational($view->therapist, $view->location) : '',
+            'clinicPhone' => $clinicPhone = $view->therapist !== null ? $this->pages->clinicPhoneInternational($view->therapist, $view->location) : '',
+            'callUrl' => BookingContactLinks::tel($clinicPhone),
+            'whatsAppUrl' => BookingContactLinks::whatsApp($clinicPhone),
+            'manageUrl' => route('booking.manage.show', ['token' => $token]),
             'bookUrl' => $this->links->bookUrlFor($view),
             'calendarUrls' => $screen->addToCalendar && $this->links->calendarEventFor($view) !== null ? [
                 'google' => route('booking.manage.calendar', ['token' => $token]),
             ] : null,
             'notice' => session('manage_notice'),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function page(string $view, array $data, int $status = 200): Response|JsonResponse
+    {
+        return BookingPageResponse::make($view, $data, $status);
     }
 }

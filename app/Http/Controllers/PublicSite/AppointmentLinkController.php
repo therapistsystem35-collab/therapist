@@ -28,10 +28,39 @@ final class AppointmentLinkController
 
     private function respond(AppointmentLinkTarget $target, string $purpose): Response
     {
+        if (request()->wantsJson()) {
+            if ($target->redirectUrl !== null) {
+                return response()->json([
+                    'redirect' => $target->redirectUrl,
+                ]);
+            }
+
+            return response()->json($this->payload($target, $purpose), $target->found ? 200 : 404);
+        }
+
         return match (true) {
             ! $target->found => response()->view('appointment-links.show', ['target' => $target, 'purpose' => $purpose], 404),
             $target->redirectUrl !== null => redirect()->away($target->redirectUrl),
             default => response()->view('appointment-links.show', ['target' => $target, 'purpose' => $purpose]),
         };
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function payload(AppointmentLinkTarget $target, string $purpose): array
+    {
+        return [
+            'found' => $target->found,
+            'purpose' => $purpose,
+            'location_name' => $target->locationName,
+            'address' => $target->address,
+            'phone_display' => $target->phoneDisplay,
+            'phone_e164' => $target->phoneE164,
+            'copy' => [
+                'en' => trans('appointment_links', [], 'en'),
+                'ar' => trans('appointment_links', [], 'ar'),
+            ],
+        ];
     }
 }

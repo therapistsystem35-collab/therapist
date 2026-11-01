@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { HeartbeatLoader } from '../../components/loading/HeartbeatLoader';
 import { CssGate } from '../../components/loading/CssGate';
 import { submitLogin, type LoginLockoutBody } from '../../lib/auth/login';
@@ -385,9 +386,9 @@ export function LoginPage() {
                 <span className="form-error" id="passwordError" aria-live="polite">
                   {passwordError}
                 </span>
-                <a href="/forgot-password" className="forgot-link">
+                <Link to="/forgot-password" className="forgot-link">
                   Forgot password?
-                </a>
+                </Link>
               </div>
             </div>
 

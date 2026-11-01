@@ -5,8 +5,7 @@ declare(strict_types=1);
 use App\Domains\Booking\Jobs\ExpireBookingRequestsJob;
 use App\Domains\Booking\Jobs\PurgeBookingRequestDataJob;
 use App\Domains\Booking\Models\BookingRequest;
-use App\Filament\Patient\Pages\BookAppointment;
-use App\Filament\Patient\Pages\Reports;
+use App\Domains\Users\Models\User;
 use App\Filament\Physio\Livewire\BookingRequestsSheet;
 use App\Filament\Physio\Livewire\PhysioSettingsBookingTab;
 use App\Filament\Physio\Pages\Appointments;
@@ -76,13 +75,15 @@ it('adds no pending placeholder to the calendar', function (): void {
 it('hides the portal page and the link on the patient home', function (): void {
     [$therapist, [$location]] = createRequestSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
-    test()->actingAs(App\Domains\Users\Models\User::query()->findOrFail($patient->user_id));
-    Livewire::test(Reports::class)->assertSeeHtml('data-book-appointment-link');
+    $viewer = User::query()->findOrFail($patient->user_id);
+    test()->actingAs($viewer);
+    test()->getJson('/api/patient/home')->assertOk()->assertJsonPath('data.canBook', true);
+    test()->get('/patient-dashboard/book-appointment')->assertOk();
 
     config()->set('booking.enabled', false);
 
-    Livewire::test(BookAppointment::class)->assertNotFound();
-    Livewire::test(Reports::class)->assertDontSeeHtml('data-book-appointment-link');
+    test()->get('/patient-dashboard/book-appointment')->assertNotFound();
+    test()->getJson('/api/patient/home')->assertOk()->assertJsonPath('data.canBook', false);
 });
 
 it('hides the strikes block on the patient profile', function (): void {

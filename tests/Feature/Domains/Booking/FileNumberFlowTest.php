@@ -323,8 +323,8 @@ it('shows the file number with a copy button on the Physio patient profile', fun
 it('shows the file number in the patient portal booking page', function (): void {
     [$therapist] = createRequestSetUp();
     $patient = createRequestPatient($therapist, '71 123 456', 'Ahmad', 'Nasser');
-    $this->actingAs(App\Domains\Users\Models\User::query()->findOrFail($patient->user_id));
-
-    Livewire\Livewire::test(App\Filament\Patient\Pages\BookAppointment::class)
-        ->assertSee('File number:')->assertSee($patient->file_no);
+    $this->actingAs(App\Domains\Users\Models\User::query()->findOrFail($patient->user_id))
+        ->getJson('/api/patient/booking/options')
+        ->assertOk()
+        ->assertJsonFragment(['fileNo' => $patient->file_no]);
 });

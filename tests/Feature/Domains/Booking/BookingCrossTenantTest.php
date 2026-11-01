@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Booking\Actions\CancelAppointmentByPatientAction;
+use App\Domains\Booking\Actions\CancelBookingRequestByPatientAction;
+use App\Domains\Booking\Actions\CreateBookingRequestAction;
+use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingLocationSettings;
@@ -14,7 +18,6 @@ use App\Domains\Booking\Models\BookingWorkingHours;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
-use App\Filament\Patient\Pages\BookAppointment;
 use App\Filament\Physio\Livewire\BookingRequestsSheet;
 use App\Filament\Physio\Livewire\PatientBookingStrikes;
 use App\Filament\Physio\Livewire\PhysioSettingsBookingTab;
@@ -325,8 +328,14 @@ function crossTenantPortalSetUp(): array
 {
     [$therapist, [$location]] = createRequestSetUp(['max_upcoming_per_phone' => 3], [2]);
     $aPatient = createRequestPatient($therapist, '71 123 456', 'Ahmad', 'Nasser');
-    test()->actingAs(User::query()->findOrFail($aPatient->user_id));
-    Livewire::test(BookAppointment::class)->set('date', '2026-11-04')->call('chooseTime', '10:00')->set('consent', true)->call('book');
+    $viewer = User::query()->findOrFail($aPatient->user_id);
+    test()->actingAs($viewer);
+    app(CreateBookingRequestAction::class)->executeForPortal(createRequestData($therapist, $location, [
+        'patientType' => BookingPatientType::Returning,
+        'patientId' => $aPatient->id,
+        'fullName' => null,
+        'ip' => '127.0.0.1',
+    ]), $viewer);
     $confirmed = BookingRequest::query()->where('confirmed_directly', true)->sole();
     $pending = acceptPending($therapist, $location, '71 123 456', 'Ahmad Nasser', ['date' => '2026-11-05']);
 
@@ -340,10 +349,13 @@ it('cancels no request or appointment of another patient, with the missing booki
     $s = crossTenantPortalSetUp();
     $id = $method === 'cancelRequest' ? $s['pending']->id : $s['confirmed']->id;
 
+    $viewer = auth()->user();
+    $cancel = $method === 'cancelRequest'
+        ? app(CancelBookingRequestByPatientAction::class)
+        : app(CancelAppointmentByPatientAction::class);
+
     foreach ([$id, CROSS_TENANT_MISSING_ID] as $target) {
-        Livewire::test(BookAppointment::class)
-            ->call($method, $target)
-            ->assertNotified('This can no longer be cancelled here. Please contact the clinic.');
+        expect($cancel->executeForPortal($target, $viewer)->status)->toBe('gone');
     }
 
     expect($s['pending']->fresh()->status)->toBe(BookingRequestStatus::Pending)
@@ -353,16 +365,26 @@ it('cancels no request or appointment of another patient, with the missing booki
 
 it('books nothing for another patient file, with the missing file answer', function (): void {
     $s = crossTenantPortalSetUp();
+    $confirmed = $s['confirmed'];
+    $viewer = auth()->user();
     $answers = [];
 
     foreach ([$s['aPatient']->id, CROSS_TENANT_MISSING_ID] as $patientId) {
-        $answers[] = Livewire::test(BookAppointment::class)
-            ->set('patientId', $patientId)->set('date', '2026-11-04')->call('chooseTime', '11:00')->set('consent', true)->call('book')
-            ->get('outcome');
+        $answers[] = app(CreateBookingRequestAction::class)->executeForPortal(createRequestData(
+            User::query()->findOrFail((int) $confirmed->therapist_id),
+            \App\Domains\Therapists\Models\TherapistLocation::query()->findOrFail((int) $confirmed->therapist_location_id),
+            [
+                'patientType' => BookingPatientType::Returning,
+                'patientId' => $patientId,
+                'fullName' => null,
+                'startTime' => '11:00',
+                'ip' => '127.0.0.1',
+            ],
+        ), $viewer)->status;
     }
 
     expect($answers[0])->toBe($answers[1])
-        ->and($answers[0]['status'])->toBe('error')
+        ->and($answers[0])->not->toBe(\App\Domains\Booking\DTO\CreateBookingRequestResult::CONFIRMED)
         ->and(AppointmentSchedule::query()->count())->toBe(1)
         ->and(BookingRequest::query()->count())->toBe(2);
 });

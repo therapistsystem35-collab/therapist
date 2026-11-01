@@ -61,10 +61,18 @@ function linkCode(AppointmentSchedule $appointment, AppointmentLinkPurpose $purp
 it('redirects the map button to the pasted map link', function (): void {
     [$appointment, $location] = linkAppointment();
 
-    $this->get('/map/'.linkCode($appointment, AppointmentLinkPurpose::Map, $location))
+    $code = linkCode($appointment, AppointmentLinkPurpose::Map, $location);
+
+    $this->get('/map/'.$code)
         ->assertRedirect('https://maps.app.goo.gl/abc123')
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
         ->assertHeader('Referrer-Policy', 'no-referrer');
+
+    $json = $this->getJson('/map/'.$code)
+        ->assertOk()
+        ->assertJsonPath('redirect', 'https://maps.app.goo.gl/abc123');
+
+    expect($json->getContent())->not->toContain('Hamra Street');
 });
 
 it('redirects the map button to coordinates when no link is pasted', function (): void {
@@ -85,6 +93,17 @@ it('shows the address and phone when the clinic has no map', function (): void {
 
     expect($response->getContent())->not->toContain('appointment_schedule')
         ->and($response->getContent())->not->toContain('/'.$appointment->id.'/');
+
+    $json = $this->getJson('/map/'.linkCode($appointment, AppointmentLinkPurpose::Map, $location))
+        ->assertOk()
+        ->assertJsonPath('found', true)
+        ->assertJsonPath('address', 'Hamra Street, Beirut')
+        ->assertJsonPath('phone_display', '01 234 567')
+        ->assertJsonPath('copy.en.map_lead', 'The clinic has not added a map link yet. Here is the address.')
+        ->assertJsonPath('copy.ar.address', 'العنوان');
+
+    expect($json->json())->not->toHaveKey('redirect')
+        ->and($json->getContent())->not->toContain('appointment_schedule');
 });
 
 // ─── /contact ──────────────────────────────────────────────────────────────

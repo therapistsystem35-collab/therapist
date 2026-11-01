@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Domains\Booking\Actions\CreateBookingRequestAction;
+use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Models\BookingRequest;
-use App\Filament\Patient\Pages\BookAppointment;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Livewire\Livewire;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -67,17 +68,19 @@ it('stores the locale of a direct confirm too', function (): void {
 });
 
 it('stores the portal user locale (the app locale, the patient panel has no language setting)', function (): void {
-    [$therapist, $location, $viewer] = (function () {
-        [$therapist, [$location]] = createRequestSetUp([], [1]);
-        $patient = createRequestPatient($therapist, '71 123 456', 'Ahmad', 'Nasser');
-        $viewer = App\Domains\Users\Models\User::query()->findOrFail($patient->user_id);
-        test()->actingAs($viewer);
-
-        return [$therapist, $location, $viewer];
-    })();
+    [$therapist, [$location]] = createRequestSetUp([], [1]);
+    $patient = createRequestPatient($therapist, '71 123 456', 'Ahmad', 'Nasser');
+    $viewer = User::query()->findOrFail($patient->user_id);
+    test()->actingAs($viewer);
 
     app()->setLocale('ar');
-    Livewire::test(BookAppointment::class)->set('date', '2026-11-04')->call('chooseTime', '10:00')->set('consent', true)->call('book');
+    app(CreateBookingRequestAction::class)->executeForPortal(createRequestData($therapist, $location, [
+        'patientType' => BookingPatientType::Returning,
+        'patientId' => $patient->id,
+        'fullName' => null,
+        'locale' => 'ar',
+        'ip' => '127.0.0.1',
+    ]), $viewer);
 
     expect(BookingRequest::query()->sole()->locale)->toBe('ar');
 });

@@ -262,6 +262,38 @@ describe('play page', function (): void {
             ->assertDontSee('Save to phone');
     });
 
+    it('returns the name and steps as json and leaves out the patient', function (): void {
+        $context = shareContext();
+        $row = SessionExercise::query()->create([
+            'session_id' => $context['session']->id,
+            'exercise_id' => shareExercise()->id,
+            'sets' => 3,
+            'notes' => 'Private therapist note',
+        ]);
+        shareExport($context);
+        $token = (string) $row->fresh()->share_token;
+
+        $response = $this->getJson('/e/'.$token)
+            ->assertOk()
+            ->assertJsonPath('found', true)
+            ->assertJsonPath('name', '3/4 Sit-Up')
+            ->assertJsonPath('steps.0', 'Lie on your back.')
+            ->assertJsonPath('steps.1', 'Curl up three quarters of the way.')
+            ->assertJsonPath('has_media', false);
+
+        foreach (['Rana', 'Saleh', 'Maya', 'Haddad', 'Left knee rehab', 'Private therapist note', '3 sets'] as $private) {
+            expect($response->getContent())->not->toContain($private);
+        }
+
+        $this->getJson('/e/'.str_repeat('b', 64))
+            ->assertNotFound()
+            ->assertJsonPath('found', false);
+
+        config(['theralink.react_preview' => true]);
+        $this->get('/next/e/'.$token)->assertOk()->assertSee('__theralinkSpa', false);
+        $this->get('/next/e/'.str_repeat('b', 64))->assertNotFound()->assertSee('css/errors.css', false);
+    });
+
     it('returns a plain 404 with noindex for unknown, malformed and revoked tokens', function (): void {
         $fixture = sharedFixture(sharePng(), 'png');
 

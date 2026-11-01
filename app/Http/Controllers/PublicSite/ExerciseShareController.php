@@ -6,6 +6,7 @@ namespace App\Http\Controllers\PublicSite;
 
 use App\Domains\Exercises\Actions\GetSharedExerciseFileAction;
 use App\Domains\Exercises\Actions\ShowSharedExerciseAction;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -18,9 +19,24 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class ExerciseShareController extends Controller
 {
-    public function show(string $token, ShowSharedExerciseAction $action): Response
+    public function show(string $token, ShowSharedExerciseAction $action): Response|JsonResponse
     {
         $page = $action->execute($token);
+
+        if (request()->wantsJson()) {
+            if ($page === null) {
+                return response()->json(['found' => false], 404)
+                    ->header('Cache-Control', 'no-store, private');
+            }
+
+            return response()->json([
+                'found' => true,
+                'name' => $page->name,
+                'steps' => $page->steps,
+                'has_media' => $page->hasMedia,
+            ])->header('Cache-Control', 'no-store, private');
+        }
+
         abort_if($page === null, 404);
 
         return response()
