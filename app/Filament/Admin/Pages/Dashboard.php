@@ -4,14 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\Analytics\Admin\Services\AdminDashboardService;
-use App\Domains\Patients\Services\AdminPatientService;
-use App\Domains\Storage\Services\StorageService;
-use App\Domains\Subscriptions\Services\AdminBillingService;
-use App\Domains\Subscriptions\Support\AdminDashboardMetricFormatter;
-use App\Domains\Therapists\Services\TherapistService;
+use App\Core\Analytics\Services\AdminDashboardHome;
 use App\Domains\Users\Repositories\AdminUserRepository;
-use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Panel;
@@ -60,9 +54,7 @@ class Dashboard extends Page
 
         // The admin portal home is the React shell while the preview is on.
         // Other admin URLs stay on Filament until each page is migrated.
-        if (config('theralink.react_preview') && SpaController::previewAllowsUser(request())) {
-            $this->redirect('/next/admin-dashboard', navigate: false);
-        }
+
     }
 
     /**
@@ -116,26 +108,18 @@ class Dashboard extends Page
      */
     protected function getViewData(): array
     {
-        $systemStats = app(StorageService::class)->getSystemStats();
-        $totalUsedBytes = (int) ($systemStats['total_used_bytes'] ?? 0);
-        $totalTherapists = (int) ($systemStats['total_therapists'] ?? 0);
+        $home = app(AdminDashboardHome::class)->read();
 
         return [
-            'therapistStats' => app(TherapistService::class)->stats(),
-            'patientStats' => app(AdminPatientService::class)->stats(),
-            'systemStats' => $systemStats,
-            'subscriptionStats' => app(TherapistService::class)->subscriptionDashboardStats(),
-            'monthlyRevenue' => app(AdminBillingService::class)->monthlyRevenueDashboardStats(),
-            'attentionStats' => app(AdminDashboardService::class)->attentionStats(),
-            'whatsappStats' => app(AdminDashboardService::class)->whatsappMessagesLast24h(),
-            'recentActivity' => app(AdminDashboardService::class)->recentActivity(),
-            'storageLabels' => [
-                'total' => AdminDashboardMetricFormatter::formatStorage($totalUsedBytes),
-                'average' => AdminDashboardMetricFormatter::formatAverageStoragePerTherapist(
-                    $totalUsedBytes,
-                    $totalTherapists,
-                ),
-            ],
+            'therapistStats' => $home->therapistStats,
+            'patientStats' => $home->patientStats,
+            'systemStats' => $home->systemStats,
+            'subscriptionStats' => $home->subscriptionStats,
+            'monthlyRevenue' => $home->monthlyRevenue,
+            'attentionStats' => $home->attentionStats,
+            'whatsappStats' => $home->whatsappStats,
+            'recentActivity' => $home->recentActivity,
+            'storageLabels' => $home->storageLabels,
         ];
     }
 }

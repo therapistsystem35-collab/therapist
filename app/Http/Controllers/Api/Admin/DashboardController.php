@@ -4,12 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
-use App\Domains\Analytics\Admin\Services\AdminDashboardService;
-use App\Domains\Patients\Services\AdminPatientService;
-use App\Domains\Storage\Services\StorageService;
-use App\Domains\Subscriptions\Services\AdminBillingService;
-use App\Domains\Subscriptions\Support\AdminDashboardMetricFormatter;
-use App\Domains\Therapists\Services\TherapistService;
+use App\Core\Analytics\Services\AdminDashboardHome;
 use App\Domains\Users\Repositories\AdminUserRepository;
 use App\Http\Resources\AdminDashboardResource;
 use Illuminate\Http\JsonResponse;
@@ -23,33 +18,20 @@ use Illuminate\Http\Request;
  */
 final class DashboardController
 {
-    public function show(
-        TherapistService $therapists,
-        AdminPatientService $patients,
-        StorageService $storage,
-        AdminBillingService $billing,
-        AdminDashboardService $dashboard,
-    ): AdminDashboardResource {
-        $systemStats = $storage->getSystemStats();
-        $totalUsedBytes = (int) ($systemStats['total_used_bytes'] ?? 0);
-        $totalTherapists = (int) ($systemStats['total_therapists'] ?? 0);
+    public function show(AdminDashboardHome $home): AdminDashboardResource
+    {
+        $data = $home->read();
 
         return new AdminDashboardResource([
-            'therapist_stats' => $therapists->stats(),
-            'patient_stats' => $patients->stats(),
-            'subscription_stats' => $therapists->subscriptionDashboardStats(),
-            'monthly_revenue' => $billing->monthlyRevenueDashboardStats(),
-            'attention_stats' => $dashboard->attentionStats(),
-            'whatsapp_stats' => $dashboard->whatsappMessagesLast24h(),
-            'recent_activity' => $dashboard->recentActivity(),
-            'storage_labels' => [
-                'total' => AdminDashboardMetricFormatter::formatStorage($totalUsedBytes),
-                'average' => AdminDashboardMetricFormatter::formatAverageStoragePerTherapist(
-                    $totalUsedBytes,
-                    $totalTherapists,
-                ),
-            ],
-            'storage_therapist_count' => $totalTherapists,
+            'therapist_stats' => $data->therapistStats,
+            'patient_stats' => $data->patientStats,
+            'subscription_stats' => $data->subscriptionStats,
+            'monthly_revenue' => $data->monthlyRevenue,
+            'attention_stats' => $data->attentionStats,
+            'whatsapp_stats' => $data->whatsappStats,
+            'recent_activity' => $data->recentActivity,
+            'storage_labels' => $data->storageLabels,
+            'storage_therapist_count' => $data->storageTherapistCount,
         ]);
     }
 
