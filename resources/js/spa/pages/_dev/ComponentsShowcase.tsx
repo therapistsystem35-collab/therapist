@@ -17,13 +17,11 @@ import { StatGridSkeleton } from '../../components/loading/StatGridSkeleton';
 import { HeartbeatLoader } from '../../components/loading/HeartbeatLoader';
 import { LogoLoader } from '../../components/loading/LogoLoader';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Breadcrumb } from '../../components/ui/Breadcrumb';
 import { Icon } from '../../components/ui/Icon';
 import { UI_ICON_PATHS } from '../../components/ui/iconPaths';
 import { Pagination } from '../../components/ui/Pagination';
-import { PaginationNumbered } from '../../components/ui/PaginationNumbered';
-import { PaginationFooter } from '../../components/ui/PaginationFooter';
 import { InfoTip } from '../../components/ui/InfoTip';
 import { CharLimitHint } from '../../components/ui/CharLimitHint';
 import { TruncatedNotes } from '../../components/ui/TruncatedNotes';
@@ -51,11 +49,13 @@ import { PracticeTimezoneInput } from '../../components/form/PracticeTimezoneInp
 import { SearchableSelect } from '../../components/form/SearchableSelect';
 import { Toaster } from '../../components/toast/Toaster';
 import { toast } from '../../lib/toast/toast';
-import { Avatar } from '../../components/laralcn/Avatar';
-import { Collapsible } from '../../components/laralcn/Collapsible';
-import { DropdownMenu } from '../../components/laralcn/DropdownMenu';
-import { Separator } from '../../components/laralcn/Separator';
-import { Skeleton } from '../../components/laralcn/Skeleton';
+import { Avatar } from '../../components/ui/Avatar';
+import { Collapsible } from '../../components/ui/Collapsible';
+import { DropdownMenu } from '../../components/ui/DropdownMenu';
+import { Separator } from '../../components/ui/Separator';
+import { Skeleton } from '../../components/ui/Skeleton';
+import { Page } from '../../components/ui/Page';
+import { StageTwoKit } from './StageTwoKit';
 import { ChartJs } from '../../components/charts/ChartJs';
 import { Calendar } from '../../components/calendar/Calendar';
 import { SurveyForm, type SurveySchema } from '../../components/survey/SurveyForm';
@@ -275,8 +275,8 @@ function DesignContract() {
           </ConfirmModal>
         </ContractRow>
 
-        <ContractRow name="PageHeader" allowed="title, subtitle, actions" live="AdminPageHeader">
-          <AdminPageHeader title="Patients" subtitle="Active cases" actions={<Button type="button">Add patient</Button>} />
+        <ContractRow name="PageHeader" allowed="title, subtitle, actions" live="PageHeader">
+          <PageHeader title="Patients" subtitle="Active cases" actions={<Button type="button">Add patient</Button>} />
         </ContractRow>
 
         <ContractRow name="Card" allowed="title, actions, children">
@@ -411,14 +411,17 @@ export function ComponentsShowcase() {
 
   return (
     <div className="fi-body fi-panel-physio" style={{ padding: '2rem', background: '#f8fafc', minHeight: '100vh' }}>
-      <AdminPageHeader
+      <Page>
+      <PageHeader
         title="Shared components"
         subtitle="Phase 0 contract, then every React port with its states. Dev only."
-        meta={<span className="admin-page-header__badge admin-page-header__badge--success">Dev</span>}
-        actions={<Button>laralcn Button</Button>}
+        breadcrumb={<Breadcrumb items={[{ label: 'Dev' }, { label: 'Components' }]} />}
+        meta={<Badge tone="success">Dev</Badge>}
+        actions={<Button size="sm">Refresh</Button>}
       />
 
       <DesignContract />
+      <StageTwoKit />
 
       <Section title="Modals (Pattern A)">
         <button type="button" className="tm-btn tm-btn--primary" onClick={() => setFormOpen(true)}>
@@ -556,8 +559,8 @@ export function ComponentsShowcase() {
 
       <Section title="Navigation, hints, icons">
         <Breadcrumb items={[{ label: 'Home', url: '/patient-dashboard' }, { label: 'Dr. Demo', url: '/patient-dashboard/therapist/x' }, { label: 'Shoulder rehabilitation' }]} truncate />
-        <PaginationNumbered total={240} perPage={25} currentPage={page} lastPage={10} onPage={setPage} label="patients" />
-        <PaginationFooter total={240} perPage={50} currentPage={2} hasMore hasPrev onNext={() => undefined} onPrev={() => undefined} label="notifications" />
+        <Pagination variant="numbered" total={240} perPage={25} currentPage={page} lastPage={10} onPage={setPage} label="patients" />
+        <Pagination variant="footer" total={240} perPage={50} currentPage={2} hasMore hasPrev onNext={() => undefined} onPrev={() => undefined} label="notifications" />
         <InfoTip label="About reminders">WhatsApp reminders are sent 24 hours before the appointment.</InfoTip>
         <div style={{ width: 320 }}>
           <textarea className="tm-input" value={notes} maxLength={40} onChange={(e) => setNotes(e.target.value)} />
@@ -670,6 +673,8 @@ export function ComponentsShowcase() {
             {variant}
           </Button>
         ))}
+        <Button size="sm" variant="secondary">Small</Button>
+        <Button size="sm" iconOnly variant="secondary" aria-label="Toolbar icon" icon={<span aria-hidden="true">+</span>}>Add</Button>
         <DropdownMenu align="end" trigger={<Button variant="secondary">Account ▾</Button>}>
           {(close) => (
             <button type="button" className="flex w-full items-center gap-2 whitespace-nowrap rounded-sm px-3 py-2 text-sm hover:bg-accent" onClick={close}>
@@ -679,14 +684,14 @@ export function ComponentsShowcase() {
         </DropdownMenu>
         <div style={{ width: 240 }}>
           <Collapsible defaultOpen persistKey="laralcn.demo.collapsible">
-            <Collapsible.Trigger className="flex w-full items-center justify-between">Clinical ▸</Collapsible.Trigger>
+            <Collapsible.Trigger>Clinical</Collapsible.Trigger>
             <Collapsible.Content>
               <p>Dashboard · Patients · Appointments</p>
             </Collapsible.Content>
           </Collapsible>
         </div>
-        <Separator orientation="vertical" className="h-8" />
-        <Skeleton className="h-8 w-32" />
+        <Separator orientation="vertical" />
+        <Skeleton width="md" />
       </Section>
 
       <Section title="Wrappers">
@@ -702,6 +707,7 @@ export function ComponentsShowcase() {
           </ShowcaseBoundary>
         </div>
       </Section>
+      </Page>
     </div>
   );
 }

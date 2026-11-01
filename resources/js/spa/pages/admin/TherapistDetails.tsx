@@ -10,10 +10,10 @@ import { Textarea } from '../../components/form/Textarea';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Icon } from '../../components/ui/Icon';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { PaginationFooter } from '../../components/ui/PaginationFooter';
+import { Page } from '../../components/ui/Page';
+import { Pagination } from '../../components/ui/Pagination';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -139,7 +139,7 @@ export function TherapistDetailsPage() {
   });
 
   if (id === '') {
-    return <PageFrame><p className="therapist-details">Therapist not found.</p></PageFrame>;
+    return <Page><p className="therapist-details">Therapist not found.</p></Page>;
   }
 
   const exportStatus = row?.export.status ?? null;
@@ -147,7 +147,7 @@ export function TherapistDetailsPage() {
   const subscriptionVariant = row?.subscription_status === 'Active' ? 'success' : row?.subscription_status === 'Trial' || row?.subscription_status === 'None' ? 'neutral' : 'danger';
 
   return (
-    <PageFrame>
+    <Page>
       <div className="therapist-details">
         <nav className="fi-breadcrumbs" aria-label="Breadcrumb">
           <PanelLink to="/admin-dashboard/therapists">Therapists</PanelLink>
@@ -155,7 +155,7 @@ export function TherapistDetailsPage() {
           <span>{row?.name}</span>
         </nav>
 
-        <AdminPageHeader
+        <PageHeader
           title={row ? `${row.name} - react` : 'Therapist - react'}
           subtitle={row?.email ?? ''}
           leading={<div className="therapist-details__avatar" aria-hidden="true">{row?.initials}</div>}
@@ -169,13 +169,13 @@ export function TherapistDetailsPage() {
           )}
           actions={row && (
             <div className="therapist-details__quick-actions" aria-label="Quick actions">
-              <Button type="button" variant="secondary" icon={<Icon name="pencil" className="pcd-icon pcd-icon--sm" />} onClick={() => setEditOpen(true)}>Edit therapist</Button>
+              <Button type="button" variant="secondary" icon={<Icon size="sm" name="pencil" />} onClick={() => setEditOpen(true)}>Edit therapist</Button>
               {row.can_resend_activation && (
                 <Button variant="secondary" disabled={resend.isPending} busy={resend.isPending} busyLabel="Sending…" onClick={() => resend.mutate()}>
                   Resend activation link
                 </Button>
               )}
-              <Button type="button" variant="secondary" disabled={exportBusy} icon={<Icon name="download" className="pcd-icon pcd-icon--sm" />} onClick={() => setExportOpen(true)}>{exportBusy ? 'Export in progress…' : 'Export data'}</Button>
+              <Button type="button" variant="secondary" disabled={exportBusy} icon={<Icon size="sm" name="download" />} onClick={() => setExportOpen(true)}>{exportBusy ? 'Export in progress…' : 'Export data'}</Button>
               <div className="therapist-details__account-toggle">
                 <span className="therapist-details__account-toggle-label">Active</span>
                 <Switch checked={row.is_active} disabled={toggle.isPending} label={row.is_active ? 'On' : 'Off'} onChange={(checked) => toggle.mutate(checked)} />
@@ -241,7 +241,7 @@ export function TherapistDetailsPage() {
           <p className="tm-confirm-text">Export this therapist&apos;s data. You&apos;ll get a notification when the file is ready.</p>
         </ConfirmModal>
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 
@@ -344,7 +344,7 @@ function SubscriptionPanel({ id, row }: { id: string; row: Detail }) {
           </tbody>
         </table>
         {history && (
-          <PaginationFooter
+          <Pagination variant="footer"
             total={history.meta.total}
             perPage={history.meta.per_page}
             currentPage={history.meta.current_page}
@@ -409,13 +409,13 @@ function QuotaPanel({ id, row }: { id: string; row: Detail }) {
                 <td>{limit.type_label}</td>
                 <td>{limit.amount}</td>
                 <td>{limit.created_at}</td>
-                <td><Button type="button" variant="danger" aria-label="Remove" icon={<Icon name="trash" className="pcd-icon" />} onClick={() => setPending({ id: limit.id, label: limit.amount })} /></td>
+                <td><Button type="button" variant="danger" aria-label="Remove" icon={<Icon name="trash" />} onClick={() => setPending({ id: limit.id, label: limit.amount })} /></td>
               </tr>
             ))}
           </tbody>
         </table>
         {query.data && (
-          <PaginationFooter
+          <Pagination variant="footer"
             total={query.data.limits.meta.total}
             perPage={query.data.limits.meta.per_page}
             currentPage={query.data.limits.meta.current_page}

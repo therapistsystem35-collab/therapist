@@ -1,21 +1,15 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { cn } from '../../lib/cn';
 import { useClickOutside, useEscapeKey } from '../../lib/overlay';
 
-/**
- * Popover — the same panel as DropdownMenu (border, bg-popover, shadow, z-50),
- * opened as a dialog rather than a menu. InfoTip stays the info-icon popover.
- */
+/** Panel opened as a dialog. InfoTip stays the info-icon popover. */
 export function Popover({
   trigger,
   children,
   align = 'start',
-  className,
 }: {
   trigger: ReactNode;
   children: ReactNode | ((close: () => void) => ReactNode);
   align?: 'start' | 'end';
-  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -34,11 +28,7 @@ export function Popover({
         <div
           id={panelId}
           role="dialog"
-          className={cn(
-            'absolute z-50 mt-2 min-w-[8rem] rounded-md border bg-popover p-3 text-popover-foreground shadow-md',
-            align === 'end' ? 'right-0 origin-top-right' : 'left-0 origin-top-left',
-            className,
-          )}
+          className={`absolute z-50 mt-2 min-w-32 rounded-control border border-border bg-surface p-3 text-control text-foreground shadow-card ${align === 'end' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'}`}
         >
           {typeof children === 'function' ? children(close) : children}
         </div>

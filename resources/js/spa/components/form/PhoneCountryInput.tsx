@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { controlClass } from '../ui/control';
 import { FlagSearchableSelect } from './FlagSearchableSelect';
 import { fieldA11y } from './FormFieldError';
 import {
@@ -101,7 +102,7 @@ export function PhoneCountryInput({
   const a11y = errorKey ? fieldA11y(errorKey, error) : {};
 
   return (
-    <div className="phone-country-input">
+    <div className="flex w-full items-start gap-2">
       <FlagSearchableSelect
         options={options}
         selectedIso={iso}
@@ -115,11 +116,12 @@ export function PhoneCountryInput({
           emit(option.iso, formatted, true);
         }}
       />
-      <div className="phone-country-input__local">
+      <div className="min-w-0 flex-1">
         <input
           id={`${id}-local`}
           type="tel"
-          className={invalid || localError ? 'tm-input is-invalid' : 'tm-input'}
+          className={controlClass}
+          aria-invalid={invalid || localError ? true : undefined}
           disabled={disabled}
           placeholder={placeholder}
           inputMode="numeric"
@@ -146,7 +148,7 @@ export function PhoneCountryInput({
           }}
           {...a11y}
         />
-        {localError && <p className="phone-country-input__error">{localError}</p>}
+        {localError && <p className="mt-1 text-error text-danger">{localError}</p>}
       </div>
       <input id={id} name={name} type="hidden" value={e164} readOnly />
     </div>

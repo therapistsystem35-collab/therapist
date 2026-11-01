@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Separator } from '../components/laralcn/Separator';
+import { Separator } from '../components/ui/Separator';
 import { Sidebar, SidebarContent, SidebarProvider, SidebarRail, SidebarTrigger } from '../components/laralcn/Sidebar';
 import { headerCrumbs, useCurrentPageMeta } from '../lib/shell/pageMeta';
 import type { ShellData } from '../lib/shell/types';
@@ -57,7 +57,7 @@ function PatientChrome({ shell }: { shell: ShellData }) {
               <header className="patient-laralcn-shell__header relative flex shrink-0 items-center gap-2 border-b border-border">
                 <div className="flex min-w-0 flex-1 items-center gap-2 pr-2">
                   <SidebarTrigger className="laralcn-shell-header-trigger -ml-1" />
-                  <Separator orientation="vertical" className="laralcn-shell-header-separator mr-1 h-4" />
+                  <Separator orientation="vertical" />
                   <ShellLink href={shell.urls.dashboard} className="pt-mobile-brand">
                     TheraLink <span>Your treatment portal</span>
                   </ShellLink>
@@ -74,11 +74,9 @@ function PatientChrome({ shell }: { shell: ShellData }) {
                   <div className="patient-laralcn-shell__header-account">
                     <AccountMenu
                       buttonClassName="inline-flex size-8 shrink-0 items-center justify-center rounded-full outline-none ring-offset-background transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
-                      avatarClassName="size-8"
                       name={shell.user.name}
                       avatarUrl={shell.user.avatar_url}
                       logoutUrl={shell.urls.logout}
-                      menuClassName="min-w-[14rem]"
                       before={
                         <>
                           <PatientThemeSelector />

@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { dismissToast, subscribeToasts, type AnyToast, type ClientToast, type FilamentToast } from '../../lib/toast/toast';
 
-/**
- * Toaster — renders lib/toast/toast.ts with the same markup as today:
- *   Filament flash toasts (Filament\Notifications\Notification::toEmbeddedHtml(), inside Filament's
- *   `div.fi-no.fi-align-right.fi-vertical-align-start[role=status]` container), and
- *   the realtime inbox toasts of resources/js/filament/filament-realtime.js (#tl-inbox-toast-host).
- * Both are appended to <body>, like the Livewire notifications component and the realtime script.
- */
+const TONE: Record<string, string> = {
+  success: 'border-success',
+  warning: 'border-warning',
+  danger: 'border-danger',
+  info: 'border-primary',
+  neutral: 'border-primary',
+};
+
+/** Toast stack. `toast()` publishes into this host. */
 export function Toaster() {
   const [items, setItems] = useState<AnyToast[]>([]);
 
@@ -18,7 +20,7 @@ export function Toaster() {
   const client = items.filter((item): item is ClientToast => item.kind === 'client');
 
   return createPortal(
-    <div className="tl-toast-host" role="status" aria-live="polite">
+    <div className="pointer-events-none fixed right-4 top-4 z-[80] flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2" role="status" aria-live="polite">
       {filament.map((item) => (
         <ToastCard key={item.id} id={item.id} tone={item.status} title={item.title} description={item.body} duration={item.duration} />
       ))}
@@ -30,7 +32,6 @@ export function Toaster() {
   );
 }
 
-/** enter-start → enter-end on the next frames, leave-start → leave-end, then removal (Alpine x-transition). */
 function useTransitionPhase(duration: number, leaveMs: number, onDone: () => void) {
   const [phase, setPhase] = useState<'enter-start' | 'enter-end' | 'leave'>('enter-start');
 
@@ -61,12 +62,12 @@ function ToastCard({ id, tone, title, description, duration }: { id: string; ton
   }
 
   return (
-    <div className={`tl-toast tl-toast--${tone}`} role="status" hidden={phase === 'leave'}>
-      <div className="tl-toast__copy">
-        <p className="tl-toast__title">{title}</p>
-        {description ? <p className="tl-toast__description">{description}</p> : null}
+    <div className={`pointer-events-auto flex items-start gap-3 rounded-control border bg-surface p-3 text-foreground shadow-overlay ${TONE[tone] ?? 'border-primary'}`} role="status" hidden={phase === 'leave'}>
+      <div className="min-w-0 flex-1">
+        <p className="text-control font-semibold">{title}</p>
+        {description ? <p className="mt-0.5 text-label text-muted">{description}</p> : null}
       </div>
-      <button type="button" className="tl-toast__close" aria-label="Dismiss" onClick={close}>
+      <button type="button" className="text-muted" aria-label="Dismiss" onClick={close}>
         ×
       </button>
     </div>

@@ -11,6 +11,8 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { toast } from '../../lib/toast/toast';
 import { countChart, openedClosedChart, peakChart, readPalette, remindersChart, statusChart } from './analysisCharts';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 type StatCards = {
   sessions_completed: number;
@@ -98,6 +100,7 @@ function Lock({ plan, height }: { plan: string | null; height: number }) {
         {plan ? 'Upgrade your subscription to unlock this insight.' : 'Contact support if you need this insight.'}
       </p>
     </div>
+  
   );
 }
 
@@ -106,6 +109,7 @@ function ChartEmpty({ title = 'No data for this period', description = 'Try sele
     <div className="analytics-chart-empty-wrap" style={{ height: 220 }}>
       <EmptyState title={title} description={description} size="compact" icon={CalendarDaysIcon} />
     </div>
+  
   );
 }
 
@@ -192,6 +196,9 @@ export function PhysioAnalysisPage() {
   const noShow = charts?.noShowBySlot;
 
   return (
+    <Page>
+      <PageHeader title="Analysis" />
+
     <div className="analytics-page">
       <header className="analytics-page__header">
         <div>
@@ -482,6 +489,9 @@ export function PhysioAnalysisPage() {
         </div>
       )}
     </div>
+  
+  
+    </Page>
   );
 }
 
@@ -494,5 +504,6 @@ function Stat({ label, value, trend, up }: { label: string; value: number; trend
         <p className={`analytics-stat-trend ${up ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down'}`}>{trend}</p>
       </div>
     </div>
+  
   );
 }

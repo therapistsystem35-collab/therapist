@@ -29,7 +29,7 @@ export function NationalitySelect({ id, options, value, onChange, disabled = fal
   }, [options, value]);
 
   return (
-    <div id={id} className="nationality-select">
+    <div id={id} className="w-full">
       <FlagSearchableSelect
         options={options}
         selectedIso={selectedIso}

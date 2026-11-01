@@ -9,11 +9,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { PaginationFooter } from '../../components/ui/PaginationFooter';
+import { Page } from '../../components/ui/Page';
+import { Pagination } from '../../components/ui/Pagination';
 import { api } from '../../lib/api/client';
 import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -99,9 +99,9 @@ export function PatientsPage() {
   const filtered = applied.search !== '' || applied.therapist !== '' || applied.caseStatus !== 'all' || applied.accountStatus !== 'all';
 
   return (
-    <PageFrame>
+    <Page>
       <div className="patients-page">
-        <AdminPageHeader
+        <PageHeader
           title="Patients - react"
           subtitle="Manage patient accounts across the platform."
           actions={
@@ -115,7 +115,7 @@ export function PatientsPage() {
                 <Button variant="secondary" type="submit">Export Excel</Button>
                 {filtered && <span className="patients-page__export-note">Exporting filtered results</span>}
               </form>
-              <Button variant="primary" type="button" icon={<Icon name="plus" className="pcd-icon pcd-icon--sm" />} onClick={() => setAddOpen(true)}>Add patient</Button>
+              <Button variant="primary" type="button" icon={<Icon size="sm" name="plus" />} onClick={() => setAddOpen(true)}>Add patient</Button>
             </div>
           }
         />
@@ -157,7 +157,7 @@ export function PatientsPage() {
           </div>
         </section>
 
-        <section className="patients-page__table-section tl-loading-table-anchor" aria-label="Patients table">
+        <section className="patients-page__table-section tl-loading-table-anchor relative" aria-label="Patients table">
           <TableOverlay show={list.isFetching} />
           {rows.length === 0 && !list.isLoading ? (
             <EmptyState size="compact" icon={UsersIcon} title="No patients found" description={filtered ? 'Try adjusting your filters.' : 'Add a patient to get started.'} />
@@ -207,9 +207,9 @@ export function PatientsPage() {
                         <td className="patients-page__col-actions">
                           {href && (
                             <div className="patients-page__row-actions" role="group">
-                              <PanelLink to={href} className="pcd-icon-btn pcd-icon-btn--edit" aria-label="View details"><Icon name="eye" className="pcd-icon" /></PanelLink>
-                              <PanelLink to={`${href}&edit=identity`} className="pcd-icon-btn pcd-icon-btn--edit" aria-label="Edit"><Icon name="pencil" className="pcd-icon" /></PanelLink>
-                              <Button variant="danger" type="button" icon={<Icon name="trash" className="pcd-icon" />} aria-label="Unlink from therapist" onClick={() => { setUnlink(row); setUnlinkText(''); }} />
+                              <PanelLink to={href} className="pcd-icon-btn pcd-icon-btn--edit" aria-label="View details"><Icon name="eye" /></PanelLink>
+                              <PanelLink to={`${href}&edit=identity`} className="pcd-icon-btn pcd-icon-btn--edit" aria-label="Edit"><Icon name="pencil" /></PanelLink>
+                              <Button variant="danger" type="button" icon={<Icon name="trash" />} aria-label="Unlink from therapist" onClick={() => { setUnlink(row); setUnlinkText(''); }} />
                               <Button variant="danger" type="button" icon={<XCircleIcon className="pcd-icon" />} aria-label="Permanently delete patient account" title="Permanently delete patient account" onClick={() => { setHard(row); setHardText(''); setGuardianAck(false); }} />
                             </div>
                           )}
@@ -224,7 +224,7 @@ export function PatientsPage() {
         </section>
 
         {meta && (
-          <PaginationFooter total={meta.total} perPage={meta.per_page} currentPage={meta.current_page} hasMore={meta.current_page < meta.last_page} hasPrev={meta.current_page > 1} label="patients" onNext={() => setApplied({ ...applied, page: applied.page + 1 })} onPrev={() => setApplied({ ...applied, page: Math.max(1, applied.page - 1) })} />
+          <Pagination variant="footer" total={meta.total} perPage={meta.per_page} currentPage={meta.current_page} hasMore={meta.current_page < meta.last_page} hasPrev={meta.current_page > 1} label="patients" onNext={() => setApplied({ ...applied, page: applied.page + 1 })} onPrev={() => setApplied({ ...applied, page: Math.max(1, applied.page - 1) })} />
         )}
 
         <AddPatientModal open={addOpen} onClose={() => setAddOpen(false)} onCreated={refresh} />
@@ -243,7 +243,7 @@ export function PatientsPage() {
           <Input value={hardText} onChange={(event) => setHardText(event.target.value)} placeholder="DELETE" aria-label="Type DELETE to confirm" />
         </ConfirmModal>
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

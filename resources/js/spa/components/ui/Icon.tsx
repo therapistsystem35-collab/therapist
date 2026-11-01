@@ -1,23 +1,18 @@
 import type { SVGProps } from 'react';
 import { UI_ICON_DEFAULT_PATH, UI_ICON_PATHS } from './iconPaths';
 
-/**
- * Icon — React port of resources/views/components/ui/icon.blade.php (<x-ui.icon name="…">).
- * Own path set (46 names, see iconPaths.ts — generated from the Blade). Unknown names fall back to "bell",
- * like the Blade `default` arm. 1em × 1em, stroke 1.5, aria-hidden; extra props land on the <svg>.
- *
- * For Heroicons used directly in Blade (<x-heroicon-o-*>), import from '@heroicons/react/24/outline'
- * (or '/24/solid' for <x-heroicon-s-*>) and keep the same `className` (size-4, size-5, …).
- */
-export interface IconProps extends SVGProps<SVGSVGElement> {
+type IconProps = Omit<SVGProps<SVGSVGElement>, 'className' | 'style'> & {
   name?: string;
-}
+  size?: 'sm' | 'md';
+};
 
-export function Icon({ name = 'bell', ...rest }: IconProps) {
+/** Named icon. Unknown names fall back to the bell. */
+export function Icon({ name = 'bell', size = 'md', ...rest }: IconProps) {
   const path = UI_ICON_PATHS[name] ?? UI_ICON_DEFAULT_PATH;
+  const box = size === 'sm' ? 'size-4' : 'size-5';
 
   return (
-    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" {...rest}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className={`shrink-0 ${box}`} {...rest}>
       <path d={path} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );

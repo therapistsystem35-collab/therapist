@@ -8,8 +8,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
-import { PageFrame } from '../../components/ui/PageFrame';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Page } from '../../components/ui/Page';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -82,12 +82,12 @@ export function PatientDetailPage() {
     onError: (error) => toast({ title: 'Could not remove the guardian', body: axiosMessage(error), status: 'danger' }),
   });
 
-  if (id === '') return <PageFrame><p>Patient not found.</p></PageFrame>;
+  if (id === '') return <Page><p>Patient not found.</p></Page>;
 
   return (
-    <PageFrame>
+    <Page>
       <div className="patient-detail">
-        <AdminPageHeader
+        <PageHeader
           title={row ? `${row.name} - react` : 'Patient - react'}
           subtitle={row?.file_no ?? ''}
           leading={<span className="patient-detail__avatar" aria-hidden="true">{row?.initials}</span>}
@@ -161,7 +161,7 @@ export function PatientDetailPage() {
           <p className="tm-confirm-text">Remove this guardian relationship?</p>
         </ConfirmModal>
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

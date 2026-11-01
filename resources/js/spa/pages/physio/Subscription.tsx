@@ -7,12 +7,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { PaginationNumbered } from '../../components/ui/PaginationNumbered';
+import { Pagination } from '../../components/ui/Pagination';
 import { api } from '../../lib/api/client';
 import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 type Period = {
   available?: boolean;
@@ -185,6 +187,9 @@ export function SubscriptionPage() {
   const meter = (used: number, percent: number | null) => (used > 0 && percent !== null ? Math.max(2, percent) : (percent ?? 0));
 
   return (
+    <Page>
+      <PageHeader title="Subscription" />
+
     <div className="plans-view-mode">
       {data?.whish_flash && (
         <div className={`plans-view-mode__whish-flash plans-view-mode__whish-flash--${data.whish_flash.type || 'info'}`} role={data.whish_flash.type === 'error' ? 'alert' : 'status'}>{data.whish_flash.message}</div>
@@ -351,7 +356,7 @@ export function SubscriptionPage() {
               )}
               {history.data && history.data.meta.last_page > 1 && (
                 <div className="physio-subscription-history__pagination">
-                  <PaginationNumbered total={history.data.meta.total} perPage={history.data.meta.per_page} currentPage={history.data.meta.current_page} lastPage={history.data.meta.last_page} onPage={setPage} label="records" />
+                  <Pagination variant="numbered" total={history.data.meta.total} perPage={history.data.meta.per_page} currentPage={history.data.meta.current_page} lastPage={history.data.meta.last_page} onPage={setPage} label="records" />
                 </div>
               )}
             </div>
@@ -359,7 +364,7 @@ export function SubscriptionPage() {
         )}
       </main>
 
-      <FormModal title="Change plan" subtitle="Choose a billing period, then select a plan." dialogId="physio-change-plan" modalClass="physio-change-plan-modal" open={plansOpen} onClose={() => setPlansOpen(false)}>
+      <FormModal title="Change plan" subtitle="Choose a billing period, then select a plan." dialogId="physio-change-plan" size="wide" open={plansOpen} onClose={() => setPlansOpen(false)}>
         <div className="physio-change-plan">
           {data?.subscribe_locked && (
             <div className="plans-view-mode__renew-lock" role="status">
@@ -504,6 +509,9 @@ export function SubscriptionPage() {
         <p className="physio-subscription-history__note-text">{note}</p>
       </ConfirmModal>
     </div>
+  
+  
+    </Page>
   );
 }
 
@@ -520,5 +528,6 @@ function Summary({ plan, months }: { plan: Plan; months: number }) {
       <div className="physio-subscribe-summary__row"><span className="physio-subscribe-summary__label">Max patients</span><span className="physio-subscribe-summary__value">Up to {Number(plan.max_patients || 0).toLocaleString()}</span></div>
       <div className="physio-subscribe-summary__row"><span className="physio-subscribe-summary__label">Storage</span><span className="physio-subscribe-summary__value">{plan.max_storage_label}</span></div>
     </div>
+  
   );
 }

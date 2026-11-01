@@ -6,10 +6,10 @@ import { isAxiosError } from 'axios';
 import { Input } from '../../components/form/Input';
 import { Select } from '../../components/form/Select';
 import { FormModal } from '../../components/modal/FormModal';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { PaginationFooter } from '../../components/ui/PaginationFooter';
+import { Page } from '../../components/ui/Page';
+import { Pagination } from '../../components/ui/Pagination';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
@@ -69,9 +69,9 @@ export function BillingPage() {
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['admin', 'billing'] });
 
   return (
-    <PageFrame>
+    <Page>
       <div className="billing-page">
-        <AdminPageHeader title="Billing - react" subtitle="Track therapist payments and subscription charges across the platform." />
+        <PageHeader title="Billing - react" subtitle="Track therapist payments and subscription charges across the platform." />
         <section className="billing-page__stats" aria-label="Billing summary cards">
           <Stat label="Total paid" value={stats?.total_paid_formatted ?? '—'} icon="bank" />
           <Stat label="Paid payments" value={stats ? stats.paid_count.toLocaleString() : '—'} icon="paid" />
@@ -154,14 +154,14 @@ export function BillingPage() {
                     </tbody>
                   </table>
                 </div>
-                {meta && <PaginationFooter total={meta.total} perPage={meta.per_page} currentPage={meta.current_page} hasMore={meta.has_more} hasPrev={meta.current_page > 1} onNext={() => setPage((current) => current + 1)} onPrev={() => setPage((current) => Math.max(1, current - 1))} label="payments" busy={list.isFetching} />}
+                {meta && <Pagination variant="footer" total={meta.total} perPage={meta.per_page} currentPage={meta.current_page} hasMore={meta.has_more} hasPrev={meta.current_page > 1} onNext={() => setPage((current) => current + 1)} onPrev={() => setPage((current) => Math.max(1, current - 1))} label="payments" busy={list.isFetching} />}
               </>
             )}
           </div>
         </section>
         <AmountModal payment={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); }} />
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 
@@ -196,7 +196,7 @@ function AmountModal({ payment, onClose, onSaved }: { payment: Payment | null; o
     },
   });
   return (
-    <FormModal title="Edit amount" dialogId="edit-payment-amount" open={payment !== null} locked={save.isPending} onClose={onClose} modalClass="billing-amount-modal">
+    <FormModal title="Edit amount" dialogId="edit-payment-amount" open={payment !== null} locked={save.isPending} onClose={onClose} size="narrow">
       <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; save.mutate(); }}>
         <dl className="billing-amount-modal__context" aria-label="Payment details">
           <div className="billing-amount-modal__context-item"><dt className="billing-amount-modal__k">Therapist</dt><dd className="billing-amount-modal__v">{payment?.therapist_name_full || '—'}</dd></div>

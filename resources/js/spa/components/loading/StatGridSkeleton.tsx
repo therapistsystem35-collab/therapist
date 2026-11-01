@@ -1,10 +1,9 @@
-import { cn } from '../../lib/cn';
 import { StatCardSkeleton } from './StatCardSkeleton';
 
-/** StatGridSkeleton — React port of resources/views/components/loading/stat-grid-skeleton.blade.php. */
-export function StatGridSkeleton({ count = 4, className }: { count?: number; className?: string }) {
+/** A row of summary-card placeholders. */
+export function StatGridSkeleton({ count = 4 }: { count?: number }) {
   return (
-    <div className={cn('tl-stat-skeleton-grid', className)} role="status" aria-live="polite">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" role="status" aria-live="polite">
       {Array.from({ length: Math.max(0, Math.trunc(count)) }, (_, index) => (
         <StatCardSkeleton key={index} />
       ))}

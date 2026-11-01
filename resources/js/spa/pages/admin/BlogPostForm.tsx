@@ -7,8 +7,8 @@ import { Input } from '../../components/form/Input';
 import { Select } from '../../components/form/Select';
 import { Switch } from '../../components/form/Switch';
 import { Textarea } from '../../components/form/Textarea';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
@@ -239,7 +239,7 @@ export function BlogPostFormPage() {
   });
 
   if ((editing && !ready) || (!editing && createdOptions.isPending)) {
-    return <PageFrame><SectionOverlay show message="Loading post…" /></PageFrame>;
+    return <Page><SectionOverlay show message="Loading post…" /></Page>;
   }
 
   const host = options?.host ?? '';
@@ -257,8 +257,8 @@ export function BlogPostFormPage() {
     }).length;
 
   return (
-    <PageFrame>
-      <AdminPageHeader title={editing ? 'Edit post' : 'Write a post'} subtitle="Write in Markdown. Add pictures from the Inline images card." />
+    <Page>
+      <PageHeader title={editing ? 'Edit post' : 'Write a post'} subtitle="Write in Markdown. Add pictures from the Inline images card." />
       <div className="tm-settings-card__actions">
         <Button type="button" variant="secondary" onClick={() => setImportOpen(true)}>Import article</Button>
         <PanelLink to="/admin-dashboard/blog-posts" className="pcd-btn pcd-btn--secondary">Back to posts</PanelLink>
@@ -451,7 +451,7 @@ export function BlogPostFormPage() {
           <Button variant="primary" type="button" disabled={importer.isPending || markdown.trim() === ''} onClick={() => importer.mutate()} busy={importer.isPending} busyLabel="Reading…">Fill form</Button>
         </div>
       </FormModal>
-    </PageFrame>
+    </Page>
   );
 }
 

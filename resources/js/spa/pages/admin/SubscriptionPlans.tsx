@@ -8,10 +8,10 @@ import { FunnelIcon, RectangleStackIcon, SparklesIcon } from '@heroicons/react/2
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { FormModal } from '../../components/modal/FormModal';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
-import { PageFrame } from '../../components/ui/PageFrame';
+import { Page } from '../../components/ui/Page';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -68,12 +68,12 @@ export function SubscriptionPlansPage() {
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['admin', 'subscription-plans'] });
 
   return (
-    <PageFrame>
+    <Page>
       <div className="subscription-plans-page">
-        <AdminPageHeader title="Subscription Plans - react" subtitle="Configure plans, limits, and pricing tiers for subscribers." actions={
+        <PageHeader title="Subscription Plans - react" subtitle="Configure plans, limits, and pricing tiers for subscribers." actions={
           <div className="subscription-plans-page__header-actions admin-page-actions">
-            <Button type="button" variant="primary" icon={<Icon name="plus" className="pcd-icon pcd-icon--sm" />} onClick={() => setCreating(true)}>Add plan</Button>
-            <PanelLink to="/admin-dashboard/subscription-plans/view-mode" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"><Icon name="eye" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">View mode</span></PanelLink>
+            <Button type="button" variant="primary" icon={<Icon size="sm" name="plus" />} onClick={() => setCreating(true)}>Add plan</Button>
+            <PanelLink to="/admin-dashboard/subscription-plans/view-mode" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"><Icon size="sm" name="eye" /><span className="pcd-btn__label">View mode</span></PanelLink>
           </div>
         } />
 
@@ -123,8 +123,8 @@ export function SubscriptionPlansPage() {
                     </ul>
                   </div>
                   <div className="subscription-plans-page__plan-actions">
-                    <PanelLink to={`/admin-dashboard/plan-details?plan_id=${encodeURIComponent(plan.id)}`} className="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"><Icon name="eye" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">View</span></PanelLink>
-                    <Button type="button" variant="secondary" icon={<Icon name="pencil" className="pcd-icon pcd-icon--sm" />} onClick={() => setEditing(plan)}>Edit</Button>
+                    <PanelLink to={`/admin-dashboard/plan-details?plan_id=${encodeURIComponent(plan.id)}`} className="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"><Icon size="sm" name="eye" /><span className="pcd-btn__label">View</span></PanelLink>
+                    <Button type="button" variant="secondary" icon={<Icon size="sm" name="pencil" />} onClick={() => setEditing(plan)}>Edit</Button>
                   </div>
                 </article>
               ))}
@@ -149,7 +149,7 @@ export function SubscriptionPlansPage() {
                   </div>
                   <div className="subscription-plans-page__pricing subscription-plans-page__pricing--addon"><span className="subscription-plans-page__price-amount">{item.price_label}</span><span className="subscription-plans-page__price-period">/ month</span></div>
                   <div className="subscription-plans-page__addon-meta"><span className="subscription-plans-page__meta-label">Catalog key</span><span className="subscription-plans-page__meta-value">{item.addon_key}</span></div>
-                  <div className="subscription-plans-page__plan-actions"><Button type="button" variant="secondary" icon={<Icon name="pencil" className="pcd-icon pcd-icon--sm" />} onClick={() => setAddon(item)}>Edit pricing</Button></div>
+                  <div className="subscription-plans-page__plan-actions"><Button type="button" variant="secondary" icon={<Icon size="sm" name="pencil" />} onClick={() => setAddon(item)}>Edit pricing</Button></div>
                 </article>
               ))}
             </div>
@@ -160,7 +160,7 @@ export function SubscriptionPlansPage() {
         <PlanModal open={editing !== null} title="Edit plan" planId={editing?.id} initial={editing?.edit ?? blankPlan()} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); }} />
         <AddonModal addon={addon} onClose={() => setAddon(null)} onSaved={refresh} />
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

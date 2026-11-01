@@ -2,9 +2,9 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/form/Input';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { PaginationFooter } from '../../components/ui/PaginationFooter';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Page } from '../../components/ui/Page';
+import { Pagination } from '../../components/ui/Pagination';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { FormModal } from '../../components/modal/FormModal';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { TableOverlay } from '../../components/loading/TableOverlay';
@@ -68,10 +68,10 @@ export function StoragePage() {
   const loading = list.isPending;
 
   return (
-    <PageFrame>
+    <Page>
       <style>{STORAGE_PAGE_STYLE}</style>
       <div className="storage-page">
-        <AdminPageHeader title="Storage" subtitle="Monitor file storage usage across all therapists." />
+        <PageHeader title="Storage" subtitle="Monitor file storage usage across all therapists." />
 
         <div className="strg-stat-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-7">
           <StatCard label="TOTAL USED" value={data?.total_used_label ?? '0 B'} meta={`Across ${data?.total_therapists ?? 0} therapists`} />
@@ -90,7 +90,7 @@ export function StoragePage() {
           </div>
         </div>
 
-        <div className="tl-loading-section-anchor">
+        <div className="tl-loading-section-anchor relative">
           <SectionOverlay show={loading} message="Loading storage…" />
           <TableOverlay show={!loading && list.isFetching} />
 
@@ -174,7 +174,7 @@ export function StoragePage() {
             ))}
           </div>
           {list.data?.meta && (
-            <PaginationFooter
+            <Pagination variant="footer"
               total={list.data.meta.total}
               perPage={list.data.meta.per_page}
               currentPage={list.data.meta.current_page}
@@ -193,8 +193,7 @@ export function StoragePage() {
           subtitle="Therapist: "
           dialogId="adjust-storage-quota"
           open={false}
-          onClose={() => undefined}
-          modalClass="tm-modal--narrow"
+          onClose={() => undefined} size="narrow"
           teleport
         >
           <fieldset className="tm-form-body">
@@ -224,7 +223,7 @@ export function StoragePage() {
           </div>
         </FormModal>
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

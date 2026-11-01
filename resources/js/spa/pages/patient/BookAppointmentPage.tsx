@@ -3,7 +3,8 @@ import { Select } from '../../components/form/Select';
 import { Button } from '../../components/ui/Button';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { PageFrame } from '../../components/ui/PageFrame';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
@@ -197,7 +198,8 @@ export function BookAppointmentPage() {
   const rows = mineQuery.data ?? [];
 
   return (
-    <PageFrame>
+    <Page>
+      <PageHeader title="Book an appointment" subtitle={copy?.back ?? 'Choose a time with your therapist.'} />
       <div className="ba-page">
         <PanelLink className="pt-back-link" to="/patient-dashboard">
           ← {copy?.back ?? 'Back to your treatment'}
@@ -377,6 +379,6 @@ export function BookAppointmentPage() {
           </div>
         )}
       </div>
-    </PageFrame>
+    </Page>
   );
 }

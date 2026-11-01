@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Separator } from '../components/laralcn/Separator';
+import { Separator } from '../components/ui/Separator';
 import { Sidebar, SidebarContent, SidebarProvider, SidebarRail, SidebarTrigger } from '../components/laralcn/Sidebar';
 import { headerCrumbs, useCurrentPageMeta } from '../lib/shell/pageMeta';
 import type { ShellData } from '../lib/shell/types';
@@ -48,7 +48,7 @@ function AdminChrome({ shell }: { shell: ShellData }) {
               <header className="admin-laralcn-shell__header relative flex shrink-0 items-center gap-2 border-b border-border px-6 py-3 md:px-8">
                 <div className="flex min-w-0 flex-1 items-center gap-2 pr-2">
                   <SidebarTrigger className="laralcn-shell-header-trigger -ml-1" />
-                  <Separator orientation="vertical" className="laralcn-shell-header-separator mr-1 h-4" />
+                  <Separator orientation="vertical" />
                   <HeaderBreadcrumb crumbs={crumbs} className="min-w-0" collapsibleClass="hidden md:block" separatorClass="hidden md:block" />
                 </div>
 
@@ -57,8 +57,6 @@ function AdminChrome({ shell }: { shell: ShellData }) {
                 <div className="admin-laralcn-shell__header-account">
                   <AccountMenu
                     buttonClassName="admin-laralcn-shell__header-avatar-btn"
-                    avatarClassName="admin-laralcn-shell__header-avatar size-8"
-                    fallbackClassName="bg-[#3E6AB3] text-white"
                     name={shell.user.name}
                     avatarUrl={shell.user.avatar_url}
                     logoutUrl={shell.urls.logout}

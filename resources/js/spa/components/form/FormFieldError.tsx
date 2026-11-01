@@ -1,13 +1,6 @@
-import { cn } from '../../lib/cn';
-
 /**
- * FormFieldError — React port of resources/views/components/form-field-error.blade.php
- * + App\Core\Support\FormFieldA11y.
- *
- *   span#{errorId}.tm-error role=alert   (always rendered so aria-describedby targets exist; hidden when no error)
- *
- * Put `fieldA11y(key, error)` on the control that owns the error:
- *   <input {...fieldA11y('phone', errors.phone?.message)} />
+ * FormFieldError — the error text a Field attaches to its control.
+ * Always rendered so aria-describedby targets exist; hidden when there is no error.
  */
 export function fieldErrorId(fieldKey: string): string {
   return `${fieldKey.replace(/[._]/g, '-')}-error`;
@@ -17,9 +10,9 @@ export function fieldA11y(fieldKey: string, error?: string | null): { 'aria-inva
   return error ? { 'aria-invalid': 'true', 'aria-describedby': fieldErrorId(fieldKey) } : { 'aria-invalid': 'false' };
 }
 
-export function FormFieldError({ field, error, className }: { field: string; error?: string | null; className?: string }) {
+export function FormFieldError({ field, error }: { field: string; error?: string | null }) {
   return (
-    <span id={fieldErrorId(field)} role="alert" className={cn('tm-error', className)} hidden={!error} aria-hidden={error ? undefined : 'true'}>
+    <span id={fieldErrorId(field)} role="alert" className="text-error text-danger" hidden={!error} aria-hidden={error ? undefined : 'true'}>
       {error ?? ''}
     </span>
   );

@@ -5,8 +5,8 @@ import { CalendarDaysIcon, HeartIcon } from '@heroicons/react/24/outline';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ChartConfiguration } from 'chart.js';
 import axios from 'axios';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Breadcrumb } from '../../components/ui/Breadcrumb';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { FormModal } from '../../components/modal/FormModal';
@@ -355,13 +355,12 @@ export function CaseDetailPage() {
   const exercises = exercisesQuery.data;
 
   return (
-    <PageFrame>
+    <Page>
       <div className="cd-page">
         <PanelLink className="pt-back-link" to={therapistHref}>
           ← Back to treatment cases
         </PanelLink>
         <Breadcrumb
-          className="pt-desktop-breadcrumb"
           truncate
           items={[
             { label: 'Home', url: '/patient-dashboard' },
@@ -372,7 +371,7 @@ export function CaseDetailPage() {
 
         {detail && (
           <>
-            <AdminPageHeader
+            <PageHeader
               title={detail.case.title}
               subtitle={detail.case.subtitle}
               meta={
@@ -537,8 +536,7 @@ export function CaseDetailPage() {
         <FormModal
           title="Session exercises"
           subtitle="Sets, reps, and attachments for this session."
-          dialogId="patient-session-exercises"
-          modalClass="cd-exercises-modal"
+          dialogId="patient-session-exercises" size="wide"
           open={exercisesOpen}
           onClose={() => {
             setExercisesOpen(false);
@@ -631,7 +629,7 @@ export function CaseDetailPage() {
           </div>
         </FormModal>
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

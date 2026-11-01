@@ -8,10 +8,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
-import { PageFrame } from '../../components/ui/PageFrame';
+import { Page } from '../../components/ui/Page';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -88,13 +88,13 @@ export function ExerciseDetailsPage() {
     onError: (error) => toast({ title: axiosMessage(error) || 'Could not delete the attachment', status: 'danger' }),
   });
 
-  if (id === '') return <PageFrame><p>Exercise not found.</p></PageFrame>;
+  if (id === '') return <Page><p>Exercise not found.</p></Page>;
   const filteredUsage = search !== '' || therapist !== '';
 
   return (
-    <PageFrame>
+    <Page>
       <div className="admin-exercise-details">
-        <AdminPageHeader
+        <PageHeader
           title={row ? `${row.name} - react` : 'Exercise - react'}
           subtitle="Review classification, library status, and session usage for this exercise."
           meta={row && (
@@ -105,8 +105,8 @@ export function ExerciseDetailsPage() {
           )}
           actions={row && (
             <div className="plan-details-page__header-actions admin-page-actions">
-              <Button type="button" variant="secondary" icon={<Icon name="pencil" className="pcd-icon pcd-icon--sm" />} onClick={() => setEditing(true)}>Edit</Button>
-              <Button type="button" variant="danger" icon={<Icon name="trash" className="pcd-icon pcd-icon--sm" />} disabled={!row.can_delete} title={row.can_delete ? 'Delete this exercise' : 'Cannot delete: this exercise is used in one or more workout sessions'} onClick={() => row.can_delete && setDeleting(true)}>Delete</Button>
+              <Button type="button" variant="secondary" icon={<Icon size="sm" name="pencil" />} onClick={() => setEditing(true)}>Edit</Button>
+              <Button type="button" variant="danger" icon={<Icon size="sm" name="trash" />} disabled={!row.can_delete} title={row.can_delete ? 'Delete this exercise' : 'Cannot delete: this exercise is used in one or more workout sessions'} onClick={() => row.can_delete && setDeleting(true)}>Delete</Button>
             </div>
           )}
         />
@@ -182,7 +182,7 @@ export function ExerciseDetailsPage() {
                   {(usage.data?.therapist_filter_options ?? []).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
                 </Select>
               </div>
-              <div className="admin-exercise-details__usage-table-area tl-loading-section-anchor tl-loading-section-anchor--min">
+              <div className="admin-exercise-details__usage-table-area tl-loading-section-anchor relative tl-loading-section-anchor--min min-h-40">
                 <SectionOverlay show={usage.isFetching} message="Loading session usage…" />
                 {!usage.isFetching && (usage.data?.rows.length ?? 0) === 0 && (
                   <EmptyState size="compact" icon={filteredUsage ? MagnifyingGlassIcon : HeartIcon} title={filteredUsage ? 'No rows match the current filters' : 'No session usage yet'} description={filteredUsage ? 'Try adjusting or clearing your filters.' : 'This exercise is not assigned to any workout session yet.'} />
@@ -213,7 +213,7 @@ export function ExerciseDetailsPage() {
           <p className="tm-confirm-text">Delete <strong className="tm-confirm-name">{row?.name}</strong> and its attachments?</p>
         </ConfirmModal>
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

@@ -5,11 +5,11 @@ import type { ChartConfiguration } from 'chart.js';
 import { ChartJs } from '../../components/charts/ChartJs';
 import { Input } from '../../components/form/Input';
 import { TableOverlay } from '../../components/loading/TableOverlay';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { PaginationFooter } from '../../components/ui/PaginationFooter';
+import { Page } from '../../components/ui/Page';
+import { Pagination } from '../../components/ui/Pagination';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -198,9 +198,9 @@ export function AiUsagePage() {
   };
 
   return (
-    <PageFrame>
+    <Page>
       <div className="admin-ai-usage">
-        <AdminPageHeader title="AI Usage - react" subtitle="OpenAI case-brief requests across all therapists — tokens, status, and spend over time." />
+        <PageHeader title="AI Usage - react" subtitle="OpenAI case-brief requests across all therapists — tokens, status, and spend over time." />
         <div className="admin-ai-usage__live-region" role="status" aria-live="polite" aria-atomic="true">
           {summary ? `AI usage updated for ${query.data?.data.period_label} period.` : ''}
         </div>
@@ -273,7 +273,7 @@ export function AiUsagePage() {
           </div>
         </section>
 
-        <section className="admin-ai-usage__card admin-ai-usage__table-section tl-loading-table-anchor" aria-labelledby="admin-ai-usage-table-heading">
+        <section className="admin-ai-usage__card admin-ai-usage__table-section tl-loading-table-anchor relative" aria-labelledby="admin-ai-usage-table-heading">
           <TableOverlay show={query.isFetching} />
           <div className="admin-ai-usage__section-head">
             <h2 id="admin-ai-usage-table-heading" className="admin-ai-usage__section-title">Requests</h2>
@@ -323,12 +323,12 @@ export function AiUsagePage() {
           )}
           {meta && (
             <div className="admin-ai-usage__pagination">
-              <PaginationFooter total={meta.total} perPage={meta.per_page} currentPage={meta.current_page} hasPrev={meta.current_page > 1} hasMore={meta.current_page < meta.last_page} onPrev={() => setPage((current) => Math.max(1, current - 1))} onNext={() => setPage((current) => current + 1)} label="requests" busy={query.isFetching} />
+              <Pagination variant="footer" total={meta.total} perPage={meta.per_page} currentPage={meta.current_page} hasPrev={meta.current_page > 1} hasMore={meta.current_page < meta.last_page} onPrev={() => setPage((current) => Math.max(1, current - 1))} onNext={() => setPage((current) => current + 1)} label="requests" busy={query.isFetching} />
             </div>
           )}
         </section>
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

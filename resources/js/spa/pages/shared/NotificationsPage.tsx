@@ -4,11 +4,11 @@ import { Button } from '../../components/ui/Button';
 import { useEffect, useRef, useState } from 'react';
 import { AdjustmentsHorizontalIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
-import { PaginationFooter } from '../../components/ui/PaginationFooter';
+import { Pagination } from '../../components/ui/Pagination';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { api } from '../../lib/api/client';
@@ -258,11 +258,11 @@ export function NotificationsPage() {
   };
 
   return (
-    <PageFrame>
+    <Page>
       <div className="notif-page fi-not-prose">
         <div className="notif-page__inner">
           {panel === 'admin' && (
-            <AdminPageHeader
+            <PageHeader
               title="Notifications - react"
               subtitle={SUBTITLES.admin}
               actions={
@@ -273,7 +273,7 @@ export function NotificationsPage() {
 
                     onClick={() => setBroadcastOpen(true)}
                   >
-                    <Icon name="megaphone" className="size-4" />
+                    <Icon size="sm" name="megaphone" />
                     Broadcast
                   </Button>
                 </div>
@@ -364,7 +364,7 @@ export function NotificationsPage() {
                             </div>
                           </div>
                           <Button variant="secondary" type="button" onClick={() => changeFilters({ range: 'all_time', from: '', to: '' })}>
-                            <Icon name="x-mark" className="notif-date-clear__icon" />
+                            <Icon name="x-mark" />
                             Clear range
                           </Button>
                         </div>
@@ -384,14 +384,14 @@ export function NotificationsPage() {
                   tabIndex={hasSelection ? undefined : -1}
                   onClick={() => markRead.mutate()}
                 >
-                  <Icon name="check" className="size-4" aria-hidden="true" />
+                  <Icon size="sm" name="check" aria-hidden="true" />
                   Mark read
                 </Button>
                 {hasSelection && (
                   <>
                     <span className="notif-controls__selection-count">{selectAll ? `All ${inbox?.total ?? 0} selected` : `${selected.length} selected`}</span>
                     <Button variant="danger" type="button" onClick={() => setDeleteOpen(true)}>
-                      <Icon name="trash" className="size-4" aria-hidden="true" />
+                      <Icon size="sm" name="trash" aria-hidden="true" />
                       Delete
                     </Button>
                     <Button variant="ghost" type="button" onClick={clearSelection}>Cancel</Button>
@@ -399,7 +399,7 @@ export function NotificationsPage() {
                 )}
                 {(inbox?.globalUnread ?? 0) > 0 && (
                   <Button variant="secondary" type="button" data-notifications-mark-all-read onClick={() => setMarkAllOpen(true)}>
-                    <Icon name="check" className="size-4" aria-hidden="true" />
+                    <Icon size="sm" name="check" aria-hidden="true" />
                     Mark all as read
                   </Button>
                 )}
@@ -446,14 +446,14 @@ export function NotificationsPage() {
               <EmptyState
                 title="No notifications yet"
                 description="Notifications will appear here when there is activity on your account."
-                iconSlot={<Icon name="bell" className="tl-empty-state__icon" />}
+                iconSlot={<Icon name="bell" />}
               />
             )}
           </section>
 
           {(inbox?.total ?? 0) > 0 && (
             <div className="notif-pagination-wrap">
-              <PaginationFooter
+              <Pagination variant="footer"
                 total={inbox?.total ?? 0}
                 perPage={PER_PAGE}
                 currentPage={inbox?.page ?? filters.page}
@@ -500,9 +500,7 @@ export function NotificationsPage() {
       <FormModal
         title={detail?.title ?? 'Notification'}
         subtitle={detail?.subtitle}
-        dialogId="notif-detail"
-        overlayClass="notif-detail-overlay"
-        modalClass="notif-detail-modal"
+        dialogId="notif-detail" size="wide"
         open={detail !== null}
         onClose={() => {
           setDetail(null);
@@ -531,7 +529,7 @@ export function NotificationsPage() {
           </>
         )}
       </FormModal>
-    </PageFrame>
+    </Page>
   );
 }
 
@@ -575,7 +573,7 @@ function NotificationRow({ row, picked, viewing, onToggle, onOpen }: { row: Row;
       </div>
       <time className="notif-item__date" dateTime={row.createdAt} title={row.fullDate}>{row.dateLabel}</time>
       <span className="notif-item__trail" aria-hidden="true">
-        <Icon name="chevron-right" className="notif-item__trail-icon" />
+        <Icon name="chevron-right" />
       </span>
     </div>
   );

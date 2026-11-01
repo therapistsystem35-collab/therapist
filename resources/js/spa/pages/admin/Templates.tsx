@@ -9,10 +9,10 @@ import { DocumentTextIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { FormModal } from '../../components/modal/FormModal';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
-import { PageFrame } from '../../components/ui/PageFrame';
+import { Page } from '../../components/ui/Page';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -51,10 +51,10 @@ export function TemplatesPage() {
   const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.admin.templates });
 
   return (
-    <PageFrame>
+    <Page>
       <div className="templates-page">
-        <AdminPageHeader title="Templates - react" subtitle="Manage form templates for admin and therapist workflows." actions={
-          <Button type="button" variant="primary" icon={<Icon name="plus" className="pcd-icon pcd-icon--sm" />} onClick={() => setOpen(true)}>Create template</Button>
+        <PageHeader title="Templates - react" subtitle="Manage form templates for admin and therapist workflows." actions={
+          <Button type="button" variant="primary" icon={<Icon size="sm" name="plus" />} onClick={() => setOpen(true)}>Create template</Button>
         } />
         <section className="templates-page__grid-section" aria-label="Template library">
           {rows.length === 0 && !list.isLoading ? (
@@ -75,7 +75,7 @@ export function TemplatesPage() {
                     <div><dt>Fields</dt><dd>{row.fields_count}</dd></div>
                   </dl>
                   <footer className="templates-page__card-footer">
-                    <Button type="button" variant="secondary" icon={<Icon name="pencil" className="pcd-icon pcd-icon--sm" />} onClick={() => setEditing(row)}>Edit template</Button>
+                    <Button type="button" variant="secondary" icon={<Icon size="sm" name="pencil" />} onClick={() => setEditing(row)}>Edit template</Button>
                   </footer>
                 </article>
               ))}
@@ -85,7 +85,7 @@ export function TemplatesPage() {
         <TemplateModal open={open} title="Create template" subtitle="Define ownership, type, and where this form template applies." options={options.data} initial={blank()} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); refresh(); }} />
         <TemplateModal open={editing !== null} title="Edit template" subtitle="Update ownership, type, and where this form template applies." options={options.data} templateId={editing?.id} initial={editing?.edit ?? blank()} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); }} />
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

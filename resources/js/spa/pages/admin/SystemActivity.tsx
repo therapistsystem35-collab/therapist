@@ -15,8 +15,8 @@ import {
   UserPlusIcon,
 } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Input } from '../../components/form/Input';
 import { Select } from '../../components/form/Select';
@@ -247,9 +247,9 @@ export function SystemActivityPage() {
   };
 
   return (
-    <PageFrame>
+    <Page>
       <div className="system-activity-page">
-        <AdminPageHeader title="System Activity" subtitle="Readable business and security events, with technical audit details one click away." />
+        <PageHeader title="System Activity" subtitle="Readable business and security events, with technical audit details one click away." />
 
         <section className="system-activity-page__panel" aria-label="System activity" ref={feedRef}>
           {loading ? (
@@ -404,7 +404,7 @@ export function SystemActivityPage() {
           )}
         </section>
 
-        <FormModal title="Activity details" subtitle="A plain-language summary of this event." dialogId="system-activity-details" overlayClass="tm-overlay--bounded" modalClass="tm-modal--bounded system-activity-page__details-modal" open={viewing !== null} onClose={() => setViewing(null)}>
+        <FormModal title="Activity details" subtitle="A plain-language summary of this event." dialogId="system-activity-details" size="wide" open={viewing !== null} onClose={() => setViewing(null)}>
           {viewing && (
             <div className="system-activity-page__details">
               <div className="system-activity-page__details-body">
@@ -474,7 +474,7 @@ export function SystemActivityPage() {
           )}
         </FormModal>
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

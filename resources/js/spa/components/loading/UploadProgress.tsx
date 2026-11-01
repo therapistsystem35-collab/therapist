@@ -1,53 +1,40 @@
 import type { ReactNode } from 'react';
-import { cn } from '../../lib/cn';
 
-/**
- * UploadProgress — React port of resources/views/components/loading/upload-progress.blade.php.
- * Wraps the file input; feed it from axios `onUploadProgress`
- * (Math.round(event.loaded / event.total * 100)).
- *
- *   div.tl-loading-upload
- *     {children}
- *     div.tl-loading-upload-panel   (while uploading) > .tl-loading-upload__status (label + %) + .tl-loading-upload__track > .tl-loading-upload__fill (width %)
- *     div.tl-loading-upload__success (done at 100%, when showSuccess)
- */
 export interface UploadProgressProps {
   uploading: boolean;
-  /** 0–100 */
   progress: number;
   uploadingLabel?: ReactNode;
   successMessage?: ReactNode;
   showSuccess?: boolean;
-  className?: string;
   children?: ReactNode;
 }
 
+/** File-input progress. Feed `progress` from the upload event, 0–100. */
 export function UploadProgress({
   uploading,
   progress,
   uploadingLabel = 'Uploading…',
   successMessage = '✓ File ready to upload',
   showSuccess = true,
-  className,
   children,
 }: UploadProgressProps) {
   const percent = Math.max(0, Math.min(100, Math.round(progress)));
 
   return (
-    <div className={cn('tl-loading-upload', className)}>
+    <div className="flex flex-col gap-2">
       {children}
       {uploading && (
-        <div className="tl-loading-upload-panel">
-          <div className="tl-loading-upload__status">
-            <p className="tl-loading-upload__label">{uploadingLabel}</p>
-            <p className="tl-loading-upload__percent">{`${percent}%`}</p>
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between text-label text-muted">
+            <p>{uploadingLabel}</p>
+            <p>{`${percent}%`}</p>
           </div>
-          <div className="tl-loading-upload__track">
-            <div className="tl-loading-upload__fill" style={{ width: `${percent}%` }} />
+          <div className="h-1.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--color-muted)_25%,var(--color-surface))]">
+            <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
           </div>
         </div>
       )}
-      {showSuccess && !uploading && percent === 100 && <div className="tl-loading-upload__success">{successMessage}</div>}
+      {showSuccess && !uploading && percent === 100 && <div className="text-label text-success">{successMessage}</div>}
     </div>
   );
 }

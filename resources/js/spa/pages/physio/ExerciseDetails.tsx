@@ -15,6 +15,8 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { ExerciseFormModal, type ExerciseFields } from './ExerciseForm';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 type DocumentRow = { id: string; url: string; file_name: string; file_size: string; category: string; is_image: boolean; is_pdf: boolean };
 type Details = {
@@ -135,6 +137,9 @@ export function ExerciseDetailsPage() {
   const pages = usage.data ? Array.from({ length: usage.data.pagination.last_page }, (_, index) => index + 1).filter((number) => Math.abs(number - usage.data.pagination.current_page) <= 2) : [];
 
   return (
+    <Page>
+      <PageHeader title="Exercise" />
+
     <div className="exercise-details-page exercise-details-page--with-usage exercises-page">
       <Breadcrumb truncate items={[{ url: '/physio-dashboard/exercises', label: 'Exercises' }, { url: null, label: data.name || 'Exercise details' }]} />
       <header className="exercise-details-header">
@@ -142,8 +147,8 @@ export function ExerciseDetailsPage() {
           <p className="exercise-details-eyebrow">Exercise library</p>
           {(data.can_edit || data.can_delete) && (
             <div className="exercise-details-header-actions">
-              {data.can_edit && <Button variant="secondary" type="button" onClick={() => { setErrors({}); setFields(data.edit); setEditing(true); }}><Icon name="pencil" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Edit</span></Button>}
-              {data.can_delete && <Button variant="secondary" type="button" onClick={() => setDeleting(true)}><Icon name="trash" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Delete</span></Button>}
+              {data.can_edit && <Button variant="secondary" type="button" onClick={() => { setErrors({}); setFields(data.edit); setEditing(true); }}><Icon size="sm" name="pencil" /><span className="pcd-btn__label">Edit</span></Button>}
+              {data.can_delete && <Button variant="secondary" type="button" onClick={() => setDeleting(true)}><Icon size="sm" name="trash" /><span className="pcd-btn__label">Delete</span></Button>}
             </div>
           )}
         </div>
@@ -278,6 +283,9 @@ export function ExerciseDetailsPage() {
         {preview?.is_image ? <img src={preview.url} alt={preview.file_name} /> : <a href={preview?.url} target="_blank" rel="noopener noreferrer">{preview?.file_name}</a>}
       </FormModal>
     </div>
+  
+  
+    </Page>
   );
 }
 
@@ -293,5 +301,6 @@ function SectionHead({ id, title, lead, open, onToggle, controls, label, flush =
       </Button>
       <Button variant="secondary" type="button" aria-expanded={open} aria-controls={controls} aria-label={label} onClick={onToggle}><ChevronDownIcon className="pcd-icon pcd-icon--sm" /></Button>
     </div>
+  
   );
 }

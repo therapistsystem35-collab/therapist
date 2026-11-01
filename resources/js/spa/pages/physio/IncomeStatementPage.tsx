@@ -11,6 +11,8 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { toast } from '../../lib/toast/toast';
 import { incomeBreakdownChart, incomeSeriesChart } from './analysisCharts';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 type Statement = {
   totalRevenue: number;
@@ -135,6 +137,9 @@ export function IncomeStatementPage() {
   };
 
   return (
+    <Page>
+      <PageHeader title="Income" />
+
     <div className="is-page">
       <header className="is-page__header">
         <div>
@@ -323,5 +328,8 @@ export function IncomeStatementPage() {
         </section>
       )}
     </div>
+  
+  
+    </Page>
   );
 }

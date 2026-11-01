@@ -23,7 +23,8 @@ import { Input } from '../../components/form/Input';
 import { Select } from '../../components/form/Select';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { PageFrame } from '../../components/ui/PageFrame';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { api } from '../../lib/api/client';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -203,12 +204,9 @@ export function AnalyticsPage() {
   };
 
   return (
-    <PageFrame>
+    <Page>
+      <PageHeader title="Analytics" subtitle="How therapists use TheraLink, and how the business is doing." />
       <div className="admin-analytics">
-        <header className="admin-analytics__header">
-          <h1>Analytics - react</h1>
-          <p>How therapists use TheraLink, and how the business is doing.</p>
-        </header>
 
         <section className="admin-analytics__panel admin-analytics__filters" aria-label="Analytics filters">
           <div className="admin-analytics__bar">
@@ -310,7 +308,7 @@ export function AnalyticsPage() {
         <ChannelsSection data={sections.usage} chartsReady={chartsReady} />
         <TherapistsSection top={sections.top} attention={sections.attention} therapistFiltered={applied.therapist !== ''} chartsReady={chartsReady} />
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

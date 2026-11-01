@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useClickOutside, useEscapeKey } from '../../lib/overlay';
 import { onFlagError, optionMatchesQuery } from '../../lib/phone';
+import { controlClass } from '../ui/control';
 
 /**
  * Shared core of FlagSearchableSelect and TimezoneSelect — port of `searchableSelect()` in
@@ -108,39 +109,40 @@ export function SearchableSelect<T extends SearchableOption>({
   const showPinnedDivider = (option: T) => !query.trim() && Boolean(option.pinned);
 
   return (
-    <div className="flag-select" ref={rootRef}>
+    <div className="relative w-full" ref={rootRef}>
       <button
         type="button"
-        className={invalid ? 'flag-select__trigger tm-input is-invalid' : 'flag-select__trigger tm-input'}
+        className={`${controlClass} flex items-center justify-between`}
         disabled={disabled}
+        aria-invalid={invalid || undefined}
         onClick={toggle}
         aria-expanded={isTimezone ? (open ? 'true' : 'false') : undefined}
         aria-haspopup={isTimezone ? 'listbox' : undefined}
       >
         {selected ? (
-          <span className="flag-select__trigger-inner">
+          <span className="flex min-w-0 items-center gap-2">
             {(!isTimezone || selected.flag) && (
-              <img className="flag-select__flag" src={selected.flag} alt={selected.name} loading="lazy" decoding="async" onError={onFlagError} />
+              <img className="h-4 w-6 shrink-0 rounded-sm object-cover" src={selected.flag} alt={selected.name} loading="lazy" decoding="async" onError={onFlagError} />
             )}
             {isTimezone ? (
-              <span className="flag-select__name">{selected.label}</span>
+              <span className="truncate">{selected.label}</span>
             ) : renderDial ? (
-              <span className="flag-select__dial">{`+${selected.dial ?? ''}`}</span>
+              <span>{`+${selected.dial ?? ''}`}</span>
             ) : (
-              <span className="flag-select__name">{selected.name}</span>
+              <span className="truncate">{selected.name}</span>
             )}
           </span>
         ) : (
-          <span className="flag-select__placeholder">{placeholder}</span>
+          <span className="text-muted">{placeholder}</span>
         )}
       </button>
 
       {open && (
-        <div className="flag-select__panel" ref={panelRef}>
+        <div className="absolute z-50 mt-1 max-h-64 w-full overflow-auto rounded-control border border-border bg-surface shadow-card" ref={panelRef}>
           <input
             ref={searchRef}
             type="search"
-            className="flag-select__search"
+            className={`${controlClass} rounded-none border-0 border-b`}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={searchPlaceholder}
@@ -151,23 +153,23 @@ export function SearchableSelect<T extends SearchableOption>({
               }
             }}
           />
-          <div className="flag-select__options">
+          <div>
             {filtered.map((option) => (
               <button
                 key={String(option[valueKey])}
                 type="button"
-                className={!isTimezone && showPinnedDivider(option) ? 'flag-select__option flag-select__option--divider-after' : 'flag-select__option'}
+                className={`flex w-full items-center gap-2 px-3 py-2 text-left text-control hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,var(--color-surface))] ${!isTimezone && showPinnedDivider(option) ? 'border-b border-border' : ''}`}
                 aria-selected={isTimezone ? String(option[valueKey]) === value : undefined}
                 onClick={() => choose(option)}
               >
                 {(!isTimezone || option.flag) && (
-                  <img className="flag-select__flag" src={option.flag} alt={option.name} loading="lazy" decoding="async" onError={onFlagError} />
+                  <img className="h-4 w-6 shrink-0 rounded-sm object-cover" src={option.flag} alt={option.name} loading="lazy" decoding="async" onError={onFlagError} />
                 )}
-                <span className="flag-select__option-main">{option.name}</span>
+                <span className="min-w-0 flex-1 truncate">{option.name}</span>
                 {isTimezone ? (
-                  <span className="flag-select__option-meta">{option.meta}</span>
+                  <span className="text-label text-muted">{option.meta}</span>
                 ) : (
-                  renderDial && <span className="flag-select__option-meta">{`+${option.dial ?? ''}`}</span>
+                  renderDial && <span className="text-label text-muted">{`+${option.dial ?? ''}`}</span>
                 )}
               </button>
             ))}

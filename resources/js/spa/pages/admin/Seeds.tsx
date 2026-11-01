@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { api } from '../../lib/api/client';
@@ -47,9 +47,9 @@ export function SeedsPage() {
   const loading = catalog.isPending;
 
   return (
-    <PageFrame>
+    <Page>
       <div className="seeds-page">
-        <AdminPageHeader title="Seeds" subtitle="Run catalog seeders for staging and production. Each action is idempotent and requires confirmation." />
+        <PageHeader title="Seeds" subtitle="Run catalog seeders for staging and production. Each action is idempotent and requires confirmation." />
         {loading ? (
           <SectionOverlay show message="Loading seeds…" />
         ) : (
@@ -77,6 +77,6 @@ export function SeedsPage() {
           <p className="tm-confirm-hint">{pending?.confirm_body}</p>
         </ConfirmModal>
       </div>
-    </PageFrame>
+    </Page>
   );
 }

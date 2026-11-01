@@ -1,52 +1,35 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { cn } from '../../lib/cn';
 import { Button } from '../ui/Button';
 import { useBodyScrollLock, useClickOutside, useEscapeKey, useFocusTrap } from '../../lib/overlay';
 
 /**
- * FormModal — React port of resources/views/components/form-modal.blade.php (Pattern A).
- * Spec: docs/[09] Sweid/react-conversion/pages/_shared/components.md §2.1
- *
- * Same markup/classes as the expanded Blade:
- *   div.tm-overlay[.tl-modal-overlay][.is-open][.tm-overlay--locked] role=dialog
- *   └ div.tm-modal > .tm-modal__header (.tm-modal__heading, .tm-modal__header-trailing) + .tm-modal__body
- *
- * Behavior parity:
- * - Always mounted; visibility is the `.is-open` class (form-modal.css: `.tm-overlay { display:none }`).
- * - Closes on overlay click, Esc and ×; all blocked while `locked` (Blade `lockWhen`).
- * - `beforeClose` replaces the Physio unsaved-changes guard (`dirtyKey` → $store.unsavedChanges.requestClose):
- *   call `close()` to proceed or skip it to keep the modal open.
- * - A validation failure must NOT close the modal: callers close only after a successful submit.
+ * Form modal. Always mounted. Closes on overlay click, Esc, and the close button.
+ * `locked` and `busy` block every close path. `beforeClose` can keep it open.
+ * A validation failure must not close the modal: callers close only after a successful submit.
  */
 export interface FormModalProps {
   title: ReactNode;
   subtitle?: ReactNode;
-  /** Tap-to-reveal help copy beside the title (replaces the subtitle when set). */
   titleHelp?: ReactNode;
   dialogId?: string;
   open: boolean;
   onClose: () => void;
-  /** Blade `lockWhen`: true while submitting — blocks every close path and disables ×. */
   locked?: boolean;
-  /** Same lock, named the way the design-system contract names it. */
   busy?: boolean;
-  /** When set, the modal draws the footer with Button. The page does not pass footer buttons. */
   submitLabel?: ReactNode;
   cancelLabel?: ReactNode;
   busyLabel?: ReactNode;
   onSubmit?: () => void;
-  /** Blade `dirtyKey` guard; receives the real close function. */
   beforeClose?: (close: () => void) => void;
-  overlayClass?: string;
-  modalClass?: string;
-  /** Render in document.body + `tl-modal-overlay` (viewport-centred). */
+  size?: 'md' | 'wide' | 'narrow';
   teleport?: boolean;
-  /** Blade `dirtyKey` → `data-unsaved-key` attribute on the overlay. */
   dirtyKey?: string;
   headerTrailing?: ReactNode;
   children?: ReactNode;
 }
+
+const SIZE = { narrow: 'max-w-md', md: 'max-w-lg', wide: 'max-w-4xl' } as const;
 
 export function FormModal({
   title,
@@ -62,8 +45,7 @@ export function FormModal({
   busyLabel = 'Loading…',
   onSubmit,
   beforeClose,
-  overlayClass,
-  modalClass,
+  size = 'md',
   teleport = false,
   dirtyKey,
   headerTrailing,
@@ -72,7 +54,6 @@ export function FormModal({
   const overlayRef = useRef<HTMLDivElement>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const helpRef = useRef<HTMLDivElement>(null);
-
   const pending = locked || busy;
 
   const requestClose = useCallback(() => {
@@ -98,13 +79,7 @@ export function FormModal({
   const overlay = (
     <div
       ref={overlayRef}
-      className={cn(
-        'tm-overlay',
-        teleport && 'tl-modal-overlay',
-        open && 'is-open',
-        pending && 'tm-overlay--locked',
-        overlayClass,
-      )}
+      className={`fixed inset-0 z-50 items-center justify-center bg-black/45 p-4 ${open ? 'flex' : 'hidden'}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -116,11 +91,13 @@ export function FormModal({
         }
       }}
     >
-      <div className={cn('tm-modal', modalClass)} onClick={(event) => event.stopPropagation()}>
-        <div className="tm-modal__header">
+      <div
+        className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-card border border-border bg-surface shadow-overlay ${SIZE[size]}`}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div
             ref={helpRef}
-            className={cn('tm-modal__heading', hasHelp && 'tm-modal__heading--with-help')}
             onKeyDown={(event) => {
               if (hasHelp && event.key === 'Escape' && helpOpen) {
                 event.stopPropagation();
@@ -128,46 +105,36 @@ export function FormModal({
               }
             }}
           >
-            <div className="tm-modal__title-row">
-              <h2 id={titleId} className="tm-modal__title">
+            <div className="flex items-center gap-2">
+              <h2 id={titleId} className="text-base font-semibold text-foreground">
                 {title}
               </h2>
               {hasHelp && (
                 <button
                   type="button"
-                  className="tm-modal__help-btn"
+                  className="inline-flex size-6 items-center justify-center rounded-full text-muted"
                   onClick={() => setHelpOpen((value) => !value)}
                   aria-expanded={helpOpen ? 'true' : 'false'}
                   aria-controls={helpId}
                   aria-label="About this form"
                 >
-                  <span className="tm-modal__help-btn-glyph" aria-hidden="true">
-                    ?
-                  </span>
+                  ?
                 </button>
               )}
             </div>
             {hasHelp ? (
-              <div
-                id={helpId}
-                className="tm-modal__help-panel"
-                role="region"
-                aria-label="Form guidance"
-                hidden={!helpOpen}
-              >
-                <p className="tm-modal__help-text">{titleHelp}</p>
+              <div id={helpId} role="region" aria-label="Form guidance" hidden={!helpOpen}>
+                <p className="mt-1 text-control text-muted">{titleHelp}</p>
               </div>
             ) : (
-              subtitle !== undefined &&
-              subtitle !== null &&
-              subtitle !== '' && <p className="tm-modal__subtitle">{subtitle}</p>
+              subtitle !== undefined && subtitle !== null && subtitle !== '' && <p className="mt-1 text-control text-muted">{subtitle}</p>
             )}
           </div>
-          <div className="tm-modal__header-trailing">
+          <div className="flex items-center gap-2">
             {headerTrailing}
             <button
               type="button"
-              className="tm-modal__close"
+              className="rounded-control p-1 text-muted outline-none focus-visible:shadow-focus disabled:opacity-60"
               onClick={(event) => {
                 event.stopPropagation();
                 requestClose();
@@ -182,9 +149,9 @@ export function FormModal({
           </div>
         </div>
 
-        <div className="tm-modal__body">{children}</div>
+        <div className="overflow-y-auto px-5 py-4">{children}</div>
         {submitLabel !== undefined && (
-          <div className="tm-footer">
+          <div className="flex justify-end gap-2 border-t border-border px-5 py-4">
             <Button variant="secondary" disabled={pending} onClick={requestClose}>
               {cancelLabel}
             </Button>

@@ -11,10 +11,10 @@ import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { PaginationFooter } from '../../components/ui/PaginationFooter';
+import { Page } from '../../components/ui/Page';
+import { Pagination } from '../../components/ui/Pagination';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import type { PhoneCountryOption } from '../../lib/phone';
@@ -196,9 +196,9 @@ export function LeadsPage() {
   const summary = `${total.toLocaleString('en-US')} ${total === 1 ? 'lead' : 'leads'}${search !== '' ? ` matching “${search}”` : ''}${filtered ? ' with active filters' : ''}`;
 
   return (
-    <PageFrame>
+    <Page>
       <div className="leads-page">
-        <AdminPageHeader
+        <PageHeader
           title="Leads - react"
           subtitle="Track therapists to follow up about subscribing."
           actions={(
@@ -264,7 +264,7 @@ export function LeadsPage() {
               )}
             />
           ) : (
-            <div className="leads-page__table-wrap tl-loading-table-anchor">
+            <div className="leads-page__table-wrap tl-loading-table-anchor relative">
               <TableOverlay show={query.isFetching} />
               <table className="leads-page__table">
                 <thead>
@@ -312,7 +312,7 @@ export function LeadsPage() {
 
         {rows.length > 0 && meta && (
           <section className="leads-page__pagination" aria-label="Pagination">
-            <PaginationFooter
+            <Pagination variant="footer"
               total={meta.total}
               perPage={meta.per_page}
               currentPage={meta.current_page}
@@ -442,6 +442,6 @@ export function LeadsPage() {
         </p>
         <p className="tm-confirm-hint">This only removes the lead record. It does not affect any therapist account.</p>
       </ConfirmModal>
-    </PageFrame>
+    </Page>
   );
 }

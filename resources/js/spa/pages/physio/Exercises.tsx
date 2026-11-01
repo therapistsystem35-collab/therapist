@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { EllipsisVerticalIcon, QueueListIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
-import { DropdownMenu } from '../../components/laralcn/DropdownMenu';
+import { DropdownMenu } from '../../components/ui/DropdownMenu';
 import { Icon } from '../../components/ui/Icon';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { api } from '../../lib/api/client';
@@ -16,6 +16,8 @@ import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { ExerciseFormModal, blankExerciseFields, type ExerciseFields, type ExerciseOption } from './ExerciseForm';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 type Card = {
   id: string;
@@ -48,7 +50,8 @@ function labelOf(options: ExerciseOption[], value: string): string {
 }
 
 function dots(level: string): number {
-  return ({ beginner: 1, easy: 2, intermediate: 3, advanced: 4, expert: 5 } as Record<string, number>)[level.toLowerCase()] || 0;
+  return ({ beginner: 1, easy: 2, intermediate: 3, advanced: 4, expert: 5 } as Record<string, number>
+  )[level.toLowerCase()] || 0;
 }
 
 function activeTitle(exercise: Card): string {
@@ -172,10 +175,10 @@ export function ExercisesPage() {
       {!exercise.can_edit && exercise.is_default && exercise.can_toggle_active && (
         <Button variant="secondary" type="button" disabled={active.isPending} title={activeTitle(exercise)} aria-pressed={exercise.is_active} onClick={() => active.mutate({ id: exercise.id, isActive: !exercise.is_active })}>{exercise.is_active ? 'Deactivate' : 'Activate'}</Button>
       )}
-      <PanelLink className="exercise-card__icon-btn" to={`/physio-dashboard/exercises/details?exercise=${encodeURIComponent(exercise.id)}`} aria-label={`View ${exercise.name}`} title="View"><Icon name="eye" className="exercise-card__icon" /></PanelLink>
+      <PanelLink className="exercise-card__icon-btn" to={`/physio-dashboard/exercises/details?exercise=${encodeURIComponent(exercise.id)}`} aria-label={`View ${exercise.name}`} title="View"><Icon name="eye" /></PanelLink>
       {(exercise.can_pin || (exercise.can_edit && exercise.can_toggle_active)) && (
         <div className="exercise-card__more">
-          <DropdownMenu className="exercise-card__menu" align="end" trigger={<Button variant="secondary" type="button" aria-label="Exercise actions"><svg className="exercise-card__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg></Button>}>
+          <DropdownMenu align="end" trigger={<Button variant="secondary" size="sm" iconOnly type="button" aria-label="Exercise actions" icon={<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="size-4"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>}>Exercise actions</Button>}>
             {(close) => (
               <>
                 {exercise.can_pin && <Button variant="secondary" type="button" role="menuitem" disabled={pin.isPending || (!exercise.is_pinned && pinsAtLimit)} title={exercise.is_pinned ? 'Unpin exercise' : pinsAtLimit ? 'Maximum 15 pinned exercises' : 'Pin exercise'} onClick={() => { close(); pin.mutate(exercise.id); }}>{exercise.is_pinned ? 'Unpin' : 'Pin'}</Button>}
@@ -189,6 +192,9 @@ export function ExercisesPage() {
   );
 
   return (
+    <Page>
+      <PageHeader title="Exercises" />
+
     <div className="exercises-page exercises-library-page">
       <div className="exercises-page__library-island">
         <header className="exercises-page__header">
@@ -198,7 +204,7 @@ export function ExercisesPage() {
               <p className="exercises-page__intro">Manage your exercise library and assign to patients.</p>
             </div>
             <div className="exercises-page__header-actions">
-              <Button variant="primary" type="button" onClick={() => { setErrors({}); setCreateFields(blankExerciseFields()); setCreateOpen(true); }}><Icon name="plus" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">New exercise</span></Button>
+              <Button variant="primary" type="button" onClick={() => { setErrors({}); setCreateFields(blankExerciseFields()); setCreateOpen(true); }}><Icon size="sm" name="plus" /><span className="pcd-btn__label">New exercise</span></Button>
               <div className="exercises-page__menu">
                 <Button variant="secondary" type="button" aria-expanded={menuOpen} aria-haspopup="menu" aria-label="Exercise actions" onClick={() => setMenuOpen((open) => !open)}><EllipsisVerticalIcon className="pcd-icon pcd-icon--md" aria-hidden="true" /></Button>
                 {menuOpen && <div className="exercises-page__menu-panel" role="menu"><PanelLink to="/physio-dashboard/settings?section=exercises" className="exercises-page__menu-item" role="menuitem" onClick={() => setMenuOpen(false)}>Manage library</PanelLink></div>}
@@ -236,7 +242,7 @@ export function ExercisesPage() {
           </div>
           {chips.length > 0 && <div className="exercises-filters__chips">{chips.map((chip) => <Button variant="secondary" key={chip.key} type="button" onClick={() => clearChip(chip.key)}><span>{chip.label}</span><span aria-hidden="true">×</span></Button>)}<Button variant="secondary" type="button" onClick={() => { setSearch(''); setSource('all'); setBodyArea(''); setMuscle(''); setDifficulty(''); setStatus('active'); setSort('name'); }}>Clear all</Button></div>}
         </section>
-        <div className="exercise-cards-container tl-loading-section-anchor tl-loading-section-anchor--min">
+        <div className="exercise-cards-container tl-loading-section-anchor relative tl-loading-section-anchor--min min-h-40">
           <SectionOverlay show={list.isLoading} message="Loading exercises…" />
           {view === 'grid' && rows.length > 0 && (
             <div className="exercise-grid">
@@ -282,13 +288,16 @@ export function ExercisesPage() {
         </div>
         {selected.length > 0 && (
           <div className="exercises-selection-actions" role="toolbar" aria-label="Selected exercises">
-            {selectedRows.some((row) => !row.is_active) && <Button variant="secondary" type="button" disabled={active.isPending} title="Activate selected" aria-label="Activate selected" onClick={() => active.mutate({ ids: selected, isActive: true })}><Icon name="check" className="exercises-selection-actions__icon" /><span>Activate</span></Button>}
-            {selectedRows.some((row) => row.is_active) && <Button variant="secondary" type="button" disabled={active.isPending} title="Deactivate selected" aria-label="Deactivate selected" onClick={() => active.mutate({ ids: selected, isActive: false })}><Icon name="x-mark" className="exercises-selection-actions__icon" /><span>Deactivate</span></Button>}
+            {selectedRows.some((row) => !row.is_active) && <Button variant="secondary" type="button" disabled={active.isPending} title="Activate selected" aria-label="Activate selected" onClick={() => active.mutate({ ids: selected, isActive: true })}><Icon name="check" /><span>Activate</span></Button>}
+            {selectedRows.some((row) => row.is_active) && <Button variant="secondary" type="button" disabled={active.isPending} title="Deactivate selected" aria-label="Deactivate selected" onClick={() => active.mutate({ ids: selected, isActive: false })}><Icon name="x-mark" /><span>Deactivate</span></Button>}
           </div>
         )}
       </div>
       <ExerciseFormModal idPrefix="physio-exercise" fields={createFields} onChange={setCreateFields} options={catalog} errors={errors} busy={save.isPending} title="Create exercise" subtitle="Create and organize exercises for your therapist library." dialogId="create-physio-exercise" open={createOpen} onClose={() => setCreateOpen(false)} withFiles submitLabel="Create exercise" busyLabel="Saving…" onSubmit={(files) => save.mutate({ id: null, fields: createFields, files })} />
       <ExerciseFormModal idPrefix="physio-edit-exercise" fields={editFields} onChange={setEditFields} options={catalog} legacy={editor.data?.legacy} errors={errors} busy={save.isPending} title="Edit exercise" subtitle="Update this exercise in your library." dialogId="physio-edit-exercise-library" open={editId !== null} onClose={() => setEditId(null)} submitLabel="Save changes" busyLabel="Saving…" onSubmit={() => save.mutate({ id: editId, fields: editFields, files: [] })} />
     </div>
+  
+  
+    </Page>
   );
 }

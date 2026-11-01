@@ -5,6 +5,7 @@ import { Label } from './Label';
 /**
  * The only place a label, hint, and error are attached to a control.
  * Sets aria-invalid and aria-describedby on the child control.
+ * `full` spans both columns of Grid.
  */
 export function Field({
   id,
@@ -35,14 +36,14 @@ export function Field({
     : children;
 
   return (
-    <div className={full ? 'tm-field tm-field--full' : 'tm-field'}>
+    <div className={`flex flex-col gap-1 ${full ? 'sm:col-span-2' : ''}`}>
       {label !== undefined && (
         <Label htmlFor={id} required={required}>
           {label}
         </Label>
       )}
       {control}
-      {hint !== undefined && hint !== null && hint !== '' && <p className="tm-field-hint">{hint}</p>}
+      {hint !== undefined && hint !== null && hint !== '' && <p className="text-label text-muted">{hint}</p>}
       {id !== undefined && <FormFieldError field={id} error={error} />}
     </div>
   );

@@ -172,7 +172,6 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
         title="Broadcast notification"
         subtitle="Send an in-app notification to the selected audience."
         dialogId="admin-broadcast"
-        overlayClass="notif-broadcast-overlay"
         open={open}
         locked={locked}
         onClose={closeAll}
@@ -246,7 +245,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                             type="button"
                             variant="ghost"
                             aria-label={`Remove ${user.name}`}
-                            icon={<Icon name="x-mark" className="pcd-icon pcd-icon--sm" />}
+                            icon={<Icon size="sm" name="x-mark" />}
                             onClick={() => setSelected((current) => current.filter((item) => item.id !== user.id))}
                           />
                         </li>

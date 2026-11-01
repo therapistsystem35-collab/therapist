@@ -21,13 +21,14 @@ export function RadioGroup({
   onChange: (value: string) => void;
 }) {
   return (
-    <div role="radiogroup" className="tm-radio-group">
+    <div role="radiogroup" className="flex flex-col gap-2">
       {options.map((option) => (
-        <label key={option.value} className="tm-checkbox-label">
+        <label key={option.value} className="inline-flex items-center gap-2 text-control text-foreground">
           <input
             type="radio"
             name={name}
             value={option.value}
+            className="size-4 accent-primary"
             checked={value === option.value}
             disabled={disabled || option.disabled}
             onChange={() => onChange(option.value)}

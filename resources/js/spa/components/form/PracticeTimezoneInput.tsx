@@ -23,7 +23,7 @@ export function PracticeTimezoneInput({ id, options, value, onChange, disabled =
   const selectedId = value && value.trim() !== '' ? value : DEFAULT_PRACTICE_TIMEZONE;
 
   return (
-    <div id={id} className="timezone-select nationality-select">
+    <div id={id} className="w-full">
       <TimezoneSelect
         options={options}
         value={selectedId}

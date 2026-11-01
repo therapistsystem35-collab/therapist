@@ -1,5 +1,4 @@
 import { useId, type ReactNode } from 'react';
-import { cn } from '../../lib/cn';
 
 export interface TabItem {
   id: string;
@@ -7,10 +6,7 @@ export interface TabItem {
   hint?: ReactNode;
 }
 
-/**
- * Tabs — `nav.tm-settings-tabs` / `button.tm-settings-tab.is-active`.
- * On a narrow screen the row scrolls sideways, which is the existing settings rule.
- */
+/** Tab row. On a narrow screen the row scrolls sideways. */
 export function Tabs({
   tabs,
   value,
@@ -25,7 +21,7 @@ export function Tabs({
   const baseId = useId();
 
   return (
-    <nav className="tm-settings-tabs" role="tablist" aria-label={label}>
+    <nav className="flex gap-1 overflow-x-auto border-b border-border" role="tablist" aria-label={label}>
       {tabs.map((tab) => {
         const selected = tab.id === value;
         return (
@@ -34,14 +30,14 @@ export function Tabs({
             type="button"
             role="tab"
             id={`${baseId}-${tab.id}`}
-            className={cn('tm-settings-tab', selected && 'is-active')}
+            className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-control ${selected ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted'}`}
             aria-selected={selected ? 'true' : 'false'}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.id)}
           >
-            <span className="tm-settings-tab__text">
-              <span className="tm-settings-tab__label">{tab.label}</span>
-              {tab.hint !== undefined && <span className="tm-settings-tab__hint">{tab.hint}</span>}
+            <span className="flex flex-col items-start">
+              <span>{tab.label}</span>
+              {tab.hint !== undefined && <span className="text-label text-muted">{tab.hint}</span>}
             </span>
           </button>
         );

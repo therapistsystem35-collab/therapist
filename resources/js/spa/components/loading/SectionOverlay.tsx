@@ -1,16 +1,6 @@
 import type { AriaRole, ReactNode } from 'react';
-import { cn } from '../../lib/cn';
 import { BrandMark } from './BrandMark';
 
-/**
- * SectionOverlay — React port of resources/views/components/loading/section-overlay.blade.php.
- * Loading case "Async section" (and "Wizard / 2FA panel" with variant="pulse").
- *
- *   div.tl-loading-section[--pulse|--text] role=status aria-live=polite
- *     spinner  → BrandMark size=sm (.tl-loading-section__brand) + optional message
- *     skeleton → .tl-loading-skeleton > 3 lines (medium, short) + sr-only message
- *     pulse/text → message
- */
 export type SectionOverlayVariant = 'spinner' | 'pulse' | 'skeleton' | 'text';
 
 export interface SectionOverlayProps {
@@ -18,35 +8,30 @@ export interface SectionOverlayProps {
   variant?: SectionOverlayVariant;
   message?: ReactNode;
   role?: AriaRole;
-  className?: string;
 }
 
-export function SectionOverlay({ show, variant = 'spinner', message, role = 'status', className }: SectionOverlayProps) {
+/** Covers the nearest relative parent while a section loads. */
+export function SectionOverlay({ show, variant = 'spinner', message, role = 'status' }: SectionOverlayProps) {
   if (!show) {
     return null;
   }
 
-  const variantClass =
-    variant === 'pulse'
-      ? 'tl-loading-section tl-loading-section--pulse'
-      : variant === 'text'
-        ? 'tl-loading-section tl-loading-section--text'
-        : 'tl-loading-section';
+  const pulse = variant === 'pulse' ? 'animate-pulse' : '';
 
   return (
-    <div className={cn(variantClass, className)} role={role} aria-live="polite">
+    <div className={`absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-surface/80 p-4 text-control font-semibold text-foreground backdrop-blur-[2px] ${pulse}`} role={role} aria-live="polite">
       {variant === 'spinner' && (
         <>
-          <BrandMark size="sm" className="tl-loading-section__brand" />
+          <BrandMark size="sm" />
           {message && <span>{message}</span>}
         </>
       )}
       {variant === 'skeleton' && (
         <>
-          <div className="tl-loading-skeleton" aria-hidden="true">
-            <div className="tl-loading-skeleton__line" />
-            <div className="tl-loading-skeleton__line tl-loading-skeleton__line--medium" />
-            <div className="tl-loading-skeleton__line tl-loading-skeleton__line--short" />
+          <div className="flex w-full max-w-xs flex-col gap-2" aria-hidden="true">
+            <div className="h-3 w-full animate-pulse rounded-control bg-[color-mix(in_srgb,var(--color-muted)_25%,var(--color-surface))]" />
+            <div className="h-3 w-2/3 animate-pulse rounded-control bg-[color-mix(in_srgb,var(--color-muted)_25%,var(--color-surface))]" />
+            <div className="h-3 w-1/2 animate-pulse rounded-control bg-[color-mix(in_srgb,var(--color-muted)_25%,var(--color-surface))]" />
           </div>
           {message && <span className="sr-only">{message}</span>}
         </>

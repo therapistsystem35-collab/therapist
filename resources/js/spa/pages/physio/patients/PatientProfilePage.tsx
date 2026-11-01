@@ -27,13 +27,15 @@ import { Breadcrumb } from '../../../components/ui/Breadcrumb';
 import { ConfirmModal } from '../../../components/modal/ConfirmModal';
 import { FormModal } from '../../../components/modal/FormModal';
 import { EmptyState } from '../../../components/ui/EmptyState';
-import { PaginationFooter } from '../../../components/ui/PaginationFooter';
+import { Pagination } from '../../../components/ui/Pagination';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';
 import { PanelLink } from '../../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { toast } from '../../../lib/toast/toast';
+import { Page } from '../../../components/ui/Page';
+import { PageHeader } from '../../../components/ui/PageHeader';
 
 type CaseRow = {
   id: string;
@@ -248,6 +250,9 @@ export function PatientProfilePage() {
   const active = data.active_cases > 0;
 
   return (
+    <Page>
+      <PageHeader title="Patient" />
+
     <div className="patients-page page-container pp-page pp-profile">
       <Breadcrumb truncate items={[{ label: 'Patients', url: '/physio-dashboard/patients' }, { label: data.name, url: null }]} />
       <div className="patient-mobile-context">
@@ -472,7 +477,7 @@ export function PatientProfilePage() {
             </div>
             </>
           )}
-          <PaginationFooter total={filtered.length} perPage={pageSize} currentPage={Math.min(casePage, pageCount)} hasMore={casePage < pageCount} hasPrev={casePage > 1} label="cases" onNext={() => setCasePage((current) => current + 1)} onPrev={() => setCasePage((current) => Math.max(1, current - 1))} />
+          <Pagination variant="footer" total={filtered.length} perPage={pageSize} currentPage={Math.min(casePage, pageCount)} hasMore={casePage < pageCount} hasPrev={casePage > 1} label="cases" onNext={() => setCasePage((current) => current + 1)} onPrev={() => setCasePage((current) => Math.max(1, current - 1))} />
           </div>
         </div>
         </div>
@@ -502,6 +507,9 @@ export function PatientProfilePage() {
       <ExportModal patientId={patientId} name={data.name} fileNo={data.file_no} open={exportOpen} scope={exportScope} onScope={setExportScope} onClose={() => setExportOpen(false)} />
       <BookingModal patientId={patientId} open={bookingOpen} onClose={() => setBookingOpen(false)} onBooked={refresh} />
     </div>
+  
+  
+    </Page>
   );
 }
 
@@ -569,6 +577,7 @@ function CaseFormModal({ title, open, busy, form, errors, areas, editing, onChan
         </fieldset>
       </form>
     </FormModal>
+  
   );
 }
 
@@ -626,6 +635,7 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
         ))}
       </div>
     </FormModal>
+  
   );
 }
 
@@ -665,6 +675,7 @@ function ExportModal({ patientId, name, fileNo, open, scope, onScope, onClose }:
         <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel="Generating…">Generate PDF</Button>
       </form>
     </FormModal>
+  
   );
 }
 
@@ -748,5 +759,6 @@ function BookingModal({ patientId, open, onClose, onBooked }: { patientId: strin
         </fieldset>
       </form>
     </FormModal>
+  
   );
 }

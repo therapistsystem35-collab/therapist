@@ -5,8 +5,8 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
-import { PageFrame } from '../../components/ui/PageFrame';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Page } from '../../components/ui/Page';
 import { api } from '../../lib/api/client';
 import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -63,9 +63,9 @@ export function ExerciseLibraryImportPage() {
   });
 
   return (
-    <PageFrame>
+    <Page>
       <div className="tm-settings-page">
-        <AdminPageHeader title="Exercise library import - react" subtitle="Queue Excel library imports, attach missing covers, or wipe library rows. Progress updates while this page is open." />
+        <PageHeader title="Exercise library import - react" subtitle="Queue Excel library imports, attach missing covers, or wipe library rows. Progress updates while this page is open." />
 
         {progress?.active && (
           <div className="tm-exercise-import-queue-progress" role="status" aria-live="polite" aria-label={`${progress.label} progress`}>
@@ -151,6 +151,6 @@ export function ExerciseLibraryImportPage() {
           </form>
         </FormModal>
       </div>
-    </PageFrame>
+    </Page>
   );
 }

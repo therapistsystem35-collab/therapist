@@ -1,8 +1,8 @@
 import { useParams } from 'react-router-dom';
 import { FolderIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Breadcrumb } from '../../components/ui/Breadcrumb';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { api } from '../../lib/api/client';
@@ -71,13 +71,12 @@ export function TherapistDetailPage() {
   ];
 
   return (
-    <PageFrame>
+    <Page>
       <div className="td-page">
         <PanelLink className="pt-back-link" to="/patient-dashboard">
           ← Back to your treatment
         </PanelLink>
         <Breadcrumb
-          className="pt-desktop-breadcrumb"
           truncate
           items={[
             { label: 'Home', url: '/patient-dashboard' },
@@ -87,7 +86,7 @@ export function TherapistDetailPage() {
 
         {detail && (
           <>
-            <AdminPageHeader
+            <PageHeader
               title={detail.therapist.name}
               subtitle={detail.therapist.type}
               meta={
@@ -188,6 +187,6 @@ export function TherapistDetailPage() {
           </>
         )}
       </div>
-    </PageFrame>
+    </Page>
   );
 }

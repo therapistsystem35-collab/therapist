@@ -21,6 +21,8 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 type TemplateCard = {
   id: string;
@@ -107,6 +109,9 @@ export function TemplatesPage() {
   const copy = pending ? actionCopy(pending) : null;
 
   return (
+    <Page>
+      <PageHeader title="Templates" />
+
     <div className="templates-page">
       <header className="templates-page__header">
         <div>
@@ -256,5 +261,8 @@ export function TemplatesPage() {
         ) : null}
       </ConfirmModal>
     </div>
+  
+  
+    </Page>
   );
 }

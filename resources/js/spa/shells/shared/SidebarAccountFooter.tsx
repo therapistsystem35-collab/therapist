@@ -1,5 +1,5 @@
 import { ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
-import { Avatar } from '../../components/laralcn/Avatar';
+import { Avatar } from '../../components/ui/Avatar';
 import { SidebarFooter } from '../../components/laralcn/Sidebar';
 import type { ShellData } from '../../lib/shell/types';
 import { LogoutForm } from './LogoutForm';
@@ -11,7 +11,7 @@ export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
   const fallback = user.name.slice(0, 1).toUpperCase();
   const identity = (
     <>
-      <Avatar className="laralcn-sidebar-account-avatar size-8 shrink-0 rounded-lg" src={user.avatar_url} fallback={fallback} />
+      <Avatar shape="rounded" src={user.avatar_url} fallback={fallback} />
       <div className="laralcn-sidebar-account-copy min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
         <p className="laralcn-sidebar-account-name truncate">{user.name}</p>
         {user.email !== '' ? <p className="laralcn-sidebar-account-email truncate">{user.email}</p> : null}

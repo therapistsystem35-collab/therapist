@@ -10,9 +10,9 @@ import { isAxiosError } from 'axios';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { PaginationFooter } from '../../components/ui/PaginationFooter';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Page } from '../../components/ui/Page';
+import { Pagination } from '../../components/ui/Pagination';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -179,9 +179,9 @@ export function CompanyExpensesPage() {
   };
 
   return (
-    <PageFrame>
+    <Page>
       <div className="company-expenses-page">
-        <AdminPageHeader
+        <PageHeader
           title="Company Expenses - react"
           subtitle="Track TheraLink operating costs — hosting, subscriptions, contractors, and more."
           actions={(
@@ -309,7 +309,7 @@ export function CompanyExpensesPage() {
 
           {meta && (
             <div className="company-expenses-page__pagination">
-              <PaginationFooter
+              <Pagination variant="footer"
                 total={meta.total}
                 perPage={meta.per_page}
                 currentPage={meta.current_page}
@@ -406,7 +406,7 @@ export function CompanyExpensesPage() {
           <Button type="button" variant="secondary" onClick={() => setCategoriesOpen(false)}>Close</Button>
         </div>
       </FormModal>
-    </PageFrame>
+    </Page>
   );
 }
 

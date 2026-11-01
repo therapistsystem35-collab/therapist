@@ -2,8 +2,8 @@ import { Button } from '../../components/ui/Button';
 import { useState } from 'react';
 import { DocumentTextIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -93,7 +93,7 @@ export function HomePage() {
   };
 
   return (
-    <PageFrame>
+    <Page>
       {home?.guardian && (
         <div className="pt-guardian-banner">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -134,7 +134,7 @@ export function HomePage() {
       )}
 
       <div className="pt-page">
-        <AdminPageHeader title="Your treatment" subtitle="Follow your care, review your sessions, and find your exercises." />
+        <PageHeader title="Your treatment" subtitle="Follow your care, review your sessions, and find your exercises." />
 
         {home && (
           <div className="pt-home-stats" role="group" aria-label="Care team summary">
@@ -182,7 +182,7 @@ export function HomePage() {
           </section>
         )}
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

@@ -8,8 +8,8 @@ import { Checkbox } from '../../components/form/Checkbox';
 import { Input } from '../../components/form/Input';
 import { Switch } from '../../components/form/Switch';
 import { Textarea } from '../../components/form/Textarea';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
@@ -93,8 +93,8 @@ export function BlogCategoriesPage() {
   };
 
   return (
-    <PageFrame>
-      <AdminPageHeader title="Blog Categories" subtitle="Categories group posts on the blog and appear as filters at the top of it." />
+    <Page>
+      <PageHeader title="Blog Categories" subtitle="Categories group posts on the blog and appear as filters at the top of it." />
       <div className="tm-settings-card__actions">
         <Input type="search" placeholder="Search" aria-label="Search categories" value={search} onChange={(event) => setSearch(event.target.value)} />
         <PanelLink to="/admin-dashboard/blog-categories/create" className="pcd-btn pcd-btn--primary pcd-btn--section-edit"><span className="pcd-btn__label">Create category</span></PanelLink>
@@ -148,7 +148,7 @@ export function BlogCategoriesPage() {
       <ConfirmModal title="Permanently delete category?" dialogId="blog-category-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null}>
         <p className="tm-confirm-text">{pendingDelete ? (pendingDelete.posts_count > 0 ? `This category is used by ${pendingDelete.posts_count} ${pendingDelete.posts_count === 1 ? 'post' : 'posts'}, so it cannot be deleted.` : 'This cannot be undone.') : ''}</p>
       </ConfirmModal>
-    </PageFrame>
+    </Page>
   );
 }
 
@@ -229,12 +229,12 @@ export function BlogCategoryFormPage() {
   };
 
   if ((editing && !ready) || (!editing && catalog.isPending)) {
-    return <PageFrame><SectionOverlay show message="Loading category…" /></PageFrame>;
+    return <Page><SectionOverlay show message="Loading category…" /></Page>;
   }
 
   return (
-    <PageFrame>
-      <AdminPageHeader title={editing ? 'Edit category' : 'Create category'} subtitle="Categories group posts on the blog and appear as filters at the top of it." />
+    <Page>
+      <PageHeader title={editing ? 'Edit category' : 'Create category'} subtitle="Categories group posts on the blog and appear as filters at the top of it." />
       <form className="tm-settings-card" onSubmit={submit}>
         <div className="tm-grid">
           <div className="tm-field">
@@ -277,6 +277,6 @@ export function BlogCategoryFormPage() {
           <PanelLink to="/admin-dashboard/blog-categories" className="pcd-btn pcd-btn--secondary">Cancel</PanelLink>
         </div>
       </form>
-    </PageFrame>
+    </Page>
   );
 }

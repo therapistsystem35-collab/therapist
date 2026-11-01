@@ -19,25 +19,31 @@ export function Table({
   empty?: ReactNode;
 }) {
   return (
-    <div className="pcd-card pcd-card--table">
-      <table className="pcd-table">
+    <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-card">
+      <table className="w-full border-collapse text-left text-control">
         <thead>
-          <tr className="pcd-table__row">
+          <tr>
             {columns.map((column) => (
-              <th key={column.key} className="pcd-table__th">{column.header}</th>
+              <th key={column.key} className="border-b border-border px-3 py-2 text-label font-medium text-muted">
+                {column.header}
+              </th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.length === 0 ? (
-            <tr className="pcd-table__row">
-              <td className="pcd-table__td" colSpan={columns.length}>{empty}</td>
+            <tr>
+              <td className="px-3 py-4 text-muted" colSpan={columns.length}>
+                {empty}
+              </td>
             </tr>
           ) : (
             rows.map((row, index) => (
-              <tr key={index} className="pcd-table__row">
+              <tr key={index}>
                 {columns.map((column) => (
-                  <td key={column.key} className="pcd-table__td">{row[column.key]}</td>
+                  <td key={column.key} className="border-b border-border px-3 py-2 text-foreground">
+                    {row[column.key]}
+                  </td>
                 ))}
               </tr>
             ))

@@ -20,6 +20,8 @@ import { FormModal } from '../../../components/modal/FormModal';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { api } from '../../../lib/api/client';
 import { queryKeys } from '../../../lib/api/queryKeys';
+import { Page } from '../../../components/ui/Page';
+import { PageHeader } from '../../../components/ui/PageHeader';
 
 type AppointmentDetail = {
   patient_name: string;
@@ -224,6 +226,9 @@ export function AppointmentsChainPage(): ReactNode {
   };
 
   return (
+    <Page>
+      <PageHeader title="Appointments" />
+
     <div className="pac-page patients-page page-container pp-page">
       <div className="pac-header">
         <div className="pac-header__titles">
@@ -506,8 +511,7 @@ export function AppointmentsChainPage(): ReactNode {
       <FormModal
         title={detail?.detail.patient_name || 'Appointment'}
         subtitle={detail ? `${detail.detail.date_label} — ${detail.detail.time_label} · ${detail.detail.duration_minutes} min` : ''}
-        dialogId="appt-detail"
-        modalClass="appt-detail-modal"
+        dialogId="appt-detail" size="wide"
         open={detail !== null}
         onClose={() => setDetail(null)}
         teleport
@@ -575,5 +579,8 @@ export function AppointmentsChainPage(): ReactNode {
         </p>
       </ConfirmModal>
     </div>
+  
+  
+    </Page>
   );
 }

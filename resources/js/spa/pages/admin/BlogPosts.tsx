@@ -3,8 +3,8 @@ import { NewspaperIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
 import { Input } from '../../components/form/Input';
 import { Select } from '../../components/form/Select';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
@@ -72,8 +72,8 @@ export function BlogPostsPage() {
   const filtered = debounced !== '' || status !== '' || locale !== '' || category !== '';
 
   return (
-    <PageFrame>
-      <AdminPageHeader title="Blog Posts" subtitle="Posts appear on the public blog at /en/blog once they are published." />
+    <Page>
+      <PageHeader title="Blog Posts" subtitle="Posts appear on the public blog at /en/blog once they are published." />
       <div className="tm-settings-card__actions">
         <Input type="search" placeholder="Search by title" aria-label="Search by title" value={search} onChange={(event) => setSearch(event.target.value)} />
         <Select aria-label="Status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
@@ -139,6 +139,6 @@ export function BlogPostsPage() {
           )}
         </div>
       )}
-    </PageFrame>
+    </Page>
   );
 }

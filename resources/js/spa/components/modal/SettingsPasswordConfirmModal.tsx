@@ -38,8 +38,8 @@ export function SettingsPasswordConfirmModal({
       busyLabel="Changing…"
       onConfirm={onConfirm}
     >
-      <p className="tm-confirm-text">{body}</p>
-      <p className="tm-confirm-hint">{hint}</p>
+      <p className="text-control text-foreground">{body}</p>
+      <p className="mt-2 text-label text-muted">{hint}</p>
     </ConfirmModal>
   );
 }

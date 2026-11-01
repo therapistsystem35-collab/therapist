@@ -6,10 +6,10 @@ import { QueueListIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { FormModal } from '../../components/modal/FormModal';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
-import { PageFrame } from '../../components/ui/PageFrame';
+import { Page } from '../../components/ui/Page';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -86,10 +86,10 @@ export function ExercisesPage() {
   const refresh = () => { setPage(1); void queryClient.invalidateQueries({ queryKey: ['admin', 'exercises'] }); };
 
   return (
-    <PageFrame>
+    <Page>
       <div className="exercises-page">
-        <AdminPageHeader title="Exercises - react" subtitle="Platform-wide exercise library. Filters and load-more fetch pages from the server." actions={
-          <Button variant="primary" type="button" icon={<Icon name="plus" className="pcd-icon pcd-icon--sm" />} onClick={() => setCreateOpen(true)}>Add exercise</Button>
+        <PageHeader title="Exercises - react" subtitle="Platform-wide exercise library. Filters and load-more fetch pages from the server." actions={
+          <Button variant="primary" type="button" icon={<Icon size="sm" name="plus" />} onClick={() => setCreateOpen(true)}>Add exercise</Button>
         } />
 
         <section className="exercises-page__stats" aria-label="Exercise library statistics">
@@ -151,9 +151,9 @@ export function ExercisesPage() {
                   </dl>
                   <div className="exercises-page__card-actions">
                     <PanelLink to={`/admin-dashboard/exercise-details?exercise=${encodeURIComponent(row.id)}`} className="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact">
-                      <Icon name="eye" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">View</span>
+                      <Icon size="sm" name="eye" /><span className="pcd-btn__label">View</span>
                     </PanelLink>
-                    <Button variant="secondary" type="button" icon={<Icon name="pencil" className="pcd-icon pcd-icon--sm" />} onClick={() => setEditId(row.id)}>Edit</Button>
+                    <Button variant="secondary" type="button" icon={<Icon size="sm" name="pencil" />} onClick={() => setEditId(row.id)}>Edit</Button>
                   </div>
                 </li>
               ))}
@@ -173,7 +173,7 @@ export function ExercisesPage() {
         <ExerciseModal open={createOpen} title="Add exercise" options={options.data ?? EMPTY_OPTIONS} onClose={() => setCreateOpen(false)} onSaved={refresh} />
         <ExerciseModal open={editId !== null} title="Edit exercise" exerciseId={editId} options={options.data ?? EMPTY_OPTIONS} onClose={() => setEditId(null)} onSaved={refresh} />
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

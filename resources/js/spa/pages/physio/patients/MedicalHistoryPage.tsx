@@ -12,6 +12,8 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { api } from '../../../lib/api/client';
 import { queryKeys } from '../../../lib/api/queryKeys';
 import { PanelLink } from '../../../lib/navigation/PanelLink';
+import { Page } from '../../../components/ui/Page';
+import { PageHeader } from '../../../components/ui/PageHeader';
 
 type Named = { id: string; name: string; since: string | null; since_label: string | null; notes: string | null };
 type Rehab = { id: string; condition: string; treatment_type: string | null; duration: string | null; clinic: string | null; notes: string | null };
@@ -73,6 +75,9 @@ export function MedicalHistoryPage() {
   }
 
   return (
+    <Page>
+      <PageHeader title="Medical history" />
+
     <div className="mh-page">
       <Breadcrumb truncate items={[{ label: 'Patients', url: '/physio-dashboard/patients' }, { label: data?.name || 'Patient', url: `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}` }, { label: 'Health Profile', url: null }]} />
       <div className="patient-mobile-context">
@@ -137,6 +142,9 @@ export function MedicalHistoryPage() {
       {tab === 'medications' && <MedicationSection rows={data?.medications ?? []} patientId={patientId} onSaved={refresh} />}
       {tab === 'documents' && <DocumentsSection rows={data?.documents ?? []} categories={data?.categories ?? []} patientId={patientId} onSaved={refresh} />}
     </div>
+  
+  
+    </Page>
   );
 }
 
@@ -242,6 +250,7 @@ function NamedSection({
         </div>
       </div>
     </div>
+  
   );
 }
 
@@ -279,6 +288,7 @@ function EditNamedRow({ index, form, setForm, errors, names, busy, onSave, onCan
         </div>
       </td>
     </tr>
+  
   );
 }
 
@@ -335,6 +345,7 @@ function RehabSection({ rows, patientId, onSaved }: { rows: Rehab[]; patientId: 
         </tbody>
       </table>
     </SectionShell>
+  
   );
 }
 
@@ -391,6 +402,7 @@ function SurgicalSection({ rows, patientId, onSaved }: { rows: Surgery[]; patien
         </tbody>
       </table>
     </SectionShell>
+  
   );
 }
 
@@ -447,6 +459,7 @@ function MedicationSection({ rows, patientId, onSaved }: { rows: Medication[]; p
         </tbody>
       </table>
     </SectionShell>
+  
   );
 }
 
@@ -544,6 +557,7 @@ function DocumentsSection({ rows, categories, patientId, onSaved }: { rows: Docu
         )}
       </div>
     </div>
+  
   );
 }
 
@@ -558,6 +572,7 @@ function SectionShell({ id, heading, addLabel, onAdd, children }: { id: string; 
         <div className="mh-table-wrap">{children}</div>
       </div>
     </div>
+  
   );
 }
 
@@ -567,6 +582,7 @@ function RowSave({ busy, onSave, onCancel }: { busy: boolean; onSave: () => void
       <Button variant="primary" type="button" onClick={onSave} busy={busy} busyLabel="Saving…">Save</Button>
       <Button variant="ghost" type="button" onClick={onCancel}>Cancel</Button>
     </div>
+  
   );
 }
 
@@ -576,5 +592,6 @@ function RowActions({ label, onEdit, onDelete }: { label: string; onEdit: () => 
       <Button variant="secondary" type="button" aria-label={`Edit ${label}`} onClick={onEdit}><PencilIcon className="pcd-icon" /></Button>
       <Button variant="danger" type="button" aria-label={`Delete ${label}`} onClick={onDelete}><TrashIcon className="pcd-icon" /></Button>
     </div>
+  
   );
 }

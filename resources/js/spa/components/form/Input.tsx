@@ -1,12 +1,13 @@
 import { forwardRef, type InputHTMLAttributes } from 'react';
+import { controlClass } from '../ui/control';
 
 type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'style'> & {
   invalid?: boolean;
 };
 
-/** Text field. Height, padding, radius, and focus come from tokens.css (`.tm-input`). */
+/** Text field. Height, padding, radius, and focus come from the theme tokens. */
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ invalid = false, ...rest }, ref) {
   const ariaInvalid = invalid || rest['aria-invalid'] === true || rest['aria-invalid'] === 'true';
 
-  return <input ref={ref} className={ariaInvalid ? 'tm-input is-invalid' : 'tm-input'} {...rest} />;
+  return <input ref={ref} className={controlClass} {...rest} aria-invalid={ariaInvalid || undefined} />;
 });

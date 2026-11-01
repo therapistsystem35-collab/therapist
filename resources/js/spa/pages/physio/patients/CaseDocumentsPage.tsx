@@ -8,6 +8,8 @@ import { ArrowDownTrayIcon, ArrowUpTrayIcon, LockClosedIcon, PaperClipIcon, Tras
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { api } from '../../../lib/api/client';
 import { queryKeys } from '../../../lib/api/queryKeys';
+import { Page } from '../../../components/ui/Page';
+import { PageHeader } from '../../../components/ui/PageHeader';
 
 type CaseDocument = {
   id: string;
@@ -124,6 +126,9 @@ export function CaseDocumentsPage(): ReactNode {
   const data = query.data;
 
   return (
+    <Page>
+      <PageHeader title="Documents" />
+
     <div className="case-detail-page">
       {data.closed ? (
         <div className="pcd-callout pcd-callout--warning" role="status">
@@ -291,5 +296,8 @@ export function CaseDocumentsPage(): ReactNode {
         </div>
       </div>
     </div>
+  
+  
+    </Page>
   );
 }

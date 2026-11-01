@@ -11,11 +11,11 @@ import { isAxiosError } from 'axios';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { PaginationFooter } from '../../components/ui/PaginationFooter';
+import { Page } from '../../components/ui/Page';
+import { Pagination } from '../../components/ui/Pagination';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -128,16 +128,16 @@ export function PlanDetailsPage() {
     : 'Another discount is already active for this plan. Deactivate it first.';
 
   if (planId === '' || (details.isError && !details.isLoading)) {
-    return <PageFrame><EmptyState icon={TagIcon} title="Plan not found" description="Open a plan from Subscription Plans." /></PageFrame>;
+    return <Page><EmptyState icon={TagIcon} title="Plan not found" description="Open a plan from Subscription Plans." /></Page>;
   }
 
   return (
-    <PageFrame>
+    <Page>
       <div className="plan-details-page">
-        <AdminPageHeader title={`${plan?.name ?? 'Plan details'} - react`} subtitle="Review limits, pricing, subscriptions, and discounts for this plan." actions={plan && (
+        <PageHeader title={`${plan?.name ?? 'Plan details'} - react`} subtitle="Review limits, pricing, subscriptions, and discounts for this plan." actions={plan && (
           <div className="plan-details-page__header-actions admin-page-actions" aria-label="Plan actions">
-            <Button variant="secondary" type="button" icon={<Icon name="pencil" className="pcd-icon pcd-icon--sm" />} onClick={() => setEditing(true)}>Edit</Button>
-            <Button variant="secondary" type="button" icon={<Icon name="trash" className="pcd-icon pcd-icon--sm" />} disabled={!plan.can_delete} title={plan.can_delete ? 'Delete this subscription plan' : 'Remove or reassign all subscriptions before deleting this plan.'} onClick={() => plan.can_delete && setDeleting(true)}>Delete</Button>
+            <Button variant="secondary" type="button" icon={<Icon size="sm" name="pencil" />} onClick={() => setEditing(true)}>Edit</Button>
+            <Button variant="secondary" type="button" icon={<Icon size="sm" name="trash" />} disabled={!plan.can_delete} title={plan.can_delete ? 'Delete this subscription plan' : 'Remove or reassign all subscriptions before deleting this plan.'} onClick={() => plan.can_delete && setDeleting(true)}>Delete</Button>
           </div>
         )} />
 
@@ -170,12 +170,12 @@ export function PlanDetailsPage() {
                           <td className="plan-details-page__col-therapist"><span className="plan-details-page__cell-text">{row.therapist_name}</span><span className="plan-details-page__therapist-email plan-details-page__cell-text">{row.therapist_email}</span></td>
                           <td className="plan-details-page__col-status"><span className="plan-details-page__cell-text">{row.total_price}</span></td>
                           <td className="plan-details-page__col-date"><span className="plan-details-page__cell-text">{row.created_at}</span></td>
-                          <td className="plan-details-page__col-actions"><Button variant="ghost" type="button" icon={<Icon name="eye" className="pcd-icon" />} title="View full subscription details" aria-label="View full subscription details" onClick={() => setSubscription(row)} /></td>
+                          <td className="plan-details-page__col-actions"><Button variant="ghost" type="button" icon={<Icon name="eye" />} title="View full subscription details" aria-label="View full subscription details" onClick={() => setSubscription(row)} /></td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                  <PaginationFooter
+                  <Pagination variant="footer"
                     total={plan.meta.subscriptions.total}
                     perPage={plan.meta.subscriptions.per_page}
                     currentPage={plan.meta.subscriptions.current_page}
@@ -193,7 +193,7 @@ export function PlanDetailsPage() {
             <section className="plan-details-page__section" aria-labelledby="plan-discounts-heading">
               <div className="plan-details-page__section-head">
                 <h2 id="plan-discounts-heading" className="plan-details-page__section-title">Discounts</h2>
-                <Button variant="primary" type="button" icon={<Icon name="plus" className="pcd-icon pcd-icon--sm" />} disabled={plan.meta.has_active_discount} title={plan.meta.has_active_discount ? 'This plan already has an active discount. Deactivate it before creating a new one.' : undefined} onClick={() => setAdding(true)}>Add discount</Button>
+                <Button variant="primary" type="button" icon={<Icon size="sm" name="plus" />} disabled={plan.meta.has_active_discount} title={plan.meta.has_active_discount ? 'This plan already has an active discount. Deactivate it before creating a new one.' : undefined} onClick={() => setAdding(true)}>Add discount</Button>
               </div>
               {plan.meta.has_active_discount && <p className="plan-details-page__notice">This plan already has an active discount. Deactivate it before creating or activating another.</p>}
               <div className="plan-details-page__filters" role="search">
@@ -224,7 +224,7 @@ export function PlanDetailsPage() {
                             <Switch checked={row.is_active} onChange={() => setToggle(row)} label={row.is_active ? 'On' : 'Off'} />
                           </td>
                           <td className="plan-details-page__col-date"><span className="plan-details-page__cell-text" title={row.expiry_date}>{row.expiry_date}</span></td>
-                          <td className="plan-details-page__col-actions"><Button variant="ghost" type="button" icon={<Icon name="eye" className="pcd-icon" />} title="View full discount details" aria-label="View full discount details" onClick={() => setDiscount(row)} /></td>
+                          <td className="plan-details-page__col-actions"><Button variant="ghost" type="button" icon={<Icon name="eye" />} title="View full discount details" aria-label="View full discount details" onClick={() => setDiscount(row)} /></td>
                         </tr>
                       ))}
                     </tbody>
@@ -248,7 +248,7 @@ export function PlanDetailsPage() {
           <p className="tm-confirm-hint">{blocked ? blockReason : toggle?.is_active ? 'Subscribers will no longer be able to use it.' : 'It will become available to subscribers immediately.'}</p>
         </ConfirmModal>
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

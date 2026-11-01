@@ -14,6 +14,8 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 type ScheduleRow = {
   id: string;
@@ -55,6 +57,9 @@ export function PhysioDashboardPage() {
   const data = dashboard.data;
 
   return (
+    <Page>
+      <PageHeader title="Dashboard" />
+
     <div className="physio-dashboard">
       <header className="physio-dashboard__hero">
         <div className="physio-dashboard__hero-copy">
@@ -247,5 +252,8 @@ export function PhysioDashboardPage() {
         </aside>
       </div>
     </div>
+  
+  
+    </Page>
   );
 }

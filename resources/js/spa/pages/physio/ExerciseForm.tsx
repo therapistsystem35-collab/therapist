@@ -60,7 +60,7 @@ export function ExerciseFormModal({ idPrefix, fields, onChange, options, legacy 
   };
 
   return (
-    <FormModal title={title} subtitle={subtitle} dialogId={dialogId} open={open} locked={busy} onClose={onClose} overlayClass="exercise-create-overlay" modalClass="exercise-create-modal">
+    <FormModal title={title} subtitle={subtitle} dialogId={dialogId} open={open} locked={busy} onClose={onClose} size="wide">
       <form onSubmit={submit}>
         <fieldset className="tm-form-body" disabled={busy}>
           <div className="tm-section">

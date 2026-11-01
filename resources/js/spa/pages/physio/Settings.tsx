@@ -2,6 +2,8 @@ import { Checkbox } from '../../components/form/Checkbox';
 import { Select } from '../../components/form/Select';
 import { Input } from '../../components/form/Input';
 import { Button } from '../../components/ui/Button';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type FormEvent, type KeyboardEvent, type ReactNode, type SVGProps } from 'react';
 import {
   BuildingOffice2Icon,
@@ -132,9 +134,20 @@ export function SettingsPage() {
   });
   usePageMeta({ title: 'Settings' });
 
-  if (!settings.data) return <div className="tm-settings-page" />;
+  if (!settings.data) {
+    return (
+      <Page>
+        <PageHeader title="Settings" subtitle="Manage your profile, appointments, exercise library, categories and security." />
+      </Page>
+    );
+  }
 
-  return <SettingsBody payload={settings.data} />;
+  return (
+    <Page>
+      <PageHeader title="Settings" subtitle="Manage your profile, appointments, exercise library, categories and security." />
+      <SettingsBody payload={settings.data} />
+    </Page>
+  );
 }
 
 function SettingsBody({ payload }: { payload: SettingsPayload }) {
@@ -264,6 +277,7 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
         </div>
       </div>
     </div>
+  
   );
 }
 
@@ -374,6 +388,7 @@ function ProfileForm({ payload }: { payload: SettingsPayload }) {
         </div>
       </form>
     </section>
+  
   );
 }
 
@@ -475,6 +490,7 @@ function PracticeForm({ payload }: { payload: SettingsPayload }) {
         </section>
       )}
     </>
+  
   );
 }
 
@@ -583,6 +599,7 @@ function LocationsPanel({ locations, reminders, countries }: { locations: Locati
         <p className="tm-confirm-text">Delete <strong>{pendingDelete?.name}</strong>? Existing guard rails will block deletion if it is the last, default, or has future appointments.</p>
       </ConfirmModal>
     </div>
+  
   );
 }
 
@@ -627,6 +644,7 @@ function PasswordForm() {
         </article>
       </div>
     </div>
+  
   );
 }
 
@@ -670,6 +688,7 @@ function DevicesPanel({ devices }: { devices: Device[] }) {
       )}
       <ConfirmModal title="Sign out device?" subtitle={pending?.label} variant="alert" dialogId="physio-device-revoke" open={pending !== null} onClose={() => { if (!revoke.isPending) setPending(null); }}  onConfirm={() => pending && revoke.mutate(pending)} confirmLabel="Log out" busy={revoke.isPending} busyLabel="Signing out…" confirmDisabled={revoke.isPending} />
     </section>
+  
   );
 }
 
@@ -715,6 +734,7 @@ function RemindersForm({ reminders }: { reminders: NonNullable<SettingsPayload['
         </div>
       </form>
     </section>
+  
   );
 }
 
@@ -768,6 +788,7 @@ function LibraryPanel({ enabled }: { enabled: boolean }) {
         </article>
       </div>
     </div>
+  
   );
 }
 
@@ -854,6 +875,7 @@ function CategoriesPanel() {
         <p className="tm-confirm-text">Delete <strong>{pendingDelete?.name}</strong>?</p>
       </ConfirmModal>
     </div>
+  
   );
 }
 
@@ -874,6 +896,7 @@ function CategoryRow({ row, type, onEdit, onDelete }: { row: Category; type: str
         )}
       </td>
     </tr>
+  
   );
 }
 
@@ -1013,6 +1036,7 @@ function BookingPanel() {
         </form>
       </FormModal>
     </div>
+  
   );
 
   function updateHours(locationId: string, day: string, ranges: { start: string; end: string }[]) {
@@ -1037,6 +1061,7 @@ function Field({ id, label, required, error, children }: { id: string; label: st
       {children}
       {error && <span className="tm-error" role="alert">{error}</span>}
     </div>
+  
   );
 }
 
@@ -1053,5 +1078,6 @@ function PasswordField({ id, label, value, shown, error, hint, minLength, autoCo
       {hint && <span className="tm-hint stg-password-hint">{hint}</span>}
       {error && <span className="tm-error" role="alert">{error}</span>}
     </div>
+  
   );
 }

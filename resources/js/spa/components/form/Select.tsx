@@ -1,4 +1,5 @@
 import { forwardRef, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { controlClass } from '../ui/control';
 
 type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className' | 'style'> & {
   invalid?: boolean;
@@ -10,7 +11,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const ariaInvalid = invalid || rest['aria-invalid'] === true || rest['aria-invalid'] === 'true';
 
   return (
-    <select ref={ref} className={ariaInvalid ? 'tm-input is-invalid' : 'tm-input'} {...rest}>
+    <select ref={ref} className={controlClass} {...rest} aria-invalid={ariaInvalid || undefined}>
       {children}
     </select>
   );

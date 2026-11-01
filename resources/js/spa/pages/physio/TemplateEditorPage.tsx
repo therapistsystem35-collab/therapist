@@ -13,6 +13,8 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 type FieldRow = {
   id: number | null;
@@ -123,6 +125,9 @@ export function TemplateEditorPage() {
   }
 
   return (
+    <Page>
+      <PageHeader title="Template" />
+
     <div className="tpl-designer">
       <header className="pcd-page-header">
         <h1 className="pcd-page-title text-xl! md:text-2xl!">{source.id ? 'Edit template' : 'Create template'}</h1>
@@ -185,5 +190,8 @@ export function TemplateEditorPage() {
         <SurveyForm schema={source.preview} readOnly />
       </section>
     </div>
+  
+  
+    </Page>
   );
 }

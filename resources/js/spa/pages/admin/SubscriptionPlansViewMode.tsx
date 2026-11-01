@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { CheckIcon, RectangleStackIcon, TagIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../components/ui/Button';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { PageFrame } from '../../components/ui/PageFrame';
+import { Page } from '../../components/ui/Page';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -27,9 +27,9 @@ export function SubscriptionPlansViewModePage() {
   const periodLabel = months === 1 ? '1 month' : `${months} months`;
 
   return (
-    <PageFrame>
+    <Page>
       <div className="plans-view-mode">
-        <AdminPageHeader title="View mode - react" subtitle="How active plans look for a selected billing period." />
+        <PageHeader title="View mode - react" subtitle="How active plans look for a selected billing period." />
         <div className="plans-view-mode__shell">
           <div className="plans-view-mode__billing-bar" aria-label="Billing period">
             <span className="plans-view-mode__billing-label">Billing period</span>
@@ -99,6 +99,6 @@ export function SubscriptionPlansViewModePage() {
           )}
         </div>
       </div>
-    </PageFrame>
+    </Page>
   );
 }

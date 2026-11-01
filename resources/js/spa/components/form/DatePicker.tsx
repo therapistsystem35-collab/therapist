@@ -1,19 +1,13 @@
 import { forwardRef, type InputHTMLAttributes } from 'react';
-import { cn } from '../../lib/cn';
+import { controlClass } from '../ui/control';
 
-/**
- * DatePicker — the date field the panels already use: `input[type=date].tm-input`.
- * Appointments keep the FullCalendar `Calendar` component; this is the form control.
- */
-export const DatePicker = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { invalid?: boolean }>(
-  function DatePicker({ invalid = false, className, ...rest }, ref) {
-    return (
-      <input
-        ref={ref}
-        type="date"
-        className={cn('tm-input', (invalid || rest['aria-invalid'] === 'true' || rest['aria-invalid'] === true) && 'is-invalid', className)}
-        {...rest}
-      />
-    );
-  },
-);
+type DatePickerProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'style' | 'type'> & {
+  invalid?: boolean;
+};
+
+/** Date field. Same height and focus as Input. Appointments keep the calendar component. */
+export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function DatePicker({ invalid = false, ...rest }, ref) {
+  const ariaInvalid = invalid || rest['aria-invalid'] === true || rest['aria-invalid'] === 'true';
+
+  return <input ref={ref} type="date" className={controlClass} {...rest} aria-invalid={ariaInvalid || undefined} />;
+});

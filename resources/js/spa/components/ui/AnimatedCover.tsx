@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { cn } from '../../lib/cn';
 
 /**
- * AnimatedCover — React port of resources/views/components/ui/animated-cover.blade.php
- * + public/js/filament/shared/animated-cover.js (`tmAnimatedCover`).
- * Animated WebP/GIF: the first frame is drawn on a canvas poster; the animation plays only while
- * hovered or focused (the live <img> gets its src only then).
- *
- *   div.tm-animated-cover[.is-playing] tabindex=0 role=img aria-label
- *     div.tm-animated-cover__fallback · canvas.tm-animated-cover__poster[.is-ready] · img.tm-animated-cover__live
+ * Animated WebP or GIF. The first frame stays on a canvas. The animation plays
+ * only while the cover is hovered or focused.
  */
-export function AnimatedCover({ src, alt = '', className }: { src?: string | null; alt?: string; className?: string }) {
+export function AnimatedCover({
+  src,
+  alt = '',
+  fit = 'cover',
+}: {
+  src?: string | null;
+  alt?: string;
+  fit?: 'cover' | 'contain';
+}) {
   const url = typeof src === 'string' ? src : '';
   const posterRef = useRef<HTMLCanvasElement>(null);
   const [playing, setPlaying] = useState(false);
   const [posterReady, setPosterReady] = useState(false);
+  const contain = fit === 'contain';
 
   useEffect(() => {
     setPosterReady(false);
@@ -54,23 +57,43 @@ export function AnimatedCover({ src, alt = '', className }: { src?: string | nul
       setPlaying(true);
     }
   };
-  const pause = () => setPlaying(false);
 
   return (
     <div
-      className={cn('tm-animated-cover', playing && 'is-playing', className)}
+      className={
+        contain
+          ? 'relative z-0 grid w-fit max-w-full place-items-center overflow-hidden rounded-control bg-slate-50'
+          : 'absolute inset-0 z-[1] overflow-hidden bg-slate-900'
+      }
       onMouseEnter={play}
-      onMouseLeave={pause}
+      onMouseLeave={() => setPlaying(false)}
       onFocus={play}
-      onBlur={pause}
+      onBlur={() => setPlaying(false)}
       tabIndex={0}
       role="img"
       aria-label={alt}
     >
-      <div className="tm-animated-cover__fallback" aria-hidden="true" />
-      <canvas ref={posterRef} className={cn('tm-animated-cover__poster', posterReady && 'is-ready')} aria-hidden="true" />
-      {/* No src while paused: the browser stops decoding the animation (Blade clears src on pause). */}
-      <img className="tm-animated-cover__live" alt="" decoding="async" draggable={false} src={playing ? url : undefined} />
+      {contain ? null : <div className="absolute inset-0 z-0 bg-gray-50" aria-hidden="true" />}
+      <canvas
+        ref={posterRef}
+        className={
+          contain
+            ? `relative z-[1] col-start-1 row-start-1 block h-auto max-h-[min(70vh,36rem)] w-auto max-w-full object-contain transition-opacity duration-150 ${posterReady ? 'opacity-100' : 'opacity-0'}`
+            : `absolute inset-0 z-[1] block h-full w-full object-cover object-center transition-opacity duration-150 ${posterReady && !playing ? 'opacity-100' : 'opacity-0'}`
+        }
+        aria-hidden="true"
+      />
+      <img
+        className={
+          contain
+            ? `relative z-[2] col-start-1 row-start-1 block h-auto max-h-[min(70vh,36rem)] w-auto max-w-full object-contain pointer-events-none ${playing ? 'opacity-100' : 'opacity-0'}`
+            : `pointer-events-none absolute inset-0 z-[2] block h-full w-full object-cover object-center ${playing ? 'opacity-100' : 'opacity-0'}`
+        }
+        alt=""
+        decoding="async"
+        draggable={false}
+        src={playing ? url : undefined}
+      />
     </div>
   );
 }

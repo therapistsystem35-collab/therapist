@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { SettingsSaveConfirmModal } from '../../components/modal/SettingsSaveConfirmModal';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
@@ -191,9 +191,9 @@ export function SystemSettingsPage() {
   };
 
   return (
-    <PageFrame>
+    <Page>
       <div className="tm-settings-page">
-        <AdminPageHeader title="Settings" subtitle="System-level configuration, notifications, and account security for your admin profile." />
+        <PageHeader title="Settings" subtitle="System-level configuration, notifications, and account security for your admin profile." />
 
         {loading ? (
           <SectionOverlay show message="Loading settings…" />
@@ -346,7 +346,7 @@ export function SystemSettingsPage() {
           <p className="tm-confirm-hint">The file is not stored on the server or uploaded to R2. You will need the backup encryption passphrase to open it.</p>
         </ConfirmModal>
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

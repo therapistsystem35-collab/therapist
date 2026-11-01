@@ -1,12 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { useClickOutside } from '../../lib/overlay';
 
-/**
- * InfoTip — React port of resources/views/components/ui/info-tip.blade.php.
- * Click/tap/keyboard popover; content stays in the DOM (hidden) so screen readers can reach it.
- *
- *   span.ui-info-tip > button.ui-info-tip__btn[aria-expanded] (info svg 16px) + span.ui-info-tip__pop role=note
- */
+/** Click, tap, or keyboard popover. Content stays in the DOM so screen readers can reach it. */
 export function InfoTip({ label = 'More info', id, children }: { label?: string; id?: string; children: ReactNode }) {
   const autoId = useId();
   const tipId = id ?? `info-tip-${autoId.replace(/:/g, '')}`;
@@ -18,7 +13,7 @@ export function InfoTip({ label = 'More info', id, children }: { label?: string;
   return (
     <span
       ref={rootRef}
-      className="ui-info-tip"
+      className="relative inline-flex"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
           event.stopPropagation();
@@ -28,7 +23,7 @@ export function InfoTip({ label = 'More info', id, children }: { label?: string;
     >
       <button
         type="button"
-        className="ui-info-tip__btn"
+        className="inline-flex size-6 items-center justify-center rounded-full text-muted outline-none focus-visible:shadow-focus"
         aria-label={label}
         aria-controls={tipId}
         aria-expanded={open ? 'true' : 'false'}
@@ -40,7 +35,12 @@ export function InfoTip({ label = 'More info', id, children }: { label?: string;
           <path d="M12 8h.01" />
         </svg>
       </button>
-      <span id={tipId} className="ui-info-tip__pop" role="note" hidden={!open}>
+      <span
+        id={tipId}
+        className="absolute left-0 top-full z-50 mt-1 w-64 rounded-control border border-border bg-surface p-3 text-control text-foreground shadow-card"
+        role="note"
+        hidden={!open}
+      >
         {children}
       </span>
     </span>

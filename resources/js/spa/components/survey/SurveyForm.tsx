@@ -48,7 +48,7 @@ function themeFrom(host: HTMLElement | null) {
   const root =
     host ??
     document.querySelector<HTMLElement>('.tpl-survey-preview, .tpl-designer') ??
-    document.querySelector<HTMLElement>('.fi-panel-physio, .fi-panel-admin') ??
+    document.querySelector<HTMLElement>('[data-portal="physio"], [data-portal="admin"]') ??
     document.documentElement;
   const styles = getComputedStyle(root);
   const token = (name: string, fallback: string) => {

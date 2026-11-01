@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router-dom';
-import { Collapsible, useCollapsibleOpen } from '../../components/laralcn/Collapsible';
+import { Collapsible, useCollapsibleOpen } from '../../components/ui/Collapsible';
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -41,9 +41,8 @@ export function SidebarNavGroups({ shell }: { shell: ShellData }) {
                 defaultOpen={groupIsActive || !group.collapsed}
                 persistKey={group.persist_key}
                 forceOpen={groupIsActive}
-                className="w-full"
               >
-                <Collapsible.Trigger className="flex h-8 w-full shrink-0 items-center gap-2 rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 outline-none ring-sidebar-ring transition-[margin,opacity,colors] duration-200 ease-linear hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0">
+                <Collapsible.Trigger>
                   <span className="truncate">{group.label}</span>
                   <GroupChevron />
                 </Collapsible.Trigger>

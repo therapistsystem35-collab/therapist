@@ -31,10 +31,10 @@ export function DevicesRevokeConfirmModal({
       busyLabel="Logging out…"
       onConfirm={onConfirm}
     >
-      <p className="tm-confirm-text">
-        Log out <strong className="tm-confirm-name">{pendingRevokeLabel || 'this device'}</strong>?
+      <p className="text-control text-foreground">
+        Log out <strong className="font-semibold">{pendingRevokeLabel || 'this device'}</strong>?
       </p>
-      <p className="tm-confirm-hint">
+      <p className="mt-2 text-label text-muted">
         This immediately ends that device&apos;s session. It stays logged out until it signs in again, and this does
         not affect your current session.
       </p>

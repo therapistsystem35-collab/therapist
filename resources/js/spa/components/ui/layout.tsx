@@ -1,19 +1,21 @@
 import type { ReactNode } from 'react';
 
+const GAP = { '2': 'gap-2', '3': 'gap-3', '4': 'gap-4', '6': 'gap-6' } as const;
+
 /** Vertical rhythm. Gap is a token step. */
 export function Stack({ gap = '4', children }: { gap?: '2' | '3' | '4' | '6'; children?: ReactNode }) {
-  return <div className={`tl-stack tl-stack--${gap}`}>{children}</div>;
+  return <div className={`flex flex-col ${GAP[gap]}`}>{children}</div>;
 }
 
 /**
- * Two columns from the `4` spacing step, one column below 639px.
+ * Two columns from the `4` spacing step, one column below 640px.
  * A child Field with `full` spans both columns.
  */
 export function Grid({ children }: { children?: ReactNode }) {
-  return <div className="tm-grid">{children}</div>;
+  return <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>;
 }
 
-/** A wrapping row of actions. The row owns the gap. */
+/** A wrapping row. The row owns the gap. */
 export function Cluster({ children }: { children?: ReactNode }) {
-  return <div className="tl-cluster">{children}</div>;
+  return <div className="flex flex-wrap items-center gap-2">{children}</div>;
 }

@@ -8,10 +8,10 @@ import { isAxiosError } from 'axios';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { PaginationFooter } from '../../components/ui/PaginationFooter';
+import { Page } from '../../components/ui/Page';
+import { Pagination } from '../../components/ui/Pagination';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -117,9 +117,9 @@ export function CaseBriefLimitsPage() {
   });
 
   return (
-    <PageFrame>
+    <Page>
       <div className="ai-brief-limits">
-        <AdminPageHeader
+        <PageHeader
           title="AI Brief Limits - react"
           subtitle="Grant case brief access, set a request limit, and turn it on or off per therapist."
           actions={(
@@ -129,7 +129,7 @@ export function CaseBriefLimitsPage() {
           )}
         />
 
-        <section className="ai-brief-limits__panel tl-loading-table-anchor" aria-label="Case brief limits">
+        <section className="ai-brief-limits__panel tl-loading-table-anchor relative" aria-label="Case brief limits">
           <div className="ai-brief-limits__toolbar" role="search" aria-label="Limit filters">
             <div className="ai-brief-limits__filterbar">
               <div className="ai-brief-limits__filterbar-left">
@@ -210,7 +210,7 @@ export function CaseBriefLimitsPage() {
 
           {meta && (
             <div className="ai-brief-limits__pagination">
-              <PaginationFooter total={meta.total} perPage={meta.per_page} currentPage={meta.current_page} hasPrev={meta.current_page > 1} hasMore={meta.current_page < meta.last_page} onPrev={() => setPage((current) => Math.max(1, current - 1))} onNext={() => setPage((current) => current + 1)} label="therapists" busy={query.isFetching} />
+              <Pagination variant="footer" total={meta.total} perPage={meta.per_page} currentPage={meta.current_page} hasPrev={meta.current_page > 1} hasMore={meta.current_page < meta.last_page} onPrev={() => setPage((current) => Math.max(1, current - 1))} onNext={() => setPage((current) => current + 1)} label="therapists" busy={query.isFetching} />
             </div>
           )}
         </section>
@@ -282,6 +282,6 @@ export function CaseBriefLimitsPage() {
             : `Activate case brief access for ${toggling?.therapist_name}?`}
         </p>
       </ConfirmModal>
-    </PageFrame>
+    </Page>
   );
 }

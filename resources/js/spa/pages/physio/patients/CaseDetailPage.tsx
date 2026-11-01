@@ -14,6 +14,8 @@ import { queryKeys } from '../../../lib/api/queryKeys';
 import { PanelLink } from '../../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { toast } from '../../../lib/toast/toast';
+import { Page } from '../../../components/ui/Page';
+import { PageHeader } from '../../../components/ui/PageHeader';
 
 type Point = { x: number; y: number; severity: string };
 type SessionCard = { id: string; date: string | null; date_label: string; duration: number | null; pain_before: number | null; pain_after: number | null };
@@ -196,6 +198,9 @@ export function CaseDetailPage() {
   const filledActivities = data.activities.filter((field) => field.value);
 
   return (
+    <Page>
+      <PageHeader title="Case" />
+
     <div className="cd-page-stack">
       <header className="pcd-page-header">
         <h1 className="pcd-page-title text-xl! md:text-2xl!">{data.title}</h1>
@@ -356,7 +361,7 @@ export function CaseDetailPage() {
       </FormModal>
       <TextModal title="Discharge summary" open={modal === 'discharge'} value={discharge} error={errors.caseFieldEdit_discharge_summary} busy={mutate.isPending} onChange={setDischarge} onClose={() => setModal(null)} onSave={() => mutate.mutate({ method: 'put', path: `${base()}/discharge`, body: { caseFieldEdit_discharge_summary: discharge } })} />
 
-      <FormModal title="Pain Map" subtitle="Case Info" open={modal === 'pain'} dialogId="pain-map" modalClass="tm-modal--wide" locked={mutate.isPending} onClose={() => setModal(null)}>
+      <FormModal title="Pain Map" subtitle="Case Info" open={modal === 'pain'} dialogId="pain-map" size="wide" locked={mutate.isPending} onClose={() => setModal(null)}>
         {data.closed ? <p className="pcd-case-info-hint">This case is closed — the pain map is read-only.</p> : (
           <div className="pcd-pain-map-editor__severities">
             {['mild', 'moderate', 'severe'].map((level) => (
@@ -432,7 +437,7 @@ export function CaseDetailPage() {
         <Input aria-label="Type DELETE" value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
       </ConfirmModal>
 
-      <FormModal title="Case brief" subtitle={data.usage.enabled ? `${data.usage.used} of ${data.usage.limit}` : 'Not enabled'} open={briefOpen} dialogId="case-brief" modalClass="tm-modal--wide" locked={mutate.isPending} onClose={() => setBriefOpen(false)}>
+      <FormModal title="Case brief" subtitle={data.usage.enabled ? `${data.usage.used} of ${data.usage.limit}` : 'Not enabled'} open={briefOpen} dialogId="case-brief" size="wide" locked={mutate.isPending} onClose={() => setBriefOpen(false)}>
         <div className="pcd-usage-meter" role="meter" aria-valuenow={data.usage.percent} aria-valuemin={0} aria-valuemax={100}>
           <span style={{ width: `${data.usage.percent}%` }} />
         </div>
@@ -449,6 +454,9 @@ export function CaseDetailPage() {
         <Button variant="primary" type="button" disabled={mutate.isPending || brief.data?.can_generate === false} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/brief` })} busy={mutate.isPending} busyLabel={brief.data?.generate_busy_label ?? 'Starting…'}>{brief.data?.generate_label ?? 'Start'}</Button>
       </FormModal>
     </div>
+  
+  
+    </Page>
   );
 }
 
@@ -458,6 +466,7 @@ function Fact({ label, value }: { label: string; value: string | null }) {
       <span className="pcd-case-fact__k">{label}</span>
       <span className={`pcd-case-fact__v${value ? '' : ' is-empty'}`}>{value || '—'}</span>
     </div>
+  
   );
 }
 
@@ -470,6 +479,7 @@ function Block({ title, text, empty, onEdit }: { title: string; text: string | n
       </div>
       {text ? <p className="pcd-case-fact__v pcd-case-fact__v--pre">{text}</p> : <p className="pcd-case-fact__v is-empty">{empty}</p>}
     </div>
+  
   );
 }
 
@@ -486,6 +496,7 @@ function PainImage({ variant, points, alt }: { variant: 'thumb' | 'full'; points
         {points.map((point, index) => <span key={`${point.x}-${point.y}-${index}`} className={`pcd-pain-map-marker pcd-pain-map-marker--${point.severity}`} style={markerStyle(point)} />)}
       </div>
     </div>
+  
   );
 }
 
@@ -496,5 +507,6 @@ function TextModal({ title, open, value, error, busy, onChange, onClose, onSave 
       {error ? <p className="tm-error" role="alert">{error}</p> : null}
       <Button variant="primary" type="button" disabled={busy} onClick={onSave} busy={busy} busyLabel="Saving…">Save changes</Button>
     </FormModal>
+  
   );
 }

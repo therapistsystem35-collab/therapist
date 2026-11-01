@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** Switch. Track and focus come from the shared toggle styles, not a className. */
+/** Switch. Track and focus come from the theme tokens. */
 export function Switch({
   checked,
   onChange,
@@ -15,7 +15,7 @@ export function Switch({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="tm-toggle" htmlFor={id}>
+    <label className="inline-flex items-center gap-2 text-control text-foreground" htmlFor={id}>
       <input
         id={id}
         type="checkbox"
@@ -23,10 +23,14 @@ export function Switch({
         checked={checked}
         disabled={disabled}
         aria-checked={checked ? 'true' : 'false'}
+        className="peer sr-only"
         onChange={(event) => onChange(event.target.checked)}
       />
-      <span className="tm-toggle__track" aria-hidden="true" />
-      {label !== undefined && <span className="tm-toggle__text">{label}</span>}
+      <span
+        aria-hidden="true"
+        className="relative h-5 w-9 rounded-full bg-[color-mix(in_srgb,var(--color-muted)_35%,var(--color-surface))] after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-surface after:shadow-control after:transition-transform peer-checked:bg-primary peer-checked:after:translate-x-4 peer-focus-visible:shadow-focus peer-disabled:opacity-60"
+      />
+      {label !== undefined && <span>{label}</span>}
     </label>
   );
 }

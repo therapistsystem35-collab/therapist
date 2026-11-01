@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { FormModal } from '../../components/modal/FormModal';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
@@ -99,9 +99,9 @@ export function SystemErrorsPage() {
   const busy = list.isFetching || remove.isPending || clearAll.isPending;
 
   return (
-    <PageFrame>
+    <Page>
       <div className="system-errors-page">
-        <AdminPageHeader title="System Errors" subtitle="Operational exceptions and failure events persisted in the application database." />
+        <PageHeader title="System Errors" subtitle="Operational exceptions and failure events persisted in the application database." />
 
         <div className="system-errors-page__toolbar">
           <label className="system-errors-page__search">
@@ -212,7 +212,7 @@ export function SystemErrorsPage() {
           <p className="tm-confirm-text">Delete every system error record? Scheduled prune also removes rows older than the retention window.</p>
         </ConfirmModal>
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

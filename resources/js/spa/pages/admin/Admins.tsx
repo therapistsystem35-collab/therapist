@@ -4,10 +4,10 @@ import { useSearchParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { PencilIcon, PlusIcon, TrashIcon, UsersIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { PaginationFooter } from '../../components/ui/PaginationFooter';
+import { Pagination } from '../../components/ui/Pagination';
 import { FormModal } from '../../components/modal/FormModal';
 import { Input } from '../../components/form/Input';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
@@ -228,9 +228,9 @@ export function AdminsPage() {
   }
 
   return (
-    <PageFrame>
+    <Page>
       <div className="admins-page">
-        <AdminPageHeader
+        <PageHeader
           title="Admins - react"
           subtitle="Create and manage administrator accounts."
           actions={
@@ -241,7 +241,7 @@ export function AdminsPage() {
         />
 
         <section className="admins-page__table-section" aria-label="Administrator accounts">
-          <div className={loading ? 'admins-page__table-container tl-loading-section-anchor tl-loading-section-anchor--min' : 'admins-page__table-container'}>
+          <div className={loading ? 'admins-page__table-container tl-loading-section-anchor relative tl-loading-section-anchor--min min-h-40' : 'admins-page__table-container'}>
             <SectionOverlay show={loading} message="Loading admins…" />
             <TableOverlay show={!loading && list.isFetching} />
             <div className="admins-page__table-scroller">
@@ -303,7 +303,7 @@ export function AdminsPage() {
 
         {meta && (
           <section className="admins-page__pagination" aria-label="Pagination">
-            <PaginationFooter
+            <Pagination variant="footer"
               total={meta.total}
               perPage={meta.per_page}
               currentPage={meta.current_page}
@@ -405,7 +405,7 @@ export function AdminsPage() {
           </form>
         </FormModal>
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

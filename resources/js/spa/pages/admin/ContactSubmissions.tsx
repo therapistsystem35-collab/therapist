@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react';
 import axios, { isAxiosError } from 'axios';
 import { ArrowDownTrayIcon, InboxIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { FormModal } from '../../components/modal/FormModal';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
@@ -244,9 +244,9 @@ export function ContactSubmissionsPage() {
   }
 
   return (
-    <PageFrame>
+    <Page>
       <div className="contact-submissions-page">
-        <AdminPageHeader title="Contact Submissions" subtitle="Review enquiries received through the public contact form." actions={
+        <PageHeader title="Contact Submissions" subtitle="Review enquiries received through the public contact form." actions={
           <form onSubmit={(event) => { event.preventDefault(); void exportCsv(); }}>
             <Button type="submit" variant="secondary" disabled={exporting} busy={exporting} busyLabel="Queuing…" icon={<ArrowDownTrayIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" />}>
               Export CSV
@@ -254,7 +254,7 @@ export function ContactSubmissionsPage() {
           </form>
         } />
 
-        <section className="contact-submissions-page__panel tl-loading-section-anchor" aria-label="Contact submissions">
+        <section className="contact-submissions-page__panel tl-loading-section-anchor relative" aria-label="Contact submissions">
           <SectionOverlay show={loading} message="Loading submissions…" />
           <TableOverlay show={!loading && list.isFetching} />
           <div className="contact-submissions-page__toolbar" role="search" aria-label="Contact submission filters">
@@ -356,9 +356,7 @@ export function ContactSubmissionsPage() {
           dialogId="contact-submission-details"
           open={open}
           locked={remove.isPending}
-          onClose={closeDetails}
-          overlayClass="tm-overlay--bounded"
-          modalClass="tm-modal--bounded contact-submissions-page__details-modal"
+          onClose={closeDetails} size="wide"
         >
           {viewing && (
             <div className="contact-submissions-page__details">
@@ -413,7 +411,7 @@ export function ContactSubmissionsPage() {
           )}
         </FormModal>
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

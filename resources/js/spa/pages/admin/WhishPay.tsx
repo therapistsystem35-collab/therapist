@@ -3,9 +3,9 @@ import { BanknotesIcon, InboxIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useSearchParams } from 'react-router-dom';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { PageFrame } from '../../components/ui/PageFrame';
+import { Page } from '../../components/ui/Page';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -89,9 +89,9 @@ export function WhishPayPage() {
   const flash = data?.flash && data.flash.message !== '' ? data.flash : null;
 
   return (
-    <PageFrame>
+    <Page>
       <div className="whish-pay-page">
-        <AdminPageHeader title="Whish Pay - react" subtitle="Live $1 test checkout and failure follow-up for Whish integration." />
+        <PageHeader title="Whish Pay - react" subtitle="Live $1 test checkout and failure follow-up for Whish integration." />
         {flash && (
           <div className={`whish-pay-page__flash whish-pay-page__flash--${flash.type}`} role={flash.type === 'error' ? 'alert' : 'status'}>
             {flash.message}
@@ -172,7 +172,7 @@ export function WhishPayPage() {
           </section>
         </div>
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

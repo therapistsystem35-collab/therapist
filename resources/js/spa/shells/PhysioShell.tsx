@@ -1,7 +1,7 @@
 import { useEffect, type CSSProperties } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { SparklesIcon } from '@heroicons/react/24/outline';
-import { Separator } from '../components/laralcn/Separator';
+import { Separator } from '../components/ui/Separator';
 import { Sidebar, SidebarContent, SidebarProvider, SidebarRail, SidebarTrigger } from '../components/laralcn/Sidebar';
 import { filamentPath, pathMatches } from '../lib/shell/paths';
 import { headerCrumbs, useCurrentPageMeta } from '../lib/shell/pageMeta';
@@ -71,7 +71,7 @@ function PhysioChrome({ shell }: { shell: ShellData }) {
                   <header className="physio-laralcn-shell__header shrink-0 border-b border-border">
                     <div className="physio-laralcn-shell__header-start">
                       <SidebarTrigger className="laralcn-shell-header-trigger -ml-1" />
-                      <Separator orientation="vertical" className="laralcn-shell-header-separator mr-1 h-4" />
+                      <Separator orientation="vertical" />
                       <HeaderBreadcrumb
                         crumbs={crumbs}
                         className="min-w-0"
@@ -90,8 +90,6 @@ function PhysioChrome({ shell }: { shell: ShellData }) {
                       <div className="physio-laralcn-shell__header-account">
                         <AccountMenu
                           buttonClassName="physio-laralcn-shell__header-avatar-btn"
-                          avatarClassName="physio-laralcn-shell__header-avatar size-8"
-                          fallbackClassName="physio-theme-avatar-fallback"
                           name={shell.user.name}
                           avatarUrl={shell.user.avatar_url}
                           logoutUrl={shell.urls.logout}

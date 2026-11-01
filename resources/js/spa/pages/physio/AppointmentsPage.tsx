@@ -14,6 +14,8 @@ import { FormModal } from '../../components/modal/FormModal';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 type Detail = {
   id: string;
@@ -285,6 +287,9 @@ export function AppointmentsPage(): ReactNode {
   const filtersActive = filter.status !== 'all' || filter.location !== 'all' || filter.source !== 'all';
 
   return (
+    <Page>
+      <PageHeader title="Appointments" />
+
     <div className="appointments-page">
       <div className="appt-row1">
         <div className="appt-row1__lead">
@@ -510,8 +515,7 @@ export function AppointmentsPage(): ReactNode {
       <FormModal
         title={detail?.patientName || 'Appointment'}
         subtitle={detail ? `${detail.dateLabel} — ${detail.timeLabel} · ${detail.durationMinutes} min` : ''}
-        dialogId="appt-detail"
-        modalClass="appt-detail-modal"
+        dialogId="appt-detail" size="wide"
         open={detail !== null}
         onClose={() => setDetail(null)}
         teleport
@@ -588,5 +592,8 @@ export function AppointmentsPage(): ReactNode {
         <p className="tm-confirm-text">Delete the appointment for <strong className="tm-confirm-name">{pendingDelete?.patientName || 'this patient'}</strong>?</p>
       </ConfirmModal>
     </div>
+  
+  
+    </Page>
   );
 }

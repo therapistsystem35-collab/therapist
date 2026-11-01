@@ -1,4 +1,5 @@
 import { forwardRef, type TextareaHTMLAttributes } from 'react';
+import { controlClass } from '../ui/control';
 
 type TextareaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className' | 'style' | 'rows'> & {
   invalid?: boolean;
@@ -9,5 +10,13 @@ type TextareaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'classNam
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea({ invalid = false, rows = 3, ...rest }, ref) {
   const ariaInvalid = invalid || rest['aria-invalid'] === true || rest['aria-invalid'] === 'true';
 
-  return <textarea ref={ref} rows={rows} className={ariaInvalid ? 'tm-input is-invalid' : 'tm-input'} {...rest} />;
+  return (
+    <textarea
+      ref={ref}
+      rows={rows}
+      className={`${controlClass} h-auto py-2`}
+      {...rest}
+      aria-invalid={ariaInvalid || undefined}
+    />
+  );
 });

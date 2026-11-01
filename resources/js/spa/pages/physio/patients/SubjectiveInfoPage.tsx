@@ -17,6 +17,8 @@ import { queryKeys } from '../../../lib/api/queryKeys';
 import { PanelLink } from '../../../lib/navigation/PanelLink';
 import { formatTelInputDisplay, type PhoneCountryOption } from '../../../lib/phone';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
+import { Page } from '../../../components/ui/Page';
+import { PageHeader } from '../../../components/ui/PageHeader';
 
 type ProfileForm = Record<string, string | number | null>;
 
@@ -222,6 +224,9 @@ export function SubjectiveInfoPage(): ReactNode {
   const profileUrl = `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`;
 
   return (
+    <Page>
+      <PageHeader title="Subjective" />
+
     <div className="si-page patients-page page-container pp-page">
       <Breadcrumb truncate items={[{ label: 'Patients', url: '/physio-dashboard/patients' }, { label: data.name || 'Patient', url: profileUrl }, { label: 'Subjective Info', url: null }]} />
       <div className="patient-mobile-context">
@@ -438,6 +443,9 @@ export function SubjectiveInfoPage(): ReactNode {
         ) : null}
       </ConfirmModal>
     </div>
+  
+  
+    </Page>
   );
 }
 
@@ -457,6 +465,7 @@ function LockedValue({ id, value, multiline = false }: { id: string; value: stri
         <LockClosedIcon className="pp-icon pp-icon--lock" />
       </span>
     </div>
+  
   );
 }
 
@@ -495,6 +504,7 @@ function IdentityField({ id, label, field, value, placeholder, editable, error, 
       )}
       <FieldError message={error} />
     </div>
+  
   );
 }
 
@@ -528,6 +538,7 @@ function PlainField({ id, label, value, placeholder, error, onChange, type = 'te
       />
       <FieldError message={error} />
     </div>
+  
   );
 }
 
@@ -547,5 +558,6 @@ function SelectField({ id, label, value, options, error, onChange }: {
       </Select>
       <FieldError message={error} />
     </div>
+  
   );
 }

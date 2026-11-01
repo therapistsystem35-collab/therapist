@@ -1,52 +1,40 @@
 import type { ComponentType, ReactNode, SVGProps } from 'react';
 
 /**
- * EmptyState — React port of resources/views/components/ui/empty-state.blade.php.
- * Spec: docs/[09] Sweid/react-conversion/pages/_shared/components.md §4
- *
- *   div.tl-empty-state.tl-empty-state--{default|compact} role=status
- *     div.tl-empty-state__icon-wrap > icon (.tl-empty-state__icon)
- *     h3.tl-empty-state__title · p.tl-empty-state__description · div.tl-empty-state__actions
- *
- * Rules (EmptyStateComponentGuardTest + .cursor/rules): use different title/description for
- * true-empty vs filtered no-results, and pass NO `actions` while filters are active.
- *
- * Icons: Blade `icon="inbox"` maps to `heroicon-o-inbox`; here pass the Heroicon component
- * (`icon={InboxIcon}` from '@heroicons/react/24/outline'), or custom markup via `iconSlot`.
+ * Empty state. Pass a different title and description for a true-empty list
+ * and for a filtered list with no matches, and pass no action while filters are active.
  */
 export interface EmptyStateProps {
   title: ReactNode;
   description?: ReactNode;
   size?: 'default' | 'compact';
   icon?: ComponentType<SVGProps<SVGSVGElement>>;
-  /** Blade `<x-slot:icon>` — overrides `icon`. */
   iconSlot?: ReactNode;
-  /** Design-system action. Pages still on the Blade port pass `actions`. */
   action?: ReactNode;
   actions?: ReactNode;
 }
 
 export function EmptyState({ title, description, size = 'default', icon: IconComponent, iconSlot, action, actions }: EmptyStateProps) {
   const actionSlot = action ?? actions;
-  const sizeClass = size === 'compact' ? 'tl-empty-state--compact' : 'tl-empty-state--default';
   const hasDescription = description !== undefined && description !== null && description !== '';
+  const padding = size === 'compact' ? 'px-4 py-6' : 'px-6 py-10';
 
   return (
-    <div role="status" className={`tl-empty-state ${sizeClass}`}>
+    <div role="status" className={`flex flex-col items-center gap-2 text-center ${padding}`}>
       {iconSlot ? (
-        <div className="tl-empty-state__icon-wrap" aria-hidden="true">
+        <div className="text-muted" aria-hidden="true">
           {iconSlot}
         </div>
       ) : (
         IconComponent && (
-          <div className="tl-empty-state__icon-wrap" aria-hidden="true">
-            <IconComponent className="tl-empty-state__icon" />
+          <div className="text-muted" aria-hidden="true">
+            <IconComponent className="size-8" />
           </div>
         )
       )}
-      <h3 className="tl-empty-state__title">{title}</h3>
-      {hasDescription && <p className="tl-empty-state__description">{description}</p>}
-      {actionSlot !== undefined && actionSlot !== null && <div className="tl-empty-state__actions">{actionSlot}</div>}
+      <h3 className="text-base font-semibold text-foreground">{title}</h3>
+      {hasDescription && <p className="max-w-md text-control text-muted">{description}</p>}
+      {actionSlot !== undefined && actionSlot !== null && <div className="mt-2">{actionSlot}</div>}
     </div>
   );
 }

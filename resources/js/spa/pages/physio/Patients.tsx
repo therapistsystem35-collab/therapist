@@ -11,7 +11,7 @@ import { FormFieldError, fieldA11y } from '../../components/form/FormFieldError'
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { FormModal } from '../../components/modal/FormModal';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { PaginationFooter } from '../../components/ui/PaginationFooter';
+import { Pagination } from '../../components/ui/Pagination';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -20,6 +20,8 @@ import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { UsersIcon } from '@heroicons/react/24/outline';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 type PatientRow = {
   id: string;
@@ -95,6 +97,7 @@ function PushPin({ outline }: { outline?: boolean }) {
         <path d="M10.85 12h2.3L12.65 22.25a.7.7 0 0 1-1.4 0L10.85 12Z" />
       </g>
     </svg>
+  
   );
 }
 
@@ -279,6 +282,9 @@ export function PhysioPatientsPage() {
   }
 
   return (
+    <Page>
+      <PageHeader title="Patients" />
+
     <div className="physio-patients-layout patients-page fi-not-prose">
       <header className="patients-page__header physio-patients-header">
         <div className="physio-patients-header__row">
@@ -335,7 +341,7 @@ export function PhysioPatientsPage() {
         </div>
       </section>
 
-      <div className="physio-patients-table-card tl-loading-table-anchor">
+      <div className="physio-patients-table-card tl-loading-table-anchor relative">
         <TableOverlay show={list.isFetching} />
         <div className="physio-patients-table-meta" aria-label="Caseload summary">
           <span className="physio-patients-table-meta__item"><span className="physio-patients-table-meta__label">Patients</span><span className="physio-patients-table-meta__value">{formatNumber(list.data?.stats.caseload ?? 0)}</span></span>
@@ -399,7 +405,7 @@ export function PhysioPatientsPage() {
             </div>
           ))}
         </div>
-        <PaginationFooter
+        <Pagination variant="footer"
           total={list.data?.meta.total ?? 0}
           perPage={list.data?.meta.per_page ?? 20}
           currentPage={page}
@@ -537,6 +543,9 @@ export function PhysioPatientsPage() {
         </fieldset>
       </FormModal>
     </div>
+  
+  
+    </Page>
   );
 }
 
@@ -545,6 +554,7 @@ function PlusMark() {
     <svg className="physio-patients-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
       <path d="M12 4.5v15m7.5-7.5h-15" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
+  
   );
 }
 
@@ -556,5 +566,6 @@ function FilterSelect({ id, groupId, label, value, onChange, options }: { id: st
         {options.map(([optionValue, optionLabel]) => <option key={optionValue} value={optionValue}>{optionLabel}</option>)}
       </Select>
     </div>
+  
   );
 }

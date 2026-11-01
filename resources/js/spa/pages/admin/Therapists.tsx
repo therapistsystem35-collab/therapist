@@ -5,11 +5,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { PaginationFooter } from '../../components/ui/PaginationFooter';
+import { Page } from '../../components/ui/Page';
+import { Pagination } from '../../components/ui/Pagination';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
@@ -109,9 +109,9 @@ export function TherapistsPage() {
   };
 
   return (
-    <PageFrame>
+    <Page>
       <div className="therapists-page">
-        <AdminPageHeader title="Therapists - react" subtitle="Manage therapist accounts, subscriptions, and platform access." />
+        <PageHeader title="Therapists - react" subtitle="Manage therapist accounts, subscriptions, and platform access." />
 
         <section className="therapists-page__stats" aria-label="Therapist statistics">
           <Stat label="Total Therapists" value={stats?.total ?? 0} meta="All therapists on the platform" icon={<UsersIcon className="size-5" />} />
@@ -169,13 +169,13 @@ export function TherapistsPage() {
               </div>
             </div>
             <div className="therapists-page__filterbar-right" aria-label="Top action">
-              <Button type="button" variant="primary" icon={<Icon name="plus" className="pcd-icon pcd-icon--sm" />} onClick={() => setCreateOpen(true)}>Add therapist</Button>
+              <Button type="button" variant="primary" icon={<Icon size="sm" name="plus" />} onClick={() => setCreateOpen(true)}>Add therapist</Button>
             </div>
           </div>
         </section>
 
         <section className="therapists-page__table-section" aria-label="Therapists table">
-          <div className="therapists-page__table-container tl-loading-table-anchor">
+          <div className="therapists-page__table-container tl-loading-table-anchor relative">
             <TableOverlay show={list.isFetching || toggle.isPending} />
             <div className="therapists-page__table-scroller">
               <table className="therapists-page__table">
@@ -236,9 +236,9 @@ export function TherapistsPage() {
                         <td className="therapists-page__actions-col min-w-[88px] w-[88px] whitespace-nowrap px-3 py-0">
                           <div className="therapists-page__row-actions" role="group">
                             <PanelLink to={href} className="pcd-icon-btn pcd-icon-btn--edit" aria-label="View">
-                              <Icon name="eye" className="pcd-icon" />
+                              <Icon name="eye" />
                             </PanelLink>
-                            <Button type="button" variant="danger" aria-label="Delete" icon={<Icon name="trash" className="pcd-icon" />} onClick={() => setPendingDelete({ id: row.id, name: row.name })} />
+                            <Button type="button" variant="danger" aria-label="Delete" icon={<Icon name="trash" />} onClick={() => setPendingDelete({ id: row.id, name: row.name })} />
                           </div>
                         </td>
                       </tr>
@@ -252,7 +252,7 @@ export function TherapistsPage() {
 
         {meta !== undefined && (
           <section className="therapists-page__pagination" aria-label="Pagination">
-            <PaginationFooter
+            <Pagination variant="footer"
               total={meta.total}
               perPage={meta.per_page}
               currentPage={meta.current_page}
@@ -290,7 +290,7 @@ export function TherapistsPage() {
           </p>
         </ConfirmModal>
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 

@@ -1,14 +1,14 @@
-import { cn } from '../../lib/cn';
+const bar = 'animate-pulse rounded-control bg-[color-mix(in_srgb,var(--color-muted)_25%,var(--color-surface))]';
 
-/** StatCardSkeleton — React port of resources/views/components/loading/stat-card-skeleton.blade.php. */
-export function StatCardSkeleton({ className }: { className?: string }) {
+/** Placeholder for one summary card. */
+export function StatCardSkeleton() {
   return (
-    <article className={cn('tl-stat-skeleton-card', className)} aria-hidden="true">
-      <div className="tl-stat-skeleton-card__icon" />
-      <div className="tl-stat-skeleton-card__body">
-        <div className="tl-loading-skeleton__line tl-stat-skeleton-card__label" />
-        <div className="tl-loading-skeleton__line tl-stat-skeleton-card__value" />
-        <div className="tl-loading-skeleton__line tl-stat-skeleton-card__sub tl-loading-skeleton__line--short" />
+    <article className="flex items-center gap-3 rounded-card border border-border bg-surface p-4 shadow-card" aria-hidden="true">
+      <div className={`size-10 shrink-0 ${bar}`} />
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className={`h-3 w-1/2 ${bar}`} />
+        <div className={`h-5 w-2/3 ${bar}`} />
+        <div className={`h-3 w-1/3 ${bar}`} />
       </div>
     </article>
   );

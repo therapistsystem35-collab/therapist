@@ -1,5 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Page } from '../../../components/ui/Page';
+import { PageHeader } from '../../../components/ui/PageHeader';
 
 /**
  * F11. The Filament page does not list cases. It sends the bookmark
@@ -22,5 +24,11 @@ export function PatientCasesPage(): ReactNode {
     }, { replace: true });
   }, [navigate, patientId]);
 
-  return <p className="si-title">{patientId === '' ? 'Choose a patient.' : 'Opening cases…'}</p>;
+  return (
+    <Page>
+      <PageHeader title="Cases" />
+      <p className="si-title">{patientId === '' ? 'Choose a patient.' : 'Opening cases…'}</p>
+  
+    </Page>
+  );
 }

@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Page } from '../../../components/ui/Page';
+import { PageHeader } from '../../../components/ui/PageHeader';
 
 /** F19 bookmark. The Filament page redirects into case detail with the session selected. */
 export function PatientSessionPage() {
@@ -23,5 +25,9 @@ export function PatientSessionPage() {
     navigate(`/physio-dashboard/patients/case?${query.toString()}`, { replace: true });
   }, [patientId, caseId, sessionId, navigate]);
 
-  return null;
+  return (
+    <Page>
+      <PageHeader title="Session" subtitle="Opening the session…" />
+    </Page>
+  );
 }

@@ -5,8 +5,8 @@ import { Button } from '../../components/ui/Button';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PageFrame } from '../../components/ui/PageFrame';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
 import { NationalitySelect } from '../../components/form/NationalitySelect';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
@@ -351,7 +351,7 @@ export function ProfilePage() {
   const nationalities: PhoneCountryOption[] = (profile?.nationalities ?? []).map((option) => ({ ...option, dial: '' }));
 
   return (
-    <PageFrame>
+    <Page>
       {profile?.isGuardian && profile.guardedName && (
         <div className="pt-prof-guardian-banner">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -362,7 +362,7 @@ export function ProfilePage() {
       )}
 
       <div className="pt-page">
-        <AdminPageHeader title="Profile" subtitle="Manage your identity, contact details, and account password." />
+        <PageHeader title="Profile" subtitle="Manage your identity, contact details, and account password." />
 
         {profile && profile.identities.length > 1 && (
           <div className="pt-prof-selector-section">
@@ -619,7 +619,7 @@ export function ProfilePage() {
           <strong className="tm-confirm-name">{transfer?.old}</strong>.
         </p>
       </ConfirmModal>
-    </PageFrame>
+    </Page>
   );
 }
 

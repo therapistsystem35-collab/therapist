@@ -1,25 +1,27 @@
 import type { ReactNode } from 'react';
 
-/**
- * Card — `section.tm-settings-card` (radius, border, surface, and shadow from form-modal.css).
- * Case-detail cards stay `pcd-card` on those pages; pass that class when porting one.
- */
+/** Surface card. Title, subtitle, body, and actions. */
 export function Card({
   title,
   subtitle,
   actions,
   children,
-}: { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
+}: {
+  title?: ReactNode;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
-    <section className="tm-settings-card">
+    <section className="rounded-card border border-border bg-surface shadow-card">
       {(title !== undefined || subtitle !== undefined) && (
-        <div className="tm-settings-card__head">
-          {title !== undefined && <h2 className="tm-settings-card__title">{title}</h2>}
-          {subtitle !== undefined && <p className="tm-settings-card__subtitle">{subtitle}</p>}
+        <div className="border-b border-border px-4 py-3">
+          {title !== undefined && <h2 className="text-base font-semibold text-foreground">{title}</h2>}
+          {subtitle !== undefined && <p className="mt-1 text-control text-muted">{subtitle}</p>}
         </div>
       )}
-      <div className="tm-settings-card__body">{children}</div>
-      {actions !== undefined && <div className="tm-settings-card__actions">{actions}</div>}
+      <div className="px-4 py-3">{children}</div>
+      {actions !== undefined && <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">{actions}</div>}
     </section>
   );
 }

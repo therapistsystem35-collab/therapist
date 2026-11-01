@@ -18,9 +18,9 @@ import {
   ClipboardDocumentListIcon,
 } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
-import { PageFrame } from '../../components/ui/PageFrame';
+import { Page } from '../../components/ui/Page';
 import { Button } from '../../components/ui/Button';
-import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { PanelLink } from '../../lib/navigation/PanelLink';
@@ -132,14 +132,14 @@ export function AdminDashboard() {
   const loading = dashboard.isPending;
 
   return (
-    <PageFrame>
+    <Page>
       <div className="admin-dashboard">
-        <AdminPageHeader
+        <PageHeader
           title="Admin Dashboard - react"
           subtitle="Central control center for therapists, patients, billing, storage, and platform health."
         />
 
-        <div className={loading ? 'tl-loading-section-anchor tl-loading-section-anchor--min' : 'tl-loading-section-anchor'}>
+        <div className={loading ? 'tl-loading-section-anchor relative tl-loading-section-anchor--min min-h-40' : 'tl-loading-section-anchor relative'}>
           <SectionOverlay show={loading} message="Loading dashboard…" />
           {data && (
             <>
@@ -156,7 +156,7 @@ export function AdminDashboard() {
             document.body,
           )}
       </div>
-    </PageFrame>
+    </Page>
   );
 }
 
