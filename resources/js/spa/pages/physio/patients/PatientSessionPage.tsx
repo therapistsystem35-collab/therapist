@@ -1,0 +1,27 @@
+import { useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+
+/** F19 bookmark. The Filament page redirects into case detail with the session selected. */
+export function PatientSessionPage() {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const patientId = params.get('patient_id') ?? '';
+  const caseId = params.get('case_id') ?? '';
+  const sessionId = params.get('session_id') ?? '';
+
+  useEffect(() => {
+    const query = new URLSearchParams();
+    if (patientId !== '') {
+      query.set('patient_id', patientId);
+    }
+    if (caseId !== '') {
+      query.set('case_id', caseId);
+    }
+    if (sessionId !== '') {
+      query.set('session_id', sessionId);
+    }
+    navigate(`/physio-dashboard/patients/case?${query.toString()}`, { replace: true });
+  }, [patientId, caseId, sessionId, navigate]);
+
+  return null;
+}

@@ -95,9 +95,14 @@ export const queryKeys = {
     analysis: (filters: { period: string; dateFrom: string; dateTo: string }) =>
       ['physio', 'analysis', filters] as const,
     templates: ['physio', 'templates'] as const,
+    templateEditor: (id: string) => ['physio', 'template-editor', id] as const,
+    caseDetail: (patientId: string, caseId: string) => ['physio', 'case', patientId, caseId] as const,
+    caseSession: (patientId: string, caseId: string, sessionId: string) => ['physio', 'case-session', patientId, caseId, sessionId] as const,
+    caseBrief: (patientId: string, caseId: string) => ['physio', 'case-brief', patientId, caseId] as const,
     patients: (filters: { q: string; case: string; account: string; practice: string; cursor: string }) =>
       ['physio', 'patients', filters] as const,
     patientProfile: (patientId: string) => ['physio', 'patient-profile', patientId] as const,
+    medicalHistory: (patientId: string) => ['physio', 'medical-history', patientId] as const,
     patientDocuments: (patientId: string) => ['physio', 'patient-documents', patientId] as const,
   },
   patient: {
