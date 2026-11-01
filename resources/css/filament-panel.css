@@ -7,8 +7,6 @@
  * tm-* form tokens live in form-modal.css.
  */
 @import 'tailwindcss' source(none);
-@import './laralcn-tokens.css';
-@import './laralcn-collapsible.css';
 @import './theralink-theme.css';
 
 @source '../views/components/laralcn';

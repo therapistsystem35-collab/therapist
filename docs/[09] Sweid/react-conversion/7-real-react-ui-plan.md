@@ -1,7 +1,7 @@
 # Real React UI — the full plan
 
 **Date:** 2026-11-01
-**Status:** Stage 2a kit is on Tailwind. 2b and the standard check are still open (see section 8).
+**Status:** Stage 3.1–3.8 shells are on Tailwind. 2b and the standard check are still open (see section 8).
 **Comes after:** `6-design-system-plan.md` (Phases 0–8 done). This file replaces Phase 9 of that plan and adds the work that plan did not cover.
 **Verification:** automated only. No screenshots and no manual walkthroughs. Every step ends with the standard check (section 3.1).
 
@@ -80,7 +80,7 @@ The existing Pest API and feature tests stay. They prove behavior did not break 
 | 0 ✅ | Debt script and guard tests | ½ day |
 | 1 ✅ | Foundation: tokens in Tailwind, cascade layers, remove the `!important` lock | 1 day |
 | 2 | Rebuild the component kit on Tailwind (no `tm-*` inside components). 2a ✅ | 4–6 days |
-| 3 | Rebuild the shells and drop `fi-*` from the DOM | 2–3 days |
+| 3 | Rebuild the shells and drop `fi-*` from the DOM. 3.1–3.8 ✅ | 2–3 days |
 | 4 | Pilot page: Physio → Patients | 1 day |
 | 5 | Patient portal pages | 3–4 days |
 | 6 | Physio portal pages | 8–12 days |
@@ -173,14 +173,14 @@ Rule for every component: **no `tm-`, `fi-`, `laralcn-`, or page prefix inside i
 
 ### Stage 3 — Rebuild the shells
 
-- [ ] **3.1** One `AppShell` in `shells/shared` with sidebar, top bar, and content area. `PatientShell`, `PhysioShell`, and `AdminShell` only pass their nav items, logo, and extras (Physio: `BriefUsageMeter`, `GlobalPopups`, theme selector).
-- [ ] **3.2** Rewrite `SidebarNavGroups`, `SidebarBrandHeader`, `SidebarAccountFooter`, `AccountMenu`, `HeaderBreadcrumb`, `NavBadges`, `PanelPageSearch`, and `LogoutForm` on Tailwind and the kit. Fix the 6 raw-control warnings in `6-design-system-violations.md` while you are there.
-- [ ] **3.3** `PatientMobileNav` and `PhysioMobileNav` become one `MobileNav`. Admin uses it too.
-- [ ] **3.4** The two `ThemeSelector`s become one component that sets `data-theme`.
-- [ ] **3.5** Delete `FilamentMain.tsx`. Content width is a prop on `AppShell` (`wide` for Physio, `default` for Patient and Admin).
-- [ ] **3.6** Move the `fi-body fi-panel-*` classes from `<body>` in `spa.blade.php`, `spa-auth.blade.php`, `spa-booking.blade.php`, and `spa-public.blade.php` onto an inner wrapper, so unmigrated pages still match their legacy selectors. Stage 9 removes the wrapper.
-- [ ] **3.7** Delete the old shell CSS once nothing uses it: `Patient/laralcn-sidebar.css` (673), `Physio/laralcn-sidebar.css` (1,315), `Admin/laralcn-sidebar.css` (298), `shared/laralcn-sidebar-account.css`, `shared/dashboard-brand-logo.css`, `shared/breadcrumb.css`, `shared/panel-page-search.css`, `shared/scrollbar.css`, `Patient/patient-panel.css`, `Physio/physio-panel.css`, `Admin/admin-panel.css`, `resources/css/laralcn-*.css`.
-- [ ] **3.8** Make the `shells/**` part of `DesignSystemContractGuardTest` strict. `SpaDocumentTest`: `<body>` has no `fi-` class.
+- [x] **3.1** One `AppShell` in `shells/shared` with sidebar, top bar, and content area. `PatientShell`, `PhysioShell`, and `AdminShell` only pass their nav items, logo, and extras (Physio: `BriefUsageMeter`, `GlobalPopups`, theme selector).
+- [x] **3.2** Rewrite `SidebarNavGroups`, `SidebarBrandHeader`, `SidebarAccountFooter`, `AccountMenu`, `HeaderBreadcrumb`, `NavBadges`, `PanelPageSearch`, and `LogoutForm` on Tailwind and the kit. Fix the 6 raw-control warnings in `6-design-system-violations.md` while you are there.
+- [x] **3.3** `PatientMobileNav` and `PhysioMobileNav` become one `MobileNav`. Admin uses it too.
+- [x] **3.4** The two `ThemeSelector`s become one component that sets `data-theme`.
+- [x] **3.5** Delete `FilamentMain.tsx`. Content width is a prop on `AppShell` (`wide` for Physio, `default` for Patient and Admin).
+- [x] **3.6** Move the `fi-body fi-panel-*` classes from `<body>` in `spa.blade.php`, `spa-auth.blade.php`, `spa-booking.blade.php`, and `spa-public.blade.php` onto an inner wrapper, so unmigrated pages still match their legacy selectors. Stage 9 removes the wrapper.
+- [x] **3.7** Delete the old shell CSS once nothing uses it: `Patient/laralcn-sidebar.css` (673), `Physio/laralcn-sidebar.css` (1,315), `Admin/laralcn-sidebar.css` (298), `shared/laralcn-sidebar-account.css`, `shared/dashboard-brand-logo.css`, `shared/breadcrumb.css`, `shared/panel-page-search.css`, `shared/scrollbar.css`, `Patient/patient-panel.css`, `Physio/physio-panel.css`, `Admin/admin-panel.css`, `resources/css/laralcn-*.css`.
+- [x] **3.8** Make the `shells/**` part of `DesignSystemContractGuardTest` strict. `SpaDocumentTest`: `<body>` has no `fi-` class.
 - [ ] Standard check.
 
 ### Stage 4 — Pilot page: Physio → Patients
@@ -383,3 +383,5 @@ Fill this in at the end of each stage with the output of `scripts/ui-debt.sh`. T
 | 2026-11-01 | 0 | 71681 | 1176 | 53 | 86 | 3285 | 109 | Ceilings in `UiDebtGuardTest`. `fi-` counts every token in React/TS/JS and in `spa*.blade.php` (the earlier 41 was `.tsx` plus the two body classes). Page prefixes are the names in sections 0.2 and 6. A URL token and Tailwind `pt-4` do not count. `tsc` and the architecture suite passed. `npm run build` cannot replace root-owned `public/build/assets`. `npm run budget` fails on that bundle (about 6 MB). A single-process `php artisan test --compact` ran out of memory after pre-existing failures, including Blade `<x-heroicon-*>` on the booking pages. |
 | 2026-11-01 | 1 | 71680 | 1176 | 53 | 86 | 3285 | 109 | Tokens are a Tailwind `@theme`. Old panel CSS is in `layer(legacy)`. The `!important` control lock is gone. Panel `<html>` has `data-portal` and `data-theme`. CSS line ceiling dropped by the one deleted `box-shadow` lock. `tsc`, the architecture suite (38), and `SpaDocumentTest` passed. `npm run build` still cannot replace root-owned `public/build/assets`. A Vite build to a temp directory succeeds and still misses the budget (main JS about 1.7 MB, physio CSS about 1 MB). A parallel Pest run reported 196 failures that were already in the tree (missing `WhatsAppChannel`, Blade `<x-heroicon-*>`). |
 | 2026-11-01 | 2a | 71680 | 1037 | 42 | 75 | 3209 | 103 | The kit writes Tailwind utilities from the tokens. `Page` + `PageHeader` replace `PageFrame` and `AdminPageHeader` on Admin, Physio, and Patient. Pagination is one component with `numbered` and `footer`. laralcn `Button` is deleted; Avatar, DropdownMenu, Separator, Collapsible, and Skeleton live in `components/ui`. Panel sheets no longer import `loading.css` or `filament-toast.css`. `tsc` and the architecture suite (39) passed. 2b and the standard check are still open. |
+| 2026-11-01 | 3.1–3.4 | 71680 | 1027 | 32 | 17 | 3209 | 103 | One `AppShell` draws the sidebar, top bar, and content. Patient, Physio, and Admin pass nav, logo, and extras. `MobileNav` and `ThemeSelector` are each one component; the theme control sets `data-theme`. The shell raw-control warnings are gone. `FilamentMain` and the old shell CSS stay until 3.5–3.7. `tsc` and the architecture suite (40) passed. 3.5–3.8 and the standard check are still open. |
+| 2026-11-01 | 3.5–3.8 | 67239 | 1025 | 24 | 0 | 3209 | 82 | `FilamentMain` is gone. Physio content is `wide`; Patient and Admin are `default`. `fi-body` and `fi-panel-*` sit on an inner wrapper in `spa.blade.php` (auth, booking, and public already had none on `<body>`). The old shell stylesheets and `resources/css/laralcn-*.css` are deleted. Shells fail on `tm-`, `fi-`, `laralcn-`, and raw controls. `tsc` and the architecture suite (42) passed. The standard check is still open. |

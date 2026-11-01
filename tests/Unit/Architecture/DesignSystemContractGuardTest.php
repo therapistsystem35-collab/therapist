@@ -427,11 +427,56 @@ function designSystemComponentFiles(): array
  */
 function designSystemLegacyComponentClasses(): array
 {
+    return designSystemLegacyClassHits(designSystemComponentFiles());
+}
+
+test('components do not use tm-, fi-, or laralcn- classes', function (): void {
+    expect(designSystemLegacyComponentClasses())->toBe([]);
+});
+
+/**
+ * @return list<string> absolute paths
+ */
+function designSystemShellFiles(): array
+{
+    $directory = dirname(__DIR__, 3).'/resources/js/spa/shells';
+    if (! is_dir($directory)) {
+        return [];
+    }
+
+    $files = [];
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+    );
+
+    foreach ($iterator as $file) {
+        if (! $file->isFile()) {
+            continue;
+        }
+
+        if (! in_array($file->getExtension(), ['tsx', 'ts'], true)) {
+            continue;
+        }
+
+        $files[] = $file->getPathname();
+    }
+
+    sort($files);
+
+    return $files;
+}
+
+/**
+ * @param  list<string>  $paths
+ * @return list<string>
+ */
+function designSystemLegacyClassHits(array $paths): array
+{
     $root = dirname(__DIR__, 3).'/';
     $pattern = '/\b(?:tm|fi|laralcn)-[A-Za-z0-9_-]+/';
     $hits = [];
 
-    foreach (designSystemComponentFiles() as $path) {
+    foreach ($paths as $path) {
         $source = (string) file_get_contents($path);
         $lines = preg_split("/\r\n|\n|\r/", $source) ?: [];
 
@@ -453,24 +498,15 @@ function designSystemLegacyComponentClasses(): array
     return $hits;
 }
 
-test('components do not use tm-, fi-, or laralcn- classes', function (): void {
-    // The shell stylesheet still selects these names. Stage 3 rewrites the sidebar and this list becomes empty.
-    $later = [
-        'resources/js/spa/components/laralcn/Sidebar.tsx',
-    ];
+test('shells do not use tm-, fi-, or laralcn- classes', function (): void {
+    expect(designSystemLegacyClassHits(designSystemShellFiles()))->toBe([]);
+});
 
-    $hits = array_values(array_filter(
-        designSystemLegacyComponentClasses(),
-        function (string $hit) use ($later): bool {
-            foreach ($later as $file) {
-                if (str_starts_with($hit, $file.':')) {
-                    return false;
-                }
-            }
-
-            return true;
-        },
+test('shells contain no raw controls', function (): void {
+    $violations = array_values(array_filter(
+        designSystemViolations(),
+        fn (array $violation): bool => str_starts_with($violation['file'], 'resources/js/spa/shells/'),
     ));
 
-    expect($hits)->toBe([]);
+    expect($violations)->toBe([]);
 });

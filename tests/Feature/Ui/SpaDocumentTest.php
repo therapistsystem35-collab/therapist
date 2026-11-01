@@ -21,6 +21,8 @@ declare(strict_types=1);
 | own host views.
 |
 | Ceilings recorded 2026-11-01, with panel data-portal updated in Stage 1.
+| Stage 3.8 sets every panel fi_body ceiling to 0: <body> has no fi- class.
+| The classes live on an inner wrapper until Stage 9.
 | Vite is faked, so @vite tags are absent; a real <link rel="stylesheet">
 | in the Blade still counts.
 |
@@ -40,7 +42,7 @@ const SPA_DOCUMENT_REPORT_MODE = true;
 function spaDocumentCeilings(): array
 {
     $panel = [
-        'fi_body' => 2,
+        'fi_body' => 0,
         'missing_portal' => 0,
         'filament_links' => 0,
         'foreign_stylesheets' => 0,

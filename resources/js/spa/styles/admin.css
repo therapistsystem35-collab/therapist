@@ -3,8 +3,6 @@
  * replace its color names. The old files sit in the legacy layer, so a new
  * component wins and an unmigrated page still renders. Do not sort them.
  */
-@import '../../../css/laralcn-tokens.css' layer(legacy);
-@import '../../../css/laralcn-collapsible.css' layer(legacy);
 @import '../../../css/theralink-theme.css' layer(legacy);
 @import './app.css';
 @import '../../../../public/css/filament/Admin/Pages/storage.css' layer(legacy);
@@ -31,18 +29,11 @@
 @import '../../../../public/css/filament/Admin/Pages/subscription-plans-view-mode.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/admins.css' layer(legacy);
 @import '../../../../public/css/filament/shared/notifications.css' layer(legacy);
-@import '../../../../public/css/filament/shared/breadcrumb.css' layer(legacy);
-@import '../../../../public/css/filament/shared/panel-page-search.css' layer(legacy);
 @import '../../../../public/css/filament/shared/nationality-select.css' layer(legacy);
 @import '../../../../public/css/filament/shared/animated-cover.css' layer(legacy);
 @import '../../../../public/css/filament/shared/exercises-library.css' layer(legacy);
-@import '../../../../public/css/filament/shared/dashboard-brand-logo.css' layer(legacy);
-@import '../../../../public/css/filament/shared/laralcn-sidebar-account.css' layer(legacy);
-@import '../../../../public/css/filament/Admin/admin-panel.css' layer(legacy);
 @import '../../../../public/css/filament/shared/pagination-footer.css' layer(legacy);
 @import '../../../../public/css/filament/shared/empty-state.css' layer(legacy);
-@import '../../../../public/css/filament/Admin/laralcn-sidebar.css' layer(legacy);
-@import '../../../../public/css/filament/shared/scrollbar.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/physio-pcd-components.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/admin-dashboard.css' layer(legacy);
 @import '../../../../public/css/filament/form-modal.css' layer(legacy);

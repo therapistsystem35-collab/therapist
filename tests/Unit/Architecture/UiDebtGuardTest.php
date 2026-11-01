@@ -11,8 +11,8 @@ declare(strict_types=1);
 |
 | The same counts as scripts/ui-debt.sh. A count may go down. It must not
 | go up. Stage 11 requires every count to be 0. The ceilings are the
-| Stage 2a numbers: the kit no longer emits tm-, fi-, or laralcn- classes,
-| and the panel sheets no longer import loading.css or filament-toast.css.
+| Stage 3.5–3.8 numbers: FilamentMain is gone, the old shell stylesheets
+| are deleted, and the shells no longer emit laralcn- or fi- classes.
 |
 | css_lines          newlines under public/css/filament/ (wc -l)
 | tm                 tm-* in resources/js/spa *.{tsx,ts,jsx,js}
@@ -32,12 +32,12 @@ declare(strict_types=1);
 function uiDebtCeilings(): array
 {
     return [
-        'css_lines' => 71680,
-        'tm' => 1037,
-        'fi' => 42,
-        'laralcn' => 75,
+        'css_lines' => 67239,
+        'tm' => 1025,
+        'fi' => 24,
+        'laralcn' => 0,
         'page_prefixes' => 3209,
-        'filament_imports' => 103,
+        'filament_imports' => 82,
     ];
 }
 

@@ -6,43 +6,26 @@ Rules: a raw `<button>`, `<input>`, `<select>`, or `<textarea>`; a `fi-btn` or `
 
 Scanner: `tests/Unit/Architecture/DesignSystemContractGuardTest.php`. Plan: `6-design-system-plan.md`.
 
-Count: 26
+Count: 19
 
 ## `resources/js/spa/pages/_dev/ComponentsShowcase.tsx`
 
-- L427 class tm-btn
-- L427 raw <button>
-- L431 class tm-btn
-- L431 raw <button>
-- L435 class tm-btn
-- L435 raw <button>
-- L438 class tm-btn
-- L438 raw <button>
-- L441 class tm-btn
-- L441 raw <button>
-- L515 class tm-btn
-- L515 raw <button>
-- L518 class tm-btn
-- L518 raw <button>
-- L529 class tm-btn
-- L529 raw <button>
-- L553 raw <button>
-- L566 raw <textarea>
-- L680 raw <button>
-## `resources/js/spa/shells/PhysioShell.tsx`
-
-- L86 raw <button>
-## `resources/js/spa/shells/shared/AccountMenu.tsx`
-
-- L24 raw <button>
-- L31 raw <button>
-## `resources/js/spa/shells/shared/LogoutForm.tsx`
-
-- L11 raw <input>
-## `resources/js/spa/shells/shared/PanelPageSearch.tsx`
-
-- L106 raw <input>
-- L137 raw <button>
-## `resources/js/spa/shells/shared/SidebarAccountFooter.tsx`
-
-- L34 raw <button>
+- L425 class tm-btn
+- L425 raw <button>
+- L429 class tm-btn
+- L429 raw <button>
+- L433 class tm-btn
+- L433 raw <button>
+- L436 class tm-btn
+- L436 raw <button>
+- L439 class tm-btn
+- L439 raw <button>
+- L513 class tm-btn
+- L513 raw <button>
+- L516 class tm-btn
+- L516 raw <button>
+- L527 class tm-btn
+- L527 raw <button>
+- L551 raw <button>
+- L564 raw <textarea>
+- L678 raw <button>
