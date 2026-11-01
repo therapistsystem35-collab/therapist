@@ -8,4 +8,13 @@
  * When a page is done: add its route in router.tsx AND its path pattern here (same pattern, without
  * the basename; `:param` segments allowed, e.g. '/patient-dashboard/case/:id').
  */
-export const MIGRATED_PAGES: readonly string[] = [];
+export const MIGRATED_PAGES: readonly string[] = [
+  '/admin-dashboard',
+  '/admin-dashboard/admins',
+  '/patient-dashboard',
+  '/patient-dashboard/profile',
+  '/patient-dashboard/notifications',
+  '/patient-dashboard/therapist/:encryptedPatientId',
+  '/patient-dashboard/case/:encryptedInjuryId',
+  '/patient-dashboard/book-appointment',
+];

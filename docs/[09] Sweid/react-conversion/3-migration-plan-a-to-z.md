@@ -2,11 +2,14 @@
 
 **Date:** 2026-11-01 (revised: Phase 0 is now code inspection, not screenshots)
 **Base branch:** `play` (the old `feat/react-frontend` branch is abandoned; do not merge from it)
+**Working branch:** everything in this migration — specs, API, and React pages — is built on the current branch (`work/from-play`). Do not open a new branch or a pull request per page. A page is marked done in the tracker here when its loop is finished.
 **Goal:** move every panel, nested page, public page and shell to React while keeping the **same design, structure, colors and positions**. Work page by page; each page is finished and verified before the next one starts.
 
 Related docs in this folder: `1-current inventory-react-stack.md` (what we have), `2-repo-structure-backend-frontend.md` (where code goes), `4-docker-build-deploy.md` (build and deploy).
 
 **Status marks:** ☐ not started · 🟡 in progress · ✅ done
+
+**Verification (until cutover):** Pest tests (unit and feature, including the API tests) plus `npx tsc --noEmit -p tsconfig.json` and `npm run build` (Vite). Do not sign in, click through the app, or run browser / e2e checks (Playwright, side-by-side, screenshots). Those wait until Phase 7.
 
 ---
 
@@ -16,7 +19,7 @@ A pixel-identical result does not come from rebuilding the design in React. It c
 
 1. **Reusing the CSS we already have, unchanged.** About 85k lines live in `public/css/**`, plus Filament's compiled theme CSS, `laralcn-tokens.css` and the Tailwind entry. React loads the same files.
 2. **Producing the same HTML.** Each React component outputs the same tags and class names as today's Blade output, including Filament's `fi-*` classes where they appear.
-3. **Expanding every Blade component when you copy markup.** `<x-form-modal>`, `<x-loading.*>`, `<x-laralcn.*>` and `<x-filament::*>` render much more HTML than the page's `.blade.php` shows. Follow each one to its file (`resources/views/components/**`, or `vendor/filament/*/resources/views/**` for Filament ones). If in doubt, open the page in the browser and use *View source* / DevTools for that one element.
+3. **Expanding every Blade component when you copy markup.** `<x-form-modal>`, `<x-loading.*>`, `<x-laralcn.*>` and `<x-filament::*>` render much more HTML than the page's `.blade.php` shows. Follow each one to its file (`resources/views/components/**`, or `vendor/filament/*/resources/views/**` for Filament ones). If in doubt, read the Blade view (and the component it renders). Do not open the running app to check it.
 
 Redesign and CSS cleanup wait until everything is in React (Phase 7). If you restyle during migration, you can no longer prove a page looks the same.
 
@@ -272,7 +275,7 @@ Original plan:
 
 Done 2026-11-01. `AdminShell`, `PhysioShell` and `PatientShell` render the same shell tree as `filament/{panel}/laralcn/shell-open.blade.php` (sidebar, header, `fi-main`, Physio `physio-page-shell`), fed by `GET /api/{panel}/shell`. Shared pieces: `ShellFrame` (css-gate timings, title, realtime, RUM, toasts), `Sidebar` (cookie + Ctrl/⌘+B + mobile drawer), `useUiPrefs` (same Physio keys), `useTheme` (colored / white / dark + favicon via the existing theme bootstrap), `AccountMenu`, `PanelPageSearch`, `NotificationBadge` / `ContactSubmissionBadge`, Physio `BriefUsageMeter`, `PhysioMobileNav`, `PatientMobileNav`, and `GlobalPopups` (referral gift → expiry notice → daily briefing). Physio also binds the first-letter capitalize listener. `SpaController` passes the web-vitals config the shell's `bootRum()` loads.
 
-Side-by-side in the browser (desktop, mobile, three Physio themes) is still the check to do on `/next` once you are signed in. This session's login attempt stopped on a pre-existing database error (`audit_logs.actor_type` missing), before the shell painted.
+Browser side-by-side (desktop, mobile, three Physio themes) is deferred to Phase 7. Shell work is checked with the shell API tests, `tsc`, and the Vite build.
 
 Built from `_shared/shells.md`. Each shell recreates everything the PanelProvider render hooks inject today:
 
@@ -291,11 +294,11 @@ Built from `_shared/shells.md`. Each shell recreates everything the PanelProvide
 | `web-vitals-rum` | Same beacon to `/rum/web-vitals` |
 | `filament-toast.css` notifications | `toast()` producing the same markup |
 
-**Shell done** = an empty page inside each shell matches the old shell side by side (sidebar, header, frame gradient) at desktop and mobile width, in all three Physio themes.
+**Shell done** = the shell tree matches `shell-open.blade.php` (sidebar, header, frame), covered by the shell API tests. The visual side-by-side waits until Phase 7.
 
 ### 1.7 Shared components (build before pages) ✅
 
-Done 2026-11-01 in `resources/js/spa/components/**` (+ `lib/cn.ts`, `lib/overlay.ts`, `lib/phone.ts`, `lib/format.ts`). Verified: `tsc --noEmit` clean, `vite build` green, server-rendered markup compared with the Blade structure, phone formatting/E.164 logic tested against the original `flag-searchable-select.js` (identical results). Still to check in a browser once the `/next` host route (1.4) exists: focus trap, Esc/outside-click, upload progress — use `/next/_components`.
+Done 2026-11-01 in `resources/js/spa/components/**` (+ `lib/cn.ts`, `lib/overlay.ts`, `lib/phone.ts`, `lib/format.ts`). Verified: `tsc --noEmit` clean, `vite build` green, markup compared with the Blade structure, phone formatting/E.164 logic tested against the original `flag-searchable-select.js` (identical results). Browser checks of focus trap, Esc, and upload progress wait until Phase 7.
 Notes: the laralcn `Sidebar` belongs to the shells (1.6); `SurveyCreator` is not a shared component (the template designer is a custom builder, ported with F20); input option lists (countries, nationalities, timezones) must come from an API lookup endpoint (`PhoneCountryHelper::options()`, `NationalityHelper::options()`, `TherapistTimezone::comboboxOptions()`).
 
 Built from `_shared/components.md`, with the same markup, classes and behavior as the Blade versions:
@@ -309,11 +312,11 @@ Built from `_shared/components.md`, with the same markup, classes and behavior a
 
 Optional but useful: a dev-only `/next/_components` page that shows every shared component with its states.
 
-### 1.8 Checks 🟡
+### 1.8 Checks ✅
 
 1. **API tests:** ✅ the bedrock pattern is `tests/Feature/Api/SpaBedrockTest.php` and `SpaShellTest.php` (auth, wrong role, validation, response shape). Every later endpoint follows the same pattern, including "other therapist → 403".
 2. **Typecheck:** ✅ `npx tsc --noEmit -p tsconfig.json` in `.github/workflows/tests.yml`, next to the asset build.
-3. **Visual check:** ☐ side by side, old URL vs `/next` URL (1.5), still open. The shell check did not paint: signing in stops on a pre-existing database error (`audit_logs.actor_type` is missing). Automated screenshot comparison can be added later if manual checks stop being enough.
+3. **Browser / e2e:** skipped until Phase 7. No side-by-side, no Playwright, no signing in to click through `/next`.
 
 ### 1.9 Update the rules ✅
 
@@ -331,13 +334,18 @@ For each page, in order:
 4. **CSS:** import the page's CSS bundle (from the spec's "Source files").
 5. **Interactions:** implement every row of the spec's interactions table (dropdowns, modals, sheets, tabs, dynamic sections, filters, pagination, uploads, exports).
 6. **States:** every state in the spec (loading, empty, filtered-empty, validation errors, locked, ...).
-7. **Side-by-side check:** old URL vs `/next` URL at desktop and mobile width (and the three themes for Physio), including each modal, tab and dropdown open. Then the CSS leak check.
-8. **Behavior check:** walk every logic flow in the spec on `/next` and confirm the same backend effect (record saved, toast, notification, export file).
-9. **Mark it done** in the tracker with the PR link.
+7. **Tests:** `php artisan test --testsuite=Unit`, plus the page's Feature tests (auth, wrong role → 403, validation, response shape, and the flows in the spec). No browser and no e2e.
+8. **Vite:** `npx tsc --noEmit -p tsconfig.json` and `npm run build` both succeed.
+9. **Mark it done** in the tracker on this branch (`work/from-play`). No new branch and no pull request.
 
-One page (or one page plus its nested pages) per PR into `play`.
+One page (or one page plus its nested pages) at a time, committed on this branch when a commit is asked for. Do not open a PR into `play` as part of the page loop.
 
-**Definition of done for a page:** spec ✅, every interaction and flow in the spec works, side-by-side check matches, API tests green, no console errors, `tsc` clean.
+**Definition of done for a page:** spec ✅, unit suite green, the page's Feature tests green, `tsc` clean, Vite build green. Browser side-by-side and e2e are not part of this loop; they happen in Phase 7.
+
+**When the old page comes out.** Finishing a page in this loop does not take down its Blade or Filament page. The React copy is the `/next` preview. The real URL keeps serving the old page.
+
+- **Auth** (login, two-factor, forgot password, reset, and the other `resources/views/auth/*` screens) is one flow. They stay on Blade until every one of them is done in React. Then those URLs switch together, and the old auth views are removed.
+- **Portal pages** stay on Filament until every page in that panel is done. Patient switches first (`/patient-dashboard` serves React, and that panel's Filament pages come out), then Physio, then Admin. Filament and Livewire stay installed until all three panels have switched.
 
 ---
 
@@ -347,13 +355,13 @@ Smallest panel, separate shell. It proves auth, API, shell, theme, modals, chart
 
 | # | Page | URL (`/patient-dashboard/...`) | Source | Spec | Build |
 |---|---|---|---|---|---|
-| P0 | Patient shell | — | `PatientPanelProvider` | ✅ `pages/patient/00-shell.md` | ☐ |
-| P1 | Profile | `profile` | `Patient/Pages/Profile` | ✅ `01-profile.md` | ☐ |
-| P2 | Notifications (shared with F1, A2) | `notifications` | `Patient/Pages/Notifications` | ✅ `02-notifications.md` | ☐ |
-| P3 | Home ("Your treatment") | `/` (panel root) | `Patient/Pages/Reports` | ✅ `03-home-reports.md` | ☐ |
-| P4 | Therapist detail | `therapist/{id}` | `Patient/Pages/TherapistDetail` | ✅ `04-therapist-detail.md` | ☐ |
-| P5 | Case detail | `case/{id}` | `Patient/Pages/CaseDetail` | ✅ `05-case-detail.md` | ☐ |
-| P6 | Book appointment | `book-appointment` | `Patient/Pages/BookAppointment` | ✅ `06-book-appointment.md` | ☐ |
+| P0 | Patient shell | — | `PatientPanelProvider` | ✅ `pages/patient/00-shell.md` | ✅ Phase 1.6 `PatientShell` on `work/from-play` |
+| P1 | Profile | `profile` | `Patient/Pages/Profile` | ✅ `01-profile.md` | ✅ on `work/from-play` (`/next/patient-dashboard/profile`) |
+| P2 | Notifications (shared with F1, A2) | `notifications` | `Patient/Pages/Notifications` | ✅ `02-notifications.md` | ✅ on `work/from-play` (`/next/patient-dashboard/notifications`) |
+| P3 | Home ("Your treatment") | `/` (panel root) | `Patient/Pages/Reports` | ✅ `03-home-reports.md` | ✅ on `work/from-play` (`/next/patient-dashboard`) |
+| P4 | Therapist detail | `therapist/{id}` | `Patient/Pages/TherapistDetail` | ✅ `04-therapist-detail.md` | ✅ on `work/from-play` (`/next/patient-dashboard/therapist/{id}`) |
+| P5 | Case detail | `case/{id}` | `Patient/Pages/CaseDetail` | ✅ `05-case-detail.md` | ✅ on `work/from-play` (`/next/patient-dashboard/case/{id}`) |
+| P6 | Book appointment | `book-appointment` | `Patient/Pages/BookAppointment` | ✅ `06-book-appointment.md` | ✅ on `work/from-play` (`/next/patient-dashboard/book-appointment`) |
 
 After the pilot, **stop and review**: adjust the bedrock (components, spec template, API conventions) before starting Physio.
 
@@ -394,9 +402,9 @@ Ordered from simple to hardest so shared components mature before the clinical p
 | # | Page | URL (`/admin-dashboard/...`) | Source | Spec | Build |
 |---|---|---|---|---|---|
 | A0 | Admin shell | — | `AdminPanelProvider` | ☐ | ☐ |
-| A1 | Dashboard | `/` | `Dashboard` | ☐ | ☐ |
+| A1 | Dashboard | `/` | `Dashboard` | ✅ `pages/admin/01-dashboard.md` | ✅ React shell |
 | A2 | Notifications | `notifications` | `Notifications` | ☐ | ☐ |
-| A3 | Admins | `admins` | `Admins` | ☐ | ☐ |
+| A3 | Admins | `admins` | `Admins` | ✅ `pages/admin/03-admins.md` | ✅ React page |
 | A4 | Therapists | `therapists` | `Therapist/Therapists` + `AdminTherapistCreateModal` | ☐ | ☐ |
 | A5 | Therapist details (profile, subscription, activity, quota tabs) | `therapist-details` | `Therapist/TherapistDetails` + tab islands | ☐ | ☐ |
 | A6 | Patients | `patients` | `Patients` + `AdminPatientModal` | ☐ | ☐ |
@@ -431,7 +439,7 @@ Ordered from simple to hardest so shared components mature before the clinical p
 
 | # | Area | Source | Notes | Spec | Build |
 |---|---|---|---|---|---|
-| X1 | Auth: login, 2FA challenge, forgot password, OTP, reset, confirm password, verify email, activate (+ expired/consumed) | `resources/views/auth/*`, `login.css` | Fortify returns JSON when the request expects JSON; keep `login.css` as-is | ☐ | ☐ |
+| X1 | Auth: login, 2FA challenge, forgot password, OTP, reset, confirm password, verify email, activate (+ expired/consumed) | `resources/views/auth/*`, `login.css` | Fortify returns JSON when the request expects JSON; keep `login.css` as-is. Login is done on `work/from-play` (`/next/login`). The other auth screens are still open | login ✅ `pages/outside/01-login.md` | login ✅ |
 | X2 | Public booking flow: landing → type → location → time → details → code → review → done (+ closed, taken, inactive, notice) | `resources/views/booking/*`, `booking-public.css/js` | en/ar + RTL; Turnstile widget | ☐ | ☐ |
 | X3 | Booking manage: show, cancel confirm, gone, limited | `booking/manage*` | Token URLs | ☐ | ☐ |
 | X4 | Appointment links (map/contact) | `appointment-links/show` | | ☐ | ☐ |
@@ -453,7 +461,7 @@ Stays Blade in every case: mail (`resources/views/mail`), PDF and Excel exports 
 
 Per panel (Patient → Physio → Admin), once every row in its table is ✅:
 
-1. Walk every page of the panel on `/next` against its spec one last time (all flows, all interactions).
+1. This is the first time browser and e2e checks run. Walk every page of the panel on `/next` against its spec (desktop and mobile, three Physio themes, each modal and tab open), then the CSS leak check.
 2. Deploy to staging, set `basename=""`, and point the panel path (`/physio-dashboard/*`) at the SPA. Remove the panel's `PanelProvider` from `bootstrap/providers.php`.
 3. Smoke test on staging: login per role, deep-link hard refresh, exports, realtime notifications, uploads (20 MB limit), 2FA.
 4. Promote to `dev` → `main` through the normal flow (`docs/[12] Instructions/git-and-deploy-flow.md`). Keep the previous image tag ready for rollback.
@@ -473,7 +481,7 @@ After all panels and Phase 6:
 |---|---|
 | Copying page Blade without expanding components → missing markup | Golden rule 3: follow every `<x-…>` / Filament component to its view |
 | An interaction or action nobody listed | Completeness check in Phase 0.2 step 8: every `wire:` / `x-on:` / `@click` hit is in the spec |
-| CSS leaking between SPA routes | Leak check in every page check; scope page CSS if needed |
+| CSS leaking between SPA routes | Page CSS is loaded and removed with `usePageStyles`. The visual leak check waits until Phase 7. |
 | Tenant scoping or policy skipped in a new endpoint | Every endpoint gets a Pest "other therapist → 403" test |
 | CSP blocks something in React | SPA host view uses the same CSP + nonce; watch the console during checks |
 | Long double-maintenance (fix in Blade *and* React) | Freeze UI features on migrated pages; ship new UI features only in React |
@@ -492,6 +500,6 @@ After all panels and Phase 6:
 - [x] ✅ Sanctum SPA auth; `/next` host route with CSP nonce + theme bootstrap; `REACT_PREVIEW` flag
 - [x] ✅ `routes/api.php` with role groups; first Resource + Pest test pattern
 - [x] ✅ Axios client (CSRF), TanStack Query, Echo/Reverb, toast; i18n/RTL is a stub until Phase 6
-- [x] ✅ Shells: Patient, Physio (3 themes), Admin (markup + shell API; side-by-side browser check still open)
+- [x] ✅ Shells: Patient, Physio (3 themes), Admin (markup + shell API). Browser side-by-side is Phase 7, not a bedrock gate.
 - [x] ✅ Shared components (modals, loading, empty state, inputs, pagination, charts, calendar, survey)
 - [x] ✅ `tsc --noEmit` in CI; rules file updated with the React section

@@ -2,7 +2,17 @@ import { createBrowserRouter } from 'react-router-dom';
 import { AdminShell } from './shells/AdminShell';
 import { PhysioShell } from './shells/PhysioShell';
 import { PatientShell } from './shells/PatientShell';
+import { AuthLayout } from './shells/AuthLayout';
+import { LoginPage } from './pages/auth/LoginPage';
+import { AdminDashboard } from './pages/admin/Dashboard';
+import { AdminsPage } from './pages/admin/Admins';
 import { NotMigrated } from './pages/_preview/NotMigrated';
+import { ProfilePage } from './pages/patient/ProfilePage';
+import { HomePage } from './pages/patient/HomePage';
+import { TherapistDetailPage } from './pages/patient/TherapistDetailPage';
+import { CaseDetailPage } from './pages/patient/CaseDetailPage';
+import { BookAppointmentPage } from './pages/patient/BookAppointmentPage';
+import { NotificationsPage } from './pages/shared/NotificationsPage';
 import { spaConfig } from './lib/spaConfig';
 
 /**
@@ -23,9 +33,30 @@ const notMigrated = [
 
 export const router = createBrowserRouter(
   [
-    { path: '/admin-dashboard', element: <AdminShell />, children: [...notMigrated] },
+    { path: '/login', element: <AuthLayout />, children: [{ index: true, element: <LoginPage /> }] },
+    {
+      path: '/admin-dashboard',
+      element: <AdminShell />,
+      children: [
+        { index: true, element: <AdminDashboard /> },
+        { path: 'admins', element: <AdminsPage /> },
+        { path: '*', element: <NotMigrated /> },
+      ],
+    },
     { path: '/physio-dashboard', element: <PhysioShell />, children: [...notMigrated] },
-    { path: '/patient-dashboard', element: <PatientShell />, children: [...notMigrated] },
+    {
+      path: '/patient-dashboard',
+      element: <PatientShell />,
+      children: [
+        { index: true, element: <HomePage /> },
+        { path: 'profile', element: <ProfilePage /> },
+        { path: 'notifications', element: <NotificationsPage /> },
+        { path: 'therapist/:encryptedPatientId', element: <TherapistDetailPage /> },
+        { path: 'case/:encryptedInjuryId', element: <CaseDetailPage /> },
+        { path: 'book-appointment', element: <BookAppointmentPage /> },
+        { path: '*', element: <NotMigrated /> },
+      ],
+    },
     // Phase 1.7 dev-only showcase of the shared components (/next/_components). Lazy + DEV-gated:
     // never part of production builds.
     ...(import.meta.env.DEV
