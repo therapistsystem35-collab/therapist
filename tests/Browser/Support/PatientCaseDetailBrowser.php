@@ -6,8 +6,6 @@ namespace Tests\Browser\Support;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Users\Models\User;
-use App\Filament\Patient\Pages\CaseDetail;
-use App\Filament\Patient\Pages\TherapistDetail;
 
 /**
  * Browser helper for patient case-detail payment journeys.
@@ -24,19 +22,11 @@ final class PatientCaseDetailBrowser
 
     public static function caseDetailPath(int $injuryId): string
     {
-        $url = CaseDetail::getUrl([
-            'encryptedInjuryId' => EncryptedId::encode($injuryId),
-        ], panel: 'patient');
-
-        return BrowserPath::fromUrl($url);
+        return '/patient-dashboard/case/'.rawurlencode(EncryptedId::encode($injuryId));
     }
 
     public static function therapistDetailPath(int $patientRelationshipId): string
     {
-        $url = TherapistDetail::getUrl([
-            'encryptedPatientId' => EncryptedId::encode($patientRelationshipId),
-        ], panel: 'patient');
-
-        return BrowserPath::fromUrl($url);
+        return '/patient-dashboard/therapist/'.rawurlencode(EncryptedId::encode($patientRelationshipId));
     }
 }

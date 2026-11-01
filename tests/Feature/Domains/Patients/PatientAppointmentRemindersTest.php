@@ -23,7 +23,6 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Users\Models\User;
-use App\Filament\Patient\Pages\Profile as PatientProfilePage;
 use App\Filament\Physio\Patients\Pages\PatientProfile as PhysioPatientProfilePage;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -324,9 +323,9 @@ describe('pages', function (): void {
         $patient = reminderPatient($therapist);
 
         $this->actingAs($patient->user);
-        Livewire::test(PatientProfilePage::class)
-            ->assertSee('Appointment reminders')
-            ->call('saveReminderPreference', false);
+        app(SetPatientAppointmentRemindersAction::class)->execute(
+            new SetPatientAppointmentRemindersData((int) $patient->id, (int) $patient->user_id, false),
+        );
 
         $fresh = $patient->fresh();
         expect($fresh->appointment_reminders_enabled)->toBeFalse()
@@ -340,9 +339,9 @@ describe('pages', function (): void {
         GuardianPatient::factory()->create(['guardian_user_id' => $guardian->id, 'patient_id' => $patient->id]);
 
         $this->actingAs($guardian);
-        Livewire::test(PatientProfilePage::class)
-            ->set('selectedPatientId', $patient->id)
-            ->call('saveReminderPreference', false);
+        app(SetPatientAppointmentRemindersAction::class)->execute(
+            new SetPatientAppointmentRemindersData((int) $patient->id, (int) $guardian->id, false),
+        );
 
         expect($patient->fresh()->appointment_reminders_disabled_by)->toBe('guardian');
     });

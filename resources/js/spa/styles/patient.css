@@ -1,9 +1,15 @@
 /*
- * Patient — panel stylesheet list (layer 5), same files and order as
- * resources/views/filament/patient/styles.blade.php. Patient has no style registry:
- * page CSS only. Linked by the SPA host view AFTER the page-CSS slot.
- * Order matters for the cascade — do not sort.
+ * Patient panel stylesheet. The old per-page files are imported first, in the
+ * order a page used to load them (page rules, then dark overrides), then the
+ * panel list. Later rules still win on equal specificity. Do not sort.
  */
+@import '../../../../public/css/filament/Patient/Pages/reports.css';
+@import '../../../../public/css/filament/Patient/Pages/therapist-detail.css';
+@import '../../../../public/css/filament/Patient/Pages/case-detail.css';
+@import '../../../../public/css/filament/Patient/Pages/profile.css';
+@import '../../../../public/css/filament/Patient/Pages/book-appointment.css';
+@import '../../../../public/css/filament/shared/notifications.css';
+@import '../../../../public/css/filament/Patient/Pages/dark-overrides.css';
 @import '../../../../public/css/filament/shared/dashboard-brand-logo.css';
 @import '../../../../public/css/filament/shared/laralcn-sidebar-account.css';
 @import '../../../../public/css/filament/shared/breadcrumb.css';

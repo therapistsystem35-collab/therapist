@@ -10,7 +10,6 @@ use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\SystemSettings;
-use App\Filament\Patient\Pages\Profile;
 use App\Filament\Physio\Pages\Settings;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -236,7 +235,7 @@ final class SpaShellBuilder
     {
         return match ($panelId) {
             'admin' => $this->path(SystemSettings::getUrl(panel: 'admin')),
-            'patient' => $this->path(Profile::getUrl(panel: 'patient')),
+            'patient' => '/patient-dashboard/profile',
             // physio shell-open: only when the account can open Settings (active, or locked out → renew).
             'physio' => $user->isPhysioTherapist()
                 && (bool) $user->is_active

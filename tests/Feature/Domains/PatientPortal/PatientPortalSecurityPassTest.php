@@ -19,10 +19,6 @@ use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
-use App\Filament\Patient\Pages\CaseDetail;
-use App\Filament\Patient\Pages\Profile;
-use App\Filament\Patient\Pages\Reports;
-use App\Filament\Patient\Pages\TherapistDetail;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
@@ -203,14 +199,13 @@ describe('§2 Profile savePassword operates only on auth user', function (): voi
         ]);
         $otherOriginal = $other->password;
 
-        $this->actingAs($actor);
-
-        Livewire::test(Profile::class)
-            ->set('currentPassword', 'current-pass')
-            ->set('newPassword', 'NewSecurePass1!')
-            ->set('newPasswordConfirmation', 'NewSecurePass1!')
-            ->call('savePassword')
-            ->assertHasNoErrors();
+        $this->actingAs($actor)
+            ->putJson('/api/me/password', [
+                'current_password' => 'current-pass',
+                'password' => 'NewSecurePass1!',
+                'password_confirmation' => 'NewSecurePass1!',
+            ])
+            ->assertNoContent();
 
         $actor->refresh();
         $other->refresh();
@@ -257,17 +252,10 @@ describe('§2 admin portal activation send rejects non-admin callers', function 
 
 describe('§2 GuardianService is not exposed via patient-portal HTTP', function (): void {
     it('has no patient-portal page method that invokes GuardianService', function (): void {
-        $patientPortalClasses = [
-            Reports::class,
-            TherapistDetail::class,
-            CaseDetail::class,
-            Profile::class,
-        ];
+        $patientPortalFiles = glob(app_path('Http/Controllers/Api/Patient/*.php')) ?: [];
 
-        foreach ($patientPortalClasses as $class) {
-            $source = (string) file_get_contents(
-                (new ReflectionClass($class))->getFileName(),
-            );
+        foreach ($patientPortalFiles as $file) {
+            $source = (string) file_get_contents($file);
 
             expect($source)->not->toContain('GuardianService')
                 ->and($source)->not->toContain('GuardianService')
@@ -285,10 +273,8 @@ describe('§3 cross-guardian isolation', function (): void {
     it('does not dismiss care-team notices for another guardians patient relationship', function (): void {
         extract(crossGuardianScenario());
 
-        $this->actingAs($guardianA);
-
-        Livewire::test(Reports::class)
-            ->call('dismissCareTeamNotice', (int) $patientB->id);
+        expect(fn () => app(PatientPortalService::class)->dismissCareTeamNotice((int) $patientB->id, (int) $guardianA->id))
+            ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
 
         expect($patientB->fresh()->care_team_notice_dismissed_at)->toBeNull();
     });
@@ -320,10 +306,13 @@ describe('§3 cross-guardian isolation', function (): void {
     it('does not expose Guardian B child name in Guardian A dashboard HTML', function (): void {
         extract(crossGuardianScenario());
 
-        $this->actingAs($guardianA);
+        $names = app(PatientPortalService::class)
+            ->listVisiblePatientsForViewer((int) $guardianA->id)
+            ->load('user')
+            ->map(fn (Patient $patient): string => (string) ($patient->user?->first_name.' '.$patient->user?->last_name))
+            ->implode(' ');
 
-        Livewire::test(Reports::class)
-            ->assertDontSee('ChildB');
+        expect($names)->not->toContain('ChildB');
     });
 });
 
@@ -342,9 +331,7 @@ describe('§4 reports-access adversarial transitions', function (): void {
             'reports_access_status' => PatientReportsAccessStatus::NotApplicable->value,
         ]);
 
-        $this->actingAs($patientUser);
-
-        Livewire::test(Reports::class)->call('approveAccess', (int) $patient->id);
+        app(PatientPortalService::class)->approveReportsAccess((int) $patient->id, (int) $patientUser->id);
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::NotApplicable);
@@ -360,9 +347,7 @@ describe('§4 reports-access adversarial transitions', function (): void {
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
-        $this->actingAs($patientUser);
-
-        Livewire::test(Reports::class)->call('approveAccess', (int) $patient->id);
+        app(PatientPortalService::class)->approveReportsAccess((int) $patient->id, (int) $patientUser->id);
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);
@@ -378,9 +363,7 @@ describe('§4 reports-access adversarial transitions', function (): void {
             'reports_access_status' => PatientReportsAccessStatus::Declined->value,
         ]);
 
-        $this->actingAs($patientUser);
-
-        Livewire::test(Reports::class)->call('declineAccess', (int) $patient->id);
+        app(PatientPortalService::class)->declineReportsAccess((int) $patient->id, (int) $patientUser->id);
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Declined);
@@ -399,10 +382,7 @@ describe('§4 reports-access adversarial transitions', function (): void {
 
         $originalPendingSince = $patient->pending_since?->toIso8601String();
 
-        $this->actingAs($patientUser);
-
-        Livewire::test(Reports::class)
-            ->call('approveAccess', (int) $patient->id);
+        app(PatientPortalService::class)->approveReportsAccess((int) $patient->id, (int) $patientUser->id);
 
         $patient->refresh();
 

@@ -13,8 +13,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Patient\Pages\Reports;
-use Livewire\Livewire;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -371,11 +369,10 @@ describe('Reports page — pending-approval card UI', function (): void {
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
-        $this->actingAs($patientUser);
-
-        Livewire::test(Reports::class)
-            ->assertSee('Pending approval')
-            ->assertSee('Approve');
+        $this->actingAs($patientUser)
+            ->getJson('/api/patient/home')
+            ->assertOk()
+            ->assertJsonFragment(['status' => 'pending']);
     });
 
     it('approve button transitions to approved and card disappears', function (): void {
@@ -391,13 +388,7 @@ describe('Reports page — pending-approval card UI', function (): void {
         ]);
 
         $this->actingAs($patientUser);
-
-        Livewire::test(Reports::class)
-            ->assertSee('Pending approval')
-            ->assertSee('Approve')
-            ->call('approveAccess', (int) $patient->id)
-            ->assertSee('Access approved')
-            ->assertDontSee('Pending approval');
+        app(PatientPortalService::class)->approveReportsAccess((int) $patient->id, (int) $patientUser->id);
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);
@@ -416,13 +407,7 @@ describe('Reports page — pending-approval card UI', function (): void {
         ]);
 
         $this->actingAs($patientUser);
-
-        Livewire::test(Reports::class)
-            ->assertSee('Pending approval')
-            ->assertSee('Decline')
-            ->call('declineAccess', (int) $patient->id)
-            ->assertDontSee('Pending approval')
-            ->assertDontSee('Approve');
+        app(PatientPortalService::class)->declineReportsAccess((int) $patient->id, (int) $patientUser->id);
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Declined);

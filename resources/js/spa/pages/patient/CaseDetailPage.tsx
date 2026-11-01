@@ -14,13 +14,12 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 import { cn } from '../../lib/cn';
 
 /**
  * Patient case detail — resources/views/filament/patient/pages/case-detail.blade.php.
- * CSS: Patient/Pages/case-detail.css + dark-overrides.css. form-modal.css is already on the patient panel.
+ * Styles come from the patient panel stylesheet.
  */
 
 type PainPoint = {
@@ -276,10 +275,6 @@ async function queueExport(url: string): Promise<void> {
 
 export function CaseDetailPage() {
   const { encryptedInjuryId = '' } = useParams();
-  usePageStyles({
-    page: ['css/filament/Patient/Pages/case-detail.css', 'css/filament/Patient/Pages/dark-overrides.css'],
-  });
-
   const queryClient = useQueryClient();
   const detailQuery = useQuery({
     queryKey: queryKeys.patient.case(encryptedInjuryId),

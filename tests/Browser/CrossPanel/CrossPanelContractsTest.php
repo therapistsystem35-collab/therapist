@@ -9,7 +9,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Patient\Pages\CaseDetail;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Pages\Subscription;
 use Tests\Browser\Support\AuthBrowser;
@@ -199,13 +198,11 @@ test('tampered patient case encrypted id shows 404 not 500', function (): void {
         'reports_access_status' => PatientReportsAccessStatus::Approved->value,
     ]);
 
-    // Playwright cannot settle abort(404) pages; assert status over UI chrome.
-    $tamperedPath = BrowserPath::fromUrl(CaseDetail::getUrl([
-        'encryptedInjuryId' => 'not-a-valid-encrypted-id',
-    ], panel: 'patient'));
-
     $this->actingAs($patientUser)
-        ->get($tamperedPath)
+        ->get('/patient-dashboard/case/not-a-valid-encrypted-id')
+        ->assertOk();
+
+    $this->getJson('/api/patient/cases/not-a-valid-encrypted-id')
         ->assertNotFound();
 })->group('e2e', 'e2e-phase-9');
 

@@ -8,7 +8,6 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneNumberRules;
 use App\Filament\Admin\Livewire\AdminPatientModal;
-use App\Filament\Patient\Pages\Profile as PatientPortalProfile;
 use App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection;
 use Livewire\Livewire;
 
@@ -216,29 +215,34 @@ describe('Lebanon 7-or-8-digit phone validation across panels', function (): voi
             'date_of_birth' => '1995-03-15',
             'gender' => 'male',
         ]);
-        Patient::factory()->create([
+        $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
             'therapist_id' => $therapist->id,
         ]);
+        $url = '/api/patient/profile/'.rawurlencode(EncryptedId::encode((int) $patient->id));
+        $form = fn (string $phone): array => [
+            'firstName' => 'Portal',
+            'lastName' => 'Patient',
+            'middleName' => '',
+            'dateOfBirth' => '1995-03-15',
+            'gender' => 'male',
+            'phone' => $phone,
+            'email' => (string) ($patientUser->email ?? ''),
+            'nationality' => $patientUser->nationality,
+            'bloodType' => '',
+            'address' => '',
+        ];
 
-        $this->actingAs($patientUser);
+        $this->actingAs($patientUser)
+            ->putJson($url, $form('+961372054'))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['phone']);
 
-        Livewire::test(PatientPortalProfile::class)
-            ->set('phone', '+961372054')
-            ->call('saveProfile')
-            ->assertHasErrors(['phone']);
-
-        Livewire::test(PatientPortalProfile::class)
-            ->set('phone', '+96170111222')
-            ->call('saveProfile')
-            ->assertHasNoErrors();
+        $this->putJson($url, $form('+96170111222'))->assertOk();
 
         expect($patientUser->fresh()->phone)->toBe('+96170111222');
 
-        Livewire::test(PatientPortalProfile::class)
-            ->set('phone', '+12025551234')
-            ->call('saveProfile')
-            ->assertHasNoErrors();
+        $this->putJson($url, $form('+12025551234'))->assertOk();
 
         expect($patientUser->fresh()->phone)->toBe('+12025551234')
             ->and(PhoneNumberRules::lebanonMessage())->toBe('Lebanese phone numbers must have 7 or 8 digits after +961.');

@@ -11,6 +11,7 @@ use App\Core\Filament\TheraLinkUiAvatarsProvider;
 use App\Core\Support\EncryptedId;
 use App\Domains\PatientPortal\Services\PatientReportViewService;
 use App\Http\Controllers\Exports\PatientExportController;
+use App\Http\Controllers\Spa\SpaController;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
@@ -18,6 +19,7 @@ use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\View\PanelsRenderHook;
@@ -55,10 +57,20 @@ class PatientPanelProvider extends PanelProvider
             ->darkMode(false)
             ->topbar(false)
             ->navigation(false)
-            ->discoverPages(
-                in: app_path('Filament/Patient/Pages'),
-                for: 'App\Filament\Patient\Pages',
-            )
+            ->navigationItems([
+                NavigationItem::make('Home')
+                    ->icon('heroicon-o-home')
+                    ->sort(1)
+                    ->url('/patient-dashboard'),
+                NavigationItem::make('Notifications')
+                    ->icon('heroicon-o-bell')
+                    ->sort(5)
+                    ->url('/patient-dashboard/notifications'),
+                NavigationItem::make('Profile')
+                    ->icon('heroicon-o-user-circle')
+                    ->sort(5)
+                    ->url('/patient-dashboard/profile'),
+            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -111,6 +123,20 @@ class PatientPanelProvider extends PanelProvider
                     Route::get('/exports/{exportRequest}/download', \App\Http\Controllers\Exports\PatientExportDownloadController::class)
                         ->name('exports.download');
                 });
+
+                // The React app. Report and export routes above stay on their own actions.
+                $spa = static function (string $uri, string $name): void {
+                    Route::get($uri, SpaController::class)
+                        ->defaults('panel', 'patient')
+                        ->defaults('cutover', true)
+                        ->name($name);
+                };
+
+                $spa('/profile', 'pages.profile');
+                $spa('/notifications', 'pages.notifications');
+                $spa('/book-appointment', 'pages.book-appointment');
+                $spa('/therapist/{encryptedPatientId}', 'pages.therapist.{encryptedPatientId}');
+                $spa('/case/{encryptedInjuryId}', 'pages.case.{encryptedInjuryId}');
             })
             ->spa()
             // Hooks must use null/global scope (not panel id). Filament matches

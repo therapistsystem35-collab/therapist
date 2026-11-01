@@ -134,7 +134,7 @@ test('patient profile renders identity fields and contact information', function
     ['patientUser' => $patientUser] = patientPaymentBadgeFixture();
 
     $page = \Tests\Browser\Support\AuthBrowser::openDashboard($patientUser);
-    $page->navigate(\Tests\Browser\Support\BrowserPath::fromUrl(\App\Filament\Patient\Pages\Profile::getUrl(panel: 'patient')))
+    $page->navigate('/patient-dashboard/profile')
         ->assertSee('Profile')
         ->assertSee('Identity & Contact')
         ->assertPresent('#profile-first-name')
@@ -157,6 +157,6 @@ test('patient notifications page renders and displays unread notification', func
     ]);
 
     $page = \Tests\Browser\Support\AuthBrowser::openDashboard($patientUser);
-    $page->navigate(\Tests\Browser\Support\BrowserPath::fromUrl(\App\Filament\Patient\Pages\Notifications::getUrl(panel: 'patient')))
+    $page->navigate('/patient-dashboard/notifications')
         ->assertSee('E2e Patient Notice');
 })->group('e2e', 'e2e-phase-3');

@@ -5,7 +5,6 @@
 --}}
 @php
     use Filament\Facades\Filament;
-    use App\Filament\Patient\Pages\Profile;
 
     $user = filament()->auth()->user();
     $userName = $user ? filament()->getUserName($user) : 'Patient';
@@ -15,7 +14,7 @@
     $dashboardUrl = filament()->getUrl();
     $navGroups = Filament::getNavigation();
     $panelId = filament()->getId() ?? 'patient';
-    $settingsUrl = Profile::getUrl(panel: 'patient');
+    $settingsUrl = url('/patient-dashboard/profile');
     // Keep the care navigation selected while viewing its nested pages.
     if (request()->is('patient-dashboard/therapist/*', 'patient-dashboard/case/*')) {
         foreach ($navGroups as $group) {

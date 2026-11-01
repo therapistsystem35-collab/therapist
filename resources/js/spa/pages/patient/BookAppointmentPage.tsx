@@ -5,13 +5,12 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 import { cn } from '../../lib/cn';
 
 /**
  * Patient book appointment — resources/views/filament/patient/pages/book-appointment.blade.php.
- * CSS: Patient/Pages/book-appointment.css. Labels come from the API (booking_portal lang).
+ * Styles come from the patient panel stylesheet. Labels come from the API (booking_portal lang).
  */
 
 type Copy = {
@@ -68,8 +67,6 @@ function fill(template: string, values: Record<string, string | number>): string
 }
 
 export function BookAppointmentPage() {
-  usePageStyles({ page: ['css/filament/Patient/Pages/book-appointment.css'] });
-
   const queryClient = useQueryClient();
   const optionsQuery = useQuery({
     queryKey: queryKeys.patient.bookingOptions,

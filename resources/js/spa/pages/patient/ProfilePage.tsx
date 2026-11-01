@@ -11,14 +11,13 @@ import { PatientThemeSelector } from '../../shells/patient/ThemeSelector';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 import { cn } from '../../lib/cn';
 import type { PhoneCountryOption } from '../../lib/phone';
 
 /**
  * Patient profile — resources/views/filament/patient/pages/profile.blade.php
- * and App\Livewire\PatientThemeSelector. CSS: Patient/Pages/profile.css + dark-overrides.css.
+ * and App\Livewire\PatientThemeSelector. Styles come from the patient panel stylesheet.
  */
 
 type ProfileForm = {
@@ -177,10 +176,6 @@ function PasswordField({
 
 export function ProfilePage() {
   usePageMeta({ title: 'Profile' });
-  usePageStyles({
-    page: ['css/filament/Patient/Pages/profile.css', 'css/filament/Patient/Pages/dark-overrides.css'],
-  });
-
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const profileQuery = useQuery({

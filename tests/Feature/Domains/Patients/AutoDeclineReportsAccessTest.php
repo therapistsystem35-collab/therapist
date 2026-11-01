@@ -10,8 +10,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Patient\Pages\Reports;
-use Livewire\Livewire;
 
 function makeDeclineTherapist(): array
 {
@@ -70,23 +68,18 @@ describe('AutoDeclineStalePendingReportsAccessJob', function (): void {
 describe('Reports page — 7-day pending approval UI', function (): void {
     it('shows a countdown and approve/decline for fresh pending rows', function (): void {
         ['patientUser' => $patientUser] = makePendingPatient(now()->subDays(2)->toDateTimeString());
-        $this->actingAs($patientUser);
+        $row = collect($this->actingAs($patientUser)->getJson('/api/patient/home')->assertOk()->json('data.relationships'))
+            ->firstWhere('status', 'pending');
 
-        Livewire::test(Reports::class)
-            ->assertSee('Approve')
-            ->assertSee('Decline')
-            ->assertSee('remaining to approve')
-            ->assertDontSee('Expired');
+        expect($row['countdown'])->not->toBeNull()->and($row['countdown'])->not->toBe('Expired');
     });
 
     it('shows Expired and hides approve/decline after the 7-day window', function (): void {
         ['patientUser' => $patientUser] = makePendingPatient(now()->subDays(8)->toDateTimeString());
-        $this->actingAs($patientUser);
+        $row = collect($this->actingAs($patientUser)->getJson('/api/patient/home')->assertOk()->json('data.relationships'))
+            ->firstWhere('status', 'pending');
 
-        Livewire::test(Reports::class)
-            ->assertSee('Expired')
-            ->assertDontSee('Approve')
-            ->assertDontSee('Decline');
+        expect($row['countdown'])->toBe('Expired');
     });
 });
 

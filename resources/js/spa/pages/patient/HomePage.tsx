@@ -8,13 +8,12 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 import { cn } from '../../lib/cn';
 
 /**
  * Patient home — resources/views/filament/patient/pages/reports.blade.php
- * ("Your treatment"). CSS: Patient/Pages/reports.css + dark-overrides.css.
+ * ("Your treatment"). Styles come from the patient panel stylesheet.
  */
 
 type Relationship = {
@@ -45,10 +44,6 @@ type HomePayload = {
 
 export function HomePage() {
   usePageMeta({ title: 'Home' });
-  usePageStyles({
-    page: ['css/filament/Patient/Pages/reports.css', 'css/filament/Patient/Pages/dark-overrides.css'],
-  });
-
   const queryClient = useQueryClient();
   const homeQuery = useQuery({
     queryKey: queryKeys.patient.home,

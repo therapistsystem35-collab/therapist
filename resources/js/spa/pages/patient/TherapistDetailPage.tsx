@@ -9,12 +9,11 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { cn } from '../../lib/cn';
 
 /**
  * Patient therapist detail — resources/views/filament/patient/pages/therapist-detail.blade.php.
- * CSS: Patient/Pages/therapist-detail.css + dark-overrides.css.
+ * Styles come from the patient panel stylesheet.
  */
 
 type CaseCard = {
@@ -50,10 +49,6 @@ function sessionLabel(count: number): string {
 
 export function TherapistDetailPage() {
   const { encryptedPatientId = '' } = useParams();
-  usePageStyles({
-    page: ['css/filament/Patient/Pages/therapist-detail.css', 'css/filament/Patient/Pages/dark-overrides.css'],
-  });
-
   const detailQuery = useQuery({
     queryKey: queryKeys.patient.therapist(encryptedPatientId),
     enabled: encryptedPatientId !== '',

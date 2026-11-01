@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * PUT /api/patient/theme — App\Livewire\PatientThemeSelector::setTheme.
+ * PUT /api/patient/theme — saves the patient panel theme.
  * Saves panel_theme on the logged-in user's own patients row, not the selected ward.
  */
 final class PatientThemeController
