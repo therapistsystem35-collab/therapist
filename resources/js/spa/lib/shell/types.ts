@@ -1,0 +1,34 @@
+import type { Panel } from '../spaConfig';
+
+/** GET /api/{panel}/shell — App\Core\Filament\SpaShellBuilder. All URLs are root-relative Filament paths. */
+export type ShellNavItem = {
+  label: string;
+  /** null only for the ghost "Upgrading" item. */
+  url: string | null;
+  /** <x-filament::icon> output (svg.fi-icon.fi-size-md). */
+  icon_svg: string | null;
+  new_tab: boolean;
+  ghost: boolean;
+  badge: 'notifications' | 'contact-submissions' | null;
+  /** Path globs (`*` = one or more path chars) for which Filament marks the item active. */
+  active_paths: string[];
+};
+
+export type ShellNavGroup = {
+  label: string | null;
+  collapsible: boolean;
+  collapsed: boolean;
+  persist_key: string | null;
+  items: ShellNavItem[];
+};
+
+export type ShellData = {
+  panel: Panel;
+  panel_label: string;
+  user: { name: string; email: string; avatar_url: string | null };
+  urls: { dashboard: string; logout: string; settings: string | null };
+  brand: { logo: string; logo_light: string | null; icon: string; icon_light: string | null };
+  navigation: ShellNavGroup[];
+  badges: { notifications: number | null; contact_submissions: number | null };
+  search: { label: string; url: string; group: string | null; icon: string | null }[];
+};
