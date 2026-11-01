@@ -37,6 +37,7 @@ it('allows the physio template library and editor', function (): void {
 it('renders templates in the physio sidebar as a working link', function (): void {
     $this->withoutVite();
 
+    config(['theralink.react_preview' => false]);
     $therapist = templateHoldTherapist();
 
     $html = $this->actingAs($therapist)
