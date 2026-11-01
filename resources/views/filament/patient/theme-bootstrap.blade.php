@@ -1,6 +1,6 @@
 @php
     $cspNonce = \Illuminate\Support\Facades\Vite::cspNonce() ?? \Illuminate\Support\Facades\Vite::useCspNonce();
-    $allowedThemes = ['colored', 'white', 'dark'];
+    $allowedThemes = ['colored', 'white', 'dark', 'system', 'light'];
     $storedTheme = strtolower(trim((string) (auth()->user()?->patient?->panel_theme ?? 'colored')));
     $panelTheme = in_array($storedTheme, $allowedThemes, true) ? $storedTheme : 'colored';
 
@@ -19,6 +19,9 @@
         };
         var navigateHandlerBound = false;
 
+        var preference = 'colored';
+        var schemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
         function normalizeTheme(theme) {
             if (typeof theme !== 'string') {
                 return 'colored';
@@ -27,6 +30,36 @@
             var normalized = theme.trim().toLowerCase();
 
             return allowedThemes.indexOf(normalized) !== -1 ? normalized : 'colored';
+        }
+
+        function preferenceFrom(theme) {
+            var normalized = normalizeTheme(theme);
+
+            if (normalized === 'white' || normalized === 'light') {
+                return 'light';
+            }
+
+            if (normalized === 'dark' || normalized === 'system') {
+                return normalized;
+            }
+
+            return 'colored';
+        }
+
+        function visualTheme(pref) {
+            if (pref === 'system') {
+                return schemeQuery.matches ? 'dark' : 'white';
+            }
+
+            if (pref === 'light') {
+                return 'white';
+            }
+
+            if (pref === 'dark') {
+                return 'dark';
+            }
+
+            return 'colored';
         }
 
         function applyFavicon(theme) {
@@ -48,7 +81,7 @@
         }
 
         function applyTheme(theme) {
-            var normalized = normalizeTheme(theme);
+            var normalized = visualTheme(preferenceFrom(theme));
             var root = document.documentElement;
 
             root.setAttribute('data-theme', normalized);
@@ -61,10 +94,16 @@
             applyFavicon(normalized);
 
             document.dispatchEvent(new CustomEvent('patient-theme-applied', {
-                detail: { theme: normalized },
+                detail: { theme: normalized, preference: preference },
             }));
 
             return normalized;
+        }
+
+        function onSchemeChange() {
+            if (preference === 'system') {
+                window.theralinkPatientTheme.currentTheme = applyTheme('system');
+            }
         }
 
         function themeFromDom() {
@@ -88,10 +127,15 @@
             window.theralinkPatientTheme.currentTheme = applyTheme(themeFromDom());
         }
 
+        preference = preferenceFrom(initialTheme);
+
         window.theralinkPatientTheme = {
             allowedThemes: allowedThemes.slice(),
-            currentTheme: normalizeTheme(initialTheme),
+            currentTheme: visualTheme(preference),
+            preference: preference,
             setTheme: function (theme) {
+                preference = preferenceFrom(theme);
+                this.preference = preference;
                 this.currentTheme = applyTheme(theme);
 
                 return this.currentTheme;
@@ -99,10 +143,19 @@
             getTheme: function () {
                 return this.currentTheme;
             },
+            getPreference: function () {
+                return this.preference;
+            },
             syncFromDom: syncThemeFromDom,
         };
 
         applyTheme(initialTheme);
+
+        if (typeof schemeQuery.addEventListener === 'function') {
+            schemeQuery.addEventListener('change', onSchemeChange);
+        } else if (typeof schemeQuery.addListener === 'function') {
+            schemeQuery.addListener(onSchemeChange);
+        }
 
         if (! navigateHandlerBound) {
             navigateHandlerBound = true;

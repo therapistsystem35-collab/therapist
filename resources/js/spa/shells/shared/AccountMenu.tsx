@@ -12,6 +12,7 @@ export function AccountMenu({
   avatarUrl,
   logoutUrl,
   before,
+  menuClassName,
 }: {
   buttonClassName: string;
   avatarClassName: string;
@@ -20,10 +21,12 @@ export function AccountMenu({
   avatarUrl: string | null;
   logoutUrl: string;
   before?: ReactNode;
+  menuClassName?: string;
 }) {
   return (
     <DropdownMenu
       align="end"
+      className={menuClassName}
       trigger={
         <button type="button" className={buttonClassName} aria-label="Account menu">
           <Avatar className={avatarClassName} src={avatarUrl} alt={name} fallback={name.slice(0, 1).toUpperCase()} fallbackClassName={fallbackClassName} />

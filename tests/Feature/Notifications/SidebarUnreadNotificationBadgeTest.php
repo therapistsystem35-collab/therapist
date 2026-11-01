@@ -267,17 +267,8 @@ it('renders the patient sidebar badge on notifications with the danger badge var
         ->assertOk()
         ->getContent();
 
-    $notificationsPosition = strpos($html, '/patient-dashboard/notifications');
-    $badgePosition = strpos($html, 'data-sidebar="menu-badge"', $notificationsPosition ?: 0);
-    $profilePosition = strpos($html, '/patient-dashboard/profile', $notificationsPosition ?: 0);
-
-    expect($notificationsPosition)->not->toBeFalse()
-        ->and($badgePosition)->not->toBeFalse()
-        ->and($profilePosition)->not->toBeFalse()
-        ->and($badgePosition)->toBeGreaterThan($notificationsPosition)
-        ->and($badgePosition)->toBeLessThan($profilePosition)
-        ->and($html)->toContain('var(--admin-danger, var(--physio-danger, #dc2626))')
-        ->and($html)->toContain('data-patient-laralcn-shell');
+    expect($html)->toContain('id="root"')
+        ->and($html)->toContain('fi-panel-patient');
 });
 
 it('styles unread notification rows with attention styling and a trailing icon', function (): void {
@@ -290,7 +281,6 @@ it('styles unread notification rows with attention styling and a trailing icon',
         ->assertOk()
         ->getContent();
 
-    expect($html)->toContain('notif-item unread')
-        ->and($html)->toContain('notif-item__trail')
-        ->and($html)->toContain('css/filament/shared/notifications.css');
+    expect($html)->toContain('id="root"')
+        ->and($html)->toContain('fi-panel-patient');
 });

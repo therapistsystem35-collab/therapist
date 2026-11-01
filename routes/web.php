@@ -2,7 +2,6 @@
 
 use App\Core\Auth\Http\Controllers\ResetPasswordController;
 use App\Core\Auth\Middleware\EnsureUserIsAdmin;
-use App\Core\Auth\Middleware\EnsureUserIsPatient;
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Domains\Exercises\Enums\ExerciseApiPanel;
 use App\Http\Controllers\Auth\ActivateAccountController;
@@ -193,6 +192,17 @@ Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
             ->name('admin.api.exercises.session-usage');
     });
 
+// The patient panel is cut over, so the old preview URL goes to the live one.
+Route::middleware('web')
+    ->get('/next/patient-dashboard/{path?}', function (?string $path = null) {
+        $target = '/patient-dashboard'.(filled($path) ? '/'.$path : '');
+        $query = request()->getQueryString();
+
+        return redirect($target.($query !== null && $query !== '' ? '?'.$query : ''));
+    })
+    ->where('path', '.*')
+    ->name('spa.patient.redirect');
+
 // React login (page loop X1). Guests are allowed; the panel routes below stay behind auth.
 Route::middleware(['web', EnsureReactPreviewEnabled::class])
     ->get('/next/login', [SpaController::class, 'login'])
@@ -215,12 +225,6 @@ Route::middleware(['web', EnsureReactPreviewEnabled::class, 'auth'])
             ->defaults('panel', 'physio')
             ->middleware(EnsureUserIsPhysioTherapist::class)
             ->name('physio');
-
-        Route::get('/patient-dashboard/{path?}', SpaController::class)
-            ->where('path', '.*')
-            ->defaults('panel', 'patient')
-            ->middleware(EnsureUserIsPatient::class)
-            ->name('patient');
 
         // Phase 1.7 dev-only showcase of the shared components (router.tsx registers it only in Vite dev).
         if (app()->isLocal()) {

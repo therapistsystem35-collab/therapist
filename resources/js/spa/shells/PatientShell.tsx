@@ -14,6 +14,7 @@ import { SidebarAccountFooter } from './shared/SidebarAccountFooter';
 import { SidebarBrandHeader } from './shared/SidebarBrandHeader';
 import { SidebarNavGroups } from './shared/SidebarNavGroups';
 import { PatientMobileNav } from './patient/PatientMobileNav';
+import { PatientThemeSelector } from './patient/ThemeSelector';
 
 /**
  * Patient shell — filament/patient/laralcn/shell-open.blade.php + shell-close.
@@ -77,12 +78,16 @@ function PatientChrome({ shell }: { shell: ShellData }) {
                       name={shell.user.name}
                       avatarUrl={shell.user.avatar_url}
                       logoutUrl={shell.urls.logout}
+                      menuClassName="min-w-[14rem]"
                       before={
-                        shell.urls.settings ? (
-                          <ShellLink href={shell.urls.settings} className="pt-account-link" role="menuitem">
-                            Profile & appearance
-                          </ShellLink>
-                        ) : null
+                        <>
+                          <PatientThemeSelector />
+                          {shell.urls.settings ? (
+                            <ShellLink href={shell.urls.settings} className="pt-account-link" role="menuitem">
+                              Profile & appearance
+                            </ShellLink>
+                          ) : null}
+                        </>
                       }
                     />
                   </div>

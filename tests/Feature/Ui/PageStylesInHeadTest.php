@@ -157,7 +157,7 @@ it('serves physio patients list with patient chrome but not case-detail css', fu
     assertNoBodyStylesheets($html);
 });
 
-it('serves patient profile and notifications stylesheets from head not body', function (): void {
+it('serves the patient panel as the React app, with the page CSS slot in the head', function (): void {
     $therapistUser = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
 
@@ -172,14 +172,13 @@ it('serves patient profile and notifications stylesheets from head not body', fu
     ]);
 
     $notifications = $this->actingAs($patientUser)->get('/patient-dashboard/notifications')->assertOk()->getContent();
-    assertHeadContainsCss($notifications, 'notifications.css');
-    assertHeadContainsCss($notifications, 'form-modal.css');
-    assertHeadContainsCss($notifications, 'patient-panel.css');
+    expect($notifications)->toContain('id="root"')
+        ->and($notifications)->toContain('fi-panel-patient')
+        ->and($notifications)->toContain('name="tl-css-slot"');
     assertNoBodyStylesheets($notifications);
 
     $profile = $this->actingAs($patientUser)->get('/patient-dashboard/profile')->assertOk()->getContent();
-    assertHeadContainsCss($profile, 'profile.css');
-    assertHeadContainsCss($profile, 'form-modal.css');
+    expect($profile)->toContain('id="root"');
     assertNoBodyStylesheets($profile);
 });
 

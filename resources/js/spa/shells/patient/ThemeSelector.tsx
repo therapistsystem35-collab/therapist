@@ -1,36 +1,63 @@
-import { useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { api } from '../../lib/api/client';
 import { cn } from '../../lib/cn';
-import { useClickOutside, useEscapeKey } from '../../lib/overlay';
-import { PANEL_THEMES, useTheme, type PanelTheme } from '../../lib/theme/useTheme';
 import { toast } from '../../lib/toast/toast';
 
 /**
- * App\Livewire\PatientThemeSelector (livewire/patient-theme-selector.blade.php).
- * Applies instantly through window.theralinkPatientTheme, saves with PUT /api/patient/theme,
- * reverts and toasts "Theme save failed" when the save does not succeed.
+ * System / Light / Dark / Colored for the patient shell.
+ * Light is stored as panel_theme "white". System follows the OS scheme and is stored as "system".
+ * Colored is the branded theme and is stored as "colored".
+ * The header account menu and the profile Appearance section share this control.
  */
-const LABELS: Record<PanelTheme, string> = { colored: 'Colored', white: 'White', dark: 'Dark' };
+export type ThemePreference = 'system' | 'light' | 'dark' | 'colored';
+
+const OPTIONS: Array<{ value: ThemePreference; label: string }> = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'colored', label: 'Colored' },
+];
+
+type ThemeManager = {
+  setTheme: (theme: string) => string;
+  getTheme: () => string;
+  getPreference?: () => string;
+  preference?: string;
+};
+
+function manager(): ThemeManager | undefined {
+  return window.theralinkPatientTheme as ThemeManager | undefined;
+}
+
+function readPreference(): ThemePreference {
+  const current = manager()?.getPreference?.() ?? manager()?.preference ?? 'colored';
+  return current === 'system' || current === 'light' || current === 'dark' || current === 'colored' ? current : 'colored';
+}
 
 export function PatientThemeSelector() {
-  const { theme, setTheme } = useTheme('patient');
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const [preference, setPreference] = useState<ThemePreference>(readPreference);
 
-  useClickOutside(rootRef, open, () => setOpen(false));
-  useEscapeKey(open, () => setOpen(false));
+  useEffect(() => {
+    const onApplied = (event: Event) => {
+      const next = (event as CustomEvent<{ preference?: string }>).detail?.preference;
+      setPreference(next === 'system' || next === 'light' || next === 'dark' || next === 'colored' ? next : 'colored');
+    };
+    document.addEventListener('patient-theme-applied', onApplied);
+    return () => document.removeEventListener('patient-theme-applied', onApplied);
+  }, []);
 
-  const apply = (value: PanelTheme) => {
-    const previous = theme;
-    setOpen(false);
+  const apply = (value: ThemePreference) => {
+    const previous = preference;
     if (value === previous) {
       return;
     }
-    setTheme(value);
-    api.put<{ data: { theme: PanelTheme } }>('/patient/theme', { theme: value }).catch((error: unknown) => {
+    setPreference(value);
+    manager()?.setTheme(value);
+    api.put('/patient/theme', { theme: value }).catch((error: unknown) => {
       if (isAxiosError(error)) {
-        setTheme(previous);
+        manager()?.setTheme(previous);
+        setPreference(previous);
         toast({
           title: 'Theme save failed',
           body: 'Something went wrong while saving your theme. Please try again.',
@@ -41,44 +68,21 @@ export function PatientThemeSelector() {
   };
 
   return (
-    <div className="patient-theme-selector" aria-label="Panel theme" ref={rootRef}>
-      <span className="patient-theme-selector__label">Theme</span>
-
-      <div className="patient-theme-selector__dropdown">
+    <div className="grid grid-cols-2 gap-1 p-1" role="group" aria-label="Theme">
+      {OPTIONS.map((option) => (
         <button
+          key={option.value}
           type="button"
-          className="patient-theme-selector__trigger"
-          onClick={() => setOpen((value) => !value)}
-          aria-expanded={open ? 'true' : 'false'}
-          aria-haspopup="menu"
+          aria-pressed={preference === option.value}
+          className={cn(
+            'rounded-md px-2 py-1.5 text-xs font-medium',
+            preference === option.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+          )}
+          onClick={() => apply(option.value)}
         >
-          <span className="patient-theme-selector__trigger-label">{LABELS[theme] ?? 'Colored'}</span>
-          <svg className="patient-theme-selector__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
+          {option.label}
         </button>
-
-        {open && (
-          <div className="patient-theme-selector__menu" role="menu">
-            {PANEL_THEMES.map((value) => (
-              <button
-                key={value}
-                type="button"
-                className={cn('patient-theme-selector__menu-item', theme === value && 'is-active')}
-                onClick={() => apply(value)}
-                role="menuitemradio"
-                aria-checked={theme === value ? 'true' : 'false'}
-              >
-                <span className={`patient-theme-selector__swatch patient-theme-selector__swatch--${value}`} aria-hidden="true" />
-                <span>{LABELS[value]}</span>
-                <svg className="patient-theme-selector__check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      ))}
     </div>
   );
 }

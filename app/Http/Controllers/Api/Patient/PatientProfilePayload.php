@@ -144,6 +144,6 @@ final class PatientProfilePayload
     {
         $theme = strtolower(trim((string) ($viewer->patient?->panel_theme ?? 'colored')));
 
-        return in_array($theme, ['colored', 'white', 'dark'], true) ? $theme : 'colored';
+        return PatientThemeController::preference($theme);
     }
 }

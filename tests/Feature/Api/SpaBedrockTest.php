@@ -71,12 +71,10 @@ it('applies each panel role middleware on /next', function (): void {
 
     $this->actingAs($admin)->get('/next/admin-dashboard')->assertOk()->assertSee('fi-panel-admin', false);
     $this->actingAs($admin)->get('/next/physio-dashboard')->assertForbidden();
-    $this->actingAs($admin)->get('/next/patient-dashboard')->assertForbidden();
+    $this->actingAs($admin)->get('/next/patient-dashboard')->assertRedirect('/patient-dashboard');
 
     $this->actingAs(spaPatient())->get('/next/patient-dashboard/profile')
-        ->assertOk()
-        ->assertSee('fi-panel-patient', false)
-        ->assertSee('TheraLink · Patient Portal', false);
+        ->assertRedirect('/patient-dashboard/profile');
 });
 
 it('answers 404 for /next paths outside the three panels', function (): void {

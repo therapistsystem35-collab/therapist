@@ -13,10 +13,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Host page of the React SPA under /next/{panel-path}/… (migration Phase 1.4–1.5).
+ * Host page of the React SPA.
  *
- * Role access is enforced by the same middleware as the Filament panel (see routes/web.php);
- * React Router renders the page from the URL. Data comes from /api/*.
+ * /next/{admin,physio} is the preview (REACT_PREVIEW). The patient panel is cut over: its Filament
+ * GET routes render this same page with basename "" so /patient-dashboard is the React app.
+ * /next/patient-dashboard redirects to that live URL.
+ * Role access stays on the route middleware. Data comes from /api/*.
  */
 final class SpaController
 {
@@ -25,15 +27,45 @@ final class SpaController
     public function __invoke(Request $request): View
     {
         $panel = (string) $request->route()?->defaults['panel'];
+        $cutover = (bool) ($request->route()?->defaults['cutover'] ?? false);
 
         abort_unless(in_array($panel, self::PANELS, true), 404);
-        abort_unless(self::previewAllowsUser($request), 404);
+
+        if (! $cutover) {
+            abort_unless(self::previewAllowsUser($request), 404);
+        }
 
         return view('spa', [
             'panel' => $panel,
             'brandName' => $panel === 'patient' ? 'TheraLink · Patient Portal' : 'TheraLink',
-            'spaConfig' => $this->spaConfig($panel),
+            'spaConfig' => $this->spaConfig($panel, basename: $cutover ? '' : '/next'),
         ]);
+    }
+
+    /**
+     * Point every patient-panel GET page at this controller. Report and export routes stay.
+     * Runs after routing is registered (the panel routes load with Filament).
+     */
+    public static function cutOverPatientPanel(): void
+    {
+        foreach (app('router')->getRoutes() as $route) {
+            $name = (string) $route->getName();
+
+            if (! str_starts_with($name, 'filament.patient.') || ! in_array('GET', $route->methods(), true)) {
+                continue;
+            }
+
+            if (str_starts_with($name, 'filament.patient.report.') || str_starts_with($name, 'filament.patient.exports.')) {
+                continue;
+            }
+
+            $route->setAction(array_merge($route->getAction(), [
+                'uses' => self::class.'@__invoke',
+                'controller' => self::class.'@__invoke',
+            ]));
+            $route->defaults('panel', 'patient');
+            $route->defaults('cutover', true);
+        }
     }
 
     /**
@@ -91,11 +123,11 @@ final class SpaController
      * @param  array<string, mixed>  $extra
      * @return array<string, mixed>
      */
-    private function spaConfig(?string $panel, array $extra = []): array
+    private function spaConfig(?string $panel, array $extra = [], string $basename = '/next'): array
     {
         return array_merge([
             'panel' => $panel,
-            'basename' => '/next',
+            'basename' => $basename,
             'echo' => $this->echoConfig(),
             'rum' => $this->rumConfig(),
         ], $extra);

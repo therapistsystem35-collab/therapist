@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 final class PatientThemeController
 {
     /** @var list<string> */
-    public const array ALLOWED_THEMES = ['colored', 'white', 'dark'];
+    public const array ALLOWED_THEMES = ['colored', 'white', 'dark', 'system', 'light'];
 
     public function __invoke(Request $request): JsonResponse
     {
@@ -30,10 +30,25 @@ final class PatientThemeController
         $patient = $user->patient()->first();
         abort_if($patient === null, 404);
 
+        $stored = (string) $validated['theme'];
+        if ($stored === 'light') {
+            $stored = 'white';
+        }
+
         $patient->forceFill([
-            'panel_theme' => (string) $validated['theme'],
+            'panel_theme' => $stored,
         ])->save();
 
-        return response()->json(['data' => ['theme' => (string) $patient->panel_theme]]);
+        return response()->json(['data' => ['theme' => self::preference((string) $patient->panel_theme)]]);
+    }
+
+    public static function preference(string $stored): string
+    {
+        return match (strtolower(trim($stored))) {
+            'white', 'light' => 'light',
+            'dark' => 'dark',
+            'system' => 'system',
+            default => 'colored',
+        };
     }
 }

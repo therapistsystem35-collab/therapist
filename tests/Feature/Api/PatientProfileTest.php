@@ -192,6 +192,20 @@ describe('patient profile API', function (): void {
             ->putJson('/api/patient/theme', ['theme' => 'neon'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['theme']);
+
+        $this->actingAs($patientUser)
+            ->putJson('/api/patient/theme', ['theme' => 'light'])
+            ->assertOk()
+            ->assertJsonPath('data.theme', 'light');
+
+        expect($patient->fresh()->panel_theme)->toBe('white');
+
+        $this->actingAs($patientUser)
+            ->putJson('/api/patient/theme', ['theme' => 'system'])
+            ->assertOk()
+            ->assertJsonPath('data.theme', 'system');
+
+        expect($patient->fresh()->panel_theme)->toBe('system');
     });
 
     it('saves a ward identity and holds the phone until transfer is confirmed', function (): void {
