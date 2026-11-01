@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Enums\Clinical\ClinicalNotificationType;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
@@ -10,7 +11,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Notifications as AdminNotifications;
-use App\Filament\Patient\Pages\Notifications as PatientNotifications;
 use App\Filament\Physio\Pages\Notifications as PhysioNotifications;
 use Illuminate\Auth\Access\AuthorizationException;
 use Livewire\Livewire;
@@ -58,12 +58,26 @@ it('allows admin to access admin-dashboard notifications', function (): void {
 });
 
 it('allows physio to access physio-dashboard notifications', function (): void {
+    config(['theralink.react_preview' => false]);
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
 
     $response = $this->actingAs($therapist)->get('/physio-dashboard/notifications');
 
     $response->assertOk();
+});
+
+it('redirects physio notifications to the react preview', function (): void {
+    $this->withoutVite();
+    config(['theralink.react_preview' => true]);
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
+
+    $this->actingAs($therapist)
+        ->get('/physio-dashboard/notifications')
+        ->assertRedirect('/next/physio-dashboard/notifications');
+
+    Livewire::actingAs($therapist)->test(PhysioNotifications::class)->assertSuccessful();
 });
 
 it('allows patient to access patient-dashboard notifications', function (): void {
@@ -97,11 +111,11 @@ it('scopes notifications list to the authenticated user', function (): void {
     sharedNotifCreate((int) $patientUser->id, (int) $adminUser->id, ['title' => 'Visible notice']);
     sharedNotifCreate((int) $otherPatient->id, (int) $adminUser->id, ['title' => 'Hidden notice']);
 
-    $this->actingAs($patientUser);
+    $titles = app(NotificationService::class)
+        ->listForUser((int) $patientUser->id, new NotificationFilterData)
+        ->pluck('title');
 
-    Livewire::test(PatientNotifications::class)
-        ->assertSee('Visible notice')
-        ->assertDontSee('Hidden notice');
+    expect($titles)->toContain('Visible notice')->not->toContain('Hidden notice');
 });
 
 it('marks all notifications as read for a physio user', function (): void {

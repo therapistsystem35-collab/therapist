@@ -29,6 +29,19 @@ describe('shared notifications API', function (): void {
         $this->getJson('/api/me/notifications')->assertUnauthorized();
     });
 
+    it('lists a therapist inbox without another therapist row', function (): void {
+        $therapist = User::factory()->therapist()->create();
+        $other = User::factory()->therapist()->create();
+        notificationFor($therapist, ['title' => 'New patient']);
+        notificationFor($other, ['title' => 'Someone else']);
+
+        $this->actingAs($therapist)
+            ->getJson('/api/me/notifications')
+            ->assertOk()
+            ->assertJsonPath('data.rows.0.title', 'New patient')
+            ->assertJsonPath('data.total', 1);
+    });
+
     it('lists the signed-in user inbox and hides raw ids', function (): void {
         $user = User::factory()->patient()->create(['is_active' => true]);
         $notification = notificationFor($user);

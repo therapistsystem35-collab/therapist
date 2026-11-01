@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Patient\Pages\Notifications as PatientNotifications;
 use App\Livewire\NotificationBadge;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
@@ -87,12 +87,12 @@ it('shows guardian own and ward rows in the patient notifications inbox', functi
     sidebarBadgeNotification((int) $wardUser->id, ['title' => 'Ward notice']);
     sidebarBadgeNotification((int) $otherUser->id, ['title' => 'Hidden other notice']);
 
-    $this->actingAs($guardian);
+    $titles = app(NotificationService::class)
+        ->listForUser((int) $guardian->id, new NotificationFilterData)
+        ->pluck('title');
 
-    Livewire::test(PatientNotifications::class)
-        ->assertSee('Guardian own notice')
-        ->assertSee('Ward notice')
-        ->assertDontSee('Hidden other notice');
+    expect($titles)->toContain('Guardian own notice', 'Ward notice')
+        ->not->toContain('Hidden other notice');
 });
 
 it('allows a guardian to mark a ward notification as read', function (): void {
@@ -102,11 +102,7 @@ it('allows a guardian to mark a ward notification as read', function (): void {
         'user_id' => null,
     ]);
 
-    $this->actingAs($guardian);
-
-    Livewire::test(PatientNotifications::class)
-        ->call('markAsRead', $notice->id)
-        ->assertOk();
+    app(NotificationService::class)->markAsRead((int) $notice->id, (int) $guardian->id);
 
     expect($notice->fresh()->read_at)->not->toBeNull()
         ->and($notice->fresh()->status)->toBe('read');
@@ -120,13 +116,13 @@ it('keeps non-guardian notification visibility unchanged', function (): void {
     sidebarBadgeNotification((int) $patientUser->id, ['title' => 'Own only']);
     sidebarBadgeNotification((int) $otherUser->id, ['title' => 'Still hidden']);
 
-    $this->actingAs($patientUser);
+    $titles = app(NotificationService::class)
+        ->listForUser((int) $patientUser->id, new NotificationFilterData)
+        ->pluck('title');
 
-    Livewire::test(PatientNotifications::class)
-        ->assertSee('Own only')
-        ->assertDontSee('Still hidden');
-
-    expect(app(NotificationService::class)->unreadCount((int) $patientUser->id))->toBe(1);
+    expect($titles)->toContain('Own only')
+        ->not->toContain('Still hidden')
+        ->and(app(NotificationService::class)->unreadCount((int) $patientUser->id))->toBe(1);
 });
 
 it('isolates ward notifications between different guardians', function (): void {
@@ -137,14 +133,13 @@ it('isolates ward notifications between different guardians', function (): void 
     sidebarBadgeNotification((int) $wardUserB->id, ['title' => 'Guardian B ward']);
     sidebarBadgeNotification((int) $guardianB->id, ['title' => 'Guardian B own']);
 
-    $this->actingAs($guardianA);
+    $titles = app(NotificationService::class)
+        ->listForUser((int) $guardianA->id, new NotificationFilterData)
+        ->pluck('title');
 
-    Livewire::test(PatientNotifications::class)
-        ->assertSee('Guardian A ward')
-        ->assertDontSee('Guardian B ward')
-        ->assertDontSee('Guardian B own');
-
-    expect(app(NotificationService::class)->unreadCount((int) $guardianA->id))->toBe(1);
+    expect($titles)->toContain('Guardian A ward')
+        ->not->toContain('Guardian B ward', 'Guardian B own')
+        ->and(app(NotificationService::class)->unreadCount((int) $guardianA->id))->toBe(1);
 });
 
 it('renders the shared live notification badge with polling and refresh listener behavior', function (): void {
@@ -237,6 +232,7 @@ it('renders the admin sidebar badge beside notifications and not settings', func
 });
 
 it('renders the physio sidebar badge beside notifications and not settings', function (): void {
+    config(['theralink.react_preview' => false]);
     $physio = sidebarBadgeTherapistUser();
     sidebarBadgeNotification((int) $physio->id);
 

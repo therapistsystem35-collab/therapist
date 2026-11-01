@@ -89,7 +89,8 @@ export function NotificationsPage() {
   const panel = spaConfig().panel ?? 'patient';
   usePageMeta({ title: 'Notifications' });
   usePageStyles({
-    page: panel === 'physio' ? ['css/filament/shared/notifications.css'] : ['css/filament/form-modal.css', 'css/filament/shared/notifications.css'],
+    page: panel === 'patient' ? [] : ['css/filament/form-modal.css', 'css/filament/shared/notifications.css'],
+    bundles: panel === 'physio' ? ['css/filament/Physio/physio-pcd-components.css'] : [],
   });
 
   const queryClient = useQueryClient();
@@ -209,22 +210,23 @@ export function NotificationsPage() {
     const response = await api.get<{
       data: { notification: { title: string; body: string; subtitle: string; type: string }; downloadUrl: string | null; actionUrl: string | null; actionExpired: boolean };
     }>(`/me/notifications/${encodeURIComponent(row.id)}`);
-    await refreshInbox();
-    if (response.data.data.downloadUrl) {
-      openExportDownloadUrl(response.data.data.downloadUrl);
+    const payload = response.data.data;
+    if (payload.downloadUrl) {
+      openExportDownloadUrl(payload.downloadUrl);
       setViewingId(null);
       setDetail(null);
-      return;
+    } else {
+      setViewingId(row.id);
+      setDetail({
+        title: payload.notification.title,
+        body: payload.notification.body,
+        subtitle: payload.notification.subtitle,
+        actionUrl: payload.actionUrl,
+        actionExpired: payload.actionExpired,
+        exportReady: payload.notification.type === 'export_ready',
+      });
     }
-    setViewingId(row.id);
-    setDetail({
-      title: response.data.data.notification.title,
-      body: response.data.data.notification.body,
-      subtitle: response.data.data.notification.subtitle,
-      actionUrl: response.data.data.actionUrl,
-      actionExpired: response.data.data.actionExpired,
-      exportReady: response.data.data.notification.type === 'export_ready',
-    });
+    void refreshInbox();
   };
 
   const rows = inbox?.rows ?? [];
