@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Middleware;
 
+use App\Core\Auth\Support\LoginSpaResponse;
 use App\Core\Security\Actions\VerifyTurnstileTokenAction;
 use Closure;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -30,10 +31,14 @@ final class VerifyTurnstile
                 $request->ip(),
             );
         } catch (ValidationException) {
+            $message = VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE;
+
             throw new HttpResponseException(
-                redirect('/login')
-                    ->withInput($request->only(Fortify::username()))
-                    ->with('error', VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE),
+                $request->expectsJson()
+                    ? LoginSpaResponse::banner($message)
+                    : redirect('/login')
+                        ->withInput($request->only(Fortify::username()))
+                        ->with('error', $message),
             );
         }
 

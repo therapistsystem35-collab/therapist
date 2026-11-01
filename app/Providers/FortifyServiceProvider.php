@@ -8,9 +8,11 @@ use App\Core\Auth\Services\CreateNewUser;
 use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Core\Auth\Services\ResetUserPassword;
+use App\Core\Auth\Support\LoginSpaResponse;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -120,13 +122,18 @@ class FortifyServiceProvider extends ServiceProvider
                     ->by('login-ip:'.$request->ip())
                     ->response(function (Request $request, array $headers) {
                         $retryAfter = (int) ($headers['Retry-After'] ?? 60);
+                        $message = trans('auth.throttle', [
+                            'seconds' => $retryAfter,
+                            'minutes' => (int) ceil($retryAfter / 60),
+                        ]);
+
+                        if ($request->expectsJson()) {
+                            return LoginSpaResponse::banner($message);
+                        }
 
                         return redirect('/login')
                             ->withInput($request->only(Fortify::username()))
-                            ->with('error', trans('auth.throttle', [
-                                'seconds' => $retryAfter,
-                                'minutes' => (int) ceil($retryAfter / 60),
-                            ]));
+                            ->with('error', $message);
                     }),
             ];
 
@@ -139,13 +146,23 @@ class FortifyServiceProvider extends ServiceProvider
             if ($email !== '') {
                 $lockStatus = LoginAttemptService::isLocked($email);
                 if ($lockStatus['locked']) {
-                    $request->session()->flash(
-                        'login_lockout',
-                        LoginAttemptService::flashDataForStatus($lockStatus)
-                    );
+                    $flash = LoginAttemptService::flashDataForStatus($lockStatus);
+                    $message = $lockStatus['message'] ?? LoginAttemptService::genericFailureMessage();
+
+                    $request->session()->flash('login_lockout', $flash);
+
+                    if ($request->expectsJson()) {
+                        throw new HttpResponseException(
+                            LoginSpaResponse::field(
+                                Fortify::username(),
+                                $message,
+                                LoginSpaResponse::lockoutFromFlash($flash, $message),
+                            ),
+                        );
+                    }
 
                     throw ValidationException::withMessages([
-                        Fortify::username() => [$lockStatus['message'] ?? LoginAttemptService::genericFailureMessage()],
+                        Fortify::username() => [$message],
                     ]);
                 }
             }

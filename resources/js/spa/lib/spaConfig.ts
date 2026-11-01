@@ -17,13 +17,29 @@ export type EchoServerConfig = {
   enabledTransports: ('ws' | 'wss')[];
 };
 
+export type LoginLockout = {
+  blocked: boolean;
+  seconds_remaining: number;
+  message: string;
+};
+
 export type SpaConfig = {
-  panel: Panel;
+  /** null on the auth host (login has no panel shell). */
+  panel: Panel | null;
   basename: string;
   /** null when Reverb is not configured (no REVERB_APP_KEY). */
   echo: EchoServerConfig | null;
   /** Web-vitals beacon (filament/shared/web-vitals-rum). `enabled: false` skips the script. */
   rum: { enabled: boolean; endpoint: string; script: string; sample_rate: number };
+  /** Public Cloudflare site key. Present on the login host only. */
+  turnstileSiteKey?: string;
+  /** Flash + lockout the Blade login reads on render. Present on the login host only. */
+  login?: {
+    email: string;
+    error: string | null;
+    status: string | null;
+    lockout: LoginLockout | null;
+  };
 };
 
 declare global {

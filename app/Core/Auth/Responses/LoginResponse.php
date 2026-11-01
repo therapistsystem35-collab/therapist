@@ -8,6 +8,7 @@ use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Services\DeviceDetectionService;
 use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
+use App\Core\Auth\Support\LoginSpaResponse;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Notifications\Events\Clinical\PatientPortalActivated;
@@ -18,6 +19,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
@@ -76,9 +78,14 @@ class LoginResponse implements LoginResponseContract
                         LoginAttemptService::flashDataForStatus($lockStatus)
                     );
 
-                    return redirect('/login')
-                        ->withInput($request->only('email'))
-                        ->with('error', $lockStatus['message'] ?? LoginAttemptService::genericFailureMessage());
+                    return $this->finish(
+                        $request,
+                        redirect('/login')
+                            ->withInput($request->only('email'))
+                            ->with('error', $lockStatus['message'] ?? LoginAttemptService::genericFailureMessage()),
+                        $lockStatus['message'] ?? LoginAttemptService::genericFailureMessage(),
+                        LoginAttemptService::flashDataForStatus($lockStatus),
+                    );
                 }
                 // Reset attempts on successful login
                 LoginAttemptService::resetAttempts($loginKey);
@@ -95,9 +102,13 @@ class LoginResponse implements LoginResponseContract
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
-                return redirect('/login')
-                    ->withInput($request->only('email'))
-                    ->with('error', $maintenanceLogin->maintenanceBlockedMessage());
+                return $this->finish(
+                    $request,
+                    redirect('/login')
+                        ->withInput($request->only('email'))
+                        ->with('error', $maintenanceLogin->maintenanceBlockedMessage()),
+                    $maintenanceLogin->maintenanceBlockedMessage(),
+                );
             }
         }
 
@@ -106,9 +117,13 @@ class LoginResponse implements LoginResponseContract
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect('/login')
-                ->withInput($request->only('email'))
-                ->with('error', 'Your account is suspended. Contact your administrator.');
+            return $this->finish(
+                $request,
+                redirect('/login')
+                    ->withInput($request->only('email'))
+                    ->with('error', 'Your account is suspended. Contact your administrator.'),
+                'Your account is suspended. Contact your administrator.',
+            );
         }
 
         if ($user && $user->isTherapist()) {
@@ -118,7 +133,11 @@ class LoginResponse implements LoginResponseContract
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
-                return redirect('/login')->with('error', 'Maximum devices reached. Please logout from another device first.');
+                return $this->finish(
+                    $request,
+                    redirect('/login')->with('error', 'Maximum devices reached. Please logout from another device first.'),
+                    'Maximum devices reached. Please logout from another device first.',
+                );
             }
         }
 
@@ -138,21 +157,44 @@ class LoginResponse implements LoginResponseContract
         $path = self::redirectPathForUser($user);
 
         if ($path !== null) {
-            return $this->redirectToIntendedOrHome($request, $path);
+            return $this->finish($request, $this->redirectToIntendedOrHome($request, $path));
         }
 
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/login')->with('error', 'Your account does not have access to this application.');
+        return $this->finish(
+            $request,
+            redirect('/login')->with('error', 'Your account does not have access to this application.'),
+            'Your account does not have access to this application.',
+        );
+    }
+
+    /**
+     * Blade keeps the redirect. A JSON client (the React login page) gets the same outcome in the body:
+     * `{redirect}` on success, or 422 `{message, lockout?}` for the session-error cases.
+     *
+     * @param  array<string, mixed>|null  $lockoutFlash
+     */
+    private function finish(Request $request, RedirectResponse $redirect, ?string $message = null, ?array $lockoutFlash = null): Response
+    {
+        if (! $request->expectsJson()) {
+            return $redirect;
+        }
+
+        if ($message !== null) {
+            return LoginSpaResponse::banner($message, LoginSpaResponse::lockoutFromFlash($lockoutFlash, $message));
+        }
+
+        return LoginSpaResponse::redirectTo($request, $redirect->getTargetUrl());
     }
 
     /**
      * Honour the URL the user originally asked for, but only when it lives under
      * their own home path (a patient's saved /admin-dashboard URL must not 403).
      */
-    private function redirectToIntendedOrHome(Request $request, string $path): Response
+    private function redirectToIntendedOrHome(Request $request, string $path): RedirectResponse
     {
         $intended = $request->session()->get('url.intended');
 

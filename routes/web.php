@@ -193,6 +193,11 @@ Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
             ->name('admin.api.exercises.session-usage');
     });
 
+// React login (page loop X1). Guests are allowed; the panel routes below stay behind auth.
+Route::middleware(['web', EnsureReactPreviewEnabled::class])
+    ->get('/next/login', [SpaController::class, 'login'])
+    ->name('spa.login');
+
 // React SPA preview (migration Phase 1.5): /next/{panel path} mirrors the Filament URLs and is gated by
 // REACT_PREVIEW. Each panel keeps its own role middleware, exactly as the Filament panel does.
 Route::middleware(['web', EnsureReactPreviewEnabled::class, 'auth'])
