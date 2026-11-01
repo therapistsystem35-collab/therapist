@@ -8,6 +8,7 @@ use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionFilterData;
 use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
 use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -61,6 +62,17 @@ final class ContactSubmissions extends Page
         ContactSubmissionAdminService $contactSubmissionService,
     ): void {
         $this->contactSubmissionService = $contactSubmissionService;
+    }
+
+    public function mount(): void
+    {
+        if (
+            config('theralink.react_preview')
+            && SpaController::previewAllowsUser(request())
+            && request()->is('admin-dashboard', 'admin-dashboard/*')
+        ) {
+            $this->redirect('/next/admin-dashboard/contact-submissions', navigate: false);
+        }
     }
 
     public function updatedSearch(string $value): void
