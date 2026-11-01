@@ -14,13 +14,14 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { useClickOutside, useEscapeKey } from '../../lib/overlay';
 import { openExportDownloadUrl, INBOX_UPDATED_WINDOW_EVENT } from '../../lib/realtime/useRealtime';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { BroadcastModal } from '../admin/BroadcastModal';
 import { spaConfig } from '../../lib/spaConfig';
 import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { cn } from '../../lib/cn';
 
 /**
  * Shared notifications inbox — filament/shared/pages/notifications.blade.php.
- * One page for Patient, Physio and Admin. Admin broadcast stays with A2.
+ * One page for Patient, Physio and Admin. Admin broadcast is pages/admin/BroadcastModal.
  */
 
 const TABS = [
@@ -98,6 +99,7 @@ export function NotificationsPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const [selectAll, setSelectAll] = useState(false);
   const [detail, setDetail] = useState<Detail | null>(null);
+  const [broadcastOpen, setBroadcastOpen] = useState(false);
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [markAllOpen, setMarkAllOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -260,7 +262,26 @@ export function NotificationsPage() {
     <PageFrame>
       <div className="notif-page fi-not-prose">
         <div className="notif-page__inner">
-          {panel === 'admin' && <AdminPageHeader title="Notifications" subtitle={SUBTITLES.admin} />}
+          {panel === 'admin' && (
+            <AdminPageHeader
+              title="Notifications - react"
+              subtitle={SUBTITLES.admin}
+              actions={
+                <div className="notif-broadcast-header-actions" data-admin-notifications-header-actions>
+                  <button
+                    type="button"
+                    data-admin-notifications-broadcast
+                    className="tm-btn tm-btn--compact tm-btn--secondary"
+                    onClick={() => setBroadcastOpen(true)}
+                  >
+                    <Icon name="megaphone" className="size-4" />
+                    Broadcast
+                  </button>
+                </div>
+              }
+            />
+          )}
+          {panel === 'admin' && <BroadcastModal open={broadcastOpen} onClose={() => setBroadcastOpen(false)} />}
 
           <section className="notif-controls notif-card" aria-label="Search, filter, and notification actions">
             <div className="notif-controls__row">

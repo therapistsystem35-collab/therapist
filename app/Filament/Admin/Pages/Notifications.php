@@ -12,6 +12,7 @@ use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Filament\Shared\Pages\BaseNotificationsPage;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -65,6 +66,13 @@ class Notifications extends BaseNotificationsPage
     public function mount(): void
     {
         parent::mount();
+
+        if (config('theralink.react_preview') && SpaController::previewAllowsUser(request())) {
+            $this->redirect('/next/admin-dashboard/notifications', navigate: false);
+
+            return;
+        }
+
         $this->refreshBroadcastRecipientPreview();
     }
 

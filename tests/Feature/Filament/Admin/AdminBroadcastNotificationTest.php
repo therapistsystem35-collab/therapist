@@ -16,6 +16,10 @@ use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
+beforeEach(function (): void {
+    config(['theralink.react_preview' => false]);
+});
+
 it('anchors the broadcast control to the admin notifications header slot', function (): void {
     $admin = User::factory()->admin()->create();
 
@@ -181,4 +185,15 @@ it('searchBroadcastUsers excludes inactive users but includes admins', function 
 
     expect(collect($results)->pluck('id')->all())->toContain((int) $admin->id)
         ->and(collect($results)->pluck('id')->all())->toHaveCount(1);
+});
+
+it('redirects the admin notifications page to the react preview', function (): void {
+    $this->withoutVite();
+    config(['theralink.react_preview' => true]);
+
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->get('/admin-dashboard/notifications')
+        ->assertRedirect('/next/admin-dashboard/notifications');
 });
