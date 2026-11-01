@@ -6,6 +6,7 @@ import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { Icon } from '../../components/ui/Icon';
 import { api } from '../../lib/api/client';
+import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { toast } from '../../lib/toast/toast';
 
@@ -96,7 +97,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
       onClose();
     },
     onError: (error) => {
-      const fields = fieldErrors(error);
+      const fields = axiosFieldErrors(error);
       if (Object.keys(fields).length > 0) {
         setErrors(fields);
         setConfirmOpen(false);
@@ -395,16 +396,4 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
       </ConfirmModal>
     </>
   );
-}
-
-function fieldErrors(error: unknown): Record<string, string> {
-  if (!isAxiosError(error) || error.response?.status !== 422) return {};
-  const bag = error.response.data?.errors;
-  if (bag === null || typeof bag !== 'object') return {};
-  const out: Record<string, string> = {};
-  for (const [key, messages] of Object.entries(bag as Record<string, string[]>)) {
-    const message = messages[0];
-    if (typeof message === 'string') out[key] = message;
-  }
-  return out;
 }

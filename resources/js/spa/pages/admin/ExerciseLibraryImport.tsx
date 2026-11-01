@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { BusyButton } from '../../components/loading/BusyButton';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { PageFrame } from '../../components/ui/PageFrame';
 import { api } from '../../lib/api/client';
+import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { adminBundleStyles } from '../../lib/styles/registry';
@@ -51,7 +51,7 @@ export function ExerciseLibraryImportPage() {
   const run = useMutation({
     mutationFn: async (job: { url: string; body?: object }) => (await api.post<{ data: { message: string } }>(job.url, job.body ?? {})).data.data,
     onSuccess: (data) => { toast({ title: data.message, status: 'success' }); setRangeOpen(false); setWipeAllOpen(false); setWipeFilteredOpen(false); refresh(); },
-    onError: (error) => toast({ title: 'Library job failed', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Library job failed', body: axiosMessage(error), status: 'danger' }),
   });
   const preview = useMutation({
     mutationFn: async (wipeAll: boolean) => (await api.get<{ data: { count: number } }>('/admin/exercise-library-import/wipe-preview', { params: { wipe_all: wipeAll ? 1 : 0, active_status: status, body_area: bodyArea, target_muscle: muscle } })).data.data.count,
@@ -60,7 +60,7 @@ export function ExerciseLibraryImportPage() {
   const remove = useMutation({
     mutationFn: async () => (await api.delete<{ data: { name: string } }>('/admin/exercise-library-import/exercises', { data: { exercise_id: deleteId } })).data.data,
     onSuccess: (data) => { toast({ title: 'Exercise deleted', body: `${data.name} and its attachments were removed.`, status: 'success' }); setDeleteOpen(false); setDeleteId(''); refresh(); },
-    onError: (error) => toast({ title: 'Cannot delete exercise', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Cannot delete exercise', body: axiosMessage(error), status: 'danger' }),
   });
 
   return (
@@ -158,14 +158,4 @@ export function ExerciseLibraryImportPage() {
       </div>
     </PageFrame>
   );
-}
-
-function messageOf(error: unknown): string {
-  if (!isAxiosError(error)) return '';
-  const bag = error.response?.data?.errors;
-  if (bag && typeof bag === 'object') {
-    const first = Object.values(bag as Record<string, string[]>)[0]?.[0];
-    if (typeof first === 'string') return first;
-  }
-  return String(error.response?.data?.message ?? '');
 }

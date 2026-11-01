@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { UsersIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
@@ -12,6 +11,7 @@ import { Icon } from '../../components/ui/Icon';
 import { PageFrame } from '../../components/ui/PageFrame';
 import { PaginationFooter } from '../../components/ui/PaginationFooter';
 import { api } from '../../lib/api/client';
+import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -83,13 +83,13 @@ export function PatientsPage() {
   const unlinkMutation = useMutation({
     mutationFn: async (id: string) => api.post(`/admin/patients/${encodeURIComponent(id)}/unlink`, { confirm: 'DELETE' }),
     onSuccess: () => { toast({ title: 'Patient unlinked', body: 'The patient was removed from this therapist relationship.', status: 'success' }); setUnlink(null); setUnlinkText(''); refresh(); },
-    onError: (error) => toast({ title: 'Cannot unlink patient', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Cannot unlink patient', body: axiosMessage(error), status: 'danger' }),
   });
 
   const hardMutation = useMutation({
     mutationFn: async (id: string) => api.delete(`/admin/patients/${encodeURIComponent(id)}`, { data: { confirm: 'DELETE', guardian_ack: guardianAck } }),
     onSuccess: () => { toast({ title: 'Patient deleted', status: 'success' }); setHard(null); setHardText(''); setGuardianAck(false); refresh(); },
-    onError: (error) => toast({ title: 'Cannot delete patient', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Cannot delete patient', body: axiosMessage(error), status: 'danger' }),
   });
 
   const rows = list.data?.data ?? [];
@@ -285,7 +285,7 @@ function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose:
   const search = useMutation({
     mutationFn: async () => (await api.post<{ data: { state: 'results' | 'notfound'; results: Array<{ id: string; name: string; phone: string | null; email: string | null }> } }>('/admin/patients/search', { phone, first_name: first, last_name: last, date_of_birth: dob, email })).data.data,
     onSuccess: (data) => { setState(data.state); setResults(data.results); setExistingId(''); },
-    onError: (error) => toast({ title: 'Search failed', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Search failed', body: axiosMessage(error), status: 'danger' }),
   });
 
   const create = useMutation({
@@ -293,7 +293,7 @@ function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose:
       first_name: first, last_name: last, date_of_birth: dob, gender, email, phone, therapist_id: therapistId, existing_user_id: existingId || null, is_clinic_patient: true, is_private_patient: false,
     }),
     onSuccess: () => { toast({ title: 'Patient created', status: 'success' }); onClose(); onCreated(); },
-    onError: (error) => toast({ title: 'Could not create patient', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Could not create patient', body: axiosMessage(error), status: 'danger' }),
   });
 
   return (
@@ -357,14 +357,4 @@ function Filter({ label, htmlFor, wide, children }: { label: string; htmlFor: st
 
 function csrf(): string {
   return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
-}
-
-function messageOf(error: unknown): string {
-  if (!isAxiosError(error)) return '';
-  const bag = error.response?.data?.errors;
-  if (bag && typeof bag === 'object') {
-    const first = Object.values(bag as Record<string, string[]>)[0]?.[0];
-    if (typeof first === 'string') return first;
-  }
-  return String(error.response?.data?.message ?? '');
 }

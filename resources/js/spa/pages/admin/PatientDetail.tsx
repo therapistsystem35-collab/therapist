@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BusyButton } from '../../components/loading/BusyButton';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
@@ -9,6 +8,7 @@ import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { PageFrame } from '../../components/ui/PageFrame';
 import { api } from '../../lib/api/client';
+import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import type { PhoneCountryOption } from '../../lib/phone';
@@ -69,17 +69,17 @@ export function PatientDetailPage() {
   const toggle = useMutation({
     mutationFn: async (next: boolean) => api.patch(`/admin/patients/${encodeURIComponent(id)}/active`, { is_active: next }),
     onSuccess: (_data, next) => { toast({ title: next ? 'Patient account enabled' : 'Patient account disabled', status: next ? 'success' : 'warning' }); refresh(); },
-    onError: (error) => toast({ title: 'Could not update the account', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Could not update the account', body: axiosMessage(error), status: 'danger' }),
   });
   const send = useMutation({
     mutationFn: async () => api.post(`/admin/patients/${encodeURIComponent(id)}/activation`, { phone: row?.portal.phone ?? '' }),
     onSuccess: () => { toast({ title: 'Activation link sent', body: 'The patient will receive a WhatsApp message with a link to set their password.', status: 'success' }); refresh(); },
-    onError: (error) => toast({ title: 'Could not send the activation link', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Could not send the activation link', body: axiosMessage(error), status: 'danger' }),
   });
   const remove = useMutation({
     mutationFn: async (guardianId: string) => api.delete(`/admin/patients/${encodeURIComponent(id)}/guardians/${encodeURIComponent(guardianId)}`),
     onSuccess: () => { toast({ title: 'Guardian relationship removed', status: 'success' }); setRemoveId(null); refresh(); },
-    onError: (error) => toast({ title: 'Could not remove the guardian', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Could not remove the guardian', body: axiosMessage(error), status: 'danger' }),
   });
 
   if (id === '') return <PageFrame><p>Patient not found.</p></PageFrame>;
@@ -186,7 +186,7 @@ function IdentityForm({ row, onDone, onCancel }: { row: Detail; onDone: () => vo
       toast({ title: reset ? 'Patient updated. Share the new password with the user directly.' : 'Patient identity updated', status: 'success' });
       onDone();
     },
-    onError: (error) => setErrors(fieldErrors(error)),
+    onError: (error) => setErrors(axiosFieldErrors(error)),
   });
   const set = (key: string, value: string) => setFields((current) => ({ ...current, [key]: value }));
 
@@ -224,7 +224,7 @@ function GuardianModal({ patientId, guardian, countries, onClose, onDone }: { pa
   const save = useMutation({
     mutationFn: async () => api.put(`/admin/patients/${encodeURIComponent(patientId)}/guardians/${encodeURIComponent(guardian.id)}`, fields),
     onSuccess: () => { toast({ title: 'Guardian contact updated', status: 'success' }); onClose(); onDone(); },
-    onError: (error) => toast({ title: 'Could not update the guardian', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Could not update the guardian', body: axiosMessage(error), status: 'danger' }),
   });
   return (
     <FormModal title="Edit guardian" dialogId="edit-guardian" open locked={save.isPending} onClose={onClose}>
@@ -252,25 +252,4 @@ function Item({ label, value }: { label: string; value: string }) {
 
 function Field({ label, id, error, children }: { label: string; id: string; error?: string; children: ReactNode }) {
   return <div className="patient-detail__edit-field"><label className="patient-detail__kv-label" htmlFor={id}>{label}</label>{children}{error && <span className="patient-detail__field-error">{error}</span>}</div>;
-}
-
-function messageOf(error: unknown): string {
-  if (!isAxiosError(error)) return '';
-  const bag = error.response?.data?.errors;
-  if (bag && typeof bag === 'object') {
-    const first = Object.values(bag as Record<string, string[]>)[0]?.[0];
-    if (typeof first === 'string') return first;
-  }
-  return String(error.response?.data?.message ?? '');
-}
-
-function fieldErrors(error: unknown): Record<string, string> {
-  if (!isAxiosError(error) || error.response?.status !== 422) return {};
-  const bag = error.response.data?.errors;
-  if (!bag || typeof bag !== 'object') return {};
-  const out: Record<string, string> = {};
-  for (const [key, messages] of Object.entries(bag as Record<string, string[]>)) {
-    if (typeof messages[0] === 'string') out[key] = messages[0];
-  }
-  return out;
 }

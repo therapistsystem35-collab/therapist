@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { HeartIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { BusyButton } from '../../components/loading/BusyButton';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
@@ -12,6 +11,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
 import { PageFrame } from '../../components/ui/PageFrame';
 import { api } from '../../lib/api/client';
+import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { adminBundleStyles } from '../../lib/styles/registry';
@@ -89,12 +89,12 @@ export function ExerciseDetailsPage() {
   const remove = useMutation({
     mutationFn: async () => api.delete(`/admin/exercises/${encodeURIComponent(id)}`),
     onSuccess: () => { toast({ title: 'Exercise deleted', status: 'success' }); navigate('/admin-dashboard/exercises'); },
-    onError: (error) => toast({ title: messageOf(error) || 'Cannot delete exercise', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || 'Cannot delete exercise', status: 'danger' }),
   });
   const removeDocument = useMutation({
     mutationFn: async (documentId: string) => api.delete(`/admin/exercises/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}`),
     onSuccess: () => { toast({ title: 'Attachment deleted', status: 'success' }); refresh(); },
-    onError: (error) => toast({ title: messageOf(error) || 'Could not delete the attachment', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || 'Could not delete the attachment', status: 'danger' }),
   });
 
   if (id === '') return <PageFrame><p>Exercise not found.</p></PageFrame>;
@@ -237,7 +237,7 @@ function EditModal({ row, onClose, onSaved }: { row: Detail; onClose: () => void
   const save = useMutation({
     mutationFn: async () => api.put(`/admin/exercises/${encodeURIComponent(row.id)}`, fields),
     onSuccess: () => { toast({ title: 'Exercise updated successfully', status: 'success' }); onClose(); onSaved(); },
-    onError: (error) => setErrors(fieldErrors(error)),
+    onError: (error) => setErrors(axiosFieldErrors(error)),
   });
   return (
     <FormModal title="Edit exercise" dialogId="edit-exercise-details" open locked={save.isPending} onClose={onClose}>
@@ -261,7 +261,7 @@ function UploadModal({ open, exerciseId, onClose, onSaved }: { open: boolean; ex
       return api.post(`/admin/exercises/${encodeURIComponent(exerciseId)}/documents`, body);
     },
     onSuccess: () => { toast({ title: 'Attachment uploaded successfully', status: 'success' }); setFile(null); onClose(); onSaved(); },
-    onError: (error) => toast({ title: 'Upload failed', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Upload failed', body: axiosMessage(error), status: 'danger' }),
   });
   return (
     <FormModal title="Upload attachment" subtitle="Add a PDF, JPEG, PNG, or WebP file." dialogId="admin-upload-exercise-document" open={open} locked={upload.isPending} onClose={onClose}>
@@ -286,25 +286,4 @@ function formatStamp(value: string | null): string {
   if (!value) return '—';
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
-}
-
-function messageOf(error: unknown): string {
-  if (!isAxiosError(error)) return '';
-  const bag = error.response?.data?.errors;
-  if (bag && typeof bag === 'object') {
-    const first = Object.values(bag as Record<string, string[]>)[0]?.[0];
-    if (typeof first === 'string') return first;
-  }
-  return String(error.response?.data?.message ?? '');
-}
-
-function fieldErrors(error: unknown): Record<string, string> {
-  if (!isAxiosError(error) || error.response?.status !== 422) return {};
-  const bag = error.response.data?.errors;
-  if (!bag || typeof bag !== 'object') return {};
-  const out: Record<string, string> = {};
-  for (const [key, messages] of Object.entries(bag as Record<string, string[]>)) {
-    if (typeof messages[0] === 'string') out[key] = messages[0];
-  }
-  return out;
 }

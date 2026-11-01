@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
 import { PageFrame } from '../../components/ui/PageFrame';
 import { api } from '../../lib/api/client';
+import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -237,15 +238,10 @@ function Filter({ label, value, onChange, empty, values }: { label: string; valu
 }
 
 function fieldErrors(error: unknown): Record<string, string> {
+  const out = axiosFieldErrors(error);
   if (!isAxiosError(error) || error.response?.status !== 422) {
     toast({ title: 'Something went wrong. Please try again.', status: 'danger' });
     return {};
-  }
-  const bag = error.response.data?.errors;
-  if (!bag || typeof bag !== 'object') return {};
-  const out: Record<string, string> = {};
-  for (const [key, messages] of Object.entries(bag as Record<string, string[]>)) {
-    if (typeof messages[0] === 'string') out[key] = messages[0];
   }
   toast({ title: 'Please fix the highlighted fields', body: Object.values(out).slice(0, 4).join('\n'), status: 'danger' });
   return out;

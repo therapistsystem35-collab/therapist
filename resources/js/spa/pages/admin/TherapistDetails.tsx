@@ -11,6 +11,7 @@ import { Icon } from '../../components/ui/Icon';
 import { PageFrame } from '../../components/ui/PageFrame';
 import { PaginationFooter } from '../../components/ui/PaginationFooter';
 import { api } from '../../lib/api/client';
+import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import type { PhoneCountryOption } from '../../lib/phone';
@@ -122,7 +123,7 @@ export function TherapistDetailsPage() {
   const resend = useMutation({
     mutationFn: async () => api.post(`/admin/therapists/${encodeURIComponent(id)}/activation`),
     onSuccess: () => toast({ title: 'Activation WhatsApp queued. The therapist will receive a message to set their password shortly.', status: 'success' }),
-    onError: (error) => toast({ title: 'Could not resend', body: messageOf(error), status: 'warning' }),
+    onError: (error) => toast({ title: 'Could not resend', body: axiosMessage(error), status: 'warning' }),
   });
 
   const startExport = useMutation({
@@ -134,7 +135,7 @@ export function TherapistDetailsPage() {
     },
     onError: (error) => {
       if (isAxiosError(error) && error.response?.status === 409) {
-        toast({ title: 'Export already in progress', body: messageOf(error), status: 'warning' });
+        toast({ title: 'Export already in progress', body: axiosMessage(error), status: 'warning' });
       } else {
         toast({ title: 'Could not start the export. Please try again.', status: 'danger' });
       }
@@ -413,7 +414,7 @@ function QuotaPanel({ id, row }: { id: string; row: Detail }) {
       setPending(null);
       void queryClient.invalidateQueries({ queryKey: ['admin', 'therapist', id] });
     },
-    onError: (error) => toast({ title: 'Could not remove the quota increase', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Could not remove the quota increase', body: axiosMessage(error), status: 'danger' }),
   });
 
   return (
@@ -546,7 +547,7 @@ function EditModal({ id, row, open, onClose }: { id: string; row: Detail; open: 
       onClose();
       void queryClient.invalidateQueries({ queryKey: queryKeys.admin.therapist(id) });
     },
-    onError: (error) => setErrors(fieldErrors(error)),
+    onError: (error) => setErrors(axiosFieldErrors(error)),
   });
 
   return (
@@ -597,7 +598,7 @@ function PlanModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
       onClose();
       onDone();
     },
-    onError: (error) => toast({ title: 'Could not assign the subscription', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Could not assign the subscription', body: axiosMessage(error), status: 'danger' }),
   });
   const plan = options.data?.find((item) => item.id === planId);
 
@@ -632,7 +633,7 @@ function DaysModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
   const save = useMutation({
     mutationFn: async () => api.post(`/admin/therapists/${encodeURIComponent(id)}/subscription-days`, { days, notes }),
     onSuccess: () => { toast({ title: 'Subscription days added successfully', status: 'success' }); onClose(); onDone(); },
-    onError: (error) => toast({ title: 'Could not add subscription days', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Could not add subscription days', body: axiosMessage(error), status: 'danger' }),
   });
   return (
     <FormModal title="Add days" dialogId="add-days" open={open} locked={save.isPending} onClose={onClose}>
@@ -655,7 +656,7 @@ function GiftModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
   const save = useMutation({
     mutationFn: async () => api.post(`/admin/therapists/${encodeURIComponent(id)}/referral-gift`, { notes }),
     onSuccess: () => { toast({ title: 'Referral gift sent successfully', status: 'success' }); onClose(); onDone(); },
-    onError: (error) => toast({ title: 'Could not send the referral gift', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Could not send the referral gift', body: axiosMessage(error), status: 'danger' }),
   });
   return (
     <FormModal title="Referral gift" dialogId="referral-gift" open={open} locked={save.isPending} onClose={onClose}>
@@ -677,7 +678,7 @@ function QuotaModal({ id, open, onClose, onDone }: { id: string; open: boolean; 
   const save = useMutation({
     mutationFn: async () => api.post(`/admin/therapists/${encodeURIComponent(id)}/quota`, { type: 'patients', nb, note }),
     onSuccess: () => { toast({ title: 'Quota increase recorded', status: 'success' }); onClose(); onDone(); },
-    onError: (error) => toast({ title: 'Could not add the quota increase', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Could not add the quota increase', body: axiosMessage(error), status: 'danger' }),
   });
   return (
     <FormModal title="Add patients" dialogId="add-quota" open={open} locked={save.isPending} onClose={onClose}>
@@ -710,25 +711,4 @@ type Meta = { total: number; per_page: number; current_page: number; last_page: 
 function textOf(value: unknown): string {
   if (value && typeof value === 'object' && 'text' in value) return String((value as { text: string }).text);
   return String(value ?? '');
-}
-
-function messageOf(error: unknown): string {
-  if (!isAxiosError(error)) return '';
-  const bag = error.response?.data?.errors;
-  if (bag && typeof bag === 'object') {
-    const first = Object.values(bag as Record<string, string[]>)[0]?.[0];
-    if (typeof first === 'string') return first;
-  }
-  return String(error.response?.data?.message ?? '');
-}
-
-function fieldErrors(error: unknown): Record<string, string> {
-  if (!isAxiosError(error) || error.response?.status !== 422) return {};
-  const bag = error.response.data?.errors;
-  if (!bag || typeof bag !== 'object') return {};
-  const out: Record<string, string> = {};
-  for (const [key, messages] of Object.entries(bag as Record<string, string[]>)) {
-    if (typeof messages[0] === 'string') out[key] = messages[0];
-  }
-  return out;
 }

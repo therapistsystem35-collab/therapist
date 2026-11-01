@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
 import { PageFrame } from '../../components/ui/PageFrame';
 import { api } from '../../lib/api/client';
+import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { adminBundleStyles } from '../../lib/styles/registry';
@@ -158,16 +159,10 @@ function TemplateModal({ open, title, subtitle, options, templateId, initial, on
 }
 
 function fieldErrors(error: unknown): Record<string, string> {
+  const out = axiosFieldErrors(error);
   if (!isAxiosError(error) || error.response?.status !== 422) {
     toast({ title: 'Could not save the template', status: 'danger' });
     return {};
-  }
-  const bag = error.response.data?.errors;
-  const out: Record<string, string> = {};
-  if (bag && typeof bag === 'object') {
-    for (const [key, messages] of Object.entries(bag as Record<string, string[]>)) {
-      if (typeof messages[0] === 'string') out[key] = messages[0];
-    }
   }
   toast({ title: 'Please fix the highlighted fields', body: Object.values(out).slice(0, 4).join('\n'), status: 'danger' });
   return out;

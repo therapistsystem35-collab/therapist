@@ -1,0 +1,26 @@
+import { isAxiosError } from 'axios';
+
+/** First validation or response message on an Axios error. Empty when the error is not from Axios. */
+export function axiosMessage(error: unknown): string {
+  if (!isAxiosError(error)) return '';
+  const bag = error.response?.data?.errors;
+  if (bag && typeof bag === 'object') {
+    const first = Object.values(bag as Record<string, unknown>)[0];
+    const message = Array.isArray(first) ? first[0] : undefined;
+    if (typeof message === 'string') return message;
+  }
+  return String(error.response?.data?.message ?? '');
+}
+
+/** Laravel 422 `errors` bag as field → first message. Empty when the response is not a validation error. */
+export function axiosFieldErrors(error: unknown): Record<string, string> {
+  if (!isAxiosError(error) || error.response?.status !== 422) return {};
+  const bag = error.response.data?.errors;
+  if (bag == null || typeof bag !== 'object') return {};
+  const out: Record<string, string> = {};
+  for (const [key, messages] of Object.entries(bag as Record<string, unknown>)) {
+    const message = Array.isArray(messages) ? messages[0] : undefined;
+    if (typeof message === 'string') out[key] = message;
+  }
+  return out;
+}

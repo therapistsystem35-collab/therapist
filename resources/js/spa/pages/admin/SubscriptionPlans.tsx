@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
 import { PageFrame } from '../../components/ui/PageFrame';
 import { api } from '../../lib/api/client';
+import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -219,7 +220,7 @@ function AddonModal({ addon, onClose, onSaved }: { addon: Addon | null; onClose:
   const save = useMutation({
     mutationFn: async () => api.put(`/admin/subscription-plans/addons/${encodeURIComponent(addon!.id)}`, { price, is_active: active }),
     onSuccess: () => { toast({ title: 'Add-on updated successfully', status: 'success' }); onClose(); onSaved(); },
-    onError: (error) => toast({ title: 'Could not update the add-on', body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: 'Could not update the add-on', body: axiosMessage(error), status: 'danger' }),
   });
   return (
     <FormModal title="Edit add-on pricing" dialogId="edit-addon" open={addon !== null} locked={save.isPending} onClose={onClose}>
@@ -237,27 +238,11 @@ function AddonModal({ addon, onClose, onSaved }: { addon: Addon | null; onClose:
   );
 }
 
-function messageOf(error: unknown): string {
-  if (!isAxiosError(error)) return '';
-  const bag = error.response?.data?.errors;
-  if (bag && typeof bag === 'object') {
-    const first = Object.values(bag as Record<string, string[]>)[0]?.[0];
-    if (typeof first === 'string') return first;
-  }
-  return String(error.response?.data?.message ?? '');
-}
-
 function fieldErrors(error: unknown): Record<string, string> {
+  const out = axiosFieldErrors(error);
   if (!isAxiosError(error) || error.response?.status !== 422) {
     toast({ title: 'Could not save the plan', status: 'danger' });
     return {};
-  }
-  const bag = error.response.data?.errors;
-  const out: Record<string, string> = {};
-  if (bag && typeof bag === 'object') {
-    for (const [key, messages] of Object.entries(bag as Record<string, string[]>)) {
-      if (typeof messages[0] === 'string') out[key] = messages[0];
-    }
   }
   toast({ title: 'Please fix the highlighted fields', body: Object.values(out).slice(0, 4).join('\n'), status: 'danger' });
   return out;

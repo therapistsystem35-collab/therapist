@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { isAxiosError } from 'axios';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { FormModal } from '../../components/modal/FormModal';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
 import { api } from '../../lib/api/client';
+import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { toast } from '../../lib/toast/toast';
@@ -98,7 +98,7 @@ export function TherapistCreateModal({
       onCreated();
     },
     onError: (error) => {
-      const next = fieldErrors(error);
+      const next = axiosFieldErrors(error);
       setErrors(next);
       toast({ title: 'Could not create therapist', body: Object.values(next)[0] ?? 'Please correct the errors and try again.', status: 'danger' });
     },
@@ -228,15 +228,4 @@ function Field({ label, id, required, error, children }: { label: string; id: st
 
 function inputClass(error?: string): string {
   return `tm-input${error !== undefined ? ' is-invalid' : ''}`;
-}
-
-function fieldErrors(error: unknown): Record<string, string> {
-  if (!isAxiosError(error) || error.response?.status !== 422) return {};
-  const bag = error.response.data?.errors;
-  if (bag === null || typeof bag !== 'object') return {};
-  const out: Record<string, string> = {};
-  for (const [key, messages] of Object.entries(bag as Record<string, string[]>)) {
-    if (typeof messages[0] === 'string') out[key] = messages[0];
-  }
-  return out;
 }
