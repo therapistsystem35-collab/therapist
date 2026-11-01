@@ -6,29 +6,50 @@ namespace App\Domains\Automation\Support;
 
 /**
  * Reads a WhatsApp Business Account webhook body down to what TheraLink acts on: delivery
- * statuses and who wrote in. Message text is dropped here and never queued or stored. Changes
- * for another phone number id are skipped.
+ * statuses, who wrote in, and account events (quality and messaging limit, account updates).
+ * Message text is dropped here and never queued or stored. Message changes for another phone
+ * number id, and account changes for another WhatsApp Business Account, are skipped.
  */
 final class MetaWebhookPayload
 {
+    /** Account-level fields. They carry no phone_number_id, so they are matched on the WABA id. */
+    public const array ACCOUNT_FIELDS = ['phone_number_quality_update', 'account_update'];
+
     /**
      * @param  array<string, mixed>  $payload
-     * @return array{statuses: list<array{id: string, status: string, timestamp: int, error_code: ?string, error_title: ?string}>, inbound: list<array{from: string, id: string, type: string}>}
+     * @return array{statuses: list<array{id: string, status: string, timestamp: int, error_code: ?string, error_title: ?string}>, inbound: list<array{from: string, id: string, type: string}>, account: list<array{field: string, event: string, current_limit: ?string, max_daily_conversations_per_business: ?string}>}
      */
-    public static function extract(array $payload, string $phoneNumberId): array
+    public static function extract(array $payload, string $phoneNumberId, string $wabaId = ''): array
     {
         $statuses = [];
         $inbound = [];
+        $account = [];
 
         if (($payload['object'] ?? null) !== 'whatsapp_business_account') {
-            return ['statuses' => [], 'inbound' => []];
+            return ['statuses' => [], 'inbound' => [], 'account' => []];
         }
 
         foreach ((array) ($payload['entry'] ?? []) as $entry) {
+            $entryId = is_array($entry) ? (string) ($entry['id'] ?? '') : '';
+
             foreach ((array) ($entry['changes'] ?? []) as $change) {
                 $value = is_array($change['value'] ?? null) ? $change['value'] : [];
+                $field = (string) ($change['field'] ?? 'messages');
 
-                if (($change['field'] ?? 'messages') !== 'messages'
+                if (in_array($field, self::ACCOUNT_FIELDS, true)) {
+                    if ($wabaId !== '' && $entryId === $wabaId) {
+                        $account[] = [
+                            'field' => $field,
+                            'event' => self::scalar($value['event'] ?? null) ?? '',
+                            'current_limit' => self::scalar($value['current_limit'] ?? null),
+                            'max_daily_conversations_per_business' => self::scalar($value['max_daily_conversations_per_business'] ?? null),
+                        ];
+                    }
+
+                    continue;
+                }
+
+                if ($field !== 'messages'
                     || (string) ($value['metadata']['phone_number_id'] ?? '') !== $phoneNumberId) {
                     continue;
                 }
@@ -67,6 +88,18 @@ final class MetaWebhookPayload
             }
         }
 
-        return ['statuses' => $statuses, 'inbound' => $inbound];
+        return ['statuses' => $statuses, 'inbound' => $inbound, 'account' => $account];
+    }
+
+    /** A short scalar from the payload; anything else (an object, a long string) is dropped. */
+    private static function scalar(mixed $value): ?string
+    {
+        if (! is_scalar($value)) {
+            return null;
+        }
+
+        $text = trim((string) $value);
+
+        return $text !== '' && mb_strlen($text) <= 64 ? $text : null;
     }
 }

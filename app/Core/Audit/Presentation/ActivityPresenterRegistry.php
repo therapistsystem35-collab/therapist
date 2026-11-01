@@ -120,6 +120,9 @@ final class ActivityPresenterRegistry
             'patient.reports_access_resent' => $actor.' resent a report-access request for '.$person.'.',
             'patient.portal_activation_sent' => $actor.' sent a portal activation link for '.$person.'.',
             'patient.portal_activation_resent' => $actor.' resent a portal activation link for '.$person.'.',
+            'patient.portal_activation_queued' => 'A portal activation link for '.$person.' was queued and goes out shortly.',
+            'patient.login_ready_message_queued', 'therapist.login_ready_message_queued' => 'A login-ready message for '.$person.' was queued and goes out shortly.',
+            'therapist.activation_message_queued' => 'An activation message for '.$person.' was queued and goes out shortly.',
             'patient.case_report_viewed' => $actor.' viewed a case report for '.$this->caseAbout($subject).'.',
             'patient.session_report_viewed' => $actor.' viewed a session report for '.$person.'.',
             'exercise.created' => $actor.' created '.$about.'.',
@@ -153,6 +156,7 @@ final class ActivityPresenterRegistry
             'reminder.skipped_no_contact' => "A reminder for {$session} was skipped because no contact method was available.",
             'reminder.skipped_feature_gate', 'reminder.skipped_subscription_lockout' => "A reminder for {$session} was skipped because the feature was unavailable.",
             'reminder.skipped_whatsapp_reminders_disabled' => "A reminder for {$session} was skipped because WhatsApp reminders were turned off.",
+            'reminder.skipped_deferred_past_start' => "A reminder for {$session} was skipped because the session had started before it could be sent.",
             'reminder.armed', 'reminder.armed_immediate_fixed_time_fallback', 'reminder.timezone_change_rearmed' => "A reminder was scheduled for {$session}.",
             default => "A reminder update was recorded for {$session}.",
         };

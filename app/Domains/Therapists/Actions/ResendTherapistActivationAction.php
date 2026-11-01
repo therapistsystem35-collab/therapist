@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Automation\DTO\WhatsAppQueuedAudit;
+use App\Domains\Automation\DTO\WhatsAppSendReceipt;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
@@ -48,9 +50,12 @@ final class ResendTherapistActivationAction
         $this->activationService->assertActivationSendAllowed($user);
 
         $hadPriorSend = $this->activationService->hadPriorActivationSend($user);
+        $sentAction = $hadPriorSend ? 'therapist.activation_message_resent' : 'therapist.activation_message_sent';
+        $receipt = new WhatsAppSendReceipt;
+        $sentAudit = new WhatsAppQueuedAudit($sentAction, $user->getMorphClass(), (int) $user->id, $data->actorUserId, ['phone_last4' => substr($phone, -4)]);
 
         try {
-            $sent = $this->sendMessageAction->execute($user);
+            $sent = $this->sendMessageAction->execute($user, $sentAudit, $receipt);
         } catch (MessageDeliveryException $exception) {
             $this->activationService->releaseActivationSendSlot($user);
 
@@ -72,7 +77,7 @@ final class ResendTherapistActivationAction
         }
 
         $this->auditLogService->log(
-            $hadPriorSend ? 'therapist.activation_message_resent' : 'therapist.activation_message_sent',
+            $receipt->wasQueued() ? 'therapist.activation_message_queued' : $sentAction,
             $user,
             $data->actorUserId,
             [],

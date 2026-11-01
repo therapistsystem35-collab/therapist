@@ -6,6 +6,9 @@ namespace App\Domains\Therapists\Listeners;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
+use App\Domains\Automation\DTO\WhatsAppQueuedAudit;
+use App\Domains\Automation\DTO\WhatsAppSendReceipt;
+use App\Domains\Automation\Enums\WhatsAppSendClass;
 use App\Domains\Notifications\Events\System\TherapistActivationMessageFailed;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Therapists\Actions\SendTherapistActivationMessageAction;
@@ -34,6 +37,12 @@ final class SendTherapistActivationMessageListener implements ShouldQueue
         private readonly NotificationService $notificationService,
     ) {}
 
+    /** Runs on the whatsapp queue. A message the send budget holds goes back on it as SendQueuedWhatsAppJob. */
+    public function viaQueue(): string
+    {
+        return WhatsAppSendClass::Standard->queue();
+    }
+
     public function handle(TherapistAccountCreated $event): void
     {
         $user = $event->user->fresh();
@@ -48,8 +57,11 @@ final class SendTherapistActivationMessageListener implements ShouldQueue
             return;
         }
 
+        $receipt = new WhatsAppSendReceipt;
+        $sentAudit = new WhatsAppQueuedAudit('therapist.activation_message_sent', $user->getMorphClass(), (int) $user->id, null, ['phone_last4' => substr($phone, -4)]);
+
         try {
-            $sent = $this->sendMessageAction->execute($user);
+            $sent = $this->sendMessageAction->execute($user, $sentAudit, $receipt);
         } catch (\Throwable $exception) {
             $this->logActivationFailure($user, $exception);
             $this->notifyAdminOfFailure($user, $exception);
@@ -72,7 +84,7 @@ final class SendTherapistActivationMessageListener implements ShouldQueue
         }
 
         $this->auditLogService->log(
-            'therapist.activation_message_sent',
+            $receipt->wasQueued() ? 'therapist.activation_message_queued' : 'therapist.activation_message_sent',
             $user,
             null,
             [],

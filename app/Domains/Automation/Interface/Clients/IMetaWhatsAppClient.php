@@ -33,4 +33,12 @@ interface IMetaWhatsAppClient
      * @throws MetaWhatsAppApiException
      */
     public function messageTemplates(): array;
+
+    /**
+     * The sender phone number's quality rating (GREEN, YELLOW, RED or UNKNOWN), or null when Graph
+     * returned none. Read only.
+     *
+     * @throws MetaWhatsAppApiException
+     */
+    public function phoneNumberQuality(): ?string;
 }

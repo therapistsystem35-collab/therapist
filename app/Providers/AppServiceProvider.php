@@ -340,13 +340,6 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(LoginAccountLocked::class, [RecordLoginAuditLogs::class, 'handleAccountLocked']);
         Event::listen(LoginAccountBlocked::class, [RecordLoginAuditLogs::class, 'handleAccountBlocked']);
 
-        \Illuminate\Support\Facades\RateLimiter::for(
-            'appointment-reminders',
-            function (): \Illuminate\Cache\RateLimiting\Limit {
-                return \Illuminate\Cache\RateLimiting\Limit::perSecond(25)->by('twilio-whatsapp');
-            },
-        );
-
         // Map and contact buttons of WhatsApp appointment messages (/map/{code}, /contact/{code}).
         \Illuminate\Support\Facades\RateLimiter::for(
             'appointment-links',

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Automation\AutomationServiceProvider;
+use App\Domains\Automation\Channels\GuardedMessageChannel;
 use App\Domains\Automation\Channels\MetaWhatsAppChannel;
 use App\Domains\Automation\Channels\TwilioWhatsAppChannel;
 use App\Domains\Automation\DTO\MessageContext;
@@ -47,17 +48,24 @@ function metaChannel(): MetaWhatsAppChannel
 
 // ─── Binding ───────────────────────────────────────────────────────────────
 
-it('binds Twilio by default and Meta for WHATSAPP_PROVIDER=meta', function (): void {
+it('binds Twilio by default and Meta for WHATSAPP_PROVIDER=meta, both behind the send budget', function (): void {
     (new AutomationServiceProvider(app()))->register();
 
+    $inner = static function (): IMessageChannel {
+        $channel = app(IMessageChannel::class);
+        expect($channel)->toBeInstanceOf(GuardedMessageChannel::class);
+
+        return $channel->inner();
+    };
+
     config(['services.whatsapp_provider' => 'twilio']);
-    expect(app(IMessageChannel::class))->toBeInstanceOf(TwilioWhatsAppChannel::class);
+    expect($inner())->toBeInstanceOf(TwilioWhatsAppChannel::class);
 
     config(['services.whatsapp_provider' => 'meta']);
-    expect(app(IMessageChannel::class))->toBeInstanceOf(MetaWhatsAppChannel::class);
+    expect($inner())->toBeInstanceOf(MetaWhatsAppChannel::class);
 
     config(['services.whatsapp_provider' => 'twilio']);
-    expect(app(IMessageChannel::class))->toBeInstanceOf(TwilioWhatsAppChannel::class);
+    expect($inner())->toBeInstanceOf(TwilioWhatsAppChannel::class);
 });
 
 it('refuses an unknown provider at boot', function (): void {

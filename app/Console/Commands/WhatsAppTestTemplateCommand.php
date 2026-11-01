@@ -11,13 +11,17 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentLinkCodeService;
 use App\Domains\Appointments\Support\AppointmentWhatsAppMessageBuilder;
 use App\Domains\Appointments\Support\LevantineArabicDate;
+use App\Domains\Automation\Channels\GuardedMessageChannel;
 use App\Domains\Automation\Channels\MetaWhatsAppChannel;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
+use App\Domains\Automation\Services\WhatsAppSendBudget;
 use App\Domains\Automation\Support\ActivationWhatsAppVariables;
 use App\Domains\Automation\Support\UnicodeIsolate;
+use App\Domains\Automation\Support\WhatsAppRecipientHash;
 use App\Domains\Automation\Support\WhatsAppRecipientNumber;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Therapists\Services\TherapistLocationService;
@@ -26,7 +30,8 @@ use Illuminate\Console\Command;
 
 /**
  * Test helper: sends one approved Meta template with sample values to a phone, so a developer can
- * see the real message. Goes through the Meta channel whatever WHATSAPP_PROVIDER says. Button codes
+ * see the real message. Goes through the Meta channel whatever WHATSAPP_PROVIDER says, and through
+ * the shared send budget: a deferred send is printed with its reason and never queued. Button codes
  * are random and stored nowhere, so map and contact buttons open the 404 page.
  *
  * Local and testing send to any number. Every other environment (staging, production) sends only
@@ -52,8 +57,12 @@ final class WhatsAppTestTemplateCommand extends Command
         'subscription_expiry' => WhatsAppTemplate::SubscriptionExpiry,
     ];
 
-    public function handle(MetaWhatsAppChannel $channel, WhatsAppRecipientNumber $recipientNumber): int
-    {
+    public function handle(
+        MetaWhatsAppChannel $channel,
+        WhatsAppRecipientNumber $recipientNumber,
+        WhatsAppSendBudget $budget,
+        WhatsAppRecipientHash $recipientHash,
+    ): int {
         $openEnvironment = app()->environment('local', 'testing');
 
         $name = trim((string) $this->argument('template'));
@@ -100,7 +109,13 @@ final class WhatsAppTestTemplateCommand extends Command
         }
 
         try {
-            $channel->send(new MessageData(to: $phone, body: '', template: $this->sample($template)));
+            // Through the shared send budget like every other send. Never queued from here.
+            (new GuardedMessageChannel($channel, $budget, $recipientHash))
+                ->send(new MessageData(to: $phone, body: '', template: $this->sample($template)));
+        } catch (WhatsAppSendDeferred $e) {
+            $this->error('Deferred: '.$e->reason->value.($e->retryAfterSeconds > 0 ? ', retry in '.$e->retryAfterSeconds.'s' : ', Meta throttled the sender; retry later').'. Nothing was queued.');
+
+            return self::FAILURE;
         } catch (MessageDeliveryException $e) {
             // Already redacted by the channel: no parameter, phone or token in it.
             $this->error($e->getMessage());

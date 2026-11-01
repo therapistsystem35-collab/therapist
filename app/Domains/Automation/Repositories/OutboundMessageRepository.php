@@ -20,6 +20,7 @@ final class OutboundMessageRepository implements IOutboundMessageRepository
         string $providerStatus,
         string $provider = 'twilio',
         ?MessageContext $context = null,
+        ?string $recipientHash = null,
     ): void {
         $attributes = [
             'therapist_id' => $therapistId,
@@ -28,6 +29,7 @@ final class OutboundMessageRepository implements IOutboundMessageRepository
             'template_key' => $templateKey,
             'context_type' => $context?->type,
             'context_id' => $context?->id,
+            'recipient_hash' => $recipientHash,
             'status' => $this->normalizeStatus($providerStatus, OutboundMessage::STATUS_SENT),
             'queued_at' => now(),
             'sent_at' => now(),
@@ -50,6 +52,7 @@ final class OutboundMessageRepository implements IOutboundMessageRepository
         ?string $errorCode,
         string $provider = 'twilio',
         ?MessageContext $context = null,
+        ?string $recipientHash = null,
     ): void {
         OutboundMessage::query()->create([
             'therapist_id' => $therapistId,
@@ -58,6 +61,7 @@ final class OutboundMessageRepository implements IOutboundMessageRepository
             'template_key' => $templateKey,
             'context_type' => $context?->type,
             'context_id' => $context?->id,
+            'recipient_hash' => $recipientHash,
             'status' => OutboundMessage::STATUS_FAILED,
             'error_code' => $errorCode !== null ? mb_substr($errorCode, 0, 32) : null,
             'queued_at' => now(),

@@ -12,8 +12,9 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * WhatsApp Cloud API over the Graph API: POST /{version}/{phone_number_id}/messages with the
- * system user token, and GET /{version}/{waba_id}/message_templates to read the approved
- * templates. The token never reaches a log or an exception message.
+ * system user token, GET /{version}/{waba_id}/message_templates to read the approved templates,
+ * and GET /{version}/{phone_number_id}?fields=quality_rating for the quality rating. The token
+ * never reaches a log or an exception message.
  */
 final class MetaGraphWhatsAppClient implements IMetaWhatsAppClient
 {
@@ -75,6 +76,32 @@ final class MetaGraphWhatsAppClient implements IMetaWhatsAppClient
         }
 
         return $templates;
+    }
+
+    public function phoneNumberQuality(): ?string
+    {
+        $token = trim((string) config('services.meta_whatsapp.access_token'));
+        $phoneNumberId = trim((string) config('services.meta_whatsapp.phone_number_id'));
+
+        if ($token === '' || $phoneNumberId === '') {
+            throw new MetaWhatsAppApiException('Meta WhatsApp is not configured: set META_WA_ACCESS_TOKEN and META_WA_PHONE_NUMBER_ID.');
+        }
+
+        try {
+            $response = $this->request($token)->get($this->graphUrl(rawurlencode($phoneNumberId)), ['fields' => 'quality_rating']);
+        } catch (ConnectionException $e) {
+            throw new MetaWhatsAppApiException('Meta Graph API could not be reached.', previous: $e);
+        }
+
+        if ($response->failed()) {
+            $error = $response->json('error');
+
+            throw MetaWhatsAppApiException::fromGraphError($response->status(), is_array($error) ? $error : []);
+        }
+
+        $rating = $response->json('quality_rating');
+
+        return is_string($rating) && trim($rating) !== '' ? strtoupper(trim($rating)) : null;
     }
 
     /**

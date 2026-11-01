@@ -303,7 +303,11 @@ class AppointmentReminderService
         );
     }
 
-    public function send(int $appointmentId, string $jobId, int $attempt): void
+    /**
+     * @param  bool  $deferred  the WhatsApp budget held this reminder at least once; it is then
+     *                          dropped once the appointment has started
+     */
+    public function send(int $appointmentId, string $jobId, int $attempt, bool $deferred = false): void
     {
         $appointment = $this->repository->findForExecution($appointmentId);
 
@@ -323,6 +327,23 @@ class AppointmentReminderService
         if (! $this->reminderEligibility->patientAcceptsReminders((int) $appointment->patient_id)) {
             $this->repository->clearJobIdIfMatches($appointmentId, $jobId);
             $this->auditPatientOptedOut($appointment, null, 'send');
+
+            return;
+        }
+
+        if ($deferred && $this->clock->startAt($appointment)->isPast()) {
+            $this->repository->clearJobIdIfMatches($appointmentId, $jobId);
+            $this->auditLogService->log(
+                'reminder.skipped_deferred_past_start',
+                $appointment,
+                null,
+                [],
+                [
+                    'appointment_id' => $appointmentId,
+                    'appointment_start' => $this->clock->startAt($appointment)->toIso8601String(),
+                    'channel' => 'whatsapp',
+                ],
+            );
 
             return;
         }
@@ -595,7 +616,7 @@ class AppointmentReminderService
             ],
         );
 
-        throw new MessageDeliveryException(
+        throw MessageDeliveryException::afterDelivery(
             'WhatsApp delivery succeeded but reminder state could not be persisted; queue retry will reconcile.',
         );
     }

@@ -345,6 +345,8 @@ final class NotificationRepository
             'export_ready' => 'success',
             'export_failed' => 'danger',
             'backup_failed' => 'danger',
+            'whatsapp_recipients_95', 'whatsapp_quality_dropped', 'whatsapp_account_update' => 'danger',
+            'whatsapp_recipients_80', 'whatsapp_limit_changed' => 'warning',
             default => null,
         };
     }
