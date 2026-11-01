@@ -41,17 +41,20 @@ Walked 2026-11-01 on `/patient-dashboard` as `patient1@example.com`. Theme left 
 
 ### P1 Profile — `/patient-dashboard/profile`
 
-- [ ] The pass
-- [ ] One identity: no identity switcher. Guardian with a ward: switcher refills the form and clears errors
-- [ ] Guardian banner, phone optional, password section hidden, danger zone only on an active link
-- [ ] Identity accordion starts open. Closed shows "Tap to expand" and the body is inert
-- [ ] Save identity. Only changed fields are sent. Field errors stay on the field. Busy label while saving. Validation failure does not close anything
-- [ ] Name blur capitalizes words. Phone country input. Nationality search
-- [ ] Password accordion starts closed. Each eye toggles that field. Save password, including a mismatch error
-- [ ] WhatsApp reminders switch
-- [ ] Theme toggle (header account menu and Appearance): System, Light, Dark, Colored apply immediately. System follows the device. A failed save reverts and toasts "Theme save failed"
-- [ ] "End my access" confirm: Cancel, ×, Esc, overlay close. Confirm shows "Transferring…". Incomplete `+961` phone keeps the button disabled with the hint
-- [ ] CSS leak → open Home
+Walked 2026-11-01 as `patient1@example.com` (one identity, no guardian link). Left on Colored, reminders on, names Sarah / Demo, middle name empty. The password was not changed.
+
+- [x] The pass. Desktop and a 390px width (mobile nav fixed to the bottom: Treatment, Notifications, Profile). Hard refresh of `/patient-dashboard/profile` stayed on Profile, identity open, Colored, `data-theme="colored"`. Guest GET returns 302 to `/login`. A signed-in therapist is sent to `/physio-dashboard` (same route, app request; Turnstile blocks a second browser login). Colored, white (Light), and dark were applied on this screen.
+- [x] One identity: no identity switcher
+- [ ] Guardian with a ward: switcher refills the form and clears errors. No active guardian link in this database, so this was not walked
+- [ ] Guardian banner, phone optional, password section hidden, danger zone only on an active link. Not walked (no guardian session)
+- [x] Identity accordion starts open. Closed shows "Tap to expand" and the body is inert
+- [x] Save identity. Field errors stay on the field. Busy label while saving. Validation failure does not close anything. Empty first name kept the accordion open, showed "The first name field is required." in `p.pt-field-error`, and marked the input `pt-input--error`. The button read "Saving…". Sarah was restored and not saved. The request body is the whole form; the action receives only the fields that changed
+- [x] Name blur capitalizes words (`anne marie` → `Anne Marie`, then cleared). Phone country input opens the list and search (`fran` left France +33); Escape left the dial on +961. Nationality search (`japa` left Japanese); Escape left Lebanese
+- [x] Password accordion starts closed. Each eye toggles that field (showing all three, then hiding the first, left the other two visible). A mismatch shows "The password confirmation field must match password." on the confirm field, the button reads "Updating…", and the section stays open. The fields were cleared. The password was not changed
+- [x] WhatsApp reminders switch. Off toasts "Appointment reminders are off." On toasts "Appointment reminders are on." Left on
+- [x] Theme toggle (header account menu and Appearance): System, Light, Dark, Colored apply immediately, and the two controls stay in sync. Light stores and applies white. Dark applies dark. System follows the device (this display prefers dark, so System applied dark). A failed save reverts and toasts "Theme save failed". Restored to Colored; the reload kept it
+- [ ] "End my access" confirm: Cancel, ×, Esc, overlay close. Confirm shows "Transferring…". Incomplete `+961` phone keeps the button disabled with the hint. Not walked. There is no active guardian link, so the danger zone is not rendered. The transfer modal stays mounted and hidden (`display: none`, not open)
+- [x] CSS leak → open Home. Home loads `reports.css`. `profile.css` is gone
 
 ### P2 Notifications — `/patient-dashboard/notifications`
 
