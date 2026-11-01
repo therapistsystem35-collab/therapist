@@ -6,6 +6,7 @@ namespace App\Filament\Physio\Pages;
 
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -36,6 +37,18 @@ class Settings extends Page
 
     public function mount(): void
     {
+        if (
+            config('theralink.react_preview')
+            && SpaController::previewAllowsUser(request())
+            && request()->is('physio-dashboard/settings')
+        ) {
+            $target = '/next/physio-dashboard/settings';
+            $query = request()->getQueryString();
+            $this->redirect($query === null || $query === '' ? $target : $target.'?'.$query, navigate: false);
+
+            return;
+        }
+
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
         $this->activeTab = $this->settingsTabFromSection(request()->query('section'));
