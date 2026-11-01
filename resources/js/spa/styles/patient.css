@@ -1,45 +1,33 @@
 /*
- * Patient panel stylesheet. The old per-page files are imported first, in the
- * order a page used to load them (page rules, then dark overrides), then the
- * panel list. Later rules still win on equal specificity. Do not sort.
+ * Patient panel stylesheet. Laralcn's theme is imported first so app.css can
+ * replace its color names. The old files sit in the legacy layer, so a new
+ * component wins and an unmigrated page still renders. Do not sort them.
  */
-@import '../../../../public/css/filament/Patient/Pages/reports.css';
-@import '../../../../public/css/filament/Patient/Pages/therapist-detail.css';
-@import '../../../../public/css/filament/Patient/Pages/case-detail.css';
-@import '../../../../public/css/filament/Patient/Pages/profile.css';
-@import '../../../../public/css/filament/Patient/Pages/book-appointment.css';
-@import '../../../../public/css/filament/shared/notifications.css';
-@import '../../../../public/css/filament/Patient/Pages/dark-overrides.css';
-@import '../../../../public/css/filament/shared/dashboard-brand-logo.css';
-@import '../../../../public/css/filament/shared/laralcn-sidebar-account.css';
-@import '../../../../public/css/filament/shared/breadcrumb.css';
-@import '../../../../public/css/filament/shared/panel-page-search.css';
-@import '../../../../public/css/filament/shared/nationality-select.css';
-@import '../../../../public/css/filament/Patient/patient-panel.css';
-@import '../../../../public/css/filament/form-modal.css';
-@import '../../../../public/css/filament/shared/pagination-footer.css';
-@import '../../../../public/css/filament/shared/empty-state.css';
-@import '../../../css/filament-panel.css';
-@import '../../../../public/css/filament/Patient/laralcn-sidebar.css';
-@import '../../../../public/css/filament/Patient/treatment-experience.css';
-@import '../../../../public/css/filament/shared/scrollbar.css';
-@import '../../../../public/css/filament/loading.css';
-@import '../../../../public/css/filament/shared/filament-toast.css';
-@import './tokens.css';
+@import '../../../css/laralcn-tokens.css' layer(legacy);
+@import '../../../css/laralcn-collapsible.css' layer(legacy);
+@import '../../../css/theralink-theme.css' layer(legacy);
+@import './app.css';
+@import '../../../../public/css/filament/Patient/Pages/reports.css' layer(legacy);
+@import '../../../../public/css/filament/Patient/Pages/therapist-detail.css' layer(legacy);
+@import '../../../../public/css/filament/Patient/Pages/case-detail.css' layer(legacy);
+@import '../../../../public/css/filament/Patient/Pages/profile.css' layer(legacy);
+@import '../../../../public/css/filament/Patient/Pages/book-appointment.css' layer(legacy);
+@import '../../../../public/css/filament/shared/notifications.css' layer(legacy);
+@import '../../../../public/css/filament/Patient/Pages/dark-overrides.css' layer(legacy);
+@import '../../../../public/css/filament/shared/dashboard-brand-logo.css' layer(legacy);
+@import '../../../../public/css/filament/shared/laralcn-sidebar-account.css' layer(legacy);
+@import '../../../../public/css/filament/shared/breadcrumb.css' layer(legacy);
+@import '../../../../public/css/filament/shared/panel-page-search.css' layer(legacy);
+@import '../../../../public/css/filament/shared/nationality-select.css' layer(legacy);
+@import '../../../../public/css/filament/Patient/patient-panel.css' layer(legacy);
+@import '../../../../public/css/filament/form-modal.css' layer(legacy);
+@import '../../../../public/css/filament/shared/pagination-footer.css' layer(legacy);
+@import '../../../../public/css/filament/shared/empty-state.css' layer(legacy);
+@import '../../../../public/css/filament/Patient/laralcn-sidebar.css' layer(legacy);
+@import '../../../../public/css/filament/Patient/treatment-experience.css' layer(legacy);
+@import '../../../../public/css/filament/shared/scrollbar.css' layer(legacy);
 
 /* Accent only. Control shape lives in tokens.css. */
-html:has(.fi-panel-patient) {
-    --primary: #0ea5e9;
-    --color-primary: var(--primary);
-    --tm-brand: var(--primary);
-    --tm-brand-hover: color-mix(in srgb, var(--primary) 82%, #0f172a);
-    --tl-color-brand: var(--primary);
-    --tl-color-brand-hover: var(--tm-brand-hover);
-    --pt-primary: var(--primary);
-    --pt-primary-dark: var(--tm-brand-hover);
-    --tm-brand-soft-border: color-mix(in srgb, var(--primary) 28%, transparent);
-    --tm-brand-soft-bg: color-mix(in srgb, var(--primary) 12%, transparent);
-    --tm-brand-soft-text: color-mix(in srgb, var(--primary) 55%, #0f172a);
-    --panel-primary: var(--primary);
-    --tl-loading-primary: var(--primary);
+[data-portal="patient"] {
+    --color-primary: #0ea5e9;
 }

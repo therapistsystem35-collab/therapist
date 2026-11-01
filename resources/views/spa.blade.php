@@ -8,8 +8,24 @@
     Alpine-only head scripts (physio sidebar-store-script, ui-prefs-script) are replaced by React hooks and not loaded.
     Panel CSS: spa.partials.head-styles (Phase 1.3).
 --}}
+@php
+    $portalTheme = 'light';
+    if ($panel === 'physio') {
+        $storedTheme = strtolower(trim((string) (auth()->user()?->therapistProfile?->panel_theme ?? 'colored')));
+        $portalTheme = in_array($storedTheme, ['colored', 'white', 'dark'], true) ? $storedTheme : 'colored';
+    } elseif ($panel === 'patient') {
+        $storedTheme = strtolower(trim((string) (auth()->user()?->patient?->panel_theme ?? 'colored')));
+        $portalTheme = in_array($storedTheme, ['colored', 'white', 'dark', 'system', 'light'], true) ? $storedTheme : 'colored';
+    }
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="ltr" class="fi">
+<html
+    lang="{{ str_replace('_', '-', app()->getLocale()) }}"
+    dir="ltr"
+    class="fi"
+    data-portal="{{ $panel }}"
+    data-theme="{{ $portalTheme }}"
+>
 <head>
     <x-csp-bootstrap />
 

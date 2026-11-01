@@ -2054,7 +2054,6 @@ html[data-theme='dark'] .fi-panel-patient :is(
     background: #111c34 !important;
     border-color: rgba(255, 255, 255, 0.28) !important;
     color: #ffffff !important;
-    box-shadow: none !important;
 }
 
 html[data-theme='dark'] .fi-panel-patient :is(

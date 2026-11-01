@@ -1,0 +1,11 @@
+/*
+ * SPA entry. Legacy is the lowest layer, so a new component beats an old
+ * page file, and a page that is not migrated yet still renders.
+ * Each panel stylesheet imports this first, then its old files with layer(legacy).
+ */
+@layer legacy, theme, base, components, utilities;
+@import 'tailwindcss';
+@import './tokens.css';
+
+/* The panel used to set this in filament-panel.css. dark: follows .dark, not the OS. */
+@custom-variant dark (&:where(.dark, .dark *));
