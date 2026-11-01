@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Settings\Models\AdminSetting;
+use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Hash;
+
+it('creates the settings row and returns the admin profile', function (): void {
+    expect(AdminSetting::query()->count())->toBe(0);
+
+    $admin = User::factory()->admin()->create([
+        'email' => 'settings.admin@example.test',
+        'phone' => '+96170111222',
+    ]);
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/settings')
+        ->assertOk()
+        ->assertJsonPath('data.formGeneral.maintenance_mode', false)
+        ->assertJsonPath('data.formGeneral.plans_purchase_enabled', true)
+        ->assertJsonPath('data.formGeneral.whatsapp_reminders_enabled', true)
+        ->assertJsonPath('data.formNotifications.payment_reminder', true)
+        ->assertJsonPath('data.formActivationLimits.activation_sends_per_therapist_per_hour', 30)
+        ->assertJsonPath('data.formActivationLimits.activation_sends_per_patient_per_15min', 3)
+        ->assertJsonPath('data.formProfile.email', 'settings.admin@example.test')
+        ->assertJsonPath('data.formProfile.phone', '+96170111222');
+
+    expect(AdminSetting::query()->count())->toBe(1)
+        ->and(collect($this->actingAs($admin)->getJson('/api/admin/settings')->json('data.phone_countries'))->contains(fn (array $country): bool => $country['iso'] === 'LB'))->toBeTrue();
+});
+
+it('saves general settings, profile, activation limits, and the password', function (): void {
+    $admin = User::factory()->admin()->create([
+        'email' => 'before.admin@example.test',
+        'phone' => '+96170111222',
+    ]);
+
+    $this->actingAs($admin)
+        ->putJson('/api/admin/settings/general', [
+            'formGeneral' => [
+                'maintenance_mode' => true,
+                'plans_purchase_enabled' => false,
+                'waiting_list_enabled' => true,
+                'whatsapp_reminders_enabled' => false,
+            ],
+        ])
+        ->assertOk()
+        ->assertJsonPath('title', 'General settings saved successfully')
+        ->assertJsonPath('data.formGeneral.maintenance_mode', true);
+
+    expect(AdminSetting::query()->find(1)?->maintenance_mode)->toBeTrue()
+        ->and(AdminSetting::query()->find(1)?->plans_purchase_enabled)->toBeFalse();
+
+    $this->actingAs($admin)
+        ->putJson('/api/admin/settings/profile', [
+            'formProfile' => [
+                'email' => 'after.admin@example.test',
+                'phone' => '+96170111222',
+            ],
+        ])
+        ->assertOk()
+        ->assertJsonPath('title', 'Profile saved successfully');
+
+    expect($admin->refresh()->email)->toBe('after.admin@example.test');
+
+    $this->actingAs($admin)
+        ->putJson('/api/admin/settings/activation-limits', [
+            'formActivationLimits' => [
+                'activation_sends_per_therapist_per_hour' => 12,
+                'activation_sends_per_patient_per_15min' => 2,
+            ],
+        ])
+        ->assertOk()
+        ->assertJsonPath('title', 'Activation limits saved successfully');
+
+    expect(AdminSetting::query()->find(1)?->activation_sends_per_therapist_per_hour)->toBe(12);
+
+    $this->actingAs($admin)
+        ->putJson('/api/admin/settings/password', [
+            'formPassword' => [
+                'password' => 'first-new-password',
+                'confirm_password' => 'first-new-password',
+            ],
+        ])
+        ->assertOk()
+        ->assertJsonPath('title', 'Password changed successfully');
+
+    expect(Hash::check('first-new-password', (string) $admin->refresh()->password))->toBeTrue();
+});
+
+it('keeps the livewire field names on settings validation errors', function (): void {
+    $admin = User::factory()->admin()->create([
+        'phone' => '+96170111222',
+    ]);
+
+    $this->actingAs($admin)
+        ->putJson('/api/admin/settings/general', [
+            'formGeneral' => ['whatsapp_reminders_enabled' => 'not-a-boolean'],
+        ])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['formGeneral.whatsapp_reminders_enabled']);
+
+    $this->actingAs($admin)
+        ->putJson('/api/admin/settings/activation-limits', [
+            'formActivationLimits' => [
+                'activation_sends_per_therapist_per_hour' => 0,
+                'activation_sends_per_patient_per_15min' => 2,
+            ],
+        ])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['formActivationLimits.activation_sends_per_therapist_per_hour']);
+
+    $this->actingAs($admin)
+        ->putJson('/api/admin/settings/password', [
+            'formPassword' => [
+                'password' => 'first-new-password',
+                'confirm_password' => 'different-password',
+            ],
+        ])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['formPassword.confirm_password']);
+});
+
+it('refuses settings and the database backup to a therapist', function (): void {
+    $therapist = User::factory()->therapist()->create();
+
+    $this->actingAs($therapist)->getJson('/api/admin/settings')->assertForbidden();
+    $this->actingAs($therapist)->putJson('/api/admin/settings/general', [])->assertForbidden();
+    $this->actingAs($therapist)->postJson('/api/admin/settings/database-backup')->assertForbidden();
+});
+
+it('redirects the settings page to the react preview', function (): void {
+    config(['theralink.react_preview' => true]);
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->get('/admin-dashboard/settings')
+        ->assertRedirect('/next/admin-dashboard/settings');
+});
