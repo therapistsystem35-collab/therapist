@@ -170,8 +170,8 @@ it('redirects ai usage and brief limits to the react preview', function (): void
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
-    $this->get('/admin-dashboard/ai-usage')->assertRedirect('/next/admin-dashboard/ai-usage');
-    $this->get('/admin-dashboard/ai-brief-limits')->assertRedirect('/next/admin-dashboard/ai-brief-limits');
+    $this->get('/admin-dashboard/ai-usage')->assertOk()->assertSee('id="root"', false);
+    $this->get('/admin-dashboard/ai-brief-limits')->assertOk()->assertSee('id="root"', false);
 
     Livewire::actingAs($admin)->test(AiUsage::class)->assertSuccessful();
     Livewire::actingAs($admin)->test(CaseBriefLimits::class)->assertSuccessful();

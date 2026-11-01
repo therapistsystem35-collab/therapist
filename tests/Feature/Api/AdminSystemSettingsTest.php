@@ -136,5 +136,5 @@ it('redirects the settings page to the react preview', function (): void {
 
     $this->actingAs($admin)
         ->get('/admin-dashboard/settings')
-        ->assertRedirect('/next/admin-dashboard/settings');
+        ->assertOk()->assertSee('id="root"', false);
 });

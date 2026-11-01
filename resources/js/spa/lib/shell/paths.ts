@@ -1,10 +1,8 @@
 import { spaConfig } from '../spaConfig';
 
 /**
- * Path helpers shared by the shells. The SPA runs under `basename` (/next) during the preview; the
- * shell API returns the Filament paths (/physio-dashboard/…), which React URLs mirror exactly.
- *
- * A path is "migrated" when it is listed in lib/navigation/migratedPages.ts (plan Phase 1.5).
+ * Path helpers shared by the shells. Shell URLs are the panel paths (/physio-dashboard/…).
+ * A path stays in React when it belongs to one of the three panels and is not a download or report.
  */
 export { isMigrated } from '../navigation/PanelLink';
 

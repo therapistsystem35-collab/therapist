@@ -3,9 +3,8 @@ import { Link } from 'react-router-dom';
 import { isMigrated } from '../../lib/shell/paths';
 
 /**
- * Link to a Filament path (/physio-dashboard/…): a client-side React Router link when that page is migrated
- * (it then resolves under the /next basename), otherwise a normal link to today's Filament page — so the
- * shell's navigation always works during the migration (plan §1.5).
+ * Link to a panel path (/physio-dashboard/…). Panel pages are client-side routes.
+ * Downloads, reports, and a new browser tab stay a normal link.
  */
 export interface ShellLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> {
   href: string;

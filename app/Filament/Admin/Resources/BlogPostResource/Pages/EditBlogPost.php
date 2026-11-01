@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Resources\BlogPostResource\Pages;
 
-use App\Core\Support\EncryptedId;
 use App\Domains\Blog\Actions\PublishBlogPostAction;
 use App\Domains\Blog\Actions\UnpublishBlogPostAction;
 use App\Domains\Blog\Actions\UpdateBlogPostAction;
@@ -14,7 +13,6 @@ use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Services\BlogTranslationService;
 use App\Filament\Admin\Resources\BlogPostResource;
 use App\Filament\Admin\Resources\BlogPostResource\Concerns\HandlesBlogPostForm;
-use App\Http\Controllers\Spa\SpaController;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -30,16 +28,6 @@ final class EditBlogPost extends EditRecord
 
     public function mount(int|string $record): void
     {
-        if (
-            (bool) config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('admin-dashboard', 'admin-dashboard/*')
-        ) {
-            $id = $record instanceof BlogPost ? (int) $record->getKey() : (int) $record;
-            $this->redirect('/next/admin-dashboard/blog-posts/'.rawurlencode(EncryptedId::encode($id)).'/edit', navigate: false);
-
-            return;
-        }
 
         parent::mount($record);
     }

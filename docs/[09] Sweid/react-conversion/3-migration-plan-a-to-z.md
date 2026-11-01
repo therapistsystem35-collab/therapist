@@ -9,7 +9,7 @@ Related docs in this folder: `1-current inventory-react-stack.md` (what we have)
 
 **Status marks:** ☐ not started · 🟡 in progress · ✅ done
 
-**Verification (until cutover):** Pest tests (unit and feature, including the API tests) plus `npx tsc --noEmit -p tsconfig.json` and `npm run build` (Vite). Do not sign in, click through the app, or run browser / e2e checks (Playwright, side-by-side, screenshots). Those wait until Phase 7.
+**Verification:** Pest tests (unit and feature, including the API tests) plus `npx tsc --noEmit -p tsconfig.json` and `npm run build` (Vite) were the bar through Phase 6. The browser pass is done (tested 2026-11-01). Phase 7 is cleanup only.
 
 ---
 
@@ -36,7 +36,7 @@ Redesign and CSS cleanup wait until everything is in React (Phase 7). If you res
 | 4 | Physio panel | Core product moved over |
 | 5 | Admin panel | Back office moved over |
 | 6 | Auth, booking, public pages, blog | Everything outside the panels moved over |
-| 7 | Cutover per panel, then remove Filament and Livewire | React-only frontend |
+| 7 | After cutover: delete Filament and Livewire, then CSS cleanup | React-only frontend. The look stays until CSS cleanup |
 
 ---
 
@@ -363,7 +363,7 @@ Smallest panel, separate shell. It proves auth, API, shell, theme, modals, chart
 | P5 | Case detail | `case/{id}` | `Patient/Pages/CaseDetail` | ✅ `05-case-detail.md` | ✅ (`/patient-dashboard/case/{id}`) |
 | P6 | Book appointment | `book-appointment` | `Patient/Pages/BookAppointment` | ✅ `06-book-appointment.md` | ✅ (`/patient-dashboard/book-appointment`) |
 
-Patient panel cut over: `/patient-dashboard` serves the React app (basename `""`). `/next/patient-dashboard` redirects there. Report PDFs and export downloads stay server routes. Physio and Admin still use the `/next` preview. The Filament package stays until those panels are cut over.
+Patient, Physio, and Admin are cut over: `/{panel}-dashboard` serves the React app (basename `""`). Auth, appointment links, exercise share, and the error screens do too. `/next/*` redirects to the same path without the prefix. The booking document stays the current page; the React booking reads that URL as JSON. Report PDFs and export downloads stay server routes. The Filament package stays until it is deleted in Phase 7.
 
 After the pilot, **stop and review**: adjust the bedrock (components, spec template, API conventions) before starting Physio.
 
@@ -384,7 +384,7 @@ Ordered from simple to hardest so shared components mature before the clinical p
 | F6 | Templates list | `templates` | `Physio/Pages/TemplatesList` | ✅ `pages/physio/06-templates.md` | ✅ React page |
 | F7 | Patients list + patient modal | `patients` | `PatientsList` + `PhysioPatientModal` | ✅ `pages/physio/07-patients.md` | ✅ React page |
 | F8 | Patient profile | `patients/profile` | `Patients/Pages/PatientProfile` | ✅ `pages/physio/08-patient-profile.md` | ✅ React page |
-| F9 | Medical history (surgical, medications, general, rehab sections) | `patients/medical-history` | `PatientMedicalHistory` + section islands | ☐ | ☐ |
+| F9 | Medical history (surgical, medications, general, rehab sections) | `patients/medical-history` | `PatientMedicalHistory` + section islands | ✅ `pages/physio/09-medical-history.md` | ✅ React page |
 | F10 | Subjective info | `patients/subjective-info` | `PatientSubjectiveInfo` + subjective sections | ✅ `pages/physio/10-subjective-info.md` | ✅ React page |
 | F11 | Patient cases | `patients/cases` | `PatientCases` | ✅ `pages/physio/11-patient-cases.md` | ✅ React page |
 | F12 | Case documents + global documents modal | `patients/case-documents` | `PatientCaseDocuments` | ✅ `pages/physio/12-case-documents.md` | ✅ React page |
@@ -393,9 +393,9 @@ Ordered from simple to hardest so shared components mature before the clinical p
 | F15 | Income statement | `income-statement` | `Finance/IncomeStatement` + transactions table | ✅ `pages/physio/15-income-statement.md` | ✅ React page |
 | F16 | Analysis (charts, exports) | `analysis` | `Analysis` | ✅ `pages/physio/16-analysis.md` | ✅ React page |
 | F17 | Dashboard | `/` | `Dashboard` | ✅ `pages/physio/17-dashboard.md` | ✅ React page |
-| F18 | Case detail (pain map, field modals, AI brief sheet, usage meter) | `patients/case` | `PatientCaseDetail` + `CaseSessionPanel`, `PatientCaseFieldModals`, `CaseAgentBriefSheet` | ☐ | ☐ |
-| F19 | Session detail (treatment, exercises log, templates, payment) | `patients/session` | `PatientSessionDetail` + `Session*` islands | ☐ | ☐ |
-| F20 | Template editor (SurveyJS creator) | `templates/create` | `Templates/EditTemplate` | ☐ | ☐ |
+| F18 | Case detail (pain map, field modals, AI brief sheet, usage meter) | `patients/case` | `PatientCaseDetail` + `CaseSessionPanel`, `PatientCaseFieldModals`, `CaseAgentBriefSheet` | ✅ `pages/physio/18-case-detail.md` | ✅ React page |
+| F19 | Session detail (treatment, exercises log, templates, payment) | `patients/session` | `PatientSessionDetail` + `Session*` islands | ✅ `pages/physio/19-session-detail.md` | ✅ React page |
+| F20 | Template editor (SurveyJS creator) | `templates/create` | `Templates/EditTemplate` | ✅ `pages/physio/20-template-editor.md` | ✅ React page |
 
 ---
 
@@ -456,23 +456,15 @@ Stays Blade in every case: mail (`resources/views/mail`), PDF and Excel exports 
 
 ---
 
-## Phase 7 — Cutover and cleanup
+## Phase 7 — Remove Filament and Livewire, then CSS
 
-The page-by-page walk for every portal and every page outside the panels is `5-phase-7-checklist.md`. Patient is first, on `/patient-dashboard` (already cut over). Physio and Admin stay on `/next` until their own cutover. CSS cleanup stays last.
+The browser pass is done (tested 2026-11-01). The boxes are `5-phase-7-checklist.md`. Phase 7 is the two steps below.
 
-Per panel (Patient → Physio → Admin), once every row in its table is ✅:
-
-1. This is the first time browser and e2e checks run. Walk every page of the panel against its spec (desktop and mobile, Colored / White / Dark where that panel has them, each modal and tab open), then the CSS leak check. Use `5-phase-7-checklist.md`.
-2. Deploy to staging, set `basename=""`, and point the panel path (`/physio-dashboard/*`) at the SPA. Remove the panel's `PanelProvider` from `bootstrap/providers.php`.
-3. Smoke test on staging: login per role, deep-link hard refresh, exports, realtime notifications, uploads (20 MB limit), 2FA.
-4. Promote to `dev` → `main` through the normal flow (`docs/[12] Instructions/git-and-deploy-flow.md`). Keep the previous image tag ready for rollback.
-
-After all panels and Phase 6:
-
-5. Delete `app/Filament`, `app/Livewire`, panel Blade views, `config/filament.php` and `config/livewire.php`. Remove `filament/filament` and Livewire from `composer.json` and the `filament:upgrade` script.
-6. Delete the Filament-only guard tests and Browser tests; keep the Pest API tests.
-7. Update `Dockerfile.prod` (drop the Filament vendor checks), the nginx SPA fallback, and the build budget (see `4-docker-build-deploy.md`).
-8. **Only now** clean up CSS: remove unused `fi-*` rules and merge per-page CSS, checking pages side by side after each step.
+1. **After every panel is cut over, delete Filament and Livewire.**
+   - Delete `app/Filament`, `app/Livewire`, panel Blade views, `config/filament.php` and `config/livewire.php`. Remove `filament/filament` and Livewire from `composer.json` and the `filament:upgrade` script.
+   - Delete the Filament-only guard tests and Browser tests. Keep the Pest API tests.
+   - Update `Dockerfile.prod` (drop the Filament vendor checks), the nginx SPA fallback, and the build budget (see `4-docker-build-deploy.md`).
+2. **One component set, then delete the old CSS.** The “keep the old look” rule ends with the page move. `6-design-system-plan.md` is the plan: components own size, focus, layout, and responsiveness; pages only pass allowed props; Patient, then Physio, then Admin, then auth and booking; Filament and Livewire come out last.
 
 ---
 

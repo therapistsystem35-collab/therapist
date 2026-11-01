@@ -75,7 +75,7 @@ it('redirects physio notifications to the react preview', function (): void {
 
     $this->actingAs($therapist)
         ->get('/physio-dashboard/notifications')
-        ->assertRedirect('/next/physio-dashboard/notifications');
+        ->assertOk()->assertSee('id="root"', false);
 
     Livewire::actingAs($therapist)->test(PhysioNotifications::class)->assertSuccessful();
 });

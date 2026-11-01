@@ -106,9 +106,9 @@ it('redirects the company expenses and analytics pages to the react preview', fu
     $this->actingAs($admin);
 
     $this->get('/admin-dashboard/company-expenses')
-        ->assertRedirect('/next/admin-dashboard/company-expenses');
+        ->assertOk()->assertSee('id="root"', false);
     $this->get('/admin-dashboard/analytics')
-        ->assertRedirect('/next/admin-dashboard/analytics');
+        ->assertOk()->assertSee('id="root"', false);
 
     Livewire::actingAs($admin)->test(CompanyExpenses::class)->assertSuccessful();
     Livewire::actingAs($admin)->test(Analytics::class)->assertSuccessful();

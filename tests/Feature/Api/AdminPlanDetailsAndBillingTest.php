@@ -98,11 +98,12 @@ it('redirects plan details and billing to the react preview', function (): void 
 
     $details->assertRedirect();
     $target = (string) $details->headers->get('Location');
-    expect(parse_url($target, PHP_URL_PATH))->toBe('/next/admin-dashboard/plan-details');
+    expect(parse_url($target, PHP_URL_PATH))->toBe('/admin-dashboard/plan-details');
     parse_str((string) parse_url($target, PHP_URL_QUERY), $query);
     expect(EncryptedId::decode((string) $query['plan_id']))->toBe((int) $plan->id);
 
     $this->actingAs($admin)
         ->get('/admin-dashboard/billing')
-        ->assertRedirect('/next/admin-dashboard/billing');
+        ->assertOk()
+        ->assertSee('id="root"', false);
 });

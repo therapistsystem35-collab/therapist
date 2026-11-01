@@ -11,7 +11,6 @@ use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
 use App\Domains\Subscriptions\Whish\Support\WhishUrlBuilder;
 use App\Domains\Subscriptions\Whish\WhishPayClient;
 use App\Domains\Users\Models\User;
-use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use DomainException;
 use Filament\Notifications\Notification;
@@ -65,21 +64,6 @@ final class WhishPay extends Page
             $this->selectedExternalId = is_string($latest) ? $latest : null;
         }
 
-        if (
-            config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('admin-dashboard', 'admin-dashboard/*')
-        ) {
-            if (is_array($flash)) {
-                session()->put('whish_admin_flash', $flash);
-            }
-
-            $query = $this->selectedExternalId !== null && $this->selectedExternalId !== ''
-                ? '?external_id='.rawurlencode($this->selectedExternalId)
-                : '';
-
-            $this->redirect('/next/admin-dashboard/whish-pay'.$query, navigate: false);
-        }
     }
 
     public function getHeading(): string|Htmlable|null

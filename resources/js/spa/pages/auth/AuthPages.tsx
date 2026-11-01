@@ -214,7 +214,7 @@ export function VerifyEmailPage(): ReactNode {
 
   const logout = async (): Promise<void> => {
     await postAuth('/logout', {});
-    window.location.assign('/next/login');
+    window.location.assign('/login');
   };
 
   return (

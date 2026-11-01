@@ -79,5 +79,5 @@ it('redirects the patients page to the react preview', function (): void {
 
     $this->actingAs($admin)
         ->get('/admin-dashboard/patients')
-        ->assertRedirect('/next/admin-dashboard/patients');
+        ->assertOk()->assertSee('id="root"', false);
 });

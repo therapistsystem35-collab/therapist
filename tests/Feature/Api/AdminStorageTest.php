@@ -74,5 +74,5 @@ it('redirects the storage page to the react preview', function (): void {
 
     $this->actingAs($admin)
         ->get('/admin-dashboard/storage')
-        ->assertRedirect('/next/admin-dashboard/storage');
+        ->assertOk()->assertSee('id="root"', false);
 });

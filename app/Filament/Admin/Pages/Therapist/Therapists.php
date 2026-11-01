@@ -11,7 +11,6 @@ use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Services\TherapistService;
 use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
 use App\Filament\Concerns\LogsFilterApplyDebug;
-use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -42,13 +41,6 @@ class Therapists extends Page
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
-        if (
-            config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('admin-dashboard', 'admin-dashboard/*')
-        ) {
-            $this->redirect('/next/admin-dashboard/therapists', navigate: false);
-        }
     }
 
     public function getHeading(): string|Htmlable|null

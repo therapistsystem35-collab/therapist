@@ -21,7 +21,6 @@ use App\Domains\Therapists\Services\TherapistUsageService;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Therapists\Support\TherapistUsageTrendBuilder;
 use App\Domains\Users\Models\User;
-use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use DomainException;
 use Filament\Notifications\Notification;
@@ -106,15 +105,6 @@ class Subscription extends Page
 
     public function mount(): void
     {
-        if (
-            config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('physio-dashboard/subscription')
-        ) {
-            $this->redirect('/next/physio-dashboard/subscription', navigate: false);
-
-            return;
-        }
 
         $this->refreshSubscribeLock();
     }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
-use App\Core\Support\EncryptedId;
 use App\Domains\Exercises\Actions\DeleteExerciseDocumentFileAction;
 use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
@@ -22,7 +21,6 @@ use App\Filament\Concerns\MapsExerciseDocumentRows;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Concerns\ProvidesExerciseCatalogOptions;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
-use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -100,23 +98,6 @@ class ExerciseDetails extends Page
     public function mount(): void
     {
         $exerciseId = (int) request()->query('exercise', 0);
-
-        if (
-            config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('physio-dashboard/exercises/details')
-        ) {
-            if ($exerciseId <= 0) {
-                abort(404);
-            }
-
-            $this->redirect(
-                '/next/physio-dashboard/exercises/details?exercise='.urlencode(EncryptedId::encode($exerciseId)),
-                navigate: false,
-            );
-
-            return;
-        }
 
         if ($exerciseId <= 0) {
             abort(404);

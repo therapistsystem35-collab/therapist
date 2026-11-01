@@ -95,5 +95,5 @@ it('redirects the system errors page to the react preview', function (): void {
 
     $this->actingAs($admin)
         ->get('/admin-dashboard/system-errors')
-        ->assertRedirect('/next/admin-dashboard/system-errors');
+        ->assertOk()->assertSee('id="root"', false);
 });

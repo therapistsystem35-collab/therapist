@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Spa;
 
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Auth\Services\LoginAttemptService;
+use App\Core\Support\EncryptedId;
 use App\Domains\Exercises\Actions\ShowSharedExerciseAction;
 use App\Domains\PatientPortal\Enums\ActivationTokenStatus;
 use App\Domains\PatientPortal\Services\AccountActivationService;
@@ -19,25 +20,21 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Host page of the React SPA.
  *
- * /next/{admin,physio} is the preview (REACT_PREVIEW). The patient panel is cut over: its Filament
- * GET routes render this same page with basename "" so /patient-dashboard is the React app.
- * /next/patient-dashboard redirects to that live URL.
+ * Patient, Physio, and Admin are cut over: their Filament GET page routes render this page
+ * so /{panel}-dashboard is the React app. Report, export, and download routes stay.
+ * /next/* redirects to the same path without the prefix. Auth, booking, and public pages
+ * are the React app on their real URLs. JSON clients keep the existing controllers.
  * Role access stays on the route middleware. Data comes from /api/*.
  */
 final class SpaController
 {
     public const array PANELS = ['admin', 'physio', 'patient'];
 
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request): View|RedirectResponse
     {
         $panel = (string) $request->route()?->defaults['panel'];
-        $cutover = (bool) ($request->route()?->defaults['cutover'] ?? false);
 
         abort_unless(in_array($panel, self::PANELS, true), 404);
-
-        if (! $cutover) {
-            abort_unless(self::previewAllowsUser($request), 404);
-        }
 
         // BookAppointment::mount() aborted when the flag was off. The cutover replaced that page
         // action, so the same refusal has to happen here or /patient-dashboard/book-appointment
@@ -46,51 +43,134 @@ final class SpaController
             abort(404);
         }
 
+        $redirect = $this->cutoverLegacyRedirect($request);
+
+        if ($redirect !== null) {
+            return $redirect;
+        }
+
         return view('spa', [
             'panel' => $panel,
             'brandName' => $panel === 'patient' ? 'TheraLink · Patient Portal' : 'TheraLink',
-            'spaConfig' => $this->spaConfig($panel, basename: $cutover ? '' : '/next'),
+            'spaConfig' => $this->spaConfig($panel),
         ]);
     }
 
     /**
-     * Point every patient-panel GET page at this controller. Report and export routes stay.
+     * Point every panel GET page at this controller. Report, export, and download routes stay.
      * Runs after routing is registered (the panel routes load with Filament).
+     *
+     * @var array<string, list<string>>
      */
-    public static function cutOverPatientPanel(): void
+    private const array CUTOVER_KEEP_PREFIXES = [
+        'patient' => ['filament.patient.report.', 'filament.patient.exports.'],
+        'physio' => ['filament.physio.exports.'],
+        'admin' => ['filament.admin.exports.', 'filament.admin.therapist-exports.'],
+    ];
+
+    public static function cutOverPanels(): void
     {
+        foreach (self::CUTOVER_KEEP_PREFIXES as $panel => $keepPrefixes) {
+            self::cutOverPanel($panel, $keepPrefixes);
+        }
+    }
+
+    /**
+     * @param  list<string>  $keepPrefixes
+     */
+    private static function cutOverPanel(string $panel, array $keepPrefixes): void
+    {
+        $prefix = 'filament.'.$panel.'.';
+
         foreach (app('router')->getRoutes() as $route) {
             $name = (string) $route->getName();
 
-            if (! str_starts_with($name, 'filament.patient.') || ! in_array('GET', $route->methods(), true)) {
+            if (! str_starts_with($name, $prefix) || ! in_array('GET', $route->methods(), true)) {
                 continue;
             }
 
-            if (str_starts_with($name, 'filament.patient.report.') || str_starts_with($name, 'filament.patient.exports.')) {
-                continue;
+            foreach ($keepPrefixes as $keep) {
+                if (str_starts_with($name, $keep)) {
+                    continue 2;
+                }
             }
 
             $route->setAction(array_merge($route->getAction(), [
                 'uses' => self::class.'@__invoke',
                 'controller' => self::class.'@__invoke',
             ]));
-            $route->defaults('panel', 'patient');
+            $route->defaults('panel', $panel);
             $route->defaults('cutover', true);
         }
     }
 
     /**
-     * React login (migration page loop, X1). Public: guests must be able to open it even when
-     * REACT_PREVIEW_EMAILS is set, otherwise those accounts could not sign in. An already-signed-in
-     * user is sent to their panel, matching GET /login.
+     * The Filament pages used to rewrite a few bookmarks before sending the browser to /next:
+     * a raw integer id becomes an EncryptedId, and a Whish return flash is kept for the API call.
+     * The React pages read those same URLs, so the rewrite stays on the live route.
+     */
+    private function cutoverLegacyRedirect(Request $request): ?RedirectResponse
+    {
+        $path = trim($request->path(), '/');
+
+        if ($path === 'admin-dashboard/whish-pay') {
+            $flash = $request->session()->get('whish_flash');
+
+            if (is_array($flash)) {
+                $request->session()->put('whish_admin_flash', $flash);
+                $externalId = trim((string) ($flash['external_id'] ?? ''));
+
+                if ($externalId !== '' && (string) $request->query('external_id', '') !== $externalId) {
+                    return redirect('/admin-dashboard/whish-pay?external_id='.rawurlencode($externalId));
+                }
+            }
+        }
+
+        $queryRewrites = [
+            'physio-dashboard/exercises/details' => ['exercise', 'exercise'],
+            'admin-dashboard/exercise-details' => ['exercise_id', 'exercise'],
+            'admin-dashboard/plan-details' => ['plan_id', 'plan_id'],
+            'admin-dashboard/blog-posts/create' => ['translation_of', 'translation_of'],
+        ];
+
+        if (isset($queryRewrites[$path])) {
+            [$from, $to] = $queryRewrites[$path];
+            $redirect = $this->redirectRawIdQuery($request, $from, $to, '/'.$path);
+
+            if ($redirect !== null) {
+                return $redirect;
+            }
+        }
+
+        if (preg_match('#^admin-dashboard/blog-posts/(\d+)/edit$#', $path, $match) === 1) {
+            return redirect('/admin-dashboard/blog-posts/'.rawurlencode(EncryptedId::encode((int) $match[1])).'/edit');
+        }
+
+        if (preg_match('#^admin-dashboard/blog-categories/(\d+)/edit$#', $path, $match) === 1) {
+            return redirect('/admin-dashboard/blog-categories/'.rawurlencode(EncryptedId::encode((int) $match[1])).'/edit');
+        }
+
+        return null;
+    }
+
+    private function redirectRawIdQuery(Request $request, string $from, string $to, string $path): ?RedirectResponse
+    {
+        $raw = trim((string) $request->query($from, ''));
+
+        if ($raw === '' || ! ctype_digit($raw) || (int) $raw <= 0) {
+            return null;
+        }
+
+        return redirect($path.'?'.$to.'='.rawurlencode(EncryptedId::encode((int) $raw)));
+    }
+
+    /**
+     * React login. A guest gets the auth host. An already-signed-in user is sent to their panel,
+     * matching GET /login.
      */
     public function login(Request $request): View|RedirectResponse
     {
         $user = $request->user();
-
-        if ($user !== null && ! self::previewAllowsUser($request)) {
-            abort(404);
-        }
 
         if ($user instanceof User) {
             $path = LoginResponse::redirectPathForUser($user);
@@ -103,7 +183,7 @@ final class SpaController
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect('/next/login')->with('error', 'Your account does not have access to this application.');
+            return redirect('/login')->with('error', 'Your account does not have access to this application.');
         }
 
         return view('spa-auth', [
@@ -238,26 +318,10 @@ final class SpaController
     }
 
     /**
-     * REACT_PREVIEW_EMAILS: when set, only those accounts may open /next (404 for everyone else, so the
-     * preview stays invisible). Empty = every user who passes the panel's role middleware.
-     */
-    public static function previewAllowsUser(Request $request): bool
-    {
-        /** @var list<string> $emails */
-        $emails = (array) config('theralink.react_preview_emails', []);
-
-        if ($emails === []) {
-            return true;
-        }
-
-        return in_array(strtolower((string) $request->user()?->email), $emails, true);
-    }
-
-    /**
      * @param  array<string, mixed>  $extra
      * @return array<string, mixed>
      */
-    private function spaConfig(?string $panel, array $extra = [], string $basename = '/next'): array
+    private function spaConfig(?string $panel, array $extra = [], string $basename = ''): array
     {
         return array_merge([
             'panel' => $panel,

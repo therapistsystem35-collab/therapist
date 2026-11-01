@@ -17,7 +17,6 @@ use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
-use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -99,16 +98,6 @@ class Exercises extends Page
         abort_unless(auth()->user()?->isAdmin(), 403);
 
         $this->authorize('viewAny', Exercise::class);
-
-        if (
-            config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('admin-dashboard', 'admin-dashboard/*')
-        ) {
-            $this->redirect('/next/admin-dashboard/exercises', navigate: false);
-
-            return;
-        }
 
         $this->adminExerciseCreaterTherapists = $therapistUserSelectRepository->allTherapistsForAdminSelectOrderedByLabel();
         $this->resetCreateData();

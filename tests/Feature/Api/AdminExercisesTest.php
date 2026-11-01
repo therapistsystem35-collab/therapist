@@ -106,18 +106,20 @@ it('redirects the exercise pages to the react preview', function (): void {
 
     $this->actingAs($admin)
         ->get('/admin-dashboard/exercises')
-        ->assertRedirect('/next/admin-dashboard/exercises');
+        ->assertOk()
+        ->assertSee('id="root"', false);
 
     $this->actingAs($admin)
         ->get('/admin-dashboard/exercise-library-import')
-        ->assertRedirect('/next/admin-dashboard/exercise-library-import');
+        ->assertOk()
+        ->assertSee('id="root"', false);
 
     $details = $this->actingAs($admin)
         ->get('/admin-dashboard/exercise-details?exercise_id='.$exercise->id);
 
     $details->assertRedirect();
     $target = (string) $details->headers->get('Location');
-    expect(parse_url($target, PHP_URL_PATH))->toBe('/next/admin-dashboard/exercise-details');
+    expect(parse_url($target, PHP_URL_PATH))->toBe('/admin-dashboard/exercise-details');
     parse_str((string) parse_url($target, PHP_URL_QUERY), $query);
     expect(EncryptedId::decode((string) $query['exercise']))->toBe((int) $exercise->id);
 });

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * React login (migration X1): JSON POST /login for the SPA, and the public /next/login host.
+ * React login: JSON POST /login for the SPA, and the login page itself is that host.
  * Blade POST /login stays a redirect — covered again here so the JSON branch cannot replace it.
  */
 
@@ -162,37 +162,38 @@ it('returns the suspended message for an inactive account', function (): void {
     $this->assertGuest();
 });
 
-it('answers 404 on /next/login while the preview flag is off', function (): void {
+it('sends an old /next/login bookmark to /login', function (): void {
     config(['theralink.react_preview' => false]);
 
-    $this->get('/next/login')->assertNotFound();
+    $this->get('/next/login')->assertRedirect('/login');
 });
 
 it('serves the auth host to a guest without a panel shell', function (): void {
     config(['services.turnstile.site_key' => '1x00000000000000000000AA']);
 
-    $this->get('/next/login')
+    $this->get('/login')
         ->assertOk()
         ->assertSee('<div id="root"></div>', false)
         ->assertSee('class="auth-theme-gradient"', false)
         ->assertSee('Login — TheraLink', false)
         ->assertSee('noindex, nofollow', false)
         ->assertSee('1x00000000000000000000AA', false)
+        ->assertSee("location.hostname === '127.0.0.1'", false)
         ->assertDontSee('fi-panel-', false);
 });
 
-it('sends a signed-in admin away from /next/login to the admin home', function (): void {
+it('sends a signed-in admin away from /login to the admin home', function (): void {
     $admin = User::factory()->admin()->create();
 
-    $this->actingAs($admin)->get('/next/login')->assertRedirect('/admin-dashboard');
+    $this->actingAs($admin)->get('/login')->assertRedirect('/admin-dashboard');
 });
 
-it('lets a guest open /next/login when the preview allowlist is set', function (): void {
+it('serves login to a guest when the old preview allowlist is set', function (): void {
     config(['theralink.react_preview_emails' => ['allowed@example.com']]);
 
-    $this->get('/next/login')->assertOk();
+    $this->get('/login')->assertOk();
 
     $this->actingAs(User::factory()->admin()->create(['email' => 'other@example.com']))
-        ->get('/next/login')
-        ->assertNotFound();
+        ->get('/login')
+        ->assertRedirect('/admin-dashboard');
 });

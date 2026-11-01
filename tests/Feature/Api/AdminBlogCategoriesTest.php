@@ -114,5 +114,5 @@ it('sends the blog categories page to the React shell while the preview is on', 
 
     $this->actingAs(User::factory()->admin()->create())
         ->get('/admin-dashboard/blog-categories')
-        ->assertRedirect('/next/admin-dashboard/blog-categories');
+        ->assertOk()->assertSee('id="root"', false);
 });

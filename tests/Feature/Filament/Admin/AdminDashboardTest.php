@@ -22,24 +22,14 @@ afterEach(function (): void {
     Carbon::setTestNow();
 });
 
-it('renders admin dashboard for admins with live stat cards', function (): void {
-    User::factory()->admin()->create();
+it('serves the admin dashboard as the React app', function (): void {
     $admin = User::factory()->admin()->create();
 
-    TherapistProfile::factory()->count(2)->create();
-    makePatient((int) makeTherapistProfile()->user_id);
-
-    $response = $this->actingAs($admin)->get('/admin-dashboard');
-
-    $response->assertOk();
-    $response->assertSee('admin-dashboard__stat', false);
-    $response->assertSee('Key metrics', false);
-    $response->assertSee('Total therapists', false);
-    $response->assertSee('Total patients', false);
-    $response->assertSee('Users online', false);
-    $response->assertSee('Connecting', false);
-    $response->assertDontSee('Last 5 minutes', false);
-    $response->assertSee('Total storage used', false);
+    $this->actingAs($admin)
+        ->get('/admin-dashboard')
+        ->assertOk()
+        ->assertSee('id="root"', false)
+        ->assertSee('fi-panel-admin', false);
 });
 
 it('redirects therapist users away from admin dashboard before stats render', function (): void {
@@ -81,12 +71,12 @@ it('shows therapist and patient totals consistent with repository counts', funct
 
     expect($therapistStats['active'])->toBeLessThanOrEqual($therapistStats['total']);
 
-    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
-
-    expect($html)
-        ->toContain(number_format($therapistStats['total']))
-        ->toContain(number_format($patientStats['total']))
-        ->toContain(number_format($patientStats['active']).' active');
+    $this->actingAs($admin)
+        ->getJson('/api/admin/dashboard')
+        ->assertOk()
+        ->assertJsonPath('data.therapist_stats.total', $therapistStats['total'])
+        ->assertJsonPath('data.patient_stats.total', $patientStats['total'])
+        ->assertJsonPath('data.patient_stats.active', $patientStats['active']);
 });
 
 it('busts therapist stats cache when a therapist is hard-deleted', function (): void {
@@ -171,41 +161,34 @@ it('renders live subscription billing and expiry metrics from a hand-seeded scen
         ->and($monthlyRevenue['has_prior_data'])->toBeTrue()
         ->and($monthlyRevenue['change_label'])->toBe('+125.0%');
 
-    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
-
-    expect($html)
-        ->toContain('Active subscriptions')
-        ->toContain('>6<')
-        ->toContain('Subscriptions expiring in 7 days')
-        ->toContain('>2<')
-        ->toContain('Monthly revenue')
-        ->toContain('$450')
-        ->toContain('vs. $200 prior month')
-        ->toContain('+125.0%')
-        ->toContain('Expires in 2–7 days');
+    $this->actingAs($admin)
+        ->getJson('/api/admin/dashboard')
+        ->assertOk()
+        ->assertJsonPath('data.subscription_stats.active_count', 6)
+        ->assertJsonPath('data.subscription_stats.expiring_seven_days', 2)
+        ->assertJsonPath('data.monthly_revenue.current_label', '$450')
+        ->assertJsonPath('data.monthly_revenue.prior_label', '$200')
+        ->assertJsonPath('data.monthly_revenue.change_label', '+125.0%');
 });
 
 it('shows get-started messaging when therapist and patient counts are zero', function (): void {
     $admin = User::factory()->admin()->create();
 
-    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
-
-    expect($html)
-        ->toContain('>0<')
-        ->toContain('No therapists yet')
-        ->toContain('No patients yet')
-        ->toContain('No activity yet')
-        ->toContain('tl-empty-state');
+    $this->actingAs($admin)
+        ->getJson('/api/admin/dashboard')
+        ->assertOk()
+        ->assertJsonPath('data.therapist_stats.total', 0)
+        ->assertJsonPath('data.patient_stats.total', 0)
+        ->assertJsonPath('data.recent_activity', []);
 });
 
 it('shows System Errors quick link on the admin dashboard', function (): void {
     $admin = User::factory()->admin()->create();
 
-    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
+    $shell = $this->actingAs($admin)->getJson('/api/admin/shell')->assertOk()->json('data');
+    $urls = collect($shell['navigation'] ?? [])->flatMap(fn (array $group): array => array_column($group['items'] ?? [], 'url'));
 
-    expect($html)
-        ->toContain('System errors')
-        ->toContain('/admin-dashboard/system-errors');
+    expect($urls->contains(fn (mixed $url): bool => is_string($url) && str_contains($url, '/admin-dashboard/system-errors')))->toBeTrue();
 });
 
 it('computes storage stats via SQL aggregation not per-therapist PHP loading', function (): void {
@@ -275,12 +258,12 @@ it('shows whatsapp messages last 24h metric with activation and reminder breakdo
     ])
         ->and(Cache::has('admin:dashboard:whatsapp_messages_24h'))->toBeTrue();
 
-    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
-
-    expect($html)
-        ->toContain('WhatsApp messages (24h)')
-        ->toContain(number_format(2))
-        ->toContain('1 activation · 1 reminders');
+    $this->actingAs($admin)
+        ->getJson('/api/admin/dashboard')
+        ->assertOk()
+        ->assertJsonPath('data.whatsapp_stats.activation', 1)
+        ->assertJsonPath('data.whatsapp_stats.reminders', 1)
+        ->assertJsonPath('data.whatsapp_stats.total', 2);
 
     Carbon::setTestNow();
 });

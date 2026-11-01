@@ -111,5 +111,5 @@ it('redirects the system activity page to the react preview', function (): void 
 
     $this->actingAs($admin)
         ->get('/admin-dashboard/system-activity')
-        ->assertRedirect('/next/admin-dashboard/system-activity');
+        ->assertOk()->assertSee('id="root"', false);
 });

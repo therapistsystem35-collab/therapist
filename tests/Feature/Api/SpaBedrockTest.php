@@ -30,26 +30,25 @@ beforeEach(function (): void {
     $this->withoutVite();
 });
 
-// —— /next host route ————————————————————————————————————————————————
+// —— panel host —————————————————————————————————————————————————————
 
-it('answers 404 on /next while the preview flag is off, even for guests', function (): void {
+it('sends the old panel preview urls to the live panels even when the preview flag is off', function (): void {
     config(['theralink.react_preview' => false]);
 
-    $this->get('/next/physio-dashboard')->assertNotFound();
-    $this->actingAs(spaPhysio())->get('/next/physio-dashboard/patients')->assertNotFound();
+    $this->get('/next/physio-dashboard')->assertRedirect('/physio-dashboard');
+    $this->actingAs(spaPhysio())->get('/next/physio-dashboard/patients')
+        ->assertRedirect('/physio-dashboard/patients');
+    $this->actingAs(User::factory()->admin()->create())->get('/next/admin-dashboard')
+        ->assertRedirect('/admin-dashboard');
 });
 
-it('sends guests to the login page when the preview is on', function (): void {
-    config(['theralink.react_preview' => true]);
-
-    $this->get('/next/physio-dashboard/patients')->assertRedirect('/login');
+it('sends guests on a live physio url to the login page', function (): void {
+    $this->get('/physio-dashboard/patients')->assertRedirect('/login');
 });
 
 it('serves the SPA host page with the panel classes, csrf meta, nonce and theme bootstrap', function (): void {
-    config(['theralink.react_preview' => true]);
-
     $response = $this->actingAs(spaPhysio(['panel_theme' => 'dark']))
-        ->get('/next/physio-dashboard/patients/profile?patient=abc');
+        ->get('/physio-dashboard/patients/profile?patient=abc');
 
     $response->assertOk()
         ->assertSee('<div id="root"></div>', false)
@@ -57,7 +56,7 @@ it('serves the SPA host page with the panel classes, csrf meta, nonce and theme 
         ->assertSee('name="csrf-token"', false)
         ->assertSee('window.__theralinkSpa', false)
         ->assertSee('\u0022panel\u0022:\u0022physio\u0022', false)
-        ->assertSee('\u0022basename\u0022:\u0022\\\\\/next\u0022', false)
+        ->assertSee('\u0022basename\u0022:\u0022\u0022', false)
         ->assertSee('window.theralinkPhysioTheme', false)
         ->assertSee("html[data-theme='dark']", false)
         ->assertSee('id="theralink-csp-nonce"', false);
@@ -65,45 +64,42 @@ it('serves the SPA host page with the panel classes, csrf meta, nonce and theme 
     expect((string) $response->headers->get('Cache-Control'))->toContain('no-store');
 });
 
-it('applies each panel role middleware on /next', function (): void {
-    config(['theralink.react_preview' => true]);
+it('applies each panel role middleware on the live urls', function (): void {
     $admin = User::factory()->admin()->create();
 
-    $this->actingAs($admin)->get('/next/admin-dashboard')->assertOk()->assertSee('fi-panel-admin', false);
-    $this->actingAs($admin)->get('/next/physio-dashboard')->assertForbidden();
+    $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->assertSee('fi-panel-admin', false);
+    $this->actingAs($admin)->get('/physio-dashboard')->assertRedirect('/admin-dashboard');
     $this->actingAs($admin)->get('/next/patient-dashboard')->assertRedirect('/patient-dashboard');
 
     $this->actingAs(spaPatient())->get('/next/patient-dashboard/profile')
         ->assertRedirect('/patient-dashboard/profile');
 });
 
-it('answers 404 for /next paths outside the three panels', function (): void {
-    config(['theralink.react_preview' => true]);
-
-    $this->actingAs(User::factory()->admin()->create())->get('/next/something-else')->assertNotFound();
+it('sends leftover /next paths to the same path without the prefix', function (): void {
+    $this->get('/next/something-else')->assertRedirect('/something-else');
+    $this->get('/next/login')->assertRedirect('/login');
 });
 
-it('keeps /next off in production even when the flag is on', function (): void {
-    config(['theralink.react_preview' => true]);
+it('keeps old /next bookmarks working in production', function (): void {
     app()->detectEnvironment(fn (): string => 'production');
 
     try {
-        $this->actingAs(spaPhysio())->get('/next/physio-dashboard')->assertNotFound();
+        $this->get('/next/login')->assertRedirect('/login');
     } finally {
         app()->detectEnvironment(fn (): string => 'testing');
     }
 });
 
-it('limits /next to REACT_PREVIEW_EMAILS when the list is set', function (): void {
+it('does not hide login behind the old preview allowlist', function (): void {
     $allowed = spaPhysio();
     $other = spaPhysio();
     config([
-        'theralink.react_preview' => true,
         'theralink.react_preview_emails' => [strtolower((string) $allowed->email)],
     ]);
 
-    $this->actingAs($allowed)->get('/next/physio-dashboard/patients')->assertOk();
-    $this->actingAs($other)->get('/next/physio-dashboard/patients')->assertNotFound();
+    $this->get('/login')->assertOk();
+    $this->actingAs($allowed)->get('/login')->assertRedirect('/physio-dashboard');
+    $this->actingAs($other)->get('/login')->assertRedirect('/physio-dashboard');
 });
 
 // —— /api ———————————————————————————————————————————————————————————

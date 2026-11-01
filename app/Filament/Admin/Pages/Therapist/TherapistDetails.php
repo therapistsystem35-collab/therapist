@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages\Therapist;
 
-use App\Core\Support\EncryptedId;
 use App\Domains\Exports\Actions\RequestTherapistExportAction;
 use App\Domains\Exports\Exceptions\TherapistExportAlreadyInProgressException;
 use App\Domains\Exports\Models\TherapistExportRequest;
@@ -13,7 +12,6 @@ use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Services\TherapistAdminDetailService;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use App\Filament\Concerns\NotifiesWithFilament;
-use App\Http\Controllers\Spa\SpaController;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Livewire\Attributes\On;
@@ -110,19 +108,6 @@ class TherapistDetails extends Page
             $realId = decrypt($encodedId);
         } catch (Throwable) {
             abort(404);
-        }
-
-        if (
-            config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('admin-dashboard', 'admin-dashboard/*')
-        ) {
-            $this->redirect(
-                '/next/admin-dashboard/therapist-details?therapist_id='.rawurlencode(EncryptedId::encode((int) $realId)),
-                navigate: false,
-            );
-
-            return;
         }
 
         $this->therapistId = (int) $realId;

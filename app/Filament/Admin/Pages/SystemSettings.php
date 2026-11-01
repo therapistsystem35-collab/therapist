@@ -19,7 +19,6 @@ use App\Domains\Users\Models\User;
 use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Support\PasswordChangeGuard;
 use App\Domains\Users\Support\UserCredentialGuard;
-use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -92,15 +91,6 @@ class SystemSettings extends Page
 
     public function mount(AdminSettingService $service): void
     {
-        if (
-            (bool) config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('admin-dashboard', 'admin-dashboard/*')
-        ) {
-            $this->redirect('/next/admin-dashboard/settings', navigate: false);
-
-            return;
-        }
 
         $row = $service->getOrCreate();
 

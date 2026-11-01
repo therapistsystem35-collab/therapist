@@ -195,5 +195,5 @@ it('redirects the admin notifications page to the react preview', function (): v
 
     $this->actingAs($admin)
         ->get('/admin-dashboard/notifications')
-        ->assertRedirect('/next/admin-dashboard/notifications');
+        ->assertOk()->assertSee('id="root"', false);
 });

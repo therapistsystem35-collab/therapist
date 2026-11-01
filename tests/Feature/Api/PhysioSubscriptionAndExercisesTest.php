@@ -77,13 +77,16 @@ it('keeps the subscription and exercise filament pages for livewire and redirect
 
     $this->actingAs($user)
         ->get('/physio-dashboard/subscription')
-        ->assertRedirect('/next/physio-dashboard/subscription');
+        ->assertOk()
+        ->assertSee('id="root"', false);
     $this->get('/physio-dashboard/exercises')
-        ->assertRedirect('/next/physio-dashboard/exercises');
+        ->assertOk()
+        ->assertSee('id="root"', false);
     $details = $this->get('/physio-dashboard/exercises/details?exercise='.$exercise->id);
     $location = (string) $details->headers->get('Location');
     parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
-    expect($location)->toContain('/next/physio-dashboard/exercises/details')
+    expect($location)->toContain('/physio-dashboard/exercises/details')
+        ->and($location)->not->toContain('/next/')
         ->and(EncryptedId::decode((string) ($query['exercise'] ?? '')))->toBe((int) $exercise->id);
 
     Livewire::test(SubscriptionPage::class)->assertSuccessful();

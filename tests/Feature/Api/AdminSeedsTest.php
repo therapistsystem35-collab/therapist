@@ -46,5 +46,5 @@ it('sends the seeds page to the React shell while the preview is on', function (
 
     $this->actingAs(User::factory()->admin()->create())
         ->get('/admin-dashboard/seeds')
-        ->assertRedirect('/next/admin-dashboard/seeds');
+        ->assertOk()->assertSee('id="root"', false);
 });

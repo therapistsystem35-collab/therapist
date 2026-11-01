@@ -6,7 +6,6 @@ namespace App\Filament\Admin\Pages;
 
 use App\Core\Audit\Services\SystemActivityAdminService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
-use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -75,15 +74,6 @@ final class SystemActivity extends Page
 
     public function mount(): void
     {
-        if (
-            (bool) config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('admin-dashboard', 'admin-dashboard/*')
-        ) {
-            $this->redirect('/next/admin-dashboard/system-activity', navigate: false);
-
-            return;
-        }
 
         $this->perPage = $this->normalizePerPage($this->perPage);
     }

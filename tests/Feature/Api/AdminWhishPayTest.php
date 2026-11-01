@@ -140,6 +140,6 @@ it('redirects the whish page to the react preview and keeps the return flash', f
             ],
         ])
         ->get('/admin-dashboard/whish-pay')
-        ->assertRedirect('/next/admin-dashboard/whish-pay?external_id=tl_back')
+        ->assertRedirect('/admin-dashboard/whish-pay?external_id=tl_back')
         ->assertSessionHas('whish_admin_flash.external_id', 'tl_back');
 });

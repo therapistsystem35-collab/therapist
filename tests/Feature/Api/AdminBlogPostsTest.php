@@ -80,5 +80,5 @@ it('sends the blog posts page to the React shell while the preview is on', funct
 
     $this->actingAs(User::factory()->admin()->create())
         ->get('/admin-dashboard/blog-posts')
-        ->assertRedirect('/next/admin-dashboard/blog-posts');
+        ->assertOk()->assertSee('id="root"', false);
 });

@@ -20,7 +20,6 @@ use App\Domains\Exercises\Support\ExerciseLibraryBatchGuard;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Users\Models\User;
-use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -108,16 +107,6 @@ class ExerciseLibraryImport extends Page
         abort_unless(auth()->user()?->isAdmin(), 403);
 
         $this->authorize('create', Exercise::class);
-
-        if (
-            config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('admin-dashboard', 'admin-dashboard/*')
-        ) {
-            $this->redirect('/next/admin-dashboard/exercise-library-import', navigate: false);
-
-            return;
-        }
 
         $this->refreshExerciseLibraryQueueProgress();
         $this->refreshDeleteByNameOptions();

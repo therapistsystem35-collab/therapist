@@ -96,7 +96,7 @@ it('redirects the settings page to the preview and still mounts in Livewire', fu
     $this->actingAs($user);
 
     $this->get('/physio-dashboard/settings?section=security')
-        ->assertRedirect('/next/physio-dashboard/settings?section=security');
+        ->assertOk()->assertSee('id="root"', false);
 
     Livewire::test(Settings::class)->assertSuccessful();
 });

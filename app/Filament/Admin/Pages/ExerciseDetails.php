@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Core\Support\EncryptedId;
 use App\Domains\Exercises\Actions\DeleteExerciseAction;
 use App\Domains\Exercises\Actions\DeleteExerciseDocumentFileAction;
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
@@ -25,7 +24,6 @@ use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use App\Filament\Concerns\MapsExerciseDocumentRows;
-use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -109,16 +107,6 @@ class ExerciseDetails extends Page
         }
 
         $this->authorize('view', $exercise);
-
-        if (
-            config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('admin-dashboard', 'admin-dashboard/*')
-        ) {
-            $this->redirect('/next/admin-dashboard/exercise-details?exercise='.rawurlencode(EncryptedId::encode($exerciseId)), navigate: false);
-
-            return;
-        }
 
         $this->exerciseId = $exerciseId;
         $this->exerciseName = (string) $exercise->name;

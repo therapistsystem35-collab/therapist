@@ -17,7 +17,6 @@ use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
 use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\AdminUserFieldGuard;
-use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -136,13 +135,6 @@ final class Leads extends Page
     {
         $this->authorize('viewAny', TherapistLead::class);
 
-        if (
-            config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('admin-dashboard', 'admin-dashboard/*')
-        ) {
-            $this->redirect('/next/admin-dashboard/leads', navigate: false);
-        }
     }
 
     public function getHeading(): string|Htmlable|null

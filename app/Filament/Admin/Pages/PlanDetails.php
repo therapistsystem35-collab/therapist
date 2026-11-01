@@ -18,7 +18,6 @@ use App\Domains\Subscriptions\Support\PlanDiscountActivation;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
-use App\Http\Controllers\Spa\SpaController;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -109,19 +108,6 @@ class PlanDetails extends Page
         }
 
         $this->authorize('view', $plan);
-
-        if (
-            config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('admin-dashboard', 'admin-dashboard/*')
-        ) {
-            $this->redirect(
-                '/next/admin-dashboard/plan-details?plan_id='.rawurlencode(EncryptedId::encode($planId)),
-                navigate: false,
-            );
-
-            return;
-        }
 
         $this->planId = $planId;
         $this->planName = (string) $plan->name;

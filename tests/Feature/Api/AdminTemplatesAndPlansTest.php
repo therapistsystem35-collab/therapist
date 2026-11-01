@@ -113,13 +113,13 @@ it('redirects the template and plan pages to the react preview', function (): vo
 
     $this->actingAs($admin)
         ->get('/admin-dashboard/templates')
-        ->assertRedirect('/next/admin-dashboard/templates');
+        ->assertOk()->assertSee('id="root"', false);
 
     $this->actingAs($admin)
         ->get('/admin-dashboard/subscription-plans')
-        ->assertRedirect('/next/admin-dashboard/subscription-plans');
+        ->assertOk()->assertSee('id="root"', false);
 
     $this->actingAs($admin)
         ->get('/admin-dashboard/subscription-plans/view-mode')
-        ->assertRedirect('/next/admin-dashboard/subscription-plans/view-mode');
+        ->assertOk()->assertSee('id="root"', false);
 });

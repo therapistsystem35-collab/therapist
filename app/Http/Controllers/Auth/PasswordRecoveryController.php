@@ -35,7 +35,7 @@ final class PasswordRecoveryController extends Controller
             return redirect($path ?? '/login');
         }
 
-        return view('auth.forgot-password');
+        return app(\App\Http\Controllers\Spa\SpaController::class)->guestAuth($request);
     }
 
     public function sendRecovery(Request $request, InitiatePasswordRecoveryAction $action): RedirectResponse|JsonResponse
@@ -78,9 +78,9 @@ final class PasswordRecoveryController extends Controller
             ->with('status', self::GENERIC_STATUS));
     }
 
-    public function showOtpForm(Request $request): View
+    public function showOtpForm(Request $request): View|RedirectResponse
     {
-        return view('auth.verify-reset-otp');
+        return app(\App\Http\Controllers\Spa\SpaController::class)->guestAuth($request);
     }
 
     public function resendOtp(Request $request, InitiatePasswordRecoveryAction $action): RedirectResponse|JsonResponse

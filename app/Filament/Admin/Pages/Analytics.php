@@ -11,7 +11,6 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use App\Filament\Concerns\HasAnalyticsPeriod;
-use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -60,16 +59,6 @@ class Analytics extends Page
     public function mount(): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
-
-        if (
-            config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('admin-dashboard', 'admin-dashboard/*')
-        ) {
-            $this->redirect('/next/admin-dashboard/analytics', navigate: false);
-
-            return;
-        }
 
         $this->queueSections();
     }

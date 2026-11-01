@@ -77,12 +77,6 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Core\Auth\Middleware\RecordUserLastSeen::class,
         ]);
 
-        // The /next preview flag 404 runs before `auth`, so a disabled preview never redirects to login.
-        $middleware->prependToPriorityList(
-            before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
-            prepend: \App\Http\Middleware\EnsureReactPreviewEnabled::class,
-        );
-
         $middleware->web(append: [
             \App\Http\Middleware\AssignCspNonce::class,
             \App\Http\Middleware\ApplyContentSecurityPolicy::class,

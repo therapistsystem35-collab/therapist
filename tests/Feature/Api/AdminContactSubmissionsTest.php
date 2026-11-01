@@ -146,5 +146,5 @@ it('redirects the contact submissions page to the react preview', function (): v
 
     $this->actingAs($admin)
         ->get('/admin-dashboard/contact-submissions')
-        ->assertRedirect('/next/admin-dashboard/contact-submissions');
+        ->assertOk()->assertSee('id="root"', false);
 });

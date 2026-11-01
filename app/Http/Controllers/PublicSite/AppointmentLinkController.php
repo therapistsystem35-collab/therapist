@@ -38,11 +38,14 @@ final class AppointmentLinkController
             return response()->json($this->payload($target, $purpose), $target->found ? 200 : 404);
         }
 
-        return match (true) {
-            ! $target->found => response()->view('appointment-links.show', ['target' => $target, 'purpose' => $purpose], 404),
-            $target->redirectUrl !== null => redirect()->away($target->redirectUrl),
-            default => response()->view('appointment-links.show', ['target' => $target, 'purpose' => $purpose]),
-        };
+        if ($target->redirectUrl !== null) {
+            return redirect()->away($target->redirectUrl);
+        }
+
+        return response(
+            app(\App\Http\Controllers\Spa\SpaController::class)->appointmentLink()->render(),
+            $target->found ? 200 : 404,
+        );
     }
 
     /**

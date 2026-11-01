@@ -63,14 +63,15 @@ it('sends the admin portal home to the React shell while the preview is on', fun
 
     $this->actingAs(User::factory()->admin()->create())
         ->get('/admin-dashboard')
-        ->assertRedirect('/next/admin-dashboard');
+        ->assertOk()->assertSee('id="root"', false);
 });
 
-it('keeps the Filament admin home while the preview is off', function (): void {
+it('serves the admin home as React while the preview is off', function (): void {
     config(['theralink.react_preview' => false]);
 
     $this->actingAs(User::factory()->admin()->create())
         ->get('/admin-dashboard')
         ->assertOk()
-        ->assertSee('Key metrics', false);
+        ->assertSee('id="root"', false)
+        ->assertSee('\u0022basename\u0022:\u0022\u0022', false);
 });

@@ -39,7 +39,6 @@ import { SeedsPage } from './pages/admin/Seeds';
 import { BlogPostsPage } from './pages/admin/BlogPosts';
 import { BlogPostFormPage } from './pages/admin/BlogPostForm';
 import { BlogCategoriesPage, BlogCategoryFormPage } from './pages/admin/BlogCategories';
-import { NotMigrated } from './pages/_preview/NotMigrated';
 import { ExerciseDetailsPage as PhysioExerciseDetailsPage } from './pages/physio/ExerciseDetails';
 import { ExercisesPage as PhysioExercisesPage } from './pages/physio/Exercises';
 import { SettingsPage as PhysioSettingsPage } from './pages/physio/Settings';
@@ -51,8 +50,11 @@ import { IncomeStatementPage } from './pages/physio/IncomeStatementPage';
 import { PhysioPatientsPage } from './pages/physio/Patients';
 import { TemplatesPage as PhysioTemplatesPage } from './pages/physio/Templates';
 import { AppointmentsChainPage } from './pages/physio/patients/AppointmentsChainPage';
+import { MedicalHistoryPage } from './pages/physio/patients/MedicalHistoryPage';
 import { PatientProfilePage } from './pages/physio/patients/PatientProfilePage';
 import { CaseDocumentsPage } from './pages/physio/patients/CaseDocumentsPage';
+import { CaseDetailPage as PhysioCaseDetailPage } from './pages/physio/patients/CaseDetailPage';
+import { PatientSessionPage } from './pages/physio/patients/PatientSessionPage';
 import { PatientCasesPage } from './pages/physio/patients/PatientCasesPage';
 import { SubjectiveInfoPage } from './pages/physio/patients/SubjectiveInfoPage';
 import { ProfilePage } from './pages/patient/ProfilePage';
@@ -64,21 +66,9 @@ import { NotificationsPage } from './pages/shared/NotificationsPage';
 import { spaConfig } from './lib/spaConfig';
 
 /**
- * All routes, one per Filament page. Paths mirror today's URLs exactly
- * (`/next/physio-dashboard/patients` ↔ `/physio-dashboard/patients`).
- * Pages are added here as they are migrated (Phase 2 loop) AND listed in
- * lib/navigation/migratedPages.ts; links go through <PanelLink>, so pages not migrated
- * yet open their old Filament URL. Any other /next URL inside a panel renders the shell
- * with <NotMigrated> (link to the Filament page).
- *
- * basename comes from the server (SpaController → window.__theralinkSpa): '/next' in the
- * preview, '' after cutover (plan Phase 1.5 / Phase 7).
+ * One route table. Paths are the live panel URLs (`/physio-dashboard/patients`).
+ * basename comes from the server (SpaController → window.__theralinkSpa) and is empty.
  */
-const notMigrated = [
-  { index: true, element: <NotMigrated /> },
-  { path: '*', element: <NotMigrated /> },
-];
-
 export const router = createBrowserRouter(
   [
     { path: '/login', element: <AuthLayout />, children: [{ index: true, element: <LoginPage /> }] },
@@ -133,7 +123,6 @@ export const router = createBrowserRouter(
         { path: 'blog-categories/create', element: <BlogCategoryFormPage /> },
         { path: 'blog-categories/:categoryId/edit', element: <BlogCategoryFormPage /> },
         { path: 'notifications', element: <NotificationsPage /> },
-        { path: '*', element: <NotMigrated /> },
       ],
     },
     {
@@ -148,15 +137,18 @@ export const router = createBrowserRouter(
         { path: 'settings', element: <PhysioSettingsPage /> },
         { path: 'exercises/details', element: <PhysioExerciseDetailsPage /> },
         { path: 'exercises', element: <PhysioExercisesPage /> },
+        { path: 'templates/create', lazy: async () => ({ Component: (await import('./pages/physio/TemplateEditorPage')).TemplateEditorPage }) },
         { path: 'templates', element: <PhysioTemplatesPage /> },
+        { path: 'patients/medical-history', element: <MedicalHistoryPage /> },
         { path: 'patients/profile', element: <PatientProfilePage /> },
         { path: 'patients', element: <PhysioPatientsPage /> },
         { path: 'patients/subjective-info', element: <SubjectiveInfoPage /> },
         { path: 'patients/cases', element: <PatientCasesPage /> },
+        { path: 'patients/case', element: <PhysioCaseDetailPage /> },
+        { path: 'patients/session', element: <PatientSessionPage /> },
         { path: 'patients/case-documents', element: <CaseDocumentsPage /> },
         { path: 'patients/appointments', element: <AppointmentsChainPage /> },
         { path: 'appointments', element: <AppointmentsPage /> },
-        ...notMigrated,
       ],
     },
     {
@@ -169,11 +161,9 @@ export const router = createBrowserRouter(
         { path: 'therapist/:encryptedPatientId', element: <TherapistDetailPage /> },
         { path: 'case/:encryptedInjuryId', element: <CaseDetailPage /> },
         { path: 'book-appointment', element: <BookAppointmentPage /> },
-        { path: '*', element: <NotMigrated /> },
       ],
     },
-    // Phase 1.7 dev-only showcase of the shared components (/next/_components). Lazy + DEV-gated:
-    // never part of production builds.
+    // Dev-only showcase of the shared components (/_components). Lazy and gated on Vite dev.
     ...(import.meta.env.DEV
       ? [{ path: '/_components', lazy: async () => ({ Component: (await import('./pages/_dev/ComponentsShowcase')).ComponentsShowcase }) }]
       : []),

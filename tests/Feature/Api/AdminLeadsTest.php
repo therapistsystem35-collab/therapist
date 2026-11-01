@@ -135,7 +135,7 @@ it('redirects leads to the react preview', function (): void {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
-    $this->get('/admin-dashboard/leads')->assertRedirect('/next/admin-dashboard/leads');
+    $this->get('/admin-dashboard/leads')->assertOk()->assertSee('id="root"', false);
 
     Livewire::actingAs($admin)->test(Leads::class)->assertSuccessful();
 });

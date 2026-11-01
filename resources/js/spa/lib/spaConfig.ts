@@ -71,7 +71,7 @@ export function spaConfig(): SpaConfig {
   return (
     window.__theralinkSpa ?? {
       panel: 'physio',
-      basename: '/next',
+      basename: '',
       echo: null,
       rum: { enabled: false, endpoint: '/rum/web-vitals', script: '', sample_rate: 1 },
     }

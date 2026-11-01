@@ -29,7 +29,6 @@ use App\Http\Controllers\Webhooks\TwilioStatusCallbackController;
 use App\Http\Controllers\Whish\WhishCallbackController;
 use App\Http\Middleware\BookingJsonRedirect;
 use App\Http\Middleware\BookingPublicPage;
-use App\Http\Middleware\EnsureReactPreviewEnabled;
 use App\Http\Middleware\MarkExerciseShareResponse;
 use App\Http\Middleware\PrivatePageHeaders;
 use App\Http\Middleware\ProtectContactForm;
@@ -193,85 +192,43 @@ Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
             ->name('admin.api.exercises.session-usage');
     });
 
-// The patient panel is cut over, so the old preview URL goes to the live one.
+// The three panels are cut over, so the old preview URLs go to the live ones.
+foreach (['patient', 'physio', 'admin'] as $cutoverPanel) {
+    Route::middleware('web')
+        ->get('/next/'.$cutoverPanel.'-dashboard/{path?}', function (?string $path = null) use ($cutoverPanel) {
+            $target = '/'.$cutoverPanel.'-dashboard'.(filled($path) ? '/'.$path : '');
+            $query = request()->getQueryString();
+
+            return redirect($target.($query !== null && $query !== '' ? '?'.$query : ''));
+        })
+        ->where('path', '.*')
+        ->name('spa.'.$cutoverPanel.'.redirect');
+}
+
+// Old preview URLs. The panel ones above keep their names; everything else drops the /next prefix.
 Route::middleware('web')
-    ->get('/next/patient-dashboard/{path?}', function (?string $path = null) {
-        $target = '/patient-dashboard'.(filled($path) ? '/'.$path : '');
+    ->get('/next/{path?}', function (?string $path = null) {
+        $target = '/'.ltrim((string) $path, '/');
         $query = request()->getQueryString();
 
         return redirect($target.($query !== null && $query !== '' ? '?'.$query : ''));
     })
     ->where('path', '.*')
-    ->name('spa.patient.redirect');
+    ->name('spa.preview.redirect');
 
-// React login (page loop X1). Guests are allowed; the panel routes below stay behind auth.
-Route::middleware(['web', EnsureReactPreviewEnabled::class])
-    ->get('/next/login', [SpaController::class, 'login'])
-    ->name('spa.login');
+Route::middleware('web')
+    ->get('/errors/{code}', [SpaController::class, 'errorPage'])
+    ->where(['code' => '401|402|403|404|419|429|500|503'])
+    ->name('spa.error');
 
-Route::middleware(['web', EnsureReactPreviewEnabled::class])->group(function (): void {
-    Route::get('/next/forgot-password', [SpaController::class, 'guestAuth'])->name('spa.forgot-password');
-    Route::get('/next/verify-reset-otp', [SpaController::class, 'guestAuth'])->name('spa.reset-otp');
-    Route::get('/next/reset-password/{token}', [SpaController::class, 'guestAuth'])->name('spa.reset-password');
-    Route::get('/next/two-factor-challenge', [SpaController::class, 'guestAuth'])->name('spa.two-factor');
-    Route::get('/next/activate/{token}', [SpaController::class, 'activate'])
-        ->where('token', '[A-Za-z0-9]+')
-        ->name('spa.activate');
-    Route::get('/next/book/{slug}/{path?}', [SpaController::class, 'booking'])
-        ->middleware([BookingPublicPage::class, PrivatePageHeaders::class])
-        ->where(['slug' => '[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*', 'path' => '.*'])
-        ->name('spa.booking');
-    Route::get('/next/booking/{token}/{path?}', [SpaController::class, 'booking'])
-        ->middleware([BookingPublicPage::class, PrivatePageHeaders::class])
-        ->where(['token' => '[A-Za-z0-9_-]{20,128}', 'path' => '.*'])
-        ->name('spa.booking.manage');
-    Route::get('/next/map/{code}', [SpaController::class, 'appointmentLink'])
-        ->middleware(PrivatePageHeaders::class)
-        ->where(['code' => '[A-Za-z0-9_-]{22}'])
-        ->name('spa.appointment-map');
-    Route::get('/next/contact/{code}', [SpaController::class, 'appointmentLink'])
-        ->middleware(PrivatePageHeaders::class)
-        ->where(['code' => '[A-Za-z0-9_-]{22}'])
-        ->name('spa.appointment-contact');
-    Route::get('/next/e/{token}', [SpaController::class, 'exerciseShare'])
-        ->middleware(MarkExerciseShareResponse::class)
-        ->where(['token' => '[A-Za-z0-9]{1,128}'])
-        ->name('spa.exercise-share');
-    Route::get('/next/errors/{code}', [SpaController::class, 'errorPage'])
-        ->where(['code' => '401|402|403|404|419|429|500|503'])
-        ->name('spa.error');
-});
-
-Route::middleware(['web', EnsureReactPreviewEnabled::class, 'auth'])->group(function (): void {
-    Route::get('/next/user/confirm-password', [SpaController::class, 'signedInAuth'])->name('spa.confirm-password');
-    Route::get('/next/email/verify', [SpaController::class, 'signedInAuth'])->name('spa.verify-email');
-});
-
-// React SPA preview (migration Phase 1.5): /next/{panel path} mirrors the Filament URLs and is gated by
-// REACT_PREVIEW. Each panel keeps its own role middleware, exactly as the Filament panel does.
-Route::middleware(['web', EnsureReactPreviewEnabled::class, 'auth'])
-    ->prefix('next')
-    ->name('spa.')
-    ->group(function (): void {
-        Route::get('/admin-dashboard/{path?}', SpaController::class)
-            ->where('path', '.*')
-            ->defaults('panel', 'admin')
-            ->middleware(EnsureUserIsAdmin::class)
-            ->name('admin');
-
-        Route::get('/physio-dashboard/{path?}', SpaController::class)
-            ->where('path', '.*')
-            ->defaults('panel', 'physio')
-            ->middleware(EnsureUserIsPhysioTherapist::class)
-            ->name('physio');
-
-        // Phase 1.7 dev-only showcase of the shared components (router.tsx registers it only in Vite dev).
-        if (app()->isLocal()) {
-            Route::get('/_components', SpaController::class)
-                ->defaults('panel', 'physio')
-                ->name('components');
-        }
-    });
+// Dev-only showcase of the shared components (router.tsx registers it only in Vite dev).
+if (app()->isLocal()) {
+    Route::middleware(['web', 'auth'])
+        ->get('/_components', SpaController::class)
+        ->defaults('panel', 'physio')
+        ->defaults('cutover', true)
+        ->name('spa.components');
+}
 
 // Map and contact buttons of WhatsApp appointment messages. The code is unguessable, holds no id or
 // phone, and expires 7 days after the appointment.

@@ -11,6 +11,7 @@ use App\Core\Auth\Services\ResetUserPassword;
 use App\Core\Auth\Support\LoginSpaResponse;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
+use App\Http\Controllers\Spa\SpaController;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
@@ -98,13 +99,13 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureViews(): void
     {
-        Fortify::loginView(fn () => view('auth.login'));
-        Fortify::verifyEmailView(fn () => view('auth.verify-email'));
-        Fortify::twoFactorChallengeView(fn () => view('auth.two-factor-challenge'));
-        Fortify::confirmPasswordView(fn () => view('auth.confirm-password'));
+        Fortify::loginView(fn () => app(SpaController::class)->login(request()));
+        Fortify::verifyEmailView(fn () => app(SpaController::class)->signedInAuth(request()));
+        Fortify::twoFactorChallengeView(fn () => app(SpaController::class)->guestAuth(request()));
+        Fortify::confirmPasswordView(fn () => app(SpaController::class)->signedInAuth(request()));
         // Register view removed: registration is disabled (auth-first, admins create users).
-        Fortify::resetPasswordView(fn () => view('auth.reset-password'));
-        Fortify::requestPasswordResetLinkView(fn () => view('auth.forgot-password'));
+        Fortify::resetPasswordView(fn () => app(SpaController::class)->guestAuth(request()));
+        Fortify::requestPasswordResetLinkView(fn () => app(SpaController::class)->guestAuth(request()));
     }
 
     /**

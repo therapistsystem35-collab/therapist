@@ -8,7 +8,6 @@ use App\Core\AgenticAi\DTO\AiUsageFilterData;
 use App\Core\AgenticAi\Models\CaseAgentBriefRequest;
 use App\Core\AgenticAi\Services\AiUsageAdminService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
-use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -74,16 +73,6 @@ final class AiUsage extends Page
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
         $this->authorize('viewAny', CaseAgentBriefRequest::class);
-
-        if (
-            config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('admin-dashboard', 'admin-dashboard/*')
-        ) {
-            $this->redirect('/next/admin-dashboard/ai-usage', navigate: false);
-
-            return;
-        }
 
         $this->loadDashboard();
     }

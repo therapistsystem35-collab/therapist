@@ -7,7 +7,6 @@ namespace App\Filament\Admin\Pages;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
-use App\Http\Controllers\Spa\SpaController;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 
@@ -34,13 +33,6 @@ class SubscriptionPlansViewMode extends Page
     {
         $this->authorize('viewAny', SubscriptionPlan::class);
 
-        if (
-            config('theralink.react_preview')
-            && SpaController::previewAllowsUser(request())
-            && request()->is('admin-dashboard', 'admin-dashboard/*')
-        ) {
-            $this->redirect('/next/admin-dashboard/subscription-plans/view-mode', navigate: false);
-        }
     }
 
     public function getHeading(): string|Htmlable|null

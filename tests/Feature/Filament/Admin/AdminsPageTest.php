@@ -27,7 +27,7 @@ it('sends the admins page to the React shell while the preview is on', function 
 
     $this->actingAs(User::factory()->admin()->create())
         ->get('/admin-dashboard/admins')
-        ->assertRedirect('/next/admin-dashboard/admins');
+        ->assertOk()->assertSee('id="root"', false);
 });
 
 it('forbids non-admin users from the admins page', function (): void {

@@ -39,20 +39,4 @@ return [
         'sample_rate' => max(0.0, min(1.0, (float) env('THERALINK_RUM_SAMPLE_RATE', 1.0))),
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | React SPA preview (migration Phase 1.5)
-    |--------------------------------------------------------------------------
-    |
-    | Serves the React app under /next/{panel-path} next to the Filament panels.
-    | Off by default: /next/* answers 404 until REACT_PREVIEW=true, and always in production.
-    | REACT_PREVIEW_EMAILS (comma-separated) limits it to those accounts; empty = every user who
-    | passes that panel's role middleware.
-    |
-    */
-    'react_preview' => (bool) env('REACT_PREVIEW', false),
-    'react_preview_emails' => array_values(array_filter(array_map(
-        static fn (string $email): string => strtolower(trim($email)),
-        explode(',', (string) env('REACT_PREVIEW_EMAILS', '')),
-    ))),
 ];

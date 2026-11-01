@@ -8,7 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 /**
- * Browsers keep the Blade booking page. A JSON client gets the same view data, already translated.
+ * Browsers keep the booking page. A JSON client gets the same view data, already translated.
  * Rendering the view first runs the header composers, then the HTML is discarded.
  */
 final class BookingPageResponse
