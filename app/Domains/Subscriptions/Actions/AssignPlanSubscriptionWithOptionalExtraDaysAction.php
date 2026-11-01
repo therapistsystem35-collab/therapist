@@ -9,11 +9,10 @@ use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionWithOptionalExtraDaysData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionWithOptionalExtraDaysResult;
 use App\Domains\Subscriptions\Enums\AddValidityDaySource;
+use App\Domains\Subscriptions\Exceptions\PlanTermsException;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
-use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
-use App\Domains\Subscriptions\Support\PlanDurationTokenParser;
-use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
+use App\Domains\Subscriptions\Support\SelectedPlanTermsResolver;
 use DomainException;
 use Throwable;
 
@@ -24,7 +23,7 @@ use Throwable;
 final class AssignPlanSubscriptionWithOptionalExtraDaysAction
 {
     public function __construct(
-        private readonly DiscountSubscriptionPlanRepository $discounts,
+        private readonly SelectedPlanTermsResolver $terms,
         private readonly TherapistSubscriptionAssignmentService $assignmentService,
     ) {}
 
@@ -39,90 +38,21 @@ final class AssignPlanSubscriptionWithOptionalExtraDaysAction
             return AssignPlanSubscriptionWithOptionalExtraDaysResult::failure('Selected plan is invalid.');
         }
 
-        $token = PlanDurationTokenParser::parse((string) ($form['duration_months'] ?? ''));
-        $durationMonths = $token->durationMonths;
-        $durationDays = $token->durationDays;
-        $customDurationMonths = $token->customDurationMonths;
-        $customDiscountPercent = null;
-
-        if ($customDurationMonths !== null) {
-            if (! SubscriptionPlanPricing::supportsCustomTerms($plan)) {
-                return AssignPlanSubscriptionWithOptionalExtraDaysResult::failure(
-                    'Custom terms are not available for this plan.',
-                );
-            }
-
-            if (! SubscriptionPlanPricing::isValidCustomMonths($customDurationMonths)) {
-                return AssignPlanSubscriptionWithOptionalExtraDaysResult::failure(
-                    'Custom duration must be between 1 and 12 months.',
-                );
-            }
-
-            $customDiscountPercent = round((float) ($form['custom_discount_percent'] ?? 0), 2);
-
-            if (! SubscriptionPlanPricing::isValidCustomPercent($customDiscountPercent)) {
-                return AssignPlanSubscriptionWithOptionalExtraDaysResult::failure(
-                    'Custom discount must be between 0 and 100 percent.',
-                );
-            }
-
-            // Custom terms carry their own discount — the catalog toggle never applies.
-            $form['include_discount'] = '0';
-            $form['discount_id'] = '';
-        } elseif ($durationDays !== null && $durationDays > 0) {
-            if ((int) ($plan->duration_days ?? 0) !== $durationDays) {
-                return AssignPlanSubscriptionWithOptionalExtraDaysResult::failure(
-                    'The selected duration is not available for this plan.',
-                );
-            }
-        } elseif ($durationMonths !== null && $durationMonths > 0) {
-            if (! SubscriptionPlanPricing::planSupportsPeriod($plan, $durationMonths)) {
-                return AssignPlanSubscriptionWithOptionalExtraDaysResult::failure(
-                    'The selected duration is not available for this plan.',
-                );
-            }
-        } else {
-            return AssignPlanSubscriptionWithOptionalExtraDaysResult::failure(
-                'Please select a subscription duration.',
-            );
-        }
-
-        $discountId = null;
-        $includeDiscount = in_array((string) ($form['include_discount'] ?? '0'), ['1', 'true'], true);
-
-        if ($includeDiscount) {
-            if ($durationDays !== null) {
-                return AssignPlanSubscriptionWithOptionalExtraDaysResult::failure(
-                    'Discounts apply to month billing periods only.',
-                );
-            }
-
-            $eligibleDiscount = $this->discounts->findActiveForPlan($planId);
-
-            if ($eligibleDiscount === null) {
-                return AssignPlanSubscriptionWithOptionalExtraDaysResult::failure(
-                    'No active discount is available for this plan.',
-                );
-            }
-
-            if (! SubscriptionPlanPricing::discountAppliesToPeriod($eligibleDiscount, $durationMonths)) {
-                return AssignPlanSubscriptionWithOptionalExtraDaysResult::failure(
-                    'The active discount does not apply to the selected duration.',
-                );
-            }
-
-            $discountId = (int) $eligibleDiscount->id;
+        try {
+            $terms = $this->terms->resolve($plan, $form);
+        } catch (PlanTermsException $exception) {
+            return AssignPlanSubscriptionWithOptionalExtraDaysResult::failure($exception->getMessage());
         }
 
         $planAssignmentData = new AssignPlanSubscriptionData(
             therapistProfileId: $data->therapistProfileId,
             therapistUserId: $data->therapistUserId,
             planId: $planId,
-            durationMonths: $durationMonths,
-            durationDays: $durationDays,
-            discountId: $discountId,
-            customDurationMonths: $customDurationMonths,
-            customDiscountPercent: $customDiscountPercent,
+            durationMonths: $terms->durationMonths,
+            durationDays: $terms->durationDays,
+            discountId: $terms->discountId,
+            customDurationMonths: $terms->customDurationMonths,
+            customDiscountPercent: $terms->customDiscountPercent,
         );
 
         try {

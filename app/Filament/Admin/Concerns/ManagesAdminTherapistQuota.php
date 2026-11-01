@@ -11,8 +11,8 @@ use App\Domains\Therapists\DTO\AddQuotaLimitData;
 use App\Domains\Therapists\DTO\RemoveQuotaLimitData;
 use App\Domains\Therapists\Enums\QuotaLimitType;
 use App\Domains\Therapists\Models\QuotaLimit;
+use App\Domains\Therapists\Requests\QuotaLimitRules;
 use Filament\Notifications\Notification;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Throwable;
@@ -261,36 +261,7 @@ trait ManagesAdminTherapistQuota
      */
     protected function quotaLimitRules(): array
     {
-        $type = (string) ($this->quotaLimitData['type'] ?? 'patients');
-
-        $nbRules = [
-            'required',
-            'integer',
-            'min:1',
-        ];
-
-        if ($type === QuotaLimitType::Storage->value) {
-            $nbRules[] = 'max:102400';
-        } else {
-            $nbRules[] = 'max:1000';
-        }
-
-        return [
-            'quotaLimitData.type' => [
-                'required',
-                'string',
-                Rule::in(array_map(
-                    static fn (QuotaLimitType $case): string => $case->value,
-                    QuotaLimitType::cases(),
-                )),
-            ],
-            'quotaLimitData.nb' => $nbRules,
-            'quotaLimitData.note' => [
-                'nullable',
-                'string',
-                'max:500',
-            ],
-        ];
+        return QuotaLimitRules::rules((string) ($this->quotaLimitData['type'] ?? 'patients'));
     }
 
     /**
@@ -298,15 +269,7 @@ trait ManagesAdminTherapistQuota
      */
     protected function quotaLimitMessages(): array
     {
-        return [
-            'quotaLimitData.type.required' => 'Select a quota type.',
-            'quotaLimitData.type.in' => 'Invalid quota type selected.',
-            'quotaLimitData.nb.required' => 'Enter the amount to add.',
-            'quotaLimitData.nb.integer' => 'Amount must be a whole number.',
-            'quotaLimitData.nb.min' => 'Add at least 1.',
-            'quotaLimitData.nb.max' => 'Amount exceeds the allowed maximum for this type.',
-            'quotaLimitData.note.max' => 'Note must not exceed 500 characters.',
-        ];
+        return QuotaLimitRules::messages();
     }
 
     private function notifyQuotaLimitFailed(?string $message = null): void

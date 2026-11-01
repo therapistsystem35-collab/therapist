@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Concerns;
 
 use App\Domains\Subscriptions\Enums\DiscountType;
+use App\Domains\Subscriptions\Exceptions\PlanTermsException;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
+use App\Domains\Subscriptions\Support\SelectedPlanTermsResolver;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
@@ -121,80 +123,12 @@ trait ManagesAdminTherapistCreate
             return;
         }
 
-        $allowedDurations = self::planDurations($plan);
-        $rawDuration = (string) ($this->createData['duration_months'] ?? '');
-        $usingDays = str_starts_with($rawDuration, 'd:');
-        $usingCustom = str_starts_with($rawDuration, 'c:');
-        $durationMonths = ($usingDays || $usingCustom) ? 0 : (int) $rawDuration;
-
-        if ($usingDays) {
-            $durationDays = (int) substr($rawDuration, 2);
-
-            if ((int) ($plan->duration_days ?? 0) !== $durationDays) {
-                $this->notifyCreateTherapistFailed('The selected duration is not available for this plan.');
-
-                return;
-            }
-        } elseif ($usingCustom) {
-            if (! SubscriptionPlanPricing::supportsCustomTerms($plan)) {
-                $this->notifyCreateTherapistFailed('Custom terms are not available for this plan.');
-
-                return;
-            }
-
-            if (! SubscriptionPlanPricing::isValidCustomMonths((int) substr($rawDuration, 2))) {
-                $this->notifyCreateTherapistFailed('Custom duration must be between 1 and 12 months.');
-
-                return;
-            }
-
-            $customPercent = round((float) ($this->createData['custom_discount_percent'] ?? 0), 2);
-
-            if (! SubscriptionPlanPricing::isValidCustomPercent($customPercent)) {
-                $this->notifyCreateTherapistFailed('Custom discount must be between 0 and 100 percent.');
-
-                return;
-            }
-
-            $this->createData['custom_discount_percent'] = $customPercent;
-        } elseif (! in_array($durationMonths, $allowedDurations, true)) {
-            $this->notifyCreateTherapistFailed('The selected duration is not available for this plan.');
+        try {
+            $this->createData = app(SelectedPlanTermsResolver::class)->apply($plan, $this->createData);
+        } catch (PlanTermsException $exception) {
+            $this->notifyCreateTherapistFailed($exception->getMessage());
 
             return;
-        }
-
-        // Resolve the discount server-side so a client cannot inject an arbitrary id.
-        $this->createData['discount_id'] = '';
-        $includeDiscount = in_array((string) ($this->createData['include_discount'] ?? '0'), ['1', 'true'], true);
-
-        if ($usingCustom) {
-            // Custom terms carry their own discount — the catalog toggle never applies.
-            $this->createData['include_discount'] = '0';
-            $includeDiscount = false;
-        }
-
-        if ($includeDiscount) {
-            if ($usingDays) {
-                $this->notifyCreateTherapistFailed('Discounts apply to month billing periods only.');
-
-                return;
-            }
-
-            $eligibleDiscount = $this->discountRepository->findActiveForPlan($planId);
-
-            if ($eligibleDiscount === null) {
-                $this->notifyCreateTherapistFailed('No active discount is available for this plan.');
-
-                return;
-            }
-
-            if (! SubscriptionPlanPricing::discountAppliesToPeriod($eligibleDiscount, $durationMonths)) {
-                $this->notifyCreateTherapistFailed('The active discount does not apply to the selected duration.');
-
-                return;
-            }
-
-            $this->createData['discount_id'] = (string) $eligibleDiscount->id;
         }
 
         try {

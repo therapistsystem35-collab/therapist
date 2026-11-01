@@ -10,6 +10,7 @@ use App\Domains\Therapists\DTO\RemoveQuotaLimitData;
 use App\Domains\Therapists\Enums\QuotaLimitType;
 use App\Domains\Therapists\Models\QuotaLimit;
 use App\Domains\Therapists\Repositories\QuotaLimitRepository;
+use App\Domains\Therapists\Requests\QuotaLimitRules;
 use App\Domains\Therapists\Services\TherapistAdminDetailService;
 use App\Domains\Therapists\Services\TherapistQuotaLimitService;
 use App\Domains\Therapists\Support\QuotaLimitRowFormatter;
@@ -17,7 +18,6 @@ use App\Http\Controllers\Api\Admin\Support\AdminTherapistLocator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 final class AdminTherapistQuotaController
@@ -73,19 +73,7 @@ final class AdminTherapistQuotaController
         Gate::authorize('create', QuotaLimit::class);
 
         $type = (string) $request->input('type', 'patients');
-        $data = $locator->validatePrefixed('quotaLimitData', $request->all(), [
-            'quotaLimitData.type' => ['required', 'string', Rule::in(array_map(static fn (QuotaLimitType $case): string => $case->value, QuotaLimitType::cases()))],
-            'quotaLimitData.nb' => ['required', 'integer', 'min:1', $type === QuotaLimitType::Storage->value ? 'max:102400' : 'max:1000'],
-            'quotaLimitData.note' => ['nullable', 'string', 'max:500'],
-        ], [
-            'quotaLimitData.type.required' => 'Select a quota type.',
-            'quotaLimitData.type.in' => 'Invalid quota type selected.',
-            'quotaLimitData.nb.required' => 'Enter the amount to add.',
-            'quotaLimitData.nb.integer' => 'Amount must be a whole number.',
-            'quotaLimitData.nb.min' => 'Add at least 1.',
-            'quotaLimitData.nb.max' => 'Amount exceeds the allowed maximum for this type.',
-            'quotaLimitData.note.max' => 'Note must not exceed 500 characters.',
-        ]);
+        $data = validator($request->all(), QuotaLimitRules::rules($type, ''), QuotaLimitRules::messages(''))->validate();
 
         $limitType = QuotaLimitType::from((string) $data['type']);
 

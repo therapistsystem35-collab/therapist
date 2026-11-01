@@ -11,6 +11,7 @@ use App\Domains\Subscriptions\Enums\AddValidityDaySource;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
+use App\Domains\Subscriptions\Requests\SubscriptionAssignmentRules;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use Filament\Notifications\Notification;
@@ -404,68 +405,7 @@ trait ManagesAdminTherapistSubscription
      */
     protected function planSubscriptionRules(): array
     {
-        return [
-            'planSubscriptionData.plan_id' => [
-                'required',
-                'integer',
-                'exists:subscription_plans,id',
-            ],
-            'planSubscriptionData.duration_months' => [
-                'required',
-                'string',
-                function (string $attribute, mixed $value, \Closure $fail): void {
-                    $raw = (string) $value;
-
-                    if (preg_match('/^d:([1-9]\d{0,3})$/', $raw, $matches) === 1) {
-                        $days = (int) $matches[1];
-
-                        if ($days < 1 || $days > 1000) {
-                            $fail('Invalid duration selected.');
-                        }
-
-                        return;
-                    }
-
-                    if (preg_match('/^c:(\d{1,2})$/', $raw, $matches) === 1) {
-                        if (! SubscriptionPlanPricing::isValidCustomMonths((int) $matches[1])) {
-                            $fail('Custom duration must be between 1 and 12 months.');
-                        }
-
-                        return;
-                    }
-
-                    if (! in_array($raw, ['1', '12'], true)) {
-                        $fail('Invalid duration selected.');
-                    }
-                },
-            ],
-            'planSubscriptionData.custom_discount_percent' => [
-                'nullable',
-                'numeric',
-                'min:0',
-                'max:100',
-            ],
-            'planSubscriptionData.include_discount' => [
-                'nullable',
-                'in:0,1',
-            ],
-            'planSubscriptionData.discount_id' => [
-                'nullable',
-                'integer',
-                'exists:discount_subscription_plans,id',
-            ],
-            'planSubscriptionData.extra_days' => [
-                'nullable',
-                'integer',
-                'min:1',
-                'max:1000',
-            ],
-            'planSubscriptionData.extra_days_notes' => [
-                'nullable',
-                'string',
-                'max:500',
-            ],
-        ];
+        return SubscriptionAssignmentRules::plan();
     }
 
     /**
@@ -473,20 +413,7 @@ trait ManagesAdminTherapistSubscription
      */
     protected function planSubscriptionMessages(): array
     {
-        return [
-            'planSubscriptionData.plan_id.required' => 'Please select a subscription plan.',
-            'planSubscriptionData.plan_id.exists' => 'Selected plan is invalid.',
-            'planSubscriptionData.duration_months.required' => 'Please select a subscription duration.',
-            'planSubscriptionData.duration_months.in' => 'Invalid duration selected.',
-            'planSubscriptionData.custom_discount_percent.numeric' => 'Custom discount must be a number.',
-            'planSubscriptionData.custom_discount_percent.min' => 'Custom discount cannot be negative.',
-            'planSubscriptionData.custom_discount_percent.max' => 'Custom discount cannot exceed 100 percent.',
-            'planSubscriptionData.discount_id.exists' => 'The selected discount is invalid.',
-            'planSubscriptionData.extra_days.integer' => 'Extra days must be a whole number.',
-            'planSubscriptionData.extra_days.min' => 'Extra days must be at least 1.',
-            'planSubscriptionData.extra_days.max' => 'Extra days cannot exceed 1000.',
-            'planSubscriptionData.extra_days_notes.max' => 'Notes must not exceed 500 characters.',
-        ];
+        return SubscriptionAssignmentRules::planMessages();
     }
 
     /**
@@ -494,19 +421,7 @@ trait ManagesAdminTherapistSubscription
      */
     protected function manualDaysRules(): array
     {
-        return [
-            'manualDaysData.days' => [
-                'required',
-                'integer',
-                'min:1',
-                'max:1000',
-            ],
-            'manualDaysData.notes' => [
-                'nullable',
-                'string',
-                'max:500',
-            ],
-        ];
+        return SubscriptionAssignmentRules::manualDays();
     }
 
     /**
@@ -514,13 +429,7 @@ trait ManagesAdminTherapistSubscription
      */
     protected function manualDaysMessages(): array
     {
-        return [
-            'manualDaysData.days.required' => 'Enter the number of days to add.',
-            'manualDaysData.days.integer' => 'Days must be a whole number.',
-            'manualDaysData.days.min' => 'Add at least 1 day.',
-            'manualDaysData.days.max' => 'Days cannot exceed 1000.',
-            'manualDaysData.notes.max' => 'Notes must not exceed 500 characters.',
-        ];
+        return SubscriptionAssignmentRules::manualDaysMessages();
     }
 
     /**
@@ -528,13 +437,7 @@ trait ManagesAdminTherapistSubscription
      */
     protected function referralGiftRules(): array
     {
-        return [
-            'referralGiftData.notes' => [
-                'nullable',
-                'string',
-                'max:500',
-            ],
-        ];
+        return SubscriptionAssignmentRules::referralNotes();
     }
 
     /**
@@ -542,9 +445,7 @@ trait ManagesAdminTherapistSubscription
      */
     protected function referralGiftMessages(): array
     {
-        return [
-            'referralGiftData.notes.max' => 'Notes must not exceed 500 characters.',
-        ];
+        return SubscriptionAssignmentRules::referralNotesMessages();
     }
 
     private function notifySubscriptionFailed(?string $message = null): void

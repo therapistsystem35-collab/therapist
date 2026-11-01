@@ -12,13 +12,16 @@ use App\Domains\Exports\Exceptions\TherapistExportAlreadyInProgressException;
 use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Exports\Services\TherapistExportStatusService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Storage\Services\StorageService;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionPlan as SubscriptionPlanName;
+use App\Domains\Subscriptions\Exceptions\PlanTermsException;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
+use App\Domains\Subscriptions\Support\SelectedPlanTermsResolver;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
@@ -30,11 +33,12 @@ use App\Domains\Therapists\DTO\TherapistAdminDetailData;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Presenters\AdminTherapistSubscriptionBadge;
 use App\Domains\Therapists\Services\TherapistAdminDetailService;
 use App\Domains\Therapists\Services\TherapistService;
+use App\Domains\Therapists\Support\TherapistDuplicateAccount;
 use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Models\User;
-use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Http\Controllers\Api\Admin\Support\AdminTherapistLocator;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -89,7 +93,6 @@ final class AdminTherapistController
                 }
 
                 $subscription = $user->subscriptions->first();
-                $active = $profile->subscription_ends_at === null || $profile->subscription_ends_at->isFuture();
 
                 return [
                     'id' => EncryptedId::encode((int) $profile->id),
@@ -98,14 +101,7 @@ final class AdminTherapistController
                     'type' => $profile->type instanceof \BackedEnum ? $profile->type->value : (string) $profile->type,
                     'phone_display' => $phones->format($user->phone, ''),
                     'email' => (string) ($user->email ?? ''),
-                    'subscription' => $subscription === null
-                        ? ['label' => 'None', 'variant' => 'neutral']
-                        : [
-                            'label' => $subscription->plan?->name
-                                ? ucfirst((string) $subscription->plan->name)
-                                : ($active ? 'Active' : 'Expired'),
-                            'variant' => $active ? 'success' : 'danger',
-                        ],
+                    'subscription' => AdminTherapistSubscriptionBadge::for($profile, $subscription),
                     'is_active' => (bool) $user->is_active,
                 ];
             })->filter()->values()->all(),
@@ -187,8 +183,8 @@ final class AdminTherapistController
         Request $request,
         AdminTherapistLocator $locator,
         SubscriptionPlanRepository $plans,
-        DiscountSubscriptionPlanRepository $discounts,
         CreateTherapistAction $action,
+        SelectedPlanTermsResolver $terms,
     ): JsonResponse {
         Gate::authorize('create', TherapistProfile::class);
 
@@ -212,13 +208,17 @@ final class AdminTherapistController
             ]);
         }
 
-        $this->assertDuration($plan, (string) ($data['duration_months'] ?? ''), $data['custom_discount_percent'] ?? null);
-        $data['discount_id'] = $this->discountId($discounts, $plan, $data);
+        try {
+            $data = $terms->apply($plan, $data);
+        } catch (PlanTermsException $exception) {
+            throw ValidationException::withMessages([$exception->field => $exception->getMessage()]);
+        }
 
         try {
             $profile = $action->execute(CreateTherapistDTO::fromArray($data));
         } catch (UniqueConstraintViolationException $exception) {
-            throw ValidationException::withMessages($this->duplicate($exception));
+            $duplicate = TherapistDuplicateAccount::from($exception);
+            throw ValidationException::withMessages([$duplicate['field'] => $duplicate['message']]);
         } catch (InvalidTherapistDataException $exception) {
             throw ValidationException::withMessages(['email' => $exception->getMessage()]);
         }
@@ -381,90 +381,6 @@ final class AdminTherapistController
         $text = trim((string) $value);
 
         return $text === '' ? null : $text;
-    }
-
-    private function assertDuration(SubscriptionPlan $plan, string $raw, mixed $customPercent): void
-    {
-        $allowed = [];
-
-        if ($plan->has_1_month) {
-            $allowed[] = 1;
-        }
-        if ($plan->has_12_month) {
-            $allowed[] = 12;
-        }
-
-        if (str_starts_with($raw, 'd:')) {
-            if ((int) ($plan->duration_days ?? 0) !== (int) substr($raw, 2)) {
-                throw ValidationException::withMessages(['duration_months' => 'The selected duration is not available for this plan.']);
-            }
-
-            return;
-        }
-
-        if (str_starts_with($raw, 'c:')) {
-            if (! SubscriptionPlanPricing::supportsCustomTerms($plan)) {
-                throw ValidationException::withMessages(['duration_months' => 'Custom terms are not available for this plan.']);
-            }
-
-            if (! SubscriptionPlanPricing::isValidCustomPercent(round((float) ($customPercent ?? 0), 2))) {
-                throw ValidationException::withMessages(['custom_discount_percent' => 'Custom discount must be between 0 and 100 percent.']);
-            }
-
-            return;
-        }
-
-        if (! in_array((int) $raw, $allowed, true)) {
-            throw ValidationException::withMessages(['duration_months' => 'The selected duration is not available for this plan.']);
-        }
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private function discountId(DiscountSubscriptionPlanRepository $discounts, SubscriptionPlan $plan, array $data): string
-    {
-        $raw = (string) ($data['duration_months'] ?? '');
-
-        if (str_starts_with($raw, 'c:') || str_starts_with($raw, 'd:')) {
-            return '';
-        }
-
-        $include = in_array((string) ($data['include_discount'] ?? '0'), ['1', 'true'], true);
-
-        if (! $include) {
-            return '';
-        }
-
-        $discount = $discounts->findActiveForPlan((int) $plan->id);
-
-        if ($discount === null) {
-            throw ValidationException::withMessages(['include_discount' => 'No active discount is available for this plan.']);
-        }
-
-        if (! SubscriptionPlanPricing::discountAppliesToPeriod($discount, (int) $raw)) {
-            throw ValidationException::withMessages(['include_discount' => 'The active discount does not apply to the selected duration.']);
-        }
-
-        return (string) $discount->id;
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function duplicate(UniqueConstraintViolationException $exception): array
-    {
-        $message = $exception->getMessage();
-
-        if (str_contains($message, 'users_phone_unique') || str_contains($message, '(phone)')) {
-            return ['phone' => 'This phone number is already registered.'];
-        }
-
-        if (str_contains($message, 'email')) {
-            return ['email' => 'This email is already registered.'];
-        }
-
-        return ['email' => 'A therapist with these account details already exists.'];
     }
 
     /**

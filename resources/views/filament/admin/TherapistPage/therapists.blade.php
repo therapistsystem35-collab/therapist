@@ -348,18 +348,15 @@
                                             </div>
                                         </td>
                                         <td>
-                                            @php $sub = $user->subscriptions->first(); @endphp
-                                            @if ($sub)
-                                                @php
-                                                    $subscriptionActive = $profile->subscription_ends_at === null
-                                                        || $profile->subscription_ends_at->isFuture();
-                                                @endphp
-                                                <span class="admin-dashboard__badge admin-dashboard__badge--{{ $subscriptionActive ? 'success' : 'danger' }}">
-                                                    {{ $sub->plan?->name ? ucfirst($sub->plan->name) : ($subscriptionActive ? 'Active' : 'Expired') }}
-                                                </span>
-                                            @else
-                                                <span class="admin-dashboard__badge admin-dashboard__badge--neutral">None</span>
-                                            @endif
+                                            @php
+                                                $subscriptionBadge = \App\Domains\Therapists\Presenters\AdminTherapistSubscriptionBadge::for(
+                                                    $profile,
+                                                    $user->subscriptions->first(),
+                                                );
+                                            @endphp
+                                            <span class="admin-dashboard__badge admin-dashboard__badge--{{ $subscriptionBadge['variant'] }}">
+                                                {{ $subscriptionBadge['label'] }}
+                                            </span>
                                         </td>
                                         <td class="therapists-page__col-active">
                                             @include('filament.admin.TherapistPage.partials.therapist-active-toggle-control', [
