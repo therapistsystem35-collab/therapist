@@ -19,9 +19,9 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Livewire\IncomeStatementTransactionsTable;
+use App\Filament\Physio\Livewire\PhysioSettingsCategoriesTab;
 use App\Filament\Physio\Livewire\PhysioSettingsLocationsTab;
 use App\Filament\Physio\Pages\Appointments;
-use App\Filament\Physio\Pages\Finance\IncomeStatement;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use App\Filament\Physio\Patients\Livewire\SessionAssignedTemplates;
 use App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal;
@@ -192,7 +192,8 @@ describe('Finance cross-tenant IDOR protection', function (): void {
         $this->actingAs($intruder);
 
         // Update category fails with 403
-        Livewire::test(IncomeStatement::class)
+        Livewire::test(PhysioSettingsCategoriesTab::class)
+            ->call('setCategoryFilterType', 'expense')
             ->set('categoryFormData', [
                 'id' => $category->id,
                 'name' => 'Intruder Expense Rename',
@@ -204,7 +205,8 @@ describe('Finance cross-tenant IDOR protection', function (): void {
         expect($category->fresh()->name)->toBe('Owner Custom Expense');
 
         // Delete category fails with 403
-        Livewire::test(IncomeStatement::class)
+        Livewire::test(PhysioSettingsCategoriesTab::class)
+            ->call('setCategoryFilterType', 'expense')
             ->call('deleteCustomCategory', $category->id)
             ->assertForbidden();
 

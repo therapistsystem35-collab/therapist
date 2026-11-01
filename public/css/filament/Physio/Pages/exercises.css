@@ -432,7 +432,7 @@ html[data-theme='dark'] .fi-panel-physio .exercises-page__menu-item:hover {
 
 @media (min-width: 1100px) {
     .exercise-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 

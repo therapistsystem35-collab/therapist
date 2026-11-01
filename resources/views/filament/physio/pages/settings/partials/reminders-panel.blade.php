@@ -92,6 +92,8 @@
                         samplePatientName: 'Patient',
                         sampleAppointmentDate: @js($previewSampleAppointmentDate),
                         sampleAppointmentTime: @js($previewSampleAppointmentTime),
+                        sampleAppointmentDateAr: @js($previewSampleAppointmentDateAr),
+                        sampleAppointmentTimeAr: @js($previewSampleAppointmentTimeAr),
                         reminderLocationLine: $wire.entangle('previewReminderLocationLine').live,
                         reminderPhoneLine: $wire.entangle('previewReminderPhoneLine').live,
                         savedTherapistName: $wire.entangle('previewReminderTherapistName').live,
@@ -151,6 +153,8 @@
                                         Private
                                     </button>
                                 </div>
+                                {{-- Twilio only: under Meta patients get one bilingual message, so there is one bubble. --}}
+                                @unless($metaReminderPreview)
                                 <div class="appt-template-toggle appt-lang-toggle" role="group" aria-label="Preview language">
                                     <button
                                         type="button"
@@ -172,6 +176,7 @@
                                         العربية
                                     </button>
                                 </div>
+                                @endunless
                             @endif
                         </div>
                     @endif
@@ -186,7 +191,7 @@
                         @else
                             <div class="appt-preview-editor">
                                 <p class="tm-hint appt-preview-note">Patients receive both languages in one message.</p>
-                                <x-appointment-reminder-preview />
+                                <x-appointment-reminder-preview :meta="$metaReminderPreview" />
                             </div>
                         @endif
                     </div>

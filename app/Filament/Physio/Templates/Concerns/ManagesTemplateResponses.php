@@ -4,39 +4,26 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Templates\Concerns;
 
-use App\Domains\Templates\DTO\TemplateQuestionSummaryData;
 use App\Domains\Templates\DTO\TemplateResponseOverviewData;
 use App\Domains\Templates\DTO\TemplateSubmissionCursorData;
 use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Services\TemplateResponseService;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
 
 /**
  * Responses tab for {@see \App\Filament\Physio\Templates\EditTemplate}.
  *
+ * One pane: Overview by default, scope card + arrows for submissions.
  * The page validates and reads. Aggregation lives in {@see TemplateResponseService}.
  */
 trait ManagesTemplateResponses
 {
     public string $builderTab = 'questions';
 
-    public string $responseView = 'submissions';
-
-    public string $responseSearch = '';
-
-    public int $responsePage = 1;
-
-    public bool $responseDetailOpen = false;
-
-    public int $responseQuestionPage = 1;
-
     #[Locked]
     public ?int $responseEntryId = null;
-
-    #[Locked]
-    public ?int $responseQuestionId = null;
 
     protected TemplateResponseService $templateResponseService;
 
@@ -64,35 +51,22 @@ trait ManagesTemplateResponses
         $this->builderTab = $tab;
     }
 
-    public function setResponseView(string $view): void
+    public function selectResponseSubject(string|int|null $entryId): void
     {
-        if (! $this->responsesCollecting()) {
+        $id = is_numeric($entryId) ? (int) $entryId : 0;
+
+        if ($id <= 0) {
+            $this->showOverview();
+
             return;
         }
 
-        if (! in_array($view, ['overview', 'questions', 'submissions'], true)) {
-            return;
-        }
-
-        $this->responseView = $view;
+        $this->openResponse($id);
     }
 
-    public function updatedResponseSearch(): void
+    public function showOverview(): void
     {
-        $clean = mb_substr(trim($this->responseSearch), 0, 80);
-
-        if ($clean !== $this->responseSearch) {
-            $this->responseSearch = $clean;
-        }
-
-        $this->responsePage = 1;
         $this->responseEntryId = null;
-        $this->responseDetailOpen = false;
-    }
-
-    public function gotoResponsePage(int $page): void
-    {
-        $this->responsePage = max(1, $page);
     }
 
     public function openResponse(int $entryId): void
@@ -101,40 +75,48 @@ trait ManagesTemplateResponses
             return;
         }
 
-        $entry = $this->templateResponseService->findSubmission(
+        $this->templateResponseService->findSubmission(
             $entryId,
             (int) $this->templateId,
             (int) auth()->id(),
         );
 
-        if ($entry === null) {
-            $this->responseEntryId = $entryId;
-            $this->responseDetailOpen = true;
-            $this->responseView = 'submissions';
-
-            return;
-        }
-
         $this->builderTab = 'responses';
-        $this->responseView = 'submissions';
         $this->responseEntryId = $entryId;
-        $this->responseDetailOpen = true;
-    }
-
-    public function showResponseList(): void
-    {
-        $this->responseDetailOpen = false;
     }
 
     public function openAdjacentResponse(string $direction): void
     {
-        if ($this->responseEntryId === null || $this->templateId === null) {
+        if (! $this->responsesCollecting() || $this->templateId === null) {
+            return;
+        }
+
+        if ($this->responseEntryId === null) {
+            if ($direction !== 'next') {
+                return;
+            }
+
+            $firstId = $this->templateResponseService->firstSubmissionId(
+                (int) $this->templateId,
+                (int) auth()->id(),
+            );
+
+            if ($firstId !== null) {
+                $this->openResponse($firstId);
+            }
+
             return;
         }
 
         $cursor = $this->responseCursor();
 
         if ($cursor === null) {
+            return;
+        }
+
+        if ($direction === 'previous' && $cursor->previousId === null) {
+            $this->showOverview();
+
             return;
         }
 
@@ -145,22 +127,6 @@ trait ManagesTemplateResponses
         }
 
         $this->openResponse($nextId);
-    }
-
-    public function setResponseQuestion(int $fieldId): void
-    {
-        if ($fieldId <= 0) {
-            return;
-        }
-
-        $this->responseQuestionId = $fieldId;
-        $this->responseQuestionPage = 1;
-        $this->responseView = 'questions';
-    }
-
-    public function gotoQuestionPage(int $page): void
-    {
-        $this->responseQuestionPage = max(1, $page);
     }
 
     /**
@@ -176,19 +142,17 @@ trait ManagesTemplateResponses
     }
 
     /**
-     * @return LengthAwarePaginator<int, FormEntry>
+     * @return Collection<int, FormEntry>
      */
-    public function responseSubmissions(): LengthAwarePaginator
+    public function responseSubmissionChoices(): Collection
     {
         if (! $this->responsesCollecting() || $this->templateId === null) {
-            return new LengthAwarePaginator([], 0, TemplateResponseService::SUBMISSION_PAGE_SIZE);
+            return collect();
         }
 
-        return $this->templateResponseService->submissions(
+        return $this->templateResponseService->submissionsForPicker(
             (int) $this->templateId,
             (int) auth()->id(),
-            $this->responseSearch,
-            $this->responsePage,
         );
     }
 
@@ -215,12 +179,11 @@ trait ManagesTemplateResponses
             (int) $this->responseEntryId,
             (int) $this->templateId,
             (int) auth()->id(),
-            $this->responseSearch,
         );
     }
 
     /**
-     * @return list<array{kind: string, label: string, value: string, deactivated: bool}>
+     * @return list<array{kind: string, label: string, value: string, deactivated: bool, fieldId: int|null}>
      */
     public function responseLines(FormEntry $entry): array
     {
@@ -234,32 +197,6 @@ trait ManagesTemplateResponses
         }
 
         return $this->templateResponseService->overview((int) $this->templateId, (int) auth()->id());
-    }
-
-    /**
-     * @return list<array{id: int, label: string}>
-     */
-    public function responseQuestionChoices(): array
-    {
-        if (! $this->responsesCollecting() || $this->templateId === null) {
-            return [];
-        }
-
-        return $this->templateResponseService->questionChoices((int) $this->templateId, (int) auth()->id());
-    }
-
-    public function responseQuestionSummary(): ?TemplateQuestionSummaryData
-    {
-        if (! $this->responsesCollecting() || $this->templateId === null) {
-            return null;
-        }
-
-        return $this->templateResponseService->question(
-            (int) $this->templateId,
-            (int) auth()->id(),
-            $this->responseQuestionId,
-            $this->responseQuestionPage,
-        );
     }
 
     public function responsePatientLabel(FormEntry $entry): string
@@ -289,14 +226,16 @@ trait ManagesTemplateResponses
         return $moment?->diffForHumans() ?? '—';
     }
 
+    public function responseSubjectOptionLabel(FormEntry $entry): string
+    {
+        return $this->responsePatientLabel($entry)
+            .' · '.$this->responseContextLabel($entry)
+            .' · '.$this->responseWhenLabel($entry);
+    }
+
     public function responseIsFilled(FormEntry $entry): bool
     {
         return $entry->filled_at !== null;
-    }
-
-    public function responseFilledChip(FormEntry $entry): string
-    {
-        return $this->responseIsFilled($entry) ? 'Filled' : 'Not filled';
     }
 
     public function responseFilledDate(FormEntry $entry): string

@@ -24,6 +24,23 @@ class InjuryDocumentRepository
             ->get();
     }
 
+    /**
+     * Every document on the given cases, newest first. No case-detail cap.
+     *
+     * @param  list<int>  $injuryIds
+     */
+    public function listForInjuryIds(array $injuryIds): Collection
+    {
+        if ($injuryIds === []) {
+            return new Collection;
+        }
+
+        return InjuryDocument::query()
+            ->whereIn('injury_id', $injuryIds)
+            ->orderByDesc('created_at')
+            ->get();
+    }
+
     public function findById(int $id): ?InjuryDocument
     {
         return InjuryDocument::query()->find($id);

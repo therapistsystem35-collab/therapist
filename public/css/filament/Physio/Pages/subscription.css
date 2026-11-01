@@ -57,8 +57,74 @@
 
 .plans-view-mode__shell {
     display: grid;
-    gap: 2rem;
+    gap: 1.5rem;
     min-width: 0;
+}
+
+.plans-view-mode__tabs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.15rem;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+
+.plans-view-mode__tab {
+    margin: 0;
+    padding: 0.35rem 0.1rem 0.55rem;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: var(--subscription-muted);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.plans-view-mode__tab.is-active {
+    color: var(--subscription-accent);
+    border-bottom-color: var(--subscription-accent);
+}
+
+.plans-view-mode__tab:focus-visible {
+    outline: 2px solid var(--subscription-focus);
+    outline-offset: 3px;
+    border-radius: 2px;
+}
+
+.plans-view-mode__tab-sep {
+    width: 2px;
+    height: calc(0.9rem + 1px);
+    background: var(--subscription-border);
+}
+
+.plans-view-mode__panel-in {
+    transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.plans-view-mode__panel-in.is-start {
+    opacity: 0;
+    transform: translateY(6px);
+}
+
+.plans-view-mode__panel-in.is-end {
+    opacity: 1;
+    transform: none;
+}
+
+.plans-view-mode [x-cloak] {
+    display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .plans-view-mode__panel-in {
+        transition: none;
+    }
 }
 
 .plans-view-mode__whish-flash {
@@ -396,8 +462,6 @@
 
 .physio-subscription-history {
     min-width: 0;
-    padding-top: 2rem;
-    border-top: 1px solid var(--subscription-border);
 }
 
 .physio-subscription-history__filters {

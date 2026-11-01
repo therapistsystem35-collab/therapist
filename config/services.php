@@ -42,6 +42,30 @@ return [
         'short_link_redirects' => (int) env('MAPS_SHORT_LINK_REDIRECTS', 3),
     ],
 
+    /*
+    | Which WhatsApp provider sends: "twilio" (Content Templates by SID) or "meta" (WhatsApp
+    | Cloud API, templates by name and language). Twilio stays the default until cutover and
+    | stays the rollback.
+    */
+    'whatsapp_provider' => env('WHATSAPP_PROVIDER', 'twilio'),
+
+    /*
+    | Comma separated numbers whatsapp:test-template may send to outside local and testing. Empty
+    | (the default) means staging and production refuse every number.
+    */
+    'whatsapp_test_phones' => env('WHATSAPP_TEST_PHONES', ''),
+
+    'meta_whatsapp' => [
+        'access_token' => env('META_WA_ACCESS_TOKEN'),
+        'phone_number_id' => env('META_WA_PHONE_NUMBER_ID'),
+        'waba_id' => env('META_WA_WABA_ID'),
+        'api_version' => env('META_WA_API_VERSION', 'v26.0'),
+        'verify_token' => env('META_WA_VERIFY_TOKEN'),
+        'app_secret' => env('META_APP_SECRET'),
+        'base_url' => env('META_WA_BASE_URL', 'https://graph.facebook.com'),
+        'timeout' => (int) env('META_WA_TIMEOUT', 15),
+    ],
+
     'twilio' => [
         'sid' => env('TWILIO_ACCOUNT_SID'),
         'token' => env('TWILIO_AUTH_TOKEN'),

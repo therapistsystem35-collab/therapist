@@ -1,14 +1,24 @@
 <div class="is-card is-entry-card">
     <div class="is-entry-card__header">
         <h2 class="is-card-title is-entry-card__title">Quick Entry</h2>
-        <button
-            type="button"
-            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit is-entry-card__mobile-cta"
-            x-on:click="openCreateTransactionModal()"
-        >
-            <x-ui.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-            <span class="pcd-btn__label">Add transaction</span>
-        </button>
+        <div class="is-entry-card__header-actions">
+            <a
+                href="{{ \App\Filament\Physio\Pages\Settings::getUrl(['section' => 'categories'], panel: 'physio') }}"
+                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit pcd-btn--compact is-entry-card__categories-btn"
+                wire:navigate
+            >
+                <x-heroicon-o-cog-6-tooth class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                <span class="pcd-btn__label">Categories</span>
+            </a>
+            <button
+                type="button"
+                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit is-entry-card__mobile-cta"
+                x-on:click="openCreateTransactionModal()"
+            >
+                <x-ui.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                <span class="pcd-btn__label">Add transaction</span>
+            </button>
+        </div>
     </div>
 
     <form class="is-entry-card__form" x-on:submit.prevent="submitCreateTransaction($el)">

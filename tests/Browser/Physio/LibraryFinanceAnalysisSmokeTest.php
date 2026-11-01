@@ -127,7 +127,7 @@ test('physio creates an income row from quick entry', function (): void {
         ->resize(1280, 900)
         ->assertSee('Income Statement');
 
-    DomClick::text($page, 'Manage');
+    DomClick::text($page, 'Accounting');
     $page->assertSee('Quick Entry')
         ->select('#is-create-type', 'income')
         ->select('#is-create-cat', (string) $sessionFees->id)

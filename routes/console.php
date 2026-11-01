@@ -95,6 +95,16 @@ Schedule::command('theralink:send-fixed-time-appointment-reminders')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Read the WhatsApp sender's quality rating (Meta only) and alert the admin when it drops.
+Schedule::command('whatsapp:check-quality')
+    ->hourly()
+    ->name('whatsapp-check-quality')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// Delete WhatsApp map and contact link codes 7 days after their appointment.
+Schedule::command('theralink:prune-appointment-link-codes')->dailyAt('03:30');
+
 // Resolve appointment reminders stuck after delivery succeeded but mark-sent failed.
 Schedule::command('theralink:reconcile-stuck-reminder-claims')->daily();
 

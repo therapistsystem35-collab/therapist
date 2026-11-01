@@ -184,6 +184,56 @@
                 return this.fields.filter((field) => this.isArchived(field)).length;
             },
 
+            activeBuilderSection() {
+                const wire = resolveWire(this);
+                if (wire && wire.builderTab === 'responses') {
+                    return 'responses';
+                }
+
+                return this.formPane === 'deactivated' ? 'deactivated' : 'questions';
+            },
+
+            syncTabMarker() {
+                this.$nextTick(() => {
+                    const nav = this.$refs.builderTabs;
+                    const marker = this.$refs.builderTabMarker;
+                    if (!nav || !marker) {
+                        return;
+                    }
+
+                    const active = nav.querySelector('.tpl-builder-tabs__tab[aria-current="page"]');
+                    if (!active) {
+                        marker.style.opacity = '0';
+                        return;
+                    }
+
+                    marker.style.opacity = '1';
+                    marker.style.width = `${active.offsetWidth}px`;
+                    marker.style.transform = `translateX(${active.offsetLeft}px)`;
+                });
+            },
+
+            openBuilderSection(section) {
+                const wire = resolveWire(this);
+
+                if (section === 'responses') {
+                    if (wire && typeof wire.setBuilderTab === 'function') {
+                        Promise.resolve(wire.setBuilderTab('responses')).finally(() => this.syncTabMarker());
+                    } else {
+                        this.syncTabMarker();
+                    }
+                    return;
+                }
+
+                this.formPane = section === 'deactivated' ? 'deactivated' : 'questions';
+                if (wire && wire.builderTab === 'responses' && typeof wire.setBuilderTab === 'function') {
+                    Promise.resolve(wire.setBuilderTab('questions')).finally(() => this.syncTabMarker());
+                    return;
+                }
+
+                this.syncTabMarker();
+            },
+
             activeFieldCount() {
                 return this.fields.length - this.deactivatedCount();
             },
@@ -634,6 +684,16 @@
                         this.previewModalOpen = false;
                     });
                 }
+
+                this.syncTabMarker();
+                this.$watch('formPane', () => this.syncTabMarker());
+                this.$nextTick(() => {
+                    const wire = resolveWire(this);
+                    if (wire && typeof wire.$watch === 'function') {
+                        wire.$watch('builderTab', () => this.syncTabMarker());
+                    }
+                });
+                window.addEventListener('resize', () => this.syncTabMarker());
             },
         };
     }

@@ -18,32 +18,33 @@ html:has(.physio-daily-briefing) {
     scrollbar-gutter: stable;
 }
 
+/* Same motion model as case AI brief: always-mounted panel + CSS transitions (no keyframes / display toggle). */
 .physio-daily-briefing__backdrop {
-    display: none;
+    display: block;
     position: fixed;
     inset: 0;
     z-index: 100;
-    justify-content: flex-end;
-    align-items: stretch;
     overflow: hidden;
     overscroll-behavior: none;
     background-color: rgba(15, 23, 42, 0.4);
+    opacity: 0;
+    visibility: hidden;
     pointer-events: none;
-}
-
-.physio-daily-briefing__backdrop.is-open,
-.physio-daily-briefing__backdrop.is-closing {
-    display: flex;
+    transition: opacity 0.2s ease, visibility 0s linear 0.28s;
 }
 
 .physio-daily-briefing__backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
     pointer-events: auto;
-    animation: physio-briefing-backdrop-in 0.2s ease-out both;
+    transition: opacity 0.2s ease, visibility 0s linear 0s;
 }
 
 .physio-daily-briefing__backdrop.is-closing {
+    opacity: 0;
+    visibility: visible;
     pointer-events: none;
-    animation: physio-briefing-backdrop-out 0.2s ease-in both;
+    transition: opacity 0.2s ease, visibility 0s linear 0.28s;
 }
 
 html:has(.physio-daily-briefing__backdrop.is-open),
@@ -54,71 +55,42 @@ html:has(.physio-daily-briefing__backdrop.is-closing) body {
     overscroll-behavior: none;
 }
 
-@keyframes physio-briefing-backdrop-in {
-    from {
-        opacity: 0;
-    }
-    to {
-        opacity: 1;
-    }
-}
-
-@keyframes physio-briefing-backdrop-out {
-    from {
-        opacity: 1;
-    }
-    to {
-        opacity: 0;
-    }
-}
-
 .physio-daily-briefing__panel {
     display: flex;
     flex-direction: column;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    z-index: 1;
+    box-sizing: border-box;
     width: min(28rem, 100%);
     max-width: 100%;
-    height: 100%;
-    max-height: 100dvh;
+    height: auto;
+    min-width: 0;
     min-height: 0;
+    margin: 0;
     overflow: hidden;
     background: var(--briefing-surface);
     box-shadow: var(--briefing-shadow);
-    will-change: transform;
+    transform: translate3d(100%, 0, 0);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .physio-daily-briefing__backdrop.is-open .physio-daily-briefing__panel {
-    animation: physio-briefing-panel-in 0.28s ease-out both;
-}
-
-.physio-daily-briefing__backdrop.is-closing .physio-daily-briefing__panel {
-    animation: physio-briefing-panel-out 0.28s ease-in both;
-}
-
-@keyframes physio-briefing-panel-in {
-    from {
-        transform: translateX(100%);
-    }
-    to {
-        transform: translateX(0);
-    }
-}
-
-@keyframes physio-briefing-panel-out {
-    from {
-        transform: translateX(0);
-    }
-    to {
-        transform: translateX(100%);
-    }
+    transform: translate3d(0, 0, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .physio-daily-briefing__backdrop,
     .physio-daily-briefing__backdrop.is-open,
-    .physio-daily-briefing__backdrop.is-closing,
-    .physio-daily-briefing__backdrop.is-open .physio-daily-briefing__panel,
-    .physio-daily-briefing__backdrop.is-closing .physio-daily-briefing__panel,
-    .physio-daily-briefing__section {
-        animation: none !important;
+    .physio-daily-briefing__backdrop.is-closing {
+        transition: none !important;
+    }
+
+    .physio-daily-briefing__panel {
+        transition: none !important;
     }
 }
 
@@ -206,26 +178,10 @@ html:has(.physio-daily-briefing__backdrop.is-closing) body {
     min-height: 1.5em;
 }
 
-.physio-daily-briefing__backdrop.is-open .physio-daily-briefing__section {
-    animation: physio-briefing-section-in 0.35s ease-out both;
-    animation-delay: calc(0.12s + (var(--briefing-stagger, 0) * 50ms));
-}
-
-.physio-daily-briefing__section:nth-of-type(1) { --briefing-stagger: 1; }
-.physio-daily-briefing__section:nth-of-type(2) { --briefing-stagger: 2; }
-.physio-daily-briefing__section:nth-of-type(3) { --briefing-stagger: 3; }
-.physio-daily-briefing__section:nth-of-type(4) { --briefing-stagger: 4; }
-.physio-daily-briefing__section:nth-of-type(5) { --briefing-stagger: 5; }
-
-@keyframes physio-briefing-section-in {
-    from {
-        opacity: 0;
-        transform: translateY(6px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+.physio-daily-briefing__lead {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--briefing-muted);
 }
 
 .physio-daily-briefing__section-head {

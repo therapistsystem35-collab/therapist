@@ -76,6 +76,23 @@ class InjuryService
         return $this->injuryRepository->listForPatient($patientUserId, $therapistUserId);
     }
 
+    public function listCaseSummariesForPatient(int $patientUserId, int $therapistUserId): Collection
+    {
+        return $this->injuryRepository->listCaseSummariesForPatient($patientUserId, $therapistUserId);
+    }
+
+    public function findCaseSummaryForTherapist(
+        int $injuryId,
+        int $patientUserId,
+        int $therapistUserId,
+    ): ?Injury {
+        return $this->injuryRepository->findCaseSummaryForTherapist(
+            $injuryId,
+            $patientUserId,
+            $therapistUserId,
+        );
+    }
+
     public function findOwnedCaseForTherapist(
         int $injuryId,
         int $patientUserId,

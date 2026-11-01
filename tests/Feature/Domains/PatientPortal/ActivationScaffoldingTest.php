@@ -101,10 +101,10 @@ describe('PortalPasswordGenerator', function (): void {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// WhatsAppChannel — uses a duck-typed mock client
+// TwilioWhatsAppChannel — uses a duck-typed mock client
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('WhatsAppChannel', function (): void {
+describe('TwilioWhatsAppChannel', function (): void {
     it('calls the Twilio client with whatsapp-prefixed to and template params', function (): void {
         $calls = [];
         config([
@@ -132,7 +132,7 @@ describe('WhatsAppChannel', function (): void {
             }
         };
 
-        $channel = new \App\Domains\Automation\Channels\WhatsAppChannel($mockClient);
+        $channel = new \App\Domains\Automation\Channels\TwilioWhatsAppChannel($mockClient);
         $channel->send(new MessageData(
             to: '+9611234567',
             body: 'Hello test',
@@ -173,7 +173,7 @@ describe('WhatsAppChannel', function (): void {
             }
         };
 
-        $channel = new \App\Domains\Automation\Channels\WhatsAppChannel($mockClient);
+        $channel = new \App\Domains\Automation\Channels\TwilioWhatsAppChannel($mockClient);
 
         expect(fn () => $channel->send(new MessageData(
             to: '+9611234567',

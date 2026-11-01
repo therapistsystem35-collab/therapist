@@ -41,9 +41,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'csp-violation-report',
             'whish/callback/*',
             'webhooks/twilio/*',
+            'webhooks/meta/whatsapp',
         ]);
 
         $middleware->append(\App\Http\Middleware\ApplySecurityHeaders::class);
+
+        // Private pages keep noindex, no-referrer and no-store on the route throttle's 429 too.
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Routing\Middleware\ThrottleRequests::class,
+            prepend: \App\Http\Middleware\PrivatePageHeaders::class,
+        );
 
         $middleware->web(prepend: [
             \App\Http\Middleware\ForceHttpsUrls::class,
