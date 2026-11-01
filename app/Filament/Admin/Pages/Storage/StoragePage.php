@@ -10,6 +10,7 @@ use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Storage\Services\StorageService;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Filament\Concerns\NotifiesWithFilament;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -58,6 +59,17 @@ class StoragePage extends Page
     ): void {
         $this->storageService = $storageService;
         $this->therapistRepository = $therapistRepository;
+    }
+
+    public function mount(): void
+    {
+        if (
+            config('theralink.react_preview')
+            && SpaController::previewAllowsUser(request())
+            && request()->is('admin-dashboard', 'admin-dashboard/*')
+        ) {
+            $this->redirect('/next/admin-dashboard/storage', navigate: false);
+        }
     }
 
     public function updatedSearch(string $value): void
