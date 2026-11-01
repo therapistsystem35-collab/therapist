@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { Component, useMemo, useState, type ErrorInfo, type ReactNode } from 'react';
 import { InboxIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import type { ChartConfiguration } from 'chart.js';
 
@@ -27,6 +27,23 @@ import { InfoTip } from '../../components/ui/InfoTip';
 import { CharLimitHint } from '../../components/ui/CharLimitHint';
 import { TruncatedNotes } from '../../components/ui/TruncatedNotes';
 import { FormFieldError, fieldA11y } from '../../components/form/FormFieldError';
+import { Field } from '../../components/form/Field';
+import { Input } from '../../components/form/Input';
+import { Textarea } from '../../components/form/Textarea';
+import { Select } from '../../components/form/Select';
+import { Checkbox } from '../../components/form/Checkbox';
+import { RadioGroup } from '../../components/form/RadioGroup';
+import { Switch } from '../../components/form/Switch';
+import { DatePicker } from '../../components/form/DatePicker';
+import { Label } from '../../components/form/Label';
+import { Card } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { Alert } from '../../components/ui/Alert';
+import { Tabs } from '../../components/ui/Tabs';
+import { Popover } from '../../components/ui/Popover';
+import { Tooltip } from '../../components/ui/Tooltip';
+import { Stack, Grid, Cluster } from '../../components/ui/layout';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/Table';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
 import { NationalitySelect } from '../../components/form/NationalitySelect';
 import { PracticeTimezoneInput } from '../../components/form/PracticeTimezoneInput';
@@ -99,6 +116,25 @@ const SURVEY: SurveySchema = {
   ],
 };
 
+class ShowcaseBoundary extends Component<{ children: ReactNode }, { message: string | null }> {
+  state = { message: null as string | null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { message: error.message };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error(error, info);
+  }
+
+  render() {
+    if (this.state.message) {
+      return <p className="tm-error">This demo failed to render: {this.state.message}</p>;
+    }
+    return this.props.children;
+  }
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section style={{ margin: '0 0 2.5rem' }}>
@@ -125,6 +161,9 @@ export function ComponentsShowcase() {
   const [timezone, setTimezone] = useState('Asia/Beirut');
   const [notes, setNotes] = useState('Patient reports morning stiffness.');
   const [nameError, setNameError] = useState<string | null>('The first name field is required.');
+  const [visit, setVisit] = useState('clinic');
+  const [reminders, setReminders] = useState(true);
+  const [tab, setTab] = useState('profile');
 
   const chartConfig = useMemo<ChartConfiguration<'line'>>(
     () => ({
@@ -341,6 +380,89 @@ export function ComponentsShowcase() {
         </div>
       </Section>
 
+      <Section title="Form controls">
+        <Card title="Patient" subtitle="Shared field chrome" className="max-w-xl">
+          <Stack>
+            <Grid>
+              <Field id="demo-given" label="Given name" required error={nameError}>
+                <Input id="demo-given" invalid={Boolean(nameError)} {...fieldA11y('demo-given', nameError)} onChange={() => setNameError(null)} />
+              </Field>
+              <Field id="demo-family" label="Family name">
+                <Input id="demo-family" placeholder="Family name" />
+              </Field>
+              <Field id="demo-notes" label="Notes" full>
+                <Textarea id="demo-notes" defaultValue="Morning stiffness." />
+              </Field>
+              <Field id="demo-site" label="Location">
+                <Select id="demo-site" defaultValue="clinic">
+                  <option value="clinic">Clinic</option>
+                  <option value="home">Home visit</option>
+                </Select>
+              </Field>
+              <Field id="demo-when" label="Date">
+                <DatePicker id="demo-when" defaultValue="2026-11-02" />
+              </Field>
+            </Grid>
+            <Checkbox label="Consent to contact" defaultChecked />
+            <RadioGroup
+              name="demo-visit"
+              label="Visit"
+              inline
+              value={visit}
+              onChange={setVisit}
+              options={[
+                { value: 'clinic', label: 'Clinic' },
+                { value: 'home', label: 'Home' },
+              ]}
+            />
+            <Switch id="demo-reminders" checked={reminders} onChange={setReminders} label={reminders ? 'On' : 'Off'} />
+            <Label>Plain label</Label>
+          </Stack>
+        </Card>
+      </Section>
+
+      <Section title="Surface">
+        <Cluster>
+          <Badge tone="active">Active</Badge>
+          <Badge tone="hold">On hold</Badge>
+          <Badge tone="closed">Closed</Badge>
+          <Badge tone="severe">Severe</Badge>
+          <Badge tone="header-success">Approved</Badge>
+        </Cluster>
+        <Alert tone="warning">This case is read only.</Alert>
+        <Alert tone="error">The first name field is required.</Alert>
+        <Tabs
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { id: 'profile', label: 'Profile' },
+            { id: 'security', label: 'Security' },
+          ]}
+        />
+        <Popover trigger={<Button variant="outline" size="sm">Open popover</Button>}>
+          <p className="tm-hint">Same panel as the account menu.</p>
+        </Popover>
+        <Tooltip label="Save changes">
+          <Button size="sm">Hover</Button>
+        </Tooltip>
+        <div style={{ width: '100%' }}>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader>Patient</TableHeader>
+                <TableHeader>Status</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              <TableRow>
+                <TableCell>Elias Saad</TableCell>
+                <TableCell>Active</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
+      </Section>
+
       <Section title="Form inputs">
         <div style={{ width: 320 }}>
           <PhoneCountryInput id="demo-phone" options={PHONE_OPTIONS} value={phone} onChange={setPhone} className="pt-input pt-input--plain" errorKey="phone" />
@@ -391,7 +513,9 @@ export function ComponentsShowcase() {
           <Calendar initialView="timeGridWeek" events={[{ title: 'Elias Saad', start: '2026-11-02T10:00:00', end: '2026-11-02T10:45:00' }]} />
         </div>
         <div style={{ width: 520 }}>
-          <SurveyForm schema={SURVEY} errors={{ q1: 'This answer is required.' }} />
+          <ShowcaseBoundary>
+            <SurveyForm schema={SURVEY} errors={{ q1: 'This answer is required.' }} />
+          </ShowcaseBoundary>
         </div>
       </Section>
     </div>

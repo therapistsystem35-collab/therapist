@@ -1,0 +1,131 @@
+/*
+ * TheraLink theme tokens.
+ *
+ * Names for the colors and measures the panels already paint. Every color points at a
+ * value that is already on screen (panel providers, Physio theme-tokens.css, Filament
+ * scales, laralcn surfaces). This file does not replace those stylesheets.
+ *
+ * Brand split is 60-30-10 of the existing UI:
+ *   60 dominant field (page background)
+ *   30 secondary brand (sidebar / frame)
+ *   10 accent (the panel primary)
+ */
+
+:root {
+    /* Typography — Manrope, the panel font. */
+    --tl-font-sans: var(--font-family, var(--font-sans));
+    --tl-text-xs: 0.75rem;
+    --tl-text-sm: 0.875rem;
+    --tl-text-base: 1rem;
+    --tl-text-lg: 1.125rem;
+    --tl-text-xl: 1.25rem;
+    --tl-text-2xl: 1.5rem;
+    --tl-leading-tight: 1.25;
+    --tl-leading: 1.5;
+
+    /* Spacing — the same steps Tailwind already applies (4px base). */
+    --tl-space-1: 0.25rem;
+    --tl-space-2: 0.5rem;
+    --tl-space-3: 0.75rem;
+    --tl-space-4: 1rem;
+    --tl-space-5: 1.25rem;
+    --tl-space-6: 1.5rem;
+    --tl-space-8: 2rem;
+    --tl-space-10: 2.5rem;
+    --tl-space-12: 3rem;
+
+    /* Radius — laralcn --radius (0.625rem) plus the radii already in the CSS. */
+    --tl-radius-sm: calc(var(--radius) - 4px);
+    --tl-radius: var(--radius);
+    --tl-radius-md: 0.65rem;
+    --tl-radius-card: 0.875rem;
+    --tl-radius-modal: 1.25rem;
+    --tl-radius-full: 9999px;
+
+    /* Shadow — Physio theme-tokens.css colored/white card shadow. */
+    --tl-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+
+    /* Sizes — shell widths from the panel providers. */
+    --tl-size-sidebar: 16rem;
+    --tl-size-sidebar-patient: 15rem;
+    --tl-size-sidebar-icon: 3rem;
+    --tl-size-sidebar-mobile: 18rem;
+    --tl-size-icon: 1rem;
+    --tl-size-avatar: 2rem;
+
+    /* Breakpoints — the ones the shells actually use (web and mobile share one theme). */
+    --tl-bp-sm: 40rem;
+    --tl-bp-md: 48rem;
+    --tl-bp-mobile-max: 767px;
+    --tl-bp-lg: 64rem;
+    --tl-bp-tablet-max: 1023px;
+    --tl-bp-xl: 80rem;
+
+    /* Z-index — values already used by the sidebar, menus, modals, and toasts. */
+    --tl-z-dropdown: 20;
+    --tl-z-sticky: 30;
+    --tl-z-sidebar: 40;
+    --tl-z-popover: 45;
+    --tl-z-overlay: 80;
+    --tl-z-drawer: 50;
+    --tl-z-modal: 9999;
+    --tl-z-toast: 10050;
+}
+
+/* Shared semantic colors. Success is the olive from every panel provider.
+   Warning, error, and disabled are the light-theme status colors in theme-tokens.css.
+   Info is Filament's info-600, already generated for each panel. */
+.fi {
+    --tl-color-success: #639922;
+    --tl-color-warning: #b8791f;
+    --tl-color-error: #dc2626;
+    --tl-color-info: var(--info-600);
+    --tl-color-disabled: #9ca3af;
+    --tl-color-disabled-text: #6b7280;
+}
+
+/* Admin. Primary #3E6AB3. Surfaces stay the laralcn light tokens the admin shell uses. */
+.fi-panel-admin {
+    --tl-color-brand: #3e6ab3;
+    --tl-color-60: var(--background);
+    --tl-color-30: var(--sidebar);
+    --tl-color-10: var(--tl-color-brand);
+    --tl-color-bg: var(--background);
+    --tl-color-surface: var(--card);
+    --tl-color-text: var(--foreground);
+    --tl-color-text-muted: var(--muted-foreground);
+    --tl-color-border: var(--border);
+}
+
+/* Physio. Follows theme-tokens.css, so colored / white / dark stay the old values. */
+.fi-panel-physio {
+    --tl-color-brand: var(--tl-panel-accent);
+    --tl-color-60: var(--tl-panel-bg);
+    --tl-color-30: var(--tl-panel-sidebar-bg);
+    --tl-color-10: var(--tl-panel-accent);
+    --tl-color-bg: var(--tl-panel-bg);
+    --tl-color-surface: var(--tl-panel-surface);
+    --tl-color-text: var(--tl-panel-text);
+    --tl-color-text-muted: var(--tl-panel-text-muted);
+    --tl-color-border: var(--tl-panel-border);
+    --tl-color-success: var(--tl-panel-status-success-dot);
+    --tl-color-warning: var(--tl-panel-status-warning-dot);
+    --tl-color-error: var(--tl-panel-status-danger-dot);
+    --tl-color-disabled: var(--tl-panel-status-neutral-dot);
+    --tl-color-disabled-text: var(--tl-panel-status-neutral-text);
+    --tl-shadow: var(--tl-panel-shadow);
+}
+
+/* Patient. Primary #0EA5E9. Light surfaces match the shell; dark pages keep dark-overrides.css. */
+.fi-panel-patient {
+    --tl-color-brand: #0ea5e9;
+    --tl-color-60: var(--background);
+    --tl-color-30: var(--sidebar);
+    --tl-color-10: var(--tl-color-brand);
+    --tl-color-bg: var(--background);
+    --tl-color-surface: var(--card);
+    --tl-color-text: var(--foreground);
+    --tl-color-text-muted: var(--muted-foreground);
+    --tl-color-border: var(--border);
+    --tl-size-sidebar: var(--tl-size-sidebar-patient);
+}

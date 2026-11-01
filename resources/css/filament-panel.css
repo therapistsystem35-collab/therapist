@@ -9,6 +9,7 @@
 @import 'tailwindcss' source(none);
 @import './laralcn-tokens.css';
 @import './laralcn-collapsible.css';
+@import './theralink-theme.css';
 
 @source '../views/filament';
 @source '../views/components/laralcn';
