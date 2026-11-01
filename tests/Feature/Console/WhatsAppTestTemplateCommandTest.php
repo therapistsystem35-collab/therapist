@@ -18,6 +18,7 @@ beforeEach(function (): void {
 
 afterEach(function (): void {
     app()->detectEnvironment(fn () => 'testing');
+    \Carbon\Carbon::setTestNow();
 });
 
 /**
@@ -180,4 +181,31 @@ it('says the verification code button opens no page with --local-links', functio
         ->assertSuccessful();
 
     Http::assertNothingSent();
+});
+
+it('prints a deferral with its reason and retry time, exits 1 and queues nothing', function (): void {
+    \Carbon\Carbon::setTestNow(\Carbon\Carbon::create(2026, 11, 2, 12, 0, 0, 'UTC'));
+    \Illuminate\Support\Facades\Queue::fake();
+
+    for ($i = 0; $i < 18; $i++) {
+        \Illuminate\Support\Facades\RateLimiter::hit('whatsapp:send:second', 1);
+    }
+
+    $this->artisan('whatsapp:test-template', ['template' => 'login_ready', 'phone' => '+96170063104'])
+        ->expectsOutputToContain('Deferred: window_second, retry in 1s. Nothing was queued.')
+        ->assertExitCode(1);
+
+    Http::assertNothingSent();
+    \Illuminate\Support\Facades\Queue::assertNothingPushed();
+});
+
+it('still lets a verification code through a full standard budget', function (): void {
+    \Carbon\Carbon::setTestNow(\Carbon\Carbon::create(2026, 11, 2, 12, 0, 0, 'UTC'));
+    for ($i = 0; $i < 18; $i++) {
+        \Illuminate\Support\Facades\RateLimiter::hit('whatsapp:send:second', 1);
+    }
+
+    $this->artisan('whatsapp:test-template', ['template' => 'verification_code', 'phone' => '+96170063104'])->assertSuccessful();
+
+    Http::assertSentCount(1);
 });

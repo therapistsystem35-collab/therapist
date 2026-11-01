@@ -104,6 +104,11 @@ final class NotificationPresenter
             SystemNotificationType::EXPORT_READY,
             SystemNotificationType::EXPORT_FAILED,
             SystemNotificationType::BACKUP_FAILED,
+            SystemNotificationType::WHATSAPP_RECIPIENTS_80,
+            SystemNotificationType::WHATSAPP_RECIPIENTS_95,
+            SystemNotificationType::WHATSAPP_QUALITY_DROPPED,
+            SystemNotificationType::WHATSAPP_LIMIT_CHANGED,
+            SystemNotificationType::WHATSAPP_ACCOUNT_UPDATE,
             SystemNotificationType::EXERCISE_LIBRARY_IMPORT_FINISHED,
             SystemNotificationType::EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED,
         ], true);

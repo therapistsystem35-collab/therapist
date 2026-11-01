@@ -15,15 +15,19 @@ use App\Domains\Automation\Interface\Clients\IMetaWhatsAppClient;
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
 use App\Domains\Automation\Support\WhatsAppParameterRedactor;
 use App\Domains\Automation\Support\WhatsAppProvider;
+use App\Domains\Automation\Support\WhatsAppRecipientHash;
 use App\Domains\Automation\Support\WhatsAppRecipientNumber;
 use App\Domains\Automation\Support\WhatsAppTemplateKey;
 use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Sends through the Meta WhatsApp Cloud API: approved templates by name and language, with body
  * and URL button parameters. Bound when WHATSAPP_PROVIDER=meta. Reads only `$data->template`;
  * the Twilio `contentSid` and `variables` are ignored. Accepted and failed sends go to
- * outbound_messages under the same template keys as Twilio, so analytics read one log.
+ * outbound_messages under the same template keys as Twilio, so analytics read one log. A throttle
+ * code (MetaWhatsAppApiException::THROTTLE_CODES) writes no failed row: GuardedMessageChannel
+ * defers the send, and the job writes one row only if it finally gives up.
  */
 final class MetaWhatsAppChannel implements IMessageChannel
 {
@@ -45,6 +49,7 @@ final class MetaWhatsAppChannel implements IMessageChannel
         );
 
         $templateKey = $data->templateKey ?? WhatsAppTemplateKey::fromMetaTemplate($message->template);
+        $recipientHash = WhatsAppRecipientHash::fromE164($e164);
 
         try {
             $wamid = $this->client->sendTemplate($this->payload(ltrim($e164, '+'), $message));
@@ -53,6 +58,20 @@ final class MetaWhatsAppChannel implements IMessageChannel
             // goes on: to system_errors, the log, and up to the job as the previous exception.
             $e = $raw->withMessage(WhatsAppParameterRedactor::redact($raw->getMessage(), WhatsAppParameterRedactor::parametersOf($data)));
 
+            if ($e->isThrottle()) {
+                try {
+                    Log::info('whatsapp.send_throttled', [
+                        'provider' => 'meta',
+                        'template' => $message->template->metaName(),
+                        'graph_code' => $e->graphCode,
+                    ]);
+                } catch (\Throwable) {
+                    // Logging must never mask the throttle.
+                }
+
+                throw new MessageDeliveryException('WhatsApp delivery throttled: '.$e->getMessage(), (int) $e->getCode(), $e);
+            }
+
             $this->record(fn () => $this->messages->recordFailedSend(
                 $templateKey,
                 $data->therapistId,
@@ -60,6 +79,7 @@ final class MetaWhatsAppChannel implements IMessageChannel
                 $e->graphCode !== null ? (string) $e->graphCode : null,
                 WhatsAppProvider::META,
                 $data->context,
+                $recipientHash,
             ));
 
             try {
@@ -89,6 +109,7 @@ final class MetaWhatsAppChannel implements IMessageChannel
             'accepted',
             WhatsAppProvider::META,
             $data->context,
+            $recipientHash,
         ));
     }
 

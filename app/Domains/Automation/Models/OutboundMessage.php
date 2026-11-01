@@ -23,6 +23,9 @@ final class OutboundMessage extends Model
 
     protected $table = 'outbound_messages';
 
+    /** HMAC of the recipient number (WhatsAppRecipientHash). Counted, never shown. */
+    protected $hidden = ['recipient_hash'];
+
     protected $fillable = [
         'therapist_id',
         'user_id',
@@ -31,6 +34,7 @@ final class OutboundMessage extends Model
         'template_key',
         'context_type',
         'context_id',
+        'recipient_hash',
         'provider_sid',
         'status',
         'error_code',

@@ -15,6 +15,12 @@
             <directory>tests/Browser</directory>
         </testsuite>
     </testsuites>
+    <groups>
+        <exclude>
+            <!-- Slow load simulations; run them with the stress group option. -->
+            <group>stress</group>
+        </exclude>
+    </groups>
     <source>
         <include>
             <directory>app</directory>

@@ -26,7 +26,6 @@ use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Livewire\PhysioSettingsRemindersTab;
 use Carbon\Carbon;
-use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -875,15 +874,11 @@ it('does not touch already-sent reminder columns when the therapist flips modes'
         ->and($fresh->reminder_sent_at?->equalTo($sentAt))->toBeTrue();
 })->with('engine zones');
 
-it('registers global appointment-reminders rate limiting on the send job', function (): void {
+it('runs on the whatsapp queue with no per-job rate limiter; the shared send budget throttles it', function (): void {
     $job = new SendAppointmentReminderJob(1, (string) Str::uuid());
-    $middleware = $job->middleware();
 
-    expect($middleware)->toHaveCount(1)
-        ->and($middleware[0])->toBeInstanceOf(RateLimited::class);
-
-    $limiterName = new \ReflectionProperty($middleware[0], 'limiterName');
-    expect($limiterName->getValue($middleware[0]))->toBe('appointment-reminders');
+    expect($job->queue)->toBe('whatsapp')
+        ->and(method_exists($job, 'middleware'))->toBeFalse();
 });
 
 it('sends the pasted link in variable five when both a link and a pin exist', function (): void {

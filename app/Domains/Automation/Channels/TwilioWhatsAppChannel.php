@@ -11,6 +11,7 @@ use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
 use App\Domains\Automation\Support\WhatsAppParameterRedactor;
+use App\Domains\Automation\Support\WhatsAppRecipientHash;
 use App\Domains\Automation\Support\WhatsAppTemplateKey;
 use Twilio\Exceptions\TwilioException;
 use Twilio\Rest\Client;
@@ -114,6 +115,9 @@ final class TwilioWhatsAppChannel implements IMessageChannel
                 $data->therapistId,
                 $data->userId,
                 is_object($message) && isset($message->status) ? (string) $message->status : 'sent',
+                'twilio',
+                null,
+                $this->recipientHash($data),
             );
         } catch (\Throwable $loggingError) {
             $this->reportLoggingError($loggingError);
@@ -128,10 +132,18 @@ final class TwilioWhatsAppChannel implements IMessageChannel
                 $data->therapistId,
                 $data->userId,
                 (string) $exception->getCode(),
+                'twilio',
+                null,
+                $this->recipientHash($data),
             );
         } catch (\Throwable $loggingError) {
             $this->reportLoggingError($loggingError);
         }
+    }
+
+    private function recipientHash(MessageData $data): ?string
+    {
+        return app(WhatsAppRecipientHash::class)->of($data->to);
     }
 
     private function outboundRepository(): IOutboundMessageRepository

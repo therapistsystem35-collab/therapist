@@ -11,6 +11,7 @@ use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
+use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Notifications\DTO\CreateNotificationData;
@@ -372,16 +373,23 @@ final class SubscriptionExpiryService
 
         // Past-tense expired notice. Twilio: {{1}} = therapist display name. Meta
         // subscription_expiry: {{1}} English half, {{2}} the same name for the Arabic half.
-        $this->messageChannel->send(new MessageData(
-            to: $phone,
-            body: '',
-            variables: ['1' => $therapistName],
-            contentSid: trim((string) config('services.twilio.whatsapp_subscription_expiry_template')),
-            therapistId: (int) $user->id,
-            userId: (int) $user->id,
-            template: new WhatsAppTemplateMessage(WhatsAppTemplate::SubscriptionExpiry, 'en', [$therapistName, $therapistName]),
-            context: new MessageContext(MessageContext::USER, (int) $user->id),
-        ));
+        try {
+            $this->messageChannel->send(new MessageData(
+                to: $phone,
+                body: '',
+                variables: ['1' => $therapistName],
+                contentSid: trim((string) config('services.twilio.whatsapp_subscription_expiry_template')),
+                therapistId: (int) $user->id,
+                userId: (int) $user->id,
+                template: new WhatsAppTemplateMessage(WhatsAppTemplate::SubscriptionExpiry, 'en', [$therapistName, $therapistName]),
+                context: new MessageContext(MessageContext::USER, (int) $user->id),
+            ));
+        } catch (WhatsAppSendDeferred $deferred) {
+            // Nothing went out: queued again so the delayed retry can claim it and re-check it is still due.
+            $this->markWhatsAppStatus($deliveryId, SubscriptionExpiryWhatsAppDelivery::STATUS_QUEUED);
+
+            throw $deferred;
+        }
 
         $this->markWhatsAppStatus($deliveryId, SubscriptionExpiryWhatsAppDelivery::STATUS_SENT, sent: true);
 

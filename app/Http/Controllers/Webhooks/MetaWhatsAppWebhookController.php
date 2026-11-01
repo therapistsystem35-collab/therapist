@@ -37,10 +37,11 @@ final class MetaWhatsAppWebhookController
         $events = MetaWebhookPayload::extract(
             is_array($payload) ? $payload : [],
             trim((string) config('services.meta_whatsapp.phone_number_id')),
+            trim((string) config('services.meta_whatsapp.waba_id')),
         );
 
-        if ($events['statuses'] !== [] || $events['inbound'] !== []) {
-            ProcessMetaWhatsAppWebhookJob::dispatch($events['statuses'], $events['inbound']);
+        if ($events['statuses'] !== [] || $events['inbound'] !== [] || $events['account'] !== []) {
+            ProcessMetaWhatsAppWebhookJob::dispatch($events['statuses'], $events['inbound'], $events['account']);
         }
 
         return response('', 200);

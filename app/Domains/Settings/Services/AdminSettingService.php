@@ -39,6 +39,42 @@ class AdminSettingService
         return (bool) $this->getOrCreate()->whatsapp_reminders_enabled;
     }
 
+    /** The daily messaging limit Meta last reported, or null before it reported one. */
+    public function whatsAppMessagingLimit(): ?int
+    {
+        $limit = $this->getOrCreate()->whatsapp_messaging_limit;
+
+        return $limit !== null ? (int) $limit : null;
+    }
+
+    public function whatsAppQualityRating(): ?string
+    {
+        $rating = $this->getOrCreate()->whatsapp_quality_rating;
+
+        return $rating !== null ? (string) $rating : null;
+    }
+
+    /**
+     * The daily messaging limit Meta reported; null when Meta reports no fixed limit. Not audited:
+     * Meta reports it, no person changed it.
+     */
+    public function recordWhatsAppMessagingLimit(?int $limit): void
+    {
+        $this->getOrCreate()->forceFill([
+            'whatsapp_messaging_limit' => $limit,
+            'whatsapp_account_checked_at' => now(),
+        ])->save();
+    }
+
+    /** The quality rating Meta reported (GREEN, YELLOW, RED, UNKNOWN). Not audited, as above. */
+    public function recordWhatsAppQualityRating(string $rating): void
+    {
+        $this->getOrCreate()->forceFill([
+            'whatsapp_quality_rating' => mb_substr($rating, 0, 10),
+            'whatsapp_account_checked_at' => now(),
+        ])->save();
+    }
+
     public function updateGeneral(UpdateGeneralSettingsDTO $dto): AdminSetting
     {
         $setting = $this->getOrCreate();

@@ -7,11 +7,14 @@ namespace App\Domains\Automation\Actions;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Automation\Enums\WhatsAppSendClass;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
+use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Clients\IMetaWhatsAppClient;
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
 use App\Domains\Automation\Interface\Support\IInboundSenderContactResolver;
 use App\Domains\Automation\Models\OutboundMessage;
+use App\Domains\Automation\Services\WhatsAppSendBudget;
 use App\Domains\Automation\Support\WhatsAppProvider;
 use Illuminate\Support\Facades\Cache;
 
@@ -20,6 +23,9 @@ use Illuminate\Support\Facades\Cache;
  * sender per 24 hours, in English and Arabic, and points to the therapist: by number when the
  * sender is a patient (or guardian) with a recent or upcoming appointment. The inbound text is
  * never read, echoed or stored. Free-form text is allowed because the sender opened the window.
+ * The reply draws from the shared send budget's global windows and cooldown only: Meta does not
+ * count it against the daily recipient limit. Over budget it throws WhatsAppSendDeferred and the
+ * webhook job retries (statuses and this reply are both safe to repeat).
  */
 final class HandleInboundWhatsAppMessageAction
 {
@@ -35,6 +41,7 @@ final class HandleInboundWhatsAppMessageAction
         private readonly IInboundSenderContactResolver $contacts,
         private readonly IOutboundMessageRepository $messages,
         private readonly AuditLogService $auditLogService,
+        private readonly WhatsAppSendBudget $budget,
     ) {}
 
     public function execute(string $fromDigits, string $type = 'text'): void
@@ -49,6 +56,15 @@ final class HandleInboundWhatsAppMessageAction
 
         if (! Cache::add($key, true, self::WINDOW_SECONDS)) {
             return;
+        }
+
+        $decision = $this->budget->acquire(WhatsAppSendClass::Standard, null);
+
+        if (! $decision->allowed && $decision->reason !== null) {
+            // Let the retried webhook job answer this sender.
+            Cache::forget($key);
+
+            throw new WhatsAppSendDeferred($decision->reason, $decision->retryAfterSeconds);
         }
 
         $sender = '+'.$digits;

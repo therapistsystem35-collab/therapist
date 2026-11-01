@@ -93,7 +93,8 @@ it('keeps a password reset code out of the log, the audit row, system_errors and
 
     expect((string) DB::table('jobs')->value('payload'))->not->toContain('731905');
 
-    Artisan::call('queue:work', ['connection' => 'database', '--once' => true, '--stop-when-empty' => true]);
+    // WhatsApp login codes run on their own queue.
+    Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'whatsapp-otp', '--once' => true, '--stop-when-empty' => true]);
 
     $audit = DB::table('audit_logs')->get()->map(fn (object $row): string => json_encode($row))->implode("\n");
 

@@ -36,6 +36,11 @@ final class SystemMessageBuilder
             SystemNotificationType::EXPORT_READY => ['requesting_user'],
             SystemNotificationType::EXPORT_FAILED => ['requesting_user'],
             SystemNotificationType::BACKUP_FAILED => ['admin'],
+            SystemNotificationType::WHATSAPP_RECIPIENTS_80,
+            SystemNotificationType::WHATSAPP_RECIPIENTS_95,
+            SystemNotificationType::WHATSAPP_QUALITY_DROPPED,
+            SystemNotificationType::WHATSAPP_LIMIT_CHANGED,
+            SystemNotificationType::WHATSAPP_ACCOUNT_UPDATE => ['admin'],
             SystemNotificationType::EXERCISE_LIBRARY_IMPORT_FINISHED => ['requesting_user'],
             SystemNotificationType::EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED => ['requesting_user'],
             // Admin-authored broadcasts bypass the router (CreateNotificationData
@@ -198,6 +203,13 @@ final class SystemMessageBuilder
                 ],
                 default => throw new InvalidArgumentException('BACKUP_FAILED is admin-only.'),
             },
+            SystemNotificationType::WHATSAPP_RECIPIENTS_80,
+            SystemNotificationType::WHATSAPP_RECIPIENTS_95,
+            SystemNotificationType::WHATSAPP_QUALITY_DROPPED,
+            SystemNotificationType::WHATSAPP_LIMIT_CHANGED,
+            SystemNotificationType::WHATSAPP_ACCOUNT_UPDATE => $recipientRole === 'admin'
+                ? $this->whatsAppAlert($type, $payload)
+                : throw new InvalidArgumentException($type->name.' is admin-only.'),
             SystemNotificationType::EXERCISE_LIBRARY_IMPORT_FINISHED => match ($recipientRole) {
                 'requesting_user' => [
                     'title' => 'Exercise library import finished',
@@ -233,6 +245,45 @@ final class SystemMessageBuilder
             SystemNotificationType::AdminBroadcast => throw new InvalidArgumentException(
                 'AdminBroadcast uses admin-authored title/message via CreateNotificationData, not SystemMessageBuilder.',
             ),
+        };
+    }
+
+    /**
+     * Counts, ratings and Meta event names only: never a phone number or a recipient hash.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array{title: string, message: string}
+     */
+    private function whatsAppAlert(SystemNotificationType $type, array $payload): array
+    {
+        $count = (int) ($payload['count'] ?? 0);
+        $limit = (int) ($payload['limit'] ?? 0);
+        $from = (string) ($payload['from'] ?? 'unknown');
+        $to = (string) ($payload['to'] ?? 'unknown');
+        $event = (string) ($payload['event'] ?? 'an account event');
+
+        return match ($type) {
+            SystemNotificationType::WHATSAPP_RECIPIENTS_80 => [
+                'title' => 'WhatsApp Recipients at 80%',
+                'message' => "WhatsApp messaged {$count} of {$limit} allowed unique numbers in the last 24 hours. Nothing is paused yet.",
+            ],
+            SystemNotificationType::WHATSAPP_RECIPIENTS_95 => [
+                'title' => 'WhatsApp Recipients at 95%',
+                'message' => "WhatsApp messaged {$count} of {$limit} allowed unique numbers in the last 24 hours. Messages to new numbers wait until the count drops; login codes and lockout notices still go out.",
+            ],
+            SystemNotificationType::WHATSAPP_QUALITY_DROPPED => [
+                'title' => 'WhatsApp Quality Dropped',
+                'message' => "Meta rates the WhatsApp sender's quality {$to} (was {$from}). Check recent templates and opt-outs in WhatsApp Manager.",
+            ],
+            SystemNotificationType::WHATSAPP_LIMIT_CHANGED => [
+                'title' => 'WhatsApp Messaging Limit Changed',
+                'message' => "Meta changed the WhatsApp daily messaging limit from {$from} to {$to} unique numbers.",
+            ],
+            SystemNotificationType::WHATSAPP_ACCOUNT_UPDATE => [
+                'title' => 'WhatsApp Account Update',
+                'message' => "Meta sent a WhatsApp account update: {$event}. Check WhatsApp Manager.",
+            ],
+            default => throw new InvalidArgumentException($type->name.' is not a WhatsApp alert.'),
         };
     }
 

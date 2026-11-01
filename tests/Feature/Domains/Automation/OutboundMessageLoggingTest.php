@@ -74,12 +74,12 @@ it('passes the status callback url only when enabled', function (): void {
 it('never blocks or fails a send when the outbound log breaks', function (): void {
     $broken = new class implements IOutboundMessageRepository
     {
-        public function recordAccepted(?string $providerSid, string $templateKey, ?int $therapistId, ?int $userId, string $providerStatus, string $provider = 'twilio', ?MessageContext $context = null): void
+        public function recordAccepted(?string $providerSid, string $templateKey, ?int $therapistId, ?int $userId, string $providerStatus, string $provider = 'twilio', ?MessageContext $context = null, ?string $recipientHash = null): void
         {
             throw new RuntimeException('log table is down');
         }
 
-        public function recordFailedSend(string $templateKey, ?int $therapistId, ?int $userId, ?string $errorCode, string $provider = 'twilio', ?MessageContext $context = null): void
+        public function recordFailedSend(string $templateKey, ?int $therapistId, ?int $userId, ?string $errorCode, string $provider = 'twilio', ?MessageContext $context = null, ?string $recipientHash = null): void
         {
             throw new RuntimeException('log table is down');
         }

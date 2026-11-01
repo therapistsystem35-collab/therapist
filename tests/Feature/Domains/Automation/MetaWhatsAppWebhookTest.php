@@ -253,3 +253,96 @@ it('tries again on the next message when the reply could not be sent', function 
 
     Http::assertSentCount(2);
 });
+
+// ─── Account events: quality, messaging limit, account updates ─────────────
+
+const WEBHOOK_WABA_ID = '1847330349596877';
+
+/**
+ * @param  array<string, mixed>  $value
+ */
+function webhookAccountBody(string $field, array $value, string $wabaId = WEBHOOK_WABA_ID): string
+{
+    return (string) json_encode([
+        'object' => 'whatsapp_business_account',
+        'entry' => [['id' => $wabaId, 'time' => 1_762_000_000, 'changes' => [['field' => $field, 'value' => $value]]]],
+    ]);
+}
+
+function webhookAlerts(\App\Domains\Notifications\Enums\System\SystemNotificationType $type): int
+{
+    return \App\Domains\Notifications\Models\Notification::query()->where('type', $type->value)->count();
+}
+
+describe('account events', function (): void {
+    beforeEach(function (): void {
+        config(['services.meta_whatsapp.waba_id' => WEBHOOK_WABA_ID]);
+        User::factory()->admin()->create();
+        Http::fake(['graph.facebook.com/*' => Http::response(['quality_rating' => 'GREEN', 'id' => WEBHOOK_PHONE_NUMBER_ID])]);
+    });
+
+    it('stores the limit from a quality update, alerts once on a change, and polls the quality rating', function (): void {
+        webhookPost(webhookAccountBody('phone_number_quality_update', [
+            'display_phone_number' => '17576000073',
+            'event' => 'THROUGHPUT_UPGRADE',
+            'current_limit' => 'TIER_2K',
+        ]))->assertOk();
+
+        $settings = app(\App\Domains\Settings\Services\AdminSettingService::class);
+        $type = \App\Domains\Notifications\Enums\System\SystemNotificationType::WHATSAPP_LIMIT_CHANGED;
+
+        expect($settings->whatsAppMessagingLimit())->toBe(2000)
+            ->and($settings->whatsAppQualityRating())->toBe('GREEN')
+            ->and(webhookAlerts($type))->toBe(1);
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'GET' && str_contains($request->url(), 'fields=quality_rating'));
+
+        // The same limit again changes nothing.
+        webhookPost(webhookAccountBody('phone_number_quality_update', ['event' => 'THROUGHPUT_UPGRADE', 'current_limit' => 'TIER_2K']))->assertOk();
+        expect(webhookAlerts($type))->toBe(1);
+
+        // max_daily_conversations_per_business wins over current_limit.
+        webhookPost(webhookAccountBody('phone_number_quality_update', ['event' => 'DOWNGRADE', 'current_limit' => 'TIER_2K', 'max_daily_conversations_per_business' => 250]))->assertOk();
+        expect($settings->whatsAppMessagingLimit())->toBe(250)
+            ->and(webhookAlerts($type))->toBe(2);
+
+        $message = \App\Domains\Notifications\Models\Notification::query()->where('type', $type->value)->latest('id')->first()->message;
+        expect($message)->toContain('2000')->toContain('250')->not->toContain('17576000073');
+    });
+
+    it('alerts on every account_update, once per event within the hour', function (): void {
+        $type = \App\Domains\Notifications\Enums\System\SystemNotificationType::WHATSAPP_ACCOUNT_UPDATE;
+
+        webhookPost(webhookAccountBody('account_update', ['phone_number' => '17576000073', 'event' => 'ACCOUNT_VIOLATION']))->assertOk();
+        webhookPost(webhookAccountBody('account_update', ['phone_number' => '17576000073', 'event' => 'ACCOUNT_VIOLATION']))->assertOk();
+        webhookPost(webhookAccountBody('account_update', ['event' => 'DISABLED_UPDATE']))->assertOk();
+
+        $messages = \App\Domains\Notifications\Models\Notification::query()->where('type', $type->value)->pluck('message');
+
+        expect($messages)->toHaveCount(2)
+            ->and($messages->implode(' '))->toContain('ACCOUNT_VIOLATION')->toContain('DISABLED_UPDATE')->not->toContain('17576000073');
+    });
+
+    it('ignores account events for another WhatsApp Business Account', function (): void {
+        Queue::fake();
+
+        webhookPost(webhookAccountBody('account_update', ['event' => 'ACCOUNT_VIOLATION'], '999999999'))->assertOk();
+
+        Queue::assertNotPushed(ProcessMetaWhatsAppWebhookJob::class);
+    });
+
+    it('queues account events with the statuses and inbound messages', function (): void {
+        Queue::fake();
+
+        webhookPost(webhookAccountBody('phone_number_quality_update', ['event' => 'ONBOARDING', 'current_limit' => 'TIER_250']))->assertOk();
+
+        Queue::assertPushed(ProcessMetaWhatsAppWebhookJob::class, fn (ProcessMetaWhatsAppWebhookJob $job): bool => $job->statuses === []
+            && $job->inbound === []
+            && $job->account === [[
+                'field' => 'phone_number_quality_update',
+                'event' => 'ONBOARDING',
+                'current_limit' => 'TIER_250',
+                'max_daily_conversations_per_business' => null,
+            ]]);
+    });
+});

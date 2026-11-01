@@ -18,6 +18,7 @@ interface IOutboundMessageRepository
         string $providerStatus,
         string $provider = 'twilio',
         ?MessageContext $context = null,
+        ?string $recipientHash = null,
     ): void;
 
     public function recordFailedSend(
@@ -27,6 +28,7 @@ interface IOutboundMessageRepository
         ?string $errorCode,
         string $provider = 'twilio',
         ?MessageContext $context = null,
+        ?string $recipientHash = null,
     ): void;
 
     /** Applies a provider receipt. Returns false when the SID is unknown. */
