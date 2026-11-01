@@ -172,6 +172,9 @@ jobs:
       - name: Storage permissions
         run: chmod -R 777 storage bootstrap/cache
 
+      - name: Typecheck the React SPA
+        run: npx tsc --noEmit -p tsconfig.json
+
       - name: Build Assets
         run: npm run build
 

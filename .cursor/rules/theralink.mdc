@@ -5,7 +5,7 @@ alwaysApply: true
 
 # TheraLink
 
-Physiotherapy SaaS. Laravel 12 · PHP ^8.2 · Filament v4 · Livewire 3 · Tailwind 4 · Pest.  
+Physiotherapy SaaS. Laravel 12 · PHP ^8.2 · Filament v4 · Livewire 3 · Tailwind 4 · Pest. Frontend is migrating page by page to a React SPA (see **React SPA**).
 **Authority:** `docs/[01] Checkpoints/tech-stack-consistency-audit.md` overrides older habits when they conflict.
 
 ## Vision
@@ -118,7 +118,42 @@ No decorative filters. No Alpine `$watch` → `$wire.fetch*` without ignore isla
 - **Empty:** `<x-ui.empty-state>` — different copy for true-empty vs filtered no-results; omit CTA when filters are active. Guard: `EmptyStateComponentGuardTest`.
 - **No** inline `style=""` in panel UI. Exempt: `resources/views/exports/**`, appointment `*-print` + `pdf-header`, `resources/views/mail/**`. Runtime allowlist: Alpine `x-cloak`, interpolated metric `width`/`height`, CSS vars like `--sidebar-width`. Guard: `InlineStylesGuardTest`.
 - **Colors:** Admin `#3E6AB3` · Physio `#1A6B9E` · Patient `#0EA5E9`. Success stays olive `#639922`, separate from the panel accent.
-- No React/Vue/Bootstrap. Premium SaaS bar — not generic admin chrome.
+- No Vue/Bootstrap. React only inside the SPA migration (see **React SPA** below). Premium SaaS bar — not generic admin chrome.
+
+---
+
+## React SPA (migration in progress)
+
+Plan + specs: `docs/[09] Sweid/react-conversion/` (`3-migration-plan-a-to-z.md`, `pages/_shared/*`, one spec per page in `pages/{panel}/`). Base branch `play`. Filament/Livewire stay live until a panel is cut over; everything above still applies to Blade pages not yet migrated.
+
+**Stack:** React + TypeScript · React Router (basename from `window.__theralinkSpa`, `/next` until cutover) · TanStack Query · Axios (`lib/api/client.ts`, Sanctum cookie + XSRF) · React Hook Form + Zod · Tailwind 4 · Chart.js 4.4.1 · FullCalendar 6 · SurveyJS 3.0.2 · Laravel Echo → Reverb.
+
+**Layout** (`resources/js/spa/`, entry `main.tsx`, routes `router.tsx`):
+
+| Folder | Holds |
+|--------|-------|
+| `shells/` | `AdminShell` · `PhysioShell` · `PatientShell` · `AuthLayout` · `PublicLayout` · `BookingLayout`, plus `shared/` and `physio/` · `patient/` chrome |
+| `pages/{admin,physio,physio/patients,patient,auth,booking,public}/` | one module per Filament page; URL mirrors today's path |
+| `components/` | mirrors `resources/views/components`: `modal/` · `loading/` · `ui/` · `laralcn/` · `form/` · `charts/` · `calendar/` · `survey/` |
+| `lib/` | `api/` · `auth/` · `theme/` · `i18n/` · `realtime/` · `toast/` · `shell/` · `styles/` · `uiPrefs/` · `navigation/` |
+| `styles/` | `admin|physio|patient|public.css` — `@import` lists, same files and order as `_shared/css-load-order.md` |
+
+**Golden rule — same look, no redesign:**
+- **Reuse the existing CSS unchanged** (`public/css/**`, Filament theme, laralcn tokens). Same files, same order: `styles/base/{panel}.css` + `styles/{panel}.css` (host view `spa.partials.head-styles`); page CSS + registry bundles via `usePageStyles({ page, bundles })` (`lib/styles/`), never as Vite CSS imports in page modules.
+- **Copy the expanded Blade markup:** same tags and classes (incl. `fi-*`, `tm-*`, `tl-*`). Expand every `<x-…>` / Filament component to its view before porting. `class` → `className`; `wire:*` / `x-*` → React state + handlers.
+- No restyling or CSS cleanup during migration (Phase 7 only). Check each page side by side: old URL vs `/next` URL, desktop + mobile, three Physio themes, plus a CSS-leak check after visiting other pages.
+
+**Components:** one shared component per Blade component (`_shared/components.md`). Pattern A modals → `<FormModal>` / `<ConfirmModal>` (always mounted, `.is-open`, focus trap, Esc/overlay close, `lockWhen`, validation failure keeps it open). Loading → the same cases as the **Loading** table above (`BusyButton`, `TableOverlay`, `SectionOverlay`, `UploadProgress`, `CssGate`); busy state from React Query `isPending` / `isFetching`. Empty → `<EmptyState>` with true-empty vs filtered-empty copy. Icons → `@heroicons/react`, same names and `size-*`. Physio UI prefs keep today's localStorage and cookie keys (`useUiPref`). Form drafts and the unsaved-changes guard arrive with the first Physio page that needs them; `FormModal` already takes `dirtyKey` and `beforeClose`.
+
+**Backend for the SPA (thin):**
+- `routes/api.php` grouped `/api/{admin,physio,patient}` with `auth:sanctum` + the same role / subscription middleware as the panel.
+- Controllers in `app/Http/Controllers/Api/{Admin,Physio,Patient}/`: authorize → `*Rules` → DTO → **existing Action** → `JsonResource` (`app/Http/Resources/`). No domain logic in controllers; no new Actions that duplicate existing ones.
+- 422 errors keep today's field names. `EncryptedId` in URLs and params. Exports, PDFs, mail and print views stay Blade on the server.
+- Every endpoint gets Pest tests: auth, policy (other therapist → 403), validation, response shape.
+
+**Per page:** spec ✅ → API + tests → markup → CSS → interactions → states → side-by-side + flow checks → mark done in the plan tracker. One page (plus its nested pages) per PR into `play`. Freeze UI features on a page while it is being migrated; once migrated, new UI ships only in React.
+
+**Blade guard tests** (`InlineStylesGuardTest`, `EmptyStateComponentGuardTest`, …) stay until their Blade views are deleted. `tsc --noEmit` must be clean.
 
 ---
 
