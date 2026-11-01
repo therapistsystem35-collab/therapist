@@ -8,6 +8,11 @@ use App\Filament\Admin\Pages\Admins;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
+beforeEach(function (): void {
+    $this->withoutVite();
+    config(['theralink.react_preview' => false]);
+});
+
 it('returns the admins page over HTTP at admin-dashboard/admins', function (): void {
     $admin = User::factory()->admin()->create();
 
@@ -15,6 +20,14 @@ it('returns the admins page over HTTP at admin-dashboard/admins', function (): v
 
     $response->assertOk();
     $response->assertSee('Create admin', false);
+});
+
+it('sends the admins page to the React shell while the preview is on', function (): void {
+    config(['theralink.react_preview' => true]);
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->get('/admin-dashboard/admins')
+        ->assertRedirect('/next/admin-dashboard/admins');
 });
 
 it('forbids non-admin users from the admins page', function (): void {

@@ -15,6 +15,7 @@ use App\Domains\Users\Repositories\AdminUserRepository;
 use App\Domains\Users\Support\AdminUserFieldGuard;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -114,6 +115,10 @@ class Admins extends Page
     public function mount(): void
     {
         $this->authorize('viewAny', User::class);
+
+        if (config('theralink.react_preview') && SpaController::previewAllowsUser(request())) {
+            $this->redirect('/next/admin-dashboard/admins', navigate: false);
+        }
     }
 
     public function getHeading(): string|Htmlable|null
