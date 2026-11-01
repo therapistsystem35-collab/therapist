@@ -68,6 +68,8 @@ it('resolves online accounts including the viewing admin for admins only', funct
     ]);
 
     $this->actingAs($admin);
+    // Preview on sends the Filament page to /next before the component finishes mounting.
+    config(['theralink.react_preview' => false]);
 
     $rows = Livewire::test(Dashboard::class)
         ->instance()

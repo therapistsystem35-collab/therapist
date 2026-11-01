@@ -11,6 +11,7 @@ use App\Domains\Subscriptions\Services\AdminBillingService;
 use App\Domains\Subscriptions\Support\AdminDashboardMetricFormatter;
 use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Users\Repositories\AdminUserRepository;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Panel;
@@ -56,6 +57,12 @@ class Dashboard extends Page
     public function mount(): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
+
+        // The admin portal home is the React shell while the preview is on.
+        // Other admin URLs stay on Filament until each page is migrated.
+        if (config('theralink.react_preview') && SpaController::previewAllowsUser(request())) {
+            $this->redirect('/next/admin-dashboard', navigate: false);
+        }
     }
 
     /**

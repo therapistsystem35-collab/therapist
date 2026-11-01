@@ -87,6 +87,60 @@ declare global {
 export function useShellRealtime(panel: Panel, inboxChannel: string | undefined): void {
   const queryClient = useQueryClient();
 
+  // Presence is independent of the inbox channel, same as filament-realtime.js joinPresence().
+  // The dashboard "Live" card reads window.__theralinkPresenceOnline; it must not wait on me.inbox_channel.
+  useEffect(() => {
+    const echo = getEcho();
+    if (!echo) {
+      return;
+    }
+
+    const publish = (detail: PresenceDetail) => {
+      window.__theralinkPresenceOnline = detail;
+      window.dispatchEvent(new CustomEvent('theralink:presence-online', { detail }));
+    };
+    const empty: PresenceDetail = { total: 0, therapists: 0, patients: 0, admins: 0, therapistIds: [], adminIds: [] };
+
+    let leavePresence = () => {};
+    try {
+      // Rebuild from the members hash (keyed by user id) so several tabs of one user count once.
+      // Pusher stores user_info ({ role }) as the hash value — see routes/channels.php.
+      const channel = echo.join('online') as unknown as {
+        subscription?: { members?: { members?: Record<string, { role?: string } | undefined> } };
+        here: (cb: () => void) => typeof channel;
+        joining: (cb: () => void) => typeof channel;
+        leaving: (cb: () => void) => typeof channel;
+        error: (cb: () => void) => typeof channel;
+      };
+      const sync = () => {
+        const hash = channel.subscription?.members?.members ?? {};
+        const detail: PresenceDetail = { ...empty, therapistIds: [], adminIds: [] };
+        Object.entries(hash).forEach(([userId, info]) => {
+          const id = Number(userId);
+          if (!Number.isFinite(id) || id <= 0) return;
+          const role = info?.role != null ? String(info.role) : '';
+          if (role === 'therapist') {
+            detail.therapists += 1;
+            detail.therapistIds.push(id);
+          } else if (role === 'patient') {
+            detail.patients += 1;
+          } else if (role === 'admin') {
+            detail.admins += 1;
+            detail.adminIds.push(id);
+          }
+        });
+        detail.total = detail.therapists + detail.patients + detail.admins;
+        publish(detail);
+      };
+      channel.here(sync).joining(sync).leaving(sync).error(() => publish(empty));
+      leavePresence = () => echo.leave('online');
+    } catch {
+      publish(empty);
+    }
+
+    return () => leavePresence();
+  }, []);
+
   useEffect(() => {
     if (!inboxChannel) {
       return;
@@ -119,47 +173,6 @@ export function useShellRealtime(panel: Panel, inboxChannel: string | undefined)
       window.dispatchEvent(new CustomEvent(INBOX_UPDATED_WINDOW_EVENT, { detail: raw ?? {} }));
     });
 
-    const echo = getEcho();
-    let leavePresence = () => {};
-
-    if (echo) {
-      const publish = (detail: PresenceDetail) => {
-        window.__theralinkPresenceOnline = detail;
-        window.dispatchEvent(new CustomEvent('theralink:presence-online', { detail }));
-      };
-      const empty: PresenceDetail = { total: 0, therapists: 0, patients: 0, admins: 0, therapistIds: [], adminIds: [] };
-      // Rebuild from the members hash (keyed by user id) so several tabs of one user count once.
-      const channel = echo.join('online') as unknown as {
-        subscription?: { members?: { members?: Record<string, { role?: string } | undefined> } };
-        here: (cb: () => void) => typeof channel;
-        joining: (cb: () => void) => typeof channel;
-        leaving: (cb: () => void) => typeof channel;
-        error: (cb: () => void) => typeof channel;
-      };
-      const sync = () => {
-        const hash = channel.subscription?.members?.members ?? {};
-        const detail: PresenceDetail = { ...empty, therapistIds: [], adminIds: [] };
-        Object.entries(hash).forEach(([userId, info]) => {
-          const id = Number(userId);
-          if (!Number.isFinite(id) || id <= 0) return;
-          const role = info?.role != null ? String(info.role) : '';
-          if (role === 'therapist') {
-            detail.therapists += 1;
-            detail.therapistIds.push(id);
-          } else if (role === 'patient') {
-            detail.patients += 1;
-          } else if (role === 'admin') {
-            detail.admins += 1;
-            detail.adminIds.push(id);
-          }
-        });
-        detail.total = detail.therapists + detail.patients + detail.admins;
-        publish(detail);
-      };
-      channel.here(sync).joining(sync).leaving(sync).error(() => publish(empty));
-      leavePresence = () => echo.leave('online');
-    }
-
     // Same window event the Notifications page listens to for export downloads.
     const onDownload = (event: Event) => {
       const detail = (event as CustomEvent<{ url?: string }>).detail;
@@ -169,7 +182,6 @@ export function useShellRealtime(panel: Panel, inboxChannel: string | undefined)
 
     return () => {
       stopInbox();
-      leavePresence();
       window.removeEventListener('download-notification-export', onDownload);
     };
   }, [panel, inboxChannel, queryClient]);
