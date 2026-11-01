@@ -6,6 +6,7 @@ namespace App\Filament\Admin\Pages;
 
 use App\Domains\Subscriptions\Services\AdminBillingService;
 use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -29,6 +30,19 @@ class Billing extends Page
     public function boot(AdminBillingService $billingService): void
     {
         $this->billingService = $billingService;
+    }
+
+    public function mount(): void
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
+        if (
+            config('theralink.react_preview')
+            && SpaController::previewAllowsUser(request())
+            && request()->is('admin-dashboard', 'admin-dashboard/*')
+        ) {
+            $this->redirect('/next/admin-dashboard/billing', navigate: false);
+        }
     }
 
     public function getHeading(): string|Htmlable|null
