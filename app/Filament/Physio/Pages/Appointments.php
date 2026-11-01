@@ -6,28 +6,21 @@ namespace App\Filament\Physio\Pages;
 
 use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Appointments\Actions\GetTherapistAppointmentStatsAction;
-use App\Domains\Appointments\DTO\TherapistCalendarRangeQueryData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
-use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
-use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
-use App\Domains\Appointments\Services\AppointmentCalendarQueryService;
 use App\Domains\Appointments\Services\AppointmentService;
-use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingCapacityProbeService;
-use App\Domains\Booking\Services\BookingRequestSheetService;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\ManagesAppointmentDetail;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Physio\Livewire\Concerns\ResolvesAppointmentBookingLocations;
-use App\Filament\Physio\Support\AppointmentDetailPayload;
+use App\Filament\Physio\Support\AppointmentCalendarFeed;
 use BackedEnum;
 use Carbon\Carbon;
-use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Livewire\Attributes\Locked;
@@ -42,7 +35,7 @@ class Appointments extends Page
     use ResolvesAppointmentBookingLocations;
 
     /** Offset-less wall clock for FullCalendar's UTC coercion. */
-    private const string CALENDAR_WALL_FORMAT = 'Y-m-d\\TH:i:s';
+    private const string CALENDAR_WALL_FORMAT = AppointmentCalendarFeed::WALL_FORMAT;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
 
@@ -307,93 +300,16 @@ class Appointments extends Page
 
     public function getCalendarEvents(string $rangeStart, string $rangeEnd): array
     {
-        $start = Carbon::parse($rangeStart)->format('Y-m-d');
-        $endInclusive = Carbon::parse($rangeEnd)->subSecond()->format('Y-m-d');
-
-        if (Carbon::parse($start)->gt(Carbon::parse($endInclusive))) {
-            return [];
-        }
-
-        $practiceTimezone = $this->currentPracticeTimezone();
-
-        $appointments = app(AppointmentCalendarQueryService::class)
-            ->forRange(new TherapistCalendarRangeQueryData(
-                therapistId: $this->therapistId(),
-                start: $start,
-                end: $endInclusive,
-                status: $this->statusFilter !== 'all' ? $this->statusFilter : null,
-                patientId: $this->toolbarSelectedPatientId > 0
-                    ? $this->toolbarSelectedPatientId : null,
-                locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
-                guestName: $this->toolbarGuestNameFilter(),
-                source: $this->sourceFilter === self::SOURCE_FILTER_ONLINE ? AppointmentSource::OnlineBooking->value : null,
-            ))
-            ->map(fn (AppointmentSchedule $appt): array => $this->mapAppointmentToCalendarEvent($appt, $practiceTimezone))
-            ->values()
-            ->all();
-
-        return [...$appointments, ...$this->pendingPlaceholderEvents($start, $endInclusive)];
-    }
-
-    /**
-     * Pending booking requests as faded, non draggable placeholders on their slot (spec 10.9), in the
-     * month, week and day views alike. They are not appointments: no detail, no appointment id, never
-     * editable. Hidden while a status, location type or patient filter is on, because none of those
-     * describe a request. The "Online booked" source filter keeps them: every request came through the
-     * booking link, so it is the online booking that is still waiting.
-     *
-     * The feed is read again whenever the waiting requests change (BookingRequestsSheet poll, and as soon
-     * as the browser tab is shown again), so a request sent while the calendar is open appears on its own.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function pendingPlaceholderEvents(string $start, string $endInclusive): array
-    {
-        if (! (bool) config('booking.enabled')
-            || $this->statusFilter !== 'all'
-            || $this->locationFilter !== 'all'
-            || $this->toolbarSelectedPatientId > 0
-            || $this->toolbarGuestNameFilter() !== null) {
-            return [];
-        }
-
-        return app(BookingRequestSheetService::class)
-            ->pendingRequests($this->therapistId())
-            ->filter(fn (BookingRequest $request): bool => $request->date->toDateString() >= $start && $request->date->toDateString() <= $endInclusive)
-            ->map(function (BookingRequest $request): array {
-                $startWall = CarbonImmutable::parse($request->date->toDateString().' '.substr((string) $request->start_time, 0, 5), 'UTC');
-                $endAt = $startWall->addMinutes(max(1, (int) $request->duration_min));
-                $displayEnd = $endAt->gt($startWall->endOfDay()) ? $startWall->endOfDay() : $endAt;
-                $name = $request->patient !== null
-                    ? trim((string) $request->patient->user?->fullName())
-                    : trim((string) $request->full_name);
-
-                return [
-                    'title' => __('booking.physio_calendar.request_title', ['name' => $name !== '' ? $name : __('booking.physio_calendar.request_patient')]),
-                    'start' => $startWall->format(self::CALENDAR_WALL_FORMAT),
-                    'end' => $displayEnd->format(self::CALENDAR_WALL_FORMAT),
-                    'editable' => false,
-                    'startEditable' => false,
-                    'durationEditable' => false,
-                    'classNames' => ['appt-fc-event', 'appt-fc-event--pending'],
-                    'extendedProps' => [
-                        'status' => 'pending',
-                        'pending_request' => true,
-                        'request_id' => (int) $request->id,
-                        'duration_minutes' => (int) $request->duration_min,
-                    ],
-                ];
-            })
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function currentPracticeTimezone(): string
-    {
-        return $this->clock->practiceZone($this->therapistId());
+        return app(AppointmentCalendarFeed::class)->events(
+            therapistId: $this->therapistId(),
+            rangeStart: $rangeStart,
+            rangeEnd: $rangeEnd,
+            statusFilter: $this->statusFilter,
+            locationFilter: $this->locationFilter,
+            sourceFilter: $this->sourceFilter,
+            patientId: $this->toolbarSelectedPatientId > 0 ? $this->toolbarSelectedPatientId : null,
+            guestName: $this->toolbarGuestNameFilter(),
+        );
     }
 
     /**
@@ -412,71 +328,6 @@ class Appointments extends Page
             $user->middle_name ?? null,
             $user->last_name ?? null,
         ])->filter(fn (mixed $part): bool => filled($part))->implode(' '));
-    }
-
-    private function bookingAppointmentPatientDisplayName(AppointmentSchedule $appt): string
-    {
-        if (filled($appt->guest_patient_name)) {
-            return trim((string) $appt->guest_patient_name);
-        }
-
-        return $this->bookingPatientUserDisplayName($appt->patient?->user);
-    }
-
-    /**
-     * FullCalendar runs with timeZone 'UTC' as a wall-clock coercion, so
-     * events are offset-less stored wall clocks, read from the same instant
-     * as the detail label and abbreviation.
-     */
-    private function mapAppointmentToCalendarEvent(AppointmentSchedule $appt, string $practiceTimezone): array
-    {
-        $startWall = self::calendarWallClock($this->clock->displayStartAt($appt));
-        $durationMinutes = max(1, (int) $appt->duration);
-        $endAt = $startWall->addMinutes($durationMinutes);
-        $dayEnd = $startWall->endOfDay();
-        $displayEnd = $endAt->gt($dayEnd) ? $dayEnd : $endAt;
-        $displayName = $this->bookingAppointmentPatientDisplayName($appt);
-        $online = $appt->source === AppointmentSource::OnlineBooking;
-
-        // Prefer classNames over FullCalendar `color` — `color` forces white text
-        // on pastel fills and breaks contrast. Theme fills/text live in CSS.
-        $classNames = array_values(array_filter([
-            'appt-fc-event',
-            'appt-fc-event--'.$appt->displayStatusValue(),
-            'appt-fc-event-type--'.$appt->type->value,
-            'appt-loc-fc-event--'.$appt->location_type->value,
-            $endAt->gt($dayEnd) ? 'appt-fc-event--continues-next-day' : null,
-            // The badge, the teal edge and the globe follow provenance, not status, and stay for the life of
-            // the appointment (spec 10.10). The globe takes the place of the clinic icon: online is clinic only.
-            $online ? 'appt-fc-event--online' : null,
-            $online ? 'appt-fc-icon--globe' : null,
-        ]));
-
-        return [
-            'title' => $displayName !== '' ? $displayName : '—',
-            'start' => $startWall->format(self::CALENDAR_WALL_FORMAT),
-            'end' => $displayEnd->format(self::CALENDAR_WALL_FORMAT),
-            'editable' => true,
-            'startEditable' => true,
-            'durationEditable' => true,
-            'classNames' => $classNames,
-            'extendedProps' => [
-                'status' => $appt->status->value,
-                'type' => $appt->type->value,
-                'location_type' => $appt->location_type->value,
-                'appointment_id' => (int) $appt->id,
-                'is_guest' => $appt->patient_id === null,
-                'online_booked' => $online,
-                'injury_id' => $appt->injury_id !== null ? (int) $appt->injury_id : null,
-                'duration_minutes' => $durationMinutes,
-                'continues_next_day' => $endAt->gt($dayEnd),
-                'detail' => AppointmentDetailPayload::fromModel(
-                    $appt,
-                    $displayName,
-                    currentPracticeTimezone: $practiceTimezone,
-                ),
-            ],
-        ];
     }
 
     /**
@@ -499,11 +350,6 @@ class Appointments extends Page
     public function getCalendarNow(): string
     {
         return $this->clock->nowFor($this->therapistId())->format(self::CALENDAR_WALL_FORMAT);
-    }
-
-    private static function calendarWallClock(CarbonImmutable $zoned): CarbonImmutable
-    {
-        return CarbonImmutable::parse($zoned->format('Y-m-d H:i:s'), 'UTC');
     }
 
     /**
