@@ -12,6 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        // JSON API for the React SPA (migration Phase 1.4): Sanctum stateful, same session as the panels.
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         channels: __DIR__.'/../routes/channels.php',
         health: '/up',
@@ -64,6 +66,22 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(prepend: [
             \App\Http\Middleware\ForceHttpsUrls::class,
         ]);
+
+        // React SPA: requests from APP_URL / SANCTUM_STATEFUL_DOMAINS get session cookies + CSRF, so the
+        // Blade login session works on /api/* (Sanctum stateful mode, no tokens).
+        $middleware->statefulApi();
+
+        $middleware->api(append: [
+            \App\Http\Middleware\PreventSensitiveResponseCaching::class,
+            \App\Core\Auth\Middleware\RejectSoftDeletedAuthenticatedUser::class,
+            \App\Core\Auth\Middleware\RecordUserLastSeen::class,
+        ]);
+
+        // The /next preview flag 404 runs before `auth`, so a disabled preview never redirects to login.
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            prepend: \App\Http\Middleware\EnsureReactPreviewEnabled::class,
+        );
 
         $middleware->web(append: [
             \App\Http\Middleware\AssignCspNonce::class,

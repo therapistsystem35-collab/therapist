@@ -2,6 +2,7 @@
 
 use App\Core\Auth\Http\Controllers\ResetPasswordController;
 use App\Core\Auth\Middleware\EnsureUserIsAdmin;
+use App\Core\Auth\Middleware\EnsureUserIsPatient;
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Domains\Exercises\Enums\ExerciseApiPanel;
 use App\Http\Controllers\Auth\ActivateAccountController;
@@ -23,10 +24,12 @@ use App\Http\Controllers\PublicSite\HomeController;
 use App\Http\Controllers\PublicSite\TherapistPhotoController;
 use App\Http\Controllers\PublicSite\WaitingListController;
 use App\Http\Controllers\Rum\WebVitalsBeaconController;
+use App\Http\Controllers\Spa\SpaController;
 use App\Http\Controllers\Webhooks\MetaWhatsAppWebhookController;
 use App\Http\Controllers\Webhooks\TwilioStatusCallbackController;
 use App\Http\Controllers\Whish\WhishCallbackController;
 use App\Http\Middleware\BookingPublicPage;
+use App\Http\Middleware\EnsureReactPreviewEnabled;
 use App\Http\Middleware\MarkExerciseShareResponse;
 use App\Http\Middleware\PrivatePageHeaders;
 use App\Http\Middleware\ProtectContactForm;
@@ -188,6 +191,38 @@ Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
             ->middleware('throttle:exercises-api')
             ->whereNumber('exercise')
             ->name('admin.api.exercises.session-usage');
+    });
+
+// React SPA preview (migration Phase 1.5): /next/{panel path} mirrors the Filament URLs and is gated by
+// REACT_PREVIEW. Each panel keeps its own role middleware, exactly as the Filament panel does.
+Route::middleware(['web', EnsureReactPreviewEnabled::class, 'auth'])
+    ->prefix('next')
+    ->name('spa.')
+    ->group(function (): void {
+        Route::get('/admin-dashboard/{path?}', SpaController::class)
+            ->where('path', '.*')
+            ->defaults('panel', 'admin')
+            ->middleware(EnsureUserIsAdmin::class)
+            ->name('admin');
+
+        Route::get('/physio-dashboard/{path?}', SpaController::class)
+            ->where('path', '.*')
+            ->defaults('panel', 'physio')
+            ->middleware(EnsureUserIsPhysioTherapist::class)
+            ->name('physio');
+
+        Route::get('/patient-dashboard/{path?}', SpaController::class)
+            ->where('path', '.*')
+            ->defaults('panel', 'patient')
+            ->middleware(EnsureUserIsPatient::class)
+            ->name('patient');
+
+        // Phase 1.7 dev-only showcase of the shared components (router.tsx registers it only in Vite dev).
+        if (app()->isLocal()) {
+            Route::get('/_components', SpaController::class)
+                ->defaults('panel', 'physio')
+                ->name('components');
+        }
     });
 
 // Map and contact buttons of WhatsApp appointment messages. The code is unguessable, holds no id or

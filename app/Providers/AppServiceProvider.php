@@ -386,6 +386,17 @@ class AppServiceProvider extends ServiceProvider
             },
         );
 
+        // React SPA JSON API (routes/api.php).
+        \Illuminate\Support\Facades\RateLimiter::for(
+            'api',
+            function (\Illuminate\Http\Request $request): \Illuminate\Cache\RateLimiting\Limit {
+                $max = max(1, (int) config('theralink.rate_limits.api_per_minute', 300));
+                $key = (string) ($request->user()?->getAuthIdentifier() ?: $request->ip());
+
+                return \Illuminate\Cache\RateLimiting\Limit::perMinute($max)->by($key);
+            },
+        );
+
         // Physio/Admin exercise JSON islands (routes/web.php). Configurable so
         // Feature rate-limit tests can use a small ceiling without changing prod.
         \Illuminate\Support\Facades\RateLimiter::for(

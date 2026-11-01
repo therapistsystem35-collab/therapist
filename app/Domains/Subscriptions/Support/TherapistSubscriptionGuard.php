@@ -115,6 +115,26 @@ final class TherapistSubscriptionGuard
             return true;
         }
 
+        // React SPA (migration): the same two pages under the /next preview and their /api/physio endpoints.
+        // Plus the shell data those two pages render with today (sidebar + initial badge counts, brief meter,
+        // the referral-gift / expiry-notice popups) — read-only, or the two popup dismissals that are already
+        // allowlisted for Livewire below. Daily briefing, theme save, badge refresh and export download stay blocked.
+        $spaAllowed = [
+            'next/physio-dashboard/subscription',
+            'next/physio-dashboard/settings',
+            'api/physio/subscription',
+            'api/physio/settings',
+            'api/physio/shell',
+            'api/physio/brief-usage',
+            'api/physio/popups',
+        ];
+
+        foreach ($spaAllowed as $allowed) {
+            if ($path === $allowed || str_starts_with($path, $allowed.'/')) {
+                return true;
+            }
+        }
+
         if ($request->is('livewire/*')) {
             return self::livewireRequestIsForLockedOutAllowlistedPage($request)
                 || self::livewireRequestReferencesComponent($request, 'PhysioReferralGiftModal', 'physio-referral-gift-modal')

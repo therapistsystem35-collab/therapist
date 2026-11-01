@@ -34,8 +34,16 @@ class EnsureUserIsPatient
 
         if (! $user->is_active) {
             Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+
+            // API calls without the SPA origin carry no session (Sanctum stateful applies only to the SPA).
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Your account is inactive. Please contact your therapist.'], 401);
+            }
 
             return redirect('/login')
                 ->with('error', 'Your account is inactive. Please contact your therapist.');
