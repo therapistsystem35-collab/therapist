@@ -1,53 +1,47 @@
-import { SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuLink, SidebarTrigger } from '../../components/laralcn/Sidebar';
+import { Bars3Icon } from '@heroicons/react/24/outline';
+import { useEffect, useState } from 'react';
+import { Button } from '../../components/ui/Button';
 import type { ShellData } from '../../lib/shell/types';
 import { ShellLink } from './ShellLink';
+import { useShellChrome } from './shellChrome';
 
-/**
- * filament/shared/laralcn/sidebar-header.blade.php + sidebar-brand-button.blade.php:
- * full logo when expanded, square icon when collapsed; light/dark variants when the panel has them.
- */
+/** Full logo when the sidebar is expanded, square icon when it is collapsed. Light artwork when the theme is white. */
 const LOGO_WIDTH = 703;
 const LOGO_HEIGHT = 497;
 
+function useDocumentTheme(): string {
+  const [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') ?? 'colored');
+
+  useEffect(() => {
+    const sync = () => setTheme(document.documentElement.getAttribute('data-theme') ?? 'colored');
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+
+  return theme;
+}
+
 export function SidebarBrandHeader({ shell }: { shell: ShellData }) {
+  const { collapsed, toggleSidebar } = useShellChrome();
+  const theme = useDocumentTheme();
   const { brand } = shell;
+  const light = theme === 'white';
+  const logo = light && brand.logo_light ? brand.logo_light : brand.logo;
+  const icon = light && brand.icon_light ? brand.icon_light : brand.icon;
 
   return (
-    <SidebarHeader className="laralcn-sidebar-header">
-      <div className="laralcn-sidebar-header__row flex w-full items-center gap-1">
-        <SidebarMenu className="min-w-0 flex-1">
-          <SidebarMenuItem>
-            <SidebarMenuLink
-              size="lg"
-              href={shell.urls.dashboard}
-              tooltip={`TheraLink · ${shell.panel_label}`}
-              className="laralcn-sidebar-brand-button hover:bg-transparent active:bg-transparent data-[active=true]:bg-transparent data-[state=open]:bg-transparent"
-              renderLink={({ href, ...props }) => <ShellLink href={String(href)} {...props} />}
-            >
-              <div className="laralcn-sidebar-brand-mark flex w-full items-center justify-start overflow-visible">
-                {brand.logo_light ? (
-                  <>
-                    <img src={brand.logo} alt="TheraLink" className="laralcn-sidebar-brand-logo laralcn-sidebar-brand-logo--on-dark" width={LOGO_WIDTH} height={LOGO_HEIGHT} loading="eager" fetchPriority="high" decoding="async" />
-                    <img src={brand.logo_light} alt="TheraLink" className="laralcn-sidebar-brand-logo laralcn-sidebar-brand-logo--on-light" width={LOGO_WIDTH} height={LOGO_HEIGHT} loading="lazy" decoding="async" />
-                  </>
-                ) : (
-                  <img src={brand.logo} alt="TheraLink" className="laralcn-sidebar-brand-logo" width={LOGO_WIDTH} height={LOGO_HEIGHT} loading="eager" fetchPriority="high" decoding="async" />
-                )}
-                {brand.icon_light ? (
-                  <>
-                    <img src={brand.icon} alt="" aria-hidden="true" className="laralcn-sidebar-brand-icon laralcn-sidebar-brand-icon--on-dark" width={32} height={32} loading="lazy" decoding="async" />
-                    <img src={brand.icon_light} alt="" aria-hidden="true" className="laralcn-sidebar-brand-icon laralcn-sidebar-brand-icon--on-light" width={32} height={32} loading="lazy" decoding="async" />
-                  </>
-                ) : (
-                  <img src={brand.icon} alt="" aria-hidden="true" className="laralcn-sidebar-brand-icon" width={32} height={32} loading="lazy" decoding="async" />
-                )}
-              </div>
-            </SidebarMenuLink>
-          </SidebarMenuItem>
-        </SidebarMenu>
-
-        <SidebarTrigger className="laralcn-sidebar-header-trigger shrink-0" />
-      </div>
-    </SidebarHeader>
+    <div className={`flex items-center gap-1 px-2 py-3 ${collapsed ? 'flex-col' : ''}`}>
+      <ShellLink href={shell.urls.dashboard} className="flex min-w-0 flex-1 items-center" title={`TheraLink · ${shell.panel_label}`}>
+        {collapsed ? (
+          <img src={icon} alt="" aria-hidden="true" className="size-8 object-contain" width={32} height={32} />
+        ) : (
+          <img src={logo} alt="TheraLink" className="h-8 w-auto max-w-full object-contain" width={LOGO_WIDTH} height={LOGO_HEIGHT} />
+        )}
+      </ShellLink>
+      <Button variant="ghost" size="sm" iconOnly aria-label="Toggle sidebar" onClick={toggleSidebar} icon={<Bars3Icon className="size-4" />}>
+        Toggle sidebar
+      </Button>
+    </div>
   );
 }

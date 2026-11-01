@@ -2,9 +2,8 @@ import { useMemo } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * Renders server-rendered <svg> markup (the shell API's <x-filament::icon> output) as a real <svg> element,
- * so it can sit directly inside menu buttons (`[&>svg]:size-4`) with extra classes merged in, exactly like
- * `<x-filament::icon :icon="…" class="size-4 shrink-0" />` (class → "fi-icon fi-size-md size-4 shrink-0").
+ * Renders server-rendered svg markup from the shell payload as a real svg element,
+ * and merges the size classes passed in with the classes already on that svg.
  */
 const cache = new Map<string, { attrs: Record<string, string>; className: string; inner: string } | null>();
 

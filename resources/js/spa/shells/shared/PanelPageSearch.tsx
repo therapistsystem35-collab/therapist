@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { Input } from '../../components/form/Input';
+import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { cn } from '../../lib/cn';
 import { useClickOutside } from '../../lib/overlay';
 import { isMigrated } from '../../lib/shell/paths';
 import type { ShellData } from '../../lib/shell/types';
 import { ShellLink } from './ShellLink';
 
 /**
- * filament/shared/panel-page-search.blade.php + Alpine `panelPageSearch` (panel-page-search-scripts):
- * index of visible nav pages A→Z, first 8 results, Ctrl/⌘ + K (not while typing, not when collapsed on
- * < 1024px), ↑/↓, Enter, Esc, clear button. Hidden (collapsed) below 1024px.
+ * Index of the panel's pages. First 8 matches. Ctrl/Cmd+K opens it (not while typing, and not below 1024px).
+ * Arrow keys move the highlight, Enter opens the page, Escape clears it.
  */
 const MOBILE_QUERY = '(max-width: 1023px)';
 
@@ -94,89 +94,88 @@ export function PanelPageSearch({ shell }: { shell: ShellData }) {
 
   const id = `panel-page-search-input-${shell.panel}`;
 
-  return (
-    <div className="panel-page-search" ref={rootRef}>
-      {!mobileCollapsed && (
-        <div className="panel-page-search__field-wrap">
-          <label className="sr-only" htmlFor={id}>
-            Search pages
-          </label>
-          <div className="panel-page-search__field">
-            <MagnifyingGlassIcon className="panel-page-search__icon" aria-hidden="true" />
-            <input
-              id={id}
-              ref={inputRef}
-              type="search"
-              className="panel-page-search__input"
-              placeholder="Search pages…"
-              autoComplete="off"
-              spellCheck={false}
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                openDropdown();
-              }}
-              onFocus={openDropdown}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') {
-                  event.preventDefault();
-                  close();
-                } else if (event.key === 'ArrowDown') {
-                  event.preventDefault();
-                  moveActive(1);
-                } else if (event.key === 'ArrowUp') {
-                  event.preventDefault();
-                  moveActive(-1);
-                } else if (event.key === 'Enter') {
-                  event.preventDefault();
-                  navigateActive();
-                }
-              }}
-            />
-            {query.trim() !== '' && (
-              <button
-                type="button"
-                className="panel-page-search__clear"
-                aria-label="Clear search"
-                onClick={() => {
-                  setQuery('');
-                  setActiveIndex(0);
-                  setOpen(false);
-                  requestAnimationFrame(() => inputRef.current?.focus());
-                }}
-              >
-                <XMarkIcon className="panel-page-search__clear-icon" aria-hidden="true" />
-              </button>
-            )}
-            <kbd className="panel-page-search__shortcut" aria-hidden="true">
-              ⌘K
-            </kbd>
-          </div>
+  if (mobileCollapsed) {
+    return null;
+  }
 
-          {open && (filteredPages.length > 0 || query.trim() !== '') && (
-            <div className="panel-page-search__dropdown">
-              {filteredPages.length === 0 && (
-                <EmptyState title="No pages match" description="Try a different search term." icon={MagnifyingGlassIcon} size="compact" />
-              )}
-              <ul className="panel-page-search__results" role="listbox">
-                {filteredPages.map((page, index) => (
-                  <li role="presentation" key={page.url}>
-                    <ShellLink
-                      href={page.url}
-                      className={cn('panel-page-search__result', index === activeIndex && 'is-active')}
-                      role="option"
-                      aria-selected={index === activeIndex}
-                      onMouseEnter={() => setActiveIndex(index)}
-                      onClick={close}
-                    >
-                      <span className="panel-page-search__result-label">{page.label}</span>
-                      {page.group ? <span className="panel-page-search__result-group">{page.group}</span> : null}
-                    </ShellLink>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+  return (
+    <div className="relative min-w-0 flex-1" ref={rootRef}>
+      <label className="sr-only" htmlFor={id}>
+        Search pages
+      </label>
+      <div className="flex items-center gap-2">
+        <MagnifyingGlassIcon className="size-4 shrink-0 text-muted" aria-hidden="true" />
+        <Input
+          id={id}
+          ref={inputRef}
+          type="search"
+          placeholder="Search pages…"
+          autoComplete="off"
+          spellCheck={false}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            openDropdown();
+          }}
+          onFocus={openDropdown}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              close();
+            } else if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              moveActive(1);
+            } else if (event.key === 'ArrowUp') {
+              event.preventDefault();
+              moveActive(-1);
+            } else if (event.key === 'Enter') {
+              event.preventDefault();
+              navigateActive();
+            }
+          }}
+        />
+        {query.trim() !== '' && (
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label="Clear search"
+            icon={<XMarkIcon className="size-4" />}
+            onClick={() => {
+              setQuery('');
+              setActiveIndex(0);
+              setOpen(false);
+              requestAnimationFrame(() => inputRef.current?.focus());
+            }}
+          >
+            Clear search
+          </Button>
+        )}
+        <kbd className="hidden shrink-0 text-label text-muted xl:inline" aria-hidden="true">
+          ⌘K
+        </kbd>
+      </div>
+
+      {open && (filteredPages.length > 0 || query.trim() !== '') && (
+        <div className="absolute left-0 right-0 z-50 mt-2 max-h-80 overflow-auto rounded-card border border-border bg-surface p-1 shadow-overlay">
+          {filteredPages.length === 0 && <EmptyState title="No pages match" description="Try a different search term." icon={MagnifyingGlassIcon} size="compact" />}
+          <ul role="listbox">
+            {filteredPages.map((page, index) => (
+              <li role="presentation" key={page.url}>
+                <ShellLink
+                  href={page.url}
+                  className={`flex items-center justify-between gap-3 rounded-control px-3 py-2 text-control ${index === activeIndex ? 'bg-[color-mix(in_srgb,var(--color-primary)_12%,var(--color-surface))] text-primary' : 'text-foreground'}`}
+                  role="option"
+                  aria-selected={index === activeIndex}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={close}
+                >
+                  <span className="truncate">{page.label}</span>
+                  {page.group ? <span className="shrink-0 text-label text-muted">{page.group}</span> : null}
+                </ShellLink>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

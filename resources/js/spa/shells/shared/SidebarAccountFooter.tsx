@@ -1,42 +1,51 @@
 import { ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
 import { Avatar } from '../../components/ui/Avatar';
-import { SidebarFooter } from '../../components/laralcn/Sidebar';
+import { Button } from '../../components/ui/Button';
 import type { ShellData } from '../../lib/shell/types';
 import { LogoutForm } from './LogoutForm';
 import { ShellLink } from './ShellLink';
+import { useShellChrome } from './shellChrome';
 
-/** filament/shared/laralcn/sidebar-account-footer.blade.php */
+/** Name, email, and sign out at the bottom of the sidebar. The copy hides when the sidebar is collapsed. */
 export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
+  const { collapsed } = useShellChrome();
   const { user, urls } = shell;
   const fallback = user.name.slice(0, 1).toUpperCase();
   const identity = (
     <>
       <Avatar shape="rounded" src={user.avatar_url} fallback={fallback} />
-      <div className="laralcn-sidebar-account-copy min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
-        <p className="laralcn-sidebar-account-name truncate">{user.name}</p>
-        {user.email !== '' ? <p className="laralcn-sidebar-account-email truncate">{user.email}</p> : null}
-      </div>
+      {collapsed ? null : (
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-control text-foreground">{user.name}</p>
+          {user.email !== '' ? <p className="truncate text-label text-muted">{user.email}</p> : null}
+        </div>
+      )}
     </>
   );
 
   return (
-    <SidebarFooter className="laralcn-sidebar-account-footer">
-      <div className="laralcn-sidebar-account">
+    <div className="mt-auto border-t border-border p-2">
+      <div className={`flex items-center gap-2 ${collapsed ? 'flex-col' : ''}`}>
         {urls.settings ? (
-          <ShellLink href={urls.settings} className="laralcn-sidebar-account-identity laralcn-sidebar-account-identity--link">
+          <ShellLink href={urls.settings} className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-1 py-1 hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,transparent)]">
             {identity}
           </ShellLink>
         ) : (
-          <div className="laralcn-sidebar-account-identity">{identity}</div>
+          <div className="flex min-w-0 flex-1 items-center gap-2 px-1 py-1">{identity}</div>
         )}
 
-        <LogoutForm action={urls.logout} className="laralcn-sidebar-logout-form shrink-0">
-          <button type="submit" className="laralcn-sidebar-logout-btn" title="Sign out" aria-label="Sign out">
-            <ArrowRightOnRectangleIcon className="size-4 shrink-0" aria-hidden="true" />
-            <span className="laralcn-sidebar-logout-label group-data-[collapsible=icon]:hidden">Sign out</span>
-          </button>
+        <LogoutForm action={urls.logout}>
+          {collapsed ? (
+            <Button variant="ghost" size="sm" iconOnly type="submit" aria-label="Sign out" icon={<ArrowRightOnRectangleIcon className="size-4" />}>
+              Sign out
+            </Button>
+          ) : (
+            <Button variant="ghost" size="sm" type="submit" aria-label="Sign out" icon={<ArrowRightOnRectangleIcon className="size-4" />}>
+              Sign out
+            </Button>
+          )}
         </LogoutForm>
       </div>
-    </SidebarFooter>
+    </div>
   );
 }

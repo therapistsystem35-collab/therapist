@@ -92,7 +92,7 @@ export function GlobalPopups() {
           variant="celebration"
            onConfirm={closeGift}
         >
-          <p className="tm-confirm-text">1 month extended — free, from the TheraLink team!</p>
+          <p className="text-control text-foreground">1 month extended — free, from the TheraLink team!</p>
         </ConfirmModal>
       </div>
 
@@ -107,7 +107,7 @@ export function GlobalPopups() {
            onConfirm={goToSubscription}
         >
           {data?.expiry_notice?.show_plan_grace ? (
-            <p className="tm-confirm-text">
+            <p className="text-control text-foreground">
               Your plan has expired. Resubscribe within <strong>{days === 1 ? '1 day' : `${days} days`}</strong> to avoid losing access to the physio panel.
             </p>
           ) : null}

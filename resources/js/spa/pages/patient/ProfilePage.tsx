@@ -10,7 +10,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
 import { NationalitySelect } from '../../components/form/NationalitySelect';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
-import { PatientThemeSelector } from '../../shells/patient/ThemeSelector';
+import { ThemeSelector } from '../../shells/shared/ThemeSelector';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -572,7 +572,7 @@ export function ProfilePage() {
             <h2 id="pt-appearance-title" className="pt-section-title">Appearance</h2>
             <p className="pt-section-hint">Choose a comfortable theme for your account.</p>
           </div>
-          <PatientThemeSelector />
+          <ThemeSelector panel="patient" />
         </section>
 
         {profile?.isGuardian && profile.guardianLink && (

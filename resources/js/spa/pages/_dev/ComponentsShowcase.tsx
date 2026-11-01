@@ -65,8 +65,6 @@ import type { TimezoneOption } from '../../components/form/TimezoneSelect';
 /* Same stylesheets the Physio panel loads for these components (dev page only). */
 import '../../../../../public/css/filament/shared/manrope.css';
 import '../../../../../public/css/filament/Physio/theme-tokens.css';
-import '../../../../../public/css/filament/Physio/physio-panel.css';
-import '../../../../../public/css/filament/shared/breadcrumb.css';
 import '../../../../../public/css/filament/shared/nationality-select.css';
 import '../../../../../public/css/filament/shared/animated-cover.css';
 import '../../../../../public/css/filament/shared/pagination-footer.css';

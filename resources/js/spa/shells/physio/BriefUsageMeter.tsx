@@ -3,8 +3,8 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 
 /**
- * App\Filament\Physio\Livewire\CaseAgentBriefUsageMeter. Pages that create a brief invalidate
- * queryKeys.physio.briefUsage (today: the `case-agent-brief-usage-changed` Livewire event).
+ * Case-brief usage for the signed-in therapist. Pages that create a brief invalidate
+ * queryKeys.physio.briefUsage.
  */
 type Usage = { enabled: boolean; used: number; limit: number; percent: number };
 
@@ -15,21 +15,21 @@ export function BriefUsageMeter() {
     staleTime: 60_000,
   });
 
+  if (!data?.enabled) {
+    return null;
+  }
+
   return (
-    <div>
-      {data?.enabled && (
-        <div className="physio-brief-usage group-data-[collapsible=icon]:hidden">
-          <div className="physio-brief-usage__row">
-            <span className="physio-brief-usage__label">Case briefs</span>
-            <span className="physio-brief-usage__count">
-              {data.used} / {data.limit}
-            </span>
-          </div>
-          <div className="physio-brief-usage__track" role="progressbar" aria-label="Case brief usage" aria-valuemin={0} aria-valuemax={data.limit} aria-valuenow={data.used}>
-            <div className="physio-brief-usage__fill" style={{ width: `${data.percent}%` }} />
-          </div>
-        </div>
-      )}
+    <div className="px-2 pb-2">
+      <div className="flex items-center justify-between gap-2 text-label text-muted">
+        <span>Case briefs</span>
+        <span>
+          {data.used} / {data.limit}
+        </span>
+      </div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--color-muted)_24%,transparent)]" role="progressbar" aria-label="Case brief usage" aria-valuemin={0} aria-valuemax={data.limit} aria-valuenow={data.used}>
+        <div className="h-full bg-primary" style={{ width: `${data.percent}%` }} />
+      </div>
     </div>
   );
 }

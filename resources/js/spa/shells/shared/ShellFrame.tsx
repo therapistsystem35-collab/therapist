@@ -15,7 +15,7 @@ import type { Panel } from '../../lib/spaConfig';
  * What every panel shell does around its markup (today spread over render hooks + loading-actions.js):
  *  - RequirePanel guard, shell data, page meta (title/breadcrumbs) for header + <title>
  *  - #tl-css-gate: full-screen on first paint until the shell is ready (html.tl-css-pending → removed), then the
- *    contained route-change loader over `.{panel}-laralcn-shell__body` (show after 140 ms, fade 180 ms,
+ *    contained route-change loader over `[data-shell-body]` (show after 140 ms, fade 180 ms,
  *    no fade when it resolved within 160 ms) — same timings as public/js/filament/loading-actions.js
  *  - realtime (inbox toast, badge, export auto-download, presence), web-vitals RUM, toasts
  */
@@ -49,7 +49,7 @@ function ShellFrameInner({ panel, brand, children }: { panel: Panel; brand: stri
   const meta = useCurrentPageMeta();
   const location = useLocation();
   const navigation = useNavigation();
-  const gate = useRouteGate(panel, navigation.state !== 'idle');
+  const gate = useRouteGate(navigation.state !== 'idle');
   const firstLocation = useRef(true);
 
   useShellRealtime(panel, me?.inbox_channel);
@@ -88,14 +88,14 @@ function ShellFrameInner({ panel, brand, children }: { panel: Panel; brand: stri
 }
 
 /** Route-change loader with the loading-actions.js timings, contained to the shell body. */
-function useRouteGate(panel: Panel, navigating: boolean): { state: CssGateState; contained: boolean } {
+function useRouteGate(navigating: boolean): { state: CssGateState; contained: boolean } {
   const [state, setState] = useState<CssGateState>('hidden');
   const shownAt = useRef(0);
 
   useEffect(() => {
     if (navigating) {
       const timer = window.setTimeout(() => {
-        syncGateGeometry(panel);
+        syncGateGeometry();
         shownAt.current = Date.now();
         setState('active');
       }, NAV_SHOW_DELAY_MS);
@@ -118,15 +118,15 @@ function useRouteGate(panel: Panel, navigating: boolean): { state: CssGateState;
     setState('leaving');
     const timer = window.setTimeout(() => setState('hidden'), FADE_MS);
     return () => window.clearTimeout(timer);
-  }, [navigating, panel]);
+  }, [navigating]);
 
   return { state, contained: state !== 'hidden' };
 }
 
-/** syncGateToContent(): cover only `.{panel}-laralcn-shell__body` (CSS vars read by page-loader.css). */
-function syncGateGeometry(panel: Panel): void {
+/** Cover only `[data-shell-body]` (CSS vars read by page-loader.css). */
+function syncGateGeometry(): void {
   const gate = document.getElementById('tl-css-gate');
-  const host = document.querySelector<HTMLElement>(`.${panel}-laralcn-shell__body`);
+  const host = document.querySelector<HTMLElement>('[data-shell-body]');
   if (!gate || !host) {
     return;
   }

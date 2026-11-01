@@ -37,8 +37,8 @@
     }
     @endif
 
-    html,
-    body.fi-panel-physio {
+    html[data-portal="physio"],
+    body {
         @if ($panelTheme === 'dark')
             background-color: #0f172a !important;
             color-scheme: dark;
@@ -53,8 +53,7 @@
         @endif
     }
 
-    .physio-laralcn-shell,
-    .physio-laralcn-shell__provider {
+    [data-shell] {
         background: var(--tl-panel-frame-gradient) !important;
         background-attachment: fixed !important;
     }
@@ -112,7 +111,7 @@
             root.setAttribute('data-theme', normalized);
             root.style.colorScheme = normalized === 'dark' ? 'dark' : 'light';
 
-            document.querySelectorAll('[data-physio-laralcn-shell]').forEach(function (shell) {
+            document.querySelectorAll('[data-shell]').forEach(function (shell) {
                 shell.setAttribute('data-theme', normalized);
             });
 
@@ -126,7 +125,7 @@
         }
 
         function themeFromDom() {
-            var shell = document.querySelector('[data-physio-laralcn-shell]');
+            var shell = document.querySelector('[data-shell]');
             var shellTheme = shell ? shell.getAttribute('data-theme') : null;
 
             if (typeof shellTheme === 'string' && shellTheme.trim() !== '') {

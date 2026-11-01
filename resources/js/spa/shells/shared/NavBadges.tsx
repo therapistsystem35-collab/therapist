@@ -1,13 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
+import { Badge } from '../../components/ui/Badge';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import type { Panel } from '../../lib/spaConfig';
-import { SidebarMenuBadge } from '../../components/laralcn/Sidebar';
 
 /**
- * App\Livewire\NotificationBadge (poll 120 s while visible; Echo pushes the count) and
- * App\Livewire\ContactSubmissionBadge (poll 45 s). Both start from the counts in the shell payload.
- * `hidden` when the count is 0, like `@class(['hidden' => $count <= 0])`.
+ * Notification count (poll 120 s) and contact-submission count (poll 45 s).
+ * Both start from the counts in the shell payload. Nothing is rendered when the count is 0.
  */
 export function useUnreadCount(panel: Panel, initial: number | null) {
   return useQuery({
@@ -18,19 +17,17 @@ export function useUnreadCount(panel: Panel, initial: number | null) {
     staleTime: 120_000,
     refetchInterval: 120_000,
     refetchIntervalInBackground: false,
-    // A locked-out physio may not refresh (403): keep the count the page was rendered with.
     retry: false,
   });
 }
 
-export function NotificationBadge({ panel, initial, className }: { panel: Panel; initial: number | null; className?: string }) {
+export function NotificationBadge({ panel, initial }: { panel: Panel; initial: number | null }) {
   const { data } = useUnreadCount(panel, initial);
   const count = Math.max(0, data ?? 0);
-  return (
-    <SidebarMenuBadge color="danger" className={count <= 0 ? `hidden ${className ?? ''}`.trim() : className}>
-      {count}
-    </SidebarMenuBadge>
-  );
+  if (count <= 0) {
+    return null;
+  }
+  return <Badge tone="danger">{count}</Badge>;
 }
 
 export function ContactSubmissionBadge({ initial }: { initial: number | null }) {
@@ -44,9 +41,8 @@ export function ContactSubmissionBadge({ initial }: { initial: number | null }) 
     refetchIntervalInBackground: false,
   });
   const count = Math.max(0, data ?? 0);
-  return (
-    <SidebarMenuBadge color="danger" className={count <= 0 ? 'hidden' : undefined}>
-      {count}
-    </SidebarMenuBadge>
-  );
+  if (count <= 0) {
+    return null;
+  }
+  return <Badge tone="danger">{count}</Badge>;
 }

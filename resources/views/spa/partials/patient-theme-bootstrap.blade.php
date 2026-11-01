@@ -87,7 +87,7 @@
             root.setAttribute('data-theme', normalized);
             root.style.colorScheme = normalized === 'dark' ? 'dark' : 'light';
 
-            document.querySelectorAll('[data-patient-laralcn-shell]').forEach(function (shell) {
+            document.querySelectorAll('[data-shell]').forEach(function (shell) {
                 shell.setAttribute('data-theme', normalized);
             });
 
@@ -107,7 +107,7 @@
         }
 
         function themeFromDom() {
-            var shell = document.querySelector('[data-patient-laralcn-shell]');
+            var shell = document.querySelector('[data-shell]');
             var shellTheme = shell ? shell.getAttribute('data-theme') : null;
 
             if (typeof shellTheme === 'string' && shellTheme.trim() !== '') {
