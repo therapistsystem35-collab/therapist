@@ -12,10 +12,11 @@ use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
 use App\Domains\Patients\DTO\Patient\AdminUpdateGuardianContactData;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
-use App\Domains\Patients\Enums\BloodType;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Requests\AdminPatientIdentityRules;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Support\NationalityHelper;
+use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\NameCasing;
 use App\Domains\Users\Support\PersonNameRules;
@@ -28,7 +29,6 @@ use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use RuntimeException;
 use UnitEnum;
@@ -246,28 +246,7 @@ class PatientDetail extends Page
 
         $this->editPhone = app(PhoneE164Normalizer::class)->format($this->editPhone) ?? '';
 
-        $this->validate([
-            'editFirstName' => PersonNameRules::required(),
-            'editLastName' => PersonNameRules::required(),
-            'editMiddleName' => PersonNameRules::optional(),
-            'editDob' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
-            'editGender' => ['nullable', 'in:male,female'],
-            'editEmail' => ['nullable', 'email', 'max:255'],
-            'editPhone' => PhoneNumberRules::optional(),
-            'editNationality' => ['nullable', 'string', NationalityHelper::validationRule()],
-            'editBloodType' => ['nullable', 'string', Rule::in(BloodType::values())],
-            'editAddress' => ['nullable', 'string', 'max:500'],
-            'editPassword' => ['nullable', 'string', 'min:8'],
-            'editPasswordConfirmation' => ['nullable', 'string', 'same:editPassword', 'required_with:editPassword'],
-        ], [
-            'editFirstName.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'editLastName.regex' => 'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'editMiddleName.regex' => 'Middle name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'editPhone.regex' => PhoneNumberRules::invalidMessage(),
-            'editPassword.min' => 'Password must be at least 8 characters.',
-            'editPasswordConfirmation.same' => 'Password confirmation does not match.',
-            'editPasswordConfirmation.required_with' => 'Please confirm the new password.',
-        ]);
+        $this->validate(AdminPatientIdentityRules::livewire(), AdminPatientIdentityRules::livewireMessages());
 
         $resolvedNationality = $this->resolveNationalityFromEditForm();
 
@@ -288,13 +267,15 @@ class PatientDetail extends Page
                 address: $this->editAddress !== '' ? $this->editAddress : null,
             ), $patientRecordId);
         } catch (RuntimeException $exception) {
-            if ($exception->getMessage() === 'Email already in use by another account.') {
+            $field = PatientUniqueConstraint::identityField($exception->getMessage());
+
+            if ($field === 'email') {
                 $this->addError('editEmail', $exception->getMessage());
 
                 return;
             }
 
-            if ($exception->getMessage() === 'Phone already in use by another account.') {
+            if ($field === 'phone') {
                 $this->addError('editPhone', $exception->getMessage());
 
                 return;

@@ -363,19 +363,18 @@
                                     $firstTherapistUser = $firstPatient?->therapist;
                                     $firstTherapistProfile = $firstTherapistUser?->therapistProfile;
                                     $therapistName = trim(($firstTherapistUser?->first_name ?? '').' '.($firstTherapistUser?->last_name ?? ''));
-                                    $hasOpenCase = (bool) ($user->has_open_case ?? false);
-                                    $caseStatusVariant = $hasOpenCase ? 'warning' : 'neutral';
-                                    $isActive = (bool) $user->is_active;
-                                    $accountStatusVariant = $isActive ? 'success' : 'neutral';
+                                    $listStatus = \App\Domains\Patients\Presenters\AdminPatientListStatus::fromUser($user);
+                                    $hasOpenCase = $listStatus->caseStatus === 'Open';
+                                    $caseStatusVariant = $listStatus->caseVariant;
+                                    $isActive = $listStatus->accountStatus === 'Active';
+                                    $accountStatusVariant = $listStatus->accountVariant;
                                     $patientName = trim(($user->first_name ?? '').' '.($user->last_name ?? ''));
                                     $patientName = $patientName !== '' ? $patientName : '—';
                                     $initials = $user?->initials() ?? '';
                                     $initials = $initials !== '' ? $initials : '—';
                                     $fileNo = $firstPatient?->file_no ?? '—';
-                                    $guardianPhone = $firstPatient?->guardianLinks
-                                        ->first()?->guardianUser?->phone;
-                                    $usesGuardianPhone = blank($user->phone) && filled($guardianPhone);
-                                    $contactPhone = $usesGuardianPhone ? $guardianPhone : $user->phone;
+                                    $usesGuardianPhone = $listStatus->usesGuardianPhone;
+                                    $contactPhone = $listStatus->contactPhone;
                                 @endphp
                                 <tr
                                     @if ($patientDetailsUrl !== null)
@@ -513,10 +512,11 @@
                             $detailPatientId = $firstPatient !== null
                                 ? \App\Core\Support\EncryptedId::encode((int) $firstPatient->id)
                                 : null;
-                            $hasOpenCase = (bool) ($user->has_open_case ?? false);
-                            $caseStatusVariant = $hasOpenCase ? 'warning' : 'neutral';
-                            $isActive = (bool) $user->is_active;
-                            $accountStatusVariant = $isActive ? 'success' : 'neutral';
+                            $listStatus = \App\Domains\Patients\Presenters\AdminPatientListStatus::fromUser($user);
+                            $hasOpenCase = $listStatus->caseStatus === 'Open';
+                            $caseStatusVariant = $listStatus->caseVariant;
+                            $isActive = $listStatus->accountStatus === 'Active';
+                            $accountStatusVariant = $listStatus->accountVariant;
                             $patientName = trim(($user->first_name ?? '').' '.($user->last_name ?? ''));
                             $patientName = $patientName !== '' ? $patientName : '—';
                             $initials = $user?->initials() ?? '';

@@ -25,9 +25,11 @@ use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Presenters\AdminPatientListStatus;
+use App\Domains\Patients\Requests\AdminPatientIdentityRules;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
-use App\Domains\Patients\Support\NationalityHelper;
+use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
@@ -39,7 +41,6 @@ use App\Domains\Users\Support\PhoneNumberRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -83,8 +84,7 @@ final class AdminPatientController
                 $record = $user->patients->first();
                 $therapist = $record?->therapist;
                 $profile = $therapist?->therapistProfile;
-                $guardianPhone = $record?->guardianLinks->first()?->guardianUser?->phone;
-                $usesGuardianPhone = blank($user->phone) && filled($guardianPhone);
+                $status = AdminPatientListStatus::fromUser($user);
                 $name = trim(($user->first_name ?? '').' '.($user->last_name ?? ''));
 
                 return [
@@ -93,10 +93,10 @@ final class AdminPatientController
                     'initials' => $user->initials() !== '' ? $user->initials() : '—',
                     'file_no' => $record?->file_no ?? '—',
                     'email' => $user->email ?? '—',
-                    'phone_display' => $phones->format($usesGuardianPhone ? $guardianPhone : $user->phone, '—'),
-                    'phone_kind' => $usesGuardianPhone ? 'Guardian' : null,
-                    'case_status' => (bool) ($user->has_open_case ?? false) ? 'Open' : 'Closed',
-                    'case_variant' => (bool) ($user->has_open_case ?? false) ? 'warning' : 'neutral',
+                    'phone_display' => $phones->format($status->contactPhone, '—'),
+                    'phone_kind' => $status->phoneKind,
+                    'case_status' => $status->caseStatus,
+                    'case_variant' => $status->caseVariant,
                     'is_active' => (bool) $user->is_active,
                     'relationship_count' => $user->patients->count(),
                     'therapist' => $therapist === null ? null : [
@@ -335,25 +335,10 @@ final class AdminPatientController
         $payload = $request->all();
         $payload['phone'] = $phones->format((string) ($payload['phone'] ?? '')) ?? '';
 
-        $validated = $request->merge($payload)->validate([
-            'first_name' => PersonNameRules::required(),
-            'last_name' => PersonNameRules::required(),
-            'middle_name' => PersonNameRules::optional(),
-            'date_of_birth' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
-            'gender' => ['nullable', 'in:male,female'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'phone' => PhoneNumberRules::optional(),
-            'nationality' => ['nullable', 'string', NationalityHelper::validationRule()],
-            'blood_type' => ['nullable', 'string', Rule::in(BloodType::values())],
-            'address' => ['nullable', 'string', 'max:500'],
-            'password' => ['nullable', 'string', 'min:8'],
-            'password_confirmation' => ['nullable', 'string', 'same:password', 'required_with:password'],
-        ], [
-            'phone.regex' => PhoneNumberRules::invalidMessage(),
-            'password.min' => 'Password must be at least 8 characters.',
-            'password_confirmation.same' => 'Password confirmation does not match.',
-            'password_confirmation.required_with' => 'Please confirm the new password.',
-        ]);
+        $validated = $request->merge($payload)->validate(
+            AdminPatientIdentityRules::api(),
+            AdminPatientIdentityRules::apiMessages(),
+        );
 
         try {
             $patients->updateIdentity((int) $user->id, new AdminUpdatePatientIdentityData(
@@ -369,7 +354,12 @@ final class AdminPatientController
                 address: ($validated['address'] ?? '') !== '' ? $validated['address'] : null,
             ), (int) $record->id);
         } catch (RuntimeException $exception) {
-            $field = str_contains(strtolower($exception->getMessage()), 'phone') ? 'phone' : 'email';
+            $field = PatientUniqueConstraint::identityField($exception->getMessage());
+
+            if ($field === null) {
+                throw $exception;
+            }
+
             throw ValidationException::withMessages([$field => $exception->getMessage()]);
         }
 
