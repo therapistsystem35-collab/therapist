@@ -31,9 +31,10 @@ interface SearchableSelectProps<T extends SearchableOption> {
   value: string;
   onChange: (option: T) => void;
   renderDial?: boolean;
-  buttonClass?: string;
   placeholder: string;
   searchPlaceholder: string;
+  disabled?: boolean;
+  invalid?: boolean;
 }
 
 export function SearchableSelect<T extends SearchableOption>({
@@ -43,9 +44,10 @@ export function SearchableSelect<T extends SearchableOption>({
   value,
   onChange,
   renderDial = false,
-  buttonClass = '',
   placeholder,
   searchPlaceholder,
+  disabled = false,
+  invalid = false,
 }: SearchableSelectProps<T>) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -109,7 +111,8 @@ export function SearchableSelect<T extends SearchableOption>({
     <div className="flag-select" ref={rootRef}>
       <button
         type="button"
-        className={`flag-select__trigger ${buttonClass}`.trim()}
+        className={invalid ? 'flag-select__trigger tm-input is-invalid' : 'flag-select__trigger tm-input'}
+        disabled={disabled}
         onClick={toggle}
         aria-expanded={isTimezone ? (open ? 'true' : 'false') : undefined}
         aria-haspopup={isTimezone ? 'listbox' : undefined}

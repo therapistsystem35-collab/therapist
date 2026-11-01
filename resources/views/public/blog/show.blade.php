@@ -17,7 +17,7 @@
         $cta = ['title' => __('public/blog.generic_cta_title'), 'copy' => __('public/blog.generic_cta_copy')];
     }
 @endphp
-@component('layouts.blog', ['bodyClass' => 'tl-blog-page tl-blog-article-page', 'publicLocaleUrls' => $publicLocaleUrls, 'articleFont' => true])
+@component('layouts.blog', ['bodyClass' => 'tl-blog-page tl-blog-article-page', 'publicLocaleUrls' => $publicLocaleUrls])
     @slot('head')
         <x-blog-seo-head
             :title="$post->meta_title ?: $post->title"

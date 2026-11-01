@@ -1,9 +1,11 @@
+import { Select } from '../../components/form/Select';
+import { Input } from '../../components/form/Input';
+import { Button } from '../../components/ui/Button';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { FunnelIcon } from '@heroicons/react/24/outline';
 import { ChartJs } from '../../components/charts/ChartJs';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -140,70 +142,66 @@ export function IncomeStatementPage() {
           <p className="is-page__subtitle">Track income, expenses, and profitability over time.</p>
         </div>
         <div className="is-page__header-actions">
-          <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit" onClick={() => void exportPdf()} disabled={exporting}>
-            <BusyButton idleLabel="Export PDF" busyLabel="Queuing…" busy={exporting} />
-          </button>
+          <Button variant="secondary" type="button" disabled={exporting} onClick={() => void exportPdf()} busy={exporting} busyLabel="Queuing…">Export PDF</Button>
         </div>
       </header>
 
       <div className="is-view-bar">
         <nav className="is-view-tabs" role="tablist" aria-label="Income statement sections">
           {(['sessions', 'accounting', 'analytics'] as const).map((tab) => (
-            <button
+            <Button variant="secondary"
               key={tab}
               type="button"
               role="tab"
-              className={`is-view-tab${view === tab ? ' is-active' : ''}`}
+
               aria-selected={view === tab}
               onClick={() => setView(tab)}
             >
               {tab === 'sessions' ? 'Sessions' : tab === 'accounting' ? 'Accounting' : 'Analytics'}
-            </button>
+            </Button>
           ))}
         </nav>
         <div className="is-view-bar__filters" role="group" aria-label="Statement filters">
           <div className="is-filter-dropdown">
-            <button
+            <Button variant="secondary"
               type="button"
-              className={`is-filter-btn${custom ? ' is-filter-btn--active' : ''}`}
+
               aria-label="Period, date range, and currency"
               aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen((open) => !open)}
             >
               <FunnelIcon className="is-filter-btn__icon" aria-hidden="true" />
               <span className="is-filter-btn__label">{summary}</span>
-            </button>
+            </Button>
             {filtersOpen && (
               <div className="is-filters-popover">
                 <label className="is-filters-popover__label" htmlFor="is-period-filter">Period</label>
-                <select
+                <Select
                   id="is-period-filter"
-                  className="is-filters-popover__select"
+
                   aria-label="Filter by period"
                   value={custom ? '' : activePeriod}
                   onChange={(event) => choosePeriod(event.target.value)}
                 >
                   {PERIODS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-                </select>
+                </Select>
                 <label className="is-filters-popover__label" htmlFor="is-date-from">Date range</label>
                 <div className="is-filters-popover__dates">
-                  <input id="is-date-from" type="date" aria-label="From date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+                  <Input id="is-date-from" type="date" aria-label="From date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
                   <span className="is-filters-popover__sep">to</span>
-                  <input id="is-date-to" type="date" aria-label="To date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+                  <Input id="is-date-to" type="date" aria-label="To date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
                 </div>
                 <span className="is-filters-popover__label" id="is-currency-label">Currency</span>
                 <div className="is-currency-pills is-currency-pills--popover" role="group" aria-labelledby="is-currency-label">
-                  <button type="button" className={data?.currency === 'USD' ? 'is-active' : ''} onClick={() => saveCurrency.mutate('USD')}>USD ($)</button>
-                  <button type="button" className={data?.currency === 'LBP' ? 'is-active' : ''} onClick={() => saveCurrency.mutate('LBP')}>LBP (L.L.)</button>
+                  <Button variant="secondary" type="button" onClick={() => saveCurrency.mutate('USD')}>USD ($)</Button>
+                  <Button variant="secondary" type="button" onClick={() => saveCurrency.mutate('LBP')}>LBP (L.L.)</Button>
                 </div>
                 <div className="is-filters-popover__actions">
-                  <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit pcd-btn--compact" disabled={dateFrom === '' || dateTo === ''} onClick={applyDates}>
-                    <BusyButton idleLabel="Apply" busyLabel="Applying…" busy={income.isFetching} />
-                  </button>
+                  <Button variant="primary" type="button" disabled={dateFrom === '' || dateTo === ''} onClick={applyDates} busy={income.isFetching} busyLabel="Applying…">Apply</Button>
                   {custom && (
-                    <button type="button" className="pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact" aria-label="Clear date range" onClick={() => { setDateFrom(''); setDateTo(''); setAppliedFrom(''); setAppliedTo(''); setCursor(null); }}>
+                    <Button variant="ghost" type="button" aria-label="Clear date range" onClick={() => { setDateFrom(''); setDateTo(''); setAppliedFrom(''); setAppliedTo(''); setCursor(null); }}>
                       <span className="pcd-btn__label">Clear</span>
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -307,8 +305,8 @@ export function IncomeStatementPage() {
                   </table>
                 </div>
                 <div className="is-pagination-wrap">
-                  <button type="button" className="pcd-btn pcd-btn--ghost pcd-btn--compact" disabled={!data?.transactions.prev_cursor} onClick={() => setCursor(data?.transactions.prev_cursor ?? null)}>Previous</button>
-                  <button type="button" className="pcd-btn pcd-btn--ghost pcd-btn--compact" disabled={!data?.transactions.next_cursor} onClick={() => setCursor(data?.transactions.next_cursor ?? null)}>Next</button>
+                  <Button variant="ghost" type="button" disabled={!data?.transactions.prev_cursor} onClick={() => setCursor(data?.transactions.prev_cursor ?? null)}>Previous</Button>
+                  <Button variant="ghost" type="button" disabled={!data?.transactions.next_cursor} onClick={() => setCursor(data?.transactions.next_cursor ?? null)}>Next</Button>
                 </div>
               </>
             )}

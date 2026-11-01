@@ -1,3 +1,4 @@
+import { Button } from '../../components/ui/Button';
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
@@ -11,7 +12,6 @@ import { FormModal } from '../../components/modal/FormModal';
 import { Input } from '../../components/form/Input';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
 import { FormFieldError, fieldA11y } from '../../components/form/FormFieldError';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { api } from '../../lib/api/client';
@@ -234,10 +234,9 @@ export function AdminsPage() {
           title="Admins - react"
           subtitle="Create and manage administrator accounts."
           actions={
-            <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" onClick={() => setCreateOpen(true)}>
-              <PlusIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />
-              <span className="pcd-btn__label">Create admin</span>
-            </button>
+            <Button type="button" variant="primary" icon={<PlusIcon width={16} height={16} aria-hidden="true" />} onClick={() => setCreateOpen(true)}>
+              Create admin
+            </Button>
           }
         />
 
@@ -283,19 +282,15 @@ export function AdminsPage() {
                       <td>{row.created_at}</td>
                       <td className="admins-page__actions-col">
                         <div className="admins-page__row-actions" role="group" aria-label={`Actions for ${row.name}`}>
-                          <button type="button" className="pcd-icon-btn pcd-icon-btn--edit" onClick={() => openEdit(row)} aria-label={`Edit ${row.name}`}>
-                            <PencilIcon className="pcd-icon size-4" aria-hidden="true" />
-                          </button>
-                          <button
+                          <Button type="button" variant="ghost" icon={<PencilIcon width={16} height={16} aria-hidden="true" />} onClick={() => openEdit(row)} aria-label={`Edit ${row.name}`} />
+                          <Button
                             type="button"
-                            className="pcd-icon-btn pcd-icon-btn--danger"
+                            variant="danger"
+                            icon={<TrashIcon width={16} height={16} aria-hidden="true" />}
                             disabled
-                            aria-disabled="true"
                             title="Delete is not available yet"
                             aria-label={`Delete ${row.name} (not available yet)`}
-                          >
-                            <TrashIcon className="pcd-icon size-4" aria-hidden="true" />
-                          </button>
+                          />
                         </div>
                       </td>
                     </tr>
@@ -341,7 +336,7 @@ export function AdminsPage() {
                       Phone <span className="tm-required">*</span>
                       <span className="tm-hint">E.164, e.g. +96170123456</span>
                     </label>
-                    <PhoneCountryInput id="ca-phone" name="phone" options={countries} value={createFields.phone} blurSync className={createErrors.phone ? 'tm-input is-invalid' : 'tm-input'} errorKey="phone" error={createErrors.phone} onChange={(phone) => setCreateFields((current) => ({ ...current, phone }))} />
+                    <PhoneCountryInput id="ca-phone" name="phone" options={countries} value={createFields.phone} blurSync errorKey="phone" error={createErrors.phone} onChange={(phone) => setCreateFields((current) => ({ ...current, phone }))} />
                     <FormFieldError field="phone" error={createErrors.phone} />
                   </div>
                   <PasswordFields idPrefix="ca" fields={createFields} errors={createErrors} required onChange={(patch) => setCreateFields((current) => ({ ...current, ...patch }))} />
@@ -349,12 +344,10 @@ export function AdminsPage() {
               </section>
             </fieldset>
             <div className="tm-footer">
-              <button type="button" className="tm-btn tm-btn--cancel" disabled={createAdmin.isPending} onClick={closeCreate}>
+              <Button type="button" variant="secondary" disabled={createAdmin.isPending} onClick={closeCreate}>
                 Cancel
-              </button>
-              <button type="submit" className="tm-btn tm-btn--primary" disabled={createAdmin.isPending}>
-                <BusyButton busy={createAdmin.isPending} idleLabel="Create admin" busyLabel="Creating…" />
-              </button>
+              </Button>
+              <Button variant="primary" type="submit" disabled={createAdmin.isPending} busy={createAdmin.isPending} busyLabel="Creating…">Create admin</Button>
             </div>
           </form>
         </FormModal>
@@ -404,12 +397,10 @@ export function AdminsPage() {
               </section>
             </fieldset>
             <div className="tm-footer">
-              <button type="button" className="tm-btn tm-btn--cancel" disabled={updateAdmin.isPending} onClick={closeEdit}>
+              <Button type="button" variant="secondary" disabled={updateAdmin.isPending} onClick={closeEdit}>
                 Cancel
-              </button>
-              <button type="submit" className="tm-btn tm-btn--primary" disabled={updateAdmin.isPending}>
-                <BusyButton busy={updateAdmin.isPending} idleLabel="Save changes" busyLabel="Saving…" />
-              </button>
+              </Button>
+              <Button variant="primary" type="submit" disabled={updateAdmin.isPending} busy={updateAdmin.isPending} busyLabel="Saving…">Save changes</Button>
             </div>
           </form>
         </FormModal>

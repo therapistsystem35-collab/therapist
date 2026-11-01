@@ -58,7 +58,8 @@
     padding-inline-end: 2rem !important;
 }
 
-:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .tm-input--password {
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .tm-input--password,
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .tm-input-wrap > .tm-input {
     padding-inline-end: 2.6rem !important;
 }
 
@@ -66,7 +67,7 @@
     padding-inline-end: 4.75rem !important;
 }
 
-:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) :is(.tm-btn, .fi-btn, button):not(.fi-icon-btn):not(.tm-modal__close):not(.tm-input-toggle):not([data-sidebar]):not([data-sidebar] *):not(.laralcn-sidebar-panel *):not(.fc *):not(.sv-root *):not(.sd-root-modern *):not(.svc-creator *):not([class*='icon-btn']):not([class*='icon-button']):not([aria-label='Account menu']):not([aria-label='Toggle Sidebar']) {
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) :is(.tm-btn, .fi-btn, button):not(.fi-icon-btn):not(.tm-modal__close):not(.tm-modal__help-btn):not(.tl-toast__close):not(.tm-input-toggle):not([data-sidebar]):not([data-sidebar] *):not(.laralcn-sidebar-panel *):not(.fc *):not(.sv-root *):not(.sd-root-modern *):not(.svc-creator *):not([class*='icon-btn']):not([class*='icon-button']):not([aria-label='Account menu']):not([aria-label='Toggle Sidebar']) {
     box-sizing: border-box !important;
     height: var(--tl-control-height) !important;
     min-height: var(--tl-control-height) !important;
@@ -108,4 +109,83 @@
 
 :is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .tm-error {
     font-size: var(--tl-error-size);
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) :is(input, select, textarea, .tm-input)[aria-invalid='true'],
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) :is(input, select, textarea, .tm-input)[aria-invalid='true']:focus {
+    border-color: #ef4444 !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #ef4444 12%, transparent) !important;
+}
+
+/* Layout lives here and in the shell, not in a page stylesheet. */
+.tl-stack { display: flex; flex-direction: column; min-width: 0; }
+.tl-stack--2 { gap: var(--tl-space-2); }
+.tl-stack--3 { gap: var(--tl-space-3); }
+.tl-stack--4 { gap: var(--tl-space-4); }
+.tl-stack--6 { gap: var(--tl-space-6); }
+.tl-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tl-space-2); }
+
+.tl-shell-content {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: var(--tl-space-4);
+}
+
+@media (max-width: 639px) {
+    .tl-shell-content { padding: var(--tl-space-3); }
+    .tm-grid { grid-template-columns: 1fr; }
+}
+
+.fi-panel-admin main.fi-main:has(.tl-shell-content) { padding-inline: 0; }
+
+/* One toast. Tone follows the token, not a Filament notification class. */
+.tl-toast-host {
+    position: fixed;
+    z-index: 80;
+    top: var(--tl-space-4);
+    right: var(--tl-space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--tl-space-2);
+    width: min(22rem, calc(100vw - 2rem));
+    pointer-events: none;
+}
+.tl-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--tl-space-3);
+    padding: var(--tl-space-3) var(--tl-space-4);
+    border-radius: var(--tl-control-radius);
+    border: 1px solid var(--tl-control-border-color);
+    background: #fff;
+    color: #0f172a;
+    box-shadow: 0 8px 24px rgb(15 23 42 / 12%);
+}
+.tl-toast--success { border-color: #639922; }
+.tl-toast--warning { border-color: #d97706; }
+.tl-toast--danger { border-color: #dc2626; }
+.tl-toast--info, .tl-toast--neutral { border-color: var(--primary); }
+.tl-toast__copy { min-width: 0; flex: 1; }
+.tl-toast__title { margin: 0; font-size: var(--tl-control-font-size); font-weight: 700; }
+.tl-toast__description { margin: 0.15rem 0 0; font-size: var(--tl-label-size); color: #475569; }
+.tl-toast__close {
+    border: 0;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0;
+}
+
+/* One face for Admin, Physio, and Patient. Loaded last so a page file cannot swap it. */
+:root {
+    --font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --tl-font-sans: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --default-font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
+}
+
+:is(html, .fi-body, .fi-panel-admin, .fi-panel-physio, .fi-panel-patient) {
+    font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
 }

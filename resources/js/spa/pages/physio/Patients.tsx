@@ -1,10 +1,13 @@
+import { Checkbox } from '../../components/form/Checkbox';
+import { Select } from '../../components/form/Select';
+import { Input } from '../../components/form/Input';
+import { Button } from '../../components/ui/Button';
 import { useMemo, useState } from 'react';
 import { AdjustmentsHorizontalIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
 import { FormFieldError, fieldA11y } from '../../components/form/FormFieldError';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { FormModal } from '../../components/modal/FormModal';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -256,9 +259,9 @@ export function PhysioPatientsPage() {
           <span className={`physio-patients-status-badge physio-patients-status-badge--case-${row.has_open_case ? 'open' : 'closed'}`} title="Case status">{row.has_open_case ? 'Open' : 'Closed'}</span>
         </td>
         <td className="physio-patients-col physio-patients-col--pin row-action">
-          <button
+          <Button variant="secondary"
             type="button"
-            className={`physio-patients-pin-btn ${row.is_pinned ? 'physio-patients-pin-btn--active' : ''}`}
+
             disabled={pinDisabled || pin.isPending}
             title={pinDisabled ? 'Maximum 10 pinned patients' : row.is_pinned ? 'Unpin patient' : 'Pin patient'}
             aria-label={row.is_pinned ? 'Unpin patient' : 'Pin patient'}
@@ -269,7 +272,7 @@ export function PhysioPatientsPage() {
             }}
           >
             <PushPin outline={!row.is_pinned} />
-          </button>
+          </Button>
         </td>
       </tr>
     );
@@ -283,10 +286,10 @@ export function PhysioPatientsPage() {
             <h1 className="patients-page__heading">Patients</h1>
             <p className="patients-page__subheading">Search, filter, and access patient records quickly.</p>
           </div>
-          <button type="button" className="physio-patients-btn physio-patients-btn--primary" onClick={() => { setForm(blankForm()); setErrors({}); setSearchState('idle'); setHits([]); setModalOpen(true); }}>
+          <Button variant="primary" type="button" onClick={() => { setForm(blankForm()); setErrors({}); setSearchState('idle'); setHits([]); setModalOpen(true); }}>
             <PlusMark />
             <span>Add patient</span>
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -296,13 +299,13 @@ export function PhysioPatientsPage() {
             <svg className="physio-patients-filterbar__search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
               <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-            <input
+            <Input
               type="search"
               id="patient-filter"
               placeholder="Name, phone, or email…"
               aria-label="Search patients"
               autoComplete="off"
-              className="physio-patients-filterbar__input"
+
               value={draft.q}
               aria-describedby={draft.q.trim().length === 1 ? 'patient-filter-hint' : undefined}
               onChange={(event) => setDraft({ ...draft, q: event.target.value })}
@@ -315,18 +318,18 @@ export function PhysioPatientsPage() {
             />
             {draft.q.trim().length === 1 ? <p id="patient-filter-hint" className="physio-patients-filterbar__hint">Type at least 2 characters to filter</p> : null}
           </div>
-          <button type="button" className="patient-mobile-filter-toggle" aria-expanded={filtersOpen} aria-controls="patient-case-filter-group patient-portal-filter-group patient-practice-filter-group" onClick={() => setFiltersOpen((open) => !open)}>
+          <Button variant="secondary" type="button" aria-expanded={filtersOpen} aria-controls="patient-case-filter-group patient-portal-filter-group patient-practice-filter-group" onClick={() => setFiltersOpen((open) => !open)}>
             <AdjustmentsHorizontalIcon className="size-4" aria-hidden="true" />
             Filters {activeFilterCount > 0 ? <span>({activeFilterCount})</span> : null}
-          </button>
+          </Button>
           <FilterSelect id="physio-patient-case-status-filter" groupId="patient-case-filter-group" label="Case status" value={draft.case} onChange={(caseStatus) => setDraft({ ...draft, case: caseStatus })} options={[['all', 'All cases'], ['open', 'Open'], ['closed', 'Closed']]} />
           <FilterSelect id="physio-patient-account-status-filter" groupId="patient-portal-filter-group" label="Portal status" value={draft.account} onChange={(account) => setDraft({ ...draft, account })} options={[['all', 'All portals'], ['active', 'Active'], ['not_activated', 'Not activated']]} />
           <FilterSelect id="physio-patient-practice-type-filter" groupId="patient-practice-filter-group" label="Practice type" value={draft.practice} onChange={(practice) => setDraft({ ...draft, practice })} options={[['all', 'All'], ['clinic', 'Clinic'], ['private', 'Private'], ['both', 'Both']]} />
           <div className="physio-patients-filterbar__actions">
             <span className="physio-patients-filterbar__label physio-patients-filterbar__label--spacer" aria-hidden="true">&nbsp;</span>
             <div className="physio-patients-filterbar__action-buttons">
-              <button type="button" className="physio-patients-filterbar__btn physio-patients-filterbar__btn--white" disabled={list.isFetching} onClick={apply}>Apply</button>
-              <button type="button" className="physio-patients-filterbar__btn physio-patients-filterbar__btn--white" disabled={list.isFetching} onClick={clear}>Clear</button>
+              <Button variant="secondary" type="button" disabled={list.isFetching} onClick={apply}>Apply</Button>
+              <Button variant="secondary" type="button" disabled={list.isFetching} onClick={clear}>Clear</Button>
             </div>
           </div>
         </div>
@@ -389,7 +392,7 @@ export function PhysioPatientsPage() {
               <div className="flex items-start gap-3">
                 <span className="flex-shrink-0 w-10 h-10 rounded-full bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-400 flex items-center justify-center text-sm font-semibold" aria-hidden="true">{row.initials}</span>
                 <div className="flex-1 min-w-0">
-                  <button type="button" className="patient-mobile-card__name" onClick={() => openProfile(row.id)}>{row.name}</button>
+                  <Button variant="secondary" type="button" onClick={() => openProfile(row.id)}>{row.name}</Button>
                   <p className="patient-mobile-card__phone">{row.phone}</p>
                 </div>
               </div>
@@ -432,70 +435,70 @@ export function PhysioPatientsPage() {
             <div className="tm-grid">
               <div className="tm-field">
                 <label className="tm-label" htmlFor="ap-phone">Phone</label>
-                <PhoneCountryInput id="ap-phone" options={list.data?.phone_countries ?? []} value={form.addForm_phone} className={errors.addForm_phone ? 'tm-input is-invalid' : 'tm-input'} placeholder="81 234 567" errorKey="addForm_phone" error={errors.addForm_phone} onChange={(phone) => setForm({ ...form, addForm_phone: phone })} />
+                <PhoneCountryInput id="ap-phone" options={list.data?.phone_countries ?? []} value={form.addForm_phone} placeholder="81 234 567" errorKey="addForm_phone" error={errors.addForm_phone} onChange={(phone) => setForm({ ...form, addForm_phone: phone })} />
               </div>
               <div className="tm-field">
                 <label className="tm-label" htmlFor="ap-email">Email</label>
-                <input id="ap-email" className={errors.addForm_email ? 'tm-input is-invalid' : 'tm-input'} value={form.addForm_email} {...fieldA11y('addForm_email', errors.addForm_email)} onChange={(event) => setForm({ ...form, addForm_email: event.target.value })} />
+                <Input id="ap-email" value={form.addForm_email} {...fieldA11y('addForm_email', errors.addForm_email)} onChange={(event) => setForm({ ...form, addForm_email: event.target.value })} />
                 <FormFieldError field="addForm_email" error={errors.addForm_email} />
               </div>
               <div className="tm-field">
                 <label className="tm-label" htmlFor="ap-first">First name</label>
-                <input id="ap-first" className={errors.addForm_firstName ? 'tm-input is-invalid' : 'tm-input'} value={form.addForm_firstName} {...fieldA11y('addForm_firstName', errors.addForm_firstName)} onChange={(event) => setForm({ ...form, addForm_firstName: event.target.value })} />
+                <Input id="ap-first" value={form.addForm_firstName} {...fieldA11y('addForm_firstName', errors.addForm_firstName)} onChange={(event) => setForm({ ...form, addForm_firstName: event.target.value })} />
                 <FormFieldError field="addForm_firstName" error={errors.addForm_firstName} />
               </div>
               <div className="tm-field">
                 <label className="tm-label" htmlFor="ap-middle">Middle name</label>
-                <input id="ap-middle" className="tm-input" value={form.addForm_middleName} onChange={(event) => setForm({ ...form, addForm_middleName: event.target.value })} />
+                <Input id="ap-middle" value={form.addForm_middleName} onChange={(event) => setForm({ ...form, addForm_middleName: event.target.value })} />
               </div>
               <div className="tm-field">
                 <label className="tm-label" htmlFor="ap-last">Last name</label>
-                <input id="ap-last" className={errors.addForm_lastName ? 'tm-input is-invalid' : 'tm-input'} value={form.addForm_lastName} {...fieldA11y('addForm_lastName', errors.addForm_lastName)} onChange={(event) => setForm({ ...form, addForm_lastName: event.target.value })} />
+                <Input id="ap-last" value={form.addForm_lastName} {...fieldA11y('addForm_lastName', errors.addForm_lastName)} onChange={(event) => setForm({ ...form, addForm_lastName: event.target.value })} />
                 <FormFieldError field="addForm_lastName" error={errors.addForm_lastName} />
               </div>
               <div className="tm-field">
                 <label className="tm-label" htmlFor="ap-dob">Date of birth</label>
-                <input id="ap-dob" type="date" className="tm-input" value={form.addForm_dob} onChange={(event) => setForm({ ...form, addForm_dob: event.target.value })} />
+                <Input id="ap-dob" type="date" value={form.addForm_dob} onChange={(event) => setForm({ ...form, addForm_dob: event.target.value })} />
               </div>
               <div className="tm-field">
                 <label className="tm-label" htmlFor="ap-gender">Gender</label>
-                <select id="ap-gender" className="tm-input" value={form.addForm_gender} onChange={(event) => setForm({ ...form, addForm_gender: event.target.value })}>
+                <Select id="ap-gender" value={form.addForm_gender} onChange={(event) => setForm({ ...form, addForm_gender: event.target.value })}>
                   <option value="">Select</option>
                   <option value="male">Male</option>
                   <option value="female">Female</option>
-                </select>
+                </Select>
               </div>
               <div className="tm-field tm-field--full">
                 <span className="tm-label">Practice setting</span>
                 <div className={`tm-practice-check-group${errors.addForm_isClinicPatient ? ' is-invalid' : ''}`}>
-                  <label><input type="checkbox" checked={form.addForm_isClinicPatient} onChange={(event) => setForm({ ...form, addForm_isClinicPatient: event.target.checked })} /> Clinic</label>
-                  <label><input type="checkbox" checked={form.addForm_isPrivatePatient} onChange={(event) => setForm({ ...form, addForm_isPrivatePatient: event.target.checked })} /> Private</label>
+                  <label><Checkbox checked={form.addForm_isClinicPatient} onChange={(event) => setForm({ ...form, addForm_isClinicPatient: event.target.checked })} /> Clinic</label>
+                  <label><Checkbox checked={form.addForm_isPrivatePatient} onChange={(event) => setForm({ ...form, addForm_isPrivatePatient: event.target.checked })} /> Private</label>
                 </div>
                 <FormFieldError field="addForm_isClinicPatient" error={errors.addForm_isClinicPatient} />
               </div>
               <div className="tm-field tm-field--full">
-                <label><input type="checkbox" checked={form.addForm_hasGuardian} onChange={(event) => setForm({ ...form, addForm_hasGuardian: event.target.checked })} /> Guardian</label>
+                <label><Checkbox checked={form.addForm_hasGuardian} onChange={(event) => setForm({ ...form, addForm_hasGuardian: event.target.checked })} /> Guardian</label>
               </div>
               {form.addForm_hasGuardian ? (
                 <>
                   <div className="tm-field">
                     <label className="tm-label" htmlFor="ap-g-first">Guardian first name</label>
-                    <input id="ap-g-first" className="tm-input" value={form.addForm_guardianFirstName} onChange={(event) => setForm({ ...form, addForm_guardianFirstName: event.target.value })} />
+                    <Input id="ap-g-first" value={form.addForm_guardianFirstName} onChange={(event) => setForm({ ...form, addForm_guardianFirstName: event.target.value })} />
                   </div>
                   <div className="tm-field">
                     <label className="tm-label" htmlFor="ap-g-last">Guardian last name</label>
-                    <input id="ap-g-last" className="tm-input" value={form.addForm_guardianLastName} onChange={(event) => setForm({ ...form, addForm_guardianLastName: event.target.value })} />
+                    <Input id="ap-g-last" value={form.addForm_guardianLastName} onChange={(event) => setForm({ ...form, addForm_guardianLastName: event.target.value })} />
                   </div>
                   <div className="tm-field">
                     <label className="tm-label" htmlFor="ap-g-phone">Guardian phone</label>
-                    <PhoneCountryInput id="ap-g-phone" options={list.data?.phone_countries ?? []} value={form.addForm_guardianPhone} className="tm-input" blurSync errorKey="addForm_guardianPhone" error={errors.addForm_guardianPhone} onChange={(phone) => setForm({ ...form, addForm_guardianPhone: phone })} />
+                    <PhoneCountryInput id="ap-g-phone" options={list.data?.phone_countries ?? []} value={form.addForm_guardianPhone} blurSync errorKey="addForm_guardianPhone" error={errors.addForm_guardianPhone} onChange={(phone) => setForm({ ...form, addForm_guardianPhone: phone })} />
                   </div>
                   <div className="tm-field">
                     <label className="tm-label" htmlFor="ap-g-rel">Relationship</label>
-                    <select id="ap-g-rel" className="tm-input" value={form.addForm_guardianRelationship} onChange={(event) => setForm({ ...form, addForm_guardianRelationship: event.target.value })}>
+                    <Select id="ap-g-rel" value={form.addForm_guardianRelationship} onChange={(event) => setForm({ ...form, addForm_guardianRelationship: event.target.value })}>
                       <option value="">Select</option>
                       {['mother', 'father', 'legal guardian', 'grandparent', 'sibling', 'other'].map((value) => <option key={value} value={value}>{value}</option>)}
-                    </select>
+                    </Select>
                   </div>
                 </>
               ) : null}
@@ -512,27 +515,23 @@ export function PhysioPatientsPage() {
                     <div className="tm-prefill-card__meta">{hit.phone} {hit.email}</div>
                   </div>
                   {hit.already_mine ? <span>Already on your list</span> : (
-                    <button type="button" className="tm-btn tm-btn--primary" onClick={() => create.mutate({ path: '/physio/patients/link', userId: hit.encrypted_user_id })}>Add to my list</button>
+                    <Button variant="primary" type="button" onClick={() => create.mutate({ path: '/physio/patients/link', userId: hit.encrypted_user_id })}>Add to my list</Button>
                   )}
                 </div>
               ))}
-              <button type="button" className="tm-btn tm-btn--secondary" onClick={() => setSearchState('notfound')}>None of these — create new</button>
+              <Button variant="secondary" type="button" onClick={() => setSearchState('notfound')}>None of these — create new</Button>
             </div>
           ) : null}
           {searchState === 'toomany' ? <p className="tm-hint">Too many matches. Add another detail and search again.</p> : null}
           {searchState === 'notfound' ? <p className="tm-hint">No matching record. You can create a new patient with these details.</p> : null}
           <div className="tm-footer">
             {searchState === 'idle' || searchState === 'toomany' ? (
-              <button type="button" className="tm-btn tm-btn--primary" disabled={busy} onClick={() => search.mutate()}>
-                <BusyButton busy={search.isPending} idleLabel="Search" busyLabel="Searching…" />
-              </button>
+              <Button variant="primary" type="button" disabled={busy} onClick={() => search.mutate()} busy={search.isPending} busyLabel="Searching…">Search</Button>
             ) : (
-              <button type="button" className="tm-btn tm-btn--cancel" disabled={busy} onClick={() => { setSearchState('idle'); setHits([]); }}>← Search again</button>
+              <Button variant="secondary" type="button" disabled={busy} onClick={() => { setSearchState('idle'); setHits([]); }}>← Search again</Button>
             )}
             {searchState === 'notfound' ? (
-              <button type="button" className="tm-btn tm-btn--primary" disabled={busy} onClick={() => create.mutate({ path: '/physio/patients' })}>
-                <BusyButton busy={create.isPending} idleLabel="Create new patient" busyLabel="Creating…" />
-              </button>
+              <Button variant="primary" type="button" disabled={busy} onClick={() => create.mutate({ path: '/physio/patients' })} busy={create.isPending} busyLabel="Creating…">Create new patient</Button>
             ) : null}
           </div>
         </fieldset>
@@ -553,9 +552,9 @@ function FilterSelect({ id, groupId, label, value, onChange, options }: { id: st
   return (
     <div id={groupId} className="physio-patients-filterbar__select-wrap">
       <label className="physio-patients-filterbar__label" htmlFor={id}>{label}</label>
-      <select id={id} className="physio-patients-filterbar__select" value={value} onChange={(event) => onChange(event.target.value)}>
+      <Select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
         {options.map(([optionValue, optionLabel]) => <option key={optionValue} value={optionValue}>{optionLabel}</option>)}
-      </select>
+      </Select>
     </div>
   );
 }

@@ -3,8 +3,10 @@ import { ChartBarIcon, ChartPieIcon, CpuChipIcon } from '@heroicons/react/24/out
 import { useQuery } from '@tanstack/react-query';
 import type { ChartConfiguration } from 'chart.js';
 import { ChartJs } from '../../components/charts/ChartJs';
+import { Input } from '../../components/form/Input';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { PageFrame } from '../../components/ui/PageFrame';
 import { PaginationFooter } from '../../components/ui/PaginationFooter';
@@ -209,21 +211,19 @@ export function AiUsagePage() {
               <span className="admin-ai-usage__filter-label" id="admin-ai-usage-period-label">Period</span>
               <div className="admin-ai-usage__period-pills" role="group" aria-labelledby="admin-ai-usage-period-label">
                 {([['weekly', 'Weekly'], ['monthly', 'Monthly'], ['yearly', 'Yearly']] as const).map(([key, text]) => (
-                  <button key={key} type="button" className={period === key && datesBlank ? 'is-active' : ''} onClick={() => choosePeriod(key)}>{text}</button>
+                  <Button key={key} type="button" variant="secondary" aria-pressed={period === key && datesBlank} onClick={() => choosePeriod(key)}>{text}</Button>
                 ))}
               </div>
             </div>
             <div className="admin-ai-usage__filter-group">
               <label className="admin-ai-usage__filter-label" htmlFor="admin-ai-usage-date-from">Custom date range</label>
               <div className="admin-ai-usage__date-range">
-                <input type="date" id="admin-ai-usage-date-from" aria-label="From date" value={draftFrom} onChange={(event) => setDraftFrom(event.target.value)} />
+                <Input type="date" id="admin-ai-usage-date-from" aria-label="From date" value={draftFrom} onChange={(event) => setDraftFrom(event.target.value)} />
                 <span className="admin-ai-usage__date-separator" aria-hidden="true">to</span>
-                <input type="date" id="admin-ai-usage-date-to" aria-label="To date" value={draftTo} onChange={(event) => setDraftTo(event.target.value)} />
-                <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" disabled={draftFrom === '' || draftTo === ''} onClick={applyDates}><span className="pcd-btn__label">Apply</span></button>
+                <Input type="date" id="admin-ai-usage-date-to" aria-label="To date" value={draftTo} onChange={(event) => setDraftTo(event.target.value)} />
+                <Button type="button" variant="secondary" disabled={draftFrom === '' || draftTo === ''} onClick={applyDates}>Apply</Button>
                 {dateFrom !== '' && dateTo !== '' && (
-                  <button type="button" className="pcd-btn pcd-btn--ghost pcd-btn--section-edit" aria-label="Clear date range" onClick={() => { setDraftFrom(''); setDraftTo(''); setDateFrom(''); setDateTo(''); setPage(1); }}>
-                    <span className="pcd-btn__label">Clear</span>
-                  </button>
+                  <Button type="button" variant="secondary" aria-label="Clear date range" onClick={() => { setDraftFrom(''); setDraftTo(''); setDateFrom(''); setDateTo(''); setPage(1); }}>Clear</Button>
                 )}
               </div>
             </div>
@@ -348,7 +348,7 @@ function PillGroup({ label, labelId, value, options, onChange }: { label: string
       <span className="admin-ai-usage__filter-label" id={labelId}>{label}</span>
       <div className="admin-ai-usage__period-pills" role="group" aria-labelledby={labelId}>
         {options.map(([key, text]) => (
-          <button key={key} type="button" className={value === key ? 'is-active' : ''} onClick={() => onChange(key)}>{text}</button>
+          <Button key={key} type="button" variant="secondary" aria-pressed={value === key} onClick={() => onChange(key)}>{text}</Button>
         ))}
       </div>
     </div>

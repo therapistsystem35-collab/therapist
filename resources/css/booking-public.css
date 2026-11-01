@@ -22,7 +22,7 @@
 @font-face {
     font-family: 'Manrope';
     font-style: normal;
-    font-weight: 400 700;
+    font-weight: 200 800;
     font-display: swap;
     src: url('/fonts/manrope/manrope-latin-wght-normal.woff2') format('woff2');
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
@@ -67,8 +67,8 @@
     --tl-page-soft: color-mix(in srgb, var(--tl-text-secondary) 6%, var(--tl-surface));
     --tl-border: rgba(31, 42, 55, 0.1);
     --tl-shadow-soft: 0 18px 40px rgba(31, 42, 55, 0.1);
-    --tl-font: 'Manrope', 'Segoe UI', sans-serif;
-    --tl-font-ar: 'IBM Plex Sans Arabic', 'Segoe UI', sans-serif;
+    --tl-font: 'Manrope', 'IBM Plex Sans Arabic', 'Segoe UI', sans-serif;
+    --tl-font-ar: 'Manrope', 'IBM Plex Sans Arabic', 'Segoe UI', sans-serif;
 
     /* Buttons and cards: the public site's .tl-btn (12px, 50px tall) and .tl-notice (18px) radii. */
     --tl-radius-control: 12px;
@@ -84,7 +84,6 @@
 }
 
 html[dir='rtl'] {
-    --tl-font: var(--tl-font-ar);
     --tl-brand-rule: linear-gradient(270deg, var(--tl-blue) 0%, var(--tl-green) 100%);
 }
 

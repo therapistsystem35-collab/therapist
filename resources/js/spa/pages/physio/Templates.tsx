@@ -1,3 +1,5 @@
+import { Input } from '../../components/form/Input';
+import { Button } from '../../components/ui/Button';
 import { useMemo, useState } from 'react';
 import {
   ArchiveBoxIcon,
@@ -11,7 +13,6 @@ import {
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { api } from '../../lib/api/client';
@@ -117,7 +118,7 @@ export function TemplatesPage() {
       <div className="templates-toolbar">
         <div className="templates-search">
           <MagnifyingGlassIcon className="templates-search__icon" aria-hidden="true" />
-          <input
+          <Input
             type="search"
             name="templates_search"
             placeholder="Search templates…"
@@ -150,9 +151,9 @@ export function TemplatesPage() {
             role="listitem"
           >
             <div className="template-library-card__accent" aria-hidden="true" />
-            <button
+            <Button variant="danger"
               type="button"
-              className={`template-card-icon-btn template-card-icon-btn--corner${template.action === 'Delete' ? ' template-card-icon-btn--danger' : ''}`}
+
               title={template.action}
               aria-label={template.action}
               onClick={() => setPending(template)}
@@ -160,7 +161,7 @@ export function TemplatesPage() {
               {template.action === 'Delete' ? <TrashIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" /> : null}
               {template.action === 'Activate' ? <ArrowPathIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" /> : null}
               {template.action === 'Deactivate' ? <ArchiveBoxIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" /> : null}
-            </button>
+            </Button>
             <div className="template-library-body">
               <div className={`template-icon${template.is_active ? '' : ' template-icon--muted'}`} aria-hidden="true">
                 {template.icon === 'chart-bar'
@@ -197,21 +198,21 @@ export function TemplatesPage() {
               </PanelLink>
             </div>
             <div className={`template-card-menu action-menu${menuId === template.id ? ' open' : ''}`}>
-              <button
+              <Button variant="secondary"
                 type="button"
-                className="pcd-btn pcd-btn--secondary pcd-btn--section-edit template-card-menu__trigger"
+
                 aria-expanded={menuId === template.id}
                 aria-haspopup="menu"
                 onClick={() => setMenuId(menuId === template.id ? null : template.id)}
               >
                 <EllipsisHorizontalIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" />
                 <span className="pcd-btn__label">More actions</span>
-              </button>
+              </Button>
               {menuId === template.id ? (
                 <div className="menu-dropdown template-card-menu__dropdown" role="menu">
-                  <button
+                  <Button variant="danger"
                     type="button"
-                    className={`menu-item template-card-menu__item${template.action === 'Delete' ? ' danger-link' : ''}`}
+
                     role="menuitem"
                     onClick={() => {
                       setMenuId(null);
@@ -219,7 +220,7 @@ export function TemplatesPage() {
                     }}
                   >
                     {template.action}
-                  </button>
+                  </Button>
                 </div>
               ) : null}
             </div>
@@ -243,21 +244,7 @@ export function TemplatesPage() {
         onClose={() => {
           if (!action.isPending) setPending(null);
         }}
-        footer={pending && copy ? (
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={action.isPending} onClick={() => setPending(null)}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className={`tm-btn ${copy.danger ? 'tm-btn--danger' : 'tm-btn--primary'}`}
-              disabled={action.isPending}
-              onClick={() => action.mutate(pending)}
-            >
-              <BusyButton busy={action.isPending} idleLabel={copy.confirm} busyLabel="Processing…" />
-            </button>
-          </>
-        ) : null}
+        onConfirm={() => { if (pending) action.mutate(pending); }} confirmLabel={copy?.confirm ?? 'Confirm'} busy={action.isPending} busyLabel="Processing…" confirmDisabled={action.isPending}
       >
         {pending ? (
           <>

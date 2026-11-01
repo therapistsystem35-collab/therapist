@@ -120,8 +120,6 @@
     color: var(--admin-dash-primary);
 }
 
-
-
 .admin-ai-usage__period-pills button:disabled{
     opacity: 0.6;
     cursor: not-allowed;
@@ -151,8 +149,6 @@
     color: var(--admin-dash-text);
     background: var(--admin-dash-surface);
 }
-
-
 
 .admin-ai-usage__stats {
     display: grid;
@@ -344,8 +340,6 @@
     white-space: nowrap;
     border: 0;
 }
-
-
 
 @media (prefers-reduced-motion: reduce) {
     .admin-ai-usage__period-pills button{

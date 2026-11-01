@@ -13,12 +13,13 @@ export interface PracticeTimezoneInputProps {
   options: TimezoneOption[];
   value: string | null | undefined;
   onChange: (id: string) => void;
-  buttonClass?: string;
+  disabled?: boolean;
+  invalid?: boolean;
   placeholder?: string;
   searchPlaceholder?: string;
 }
 
-export function PracticeTimezoneInput({ id, options, value, onChange, buttonClass = '', placeholder, searchPlaceholder }: PracticeTimezoneInputProps) {
+export function PracticeTimezoneInput({ id, options, value, onChange, disabled = false, invalid = false, placeholder, searchPlaceholder }: PracticeTimezoneInputProps) {
   const selectedId = value && value.trim() !== '' ? value : DEFAULT_PRACTICE_TIMEZONE;
 
   return (
@@ -27,8 +28,9 @@ export function PracticeTimezoneInput({ id, options, value, onChange, buttonClas
         options={options}
         value={selectedId}
         onChange={(timezoneId) => onChange(timezoneId)}
-        buttonClass={buttonClass}
         placeholder={placeholder}
+        disabled={disabled}
+        invalid={invalid}
         searchPlaceholder={searchPlaceholder}
       />
     </div>

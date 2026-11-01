@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CheckIcon, RectangleStackIcon, TagIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
+import { Button } from '../../components/ui/Button';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { PageFrame } from '../../components/ui/PageFrame';
@@ -34,9 +35,9 @@ export function SubscriptionPlansViewModePage() {
             <span className="plans-view-mode__billing-label">Billing period</span>
             <div className="plans-view-mode__billing-toggle" role="tablist" aria-label="Select billing months">
               {periods.map((value) => (
-                <button key={value} type="button" role="tab" aria-selected={months === value} className={`plans-view-mode__billing-toggle-btn${months === value ? ' plans-view-mode__billing-toggle-btn--active' : ''}`} onClick={() => setMonths(value)}>
+                <Button key={value} type="button" variant={months === value ? 'primary' : 'secondary'} aria-pressed={months === value} onClick={() => setMonths(value)}>
                   {value === 1 ? '1 mo' : `${value} mo`}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

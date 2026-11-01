@@ -1,8 +1,10 @@
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
 import { useEffect, useState } from 'react';
 import { QueueListIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { FormModal } from '../../components/modal/FormModal';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -87,10 +89,7 @@ export function ExercisesPage() {
     <PageFrame>
       <div className="exercises-page">
         <AdminPageHeader title="Exercises - react" subtitle="Platform-wide exercise library. Filters and load-more fetch pages from the server." actions={
-          <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" onClick={() => setCreateOpen(true)}>
-            <Icon name="plus" className="pcd-icon pcd-icon--sm" />
-            <span className="pcd-btn__label">Add exercise</span>
-          </button>
+          <Button variant="primary" type="button" icon={<Icon name="plus" className="pcd-icon pcd-icon--sm" />} onClick={() => setCreateOpen(true)}>Add exercise</Button>
         } />
 
         <section className="exercises-page__stats" aria-label="Exercise library statistics">
@@ -104,23 +103,23 @@ export function ExercisesPage() {
 
         <div className="exercises-page__filters" aria-label="Filter exercises">
           <div className="exercises-page__filter-search">
-            <input type="search" className="exercises-page__filter-input" placeholder="Search name, area, muscle, equipment…" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <Input type="search" placeholder="Search name, area, muscle, equipment…" value={search} onChange={(event) => setSearch(event.target.value)} />
           </div>
           <div className="exercises-page__filter-row">
             <Filter label="Body area" value={bodyArea} onChange={setBodyArea} empty="All areas" values={filterOptions?.body_areas ?? []} />
             <Filter label="Difficulty" value={difficulty} onChange={setDifficulty} empty="All levels" values={filterOptions?.difficulties ?? []} />
             <label className="exercises-page__filter-field"><span className="exercises-page__filter-label">Status</span>
-              <select className="exercises-page__filter-select" value={activeStatus} onChange={(event) => setActiveStatus(event.target.value)}>
+              <Select value={activeStatus} onChange={(event) => setActiveStatus(event.target.value)}>
                 <option value="all">Active + inactive</option><option value="active">Active only</option><option value="inactive">Inactive only</option>
-              </select>
+              </Select>
             </label>
             <label className="exercises-page__filter-field"><span className="exercises-page__filter-label">Library type</span>
-              <select className="exercises-page__filter-select" value={defaultFilter} onChange={(event) => setDefaultFilter(event.target.value)}>
+              <Select value={defaultFilter} onChange={(event) => setDefaultFilter(event.target.value)}>
                 <option value="all">All types</option><option value="default">Default library</option><option value="custom">Non-default</option>
-              </select>
+              </Select>
             </label>
             <div className="exercises-page__filter-actions">
-              <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" onClick={() => { setSearch(''); setBodyArea(''); setDifficulty(''); setActiveStatus('all'); setDefaultFilter('all'); }}><span className="pcd-btn__label">Clear filters</span></button>
+              <Button variant="secondary" type="button" onClick={() => { setSearch(''); setBodyArea(''); setDifficulty(''); setActiveStatus('all'); setDefaultFilter('all'); }}>Clear filters</Button>
             </div>
           </div>
           <p className="exercises-page__filter-summary">Showing <strong>{rows.length}</strong> displayed · <strong>{(list.data?.meta.total ?? 0).toLocaleString()}</strong> match filters · <strong>{(stats?.total ?? 0).toLocaleString()}</strong> total in library</p>
@@ -154,18 +153,14 @@ export function ExercisesPage() {
                     <PanelLink to={`/admin-dashboard/exercise-details?exercise=${encodeURIComponent(row.id)}`} className="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact">
                       <Icon name="eye" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">View</span>
                     </PanelLink>
-                    <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact" onClick={() => setEditId(row.id)}>
-                      <Icon name="pencil" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Edit</span>
-                    </button>
+                    <Button variant="secondary" type="button" icon={<Icon name="pencil" className="pcd-icon pcd-icon--sm" />} onClick={() => setEditId(row.id)}>Edit</Button>
                   </div>
                 </li>
               ))}
             </ul>
             {list.data?.meta.has_more && (
               <div className="exercises-page__load-more">
-                <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" disabled={list.isFetching} onClick={() => setPage((current) => current + 1)}>
-                  <span className="pcd-btn__label">{list.isFetching ? 'Loading…' : 'Load more'}</span>
-                </button>
+                <Button variant="secondary" type="button" disabled={list.isFetching} onClick={() => setPage((current) => current + 1)}>Load more</Button>
               </div>
             )}
           </div>
@@ -210,8 +205,8 @@ function ExerciseModal({ open, title, exerciseId, options, onClose, onSaved }: {
       <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; save.mutate(); }}>
         <ExerciseForm idPrefix={exerciseId ? 'edit' : 'create'} fields={fields} options={formOptions} errors={errors} mode={exerciseId ? 'edit' : 'create'} onChange={setFields} />
         <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Cancel</button>
-          <button type="submit" className="tm-btn tm-btn--primary" disabled={save.isPending}><BusyButton busy={save.isPending} idleLabel="Save changes" busyLabel="Saving…" /></button>
+          <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
         </div>
       </form>
     </FormModal>
@@ -226,10 +221,10 @@ function Filter({ label, value, onChange, empty, values }: { label: string; valu
   return (
     <label className="exercises-page__filter-field">
       <span className="exercises-page__filter-label">{label}</span>
-      <select className="exercises-page__filter-select" value={value} onChange={(event) => onChange(event.target.value)}>
+      <Select value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="">{empty}</option>
         {values.map((item) => <option key={item} value={item}>{item}</option>)}
-      </select>
+      </Select>
     </label>
   );
 }

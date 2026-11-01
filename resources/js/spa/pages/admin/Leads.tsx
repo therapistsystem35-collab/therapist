@@ -1,9 +1,13 @@
+import { Button } from '../../components/ui/Button';
+import { Checkbox } from '../../components/form/Checkbox';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
+import { Textarea } from '../../components/form/Textarea';
 import { useEffect, useState } from 'react';
 import { PencilIcon, PhoneArrowUpRightIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
@@ -198,10 +202,7 @@ export function LeadsPage() {
           title="Leads - react"
           subtitle="Track therapists to follow up about subscribing."
           actions={(
-            <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" onClick={openCreate}>
-              <PlusIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />
-              <span className="pcd-btn__label">Add lead</span>
-            </button>
+            <Button variant="primary" type="button" icon={<PlusIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />} onClick={openCreate}>Add lead</Button>
           )}
         />
 
@@ -211,10 +212,9 @@ export function LeadsPage() {
               <div className="leads-page__filterbar-left" role="group" aria-label="Filter controls">
                 <div className="leads-page__filter leads-page__filterbar-search">
                   <label className="leads-page__label" htmlFor="leads-search">Search</label>
-                  <input
+                  <Input
                     id="leads-search"
                     type="search"
-                    className="leads-page__input"
                     placeholder="Name or phone…"
                     value={draftSearch}
                     onChange={(event) => setDraftSearch(event.target.value)}
@@ -223,34 +223,27 @@ export function LeadsPage() {
                 </div>
                 <div className="leads-page__filter leads-page__filterbar-filter">
                   <label className="leads-page__label" htmlFor="leads-status">Status</label>
-                  <select id="leads-status" className="leads-page__select" value={draftStatus} onChange={(event) => setDraftStatus(event.target.value)}>
+                  <Select id="leads-status" value={draftStatus} onChange={(event) => setDraftStatus(event.target.value)}>
                     <option value="all">All statuses</option>
                     {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
+                  </Select>
                 </div>
                 <div className="leads-page__filter leads-page__filterbar-filter">
                   <label className="leads-page__label" htmlFor="leads-source">Source</label>
-                  <select id="leads-source" className="leads-page__select" value={draftSource} onChange={(event) => setDraftSource(event.target.value)}>
+                  <Select id="leads-source" value={draftSource} onChange={(event) => setDraftSource(event.target.value)}>
                     <option value="all">All sources</option>
                     {sourceOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
+                  </Select>
                 </div>
                 <div className="leads-page__filter leads-page__filterbar-checkbox">
                   <span className="leads-page__label" id="leads-overdue-label">Follow-up</span>
-                  <label className="leads-page__checkbox-control" htmlFor="leads-overdue" aria-labelledby="leads-overdue-label">
-                    <input id="leads-overdue" type="checkbox" checked={draftOverdue} onChange={(event) => setDraftOverdue(event.target.checked)} />
-                    <span>Overdue only</span>
-                  </label>
+                  <Checkbox id="leads-overdue" checked={draftOverdue} onChange={(event) => setDraftOverdue(event.target.checked)} label="Overdue only" aria-labelledby="leads-overdue-label" />
                 </div>
                 <div className="leads-page__filter leads-page__filterbar-actions">
                   <span className="leads-page__label leads-page__label--spacer" aria-hidden="true">&nbsp;</span>
                   <div className="leads-page__filter-actions">
-                    <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit" disabled={query.isFetching} onClick={apply}>
-                      <span className="pcd-btn__label">Apply</span>
-                    </button>
-                    <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" disabled={query.isFetching} onClick={clear}>
-                      <span className="pcd-btn__label">Clear</span>
-                    </button>
+                    <Button variant="secondary" type="button" disabled={query.isFetching} onClick={apply}>Apply</Button>
+                    <Button variant="secondary" type="button" disabled={query.isFetching} onClick={clear}>Clear</Button>
                   </div>
                 </div>
               </div>
@@ -267,10 +260,7 @@ export function LeadsPage() {
                 ? 'Try adjusting your filters or clear them to see all leads.'
                 : 'Add therapists you have talked to or have phone numbers for, then follow up about subscribing.'}
               actions={filtered ? undefined : (
-                <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" onClick={openCreate}>
-                  <PlusIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />
-                  <span className="pcd-btn__label">Add your first lead</span>
-                </button>
+                <Button variant="primary" type="button" icon={<PlusIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />} onClick={openCreate}>Add your first lead</Button>
               )}
             />
           ) : (
@@ -308,12 +298,8 @@ export function LeadsPage() {
                       </td>
                       <td className="leads-page__actions-col" data-label="Actions">
                         <div className="leads-page__row-actions" role="group" aria-label={`Actions for ${row.name}`}>
-                          <button type="button" className="pcd-icon-btn pcd-icon-btn--edit" aria-label={`Edit ${row.name}`} onClick={() => setEditing(row)}>
-                            <PencilIcon className="pcd-icon size-4" aria-hidden="true" />
-                          </button>
-                          <button type="button" className="pcd-icon-btn pcd-icon-btn--danger" aria-label={`Delete ${row.name}`} onClick={() => setDeleting(row)}>
-                            <TrashIcon className="pcd-icon size-4" aria-hidden="true" />
-                          </button>
+                          <Button variant="ghost" type="button" icon={<PencilIcon className="pcd-icon size-4" aria-hidden="true" />} aria-label={`Edit ${row.name}`} onClick={() => setEditing(row)} />
+                          <Button variant="danger" type="button" icon={<TrashIcon className="pcd-icon size-4" aria-hidden="true" />} aria-label={`Delete ${row.name}`} onClick={() => setDeleting(row)} />
                         </div>
                       </td>
                     </tr>
@@ -349,46 +335,44 @@ export function LeadsPage() {
               <div className="tm-grid">
                 <div className="tm-field tm-field--full">
                   <label htmlFor="cl-name" className="tm-label">Name <span className="tm-required">*</span></label>
-                  <input id="cl-name" name="name" type="text" className={firstError(create.error, 'name') ? 'tm-input is-invalid' : 'tm-input'} placeholder="Dr. Jane Smith" required minLength={1} maxLength={255} autoComplete="name" value={createFields.name} onChange={(event) => setCreateFields({ ...createFields, name: event.target.value })} />
+                  <Input id="cl-name" name="name" type="text" invalid={firstError(create.error, 'name') !== ''} placeholder="Dr. Jane Smith" required minLength={1} maxLength={255} autoComplete="name" value={createFields.name} onChange={(event) => setCreateFields({ ...createFields, name: event.target.value })} />
                   {firstError(create.error, 'name') && <span className="tm-error">{firstError(create.error, 'name')}</span>}
                 </div>
                 <div className="tm-field tm-field--full">
                   <label htmlFor="cl-phone" className="tm-label">Phone <span className="tm-required">*</span> <span className="tm-hint">E.164, e.g. +96170123456</span></label>
-                  <PhoneCountryInput id="cl-phone" name="phone" options={countries} value={createFields.phone} blurSync className={firstError(create.error, 'phone') ? 'tm-input is-invalid' : 'tm-input'} errorKey="phone" error={firstError(create.error, 'phone')} onChange={(phone) => setCreateFields({ ...createFields, phone })} />
+                  <PhoneCountryInput id="cl-phone" name="phone" options={countries} value={createFields.phone} blurSync errorKey="phone" error={firstError(create.error, 'phone')} onChange={(phone) => setCreateFields({ ...createFields, phone })} />
                 </div>
                 <div className="tm-field">
                   <label htmlFor="cl-status" className="tm-label">Status <span className="tm-required">*</span></label>
-                  <select id="cl-status" name="status" className={firstError(create.error, 'status') ? 'tm-input is-invalid' : 'tm-input'} required value={createFields.status} onChange={(event) => setCreateFields({ ...createFields, status: event.target.value })}>
+                  <Select id="cl-status" name="status" required value={createFields.status} onChange={(event) => setCreateFields({ ...createFields, status: event.target.value })}>
                     {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
+                  </Select>
                   {firstError(create.error, 'status') && <span className="tm-error">{firstError(create.error, 'status')}</span>}
                 </div>
                 <div className="tm-field">
                   <label htmlFor="cl-source" className="tm-label">Source <span className="tm-hint">Optional</span></label>
-                  <select id="cl-source" name="source" className={firstError(create.error, 'source') ? 'tm-input is-invalid' : 'tm-input'} value={createFields.source} onChange={(event) => setCreateFields({ ...createFields, source: event.target.value })}>
+                  <Select id="cl-source" name="source" value={createFields.source} onChange={(event) => setCreateFields({ ...createFields, source: event.target.value })}>
                     <option value="">Not specified</option>
                     {sourceOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
+                  </Select>
                   {firstError(create.error, 'source') && <span className="tm-error">{firstError(create.error, 'source')}</span>}
                 </div>
                 <div className="tm-field">
                   <label htmlFor="cl-follow-up" className="tm-label">Follow-up date <span className="tm-hint">Optional</span></label>
-                  <input id="cl-follow-up" name="follow_up_date" type="date" className={firstError(create.error, 'follow_up_date') ? 'tm-input is-invalid' : 'tm-input'} value={createFields.follow_up_date} onChange={(event) => setCreateFields({ ...createFields, follow_up_date: event.target.value })} />
+                  <Input id="cl-follow-up" name="follow_up_date" type="date" invalid={firstError(create.error, 'follow_up_date') !== ''} value={createFields.follow_up_date} onChange={(event) => setCreateFields({ ...createFields, follow_up_date: event.target.value })} />
                   {firstError(create.error, 'follow_up_date') && <span className="tm-error">{firstError(create.error, 'follow_up_date')}</span>}
                 </div>
                 <div className="tm-field tm-field--full">
                   <label htmlFor="cl-notes" className="tm-label">Notes <span className="tm-hint">Optional</span></label>
-                  <textarea id="cl-notes" name="notes" rows={4} className={firstError(create.error, 'notes') ? 'tm-input is-invalid' : 'tm-input'} maxLength={5000} placeholder="Conversation summary, next steps…" value={createFields.notes} onChange={(event) => setCreateFields({ ...createFields, notes: event.target.value })} />
+                  <Textarea id="cl-notes" name="notes" rows={3} maxLength={5000} placeholder="Conversation summary, next steps…" value={createFields.notes} onChange={(event) => setCreateFields({ ...createFields, notes: event.target.value })} />
                   {firstError(create.error, 'notes') && <span className="tm-error">{firstError(create.error, 'notes')}</span>}
                 </div>
               </div>
             </section>
           </fieldset>
           <div className="tm-footer">
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={create.isPending} onClick={() => setCreateOpen(false)}>Cancel</button>
-            <button type="submit" className="tm-btn tm-btn--primary" disabled={create.isPending}>
-              <BusyButton busy={create.isPending} idleLabel="Add lead" busyLabel="Adding…" />
-            </button>
+            <Button variant="secondary" type="button" disabled={create.isPending} onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button variant="primary" type="submit" disabled={create.isPending} busy={create.isPending} busyLabel="Adding…">Add lead</Button>
           </div>
         </form>
       </FormModal>
@@ -401,47 +385,45 @@ export function LeadsPage() {
               <div className="tm-grid">
                 <div className="tm-field tm-field--full">
                   <label htmlFor="el-name" className="tm-label">Name <span className="tm-required">*</span></label>
-                  <input id="el-name" name="name" type="text" className={firstError(update.error, 'name') ? 'tm-input is-invalid' : 'tm-input'} placeholder="Dr. Jane Smith" required minLength={1} maxLength={255} autoComplete="name" value={editFields.name} onChange={(event) => setEditFields({ ...editFields, name: event.target.value })} />
+                  <Input id="el-name" name="name" type="text" invalid={firstError(update.error, 'name') !== ''} placeholder="Dr. Jane Smith" required minLength={1} maxLength={255} autoComplete="name" value={editFields.name} onChange={(event) => setEditFields({ ...editFields, name: event.target.value })} />
                   {firstError(update.error, 'name') && <span className="tm-error">{firstError(update.error, 'name')}</span>}
                 </div>
                 <div className="tm-field tm-field--full">
                   <label htmlFor="el-phone" className="tm-label">Phone <span className="tm-required">*</span> <span className="tm-hint">E.164, e.g. +96170123456</span></label>
-                  <input id="el-phone" name="phone" type="tel" className={firstError(update.error, 'phone') ? 'tm-input is-invalid' : 'tm-input'} required pattern="\+[1-9]\d{6,14}" value={editFields.phone} onChange={(event) => setEditFields({ ...editFields, phone: event.target.value })} />
+                  <Input id="el-phone" name="phone" type="tel" invalid={firstError(update.error, 'phone') !== ''} required pattern="\+[1-9]\d{6,14}" value={editFields.phone} onChange={(event) => setEditFields({ ...editFields, phone: event.target.value })} />
                   {firstError(update.error, 'phone') && <span className="tm-error">{firstError(update.error, 'phone')}</span>}
                 </div>
                 <div className="tm-field">
                   <label htmlFor="el-status" className="tm-label">Status <span className="tm-required">*</span></label>
-                  <select id="el-status" name="status" className={firstError(update.error, 'status') ? 'tm-input is-invalid' : 'tm-input'} required value={editFields.status} onChange={(event) => setEditFields({ ...editFields, status: event.target.value })}>
+                  <Select id="el-status" name="status" required value={editFields.status} onChange={(event) => setEditFields({ ...editFields, status: event.target.value })}>
                     {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
+                  </Select>
                   {firstError(update.error, 'status') && <span className="tm-error">{firstError(update.error, 'status')}</span>}
                 </div>
                 <div className="tm-field">
                   <label htmlFor="el-source" className="tm-label">Source <span className="tm-hint">Optional</span></label>
-                  <select id="el-source" name="source" className={firstError(update.error, 'source') ? 'tm-input is-invalid' : 'tm-input'} value={editFields.source} onChange={(event) => setEditFields({ ...editFields, source: event.target.value })}>
+                  <Select id="el-source" name="source" value={editFields.source} onChange={(event) => setEditFields({ ...editFields, source: event.target.value })}>
                     <option value="">Not specified</option>
                     {sourceOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
+                  </Select>
                   {firstError(update.error, 'source') && <span className="tm-error">{firstError(update.error, 'source')}</span>}
                 </div>
                 <div className="tm-field">
                   <label htmlFor="el-follow-up" className="tm-label">Follow-up date <span className="tm-hint">Optional</span></label>
-                  <input id="el-follow-up" name="follow_up_date" type="date" className={firstError(update.error, 'follow_up_date') ? 'tm-input is-invalid' : 'tm-input'} value={editFields.follow_up_date} onChange={(event) => setEditFields({ ...editFields, follow_up_date: event.target.value })} />
+                  <Input id="el-follow-up" name="follow_up_date" type="date" invalid={firstError(update.error, 'follow_up_date') !== ''} value={editFields.follow_up_date} onChange={(event) => setEditFields({ ...editFields, follow_up_date: event.target.value })} />
                   {firstError(update.error, 'follow_up_date') && <span className="tm-error">{firstError(update.error, 'follow_up_date')}</span>}
                 </div>
                 <div className="tm-field tm-field--full">
                   <label htmlFor="el-notes" className="tm-label">Notes <span className="tm-hint">Optional</span></label>
-                  <textarea id="el-notes" name="notes" rows={4} className={firstError(update.error, 'notes') ? 'tm-input is-invalid' : 'tm-input'} maxLength={5000} placeholder="Conversation summary, next steps…" value={editFields.notes} onChange={(event) => setEditFields({ ...editFields, notes: event.target.value })} />
+                  <Textarea id="el-notes" name="notes" rows={3} maxLength={5000} placeholder="Conversation summary, next steps…" value={editFields.notes} onChange={(event) => setEditFields({ ...editFields, notes: event.target.value })} />
                   {firstError(update.error, 'notes') && <span className="tm-error">{firstError(update.error, 'notes')}</span>}
                 </div>
               </div>
             </section>
           </fieldset>
           <div className="tm-footer">
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={update.isPending} onClick={() => setEditing(null)}>Cancel</button>
-            <button type="submit" className="tm-btn tm-btn--primary" disabled={update.isPending}>
-              <BusyButton busy={update.isPending} idleLabel="Save changes" busyLabel="Saving…" />
-            </button>
+            <Button variant="secondary" type="button" disabled={update.isPending} onClick={() => setEditing(null)}>Cancel</Button>
+            <Button variant="primary" type="submit" disabled={update.isPending} busy={update.isPending} busyLabel="Saving…">Save changes</Button>
           </div>
         </form>
       </FormModal>
@@ -453,14 +435,7 @@ export function LeadsPage() {
         open={deleting !== null}
         locked={remove.isPending}
         onClose={() => { if (!remove.isPending) setDeleting(null); }}
-        footer={(
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={remove.isPending} onClick={() => setDeleting(null)}>Cancel</button>
-            <button type="button" className="tm-btn tm-btn--danger" disabled={remove.isPending} onClick={() => deleting && remove.mutate(deleting.id)}>
-              <BusyButton busy={remove.isPending} idleLabel="Delete lead" busyLabel="Deleting…" />
-            </button>
-          </>
-        )}
+         onConfirm={() => deleting && remove.mutate(deleting.id)} confirmLabel="Delete lead" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="danger"
       >
         <p className="tm-confirm-text">
           Are you sure you want to delete <strong className="tm-confirm-name">{deleting?.name || 'this lead'}</strong>?

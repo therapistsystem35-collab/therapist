@@ -1,9 +1,9 @@
 import { useState } from 'react';
+import { Button } from '../../components/ui/Button';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { PageFrame } from '../../components/ui/PageFrame';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -60,9 +60,7 @@ export function SeedsPage() {
                   <h2 className="seeds-page__card-title">{item.label}</h2>
                   <p className="seeds-page__card-desc">{item.description}</p>
                 </div>
-                <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" onClick={() => setPending(item)}>
-                  <span className="pcd-btn__label">{item.button_label}</span>
-                </button>
+                <Button variant="primary" type="button" onClick={() => setPending(item)}>{item.button_label}</Button>
               </article>
             ))}
           </section>
@@ -73,14 +71,7 @@ export function SeedsPage() {
           open={pending !== null}
           locked={run.isPending}
           onClose={() => { if (!run.isPending) setPending(null); }}
-          footer={
-            <>
-              <button type="button" className="tm-btn tm-btn--cancel" disabled={run.isPending} onClick={() => setPending(null)}>Cancel</button>
-              <button type="button" className="tm-btn tm-btn--primary" disabled={run.isPending || pending === null} onClick={() => pending && run.mutate(pending.key)}>
-                <BusyButton busy={run.isPending} idleLabel="Run seeder" busyLabel="Seeding…" />
-              </button>
-            </>
-          }
+           onConfirm={() => pending && run.mutate(pending.key)} confirmLabel="Run seeder" busy={run.isPending} busyLabel="Seeding…" confirmDisabled={run.isPending || pending === null}
         >
           <p className="tm-confirm-text"><strong>{pending?.confirm_title}</strong></p>
           <p className="tm-confirm-hint">{pending?.confirm_body}</p>

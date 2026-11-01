@@ -1,5 +1,4 @@
 import type { ComponentType, ReactNode, SVGProps } from 'react';
-import { cn } from '../../lib/cn';
 
 /**
  * EmptyState — React port of resources/views/components/ui/empty-state.blade.php.
@@ -22,16 +21,18 @@ export interface EmptyStateProps {
   icon?: ComponentType<SVGProps<SVGSVGElement>>;
   /** Blade `<x-slot:icon>` — overrides `icon`. */
   iconSlot?: ReactNode;
+  /** Design-system action. Pages still on the Blade port pass `actions`. */
+  action?: ReactNode;
   actions?: ReactNode;
-  className?: string;
 }
 
-export function EmptyState({ title, description, size = 'default', icon: IconComponent, iconSlot, actions, className }: EmptyStateProps) {
+export function EmptyState({ title, description, size = 'default', icon: IconComponent, iconSlot, action, actions }: EmptyStateProps) {
+  const actionSlot = action ?? actions;
   const sizeClass = size === 'compact' ? 'tl-empty-state--compact' : 'tl-empty-state--default';
   const hasDescription = description !== undefined && description !== null && description !== '';
 
   return (
-    <div role="status" className={cn('tl-empty-state', sizeClass, className)}>
+    <div role="status" className={`tl-empty-state ${sizeClass}`}>
       {iconSlot ? (
         <div className="tl-empty-state__icon-wrap" aria-hidden="true">
           {iconSlot}
@@ -45,7 +46,7 @@ export function EmptyState({ title, description, size = 'default', icon: IconCom
       )}
       <h3 className="tl-empty-state__title">{title}</h3>
       {hasDescription && <p className="tl-empty-state__description">{description}</p>}
-      {actions !== undefined && actions !== null && <div className="tl-empty-state__actions">{actions}</div>}
+      {actionSlot !== undefined && actionSlot !== null && <div className="tl-empty-state__actions">{actionSlot}</div>}
     </div>
   );
 }

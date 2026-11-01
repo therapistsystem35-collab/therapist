@@ -327,6 +327,25 @@ function designSystemReport(array $violations): string
     return implode("\n", $lines);
 }
 
+test('patient pages contain no raw controls', function (): void {
+    $violations = array_values(array_filter(
+        designSystemViolations(),
+        fn (array $violation): bool => str_starts_with($violation['file'], 'resources/js/spa/pages/patient/'),
+    ));
+
+    expect($violations)->toBe([]);
+});
+
+test('physio pages and shells contain no raw controls', function (): void {
+    $violations = array_values(array_filter(
+        designSystemViolations(),
+        fn (array $violation): bool => str_starts_with($violation['file'], 'resources/js/spa/pages/physio/')
+            || str_starts_with($violation['file'], 'resources/js/spa/shells/physio/'),
+    ));
+
+    expect($violations)->toBe([]);
+});
+
 test('design system warning list matches the current pages and shells', function (): void {
     $report = designSystemReport(designSystemViolations());
     $path = dirname(__DIR__, 3).'/docs/[09] Sweid/react-conversion/6-design-system-violations.md';
@@ -338,4 +357,30 @@ test('design system warning list matches the current pages and shells', function
     $recorded = is_file($path) ? (string) file_get_contents($path) : '';
 
     expect($recorded)->toBe($report);
+});
+
+test('admin auth booking and public screens use the design system controls', function (): void {
+    $prefixes = [
+        'resources/js/spa/pages/admin/',
+        'resources/js/spa/pages/auth/',
+        'resources/js/spa/pages/booking/',
+        'resources/js/spa/pages/public/',
+        'resources/js/spa/shells/AdminShell.tsx',
+        'resources/js/spa/shells/admin/',
+    ];
+
+    $left = array_values(array_filter(
+        designSystemViolations(),
+        function (array $violation) use ($prefixes): bool {
+            foreach ($prefixes as $prefix) {
+                if (str_starts_with($violation['file'], $prefix)) {
+                    return true;
+                }
+            }
+
+            return false;
+        },
+    ));
+
+    expect($left)->toBe([]);
 });

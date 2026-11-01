@@ -1,7 +1,7 @@
+import { Button } from '../../components/ui/Button';
 import { useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { api } from '../../lib/api/client';
-import { cn } from '../../lib/cn';
 import { toast } from '../../lib/toast/toast';
 
 /**
@@ -70,18 +70,15 @@ export function PatientThemeSelector() {
   return (
     <div className="grid grid-cols-2 gap-1 p-1" role="group" aria-label="Theme">
       {OPTIONS.map((option) => (
-        <button
+        <Button variant="primary"
           key={option.value}
           type="button"
           aria-pressed={preference === option.value}
-          className={cn(
-            'rounded-md px-2 py-1.5 text-xs font-medium',
-            preference === option.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-          )}
+
           onClick={() => apply(option.value)}
         >
           {option.label}
-        </button>
+        </Button>
       ))}
     </div>
   );

@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BusyButton } from '../../components/loading/BusyButton';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
+import { Switch } from '../../components/form/Switch';
+import { Textarea } from '../../components/form/Textarea';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
@@ -165,35 +169,16 @@ export function TherapistDetailsPage() {
           )}
           actions={row && (
             <div className="therapist-details__quick-actions" aria-label="Quick actions">
-              <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit" onClick={() => setEditOpen(true)}>
-                <Icon name="pencil" className="pcd-icon pcd-icon--sm" />
-                <span className="pcd-btn__label">Edit therapist</span>
-              </button>
+              <Button type="button" variant="secondary" icon={<Icon name="pencil" className="pcd-icon pcd-icon--sm" />} onClick={() => setEditOpen(true)}>Edit therapist</Button>
               {row.can_resend_activation && (
-                <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit" disabled={resend.isPending} onClick={() => resend.mutate()}>
-                  <span className="pcd-btn__label"><BusyButton busy={resend.isPending} idleLabel="Resend activation link" busyLabel="Sending…" /></span>
-                </button>
+                <Button variant="secondary" disabled={resend.isPending} busy={resend.isPending} busyLabel="Sending…" onClick={() => resend.mutate()}>
+                  Resend activation link
+                </Button>
               )}
-              <button type="button" className="pcd-btn pcd-btn--secondary" disabled={exportBusy} onClick={() => setExportOpen(true)}>
-                <Icon name="download" className="pcd-icon pcd-icon--sm" />
-                <span className="pcd-btn__label">{exportBusy ? 'Export in progress…' : 'Export data'}</span>
-              </button>
+              <Button type="button" variant="secondary" disabled={exportBusy} icon={<Icon name="download" className="pcd-icon pcd-icon--sm" />} onClick={() => setExportOpen(true)}>{exportBusy ? 'Export in progress…' : 'Export data'}</Button>
               <div className="therapist-details__account-toggle">
                 <span className="therapist-details__account-toggle-label">Active</span>
-                <button
-                  type="button"
-                  role="switch"
-                  className={`therapists-page__toggle${row.is_active ? ' is-on' : ''}`}
-                  aria-checked={row.is_active}
-                  aria-label={row.is_active ? 'Deactivate account' : 'Activate account'}
-                  disabled={toggle.isPending}
-                  onClick={() => toggle.mutate(!row.is_active)}
-                >
-                  <span className="therapists-page__toggle-track-wrap">
-                    <span className="therapists-page__toggle-track" aria-hidden="true"><span className="therapists-page__toggle-thumb" /></span>
-                  </span>
-                  <span className="therapists-page__toggle-label">{row.is_active ? 'On' : 'Off'}</span>
-                </button>
+                <Switch checked={row.is_active} disabled={toggle.isPending} label={row.is_active ? 'On' : 'Off'} onChange={(checked) => toggle.mutate(checked)} />
               </div>
             </div>
           )}
@@ -224,17 +209,16 @@ export function TherapistDetailsPage() {
 
         <nav className="therapist-details__tabs" role="tablist" aria-label="Therapist detail sections">
           {(['profile', 'subscription', 'quota', 'activity'] as const).map((key) => (
-            <button
+            <Button
               key={key}
               type="button"
-              role="tab"
               id={`td-tab-${key}`}
-              className={`therapist-details__tab${tab === key ? ' therapist-details__tab--active' : ''}`}
-              aria-selected={tab === key}
+              variant={tab === key ? 'primary' : 'secondary'}
+              aria-pressed={tab === key}
               onClick={() => setTab(key)}
             >
               {key[0].toUpperCase() + key.slice(1)}
-            </button>
+            </Button>
           ))}
         </nav>
 
@@ -252,14 +236,7 @@ export function TherapistDetailsPage() {
           open={exportOpen}
           locked={startExport.isPending}
           onClose={() => { if (!startExport.isPending) setExportOpen(false); }}
-          footer={
-            <>
-              <button type="button" className="tm-btn tm-btn--cancel" disabled={startExport.isPending} onClick={() => setExportOpen(false)}>Cancel</button>
-              <button type="button" className="tm-btn tm-btn--primary" disabled={startExport.isPending} onClick={() => startExport.mutate()}>
-                <BusyButton busy={startExport.isPending} idleLabel="Start export" busyLabel="Starting…" />
-              </button>
-            </>
-          }
+           onConfirm={() => startExport.mutate()} confirmLabel="Start export" busy={startExport.isPending} busyLabel="Starting…" confirmDisabled={startExport.isPending}
         >
           <p className="tm-confirm-text">Export this therapist&apos;s data. You&apos;ll get a notification when the file is ready.</p>
         </ConfirmModal>
@@ -335,22 +312,22 @@ function SubscriptionPanel({ id, row }: { id: string; row: Detail }) {
 
       <section className="therapist-details__subscription-actions" aria-label="Subscription actions">
         <div className="therapist-details__subscription-actions-buttons">
-          <button type="button" className="pcd-btn pcd-btn--primary-sm" onClick={() => setPlanOpen(true)}><span className="pcd-btn__label">Assign plan</span></button>
-          <button type="button" className="pcd-btn pcd-btn--secondary" onClick={() => setDaysOpen(true)}><span className="pcd-btn__label">Add days</span></button>
-          <button type="button" className="pcd-btn pcd-btn--secondary" onClick={() => setGiftOpen(true)}><span className="pcd-btn__label">Referral gift</span></button>
+          <Button type="button" variant="primary" onClick={() => setPlanOpen(true)}>Assign plan</Button>
+          <Button type="button" variant="secondary" onClick={() => setDaysOpen(true)}>Add days</Button>
+          <Button type="button" variant="secondary" onClick={() => setGiftOpen(true)}>Referral gift</Button>
         </div>
       </section>
 
       <section className="therapist-details__section-card" aria-label="Subscription history">
         <h2 className="therapist-details__section-title">History</h2>
         <div className="therapists-page__filter-actions">
-          <input className="therapists-page__input" placeholder="Search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
-          <select className="therapists-page__select" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
+          <Input placeholder="Search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
+          <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
             <option value="all">All statuses</option>
             <option value="active">Active</option>
             <option value="expired">Expired</option>
             <option value="cancelled">Cancelled</option>
-          </select>
+          </Select>
         </div>
         <table className="therapists-page__table">
           <thead><tr><th>Plan</th><th>Duration</th><th>Price</th><th>Status</th><th>Created</th></tr></thead>
@@ -420,9 +397,7 @@ function QuotaPanel({ id, row }: { id: string; row: Detail }) {
             <h2 className="therapist-details__section-title">Patient quota</h2>
             <p className="therapist-details__subscription-actions-hint">Manually increase the therapist&apos;s patient limit. Each addition is recorded in the quota history below.</p>
           </div>
-          <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit" onClick={() => setOpen(true)}>
-            <span className="pcd-btn__label">Add patients</span>
-          </button>
+          <Button type="button" variant="secondary" onClick={() => setOpen(true)}>Add patients</Button>
         </div>
         <p className="tsd-stat-label">Patient limit</p>
         <p className="tsd-stat-value">{row.patient_limit_breakdown}</p>
@@ -434,7 +409,7 @@ function QuotaPanel({ id, row }: { id: string; row: Detail }) {
                 <td>{limit.type_label}</td>
                 <td>{limit.amount}</td>
                 <td>{limit.created_at}</td>
-                <td><button type="button" className="pcd-icon-btn pcd-icon-btn--danger" aria-label="Remove" onClick={() => setPending({ id: limit.id, label: limit.amount })}><Icon name="trash" className="pcd-icon" /></button></td>
+                <td><Button type="button" variant="danger" aria-label="Remove" icon={<Icon name="trash" className="pcd-icon" />} onClick={() => setPending({ id: limit.id, label: limit.amount })} /></td>
               </tr>
             ))}
           </tbody>
@@ -453,14 +428,7 @@ function QuotaPanel({ id, row }: { id: string; row: Detail }) {
         )}
       </section>
       <QuotaModal id={id} open={open} onClose={() => setOpen(false)} onDone={() => void queryClient.invalidateQueries({ queryKey: ['admin', 'therapist', id] })} />
-      <ConfirmModal title="Remove quota increase?" dialogId="remove-quota" open={pending !== null} locked={remove.isPending} onClose={() => setPending(null)} footer={
-        <>
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setPending(null)}>Cancel</button>
-          <button type="button" className="tm-btn tm-btn--danger" disabled={remove.isPending} onClick={() => pending && remove.mutate(pending.id)}>
-            <BusyButton busy={remove.isPending} idleLabel="Remove" busyLabel="Removing…" />
-          </button>
-        </>
-      }>
+      <ConfirmModal title="Remove quota increase?" dialogId="remove-quota" open={pending !== null} locked={remove.isPending} onClose={() => setPending(null)}  onConfirm={() => pending && remove.mutate(pending.id)} confirmLabel="Remove" busy={remove.isPending} busyLabel="Removing…" confirmDisabled={remove.isPending} variant="danger">
         <p className="tm-confirm-text">Remove the <strong className="tm-confirm-name">{pending?.label}</strong> increase?</p>
       </ConfirmModal>
     </div>
@@ -497,15 +465,15 @@ function ActivityPanel({ id, row }: { id: string; row: Detail }) {
         </div>
         <div className="therapist-details__whatsapp-period-pills" role="group">
           {[['daily', 'Day'], ['weekly', 'Week'], ['monthly', 'Month'], ['yearly', 'Year']].map(([value, label]) => (
-            <button key={value} type="button" className={`therapist-details__whatsapp-pill${period === value && applied.from === '' ? ' therapist-details__whatsapp-pill--active' : ''}`} onClick={() => { setPeriod(value); setApplied({ from: '', to: '' }); setFrom(''); setTo(''); }}>
+            <Button key={value} type="button" variant={period === value && applied.from === '' ? 'primary' : 'secondary'} aria-pressed={period === value && applied.from === ''} onClick={() => { setPeriod(value); setApplied({ from: '', to: '' }); setFrom(''); setTo(''); }}>
               {label}
-            </button>
+            </Button>
           ))}
         </div>
         <div className="therapists-page__filter-actions">
-          <input type="date" className="therapists-page__input" value={from} onChange={(event) => setFrom(event.target.value)} />
-          <input type="date" className="therapists-page__input" value={to} onChange={(event) => setTo(event.target.value)} />
-          <button type="button" className="pcd-btn pcd-btn--secondary" onClick={() => setApplied({ from, to })}><span className="pcd-btn__label">Apply</span></button>
+          <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+          <Input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+          <Button type="button" variant="secondary" onClick={() => setApplied({ from, to })}>Apply</Button>
         </div>
         <div className="therapist-details__overview">
           <article className="therapist-details__overview-card"><p className="therapist-details__overview-label">Activation</p><p className="therapist-details__overview-value">{query.data?.activation ?? 0}</p></article>
@@ -544,27 +512,27 @@ function EditModal({ id, row, open, onClose }: { id: string; row: Detail; open: 
     <FormModal title="Edit therapist" dialogId="edit-therapist-modal" open={open} locked={save.isPending} onClose={onClose}>
       <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
         <label className="tm-label" htmlFor="et-first-name">First name <span className="tm-required">*</span></label>
-        <input id="et-first-name" className="tm-input" required value={fields.first_name} onChange={(event) => setFields({ ...fields, first_name: event.target.value })} />
+        <Input id="et-first-name" required value={fields.first_name} onChange={(event) => setFields({ ...fields, first_name: event.target.value })} />
         {errors.first_name && <span className="tm-error">{errors.first_name}</span>}
         <label className="tm-label" htmlFor="et-last-name">Last name <span className="tm-required">*</span></label>
-        <input id="et-last-name" className="tm-input" required value={fields.last_name} onChange={(event) => setFields({ ...fields, last_name: event.target.value })} />
+        <Input id="et-last-name" required value={fields.last_name} onChange={(event) => setFields({ ...fields, last_name: event.target.value })} />
         <label className="tm-label" htmlFor="et-email">Email</label>
-        <input id="et-email" type="email" className="tm-input" value={fields.email} onChange={(event) => setFields({ ...fields, email: event.target.value })} />
+        <Input id="et-email" type="email" value={fields.email} onChange={(event) => setFields({ ...fields, email: event.target.value })} />
         {errors.email && <span className="tm-error">{errors.email}</span>}
         <label className="tm-label" htmlFor="et-phone">Phone <span className="tm-required">*</span></label>
-        <PhoneCountryInput id="et-phone" options={countries.data ?? []} value={fields.phone} onChange={(phone) => setFields({ ...fields, phone })} blurSync className="tm-input" error={errors.phone} />
+        <PhoneCountryInput id="et-phone" options={countries.data ?? []} value={fields.phone} onChange={(phone) => setFields({ ...fields, phone })} blurSync error={errors.phone} />
         <label className="tm-label" htmlFor="et-license">License number</label>
-        <input id="et-license" className="tm-input" value={fields.license_nb} onChange={(event) => setFields({ ...fields, license_nb: event.target.value })} />
+        <Input id="et-license" value={fields.license_nb} onChange={(event) => setFields({ ...fields, license_nb: event.target.value })} />
         <label className="tm-label" htmlFor="et-clinic">Clinic address</label>
-        <input id="et-clinic" className="tm-input" value={fields.clinic_address} onChange={(event) => setFields({ ...fields, clinic_address: event.target.value })} />
+        <Input id="et-clinic" value={fields.clinic_address} onChange={(event) => setFields({ ...fields, clinic_address: event.target.value })} />
         <label className="tm-label" htmlFor="et-password">New password</label>
-        <input id="et-password" type="password" className="tm-input" value={fields.password} onChange={(event) => setFields({ ...fields, password: event.target.value })} />
+        <Input id="et-password" type="password" value={fields.password} onChange={(event) => setFields({ ...fields, password: event.target.value })} />
         {errors.password && <span className="tm-error">{errors.password}</span>}
         <label className="tm-label" htmlFor="et-password-confirmation">Confirm password</label>
-        <input id="et-password-confirmation" type="password" className="tm-input" value={fields.password_confirmation} onChange={(event) => setFields({ ...fields, password_confirmation: event.target.value })} />
+        <Input id="et-password-confirmation" type="password" value={fields.password_confirmation} onChange={(event) => setFields({ ...fields, password_confirmation: event.target.value })} />
         <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Cancel</button>
-          <button type="submit" className="tm-btn tm-btn--primary" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save changes'}</button>
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" busy={save.isPending} busyLabel="Saving…">Save changes</Button>
         </div>
       </form>
     </FormModal>
@@ -596,21 +564,21 @@ function PlanModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
     <FormModal title="Assign plan" dialogId="assign-plan" open={open} locked={save.isPending} onClose={onClose}>
       <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
         <label className="tm-label" htmlFor="assign-plan-id">Plan</label>
-        <select id="assign-plan-id" className="tm-input" required value={planId} onChange={(event) => setPlanId(event.target.value)}>
+        <Select id="assign-plan-id" required value={planId} onChange={(event) => setPlanId(event.target.value)}>
           <option value="">Select a plan</option>
           {(options.data ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
+        </Select>
         <label className="tm-label" htmlFor="assign-duration">Duration</label>
-        <select id="assign-duration" className="tm-input" required value={duration} onChange={(event) => setDuration(event.target.value)}>
+        <Select id="assign-duration" required value={duration} onChange={(event) => setDuration(event.target.value)}>
           <option value="">Select a duration</option>
           {(plan?.durations ?? []).map((months) => <option key={months} value={String(months)}>{months} months</option>)}
           {plan?.duration_days ? <option value={`d:${plan.duration_days}`}>{plan.duration_days} days</option> : null}
-        </select>
+        </Select>
         <label className="tm-label" htmlFor="assign-extra">Extra days</label>
-        <input id="assign-extra" className="tm-input" inputMode="numeric" value={extra} onChange={(event) => setExtra(event.target.value)} />
+        <Input id="assign-extra" inputMode="numeric" value={extra} onChange={(event) => setExtra(event.target.value)} />
         <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Cancel</button>
-          <button type="submit" className="tm-btn tm-btn--primary" disabled={save.isPending}>Assign plan</button>
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={save.isPending}>Assign plan</Button>
         </div>
       </form>
     </FormModal>
@@ -629,12 +597,12 @@ function DaysModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
     <FormModal title="Add days" dialogId="add-days" open={open} locked={save.isPending} onClose={onClose}>
       <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
         <label className="tm-label" htmlFor="manual-days">Days</label>
-        <input id="manual-days" className="tm-input" required value={days} onChange={(event) => setDays(event.target.value)} />
+        <Input id="manual-days" required value={days} onChange={(event) => setDays(event.target.value)} />
         <label className="tm-label" htmlFor="manual-notes">Notes</label>
-        <textarea id="manual-notes" className="tm-input" value={notes} onChange={(event) => setNotes(event.target.value)} />
+        <Textarea id="manual-notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
         <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Cancel</button>
-          <button type="submit" className="tm-btn tm-btn--primary" disabled={save.isPending}>Add days</button>
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={save.isPending}>Add days</Button>
         </div>
       </form>
     </FormModal>
@@ -652,10 +620,10 @@ function GiftModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
     <FormModal title="Referral gift" dialogId="referral-gift" open={open} locked={save.isPending} onClose={onClose}>
       <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
         <label className="tm-label" htmlFor="gift-notes">Notes</label>
-        <textarea id="gift-notes" className="tm-input" value={notes} onChange={(event) => setNotes(event.target.value)} />
+        <Textarea id="gift-notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
         <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Cancel</button>
-          <button type="submit" className="tm-btn tm-btn--primary" disabled={save.isPending}>Send gift</button>
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={save.isPending}>Send gift</Button>
         </div>
       </form>
     </FormModal>
@@ -674,12 +642,12 @@ function QuotaModal({ id, open, onClose, onDone }: { id: string; open: boolean; 
     <FormModal title="Add patients" dialogId="add-quota" open={open} locked={save.isPending} onClose={onClose}>
       <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
         <label className="tm-label" htmlFor="quota-nb">Patients</label>
-        <input id="quota-nb" className="tm-input" required value={nb} onChange={(event) => setNb(event.target.value)} />
+        <Input id="quota-nb" required value={nb} onChange={(event) => setNb(event.target.value)} />
         <label className="tm-label" htmlFor="quota-note">Note</label>
-        <textarea id="quota-note" className="tm-input" value={note} onChange={(event) => setNote(event.target.value)} />
+        <Textarea id="quota-note" rows={3} value={note} onChange={(event) => setNote(event.target.value)} />
         <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Cancel</button>
-          <button type="submit" className="tm-btn tm-btn--primary" disabled={save.isPending}>Add patients</button>
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={save.isPending}>Add patients</Button>
         </div>
       </form>
     </FormModal>

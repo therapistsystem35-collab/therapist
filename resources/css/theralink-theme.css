@@ -12,8 +12,9 @@
  */
 
 :root {
-    /* Typography — Manrope, the panel font. */
-    --tl-font-sans: var(--font-family, var(--font-sans));
+    /* Typography — Manrope, every portal. A literal stack so a later sheet
+       cannot retarget --font-family (SurveyJS sets that name to Open Sans). */
+    --tl-font-sans: "Manrope", "Segoe UI", system-ui, sans-serif;
     --tl-text-xs: 0.75rem;
     --tl-text-sm: 0.875rem;
     --tl-text-base: 1rem;

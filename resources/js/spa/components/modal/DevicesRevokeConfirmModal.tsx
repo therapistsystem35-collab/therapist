@@ -1,5 +1,4 @@
 import { ConfirmModal } from './ConfirmModal';
-import { BusyButton } from '../loading/BusyButton';
 
 /**
  * DevicesRevokeConfirmModal — React port of resources/views/components/devices-revoke-confirm-modal.blade.php.
@@ -26,18 +25,11 @@ export function DevicesRevokeConfirmModal({
       title="Log out this device?"
       open={open}
       onClose={onCancel}
-      locked={submitting}
+      busy={submitting}
       dialogId={dialogId}
-      footer={
-        <>
-          <button type="button" className="tm-btn tm-btn--cancel" disabled={submitting} onClick={onCancel}>
-            Cancel
-          </button>
-          <button type="button" className="tm-btn tm-btn--primary" disabled={submitting} onClick={onConfirm}>
-            <BusyButton busy={submitting} idleLabel="Log out device" busyLabel="Logging out…" />
-          </button>
-        </>
-      }
+      confirmLabel="Log out device"
+      busyLabel="Logging out…"
+      onConfirm={onConfirm}
     >
       <p className="tm-confirm-text">
         Log out <strong className="tm-confirm-name">{pendingRevokeLabel || 'this device'}</strong>?

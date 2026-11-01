@@ -103,7 +103,7 @@ function PhysioChrome({ shell }: { shell: ShellData }) {
 
                 <div className="physio-laralcn-shell__body flex flex-1 flex-col min-h-0">
                   <FilamentMain width="none">
-                    <div className="physio-page-shell">
+                    <div className="physio-page-shell tl-shell-content">
                       <Outlet />
                     </div>
                   </FilamentMain>

@@ -1,5 +1,8 @@
 .tpl-survey-preview,
 .tpl-designer {
+    --font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --sjs2-typography-font-family-text: "Manrope", "Segoe UI", system-ui, sans-serif;
+    font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
     --sjs-form-accent: #1a6b9e;
     --sjs-form-accent-hover: #155a7f;
     --sjs-form-accent-soft: rgba(26, 107, 158, 0.12);
@@ -2176,4 +2179,11 @@ html[data-theme='dark'] .tpl-survey-details-host .sd-element--html.sd-element--w
 
 .dark .tpl-survey-section__title {
     color: var(--physio-text, #f8fafc);
+}
+
+/* SurveyJS sets :root { --font-family: "Open Sans" }. This file loads after that sheet on Blade. */
+:root {
+    --font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --tl-font-sans: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --default-font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
 }

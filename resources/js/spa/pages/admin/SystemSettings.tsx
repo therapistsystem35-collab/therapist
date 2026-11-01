@@ -6,9 +6,11 @@ import { PageFrame } from '../../components/ui/PageFrame';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { SettingsSaveConfirmModal } from '../../components/modal/SettingsSaveConfirmModal';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
+import { Input } from '../../components/form/Input';
+import { Switch } from '../../components/form/Switch';
+import { Button } from '../../components/ui/Button';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -210,7 +212,7 @@ export function SystemSettingsPage() {
                     <Toggle id="whatsapp-reminders-enabled" label="WhatsApp Reminders & Activation Messages" text={general.whatsapp_reminders_enabled ? 'On' : 'Off'} checked={general.whatsapp_reminders_enabled} onChange={(checked) => setGeneral({ ...general, whatsapp_reminders_enabled: checked })} />
                   </div>
                   <div className="tm-settings-card__actions">
-                    <button type="submit" className="pcd-btn pcd-btn--primary pcd-btn--section-edit"><span className="pcd-btn__label">Save</span></button>
+                    <Button type="submit" variant="primary">Save</Button>
                   </div>
                 </form>
               </article>
@@ -223,17 +225,17 @@ export function SystemSettingsPage() {
                   <div className="tm-grid">
                     <div className="tm-field">
                       <label htmlFor="admin-profile-email" className="tm-label">Email <span className="tm-required">*</span></label>
-                      <input id="admin-profile-email" type="email" required maxLength={255} autoComplete="email" className={errors['formProfile.email'] ? 'tm-input is-invalid' : 'tm-input'} value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
+                      <Input id="admin-profile-email" type="email" required maxLength={255} autoComplete="email" invalid={Boolean(errors['formProfile.email'])} value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
                       {errors['formProfile.email'] && <span className="tm-error">{errors['formProfile.email']}</span>}
                     </div>
                     <div className="tm-field">
                       <label htmlFor="admin-profile-phone" className="tm-label">Phone Number <span className="tm-required">*</span></label>
-                      <PhoneCountryInput id="admin-profile-phone" name="phone" options={countries} value={profile.phone} blurSync className={errors['formProfile.phone'] ? 'tm-input is-invalid' : 'tm-input'} errorKey="formProfile.phone" error={errors['formProfile.phone']} onChange={(phone) => setProfile((current) => ({ ...current, phone }))} />
+                      <PhoneCountryInput id="admin-profile-phone" name="phone" options={countries} value={profile.phone} blurSync errorKey="formProfile.phone" error={errors['formProfile.phone']} onChange={(phone) => setProfile((current) => ({ ...current, phone }))} />
                       {errors['formProfile.phone'] && <span className="tm-error">{errors['formProfile.phone']}</span>}
                     </div>
                   </div>
                   <div className="tm-settings-card__actions">
-                    <button type="submit" className="pcd-btn pcd-btn--primary pcd-btn--section-edit"><span className="pcd-btn__label">Save</span></button>
+                    <Button type="submit" variant="primary">Save</Button>
                   </div>
                 </form>
 
@@ -243,7 +245,7 @@ export function SystemSettingsPage() {
                     <PasswordField id="admin-confirm-password" label="Confirm password" value={confirmPassword} shown={showConfirm} error={errors['formPassword.confirm_password']} onChange={setConfirmPassword} onToggle={() => setShowConfirm((current) => !current)} />
                   </div>
                   <div className="tm-settings-card__actions">
-                    <button type="submit" className="pcd-btn pcd-btn--primary pcd-btn--section-edit"><span className="pcd-btn__label">Change password</span></button>
+                    <Button type="submit" variant="primary">Change password</Button>
                   </div>
                 </form>
               </article>
@@ -257,9 +259,7 @@ export function SystemSettingsPage() {
                     Download an encrypted PostgreSQL backup to your computer. The file is generated on demand and is not stored on the server or uploaded to R2. You will need the backup encryption passphrase to decrypt it.
                   </p>
                   <div className="tm-settings-card__actions">
-                    <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" disabled={backup.isPending} onClick={() => setBackupOpen(true)}>
-                      <span className="pcd-btn__label">Download database backup</span>
-                    </button>
+                    <Button type="button" variant="primary" disabled={backup.isPending} onClick={() => setBackupOpen(true)}>Download database backup</Button>
                   </div>
                 </div>
               </article>
@@ -276,15 +276,11 @@ export function SystemSettingsPage() {
                     <Toggle id="notif-expiry" label="Expiry reminders" text="Coming soon" checked={notifications?.expiry_reminders ?? true} disabled onChange={() => undefined} />
                     <div className="tm-field tm-field--full">
                       <span className="tm-label">Verification updates</span>
-                      <label className="tm-toggle" htmlFor="notif-verification">
-                        <input id="notif-verification" type="checkbox" disabled />
-                        <span className="tm-toggle__track" aria-hidden="true" />
-                        <span className="tm-toggle__text">Coming soon</span>
-                      </label>
+                      <Switch id="notif-verification" checked={false} disabled label="Coming soon" onChange={() => undefined} />
                     </div>
                   </div>
                   <div className="tm-settings-card__actions">
-                    <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" disabled><span className="pcd-btn__label">Save</span></button>
+                    <Button type="button" variant="primary" disabled>Save</Button>
                   </div>
                 </form>
               </article>
@@ -297,17 +293,17 @@ export function SystemSettingsPage() {
                   <div className="tm-grid">
                     <div className="tm-field">
                       <label htmlFor="activation-sender-limit" className="tm-label">Per therapist per hour <span className="tm-required">*</span></label>
-                      <input id="activation-sender-limit" type="number" min={1} step={1} required inputMode="numeric" className={errors['formActivationLimits.activation_sends_per_therapist_per_hour'] ? 'tm-input is-invalid' : 'tm-input'} value={limits.activation_sends_per_therapist_per_hour} onChange={(event) => setLimits({ ...limits, activation_sends_per_therapist_per_hour: Number(event.target.value) })} />
+                      <Input id="activation-sender-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_therapist_per_hour'])} value={limits.activation_sends_per_therapist_per_hour} onChange={(event) => setLimits({ ...limits, activation_sends_per_therapist_per_hour: Number(event.target.value) })} />
                       {errors['formActivationLimits.activation_sends_per_therapist_per_hour'] && <span className="tm-error">{errors['formActivationLimits.activation_sends_per_therapist_per_hour']}</span>}
                     </div>
                     <div className="tm-field">
                       <label htmlFor="activation-patient-limit" className="tm-label">Per patient per 15 minutes <span className="tm-required">*</span></label>
-                      <input id="activation-patient-limit" type="number" min={1} step={1} required inputMode="numeric" className={errors['formActivationLimits.activation_sends_per_patient_per_15min'] ? 'tm-input is-invalid' : 'tm-input'} value={limits.activation_sends_per_patient_per_15min} onChange={(event) => setLimits({ ...limits, activation_sends_per_patient_per_15min: Number(event.target.value) })} />
+                      <Input id="activation-patient-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_patient_per_15min'])} value={limits.activation_sends_per_patient_per_15min} onChange={(event) => setLimits({ ...limits, activation_sends_per_patient_per_15min: Number(event.target.value) })} />
                       {errors['formActivationLimits.activation_sends_per_patient_per_15min'] && <span className="tm-error">{errors['formActivationLimits.activation_sends_per_patient_per_15min']}</span>}
                     </div>
                   </div>
                   <div className="tm-settings-card__actions">
-                    <button type="submit" className="pcd-btn pcd-btn--primary pcd-btn--section-edit"><span className="pcd-btn__label">Save</span></button>
+                    <Button type="submit" variant="primary">Save</Button>
                   </div>
                 </form>
               </article>
@@ -332,14 +328,7 @@ export function SystemSettingsPage() {
           open={passwordOpen}
           locked={savePassword.isPending}
           onClose={() => { if (!savePassword.isPending) setPasswordOpen(false); }}
-          footer={
-            <>
-              <button type="button" className="tm-btn tm-btn--cancel" disabled={savePassword.isPending} onClick={() => setPasswordOpen(false)}>Cancel</button>
-              <button type="button" className="tm-btn tm-btn--primary" disabled={savePassword.isPending} onClick={() => savePassword.mutate()}>
-                <BusyButton busy={savePassword.isPending} idleLabel="Confirm change" busyLabel="Changing…" />
-              </button>
-            </>
-          }
+           onConfirm={() => savePassword.mutate()} confirmLabel="Confirm change" busy={savePassword.isPending} busyLabel="Changing…" confirmDisabled={savePassword.isPending}
         >
           <p className="tm-confirm-text">Your new password will replace the current one for this account.</p>
           <p className="tm-confirm-hint">You will need to use the new password the next time you sign in.</p>
@@ -351,14 +340,7 @@ export function SystemSettingsPage() {
           open={backupOpen}
           locked={backup.isPending}
           onClose={() => { if (!backup.isPending) setBackupOpen(false); }}
-          footer={
-            <>
-              <button type="button" className="tm-btn tm-btn--cancel" disabled={backup.isPending} onClick={() => setBackupOpen(false)}>Cancel</button>
-              <button type="button" className="tm-btn tm-btn--primary" disabled={backup.isPending} onClick={() => backup.mutate()}>
-                <BusyButton busy={backup.isPending} idleLabel="Download backup" busyLabel="Preparing…" />
-              </button>
-            </>
-          }
+           onConfirm={() => backup.mutate()} confirmLabel="Download backup" busy={backup.isPending} busyLabel="Preparing…" confirmDisabled={backup.isPending}
         >
           <p className="tm-confirm-text">Generate an encrypted database backup and download it to your computer?</p>
           <p className="tm-confirm-hint">The file is not stored on the server or uploaded to R2. You will need the backup encryption passphrase to open it.</p>
@@ -372,11 +354,7 @@ function Toggle({ id, label, text, checked, disabled = false, onChange }: { id: 
   return (
     <div className="tm-field">
       <span className="tm-label">{label}</span>
-      <label className="tm-toggle" htmlFor={id}>
-        <input id={id} type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
-        <span className="tm-toggle__track" aria-hidden="true" />
-        <span className="tm-toggle__text">{text}</span>
-      </label>
+      <Switch id={id} checked={checked} disabled={disabled} label={text} onChange={onChange} />
     </div>
   );
 }
@@ -386,10 +364,8 @@ function PasswordField({ id, label, value, shown, error, onChange, onToggle }: {
     <div className="tm-field">
       <label htmlFor={id} className="tm-label">{label} <span className="tm-required">*</span></label>
       <div className="tm-input-wrap">
-        <input id={id} type={shown ? 'text' : 'password'} required minLength={8} autoComplete="new-password" className={error ? 'tm-input tm-input--password is-invalid' : 'tm-input tm-input--password'} value={value} onChange={(event) => onChange(event.target.value)} />
-        <button type="button" className="tm-input-toggle" aria-label={shown ? 'Hide password' : 'Show password'} aria-pressed={shown} tabIndex={-1} onClick={onToggle}>
-          {shown ? <EyeSlashIcon width={18} height={18} aria-hidden="true" /> : <EyeIcon width={18} height={18} aria-hidden="true" />}
-        </button>
+        <Input id={id} type={shown ? 'text' : 'password'} required minLength={8} autoComplete="new-password" invalid={Boolean(error)} value={value} onChange={(event) => onChange(event.target.value)} />
+        <Button type="button" variant="ghost" tabIndex={-1} aria-pressed={shown} aria-label={shown ? 'Hide password' : 'Show password'} icon={shown ? <EyeSlashIcon width={18} height={18} aria-hidden /> : <EyeIcon width={18} height={18} aria-hidden />} onClick={onToggle} />
       </div>
       {error && <span className="tm-error">{error}</span>}
     </div>

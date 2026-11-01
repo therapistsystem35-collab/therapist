@@ -19,6 +19,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
 import { PageFrame } from '../../components/ui/PageFrame';
+import { Button } from '../../components/ui/Button';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
@@ -195,9 +196,9 @@ function Metrics({
           <div className="admin-dashboard__stat-head">
             <p className="admin-dashboard__stat-label">Users online</p>
             <div className="admin-dashboard__stat-head-actions">
-              <button type="button" className="admin-dashboard__view-btn" onClick={onViewOnline} aria-label="View online accounts">
+              <Button type="button" variant="secondary" onClick={onViewOnline} aria-label="View online accounts">
                 View
-              </button>
+              </Button>
               <span className="admin-dashboard__stat-icon" aria-hidden="true">
                 <SignalIcon />
               </span>
@@ -408,9 +409,7 @@ function OnlineSheet({ loading, rows, onClose }: { loading: boolean; rows: Onlin
             </h2>
             <p className="admin-dashboard__online-sheet-subtitle">Admins and therapists connected now</p>
           </div>
-          <button type="button" className="admin-dashboard__online-sheet-close" onClick={onClose} aria-label="Close">
-            <XMarkIcon />
-          </button>
+          <Button type="button" variant="ghost" onClick={onClose} aria-label="Close" icon={<XMarkIcon />} />
         </div>
         <div className="admin-dashboard__online-sheet-body">
           {loading && <p className="admin-dashboard__online-sheet-subtitle">Loading…</p>}

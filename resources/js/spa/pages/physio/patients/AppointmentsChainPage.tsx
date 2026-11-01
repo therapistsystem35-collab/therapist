@@ -1,3 +1,7 @@
+import { Textarea } from '../../../components/form/Textarea';
+import { Select } from '../../../components/form/Select';
+import { Input } from '../../../components/form/Input';
+import { Button } from '../../../components/ui/Button';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
@@ -11,7 +15,6 @@ import {
   HomeIcon,
   InformationCircleIcon,
 } from '@heroicons/react/24/outline';
-import { BusyButton } from '../../../components/loading/BusyButton';
 import { ConfirmModal } from '../../../components/modal/ConfirmModal';
 import { FormModal } from '../../../components/modal/FormModal';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -236,9 +239,9 @@ export function AppointmentsChainPage(): ReactNode {
           {data.appointments.length > 0 ? (
             <div className="pac-filter" ref={filterRef}>
               <div className="pac-filter__bar">
-                <button
+                <Button variant="secondary"
                   type="button"
-                  className={filterDate || filterOpen ? 'pac-filter__btn pac-filter__btn--active' : 'pac-filter__btn'}
+
                   aria-expanded={filterOpen}
                   aria-controls="pac-filter-calendar"
                   onClick={() => { setLegendOpen(false); setFilterOpen((open) => !open); }}
@@ -246,46 +249,40 @@ export function AppointmentsChainPage(): ReactNode {
                   <CalendarDaysIcon className="pp-icon pp-icon--sm" aria-hidden="true" />
                   <span>{filterLabel}</span>
                   {filterDate && filteredCount > 0 ? <span className="pac-filter__count">{filteredCount}</span> : null}
-                </button>
+                </Button>
                 {filterDate ? (
-                  <button type="button" className="pac-filter__clear" onClick={() => setFilterDate(null)}>Clear</button>
+                  <Button variant="secondary" type="button" onClick={() => setFilterDate(null)}>Clear</Button>
                 ) : null}
               </div>
               {filterOpen ? (
                 <div id="pac-filter-calendar" className="pac-cal-wrap">
                   <div className="pac-cal" role="dialog" aria-label="Filter appointments by date">
                     <div className="pac-cal__nav">
-                      <button type="button" className="pac-cal__nav-btn" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
+                      <Button variant="secondary" type="button" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
                         <ChevronLeftIcon className="pp-icon pp-icon--sm" aria-hidden="true" />
-                      </button>
+                      </Button>
                       <p className="pac-cal__title">{MONTHS[month - 1]} {year}</p>
-                      <button type="button" className="pac-cal__nav-btn" aria-label="Next month" onClick={() => shiftMonth(1)}>
+                      <Button variant="secondary" type="button" aria-label="Next month" onClick={() => shiftMonth(1)}>
                         <ChevronRightIcon className="pp-icon pp-icon--sm" aria-hidden="true" />
-                      </button>
+                      </Button>
                     </div>
                     <div className="pac-cal__weekdays" aria-hidden="true">
                       {WEEKDAYS.map((label) => <span key={label}>{label}</span>)}
                     </div>
                     <div className="pac-cal__grid" role="grid" aria-label="Month days">
                       {cells.map((cell) => (
-                        <button
+                        <Button variant="secondary"
                           key={`${cell.key}-${cell.inMonth ? 'in' : 'out'}`}
                           type="button"
                           role="gridcell"
-                          className={[
-                            'pac-cal__day',
-                            cell.inMonth ? '' : 'pac-cal__day--muted',
-                            cell.isToday ? 'pac-cal__day--today' : '',
-                            cell.count > 0 ? 'pac-cal__day--has' : '',
-                            cell.isSelected ? 'pac-cal__day--selected' : '',
-                          ].filter(Boolean).join(' ')}
+
                           aria-pressed={cell.isSelected}
                           aria-label={`${cell.count > 0 ? `${cell.count} appointment${cell.count === 1 ? '' : 's'} on ` : 'No appointments on '}${cell.key}`}
                           onClick={() => { setFilterDate(cell.key); setFilterOpen(false); }}
                         >
                           <span className="pac-cal__day-num">{cell.day}</span>
                           {cell.count > 0 ? <span className="pac-cal__day-badge">{cell.count}</span> : null}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                     <p className="pac-cal__hint">Days with visits show a count. Pick a day to filter the timeline.</p>
@@ -296,9 +293,9 @@ export function AppointmentsChainPage(): ReactNode {
           ) : null}
 
           <div className="pac-legend" ref={legendRef}>
-            <button type="button" className="pac-legend__btn" aria-expanded={legendOpen} aria-controls="pac-legend-panel" aria-label="Appointment legends" onClick={() => { setFilterOpen(false); setLegendOpen((open) => !open); }}>
+            <Button variant="secondary" type="button" aria-expanded={legendOpen} aria-controls="pac-legend-panel" aria-label="Appointment legends" onClick={() => { setFilterOpen(false); setLegendOpen((open) => !open); }}>
               <InformationCircleIcon className="pp-icon pp-icon--sm" aria-hidden="true" />
-            </button>
+            </Button>
             {legendOpen ? (
               <div id="pac-legend-panel" className="pac-legend__card" role="dialog" aria-label="Appointment legends">
                 <p className="pac-legend__heading">Status</p>
@@ -324,10 +321,10 @@ export function AppointmentsChainPage(): ReactNode {
             ) : null}
           </div>
 
-          <button type="button" className="pp-btn-secondary" onClick={openBooking}>
+          <Button variant="secondary" type="button" onClick={openBooking}>
             <CalendarDaysIcon className="pp-icon pp-icon--sm" aria-hidden="true" />
             Schedule
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -339,10 +336,10 @@ export function AppointmentsChainPage(): ReactNode {
           description="Scheduled visits for this patient will appear here as a timeline."
           icon={CalendarDaysIcon}
           actions={(
-            <button type="button" className="pp-btn-secondary" onClick={openBooking}>
+            <Button variant="secondary" type="button" onClick={openBooking}>
               <CalendarDaysIcon className="pp-icon pp-icon--sm" aria-hidden="true" />
               Schedule first visit
-            </button>
+            </Button>
           )}
         />
       ) : null}
@@ -401,9 +398,9 @@ export function AppointmentsChainPage(): ReactNode {
                       </span>
                     ) : null}
                   </div>
-                  <button type="button" className="pac-card__manage" onClick={() => setDetail(appointment)}>
+                  <Button variant="secondary" type="button" onClick={() => setDetail(appointment)}>
                     Manage
-                  </button>
+                  </Button>
                 </div>
                 {appointment.notes ? <p className="pac-card__notes">{appointment.notes}</p> : null}
               </article>
@@ -442,38 +439,38 @@ export function AppointmentsChainPage(): ReactNode {
               <div className="tm-grid">
                 <div className="tm-field">
                   <label htmlFor="booking-date" className="tm-label">Date <span className="tm-required">*</span></label>
-                  <input id="booking-date" type="date" required className="tm-input" value={form.bookingDate} onChange={(event) => setBooking({ ...form, bookingDate: event.target.value })} />
+                  <Input id="booking-date" type="date" required value={form.bookingDate} onChange={(event) => setBooking({ ...form, bookingDate: event.target.value })} />
                 </div>
                 <div className="tm-field">
                   <span className="tm-label">Time <span className="tm-required">*</span></span>
                   <div className="tm-time-row">
-                    <input id="booking-time-hour" type="text" inputMode="numeric" maxLength={2} placeholder="9" required aria-label="Hour" className="tm-input" value={form.bookingTimeHour} onChange={(event) => setBooking({ ...form, bookingTimeHour: event.target.value })} />
+                    <Input id="booking-time-hour" type="text" inputMode="numeric" maxLength={2} placeholder="9" required aria-label="Hour" value={form.bookingTimeHour} onChange={(event) => setBooking({ ...form, bookingTimeHour: event.target.value })} />
                     <span className="tm-time-row__sep" aria-hidden="true">:</span>
-                    <input id="booking-time-minute" type="text" inputMode="numeric" maxLength={2} placeholder="00" required aria-label="Minute" className="tm-input" value={form.bookingTimeMinute} onChange={(event) => setBooking({ ...form, bookingTimeMinute: event.target.value })} />
+                    <Input id="booking-time-minute" type="text" inputMode="numeric" maxLength={2} placeholder="00" required aria-label="Minute" value={form.bookingTimeMinute} onChange={(event) => setBooking({ ...form, bookingTimeMinute: event.target.value })} />
                     <div className="tm-type-grid" role="group" aria-label="AM or PM">
                       {(['AM', 'PM'] as const).map((period) => (
-                        <button key={period} type="button" className={form.bookingTimePeriod === period ? 'tm-choice-btn is-selected' : 'tm-choice-btn'} onClick={() => setBooking({ ...form, bookingTimePeriod: period })}>{period}</button>
+                        <Button variant="secondary" key={period} type="button" onClick={() => setBooking({ ...form, bookingTimePeriod: period })}>{period}</Button>
                       ))}
                     </div>
                   </div>
                 </div>
                 <div className="tm-field">
                   <label htmlFor="booking-dur" className="tm-label">Duration <span className="tm-required">*</span></label>
-                  <select id="booking-dur" required className="tm-input" value={form.bookingDuration} onChange={(event) => setBooking({ ...form, bookingDuration: event.target.value })}>
+                  <Select id="booking-dur" required value={form.bookingDuration} onChange={(event) => setBooking({ ...form, bookingDuration: event.target.value })}>
                     {Object.entries(data.durations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </select>
+                  </Select>
                 </div>
                 <div className="tm-field tm-field--full">
                   <span className="tm-label">Location <span className="tm-required">*</span></span>
                   <div className="tm-type-grid" role="group" aria-label="Location">
-                    <button type="button" className={form.bookingLocationType === 'clinic' ? 'tm-choice-btn is-selected' : 'tm-choice-btn'} onClick={() => setBooking({ ...form, bookingLocationType: 'clinic' })}>Clinic</button>
-                    <button type="button" className={form.bookingLocationType === 'private' ? 'tm-choice-btn is-selected' : 'tm-choice-btn'} onClick={() => setBooking({ ...form, bookingLocationType: 'private', bookingTherapistLocationId: '' })}>Private</button>
+                    <Button variant="secondary" type="button" onClick={() => setBooking({ ...form, bookingLocationType: 'clinic' })}>Clinic</Button>
+                    <Button variant="secondary" type="button" onClick={() => setBooking({ ...form, bookingLocationType: 'private', bookingTherapistLocationId: '' })}>Private</Button>
                   </div>
                   {form.bookingLocationType === 'clinic' && (data.locations.length > 1 || data.requires_clinic_location) ? (
-                    <select id="booking-location-id" className="tm-input" aria-label="Clinic location" value={form.bookingTherapistLocationId} onChange={(event) => setBooking({ ...form, bookingTherapistLocationId: event.target.value })}>
+                    <Select id="booking-location-id" aria-label="Clinic location" value={form.bookingTherapistLocationId} onChange={(event) => setBooking({ ...form, bookingTherapistLocationId: event.target.value })}>
                       <option value="">— Select —</option>
                       {data.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
-                    </select>
+                    </Select>
                   ) : null}
                 </div>
               </div>
@@ -484,7 +481,7 @@ export function AppointmentsChainPage(): ReactNode {
               <div className="tm-field tm-field--full">
                 <div className="tm-type-grid tm-type-grid--quad" role="radiogroup" aria-label="Appointment type">
                   {Object.entries(data.types).map(([value, label]) => (
-                    <button key={value} type="button" role="radio" aria-checked={form.bookingType === value} className={form.bookingType === value ? 'tm-choice-btn is-selected' : 'tm-choice-btn'} onClick={() => setBooking({ ...form, bookingType: value })}>{label}</button>
+                    <Button variant="secondary" key={value} type="button" role="radio" aria-checked={form.bookingType === value} onClick={() => setBooking({ ...form, bookingType: value })}>{label}</Button>
                   ))}
                 </div>
               </div>
@@ -494,16 +491,14 @@ export function AppointmentsChainPage(): ReactNode {
               <p className="tm-section__title">Notes</p>
               <div className="tm-field tm-field--full">
                 <label htmlFor="booking-notes" className="tm-label">Pre-session notes</label>
-                <textarea id="booking-notes" rows={2} maxLength={5000} placeholder="Pre-session notes or reminders…" className="tm-input tm-input--textarea" value={form.bookingNotes} onChange={(event) => setBooking({ ...form, bookingNotes: event.target.value })} />
+                <Textarea id="booking-notes" rows={3} maxLength={5000} placeholder="Pre-session notes or reminders…" value={form.bookingNotes} onChange={(event) => setBooking({ ...form, bookingNotes: event.target.value })} />
               </div>
             </div>
           </fieldset>
           {error !== '' ? <p className="tm-error">{error}</p> : null}
           <div className="tm-footer">
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={save.isPending} onClick={() => setBookingOpen(false)}>Cancel</button>
-            <button type="submit" className="tm-btn tm-btn--primary" disabled={save.isPending}>
-              <BusyButton busy={save.isPending} idleLabel="Save appointment" busyLabel="Saving…" />
-            </button>
+            <Button variant="secondary" type="button" disabled={save.isPending} onClick={() => setBookingOpen(false)}>Cancel</Button>
+            <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save appointment</Button>
           </div>
         </form>
       </FormModal>
@@ -560,7 +555,7 @@ export function AppointmentsChainPage(): ReactNode {
               {!detail.detail.reminders_enabled ? <p className="dc-time-zone-note">Reminders are off for this patient</p> : null}
             </div>
             <div className="dc-actions">
-              <button type="button" className="tm-btn tm-btn--danger" onClick={() => setPendingDelete(detail)}>Delete</button>
+              <Button variant="danger" type="button" onClick={() => setPendingDelete(detail)}>Delete</Button>
             </div>
           </>
         ) : null}
@@ -573,14 +568,7 @@ export function AppointmentsChainPage(): ReactNode {
         open={pendingDelete !== null}
         locked={remove.isPending}
         onClose={() => setPendingDelete(null)}
-        footer={(
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={remove.isPending} onClick={() => setPendingDelete(null)}>Cancel</button>
-            <button type="button" className="tm-btn tm-btn--danger" disabled={remove.isPending || pendingDelete === null} onClick={() => pendingDelete && remove.mutate(pendingDelete.id)}>
-              <BusyButton busy={remove.isPending} idleLabel="Delete" busyLabel="Deleting…" />
-            </button>
-          </>
-        )}
+         onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null} variant="danger"
       >
         <p className="tm-confirm-text">
           Are you sure you want to delete the appointment for <strong className="tm-confirm-name">{pendingDelete?.detail.patient_name || 'this patient'}</strong>?

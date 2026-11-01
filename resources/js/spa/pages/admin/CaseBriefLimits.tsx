@@ -1,8 +1,10 @@
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
 import { useState } from 'react';
 import { PlusIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
@@ -121,10 +123,9 @@ export function CaseBriefLimitsPage() {
           title="AI Brief Limits - react"
           subtitle="Grant case brief access, set a request limit, and turn it on or off per therapist."
           actions={(
-            <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" onClick={openCreate}>
-              <PlusIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />
-              <span className="pcd-btn__label">Add access</span>
-            </button>
+            <Button type="button" variant="primary" icon={<PlusIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />} onClick={openCreate}>
+              Add access
+            </Button>
           )}
         />
 
@@ -134,21 +135,21 @@ export function CaseBriefLimitsPage() {
               <div className="ai-brief-limits__filterbar-left">
                 <div className="ai-brief-limits__filterbar-search">
                   <label className="ai-brief-limits__label" htmlFor="brief-limit-search">Search</label>
-                  <input id="brief-limit-search" type="search" className="ai-brief-limits__input" placeholder="Therapist name or email…" value={draftSearch} onChange={(event) => setDraftSearch(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); setSearch(draftSearch.trim()); setStatus(draftStatus); setPage(1); } }} />
+                  <Input id="brief-limit-search" type="search" placeholder="Therapist name or email…" value={draftSearch} onChange={(event) => setDraftSearch(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); setSearch(draftSearch.trim()); setStatus(draftStatus); setPage(1); } }} />
                 </div>
                 <div className="ai-brief-limits__filterbar-filter">
                   <label className="ai-brief-limits__label" htmlFor="brief-limit-status">Status</label>
-                  <select id="brief-limit-status" className="ai-brief-limits__select" value={draftStatus} onChange={(event) => setDraftStatus(event.target.value)}>
+                  <Select id="brief-limit-status" value={draftStatus} onChange={(event) => setDraftStatus(event.target.value)}>
                     <option value="all">All statuses</option>
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
               <div className="ai-brief-limits__filterbar-actions">
-                <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" onClick={() => { setSearch(draftSearch.trim()); setStatus(draftStatus); setPage(1); }}><span className="pcd-btn__label">Apply</span></button>
+                <Button type="button" variant="primary" onClick={() => { setSearch(draftSearch.trim()); setStatus(draftStatus); setPage(1); }}>Apply</Button>
                 {(search !== '' || status !== 'all') && (
-                  <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" onClick={() => { setDraftSearch(''); setDraftStatus('all'); setSearch(''); setStatus('all'); setPage(1); }}><span className="pcd-btn__label">Clear</span></button>
+                  <Button type="button" variant="secondary" onClick={() => { setDraftSearch(''); setDraftStatus('all'); setSearch(''); setStatus('all'); setPage(1); }}>Clear</Button>
                 )}
               </div>
             </div>
@@ -164,10 +165,9 @@ export function CaseBriefLimitsPage() {
               description={filtered ? 'Try a different name or clear the status filter.' : 'Add a therapist to give them the sidebar meter and case brief button.'}
               icon={SparklesIcon}
               actions={filtered ? undefined : (
-                <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" onClick={openCreate}>
-                  <PlusIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />
-                  <span className="pcd-btn__label">Add access</span>
-                </button>
+                <Button type="button" variant="primary" icon={<PlusIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />} onClick={openCreate}>
+                  Add access
+                </Button>
               )}
             />
           ) : (
@@ -193,12 +193,12 @@ export function CaseBriefLimitsPage() {
                       <td><span className={`ai-brief-limits__badge ai-brief-limits__badge--${row.status}`}>{row.status_label}</span></td>
                       <td className="ai-brief-limits__actions-col">
                         <div className="ai-brief-limits__row-actions">
-                          <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" onClick={() => { setEditing(row); setEditLimit(String(row.request_limit)); }}>
-                            <span className="pcd-btn__label">Edit</span>
-                          </button>
-                          <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" onClick={() => setToggling(row)}>
-                            <span className="pcd-btn__label">{row.status === 'active' ? 'Deactivate' : 'Activate'}</span>
-                          </button>
+                          <Button type="button" variant="secondary" onClick={() => { setEditing(row); setEditLimit(String(row.request_limit)); }}>
+                            Edit
+                          </Button>
+                          <Button type="button" variant="secondary" onClick={() => setToggling(row)}>
+                            {row.status === 'active' ? 'Deactivate' : 'Activate'}
+                          </Button>
                         </div>
                       </td>
                     </tr>
@@ -224,25 +224,23 @@ export function CaseBriefLimitsPage() {
               <div className="tm-grid">
                 <div className="tm-field tm-field--full">
                   <label htmlFor="cbl-therapist" className="tm-label">Therapist <span className="tm-required">*</span></label>
-                  <select id="cbl-therapist" className={firstError(create.error, 'therapist_id') ? 'tm-input is-invalid' : 'tm-input'} required value={therapistId} onChange={(event) => setTherapistId(event.target.value)}>
+                  <Select id="cbl-therapist" invalid={firstError(create.error, 'therapist_id') !== ''} required value={therapistId} onChange={(event) => setTherapistId(event.target.value)}>
                     <option value="">Select a therapist</option>
                     {(query.data?.data.eligible_therapists ?? []).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-                  </select>
+                  </Select>
                   {firstError(create.error, 'therapist_id') && <span className="tm-error">{firstError(create.error, 'therapist_id')}</span>}
                 </div>
                 <div className="tm-field">
                   <label htmlFor="cbl-limit" className="tm-label">Request limit <span className="tm-required">*</span></label>
-                  <input id="cbl-limit" type="number" inputMode="numeric" min={1} max={maxLimit} step={1} required className={firstError(create.error, 'request_limit') ? 'tm-input is-invalid' : 'tm-input'} value={requestLimit} onChange={(event) => setRequestLimit(event.target.value)} />
+                  <Input id="cbl-limit" type="number" inputMode="numeric" min={1} max={maxLimit} step={1} required invalid={firstError(create.error, 'request_limit') !== ''} value={requestLimit} onChange={(event) => setRequestLimit(event.target.value)} />
                   {firstError(create.error, 'request_limit') && <span className="tm-error">{firstError(create.error, 'request_limit')}</span>}
                 </div>
               </div>
             </section>
           </fieldset>
           <div className="tm-footer">
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={create.isPending} onClick={() => setCreateOpen(false)}>Cancel</button>
-            <button type="submit" className="tm-btn tm-btn--primary" disabled={create.isPending}>
-              <BusyButton busy={create.isPending} idleLabel="Add access" busyLabel="Adding…" />
-            </button>
+            <Button type="button" variant="secondary" disabled={create.isPending} onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button variant="primary" type="submit" disabled={create.isPending} busy={create.isPending} busyLabel="Adding…">Add access</Button>
           </div>
         </form>
       </FormModal>
@@ -256,7 +254,7 @@ export function CaseBriefLimitsPage() {
               <div className="tm-grid">
                 <div className="tm-field tm-field--full">
                   <label htmlFor="ebl-limit" className="tm-label">Request limit <span className="tm-required">*</span></label>
-                  <input id="ebl-limit" type="number" inputMode="numeric" min={editing?.min_limit ?? 1} max={maxLimit} step={1} required className={firstError(update.error, 'request_limit') ? 'tm-input is-invalid' : 'tm-input'} value={editLimit} onChange={(event) => setEditLimit(event.target.value)} />
+                  <Input id="ebl-limit" type="number" inputMode="numeric" min={editing?.min_limit ?? 1} max={maxLimit} step={1} required invalid={firstError(update.error, 'request_limit') !== ''} value={editLimit} onChange={(event) => setEditLimit(event.target.value)} />
                   <p className="tm-hint">Cannot be below the {editing?.min_limit ?? 1} requests already used.</p>
                   {firstError(update.error, 'request_limit') && <span className="tm-error">{firstError(update.error, 'request_limit')}</span>}
                 </div>
@@ -264,10 +262,8 @@ export function CaseBriefLimitsPage() {
             </section>
           </fieldset>
           <div className="tm-footer">
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={update.isPending} onClick={() => setEditing(null)}>Cancel</button>
-            <button type="submit" className="tm-btn tm-btn--primary" disabled={update.isPending}>
-              <BusyButton busy={update.isPending} idleLabel="Save changes" busyLabel="Saving…" />
-            </button>
+            <Button type="button" variant="secondary" disabled={update.isPending} onClick={() => setEditing(null)}>Cancel</Button>
+            <Button variant="primary" type="submit" disabled={update.isPending} busy={update.isPending} busyLabel="Saving…">Save changes</Button>
           </div>
         </form>
       </FormModal>
@@ -278,14 +274,7 @@ export function CaseBriefLimitsPage() {
         open={toggling !== null}
         locked={toggle.isPending}
         onClose={() => { if (!toggle.isPending) setToggling(null); }}
-        footer={(
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={toggle.isPending} onClick={() => setToggling(null)}>Cancel</button>
-            <button type="button" className="tm-btn tm-btn--primary" disabled={toggle.isPending} onClick={() => toggling && toggle.mutate(toggling.id)}>
-              <BusyButton busy={toggle.isPending} idleLabel="Confirm" busyLabel="Saving…" />
-            </button>
-          </>
-        )}
+         onConfirm={() => toggling && toggle.mutate(toggling.id)} confirmLabel="Confirm" busy={toggle.isPending} busyLabel="Saving…" confirmDisabled={toggle.isPending}
       >
         <p className="tm-confirm-text">
           {toggling?.status === 'active'

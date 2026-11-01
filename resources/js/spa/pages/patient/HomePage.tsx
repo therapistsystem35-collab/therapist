@@ -1,3 +1,4 @@
+import { Button } from '../../components/ui/Button';
 import { useState } from 'react';
 import { DocumentTextIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -110,15 +111,15 @@ export function HomePage() {
                 <p className="pt-care-team-notice-title">{notice.title}</p>
                 <p className="pt-care-team-notice-message">{notice.message}</p>
               </div>
-              <button
+              <Button variant="secondary"
                 type="button"
-                className="pt-care-team-notice-dismiss"
+
                 disabled={pendingAction === `dismiss:${notice.patientId}`}
                 aria-label="Dismiss notice"
                 onClick={() => run(`dismiss:${notice.patientId}`, () => dismiss.mutate(notice.patientId))}
               >
                 Got it
-              </button>
+              </Button>
             </article>
           ))}
         </div>
@@ -271,11 +272,11 @@ function TherapistCard({
               {caseCount === 0 ? (
                 <EmptyState title="No records yet" description="Cases and shared reports will appear here once your therapist adds them." size="compact" />
               ) : isActive ? (
-                <PanelLink to={recordUrl} className="tm-btn tm-btn--primary" aria-label={`View treatment cases with ${therapist.name}`}>
+                <PanelLink to={recordUrl}  aria-label={`View treatment cases with ${therapist.name}`}>
                   View treatment
                 </PanelLink>
               ) : (
-                <PanelLink to={recordUrl} className="tm-btn tm-btn--cancel" aria-label={`View past record for ${therapist.name}`}>
+                <PanelLink to={recordUrl}  aria-label={`View past record for ${therapist.name}`}>
                   View past record
                 </PanelLink>
               )}
@@ -285,13 +286,13 @@ function TherapistCard({
           <div className="pt-therapist-card-actions">
             {status === 'pending' && !expired && (
               <>
-                <button type="button" className="tm-btn tm-btn--ghost" disabled={busy} onClick={onDecline}>Decline</button>
-                <button type="button" className="tm-btn tm-btn--primary" disabled={busy} onClick={onApprove}>Approve</button>
+                <Button variant="ghost" type="button" disabled={busy} onClick={onDecline}>Decline</Button>
+                <Button variant="primary" type="button" disabled={busy} onClick={onApprove}>Approve</Button>
               </>
             )}
-            {status === 'pending' && expired && <button type="button" className="tm-btn tm-btn--ghost" disabled>Expired</button>}
-            {status === 'not_applicable' && <button type="button" className="tm-btn tm-btn--ghost" disabled>Awaiting access</button>}
-            {status !== 'pending' && status !== 'not_applicable' && <button type="button" className="tm-btn tm-btn--ghost" disabled>Unavailable</button>}
+            {status === 'pending' && expired && <Button variant="ghost" type="button" disabled>Expired</Button>}
+            {status === 'not_applicable' && <Button variant="ghost" type="button" disabled>Awaiting access</Button>}
+            {status !== 'pending' && status !== 'not_applicable' && <Button variant="ghost" type="button" disabled>Unavailable</Button>}
           </div>
         )}
       </div>

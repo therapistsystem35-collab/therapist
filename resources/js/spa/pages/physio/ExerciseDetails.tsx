@@ -1,8 +1,10 @@
+import { Select } from '../../components/form/Select';
+import { Input } from '../../components/form/Input';
+import { Button } from '../../components/ui/Button';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowUpTrayIcon, BoltIcon, ChevronDownIcon, MapPinIcon, SignalIcon, WrenchScrewdriverIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { Breadcrumb } from '../../components/ui/Breadcrumb';
@@ -140,8 +142,8 @@ export function ExerciseDetailsPage() {
           <p className="exercise-details-eyebrow">Exercise library</p>
           {(data.can_edit || data.can_delete) && (
             <div className="exercise-details-header-actions">
-              {data.can_edit && <button type="button" className="exercise-details-edit-btn pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit" onClick={() => { setErrors({}); setFields(data.edit); setEditing(true); }}><Icon name="pencil" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Edit</span></button>}
-              {data.can_delete && <button type="button" className="exercise-details-delete-btn pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit" onClick={() => setDeleting(true)}><Icon name="trash" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Delete</span></button>}
+              {data.can_edit && <Button variant="secondary" type="button" onClick={() => { setErrors({}); setFields(data.edit); setEditing(true); }}><Icon name="pencil" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Edit</span></Button>}
+              {data.can_delete && <Button variant="secondary" type="button" onClick={() => setDeleting(true)}><Icon name="trash" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Delete</span></Button>}
             </div>
           )}
         </div>
@@ -178,12 +180,12 @@ export function ExerciseDetailsPage() {
 
       <section className="exercise-details-gallery" aria-labelledby="exercise-gallery-heading">
         <div className="exercise-details-section__head">
-          <button type="button" className="exercise-details-section__toggle" aria-expanded={galleryOpen} aria-controls="exercise-gallery-body" onClick={() => setGalleryOpen((open) => !open)}>
+          <Button variant="secondary" type="button" aria-expanded={galleryOpen} aria-controls="exercise-gallery-body" onClick={() => setGalleryOpen((open) => !open)}>
             <div className="exercise-details-gallery__intro"><h2 id="exercise-gallery-heading" className="exercise-details-gallery__title">Attachments</h2><p className="exercise-details-gallery__lead">Images, PDFs, and supporting documents (up to 5).</p></div>
-          </button>
+          </Button>
           <div className="exercise-details-section__actions">
-            {data.can_edit && <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit" onClick={() => { setGalleryOpen(true); setUploadOpen(true); }}><ArrowUpTrayIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" /><span className="pcd-btn__label">Upload attachment</span></button>}
-            <button type="button" className={`exercise-details-section__chevron${galleryOpen ? ' exercise-details-section__chevron--open' : ''}`} aria-expanded={galleryOpen} aria-controls="exercise-gallery-body" aria-label="Toggle attachments" onClick={() => setGalleryOpen((open) => !open)}><ChevronDownIcon className="pcd-icon pcd-icon--sm" /></button>
+            {data.can_edit && <Button variant="secondary" type="button" onClick={() => { setGalleryOpen(true); setUploadOpen(true); }}><ArrowUpTrayIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" /><span className="pcd-btn__label">Upload attachment</span></Button>}
+            <Button variant="secondary" type="button" aria-expanded={galleryOpen} aria-controls="exercise-gallery-body" aria-label="Toggle attachments" onClick={() => setGalleryOpen((open) => !open)}><ChevronDownIcon className="pcd-icon pcd-icon--sm" /></Button>
           </div>
         </div>
         <div id="exercise-gallery-body" className={`ed-section-collapse${galleryOpen ? ' ed-section-collapse--open' : ''}`} inert={!galleryOpen}>
@@ -195,9 +197,9 @@ export function ExerciseDetailsPage() {
                   const meta = document.file_size ? `${category} · ${document.file_size}` : category;
                   return (
                     <article key={document.id} className={`exercise-details-gallery__frame${document.is_image ? ' exercise-details-gallery__frame--image' : ''}${document.is_pdf ? ' exercise-details-gallery__frame--pdf' : ''}${!document.is_image && !document.is_pdf ? ' exercise-details-gallery__frame--document' : ''}`}>
-                      <button type="button" className="exercise-details-gallery__open" onClick={() => setPreview(document)}>{document.is_image ? <img src={document.url} alt={`${data.name} demonstration image`} /> : <span>{document.file_name}</span>}</button>
+                      <Button variant="secondary" type="button" onClick={() => setPreview(document)}>{document.is_image ? <img src={document.url} alt={`${data.name} demonstration image`} /> : <span>{document.file_name}</span>}</Button>
                       <p className="exercise-details-gallery__meta">{meta}</p>
-                      {data.can_edit && <button type="button" className="exercise-details-gallery__remove" onClick={() => setRemoveDoc(document)}>Remove</button>}
+                      {data.can_edit && <Button variant="secondary" type="button" onClick={() => setRemoveDoc(document)}>Remove</Button>}
                     </article>
                   );
                 })}
@@ -213,13 +215,13 @@ export function ExerciseDetailsPage() {
           <div className="ed-section-collapse__inner"><div className="exercise-details-section__body">
             <section className="exercises-filters physio-exercise-details__usage-filters" aria-label="Filter session usage">
               <div className="physio-exercise-details__usage-filters-row">
-                <div className="filter-search physio-exercise-details__usage-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13Zm0-2a8.5 8.5 0 1 0 5.33 15.13l4.02 4.02l1.41-1.41l-4.02-4.02A8.5 8.5 0 0 0 10.5 2Z" /></svg><input type="search" placeholder="Search patient or case name…" value={search} autoComplete="off" onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></div>
-                <label className="exercises-filters__field"><span className="exercises-filters__label">Patient</span><select className="filter-select" value={patientId} onChange={(event) => { setPatientId(event.target.value); setPage(1); }}><option value="">All patients</option>{usage.data?.patient_filter_options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
-                <label className="exercises-filters__field"><span className="exercises-filters__label">Case</span><select className="filter-select" value={injuryId} onChange={(event) => { setInjuryId(event.target.value); setPage(1); }}><option value="">All cases</option>{usage.data?.injury_filter_options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
-                <label className="exercises-filters__field"><span className="exercises-filters__label">Date</span><select className="filter-select" value={preset} onChange={(event) => { setPreset(event.target.value); setPage(1); }}><option value="all">All time</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option><option value="90d">Last 90 days</option><option value="custom">Custom range</option></select></label>
+                <div className="filter-search physio-exercise-details__usage-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13Zm0-2a8.5 8.5 0 1 0 5.33 15.13l4.02 4.02l1.41-1.41l-4.02-4.02A8.5 8.5 0 0 0 10.5 2Z" /></svg><Input type="search" placeholder="Search patient or case name…" value={search} autoComplete="off" onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></div>
+                <label className="exercises-filters__field"><span className="exercises-filters__label">Patient</span><Select value={patientId} onChange={(event) => { setPatientId(event.target.value); setPage(1); }}><option value="">All patients</option>{usage.data?.patient_filter_options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</Select></label>
+                <label className="exercises-filters__field"><span className="exercises-filters__label">Case</span><Select value={injuryId} onChange={(event) => { setInjuryId(event.target.value); setPage(1); }}><option value="">All cases</option>{usage.data?.injury_filter_options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</Select></label>
+                <label className="exercises-filters__field"><span className="exercises-filters__label">Date</span><Select value={preset} onChange={(event) => { setPreset(event.target.value); setPage(1); }}><option value="all">All time</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option><option value="90d">Last 90 days</option><option value="custom">Custom range</option></Select></label>
               </div>
-              {preset === 'custom' && <div className="exercises-filters__grid physio-exercise-details__usage-custom-dates"><label className="exercises-filters__field"><span className="exercises-filters__label">From</span><input type="date" className="filter-select" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} /></label><label className="exercises-filters__field"><span className="exercises-filters__label">To</span><input type="date" className="filter-select" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} /></label></div>}
-              {filtersActive && <div className="exercises-filters__foot"><button type="button" className="pcd-btn pcd-btn--ghost pcd-btn--section-edit exercises-filters__clear" onClick={() => { setSearch(''); setPatientId(''); setInjuryId(''); setPreset('all'); setFrom(''); setTo(''); setPage(1); }}><span className="pcd-btn__label">Reset filters</span></button><p className="exercises-filters__summary">Filters active — page <strong>{usage.data?.pagination.current_page ?? 1}</strong> of <strong>{usage.data?.pagination.last_page ?? 1}</strong></p></div>}
+              {preset === 'custom' && <div className="exercises-filters__grid physio-exercise-details__usage-custom-dates"><label className="exercises-filters__field"><span className="exercises-filters__label">From</span><Input type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} /></label><label className="exercises-filters__field"><span className="exercises-filters__label">To</span><Input type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} /></label></div>}
+              {filtersActive && <div className="exercises-filters__foot"><Button variant="ghost" type="button" onClick={() => { setSearch(''); setPatientId(''); setInjuryId(''); setPreset('all'); setFrom(''); setTo(''); setPage(1); }}><span className="pcd-btn__label">Reset filters</span></Button><p className="exercises-filters__summary">Filters active — page <strong>{usage.data?.pagination.current_page ?? 1}</strong> of <strong>{usage.data?.pagination.last_page ?? 1}</strong></p></div>}
             </section>
             {usage.isLoading && <p className="physio-exercise-details__usage-empty">Loading session usage…</p>}
             {!usage.isLoading && usage.data && usage.data.stats.total === 0 && !filtersActive && <p className="physio-exercise-details__usage-empty">This exercise is not used in any of your patients&apos; workout sessions yet.</p>}
@@ -250,9 +252,9 @@ export function ExerciseDetailsPage() {
                 <div className="physio-exercise-details__pagination-wrap">
                   <p className="physio-exercise-details__pagination-info">Showing <strong>{usage.data?.pagination.from}</strong>–<strong>{usage.data?.pagination.to}</strong> of <strong>{usage.data?.pagination.total.toLocaleString()}</strong></p>
                   <div className="physio-exercise-details__pagination-controls" role="navigation" aria-label="Page navigation">
-                    <button type="button" className="physio-exercise-details__page-btn physio-exercise-details__page-btn--arrow" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}><ChevronDownIcon className="rotate-90" /></button>
-                    {pages.map((number) => <button key={number} type="button" className={`physio-exercise-details__page-btn${number === page ? ' physio-exercise-details__page-btn--active' : ''}`} aria-current={number === page ? 'page' : undefined} onClick={() => setPage(number)}>{number}</button>)}
-                    <button type="button" className="physio-exercise-details__page-btn physio-exercise-details__page-btn--arrow" aria-label="Next page" disabled={page >= (usage.data?.pagination.last_page ?? 1)} onClick={() => setPage((current) => current + 1)}><ChevronDownIcon className="-rotate-90" /></button>
+                    <Button variant="secondary" type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}><ChevronDownIcon className="rotate-90" /></Button>
+                    {pages.map((number) => <Button variant="secondary" key={number} type="button" aria-current={number === page ? 'page' : undefined} onClick={() => setPage(number)}>{number}</Button>)}
+                    <Button variant="secondary" type="button" aria-label="Next page" disabled={page >= (usage.data?.pagination.last_page ?? 1)} onClick={() => setPage((current) => current + 1)}><ChevronDownIcon className="-rotate-90" /></Button>
                   </div>
                 </div>
               </section>
@@ -262,16 +264,16 @@ export function ExerciseDetailsPage() {
       </section>
 
       <ExerciseFormModal idPrefix="physio-details-edit" fields={fields} onChange={setFields} options={data.catalog} legacy={data.legacy} errors={errors} busy={save.isPending} title="Edit exercise" subtitle="Update this exercise." dialogId="physio-exercise-details-edit" open={editing} onClose={() => setEditing(false)} submitLabel="Save changes" busyLabel="Saving…" onSubmit={() => save.mutate()} />
-      <ConfirmModal title="Delete exercise?" subtitle={`Remove ${data.name} from your library.`} dialogId="physio-delete-exercise" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)} footer={<><button type="button" className="tm-btn tm-btn--cancel" disabled={remove.isPending} onClick={() => setDeleting(false)}>Cancel</button><button type="button" className="tm-btn tm-btn--danger" disabled={remove.isPending} onClick={() => remove.mutate()}><BusyButton busy={remove.isPending} idleLabel="Delete exercise" busyLabel="Deleting…" /></button></>}>
+      <ConfirmModal title="Delete exercise?" subtitle={`Remove ${data.name} from your library.`} dialogId="physio-delete-exercise" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)}  onConfirm={() => remove.mutate()} confirmLabel="Delete exercise" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="danger">
         <p className="tm-confirm-text">This cannot be undone. Exercises already used in a session stay on those sessions and cannot be deleted.</p>
       </ConfirmModal>
       <FormModal title="Upload attachment" subtitle="PDF, JPEG, PNG, or WebP up to 20 MB." dialogId="physio-upload-exercise-document" open={uploadOpen} locked={upload.isPending} onClose={() => { if (!upload.isPending) setUploadOpen(false); }}>
         <form onSubmit={(event) => { event.preventDefault(); if (!upload.isPending && event.currentTarget.reportValidity()) upload.mutate(); }}>
-          <div className="tm-form-body"><div className="tm-field tm-field--full"><label htmlFor="physio-upload-file" className="tm-label">File <span className="tm-required">*</span></label><input id="physio-upload-file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" className="tm-input" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></div></div>
-          <div className="tm-footer"><button type="button" className="tm-btn tm-btn--cancel" disabled={upload.isPending} onClick={() => setUploadOpen(false)}>Cancel</button><button type="submit" className="tm-btn tm-btn--primary" disabled={upload.isPending}><BusyButton busy={upload.isPending} idleLabel="Upload" busyLabel="Uploading…" /></button></div>
+          <div className="tm-form-body"><div className="tm-field tm-field--full"><label htmlFor="physio-upload-file" className="tm-label">File <span className="tm-required">*</span></label><Input id="physio-upload-file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></div></div>
+          <div className="tm-footer"><Button variant="secondary" type="button" disabled={upload.isPending} onClick={() => setUploadOpen(false)}>Cancel</Button><Button variant="primary" type="submit" disabled={upload.isPending} busy={upload.isPending} busyLabel="Uploading…">Upload</Button></div>
         </form>
       </FormModal>
-      <ConfirmModal title="Remove attachment?" subtitle={removeDoc?.file_name ?? ''} dialogId="physio-delete-exercise-document" open={removeDoc !== null} locked={dropDocument.isPending} onClose={() => setRemoveDoc(null)} footer={<><button type="button" className="tm-btn tm-btn--cancel" onClick={() => setRemoveDoc(null)}>Cancel</button><button type="button" className="tm-btn tm-btn--danger" disabled={dropDocument.isPending} onClick={() => removeDoc && dropDocument.mutate(removeDoc.id)}><BusyButton busy={dropDocument.isPending} idleLabel="Remove" busyLabel="Removing…" /></button></>} />
+      <ConfirmModal title="Remove attachment?" subtitle={removeDoc?.file_name ?? ''} dialogId="physio-delete-exercise-document" open={removeDoc !== null} locked={dropDocument.isPending} onClose={() => setRemoveDoc(null)}  onConfirm={() => removeDoc && dropDocument.mutate(removeDoc.id)} confirmLabel="Remove" busy={dropDocument.isPending} busyLabel="Removing…" confirmDisabled={dropDocument.isPending} variant="danger" />
       <FormModal title={preview?.file_name ?? 'Attachment'} dialogId="physio-exercise-attachment" open={preview !== null} onClose={() => setPreview(null)}>
         {preview?.is_image ? <img src={preview.url} alt={preview.file_name} /> : <a href={preview?.url} target="_blank" rel="noopener noreferrer">{preview?.file_name}</a>}
       </FormModal>
@@ -286,10 +288,10 @@ function Meta({ icon, label, value }: { icon: ReactNode; label: string; value: s
 function SectionHead({ id, title, lead, open, onToggle, controls, label, flush = false }: { id: string; title: string; lead: string; open: boolean; onToggle: () => void; controls: string; label: string; flush?: boolean }) {
   return (
     <div className={`exercise-details-section__head${flush ? ' exercise-details-section__head--flush' : ''}`}>
-      <button type="button" className="exercise-details-section__toggle" aria-expanded={open} aria-controls={controls} onClick={onToggle}>
+      <Button variant="secondary" type="button" aria-expanded={open} aria-controls={controls} onClick={onToggle}>
         <div className="exercise-details-overview__intro"><h2 id={id} className={flush ? 'exercise-details-session-usage__title' : 'exercise-details-overview__title'}>{title}</h2><p className={flush ? 'exercise-details-session-usage__lead' : 'exercise-details-overview__lead'}>{lead}</p></div>
-      </button>
-      <button type="button" className={`exercise-details-section__chevron${open ? ' exercise-details-section__chevron--open' : ''}`} aria-expanded={open} aria-controls={controls} aria-label={label} onClick={onToggle}><ChevronDownIcon className="pcd-icon pcd-icon--sm" /></button>
+      </Button>
+      <Button variant="secondary" type="button" aria-expanded={open} aria-controls={controls} aria-label={label} onClick={onToggle}><ChevronDownIcon className="pcd-icon pcd-icon--sm" /></Button>
     </div>
   );
 }

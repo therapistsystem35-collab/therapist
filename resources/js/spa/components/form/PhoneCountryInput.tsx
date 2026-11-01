@@ -33,8 +33,9 @@ export interface PhoneCountryInputProps {
   onChange: (e164: string) => void;
   onBlur?: () => void;
   name?: string;
-  className?: string;
   placeholder?: string;
+  disabled?: boolean;
+  invalid?: boolean;
   blurSync?: boolean;
   /** Field key for FormFieldA11y (aria-invalid / aria-describedby). */
   errorKey?: string;
@@ -50,8 +51,9 @@ export function PhoneCountryInput({
   onChange,
   onBlur,
   name,
-  className = '',
   placeholder = '81 234 567',
+  disabled = false,
+  invalid = false,
   blurSync = false,
   errorKey,
   error,
@@ -117,7 +119,8 @@ export function PhoneCountryInput({
         <input
           id={`${id}-local`}
           type="tel"
-          className={localError ? `${className} is-invalid`.trim() : className}
+          className={invalid || localError ? 'tm-input is-invalid' : 'tm-input'}
+          disabled={disabled}
           placeholder={placeholder}
           inputMode="numeric"
           autoComplete="tel-national"

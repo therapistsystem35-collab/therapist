@@ -1,3 +1,7 @@
+import { Textarea } from '../../components/form/Textarea';
+import { Select } from '../../components/form/Select';
+import { Input } from '../../components/form/Input';
+import { Button } from '../../components/ui/Button';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -5,7 +9,6 @@ import { PageFrame } from '../../components/ui/PageFrame';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
 import { NationalitySelect } from '../../components/form/NationalitySelect';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { PatientThemeSelector } from '../../shells/patient/ThemeSelector';
 import { api } from '../../lib/api/client';
@@ -155,19 +158,19 @@ function PasswordField({
     <div className="pt-field">
       <label htmlFor={id} className="pt-label">{label}</label>
       <div className="pt-input-wrap">
-        <input
+        <Input
           type={show ? 'text' : 'password'}
           id={id}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           autoComplete={autoComplete}
           placeholder={placeholder}
-          className={cn('pt-input pt-input--password', error && 'pt-input--error')}
+
         />
-        <button type="button" className="pt-eye-btn" onClick={() => setShow((current) => !current)} aria-label="Toggle visibility">
+        <Button variant="secondary" type="button" onClick={() => setShow((current) => !current)} aria-label="Toggle visibility">
           <span hidden={show}><EyeIcon /></span>
           <span hidden={!show}><EyeOffIcon /></span>
-        </button>
+        </Button>
       </div>
       <FieldError message={error} />
     </div>
@@ -368,10 +371,10 @@ export function ProfilePage() {
               {profile.identities.map((identity) => {
                 const active = identity.patientId === profile.selectedPatientId || identity.userId === profile.selectedUserId;
                 return (
-                  <button
+                  <Button variant="secondary"
                     key={identity.patientId}
                     type="button"
-                    className={cn('pt-prof-selector-card', active && 'pt-prof-selector-card--active')}
+
                     onClick={() => setSelectedId(identity.patientId)}
                   >
                     <span className="pt-prof-selector-avatar" aria-hidden="true">{identity.initials || '?'}</span>
@@ -384,7 +387,7 @@ export function ProfilePage() {
                         <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
                       </svg>
                     )}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -394,9 +397,9 @@ export function ProfilePage() {
         {form && profile && (
           <div className="pt-prof-layout">
             <div className="pt-prof-main">
-              <button
+              <Button variant="secondary"
                 type="button"
-                className="pt-prof-card-header pt-prof-card-header--toggle"
+
                 onClick={() => setIdentityOpen((open) => !open)}
                 aria-expanded={identityOpen ? 'true' : 'false'}
                 aria-controls="pt-prof-identity-body"
@@ -413,7 +416,7 @@ export function ProfilePage() {
                   </p>
                 </div>
                 <Chevron open={identityOpen} />
-              </button>
+              </Button>
 
               <div id="pt-prof-identity-body" className={cn('pt-prof-collapse', identityOpen && 'pt-prof-collapse--open')} inert={!identityOpen ? true : undefined}>
                 <div className="pt-prof-collapse__inner">
@@ -425,17 +428,17 @@ export function ProfilePage() {
 
                       <div className="pt-field">
                         <label htmlFor="profile-dob" className="pt-label">Date of birth</label>
-                        <input id="profile-dob" type="date" value={form.dateOfBirth} autoComplete="bday" onChange={(event) => patch({ dateOfBirth: event.target.value })} className={cn('pt-input pt-input--plain', errors.dateOfBirth && 'pt-input--error')} />
+                        <Input id="profile-dob" type="date" value={form.dateOfBirth} autoComplete="bday" onChange={(event) => patch({ dateOfBirth: event.target.value })} />
                         <FieldError message={errors.dateOfBirth} />
                       </div>
 
                       <div className="pt-field">
                         <label htmlFor="profile-gender" className="pt-label">Gender</label>
-                        <select id="profile-gender" value={form.gender} onChange={(event) => patch({ gender: event.target.value })} className={cn('pt-input pt-input--plain', errors.gender && 'pt-input--error')}>
+                        <Select id="profile-gender" value={form.gender} onChange={(event) => patch({ gender: event.target.value })}>
                           <option value="">— Select —</option>
                           <option value="male">Male</option>
                           <option value="female">Female</option>
-                        </select>
+                        </Select>
                         <FieldError message={errors.gender} />
                       </div>
 
@@ -450,7 +453,7 @@ export function ProfilePage() {
                           value={form.phone}
                           onChange={(phone) => patch({ phone })}
                           blurSync
-                          className={cn('pt-input pt-input--plain', errors.phone && 'pt-input--error')}
+
                           errorKey="phone"
                           error={errors.phone}
                         />
@@ -459,7 +462,7 @@ export function ProfilePage() {
 
                       <div className="pt-field">
                         <label htmlFor="profile-email" className="pt-label">Email</label>
-                        <input id="profile-email" type="email" value={form.email} autoComplete="email" placeholder="you@example.com" onChange={(event) => patch({ email: event.target.value })} className={cn('pt-input pt-input--plain', errors.email && 'pt-input--error')} />
+                        <Input id="profile-email" type="email" value={form.email} autoComplete="email" placeholder="you@example.com" onChange={(event) => patch({ email: event.target.value })} />
                         <FieldError message={errors.email} />
                       </div>
 
@@ -470,19 +473,19 @@ export function ProfilePage() {
                           options={nationalities}
                           value={form.nationality}
                           onChange={(nationality) => patch({ nationality })}
-                          buttonClass={cn('pt-input pt-input--plain', errors.nationality && 'pt-input--error')}
+
                         />
                         <FieldError message={errors.nationality} />
                       </div>
 
                       <div className="pt-field">
                         <label htmlFor="profile-blood-type" className="pt-label">Blood type</label>
-                        <select id="profile-blood-type" value={form.bloodType} onChange={(event) => patch({ bloodType: event.target.value })} className={cn('pt-input pt-input--plain', errors.bloodType && 'pt-input--error')}>
+                        <Select id="profile-blood-type" value={form.bloodType} onChange={(event) => patch({ bloodType: event.target.value })}>
                           <option value="">— Select —</option>
                           {profile.bloodTypes.map((type) => (
                             <option key={type} value={type}>{type}</option>
                           ))}
-                        </select>
+                        </Select>
                         <FieldError message={errors.bloodType} />
                       </div>
 
@@ -491,15 +494,13 @@ export function ProfilePage() {
                           Address
                           <span className="pt-label-hint">Town · District / Caza · Street · Building · Floor</span>
                         </label>
-                        <textarea id="profile-address" rows={3} value={form.address} placeholder="e.g. Tripoli, Mina District, Corniche St, Building Nour, Floor 2" onChange={(event) => patch({ address: event.target.value })} className={cn('pt-input pt-input--plain pt-input--textarea', errors.address && 'pt-input--error')} />
+                        <Textarea id="profile-address" rows={3} value={form.address} placeholder="e.g. Tripoli, Mina District, Corniche St, Building Nour, Floor 2" onChange={(event) => patch({ address: event.target.value })} />
                         <FieldError message={errors.address} />
                       </div>
                     </div>
 
                     <div className="pt-prof-actions">
-                      <button type="submit" className="tm-btn tm-btn--primary" disabled={saveProfile.isPending}>
-                        <BusyButton busy={saveProfile.isPending} idleLabel="Save changes" busyLabel="Saving…" />
-                      </button>
+                      <Button variant="primary" type="submit" disabled={saveProfile.isPending} busy={saveProfile.isPending} busyLabel="Saving…">Save changes</Button>
                     </div>
                   </form>
                 </div>
@@ -509,9 +510,9 @@ export function ProfilePage() {
             {profile.showPassword && (
               <div className="pt-prof-password-section" id="change-password">
                 <div className="pt-prof-main">
-                  <button
+                  <Button variant="secondary"
                     type="button"
-                    className="pt-prof-card-header pt-prof-card-header--toggle"
+
                     onClick={() => setPasswordOpen((open) => !open)}
                     aria-expanded={passwordOpen ? 'true' : 'false'}
                     aria-controls="pt-prof-password-body"
@@ -526,7 +527,7 @@ export function ProfilePage() {
                       <p className="pt-prof-subtitle">{passwordOpen ? 'Update your account password' : 'Tap to expand'}</p>
                     </div>
                     <Chevron open={passwordOpen} />
-                  </button>
+                  </Button>
 
                   <div id="pt-prof-password-body" className={cn('pt-prof-collapse', passwordOpen && 'pt-prof-collapse--open')} inert={!passwordOpen ? true : undefined}>
                     <div className="pt-prof-collapse__inner">
@@ -537,9 +538,7 @@ export function ProfilePage() {
                           <PasswordField id="new_password_confirmation" label="Confirm new password" value={confirmPassword} onChange={setConfirmPassword} error={passwordErrors.password_confirmation} placeholder="Repeat new password" autoComplete="new-password" />
                         </div>
                         <div className="pt-prof-actions">
-                          <button type="submit" className="tm-btn tm-btn--primary" disabled={savePassword.isPending}>
-                            <BusyButton busy={savePassword.isPending} idleLabel="Update password" busyLabel="Updating…" />
-                          </button>
+                          <Button variant="primary" type="submit" disabled={savePassword.isPending} busy={savePassword.isPending} busyLabel="Updating…">Update password</Button>
                         </div>
                       </form>
                     </div>
@@ -555,17 +554,17 @@ export function ProfilePage() {
             <h2 id="pt-prof-reminders-title" className="pt-section-title">Appointment reminders</h2>
             <p className="pt-section-hint">Get a WhatsApp message before each appointment.</p>
           </div>
-          <button
+          <Button variant="secondary"
             type="button"
             role="switch"
-            className="pt-prof-reminders-switch"
+
             aria-checked={(profile?.remindersEnabled ?? true) ? 'true' : 'false'}
             aria-labelledby="pt-prof-reminders-title"
             disabled={saveReminders.isPending || !profile?.selectedPatientId}
             onClick={() => saveReminders.mutate(!profile?.remindersEnabled)}
           >
             <span className="pt-prof-reminders-switch__knob" aria-hidden="true" />
-          </button>
+          </Button>
         </section>
 
         <section className="pt-appearance-card" aria-labelledby="pt-appearance-title">
@@ -585,9 +584,9 @@ export function ProfilePage() {
             {!endAccess && (
               <p className="pt-prof-danger-hint">Add a complete patient phone number (e.g. +96170123456) above to enable this action.</p>
             )}
-            <button
+            <Button variant="danger"
               type="button"
-              className="tm-btn tm-btn--danger"
+
               disabled={!endAccess}
               onClick={() => {
                 if (!form || !endAccess) {
@@ -597,7 +596,7 @@ export function ProfilePage() {
               }}
             >
               End my access to this profile
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -612,16 +611,7 @@ export function ProfilePage() {
             setTransfer(null);
           }
         }}
-        footer={
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={confirmTransfer.isPending} onClick={() => setTransfer(null)}>
-              Cancel
-            </button>
-            <button type="button" className="tm-btn tm-btn--danger" disabled={confirmTransfer.isPending} onClick={() => confirmTransfer.mutate()}>
-              <BusyButton busy={confirmTransfer.isPending} idleLabel="Confirm transfer" busyLabel="Transferring…" />
-            </button>
-          </>
-        }
+         onConfirm={() => confirmTransfer.mutate()} confirmLabel="Confirm transfer" busy={confirmTransfer.isPending} busyLabel="Transferring…" confirmDisabled={confirmTransfer.isPending} variant="danger"
       >
         <p className="tm-confirm-text">
           Are you sure you want to add this phone number? This will move portal login to{' '}
@@ -651,14 +641,14 @@ function NameField({
   return (
     <div className="pt-field">
       <label htmlFor={id} className="pt-label">{label}</label>
-      <input
+      <Input
         id={id}
         type="text"
         value={value}
         autoComplete={autoComplete}
         onChange={(event) => onChange(event.target.value)}
         onBlur={(event) => onChange(capitalizeName(event.target.value))}
-        className={cn('pt-input pt-input--plain', error && 'pt-input--error')}
+
       />
       <FieldError message={error} />
     </div>

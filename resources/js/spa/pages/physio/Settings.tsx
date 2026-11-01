@@ -1,3 +1,7 @@
+import { Checkbox } from '../../components/form/Checkbox';
+import { Select } from '../../components/form/Select';
+import { Input } from '../../components/form/Input';
+import { Button } from '../../components/ui/Button';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type FormEvent, type KeyboardEvent, type ReactNode, type SVGProps } from 'react';
 import {
   BuildingOffice2Icon,
@@ -13,7 +17,6 @@ import {
 } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
@@ -198,12 +201,12 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
             const Icon = ICONS[tab.key] ?? UserCircleIcon;
             const selected = active === tab.key;
             return (
-              <button
+              <Button variant="secondary"
                 key={tab.key}
                 type="button"
                 role="tab"
                 id={`settings-tab-${tab.key}`}
-                className={`tm-settings-tab${selected ? ' is-active' : ''}`}
+
                 aria-selected={selected}
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setTab(tab.key)}
@@ -213,7 +216,7 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
                   <span className="tm-settings-tab__label">{tab.label}</span>
                   <span className="tm-settings-tab__hint">{tab.hint}</span>
                 </span>
-              </button>
+              </Button>
             );
           })}
           <span ref={indicatorRef} className="tm-settings-tabs__indicator" aria-hidden="true" />
@@ -320,12 +323,12 @@ function ProfileForm({ payload }: { payload: SettingsPayload }) {
             )}
             <div className="pph__body">
               <div className="pph__buttons">
-                <label className="tm-btn tm-btn--secondary pph__upload">
+                <label className="pph__upload">
                   <span>{photo.isPending ? 'Saving…' : payload.photo_url ? 'Change photo' : 'Upload photo'}</span>
-                  <input id="pph-input" type="file" className="pph__input" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) photo.mutate(file); event.target.value = ''; }} />
+                  <Input id="pph-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) photo.mutate(file); event.target.value = ''; }} />
                 </label>
                 {payload.photo_url && (
-                  <button type="button" className="tm-btn pph__remove" onClick={() => removePhoto.mutate()} disabled={removePhoto.isPending}>Remove</button>
+                  <Button variant="secondary" type="button" onClick={() => removePhoto.mutate()} disabled={removePhoto.isPending}>Remove</Button>
                 )}
               </div>
               <span className="tm-hint">JPEG, PNG or WebP, up to 10 MB. Saved automatically.</span>
@@ -338,20 +341,20 @@ function ProfileForm({ payload }: { payload: SettingsPayload }) {
           <p className="tm-settings-form-section__label">Personal details</p>
           <div className="tm-grid tm-grid--profile-names">
             <Field id="profile-first-name" label="First name" required error={fieldError(errors, 'first_name')}>
-              <input id="profile-first-name" className="tm-input" required maxLength={100} autoComplete="given-name" value={profile.first_name} onChange={(event) => setProfile({ ...profile, first_name: event.target.value })} />
+              <Input id="profile-first-name" required maxLength={100} autoComplete="given-name" value={profile.first_name} onChange={(event) => setProfile({ ...profile, first_name: event.target.value })} />
             </Field>
             <Field id="profile-middle-name" label="Middle name" error={fieldError(errors, 'middle_name')}>
-              <input id="profile-middle-name" className="tm-input" maxLength={100} autoComplete="additional-name" value={profile.middle_name} onChange={(event) => setProfile({ ...profile, middle_name: event.target.value })} />
+              <Input id="profile-middle-name" maxLength={100} autoComplete="additional-name" value={profile.middle_name} onChange={(event) => setProfile({ ...profile, middle_name: event.target.value })} />
             </Field>
             <Field id="profile-last-name" label="Last name" required error={fieldError(errors, 'last_name')}>
-              <input id="profile-last-name" className="tm-input" required maxLength={100} autoComplete="family-name" value={profile.last_name} onChange={(event) => setProfile({ ...profile, last_name: event.target.value })} />
+              <Input id="profile-last-name" required maxLength={100} autoComplete="family-name" value={profile.last_name} onChange={(event) => setProfile({ ...profile, last_name: event.target.value })} />
             </Field>
             <Field id="profile-gender" label="Gender" required error={fieldError(errors, 'gender')}>
-              <select id="profile-gender" className="tm-input" required value={profile.gender} onChange={(event) => setProfile({ ...profile, gender: event.target.value })}>
+              <Select id="profile-gender" required value={profile.gender} onChange={(event) => setProfile({ ...profile, gender: event.target.value })}>
                 <option value="">Select gender</option>
                 <option value="male">Male</option>
                 <option value="female">Female</option>
-              </select>
+              </Select>
             </Field>
           </div>
         </div>
@@ -359,17 +362,15 @@ function ProfileForm({ payload }: { payload: SettingsPayload }) {
           <p className="tm-settings-form-section__label">Contact information</p>
           <div className="tm-grid tm-grid--profile-contact">
             <Field id="profile-email" label="Email" required error={fieldError(errors, 'email')}>
-              <input id="profile-email" type="email" className="tm-input" required maxLength={255} autoComplete="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
+              <Input id="profile-email" type="email" required maxLength={255} autoComplete="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
             </Field>
             <Field id="profile-phone" label="Phone" required error={fieldError(errors, 'phone')}>
-              <PhoneCountryInput id="profile-phone" name="phone" options={payload.phone_countries} value={profile.phone} blurSync className={fieldError(errors, 'phone') ? 'tm-input is-invalid' : 'tm-input'} errorKey="phone" error={fieldError(errors, 'phone')} onChange={(phone) => setProfile({ ...profile, phone })} />
+              <PhoneCountryInput id="profile-phone" name="phone" options={payload.phone_countries} value={profile.phone} blurSync errorKey="phone" error={fieldError(errors, 'phone')} onChange={(phone) => setProfile({ ...profile, phone })} />
             </Field>
           </div>
         </div>
         <div className="tm-settings-sheet__actions">
-          <button type="submit" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" disabled={save.isPending}>
-            <BusyButton busy={save.isPending} idleLabel="Save changes" busyLabel="Saving…" />
-          </button>
+          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
         </div>
       </form>
     </section>
@@ -414,12 +415,10 @@ function PracticeForm({ payload }: { payload: SettingsPayload }) {
             <div className="tm-inline-save">
               <div className="tm-inline-save__control tm-inline-save__control--short">
                 <span className="tm-inline-save__prefix" aria-hidden="true">1 USD =</span>
-                <input id="settings-lbp-rate" className={`tm-input tm-input--with-prefix${rateError ? ' is-invalid' : ''}`} required inputMode="numeric" placeholder="e.g. 89,500" value={rate} onChange={(event) => setRate(event.target.value)} />
+                <Input id="settings-lbp-rate" required inputMode="numeric" placeholder="e.g. 89,500" value={rate} onChange={(event) => setRate(event.target.value)} />
                 <span className="tm-inline-save__suffix" aria-hidden="true">L.L</span>
               </div>
-              <button type="submit" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" disabled={saveRate.isPending}>
-                <BusyButton busy={saveRate.isPending} idleLabel="Save rate" busyLabel="Saving…" />
-              </button>
+              <Button variant="primary" type="submit" disabled={saveRate.isPending} busy={saveRate.isPending} busyLabel="Saving…">Save rate</Button>
             </div>
             {rateError && <span className="tm-error" role="alert">{rateError}</span>}
           </div>
@@ -435,13 +434,11 @@ function PracticeForm({ payload }: { payload: SettingsPayload }) {
             <label htmlFor="settings-timezone" className="tm-label">Practice time zone <span className="tm-required">*</span></label>
             <div className="tm-inline-save">
               <div className="tm-inline-save__control">
-                <select id="settings-timezone" className={`tm-input${zoneError ? ' is-invalid' : ''}`} required value={timezone} onChange={(event) => setTimezone(event.target.value)}>
+                <Select id="settings-timezone" required value={timezone} onChange={(event) => setTimezone(event.target.value)}>
                   {Object.entries(payload.timezones).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                </select>
+                </Select>
               </div>
-              <button type="submit" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" disabled={saveZone.isPending}>
-                <BusyButton busy={saveZone.isPending} idleLabel="Save time zone" busyLabel="Saving…" />
-              </button>
+              <Button variant="primary" type="submit" disabled={saveZone.isPending} busy={saveZone.isPending} busyLabel="Saving…">Save time zone</Button>
             </div>
             {zoneError && <span className="tm-error" role="alert">{zoneError}</span>}
             <p className="tm-hint tm-hint--readable">Appointments and reminders are scheduled in this zone. Changing it never moves existing appointments.</p>
@@ -525,13 +522,13 @@ function LocationsPanel({ locations, reminders, countries }: { locations: Locati
           <h2 className="tm-settings-card__title">Clinic locations</h2>
           {reminders && <p className="tm-hint">The default location&apos;s address, phone and map link are included in patient reminders.</p>}
         </div>
-        <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" onClick={() => { setDraft(empty); setErrors({}); setOpen(true); }}>
+        <Button variant="primary" type="button" onClick={() => { setDraft(empty); setErrors({}); setOpen(true); }}>
           <span className="pcd-btn__label">Add location</span>
-        </button>
+        </Button>
       </header>
       <div className="tm-settings-card__body">
         {locations.length === 0 ? (
-          <EmptyState title="No clinic locations yet" icon={MapPinIcon} actions={<button type="button" className="pcd-btn pcd-btn--secondary-blue pcd-btn--section-edit" onClick={() => { setDraft(empty); setOpen(true); }}><span className="pcd-btn__label">Add location</span></button>} />
+          <EmptyState title="No clinic locations yet" icon={MapPinIcon} actions={<Button variant="secondary" type="button" onClick={() => { setDraft(empty); setOpen(true); }}><span className="pcd-btn__label">Add location</span></Button>} />
         ) : (
           <ul className="appt-location-list">
             {locations.map((location) => (
@@ -548,9 +545,9 @@ function LocationsPanel({ locations, reminders, countries }: { locations: Locati
                   </dl>
                 </div>
                 <div className="appt-location-row__actions">
-                  {!location.is_default && <button type="button" className="pcd-btn pcd-btn--secondary-blue pcd-btn--section-edit" onClick={() => makeDefault.mutate(location)}><span className="pcd-btn__label">Set default</span></button>}
-                  <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" onClick={() => { setDraft(location); setErrors({}); setOpen(true); }}><span className="pcd-btn__label">Edit</span></button>
-                  <button type="button" className="pcd-btn pcd-btn--danger-outline pcd-btn--section-edit" onClick={() => setPendingDelete(location)}><span className="pcd-btn__label">Delete</span></button>
+                  {!location.is_default && <Button variant="secondary" type="button" onClick={() => makeDefault.mutate(location)}><span className="pcd-btn__label">Set default</span></Button>}
+                  <Button variant="secondary" type="button" onClick={() => { setDraft(location); setErrors({}); setOpen(true); }}><span className="pcd-btn__label">Edit</span></Button>
+                  <Button variant="danger" type="button" onClick={() => setPendingDelete(location)}><span className="pcd-btn__label">Delete</span></Button>
                 </div>
               </li>
             ))}
@@ -560,34 +557,29 @@ function LocationsPanel({ locations, reminders, countries }: { locations: Locati
       <FormModal title={draft.id ? 'Edit location' : 'Add location'} subtitle="Used for clinic appointments." dialogId="physio-location-form" open={open} locked={save.isPending} onClose={() => { if (!save.isPending) setOpen(false); }}>
         <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
           <Field id="location-name" label="Location name" required error={fieldError(errors, 'name')}>
-            <input id="location-name" className="tm-input" required minLength={2} maxLength={120} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
+            <Input id="location-name" required minLength={2} maxLength={120} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
           </Field>
           <Field id="location-address" label="Address" error={fieldError(errors, 'address')}>
-            <input id="location-address" className="tm-input" maxLength={500} value={draft.address} onChange={(event) => setDraft({ ...draft, address: event.target.value })} />
+            <Input id="location-address" maxLength={500} value={draft.address} onChange={(event) => setDraft({ ...draft, address: event.target.value })} />
           </Field>
           <Field id="location-phone" label="Phone" error={fieldError(errors, 'phone')}>
-            <PhoneCountryInput id="location-phone" options={countries} value={draft.phone} className="tm-input" error={fieldError(errors, 'phone')} onChange={(phone) => setDraft({ ...draft, phone })} />
+            <PhoneCountryInput id="location-phone" options={countries} value={draft.phone} error={fieldError(errors, 'phone')} onChange={(phone) => setDraft({ ...draft, phone })} />
           </Field>
           <Field id="location-maps" label="Google Maps link" error={fieldError(errors, 'maps_url')}>
-            <input id="location-maps" className="tm-input" type="url" maxLength={2048} value={draft.maps_url} onChange={(event) => setDraft({ ...draft, maps_url: event.target.value })} onBlur={async () => {
+            <Input id="location-maps" type="url" maxLength={2048} value={draft.maps_url} onChange={(event) => setDraft({ ...draft, maps_url: event.target.value })} onBlur={async () => {
               if (!draft.maps_url) return;
               const response = await api.post<{ data: { pin: { latitude: string; longitude: string } | null } }>('/physio/settings/locations/pin', { maps_url: draft.maps_url });
               const pin = response.data.data.pin;
               if (pin) setDraft((current) => ({ ...current, latitude: pin.latitude, longitude: pin.longitude }));
             }} />
           </Field>
-          <label className="tm-check"><input type="checkbox" checked={draft.is_default} onChange={(event) => setDraft({ ...draft, is_default: event.target.checked })} /> Default location</label>
+          <label className="tm-check"><Checkbox checked={draft.is_default} onChange={(event) => setDraft({ ...draft, is_default: event.target.checked })} /> Default location</label>
           <div className="tm-footer">
-            <button type="submit" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" disabled={save.isPending}><BusyButton busy={save.isPending} idleLabel="Save location" busyLabel="Saving…" /></button>
+            <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save location</Button>
           </div>
         </form>
       </FormModal>
-      <ConfirmModal title="Delete location?" subtitle="This only works when the location is safe to remove." variant="alert" dialogId="physio-location-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} footer={
-        <>
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setPendingDelete(null)} disabled={remove.isPending}>Cancel</button>
-          <button type="button" className="tm-btn tm-btn--danger" disabled={remove.isPending} onClick={() => pendingDelete && remove.mutate(pendingDelete)}><BusyButton busy={remove.isPending} idleLabel="Delete location" busyLabel="Deleting…" /></button>
-        </>
-      }>
+      <ConfirmModal title="Delete location?" subtitle="This only works when the location is safe to remove." variant="alert" dialogId="physio-location-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel="Delete location" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending}>
         <p className="tm-confirm-text">Delete <strong>{pendingDelete?.name}</strong>? Existing guard rails will block deletion if it is the last, default, or has future appointments.</p>
       </ConfirmModal>
     </div>
@@ -629,7 +621,7 @@ function PasswordForm() {
               {match && <span className={`stg-password-match ${password === confirmation ? 'is-match' : 'is-mismatch'}`} aria-live="polite">{password === confirmation ? 'Passwords match' : 'Passwords do not match'}</span>}
             </div>
             <div className="tm-settings-card__actions">
-              <button type="submit" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" disabled={save.isPending}><BusyButton busy={save.isPending} idleLabel="Change password" busyLabel="Saving…" /></button>
+              <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Change password</Button>
             </div>
           </form>
         </article>
@@ -669,19 +661,14 @@ function DevicesPanel({ devices }: { devices: Device[] }) {
               </div>
               {device.is_revocable && (
                 <div className="dev-device-row__action">
-                  <button type="button" className="pcd-btn pcd-btn--danger-outline pcd-btn--section-edit" onClick={() => setPending(device)}><span className="pcd-btn__label">Log out</span></button>
+                  <Button variant="danger" type="button" onClick={() => setPending(device)}><span className="pcd-btn__label">Log out</span></Button>
                 </div>
               )}
             </li>
           ))}
         </ul>
       )}
-      <ConfirmModal title="Sign out device?" subtitle={pending?.label} variant="alert" dialogId="physio-device-revoke" open={pending !== null} onClose={() => { if (!revoke.isPending) setPending(null); }} footer={
-        <>
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setPending(null)}>Cancel</button>
-          <button type="button" className="tm-btn tm-btn--danger" disabled={revoke.isPending} onClick={() => pending && revoke.mutate(pending)}><BusyButton busy={revoke.isPending} idleLabel="Log out" busyLabel="Signing out…" /></button>
-        </>
-      } />
+      <ConfirmModal title="Sign out device?" subtitle={pending?.label} variant="alert" dialogId="physio-device-revoke" open={pending !== null} onClose={() => { if (!revoke.isPending) setPending(null); }}  onConfirm={() => pending && revoke.mutate(pending)} confirmLabel="Log out" busy={revoke.isPending} busyLabel="Signing out…" confirmDisabled={revoke.isPending} />
     </section>
   );
 }
@@ -707,13 +694,13 @@ function RemindersForm({ reminders }: { reminders: NonNullable<SettingsPayload['
         <div className="appt-reminder-field">
           <span id="reminder-timing-heading">When to send</span>
           <div className="appt-template-toggle appt-timing-block__toggle" role="radiogroup" aria-labelledby="reminder-timing-heading">
-            <button type="button" role="radio" className={`appt-template-toggle__btn${mode === 'relative' ? ' is-selected' : ''}`} aria-checked={mode === 'relative'} onClick={() => setMode('relative')}>24 hours before</button>
-            <button type="button" role="radio" className={`appt-template-toggle__btn${mode === 'fixed_time' ? ' is-selected' : ''}`} aria-checked={mode === 'fixed_time'} onClick={() => setMode('fixed_time')}>Fixed daily time</button>
+            <Button variant="secondary" type="button" role="radio" aria-checked={mode === 'relative'} onClick={() => setMode('relative')}>24 hours before</Button>
+            <Button variant="secondary" type="button" role="radio" aria-checked={mode === 'fixed_time'} onClick={() => setMode('fixed_time')}>Fixed daily time</Button>
           </div>
           {mode === 'fixed_time' && (
             <label className="appt-timing-block__time" htmlFor="reminder-time">
               <span>Daily send time</span>
-              <input id="reminder-time" type="time" className="tm-input" required value={time} onChange={(event) => setTime(event.target.value)} aria-describedby="reminder-time-zone-hint" />
+              <Input id="reminder-time" type="time" required value={time} onChange={(event) => setTime(event.target.value)} aria-describedby="reminder-time-zone-hint" />
             </label>
           )}
           <span id="reminder-time-zone-hint" className="tm-hint">In your practice time zone: {reminders.timezone_label}</span>
@@ -721,10 +708,10 @@ function RemindersForm({ reminders }: { reminders: NonNullable<SettingsPayload['
         </div>
         <div className="appt-reminder-field">
           <label htmlFor="reminder-display-name" className="tm-label">Name on the message</label>
-          <input id="reminder-display-name" className="tm-input" maxLength={255} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
+          <Input id="reminder-display-name" maxLength={255} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
         </div>
         <div className="appt-reminder-actions">
-          <button id="save-reminder-settings" type="submit" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" disabled={save.isPending}><BusyButton busy={save.isPending} idleLabel="Save" busyLabel="Saving…" /></button>
+          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save</Button>
         </div>
       </form>
     </section>
@@ -757,7 +744,7 @@ function LibraryPanel({ enabled }: { enabled: boolean }) {
                 <p id="stg-default-library-help" className="field-help stg-exercise-library__help">Show the built-in exercises alongside your own.</p>
               </div>
               <label className="switch">
-                <input type="checkbox" role="switch" aria-labelledby="stg-default-library-label" aria-describedby="stg-default-library-help" checked={enabled} disabled={toggle.isPending} onChange={(event) => toggle.mutate(event.target.checked)} />
+                <Checkbox role="switch" aria-labelledby="stg-default-library-label" aria-describedby="stg-default-library-help" checked={enabled} disabled={toggle.isPending} onChange={(event) => toggle.mutate(event.target.checked)} />
                 <span className="slider" />
               </label>
             </div>
@@ -832,13 +819,13 @@ function CategoriesPanel() {
               <p className="is-categories-card__subtitle">Manage income and expense categories used in transactions.</p>
             </div>
             <div className="is-categories-card__actions">
-              <select className="is-filters-popover__select" aria-label="Filter categories by type" value={type} onChange={(event) => { setType(event.target.value === 'expense' ? 'expense' : 'income'); setShowLocked(false); }}>
+              <Select aria-label="Filter categories by type" value={type} onChange={(event) => { setType(event.target.value === 'expense' ? 'expense' : 'income'); setShowLocked(false); }}>
                 <option value="income">Income</option>
                 <option value="expense">Expense</option>
-              </select>
-              <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit pcd-btn--compact is-categories-card__add-btn" onClick={() => { setError(''); setDraft({ id: '', name: '' }); }}>
+              </Select>
+              <Button variant="secondary" type="button" onClick={() => { setError(''); setDraft({ id: '', name: '' }); }}>
                 <span className="pcd-btn__label">Add category</span>
-              </button>
+              </Button>
             </div>
           </div>
           <p className="is-table-scroll-hint">Swipe horizontally to see all columns</p>
@@ -852,23 +839,18 @@ function CategoriesPanel() {
               </tbody>
             </table>
           </div>
-          {overflow.length > 0 && <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" onClick={() => setShowLocked((current) => !current)}><span className="pcd-btn__label">{showLocked ? 'Show fewer' : `Show ${overflow.length} more`}</span></button>}
+          {overflow.length > 0 && <Button variant="secondary" type="button" onClick={() => setShowLocked((current) => !current)}><span className="pcd-btn__label">{showLocked ? 'Show fewer' : `Show ${overflow.length} more`}</span></Button>}
         </div>
       </div>
       <FormModal title={draft?.id ? 'Edit category' : 'Add category'} dialogId="physio-category-form" open={draft !== null} locked={save.isPending} onClose={() => { if (!save.isPending) setDraft(null); }}>
         <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
           <Field id="category-name" label="Name" required error={error}>
-            <input id="category-name" className="tm-input" required maxLength={100} value={draft?.name ?? ''} onChange={(event) => setDraft((current) => current ? { ...current, name: event.target.value } : current)} />
+            <Input id="category-name" required maxLength={100} value={draft?.name ?? ''} onChange={(event) => setDraft((current) => current ? { ...current, name: event.target.value } : current)} />
           </Field>
-          <div className="tm-footer"><button type="submit" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" disabled={save.isPending}><BusyButton busy={save.isPending} idleLabel="Save category" busyLabel="Saving…" /></button></div>
+          <div className="tm-footer"><Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save category</Button></div>
         </form>
       </FormModal>
-      <ConfirmModal title="Delete category?" variant="alert" dialogId="physio-category-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} footer={
-        <>
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setPendingDelete(null)}>Cancel</button>
-          <button type="button" className="tm-btn tm-btn--danger" disabled={remove.isPending} onClick={() => pendingDelete && remove.mutate(pendingDelete)}><BusyButton busy={remove.isPending} idleLabel="Delete" busyLabel="Deleting…" /></button>
-        </>
-      }>
+      <ConfirmModal title="Delete category?" variant="alert" dialogId="physio-category-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending}>
         <p className="tm-confirm-text">Delete <strong>{pendingDelete?.name}</strong>?</p>
       </ConfirmModal>
     </div>
@@ -886,8 +868,8 @@ function CategoryRow({ row, type, onEdit, onDelete }: { row: Category; type: str
       <td className="is-categories-table__actions" data-label="Actions">
         {row.isSystem ? <span className="is-categories-table__locked">Locked</span> : (
           <div className="is-table-actions is-categories-table__action-btns">
-            <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" onClick={onEdit}><span className="pcd-btn__label">Edit</span></button>
-            <button type="button" className="pcd-btn pcd-btn--danger-outline pcd-btn--section-edit" onClick={onDelete}><span className="pcd-btn__label">Delete</span></button>
+            <Button variant="secondary" type="button" onClick={onEdit}><span className="pcd-btn__label">Edit</span></Button>
+            <Button variant="danger" type="button" onClick={onDelete}><span className="pcd-btn__label">Delete</span></Button>
           </div>
         )}
       </td>
@@ -947,16 +929,16 @@ function BookingPanel() {
         <h2 id="bkset-heading" className="bkset__card-title">Online appointments</h2>
         <span className="bkset__master">
           <label id="bkset-enabled-label" className="bkset__master-label" htmlFor="bkset-enabled">Accept bookings</label>
-          <input id="bkset-enabled" className="bkset__switch bkset__switch--lg" type="checkbox" role="switch" checked={form.form.enabled} onChange={(event) => setForm({ ...form, form: { ...form.form, enabled: event.target.checked } })} />
+          <Checkbox id="bkset-enabled" role="switch" checked={form.form.enabled} onChange={(event) => setForm({ ...form, form: { ...form.form, enabled: event.target.checked } })} />
         </span>
       </header>
       <div className="bkset__link-block">
         <div className="bkset__link-row">
           <span className="bkset__link" dir="ltr"><span className="bkset__link-url">{form.link.display}</span></span>
           <div className="bkset__link-buttons">
-            <button type="button" className="bkset__text-btn" onClick={() => { void navigator.clipboard.writeText(form.link.url); setCopied(true); window.setTimeout(() => setCopied(false), 2000); }}>{copied ? 'Copied' : 'Copy'}</button>
+            <Button variant="secondary" type="button" onClick={() => { void navigator.clipboard.writeText(form.link.url); setCopied(true); window.setTimeout(() => setCopied(false), 2000); }}>{copied ? 'Copied' : 'Copy'}</Button>
             <a className="bkset__text-btn" href={form.link.url} target="_blank" rel="noopener noreferrer">Open</a>
-            <button type="button" className="bkset__text-btn" onClick={() => setResetOpen(true)}>Reset link</button>
+            <Button variant="secondary" type="button" onClick={() => setResetOpen(true)}>Reset link</Button>
             <a className="bkset__text-btn" href="/api/physio/settings/booking/qr?format=png">PNG</a>
           </div>
         </div>
@@ -973,55 +955,50 @@ function BookingPanel() {
         ] as const).map(([key, label]) => (
           <label key={key} className="tm-field">
             <span className="tm-label">{label}</span>
-            <input className="tm-input" type="number" required value={form.form[key]} onChange={(event) => setForm({ ...form, form: { ...form.form, [key]: Number(event.target.value) } })} />
+            <Input type="number" required value={form.form[key]} onChange={(event) => setForm({ ...form, form: { ...form.form, [key]: Number(event.target.value) } })} />
           </label>
         ))}
-        <label className="tm-check"><input type="checkbox" checked={form.form.notify_email} onChange={(event) => setForm({ ...form, form: { ...form.form, notify_email: event.target.checked } })} /> Email me when a patient books</label>
+        <label className="tm-check"><Checkbox checked={form.form.notify_email} onChange={(event) => setForm({ ...form, form: { ...form.form, notify_email: event.target.checked } })} /> Email me when a patient books</label>
       </div>
       {form.locations.map((location) => (
         <section key={location.id} className="bkset__location">
           <header className="bkset__card-head">
             <h3 className="bkset__card-title">{location.name}</h3>
-            <label className="tm-check"><input type="checkbox" checked={location.offered} onChange={(event) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, offered: event.target.checked } : row) })} /> Offered</label>
+            <label className="tm-check"><Checkbox checked={location.offered} onChange={(event) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, offered: event.target.checked } : row) })} /> Offered</label>
           </header>
           <label className="tm-field">
             <span className="tm-label">Capacity</span>
-            <input className="tm-input" type="number" min={1} value={location.capacity} onChange={(event) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, capacity: Number(event.target.value) } : row) })} />
+            <Input type="number" min={1} value={location.capacity} onChange={(event) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, capacity: Number(event.target.value) } : row) })} />
           </label>
           {WEEKDAYS.map(([day, label]) => (
             <div key={day} className="bkset__day">
               <span>{label}</span>
               {(form.hours[location.id]?.[day] ?? []).map((range, index) => (
                 <span key={`${day}-${index}`} className="bkset__range">
-                  <input type="time" value={range.start} onChange={(event) => updateRange(location.id, day, index, 'start', event.target.value)} />
-                  <input type="time" value={range.end} onChange={(event) => updateRange(location.id, day, index, 'end', event.target.value)} />
+                  <Input type="time" value={range.start} onChange={(event) => updateRange(location.id, day, index, 'start', event.target.value)} />
+                  <Input type="time" value={range.end} onChange={(event) => updateRange(location.id, day, index, 'end', event.target.value)} />
                 </span>
               ))}
-              <button type="button" className="bkset__text-btn" onClick={() => updateHours(location.id, day, [...(form.hours[location.id]?.[day] ?? []), { start: '09:00', end: '17:00' }])}>Add hours</button>
+              <Button variant="secondary" type="button" onClick={() => updateHours(location.id, day, [...(form.hours[location.id]?.[day] ?? []), { start: '09:00', end: '17:00' }])}>Add hours</Button>
             </div>
           ))}
         </section>
       ))}
       <div className="bkset__blocks">
-        <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" onClick={() => setBlockOpen(true)}><span className="pcd-btn__label">Add time off</span></button>
+        <Button variant="secondary" type="button" onClick={() => setBlockOpen(true)}><span className="pcd-btn__label">Add time off</span></Button>
         <ul>
           {form.blocks.map((block) => (
             <li key={block.id} className="bkset__block">
               <span>{[block.start_date, block.end_date].filter(Boolean).join(' – ')} {block.label}</span>
-              <button type="button" className="bkset__text-btn" onClick={() => removeBlock.mutate(block.id)}>Remove</button>
+              <Button variant="secondary" type="button" onClick={() => removeBlock.mutate(block.id)}>Remove</Button>
             </li>
           ))}
         </ul>
       </div>
       <div id="bkset-savebar" className="bkset__savebar">
-        <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" disabled={save.isPending} onClick={() => save.mutate()}><BusyButton busy={save.isPending} idleLabel="Save changes" busyLabel="Saving…" /></button>
+        <Button variant="primary" type="button" disabled={save.isPending} onClick={() => save.mutate()} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
       </div>
-      <ConfirmModal title="Reset booking link?" subtitle="The current link will stop working." variant="alert" dialogId="physio-booking-reset" open={resetOpen} onClose={() => setResetOpen(false)} footer={
-        <>
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setResetOpen(false)}>Cancel</button>
-          <button type="button" className="tm-btn tm-btn--danger" disabled={reset.isPending} onClick={() => reset.mutate()}><BusyButton busy={reset.isPending} idleLabel="Reset link" busyLabel="Resetting…" /></button>
-        </>
-      } />
+      <ConfirmModal title="Reset booking link?" subtitle="The current link will stop working." variant="alert" dialogId="physio-booking-reset" open={resetOpen} onClose={() => setResetOpen(false)}  onConfirm={() => reset.mutate()} confirmLabel="Reset link" busy={reset.isPending} busyLabel="Resetting…" confirmDisabled={reset.isPending} />
       <FormModal title="Add time off" dialogId="physio-booking-block" open={blockOpen} locked={addBlock.isPending} onClose={() => { if (!addBlock.isPending) setBlockOpen(false); }}>
         <form className="tm-form-body" onSubmit={(event) => {
           event.preventDefault();
@@ -1029,10 +1006,10 @@ function BookingPanel() {
           const data = new FormData(event.currentTarget);
           addBlock.mutate({ kind: 'full_day', start_date: String(data.get('start_date') ?? ''), end_date: String(data.get('end_date') ?? ''), label: String(data.get('label') ?? '') });
         }}>
-          <Field id="block-start" label="Start date" required><input id="block-start" name="start_date" type="date" className="tm-input" required /></Field>
-          <Field id="block-end" label="End date"><input id="block-end" name="end_date" type="date" className="tm-input" /></Field>
-          <Field id="block-label" label="Label"><input id="block-label" name="label" className="tm-input" maxLength={120} /></Field>
-          <div className="tm-footer"><button type="submit" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" disabled={addBlock.isPending}><BusyButton busy={addBlock.isPending} idleLabel="Add time off" busyLabel="Saving…" /></button></div>
+          <Field id="block-start" label="Start date" required><Input id="block-start" name="start_date" type="date" required /></Field>
+          <Field id="block-end" label="End date"><Input id="block-end" name="end_date" type="date" /></Field>
+          <Field id="block-label" label="Label"><Input id="block-label" name="label" maxLength={120} /></Field>
+          <div className="tm-footer"><Button variant="primary" type="submit" disabled={addBlock.isPending} busy={addBlock.isPending} busyLabel="Saving…">Add time off</Button></div>
         </form>
       </FormModal>
     </div>
@@ -1068,10 +1045,10 @@ function PasswordField({ id, label, value, shown, error, hint, minLength, autoCo
     <div className="tm-field">
       <label htmlFor={id} className="tm-label">{label} <span className="tm-required">*</span></label>
       <div className="tm-input-wrap">
-        <input id={id} type={shown ? 'text' : 'password'} className={`tm-input tm-input--password${error ? ' is-invalid' : ''}`} required minLength={minLength} autoComplete={autoComplete} value={value} onChange={(event) => onChange(event.target.value)} />
-        <button type="button" className="tm-input-toggle" aria-label={shown ? 'Hide password' : 'Show password'} aria-pressed={shown} onClick={onToggle}>
+        <Input id={id} type={shown ? 'text' : 'password'} required minLength={minLength} autoComplete={autoComplete} value={value} onChange={(event) => onChange(event.target.value)} />
+        <Button variant="secondary" type="button" aria-label={shown ? 'Hide password' : 'Show password'} aria-pressed={shown} onClick={onToggle}>
           {shown ? <EyeSlashIcon width={18} height={18} /> : <EyeIcon width={18} height={18} />}
-        </button>
+        </Button>
       </div>
       {hint && <span className="tm-hint stg-password-hint">{hint}</span>}
       {error && <span className="tm-error" role="alert">{error}</span>}

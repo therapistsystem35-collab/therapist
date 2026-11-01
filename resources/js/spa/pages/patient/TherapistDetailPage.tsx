@@ -172,7 +172,7 @@ export function TherapistDetailPage() {
                               {item.latestSessionDate && <p className="td-case-meta">Latest session: {item.latestSessionDate}</p>}
                             </div>
                             <PanelLink
-                              className="tm-btn tm-btn--ghost td-case-btn"
+                              className="td-case-btn"
                               to={`/patient-dashboard/case/${encodeURIComponent(item.encryptedId)}`}
                             >
                               View sessions &amp; progress

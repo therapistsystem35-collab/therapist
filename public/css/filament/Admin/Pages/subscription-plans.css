@@ -168,28 +168,16 @@
     width: 100%;
     border: 1px solid #e5e7eb;
     background: #ffffff;
-    border-radius: 0.9rem;
-    padding: 0.65rem 0.85rem;
     font-size: 0.92rem;
     color: #111827;
     outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.subscription-plans-page__select:focus {
-    border-color: rgba(147, 180, 232, 0.95);
-    box-shadow: 0 0 0 3px rgba(147, 180, 232, 0.25);
-}
-
 .dark .subscription-plans-page__select {
     background: #0f172a;
     border-color: rgba(148, 163, 184, 0.25);
     color: #f8fafc;
-}
-
-.dark .subscription-plans-page__select:focus {
-    border-color: rgba(147, 180, 232, 0.6);
-    box-shadow: 0 0 0 3px rgba(147, 180, 232, 0.18);
 }
 
 .subscription-plans-page__grid-section {
@@ -246,10 +234,8 @@
     width: auto;
     min-width: 0;
     flex: 0 0 auto;
-    padding: 0.38rem 0.65rem;
     font-size: 0.75rem;
     line-height: 1.25;
-    border-radius: 0.5rem;
 }
 
 @media (max-width: 420px) {
@@ -957,7 +943,6 @@
         width: 30%;
     }
 }
-
 
 /* Plan create/edit — searchable therapist combobox (Extra days group) */
 .tm-therapist-combobox {

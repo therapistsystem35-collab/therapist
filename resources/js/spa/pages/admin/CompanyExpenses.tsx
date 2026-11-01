@@ -1,8 +1,12 @@
+import { Button } from '../../components/ui/Button';
+import { Checkbox } from '../../components/form/Checkbox';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
+import { Textarea } from '../../components/form/Textarea';
 import { useState } from 'react';
 import { EyeSlashIcon, PencilSquareIcon, PlusIcon, ReceiptPercentIcon, TagIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
@@ -182,14 +186,12 @@ export function CompanyExpensesPage() {
           subtitle="Track TheraLink operating costs — hosting, subscriptions, contractors, and more."
           actions={(
             <>
-              <button type="button" className="pcd-btn pcd-btn--ghost pcd-btn--section-edit" onClick={() => setCategoriesOpen(true)}>
-                <TagIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />
-                <span className="pcd-btn__label">Categories</span>
-              </button>
-              <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>
-                <PlusIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />
-                <span className="pcd-btn__label">Record expense</span>
-              </button>
+              <Button type="button" variant="ghost" icon={<TagIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />} onClick={() => setCategoriesOpen(true)}>
+                Categories
+              </Button>
+              <Button type="button" variant="primary" icon={<PlusIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />} onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>
+                Record expense
+              </Button>
             </>
           )}
         />
@@ -200,30 +202,30 @@ export function CompanyExpensesPage() {
               <div className="company-expenses-page__filterbar-left">
                 <div className="company-expenses-page__filter company-expenses-page__filterbar-filter">
                   <label className="company-expenses-page__label" htmlFor="ce-filter-category">Category</label>
-                  <select id="ce-filter-category" className="company-expenses-page__select" value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })}>
+                  <Select id="ce-filter-category" value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })}>
                     <option value="all">All categories</option>
                     {activeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-                  </select>
+                  </Select>
                 </div>
                 <div className="company-expenses-page__filter company-expenses-page__filterbar-filter">
                   <label className="company-expenses-page__label" htmlFor="ce-filter-preset">Paid date</label>
-                  <select id="ce-filter-preset" className="company-expenses-page__select" value={draft.preset} onChange={(event) => setDraft({ ...draft, preset: event.target.value })}>
+                  <Select id="ce-filter-preset" value={draft.preset} onChange={(event) => setDraft({ ...draft, preset: event.target.value })}>
                     <option value="all">All time</option>
                     <option value="last_7">Last 7 days</option>
                     <option value="last_30">Last 30 days</option>
                     <option value="last_90">Last 90 days</option>
                     <option value="custom">Custom range</option>
-                  </select>
+                  </Select>
                 </div>
                 {draft.preset === 'custom' && (
                   <>
                     <div className="company-expenses-page__filter">
                       <label className="company-expenses-page__label" htmlFor="ce-date-from">From</label>
-                      <input id="ce-date-from" type="date" className="company-expenses-page__input" value={draft.dateFrom} onChange={(event) => setDraft({ ...draft, dateFrom: event.target.value })} />
+                      <Input id="ce-date-from" type="date" value={draft.dateFrom} onChange={(event) => setDraft({ ...draft, dateFrom: event.target.value })} />
                     </div>
                     <div className="company-expenses-page__filter">
                       <label className="company-expenses-page__label" htmlFor="ce-date-to">To</label>
-                      <input id="ce-date-to" type="date" className="company-expenses-page__input" value={draft.dateTo} onChange={(event) => setDraft({ ...draft, dateTo: event.target.value })} />
+                      <Input id="ce-date-to" type="date" value={draft.dateTo} onChange={(event) => setDraft({ ...draft, dateTo: event.target.value })} />
                     </div>
                   </>
                 )}
@@ -231,9 +233,9 @@ export function CompanyExpensesPage() {
               <div className="company-expenses-page__filterbar-actions">
                 <span className="company-expenses-page__label company-expenses-page__label--spacer" aria-hidden="true">&nbsp;</span>
                 <div className="company-expenses-page__filter-actions">
-                  <button type="button" className="pcd-btn pcd-btn--primary-sm" onClick={apply}>Apply</button>
+                  <Button type="button" variant="primary" onClick={apply}>Apply</Button>
                   {(applied.category !== 'all' || applied.preset !== 'all') && (
-                    <button type="button" className="pcd-btn pcd-btn--ghost" onClick={() => { setDraft(blankFilters); setApplied(blankFilters); setPage(1); }}>Clear</button>
+                    <Button type="button" variant="ghost" onClick={() => { setDraft(blankFilters); setApplied(blankFilters); setPage(1); }}>Clear</Button>
                   )}
                 </div>
               </div>
@@ -279,10 +281,11 @@ export function CompanyExpensesPage() {
                       <td data-label="Paid">{expense.paid_at_label}</td>
                       <td className="company-expenses-page__actions-col" data-label="Actions">
                         <div className="company-expenses-page__row-actions" role="group" aria-label={`Actions for ${expense.payee}`}>
-                          <button
+                          <Button
                             type="button"
-                            className="pcd-icon-btn pcd-icon-btn--edit"
+                            variant="ghost"
                             aria-label={`Edit ${expense.payee}`}
+                            icon={<PencilSquareIcon className="pcd-icon size-4" aria-hidden="true" />}
                             onClick={() => {
                               setEditForm({
                                 expense_category_id: expense.category_id,
@@ -293,12 +296,8 @@ export function CompanyExpensesPage() {
                               });
                               setEditing(expense);
                             }}
-                          >
-                            <PencilSquareIcon className="pcd-icon size-4" aria-hidden="true" />
-                          </button>
-                          <button type="button" className="pcd-icon-btn pcd-icon-btn--danger" aria-label={`Delete ${expense.payee}`} onClick={() => setDeleting(expense)}>
-                            <TrashIcon className="pcd-icon size-4" aria-hidden="true" />
-                          </button>
+                          />
+                          <Button type="button" variant="danger" aria-label={`Delete ${expense.payee}`} icon={<TrashIcon className="pcd-icon size-4" aria-hidden="true" />} onClick={() => setDeleting(expense)} />
                         </div>
                       </td>
                     </tr>
@@ -332,10 +331,8 @@ export function CompanyExpensesPage() {
             <ExpenseFields idPrefix="create" form={createForm} categories={activeCategories} error={createExpense.error} onChange={setCreateForm} />
           </fieldset>
           <div className="tm-footer">
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={createExpense.isPending} onClick={() => setCreateOpen(false)}>Cancel</button>
-            <button type="submit" className="tm-btn tm-btn--primary" disabled={createExpense.isPending}>
-              <BusyButton busy={createExpense.isPending} idleLabel="Record expense" busyLabel="Saving…" />
-            </button>
+            <Button type="button" variant="secondary" disabled={createExpense.isPending} onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button variant="primary" type="submit" disabled={createExpense.isPending} busy={createExpense.isPending} busyLabel="Saving…">Record expense</Button>
           </div>
         </form>
       </FormModal>
@@ -346,22 +343,13 @@ export function CompanyExpensesPage() {
             <ExpenseFields idPrefix="edit" form={editForm} categories={editing ? editCategories(editing) : activeCategories} error={updateExpense.error} onChange={setEditForm} />
           </fieldset>
           <div className="tm-footer">
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={updateExpense.isPending} onClick={() => setEditing(null)}>Cancel</button>
-            <button type="submit" className="tm-btn tm-btn--primary" disabled={updateExpense.isPending}>
-              <BusyButton busy={updateExpense.isPending} idleLabel="Save changes" busyLabel="Saving…" />
-            </button>
+            <Button type="button" variant="secondary" disabled={updateExpense.isPending} onClick={() => setEditing(null)}>Cancel</Button>
+            <Button variant="primary" type="submit" disabled={updateExpense.isPending} busy={updateExpense.isPending} busyLabel="Saving…">Save changes</Button>
           </div>
         </form>
       </FormModal>
 
-      <ConfirmModal title="Delete expense?" dialogId="delete-company-expense-modal" open={deleting !== null} locked={removeExpense.isPending} onClose={() => { if (!removeExpense.isPending) setDeleting(null); }} footer={(
-        <>
-          <button type="button" className="tm-btn tm-btn--cancel" disabled={removeExpense.isPending} onClick={() => setDeleting(null)}>Cancel</button>
-          <button type="button" className="tm-btn tm-btn--danger" disabled={removeExpense.isPending} onClick={() => deleting && removeExpense.mutate(deleting.id)}>
-            <BusyButton busy={removeExpense.isPending} idleLabel="Delete" busyLabel="Deleting…" />
-          </button>
-        </>
-      )}>
+      <ConfirmModal title="Delete expense?" dialogId="delete-company-expense-modal" open={deleting !== null} locked={removeExpense.isPending} onClose={() => { if (!removeExpense.isPending) setDeleting(null); }}  onConfirm={() => deleting && removeExpense.mutate(deleting.id)} confirmLabel="Delete" busy={removeExpense.isPending} busyLabel="Deleting…" confirmDisabled={removeExpense.isPending} variant="danger">
         <p className="tm-confirm-body">
           Delete expense for <strong>{deleting?.payee}</strong>? This cannot be undone.
         </p>
@@ -372,10 +360,8 @@ export function CompanyExpensesPage() {
           <section className="tm-section">
             <h3 className="tm-section__title">Add category</h3>
             <div className="company-expenses-page__category-add">
-              <input type="text" className="tm-input" value={categoryName} maxLength={255} placeholder="New category name" onChange={(event) => setCategoryName(event.target.value)} />
-              <button type="button" className="tm-btn tm-btn--primary" disabled={createCategory.isPending} onClick={() => createCategory.mutate()}>
-                <BusyButton busy={createCategory.isPending} idleLabel="Add" busyLabel="Adding…" />
-              </button>
+              <Input type="text" value={categoryName} maxLength={255} placeholder="New category name" onChange={(event) => setCategoryName(event.target.value)} />
+              <Button variant="primary" type="button" disabled={createCategory.isPending} onClick={() => createCategory.mutate()} busy={createCategory.isPending} busyLabel="Adding…">Add</Button>
             </div>
             {firstError(createCategory.error, 'name') && <span className="tm-error">{firstError(createCategory.error, 'name')}</span>}
           </section>
@@ -391,15 +377,11 @@ export function CompanyExpensesPage() {
                   <div className="company-expenses-page__category-actions">
                     {category.is_active ? (
                       <>
-                        <button type="button" className="pcd-icon-btn pcd-icon-btn--edit" aria-label={`Edit ${category.name}`} onClick={() => setCategoryEdit({ id: category.id, name: category.name, is_active: true })}>
-                          <PencilSquareIcon className="pcd-icon size-4" aria-hidden="true" />
-                        </button>
-                        <button type="button" className="pcd-icon-btn pcd-icon-btn--danger" aria-label={`Deactivate ${category.name}`} onClick={() => deactivateCategory.mutate(category.id)}>
-                          <EyeSlashIcon className="pcd-icon size-4" aria-hidden="true" />
-                        </button>
+                        <Button type="button" variant="ghost" aria-label={`Edit ${category.name}`} icon={<PencilSquareIcon className="pcd-icon size-4" aria-hidden="true" />} onClick={() => setCategoryEdit({ id: category.id, name: category.name, is_active: true })} />
+                        <Button type="button" variant="danger" aria-label={`Deactivate ${category.name}`} icon={<EyeSlashIcon className="pcd-icon size-4" aria-hidden="true" />} onClick={() => deactivateCategory.mutate(category.id)} />
                       </>
                     ) : (
-                      <button type="button" className="tm-btn tm-btn--ghost tm-btn--sm" onClick={() => updateCategory.mutate({ id: category.id, name: category.name, is_active: true })}>Reactivate</button>
+                      <Button type="button" variant="ghost" onClick={() => updateCategory.mutate({ id: category.id, name: category.name, is_active: true })}>Reactivate</Button>
                     )}
                   </div>
                 </li>
@@ -410,19 +392,18 @@ export function CompanyExpensesPage() {
             <div className="company-expenses-page__category-edit">
               <h4 className="tm-section__title">Edit category</h4>
               <div className="company-expenses-page__category-add">
-                <input type="text" className="tm-input" maxLength={255} value={categoryEdit.name} onChange={(event) => setCategoryEdit({ ...categoryEdit, name: event.target.value })} />
-                <label className="company-expenses-page__toggle">
-                  <input type="checkbox" checked={categoryEdit.is_active} onChange={(event) => setCategoryEdit({ ...categoryEdit, is_active: event.target.checked })} />
-                  <span>Active</span>
-                </label>
-                <button type="button" className="tm-btn tm-btn--primary" disabled={updateCategory.isPending} onClick={() => updateCategory.mutate(categoryEdit)}>Save</button>
+                <Input type="text" maxLength={255} value={categoryEdit.name} onChange={(event) => setCategoryEdit({ ...categoryEdit, name: event.target.value })} />
+                <div className="company-expenses-page__toggle">
+                  <Checkbox label="Active" checked={categoryEdit.is_active} onChange={(event) => setCategoryEdit({ ...categoryEdit, is_active: event.target.checked })} />
+                </div>
+                <Button type="button" variant="primary" disabled={updateCategory.isPending} onClick={() => updateCategory.mutate(categoryEdit)}>Save</Button>
               </div>
               {firstError(updateCategory.error, 'name') && <span className="tm-error">{firstError(updateCategory.error, 'name')}</span>}
             </div>
           )}
         </div>
         <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setCategoriesOpen(false)}>Close</button>
+          <Button type="button" variant="secondary" onClick={() => setCategoriesOpen(false)}>Close</Button>
         </div>
       </FormModal>
     </PageFrame>
@@ -436,37 +417,36 @@ function ExpenseFields({ idPrefix, form, categories, error, onChange }: {
   error: unknown;
   onChange: (next: ExpenseForm) => void;
 }) {
-  const invalid = (key: string) => (firstError(error, key) ? 'tm-input is-invalid' : 'tm-input');
   return (
     <section className="tm-section">
       <h3 className="tm-section__title">Expense details</h3>
       <div className="tm-grid">
         <div className="tm-field tm-field--full">
           <label htmlFor={`${idPrefix}-ce-category`} className="tm-label">Category <span className="tm-required">*</span></label>
-          <select id={`${idPrefix}-ce-category`} className={invalid('expense_category_id')} required value={form.expense_category_id} onChange={(event) => onChange({ ...form, expense_category_id: event.target.value })}>
+          <Select id={`${idPrefix}-ce-category`} invalid={firstError(error, 'expense_category_id') !== ''} required value={form.expense_category_id} onChange={(event) => onChange({ ...form, expense_category_id: event.target.value })}>
             <option value="">— Select —</option>
             {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-          </select>
+          </Select>
           {firstError(error, 'expense_category_id') && <span className="tm-error">{firstError(error, 'expense_category_id')}</span>}
         </div>
         <div className="tm-field tm-field--full">
           <label htmlFor={`${idPrefix}-ce-payee`} className="tm-label">Payee <span className="tm-required">*</span></label>
-          <input id={`${idPrefix}-ce-payee`} type="text" required maxLength={255} className={invalid('payee')} placeholder="Cloudflare, Twilio, freelancer…" value={form.payee} onChange={(event) => onChange({ ...form, payee: event.target.value })} />
+          <Input id={`${idPrefix}-ce-payee`} type="text" required maxLength={255} invalid={firstError(error, 'payee') !== ''} placeholder="Cloudflare, Twilio, freelancer…" value={form.payee} onChange={(event) => onChange({ ...form, payee: event.target.value })} />
           {firstError(error, 'payee') && <span className="tm-error">{firstError(error, 'payee')}</span>}
         </div>
         <div className="tm-field">
           <label htmlFor={`${idPrefix}-ce-amount`} className="tm-label">Amount (USD) <span className="tm-required">*</span></label>
-          <input id={`${idPrefix}-ce-amount`} type="number" required step="0.01" min="0.01" className={invalid('amount')} value={form.amount} onChange={(event) => onChange({ ...form, amount: event.target.value })} />
+          <Input id={`${idPrefix}-ce-amount`} type="number" required step="0.01" min="0.01" invalid={firstError(error, 'amount') !== ''} value={form.amount} onChange={(event) => onChange({ ...form, amount: event.target.value })} />
           {firstError(error, 'amount') && <span className="tm-error">{firstError(error, 'amount')}</span>}
         </div>
         <div className="tm-field">
           <label htmlFor={`${idPrefix}-ce-paid-at`} className="tm-label">Paid date <span className="tm-required">*</span></label>
-          <input id={`${idPrefix}-ce-paid-at`} type="date" required className={invalid('paid_at')} value={form.paid_at} onChange={(event) => onChange({ ...form, paid_at: event.target.value })} />
+          <Input id={`${idPrefix}-ce-paid-at`} type="date" required invalid={firstError(error, 'paid_at') !== ''} value={form.paid_at} onChange={(event) => onChange({ ...form, paid_at: event.target.value })} />
           {firstError(error, 'paid_at') && <span className="tm-error">{firstError(error, 'paid_at')}</span>}
         </div>
         <div className="tm-field tm-field--full">
           <label htmlFor={`${idPrefix}-ce-description`} className="tm-label">Description <span className="tm-hint">Optional</span></label>
-          <textarea id={`${idPrefix}-ce-description`} rows={3} maxLength={5000} className={invalid('description')} placeholder="Invoice notes, plan tier, billing period…" value={form.description} onChange={(event) => onChange({ ...form, description: event.target.value })} />
+          <Textarea id={`${idPrefix}-ce-description`} rows={3} maxLength={5000} invalid={firstError(error, 'description') !== ''} placeholder="Invoice notes, plan tier, billing period…" value={form.description} onChange={(event) => onChange({ ...form, description: event.target.value })} />
           {firstError(error, 'description') && <span className="tm-error">{firstError(error, 'description')}</span>}
         </div>
       </div>

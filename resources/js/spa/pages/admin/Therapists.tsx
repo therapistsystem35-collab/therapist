@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
@@ -18,6 +17,10 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { TherapistCreateModal } from './TherapistCreateModal';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
+import { Switch } from '../../components/form/Switch';
+import { Button } from '../../components/ui/Button';
 
 type PlanOption = { id: string; name: string };
 type Row = {
@@ -120,10 +123,9 @@ export function TherapistsPage() {
           <div className="therapists-page__filterbar">
             <div className="therapists-page__filterbar-left" role="group" aria-label="Filter controls">
               <Filter label="Search" htmlFor="therapist-search" wide>
-                <input
+                <Input
                   id="therapist-search"
                   type="search"
-                  className="therapists-page__input"
                   placeholder="Search by name or email..."
                   value={draft.search}
                   onChange={(event) => setDraft((current) => ({ ...current, search: event.target.value }))}
@@ -136,45 +138,38 @@ export function TherapistsPage() {
                 />
               </Filter>
               <Filter label="Status" htmlFor="filter-status">
-                <select id="filter-status" className="therapists-page__select" value={draft.status} onChange={(event) => setDraft((current) => ({ ...current, status: event.target.value }))}>
+                <Select id="filter-status" value={draft.status} onChange={(event) => setDraft((current) => ({ ...current, status: event.target.value }))}>
                   <option value="all">All account statuses</option>
                   <option value="active">Active</option>
                   <option value="suspended">Suspended</option>
-                </select>
+                </Select>
               </Filter>
               <Filter label="Subscription" htmlFor="filter-subscription">
-                <select id="filter-subscription" className="therapists-page__select" value={draft.planId} onChange={(event) => setDraft((current) => ({ ...current, planId: event.target.value }))}>
+                <Select id="filter-subscription" value={draft.planId} onChange={(event) => setDraft((current) => ({ ...current, planId: event.target.value }))}>
                   <option value="">All plans</option>
                   {(list.data?.plans ?? []).map((plan) => (
                     <option key={plan.id} value={plan.id}>{plan.name}</option>
                   ))}
-                </select>
+                </Select>
               </Filter>
               <Filter label="Ending" htmlFor="filter-ending">
-                <select id="filter-ending" className="therapists-page__select" value={draft.ending} onChange={(event) => setDraft((current) => ({ ...current, ending: event.target.value }))}>
+                <Select id="filter-ending" value={draft.ending} onChange={(event) => setDraft((current) => ({ ...current, ending: event.target.value }))}>
                   <option value="all">Any time</option>
                   <option value="today">Ends today</option>
                   <option value="week">Ends this week</option>
                   <option value="month">Ends this month</option>
-                </select>
+                </Select>
               </Filter>
               <div className="therapists-page__filter therapists-page__filterbar-filter therapists-page__filterbar-clear">
                 <span className="therapists-page__label therapists-page__label--spacer" aria-hidden="true">&nbsp;</span>
                 <div className="therapists-page__filter-actions">
-                  <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit" onClick={() => setApplied({ ...draft, page: 1 })}>
-                    <span className="pcd-btn__label">Apply</span>
-                  </button>
-                  <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" onClick={() => { setDraft(EMPTY); setApplied(EMPTY); }}>
-                    <span className="pcd-btn__label">Clear</span>
-                  </button>
+                  <Button type="button" variant="secondary" onClick={() => setApplied({ ...draft, page: 1 })}>Apply</Button>
+                  <Button type="button" variant="secondary" onClick={() => { setDraft(EMPTY); setApplied(EMPTY); }}>Clear</Button>
                 </div>
               </div>
             </div>
             <div className="therapists-page__filterbar-right" aria-label="Top action">
-              <button type="button" className="pcd-btn pcd-btn--primary-sm" onClick={() => setCreateOpen(true)}>
-                <Icon name="plus" className="pcd-icon pcd-icon--sm" />
-                <span className="pcd-btn__label">Add therapist</span>
-              </button>
+              <Button type="button" variant="primary" icon={<Icon name="plus" className="pcd-icon pcd-icon--sm" />} onClick={() => setCreateOpen(true)}>Add therapist</Button>
             </div>
           </div>
         </section>
@@ -220,15 +215,14 @@ export function TherapistsPage() {
                         <td>
                           <div className="therapists-page__email">
                             <span className="therapists-page__email-text" title={row.email}>{row.email}</span>
-                            <button
+                            <Button
                               type="button"
-                              className={`pcd-icon-btn therapists-page__copy-btn${copied === row.email ? ' is-copied' : ''}`}
+                              variant="ghost"
                               title={copied === row.email ? 'Copied' : 'Copy email'}
                               aria-label={copied === row.email ? `Copied ${row.email}` : `Copy ${row.email}`}
+                              icon={copied === row.email ? <CheckIcon className="pcd-icon" /> : <ClipboardIcon className="pcd-icon" />}
                               onClick={() => void copyEmail(row.email)}
-                            >
-                              {copied === row.email ? <CheckIcon className="pcd-icon" /> : <ClipboardIcon className="pcd-icon" />}
-                            </button>
+                            />
                           </div>
                         </td>
                         <td>
@@ -236,20 +230,7 @@ export function TherapistsPage() {
                         </td>
                         <td className="therapists-page__col-active">
                           <span className="therapist-active-toggle-wrap">
-                            <button
-                              type="button"
-                              role="switch"
-                              className={`therapists-page__toggle${row.is_active ? ' is-on' : ''}${toggle.isPending ? ' therapists-page__toggle--loading' : ''}`}
-                              aria-checked={row.is_active}
-                              aria-label={row.is_active ? 'Deactivate account' : 'Activate account'}
-                              disabled={toggle.isPending}
-                              onClick={() => toggle.mutate(row)}
-                            >
-                              <span className="therapists-page__toggle-track-wrap">
-                                <span className="therapists-page__toggle-track" aria-hidden="true"><span className="therapists-page__toggle-thumb" /></span>
-                              </span>
-                              <span className="therapists-page__toggle-label">{row.is_active ? 'On' : 'Off'}</span>
-                            </button>
+                            <Switch checked={row.is_active} disabled={toggle.isPending} label={row.is_active ? 'On' : 'Off'} onChange={() => toggle.mutate(row)} />
                           </span>
                         </td>
                         <td className="therapists-page__actions-col min-w-[88px] w-[88px] whitespace-nowrap px-3 py-0">
@@ -257,9 +238,7 @@ export function TherapistsPage() {
                             <PanelLink to={href} className="pcd-icon-btn pcd-icon-btn--edit" aria-label="View">
                               <Icon name="eye" className="pcd-icon" />
                             </PanelLink>
-                            <button type="button" className="pcd-icon-btn pcd-icon-btn--danger" aria-label="Delete" onClick={() => setPendingDelete({ id: row.id, name: row.name })}>
-                              <Icon name="trash" className="pcd-icon" />
-                            </button>
+                            <Button type="button" variant="danger" aria-label="Delete" icon={<Icon name="trash" className="pcd-icon" />} onClick={() => setPendingDelete({ id: row.id, name: row.name })} />
                           </div>
                         </td>
                       </tr>
@@ -304,14 +283,7 @@ export function TherapistsPage() {
           open={pendingDelete !== null}
           locked={remove.isPending}
           onClose={() => { if (!remove.isPending) setPendingDelete(null); }}
-          footer={
-            <>
-              <button type="button" className="tm-btn tm-btn--cancel" disabled={remove.isPending} onClick={() => setPendingDelete(null)}>Cancel</button>
-              <button type="button" className="tm-btn tm-btn--danger" disabled={remove.isPending} onClick={() => pendingDelete && remove.mutate(pendingDelete.id)}>
-                <BusyButton busy={remove.isPending} idleLabel="Delete therapist" busyLabel="Deleting…" />
-              </button>
-            </>
-          }
+           onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete therapist" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="danger"
         >
           <p className="tm-confirm-text">
             Delete <strong className="tm-confirm-name">{pendingDelete?.name}</strong>? Their account and related records that are safe to remove will be deleted.

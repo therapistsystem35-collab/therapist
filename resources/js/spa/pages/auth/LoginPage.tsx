@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { HeartbeatLoader } from '../../components/loading/HeartbeatLoader';
+import { Input } from '../../components/form/Input';
 import { CssGate } from '../../components/loading/CssGate';
+import { Button } from '../../components/ui/Button';
 import { submitLogin, type LoginLockoutBody } from '../../lib/auth/login';
 import { spaConfig } from '../../lib/spaConfig';
 import { usePageStyles } from '../../lib/styles/usePageStyles';
 
 /**
  * Login — React port of resources/views/auth/login.blade.php + public/js/login.js.
- * Served at /next/login. Posts to the existing Fortify POST /login.
+ * Served at /login. Posts to the existing Fortify POST /login.
  */
 
 const LOGIN_CSS = [
+  'css/filament/form-modal.css',
   'css/login.css',
   'css/filament/page-loader.css',
   'css/filament/loading.css',
@@ -320,16 +322,16 @@ export function LoginPage() {
                 <svg className="form-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
                 </svg>
-                <input
+                <Input
                   type="text"
                   id="email"
                   name="email"
                   value={email}
-                  className={emailError !== '' ? 'form-input form-input--error' : 'form-input'}
                   placeholder="Email or phone number (+961...)"
                   autoComplete="username"
                   required
                   maxLength={255}
+                  invalid={emailError !== ''}
                   onChange={(event) => {
                     setEmail(event.target.value);
                     setEmailError('');
@@ -349,38 +351,40 @@ export function LoginPage() {
                 <svg className="form-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
                 </svg>
-                <input
+                <Input
                   type={passwordVisible ? 'text' : 'password'}
                   id="password"
                   name="password"
                   value={password}
-                  className={passwordError !== '' ? 'form-input form-input--error' : 'form-input'}
                   placeholder="••••••••"
                   autoComplete="current-password"
                   required
                   maxLength={255}
+                  invalid={passwordError !== ''}
                   onChange={(event) => {
                     setPassword(event.target.value);
                     setPasswordError('');
                   }}
                 />
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
-                  className={passwordVisible ? 'form-input-toggle is-visible' : 'form-input-toggle'}
                   id="passwordToggle"
                   aria-label={passwordVisible ? 'Hide password' : 'Show password'}
                   title={passwordVisible ? 'Hide password' : 'Show password'}
                   onClick={() => setPasswordVisible((visible) => !visible)}
-                >
+                  icon={passwordVisible ? (
+                    <svg className="form-input-toggle__icon form-input-toggle__icon--hide" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  ) : (
                   <svg className="form-input-toggle__icon form-input-toggle__icon--show" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                     <circle cx="12" cy="12" r="3" />
                   </svg>
-                  <svg className="form-input-toggle__icon form-input-toggle__icon--hide" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
-                  </svg>
-                </button>
+                  )}
+                />
               </div>
               <div className="form-row form-row--forgot">
                 <span className="form-error" id="passwordError" aria-live="polite">
@@ -399,25 +403,16 @@ export function LoginPage() {
               </span>
             </div>
 
-            <button
+            <Button
+              variant="primary"
               type="submit"
-              className={submitting ? 'login-button is-loading' : 'login-button'}
               id="loginBtn"
               disabled={buttonDisabled}
-              aria-busy={submitting ? 'true' : undefined}
-              data-lockout-active={lockoutActive ? 'true' : 'false'}
-              data-lockout-blocked={lockoutBlocked ? 'true' : 'false'}
-              data-lockout-seconds={String(lockoutSeconds)}
+              busy={submitting}
+              busyLabel="Signing in…"
             >
-              <span className="login-button__inner">
-                <span className="login-button__label" data-submit-label hidden={submitting}>
-                  <span className="login-button__text">{buttonLabel()}</span>
-                </span>
-                <span className="login-button__loader" data-submit-loader hidden={!submitting}>
-                  <HeartbeatLoader size="md" variant="on-primary" />
-                </span>
-              </span>
-            </button>
+              {buttonLabel()}
+            </Button>
           </form>
 
           <p className="login-footer">

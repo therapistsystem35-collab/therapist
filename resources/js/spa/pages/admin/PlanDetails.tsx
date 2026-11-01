@@ -1,9 +1,14 @@
+import { Button } from '../../components/ui/Button';
+import { Checkbox } from '../../components/form/Checkbox';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
+import { Switch } from '../../components/form/Switch';
+import { Textarea } from '../../components/form/Textarea';
 import { useEffect, useState } from 'react';
 import { ClipboardDocumentListIcon, TagIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
@@ -131,8 +136,8 @@ export function PlanDetailsPage() {
       <div className="plan-details-page">
         <AdminPageHeader title={`${plan?.name ?? 'Plan details'} - react`} subtitle="Review limits, pricing, subscriptions, and discounts for this plan." actions={plan && (
           <div className="plan-details-page__header-actions admin-page-actions" aria-label="Plan actions">
-            <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit" onClick={() => setEditing(true)}><Icon name="pencil" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Edit</span></button>
-            <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit" disabled={!plan.can_delete} aria-disabled={!plan.can_delete} title={plan.can_delete ? 'Delete this subscription plan' : 'Remove or reassign all subscriptions before deleting this plan.'} onClick={() => plan.can_delete && setDeleting(true)}><Icon name="trash" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Delete</span></button>
+            <Button variant="secondary" type="button" icon={<Icon name="pencil" className="pcd-icon pcd-icon--sm" />} onClick={() => setEditing(true)}>Edit</Button>
+            <Button variant="secondary" type="button" icon={<Icon name="trash" className="pcd-icon pcd-icon--sm" />} disabled={!plan.can_delete} title={plan.can_delete ? 'Delete this subscription plan' : 'Remove or reassign all subscriptions before deleting this plan.'} onClick={() => plan.can_delete && setDeleting(true)}>Delete</Button>
           </div>
         )} />
 
@@ -165,7 +170,7 @@ export function PlanDetailsPage() {
                           <td className="plan-details-page__col-therapist"><span className="plan-details-page__cell-text">{row.therapist_name}</span><span className="plan-details-page__therapist-email plan-details-page__cell-text">{row.therapist_email}</span></td>
                           <td className="plan-details-page__col-status"><span className="plan-details-page__cell-text">{row.total_price}</span></td>
                           <td className="plan-details-page__col-date"><span className="plan-details-page__cell-text">{row.created_at}</span></td>
-                          <td className="plan-details-page__col-actions"><button type="button" className="pcd-icon-btn pcd-icon-btn--edit" title="View full subscription details" aria-label="View full subscription details" onClick={() => setSubscription(row)}><Icon name="eye" className="pcd-icon" /></button></td>
+                          <td className="plan-details-page__col-actions"><Button variant="ghost" type="button" icon={<Icon name="eye" className="pcd-icon" />} title="View full subscription details" aria-label="View full subscription details" onClick={() => setSubscription(row)} /></td>
                         </tr>
                       ))}
                     </tbody>
@@ -188,20 +193,20 @@ export function PlanDetailsPage() {
             <section className="plan-details-page__section" aria-labelledby="plan-discounts-heading">
               <div className="plan-details-page__section-head">
                 <h2 id="plan-discounts-heading" className="plan-details-page__section-title">Discounts</h2>
-                <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" disabled={plan.meta.has_active_discount} title={plan.meta.has_active_discount ? 'This plan already has an active discount. Deactivate it before creating a new one.' : undefined} onClick={() => setAdding(true)}><Icon name="plus" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Add discount</span></button>
+                <Button variant="primary" type="button" icon={<Icon name="plus" className="pcd-icon pcd-icon--sm" />} disabled={plan.meta.has_active_discount} title={plan.meta.has_active_discount ? 'This plan already has an active discount. Deactivate it before creating a new one.' : undefined} onClick={() => setAdding(true)}>Add discount</Button>
               </div>
               {plan.meta.has_active_discount && <p className="plan-details-page__notice">This plan already has an active discount. Deactivate it before creating or activating another.</p>}
               <div className="plan-details-page__filters" role="search">
                 <label className="plan-details-page__filter-field"><span className="plan-details-page__filter-label">Type</span>
-                  <select className="plan-details-page__filter-input" value={type} onChange={(event) => setType(event.target.value)}>
+                  <Select value={type} onChange={(event) => setType(event.target.value)}>
                     <option value="all">All types</option>
                     {plan.meta.discount_types.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <label className="plan-details-page__filter-field"><span className="plan-details-page__filter-label">Status</span>
-                  <select className="plan-details-page__filter-input" value={status} onChange={(event) => setStatus(event.target.value)}>
+                  <Select value={status} onChange={(event) => setStatus(event.target.value)}>
                     <option value="all">All</option><option value="active">Active</option><option value="inactive">Inactive</option>
-                  </select>
+                  </Select>
                 </label>
               </div>
               {plan.discounts.length === 0 ? (
@@ -216,13 +221,10 @@ export function PlanDetailsPage() {
                           <td className="plan-details-page__col-type"><span className="plan-details-page__cell-text" title={row.type_label}>{row.type_label}</span></td>
                           <td className="plan-details-page__col-value"><span className="plan-details-page__cell-text" title={row.value}>{row.value}</span></td>
                           <td className="plan-details-page__col-status">
-                            <button type="button" className={`plan-details-page__toggle plan-details-page__toggle--${row.is_active ? 'on' : 'off'}`} role="switch" aria-checked={row.is_active} title={row.is_active ? 'Deactivate discount' : 'Activate discount'} onClick={() => setToggle(row)}>
-                              <span className="plan-details-page__toggle-track" aria-hidden="true"><span className="plan-details-page__toggle-thumb" /></span>
-                              <span className="plan-details-page__toggle-text">{row.is_active ? 'On' : 'Off'}</span>
-                            </button>
+                            <Switch checked={row.is_active} onChange={() => setToggle(row)} label={row.is_active ? 'On' : 'Off'} />
                           </td>
                           <td className="plan-details-page__col-date"><span className="plan-details-page__cell-text" title={row.expiry_date}>{row.expiry_date}</span></td>
-                          <td className="plan-details-page__col-actions"><button type="button" className="pcd-icon-btn pcd-icon-btn--edit" title="View full discount details" aria-label="View full discount details" onClick={() => setDiscount(row)}><Icon name="eye" className="pcd-icon" /></button></td>
+                          <td className="plan-details-page__col-actions"><Button variant="ghost" type="button" icon={<Icon name="eye" className="pcd-icon" />} title="View full discount details" aria-label="View full discount details" onClick={() => setDiscount(row)} /></td>
                         </tr>
                       ))}
                     </tbody>
@@ -237,21 +239,11 @@ export function PlanDetailsPage() {
         <DiscountModal open={adding} planId={planId} types={plan?.meta.discount_types ?? []} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); refresh(); }} />
         <ViewModal title="Subscription" open={subscription !== null} onClose={() => setSubscription(null)} rows={subscription ? [['Therapist', subscription.therapist_name], ['Email', subscription.therapist_email], ['Plan', subscription.plan_name], ['Total price', subscription.total_price], ['Discount', subscription.discount], ['Created', subscription.created_at], ['Cancelled at', subscription.cancelled_at]] : []} notes={subscription?.notes} />
         <ViewModal title="Discount" open={discount !== null} onClose={() => setDiscount(null)} rows={discount ? [['Type', discount.type_label], ['Value', discount.value], ['Status', discount.status_label], ['Expiry date', discount.expiry_date], ['Billing periods', discount.billing_periods], ['Created', discount.created_at]] : []} />
-        <ConfirmModal title="Delete subscription plan?" subtitle={plan ? `Remove ${plan.name} permanently.` : ''} dialogId="delete-subscription-plan" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)} footer={
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setDeleting(false)}>Cancel</button>
-            <button type="button" className="tm-btn tm-btn--danger" disabled={remove.isPending} onClick={() => remove.mutate()}><BusyButton busy={remove.isPending} idleLabel="Delete plan" busyLabel="Deleting…" /></button>
-          </>
-        }>
+        <ConfirmModal title="Delete subscription plan?" subtitle={plan ? `Remove ${plan.name} permanently.` : ''} dialogId="delete-subscription-plan" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)}  onConfirm={() => remove.mutate()} confirmLabel="Delete plan" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="danger">
           <p className="tm-confirm-text">Are you sure you want to delete <strong className="tm-confirm-name">{plan?.name}</strong>?</p>
           <p className="tm-confirm-hint">You can only delete a plan when no therapist subscriptions reference it. If deletion fails, refresh the page and try again.</p>
         </ConfirmModal>
-        <ConfirmModal title="Update discount status" subtitle="Confirm before changing this discount's availability." dialogId="toggle-discount-status" open={toggle !== null} locked={setActive.isPending} onClose={() => setToggle(null)} footer={
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setToggle(null)}>{blocked ? 'Close' : 'Cancel'}</button>
-            {!blocked && <button type="button" className="tm-btn tm-btn--primary" disabled={setActive.isPending} onClick={() => toggle && setActive.mutate(toggle)}>{toggle?.is_active ? 'Deactivate' : 'Activate'}</button>}
-          </>
-        }>
+        <ConfirmModal title="Update discount status" subtitle="Confirm before changing this discount's availability." dialogId="toggle-discount-status" open={toggle !== null} locked={setActive.isPending} onClose={() => setToggle(null)}  onConfirm={() => toggle && setActive.mutate(toggle)} confirmDisabled={setActive.isPending}>
           <p className="tm-confirm-text">{blocked ? 'This discount cannot be activated' : toggle?.is_active ? 'Deactivate the discount' : 'Activate the discount'} <strong className="tm-confirm-name">{toggle?.type_label} · {toggle?.value}</strong>.</p>
           <p className="tm-confirm-hint">{blocked ? blockReason : toggle?.is_active ? 'Subscribers will no longer be able to use it.' : 'It will become available to subscribers immediately.'}</p>
         </ConfirmModal>
@@ -279,21 +271,21 @@ function EditPlanModal({ open, planId, initial, onClose, onSaved }: { open: bool
     <FormModal title="Edit plan" dialogId="edit-plan-details" open={open} locked={save.isPending} onClose={onClose}>
       <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; save.mutate(); }}>
         <label className="tm-label" htmlFor="pd-name">Plan name <span className="tm-required">*</span></label>
-        <input id="pd-name" className="tm-input" required value={fields.name} onChange={(event) => set({ name: event.target.value })} />
+        <Input id="pd-name" required value={fields.name} onChange={(event) => set({ name: event.target.value })} />
         {errors.name && <span className="tm-error">{errors.name}</span>}
         <label className="tm-label" htmlFor="pd-price">Price <span className="tm-required">*</span></label>
-        <input id="pd-price" className="tm-input" required inputMode="decimal" value={fields.price} onChange={(event) => set({ price: event.target.value })} />
+        <Input id="pd-price" required inputMode="decimal" value={fields.price} onChange={(event) => set({ price: event.target.value })} />
         <label className="tm-label" htmlFor="pd-patients">Max patients</label>
-        <input id="pd-patients" type="number" min={0} className="tm-input" value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} />
+        <Input id="pd-patients" type="number" min={0} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} />
         <label className="tm-label" htmlFor="pd-storage">Max storage (GB)</label>
-        <input id="pd-storage" type="number" min={0} className="tm-input" value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} />
+        <Input id="pd-storage" type="number" min={0} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} />
         <label className="tm-label" htmlFor="pd-desc">Description</label>
-        <textarea id="pd-desc" className="tm-input tm-input--textarea" rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
-        <label className="tm-checkbox-label"><input type="checkbox" checked={fields.is_active} onChange={(event) => set({ is_active: event.target.checked })} /> Active</label>
-        <label className="tm-checkbox-label"><input type="checkbox" checked={fields.has_1_month} onChange={(event) => set({ has_1_month: event.target.checked })} /> 1 month</label>
-        <label className="tm-checkbox-label"><input type="checkbox" checked={fields.has_12_month} onChange={(event) => set({ has_12_month: event.target.checked })} /> 12 months</label>
+        <Textarea id="pd-desc" rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
+        <Checkbox checked={fields.is_active} onChange={(event) => set({ is_active: event.target.checked })} label="Active" />
+        <Checkbox checked={fields.has_1_month} onChange={(event) => set({ has_1_month: event.target.checked })} label="1 month" />
+        <Checkbox checked={fields.has_12_month} onChange={(event) => set({ has_12_month: event.target.checked })} label="12 months" />
         {errors.has_12_month && <span className="tm-error">{errors.has_12_month}</span>}
-        <div className="tm-footer"><button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Cancel</button><button type="submit" className="tm-btn tm-btn--primary" disabled={save.isPending}><BusyButton busy={save.isPending} idleLabel="Save changes" busyLabel="Saving…" /></button></div>
+        <div className="tm-footer"><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save changes</Button></div>
       </form>
     </FormModal>
   );
@@ -313,19 +305,19 @@ function DiscountModal({ open, planId, types, onClose, onSaved }: { open: boolea
     <FormModal title="Add discount" dialogId="add-discount" open={open} locked={save.isPending} onClose={onClose}>
       <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; save.mutate(); }}>
         <label className="tm-label" htmlFor="pd-discount-type">Type <span className="tm-required">*</span></label>
-        <select id="pd-discount-type" className="tm-input" required value={fields.discount_type} onChange={(event) => set({ discount_type: event.target.value })}>
+        <Select id="pd-discount-type" required value={fields.discount_type} onChange={(event) => set({ discount_type: event.target.value })}>
           {types.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-        </select>
+        </Select>
         <label className="tm-label" htmlFor="pd-discount-value">Value <span className="tm-required">*</span></label>
-        <input id="pd-discount-value" className="tm-input" required inputMode="decimal" value={fields.discount_value} onChange={(event) => set({ discount_value: event.target.value })} />
+        <Input id="pd-discount-value" required inputMode="decimal" value={fields.discount_value} onChange={(event) => set({ discount_value: event.target.value })} />
         {errors.discount_value && <span className="tm-error">{errors.discount_value}</span>}
         <label className="tm-label" htmlFor="pd-discount-expiry">Expiry date</label>
-        <input id="pd-discount-expiry" type="date" className="tm-input" value={fields.expiry_date} onChange={(event) => set({ expiry_date: event.target.value })} />
+        <Input id="pd-discount-expiry" type="date" value={fields.expiry_date} onChange={(event) => set({ expiry_date: event.target.value })} />
         {errors.expiry_date && <span className="tm-error">{errors.expiry_date}</span>}
-        <label className="tm-checkbox-label"><input type="checkbox" checked={fields.has_1_month} onChange={(event) => set({ has_1_month: event.target.checked })} /> 1 month</label>
-        <label className="tm-checkbox-label"><input type="checkbox" checked={fields.has_12_month} onChange={(event) => set({ has_12_month: event.target.checked })} /> 12 months</label>
+        <Checkbox checked={fields.has_1_month} onChange={(event) => set({ has_1_month: event.target.checked })} label="1 month" />
+        <Checkbox checked={fields.has_12_month} onChange={(event) => set({ has_12_month: event.target.checked })} label="12 months" />
         {errors.has_1_month && <span className="tm-error">{errors.has_1_month}</span>}
-        <div className="tm-footer"><button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Cancel</button><button type="submit" className="tm-btn tm-btn--primary" disabled={save.isPending}>Add discount</button></div>
+        <div className="tm-footer"><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Adding…">Add discount</Button></div>
       </form>
     </FormModal>
   );
@@ -339,7 +331,7 @@ function ViewModal({ title, open, onClose, rows, notes }: { title: string; open:
           {rows.map(([label, value]) => <div key={label} className="plan-details-page__view-field"><span className="plan-details-page__view-label">{label}</span><span className="plan-details-page__view-value">{value}</span></div>)}
         </div>
         {notes !== undefined && <div className="plan-details-page__view-notes-wrap"><span className="plan-details-page__view-label">Notes</span><p className="plan-details-page__view-notes">{notes}</p></div>}
-        <div className="tm-footer"><button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Close</button></div>
+        <div className="tm-footer"><Button variant="secondary" type="button" onClick={onClose}>Close</Button></div>
       </div>
     </FormModal>
   );

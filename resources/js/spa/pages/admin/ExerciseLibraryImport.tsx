@@ -1,6 +1,8 @@
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
@@ -84,9 +86,9 @@ export function ExerciseLibraryImportPage() {
               <div className="tm-settings-card__body">
                 <p className="tm-settings-card__subtitle">Import Admin Library exercises from <code>public/data/exercises/exercises.xlsx</code> and attach matching animated WebP covers. Already imported Excel ids are skipped. Use Attach missing images if covers failed during a prior import.</p>
                 <div className="tm-settings-card__actions">
-                  <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" disabled={busy || run.isPending} onClick={() => run.mutate({ url: '/admin/exercise-library-import' })}><BusyButton busy={run.isPending} idleLabel="Import all" busyLabel="Queuing…" /></button>
-                  <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" disabled={busy || run.isPending} onClick={() => setRangeOpen(true)}><span className="pcd-btn__label">Import range</span></button>
-                  <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" disabled={busy || run.isPending} onClick={() => run.mutate({ url: '/admin/exercise-library-import/backfill' })}><BusyButton busy={run.isPending} idleLabel="Attach missing images" busyLabel="Queuing…" /></button>
+                  <Button variant="primary" type="button" disabled={busy || run.isPending} onClick={() => run.mutate({ url: '/admin/exercise-library-import' })} busy={run.isPending} busyLabel="Queuing…">Import all</Button>
+                  <Button type="button" variant="secondary" disabled={busy || run.isPending} onClick={() => setRangeOpen(true)}>Import range</Button>
+                  <Button variant="secondary" type="button" disabled={busy || run.isPending} onClick={() => run.mutate({ url: '/admin/exercise-library-import/backfill' })} busy={run.isPending} busyLabel="Queuing…">Attach missing images</Button>
                 </div>
               </div>
             </article>
@@ -97,19 +99,19 @@ export function ExerciseLibraryImportPage() {
                 <p className="tm-settings-card__subtitle">Remove exercises and their attachments from the database and object storage. Exercises linked to workout sessions are always skipped.</p>
                 <div className="tm-grid">
                   <div className="tm-field"><label className="tm-label" htmlFor="wipe-active-status">Status</label>
-                    <select id="wipe-active-status" className="tm-input" value={status} onChange={(event) => setStatus(event.target.value)}><option value="">Any</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+                    <Select id="wipe-active-status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="">Any</option><option value="active">Active</option><option value="inactive">Inactive</option></Select>
                   </div>
                   <div className="tm-field"><label className="tm-label" htmlFor="wipe-body-area">Body area</label>
-                    <select id="wipe-body-area" className="tm-input" value={bodyArea} onChange={(event) => setBodyArea(event.target.value)}><option value="">Any</option>{(meta.data?.body_areas ?? []).map((area) => <option key={area} value={area}>{area}</option>)}</select>
+                    <Select id="wipe-body-area" value={bodyArea} onChange={(event) => setBodyArea(event.target.value)}><option value="">Any</option>{(meta.data?.body_areas ?? []).map((area) => <option key={area} value={area}>{area}</option>)}</Select>
                   </div>
                   <div className="tm-field"><label className="tm-label" htmlFor="wipe-target-muscle">Target muscle</label>
-                    <select id="wipe-target-muscle" className="tm-input" value={muscle} onChange={(event) => setMuscle(event.target.value)}><option value="">Any</option>{(meta.data?.target_muscles ?? []).map((item) => <option key={item} value={item}>{item}</option>)}</select>
+                    <Select id="wipe-target-muscle" value={muscle} onChange={(event) => setMuscle(event.target.value)}><option value="">Any</option>{(meta.data?.target_muscles ?? []).map((item) => <option key={item} value={item}>{item}</option>)}</Select>
                   </div>
                 </div>
                 <div className="tm-settings-card__actions">
-                  <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit" disabled={busy} onClick={() => preview.mutate(true)}><span className="pcd-btn__label">Wipe all</span></button>
-                  <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit" disabled={busy} onClick={() => preview.mutate(false)}><span className="pcd-btn__label">Wipe matching filters</span></button>
-                  <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" disabled={busy} onClick={() => setDeleteOpen(true)}><span className="pcd-btn__label">Delete by name</span></button>
+                  <Button type="button" variant="danger" disabled={busy} onClick={() => preview.mutate(true)}>Wipe all</Button>
+                  <Button type="button" variant="danger" disabled={busy} onClick={() => preview.mutate(false)}>Wipe matching filters</Button>
+                  <Button type="button" variant="secondary" disabled={busy} onClick={() => setDeleteOpen(true)}>Delete by name</Button>
                 </div>
               </div>
             </article>
@@ -119,36 +121,32 @@ export function ExerciseLibraryImportPage() {
         <FormModal title="Import exercise range" subtitle="Use Excel exerciseId values (not backend ids). Matching WebP covers are attached automatically." dialogId="admin-exercise-import-range" open={rangeOpen} locked={run.isPending} onClose={() => setRangeOpen(false)}>
           <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; run.mutate({ url: '/admin/exercise-library-import', body: { from_source_id: Number(fromId), to_source_id: Number(toId) } }); }}>
             <div className="tm-grid">
-              <div className="tm-field"><label className="tm-label" htmlFor="admin-import-from-source-id">From exercise id <span className="tm-required">*</span></label><input id="admin-import-from-source-id" type="number" min={1} required className="tm-input" value={fromId} onChange={(event) => setFromId(event.target.value)} /></div>
-              <div className="tm-field"><label className="tm-label" htmlFor="admin-import-to-source-id">To exercise id <span className="tm-required">*</span></label><input id="admin-import-to-source-id" type="number" min={1} required className="tm-input" value={toId} onChange={(event) => setToId(event.target.value)} /></div>
+              <div className="tm-field"><label className="tm-label" htmlFor="admin-import-from-source-id">From exercise id <span className="tm-required">*</span></label><Input id="admin-import-from-source-id" type="number" min={1} required value={fromId} onChange={(event) => setFromId(event.target.value)} /></div>
+              <div className="tm-field"><label className="tm-label" htmlFor="admin-import-to-source-id">To exercise id <span className="tm-required">*</span></label><Input id="admin-import-to-source-id" type="number" min={1} required value={toId} onChange={(event) => setToId(event.target.value)} /></div>
             </div>
             <div className="tm-footer">
-              <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setRangeOpen(false)}>Cancel</button>
-              <button type="submit" className="tm-btn tm-btn--primary" disabled={run.isPending}><BusyButton busy={run.isPending} idleLabel="Queue import" busyLabel="Queuing…" /></button>
+              <Button type="button" variant="secondary" onClick={() => setRangeOpen(false)}>Cancel</Button>
+              <Button variant="primary" type="submit" disabled={run.isPending} busy={run.isPending} busyLabel="Queuing…">Queue import</Button>
             </div>
           </form>
         </FormModal>
 
-        <ConfirmModal title="Wipe all exercises?" subtitle={`${wipeCount.toLocaleString()} exercises can be deleted. Session-linked rows are kept.`} dialogId="wipe-all" open={wipeAllOpen} locked={run.isPending} onClose={() => setWipeAllOpen(false)} footer={
-          <><button type="button" className="tm-btn tm-btn--cancel" onClick={() => setWipeAllOpen(false)}>Cancel</button><button type="button" className="tm-btn tm-btn--danger" disabled={run.isPending} onClick={() => run.mutate({ url: '/admin/exercise-library-import/wipe', body: { wipe_all: true } })}><BusyButton busy={run.isPending} idleLabel="Wipe all" busyLabel="Queuing…" /></button></>
-        }><p className="tm-confirm-text">This queues a delete of every exercise that is not used in a workout session.</p></ConfirmModal>
+        <ConfirmModal title="Wipe all exercises?" subtitle={`${wipeCount.toLocaleString()} exercises can be deleted. Session-linked rows are kept.`} dialogId="wipe-all" open={wipeAllOpen} locked={run.isPending} onClose={() => setWipeAllOpen(false)}  onConfirm={() => run.mutate({ url: '/admin/exercise-library-import/wipe', body: { wipe_all: true } })} confirmLabel="Wipe all" busy={run.isPending} busyLabel="Queuing…" confirmDisabled={run.isPending} variant="danger"><p className="tm-confirm-text">This queues a delete of every exercise that is not used in a workout session.</p></ConfirmModal>
 
-        <ConfirmModal title="Wipe matching exercises?" subtitle={`${wipeCount.toLocaleString()} exercises match these filters.`} dialogId="wipe-filtered" open={wipeFilteredOpen} locked={run.isPending} onClose={() => setWipeFilteredOpen(false)} footer={
-          <><button type="button" className="tm-btn tm-btn--cancel" onClick={() => setWipeFilteredOpen(false)}>Cancel</button><button type="button" className="tm-btn tm-btn--danger" disabled={run.isPending} onClick={() => run.mutate({ url: '/admin/exercise-library-import/wipe', body: { wipe_all: false, active_status: status, body_area: bodyArea, target_muscle: muscle } })}><BusyButton busy={run.isPending} idleLabel="Wipe matching" busyLabel="Queuing…" /></button></>
-        }><p className="tm-confirm-text">Session-linked rows are kept.</p></ConfirmModal>
+        <ConfirmModal title="Wipe matching exercises?" subtitle={`${wipeCount.toLocaleString()} exercises match these filters.`} dialogId="wipe-filtered" open={wipeFilteredOpen} locked={run.isPending} onClose={() => setWipeFilteredOpen(false)}  onConfirm={() => run.mutate({ url: '/admin/exercise-library-import/wipe', body: { wipe_all: false, active_status: status, body_area: bodyArea, target_muscle: muscle } })} confirmLabel="Wipe matching" busy={run.isPending} busyLabel="Queuing…" confirmDisabled={run.isPending} variant="danger"><p className="tm-confirm-text">Session-linked rows are kept.</p></ConfirmModal>
 
         <FormModal title="Delete by name" dialogId="delete-exercise-by-name" open={deleteOpen} locked={remove.isPending} onClose={() => setDeleteOpen(false)}>
           <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; remove.mutate(); }}>
             <label className="tm-label" htmlFor="delete-by-name-search">Search</label>
-            <input id="delete-by-name-search" className="tm-input" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <Input id="delete-by-name-search" value={search} onChange={(event) => setSearch(event.target.value)} />
             <label className="tm-label" htmlFor="delete-by-name-exercise">Exercise</label>
-            <select id="delete-by-name-exercise" className="tm-input" required value={deleteId} onChange={(event) => setDeleteId(event.target.value)}>
+            <Select id="delete-by-name-exercise" required value={deleteId} onChange={(event) => setDeleteId(event.target.value)}>
               <option value="">Select an exercise…</option>
               {(meta.data?.exercises ?? []).map((exercise) => <option key={exercise.id} value={exercise.id}>{exercise.name}</option>)}
-            </select>
+            </Select>
             <div className="tm-footer">
-              <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setDeleteOpen(false)}>Cancel</button>
-              <button type="submit" className="tm-btn tm-btn--danger" disabled={remove.isPending}>Delete</button>
+              <Button type="button" variant="secondary" onClick={() => setDeleteOpen(false)}>Cancel</Button>
+              <Button type="submit" variant="danger" disabled={remove.isPending}>Delete</Button>
             </div>
           </form>
         </FormModal>

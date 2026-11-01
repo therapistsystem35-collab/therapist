@@ -1,8 +1,10 @@
+import { Select } from '../../../components/form/Select';
+import { Input } from '../../../components/form/Input';
+import { Button } from '../../../components/ui/Button';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowDownTrayIcon, ArrowUpTrayIcon, LockClosedIcon, PaperClipIcon, TrashIcon } from '@heroicons/react/24/outline';
-import { BusyButton } from '../../../components/loading/BusyButton';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { api } from '../../../lib/api/client';
 import { queryKeys } from '../../../lib/api/queryKeys';
@@ -139,10 +141,10 @@ export function CaseDocumentsPage(): ReactNode {
         </div>
         {!data.closed && !uploadOpen ? (
           <div className="pcd-header-actions">
-            <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit" onClick={() => { setError(''); setUploadOpen(true); }}>
+            <Button variant="secondary" type="button" onClick={() => { setError(''); setUploadOpen(true); }}>
               <ArrowUpTrayIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" />
               <span className="pcd-btn__label">Upload doc</span>
-            </button>
+            </Button>
           </div>
         ) : null}
       </header>
@@ -158,28 +160,26 @@ export function CaseDocumentsPage(): ReactNode {
                   <label className="pcd-label" htmlFor="case-upload-file">
                     File <span className="pcd-req">*</span>
                   </label>
-                  <input
+                  <Input
                     id="case-upload-file"
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png,.webp"
-                    className="pcd-input pcd-input--file"
+
                     onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                   />
                   <p className="pcd-field-hint">PDF, JPG, PNG — max 20MB</p>
                 </div>
                 <div>
                   <label className="pcd-label" htmlFor="case-upload-category">Category</label>
-                  <select id="case-upload-category" className="pcd-input" value={category} onChange={(event) => setCategory(event.target.value)}>
+                  <Select id="case-upload-category" value={category} onChange={(event) => setCategory(event.target.value)}>
                     <option value="">— Select —</option>
                     {CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
-                  </select>
+                  </Select>
                 </div>
               </div>
               <div className="pcd-documents-upload__actions">
-                <button type="button" className="pcd-btn pcd-btn--ghost" onClick={() => { setUploadOpen(false); setError(''); }}>Cancel</button>
-                <button type="button" className="pcd-btn pcd-btn--primary-sm" disabled={upload.isPending} onClick={() => upload.mutate()}>
-                  <BusyButton busy={upload.isPending} idleLabel="Upload" busyLabel="Uploading…" />
-                </button>
+                <Button variant="ghost" type="button" onClick={() => { setUploadOpen(false); setError(''); }}>Cancel</Button>
+                <Button variant="primary" type="button" disabled={upload.isPending} onClick={() => upload.mutate()} busy={upload.isPending} busyLabel="Uploading…">Upload</Button>
               </div>
             </div>
           ) : null}
@@ -210,10 +210,8 @@ export function CaseDocumentsPage(): ReactNode {
                         </td>
                         <td className="pcd-table__td pcd-table__td--right">
                           <div className="pcd-row-actions">
-                            <button type="button" className="pcd-btn pcd-btn--danger-solid pcd-btn--compact" disabled={remove.isPending} onClick={() => remove.mutate(document.id)}>
-                              <BusyButton busy={remove.isPending} idleLabel="Delete" busyLabel="Deleting…" />
-                            </button>
-                            <button type="button" className="pcd-btn pcd-btn--ghost pcd-btn--compact" onClick={() => setDeletingId(null)}>Cancel</button>
+                            <Button variant="danger" type="button" disabled={remove.isPending} onClick={() => remove.mutate(document.id)} busy={remove.isPending} busyLabel="Deleting…">Delete</Button>
+                            <Button variant="ghost" type="button" onClick={() => setDeletingId(null)}>Cancel</Button>
                           </div>
                         </td>
                       </tr>
@@ -234,13 +232,13 @@ export function CaseDocumentsPage(): ReactNode {
                         <td className="pcd-table__td pcd-table__td--nowrap">{document.date}</td>
                         <td className="pcd-table__td pcd-table__td--right">
                           <div className="pcd-row-actions">
-                            <button type="button" className="pcd-icon-btn pcd-icon-btn--download" aria-label={`Download ${document.file_name}`} title="Download" onClick={() => download.mutate(document.id)}>
+                            <Button variant="secondary" type="button" aria-label={`Download ${document.file_name}`} title="Download" onClick={() => download.mutate(document.id)}>
                               <ArrowDownTrayIcon className="pcd-icon" aria-hidden="true" />
-                            </button>
+                            </Button>
                             {!data.closed ? (
-                              <button type="button" className="pcd-icon-btn pcd-icon-btn--danger" aria-label={`Delete ${document.file_name}`} title="Delete" onClick={() => setDeletingId(document.id)}>
+                              <Button variant="danger" type="button" aria-label={`Delete ${document.file_name}`} title="Delete" onClick={() => setDeletingId(document.id)}>
                                 <TrashIcon className="pcd-icon" aria-hidden="true" />
-                              </button>
+                              </Button>
                             ) : null}
                           </div>
                         </td>
@@ -256,10 +254,8 @@ export function CaseDocumentsPage(): ReactNode {
                     <div key={document.id} className="pcd-documents-mobile__item pcd-documents-mobile__item--danger">
                       <p className="pcd-docs-delete-prompt">Delete <strong>{document.file_name}</strong>?</p>
                       <div className="pcd-row-actions pcd-row-actions--stretch">
-                        <button type="button" className="pcd-btn pcd-btn--danger-solid pcd-btn--compact flex-1! min-h-[44px]!" disabled={remove.isPending} onClick={() => remove.mutate(document.id)}>
-                          <BusyButton busy={remove.isPending} idleLabel="Delete" busyLabel="Deleting…" />
-                        </button>
-                        <button type="button" className="pcd-btn pcd-btn--ghost pcd-btn--compact flex-1! min-h-[44px]!" onClick={() => setDeletingId(null)}>Cancel</button>
+                        <Button variant="danger" type="button" disabled={remove.isPending} onClick={() => remove.mutate(document.id)} busy={remove.isPending} busyLabel="Deleting…">Delete</Button>
+                        <Button variant="ghost" type="button" onClick={() => setDeletingId(null)}>Cancel</Button>
                       </div>
                     </div>
                   ) : (
@@ -277,13 +273,13 @@ export function CaseDocumentsPage(): ReactNode {
                         </div>
                       </div>
                       <div className="pcd-row-actions">
-                        <button type="button" className="pcd-icon-btn pcd-icon-btn--download min-h-[44px]! min-w-[44px]!" aria-label={`Download ${document.file_name}`} title="Download" onClick={() => download.mutate(document.id)}>
+                        <Button variant="secondary" type="button" aria-label={`Download ${document.file_name}`} title="Download" onClick={() => download.mutate(document.id)}>
                           <ArrowDownTrayIcon className="pcd-icon" aria-hidden="true" />
-                        </button>
+                        </Button>
                         {!data.closed ? (
-                          <button type="button" className="pcd-icon-btn pcd-icon-btn--danger min-h-[44px]! min-w-[44px]!" aria-label={`Delete ${document.file_name}`} title="Delete" onClick={() => setDeletingId(document.id)}>
+                          <Button variant="danger" type="button" aria-label={`Delete ${document.file_name}`} title="Delete" onClick={() => setDeletingId(document.id)}>
                             <TrashIcon className="pcd-icon" aria-hidden="true" />
-                          </button>
+                          </Button>
                         ) : null}
                       </div>
                     </div>

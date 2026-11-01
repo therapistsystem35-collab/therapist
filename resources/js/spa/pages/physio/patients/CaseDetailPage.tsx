@@ -1,7 +1,10 @@
+import { Textarea } from '../../../components/form/Textarea';
+import { Select } from '../../../components/form/Select';
+import { Input } from '../../../components/form/Input';
+import { Button } from '../../../components/ui/Button';
 import { useState, type CSSProperties } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { BusyButton } from '../../../components/loading/BusyButton';
 import { ConfirmModal } from '../../../components/modal/ConfirmModal';
 import { FormModal } from '../../../components/modal/FormModal';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -197,9 +200,9 @@ export function CaseDetailPage() {
       <header className="pcd-page-header">
         <h1 className="pcd-page-title text-xl! md:text-2xl!">{data.title}</h1>
         <div className="pcd-header-actions">
-          <button type="button" className="pcd-btn pcd-btn--primary" disabled={data.closed} onClick={() => { setSessionForm({ date: new Date().toISOString().slice(0, 10), duration: '45', pain_before: '0', pain_after: '0', notes: '' }); setModal('session'); }}>Add session</button>
+          <Button variant="primary" type="button" disabled={data.closed} onClick={() => { setSessionForm({ date: new Date().toISOString().slice(0, 10), duration: '45', pain_before: '0', pain_after: '0', notes: '' }); setModal('session'); }}>Add session</Button>
           <PanelLink to={`${data.links.documents}${data.closed ? '' : '&action=upload'}`} className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit">Upload doc</PanelLink>
-          {data.brief_enabled ? <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue" onClick={() => setBriefOpen(true)}>Case brief</button> : null}
+          {data.brief_enabled ? <Button variant="secondary" type="button" onClick={() => setBriefOpen(true)}>Case brief</Button> : null}
         </div>
       </header>
       <nav className="pcd-record-nav" aria-label="Patient record">
@@ -209,9 +212,9 @@ export function CaseDetailPage() {
       </nav>
       <nav className="pcd-tabs" role="tablist" aria-label="Case detail sections">
         {(['main', 'sessions', 'assessments'] as const).map((key) => (
-          <button key={key} type="button" role="tab" id={`pcd-tab-${key}`} className={`pcd-tab${tab === key ? ' pcd-tab--active' : ''}`} aria-selected={tab === key} onClick={() => setTab(key)}>
+          <Button variant="secondary" key={key} type="button" role="tab" id={`pcd-tab-${key}`} aria-selected={tab === key} onClick={() => setTab(key)}>
             {key === 'main' ? 'Main' : key === 'sessions' ? 'Sessions' : 'Assessments'}
-          </button>
+          </Button>
         ))}
       </nav>
 
@@ -240,14 +243,14 @@ export function CaseDetailPage() {
               <Block title="Activities" text={filledActivities.map((field) => `${field.label}:\n${field.value}`).join('\n\n') || null} empty="No activities recorded" onEdit={data.closed ? undefined : () => { setActivities({ personal: data.activities_form.personal ?? '', work: data.activities_form.work ?? '', leisure: data.activities_form.leisure ?? '', devices: data.activities_form.devices ?? '' }); setModal('activities'); }} />
               <Block title="Discharge summary" text={data.discharge_summary} empty="No discharge summary" onEdit={data.closed ? undefined : () => { setDischarge(data.discharge_summary ?? ''); setModal('discharge'); }} />
             </div>
-            <button type="button" className="pcd-pain-map-thumb" onClick={() => { setPoints(data.pain_points); setModal('pain'); }}>
+            <Button variant="secondary" type="button" onClick={() => { setPoints(data.pain_points); setModal('pain'); }}>
               <PainImage variant="thumb" points={data.pain_points} alt="Pain map thumbnail" />
               <span>{data.pain_points.length} point{data.pain_points.length === 1 ? '' : 's'}</span>
-            </button>
+            </Button>
             <div className="pcd-header-actions">
-              {!data.closed ? <button type="button" className="pcd-btn pcd-btn--secondary" onClick={() => { setInfo({ diagnose: data.diagnose ?? '', injury_type: data.injury_type ?? '', cause: data.cause ?? '', status: data.status === 'on_hold' ? 'on_hold' : 'active', severity: data.severity ?? '', body_area: data.body_area ?? '' }); setModal('info'); }}>Edit case</button> : null}
-              {!data.closed ? <button type="button" className="pcd-btn pcd-btn--secondary" onClick={() => { setEndDate(new Date().toISOString().slice(0, 10)); setModal('close'); }}>Close case</button> : <button type="button" className="pcd-btn pcd-btn--secondary" onClick={() => mutate.mutate({ method: 'post', path: `${base()}/reopen` })}>Reopen case</button>}
-              {!data.closed ? <button type="button" className="pcd-btn pcd-btn--secondary" onClick={() => { setDeleteText(''); setModal('delete'); }}>Delete case</button> : null}
+              {!data.closed ? <Button variant="secondary" type="button" onClick={() => { setInfo({ diagnose: data.diagnose ?? '', injury_type: data.injury_type ?? '', cause: data.cause ?? '', status: data.status === 'on_hold' ? 'on_hold' : 'active', severity: data.severity ?? '', body_area: data.body_area ?? '' }); setModal('info'); }}>Edit case</Button> : null}
+              {!data.closed ? <Button variant="secondary" type="button" onClick={() => { setEndDate(new Date().toISOString().slice(0, 10)); setModal('close'); }}>Close case</Button> : <Button variant="secondary" type="button" onClick={() => mutate.mutate({ method: 'post', path: `${base()}/reopen` })}>Reopen case</Button>}
+              {!data.closed ? <Button variant="secondary" type="button" onClick={() => { setDeleteText(''); setModal('delete'); }}>Delete case</Button> : null}
             </div>
           </section>
         </div>
@@ -258,10 +261,10 @@ export function CaseDetailPage() {
           {data.sessions.length === 0 ? <EmptyState title="No sessions yet" description="Add a session to record treatment, exercises, and payment." /> : (
             <div className="pcd-session-carousel">
               {data.sessions.map((card) => (
-                <button key={card.id} type="button" className={`pcd-session-card${card.id === sessionId ? ' is-selected' : ''}`} onClick={() => selectSession(card.id)}>
+                <Button variant="secondary" key={card.id} type="button" onClick={() => selectSession(card.id)}>
                   <span className="pcd-session-card__date">{card.date_label}</span>
                   <span>{card.duration ? `${card.duration} min` : ''}{card.pain_before !== null || card.pain_after !== null ? ` · Pain ${card.pain_before ?? '—'}→${card.pain_after ?? '—'}` : ''}</span>
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -271,28 +274,28 @@ export function CaseDetailPage() {
               <div className="pcd-case-block">
                 <p className="pcd-case-block__label">Treatment</p>
                 {session.data.treatment ? <p className="pcd-case-fact__v pcd-case-fact__v--pre">{session.data.treatment}</p> : <p className="pcd-case-fact__v is-empty">No treatment notes</p>}
-                {!data.closed ? <button type="button" className="pcd-btn pcd-btn--secondary" onClick={() => { setTreatment(session.data?.treatment ?? ''); setModal('treatment'); }}>Edit treatment</button> : null}
+                {!data.closed ? <Button variant="secondary" type="button" onClick={() => { setTreatment(session.data?.treatment ?? ''); setModal('treatment'); }}>Edit treatment</Button> : null}
               </div>
               <div className="pcd-case-block">
                 <p className="pcd-case-block__label">Exercises</p>
                 {session.data.exercises.length === 0 ? <EmptyState size="compact" title="No exercises logged" description="Add an exercise to this session." /> : (
                   <ul>{session.data.exercises.map((row) => <li key={row.id}>{row.name}{row.sets ? ` · ${row.sets} sets` : ''}{row.reps ? ` · ${row.reps} reps` : ''}</li>)}</ul>
                 )}
-                {!data.closed ? <button type="button" className="pcd-btn pcd-btn--secondary" onClick={() => setModal('exercise')}>Add exercise</button> : null}
+                {!data.closed ? <Button variant="secondary" type="button" onClick={() => setModal('exercise')}>Add exercise</Button> : null}
               </div>
               <div className="pcd-case-block">
                 <p className="pcd-case-block__label">Templates</p>
                 {session.data.templates.length === 0 ? <p className="pcd-case-fact__v is-empty">No templates assigned</p> : (
                   <ul>{session.data.templates.map((row) => <li key={row.id}>{row.name} · {row.filled ? 'Filled' : 'Pending'}</li>)}</ul>
                 )}
-                {!data.closed ? <button type="button" className="pcd-btn pcd-btn--secondary" onClick={() => setModal('template')}>Assign template</button> : null}
+                {!data.closed ? <Button variant="secondary" type="button" onClick={() => setModal('template')}>Assign template</Button> : null}
               </div>
               <div className="pcd-case-block">
                 <p className="pcd-case-block__label">Payment</p>
                 <p>{session.data.payment.total} · {session.data.payment.count} payment{session.data.payment.count === 1 ? '' : 's'}</p>
-                {!data.closed ? <button type="button" className="pcd-btn pcd-btn--secondary" onClick={() => { setAmount(''); setPayDate(session.data?.date ?? ''); setModal('payment'); }}>Record payment</button> : null}
+                {!data.closed ? <Button variant="secondary" type="button" onClick={() => { setAmount(''); setPayDate(session.data?.date ?? ''); setModal('payment'); }}>Record payment</Button> : null}
               </div>
-              {!data.closed ? <button type="button" className="pcd-btn pcd-btn--secondary" onClick={() => { setDeleteText(''); setModal('delete-session'); }}>Delete session</button> : null}
+              {!data.closed ? <Button variant="secondary" type="button" onClick={() => { setDeleteText(''); setModal('delete-session'); }}>Delete session</Button> : null}
             </section>
           ) : null}
         </div>
@@ -303,61 +306,53 @@ export function CaseDetailPage() {
           {data.assessments.length === 0 ? <EmptyState title="No assessments yet" description="Assign a case template to start an assessment." /> : (
             <ul>{data.assessments.map((row) => <li key={row.id}>{row.name} · {row.filled ? 'Done' : 'Pending'}</li>)}</ul>
           )}
-          {!data.closed ? <button type="button" className="pcd-btn pcd-btn--secondary" onClick={() => setModal('case-template')}>Assign template</button> : null}
+          {!data.closed ? <Button variant="secondary" type="button" onClick={() => setModal('case-template')}>Assign template</Button> : null}
         </div>
       ) : null}
 
       <FormModal title="Add session" open={modal === 'session'} dialogId="add-session" locked={mutate.isPending} onClose={() => setModal(null)}>
         <label htmlFor="session-date">Date</label>
-        <input id="session-date" type="date" className="tm-input" value={sessionForm.date} onChange={(event) => setSessionForm({ ...sessionForm, date: event.target.value })} />
+        <Input id="session-date" type="date" value={sessionForm.date} onChange={(event) => setSessionForm({ ...sessionForm, date: event.target.value })} />
         {errors.sessionForm_date ? <p className="tm-error" role="alert">{errors.sessionForm_date}</p> : null}
         <label htmlFor="session-duration">Duration (minutes)</label>
-        <input id="session-duration" className="tm-input" value={sessionForm.duration} onChange={(event) => setSessionForm({ ...sessionForm, duration: event.target.value })} />
-        <button type="button" className="tm-btn tm-btn--primary" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions`, body: { sessionForm_date: sessionForm.date, sessionForm_duration: sessionForm.duration === '' ? null : Number(sessionForm.duration), sessionForm_pain_before: Number(sessionForm.pain_before), sessionForm_pain_after: Number(sessionForm.pain_after), sessionForm_notes: sessionForm.notes } })}>
-          <BusyButton busy={mutate.isPending} idleLabel="Save session" busyLabel="Saving…" />
-        </button>
+        <Input id="session-duration" value={sessionForm.duration} onChange={(event) => setSessionForm({ ...sessionForm, duration: event.target.value })} />
+        <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions`, body: { sessionForm_date: sessionForm.date, sessionForm_duration: sessionForm.duration === '' ? null : Number(sessionForm.duration), sessionForm_pain_before: Number(sessionForm.pain_before), sessionForm_pain_after: Number(sessionForm.pain_after), sessionForm_notes: sessionForm.notes } })} busy={mutate.isPending} busyLabel="Saving…">Save session</Button>
       </FormModal>
 
       <FormModal title="Case info" open={modal === 'info'} dialogId="edit-case" locked={mutate.isPending} onClose={() => setModal(null)}>
-        <input className="tm-input" aria-label="Diagnosis" value={info.diagnose} onChange={(event) => setInfo({ ...info, diagnose: event.target.value })} />
-        <input className="tm-input" aria-label="Case type" value={info.injury_type} onChange={(event) => setInfo({ ...info, injury_type: event.target.value })} />
-        <input className="tm-input" aria-label="Cause" value={info.cause} onChange={(event) => setInfo({ ...info, cause: event.target.value })} />
-        <select className="tm-input" aria-label="Status" value={info.status} onChange={(event) => setInfo({ ...info, status: event.target.value })}>
+        <Input aria-label="Diagnosis" value={info.diagnose} onChange={(event) => setInfo({ ...info, diagnose: event.target.value })} />
+        <Input aria-label="Case type" value={info.injury_type} onChange={(event) => setInfo({ ...info, injury_type: event.target.value })} />
+        <Input aria-label="Cause" value={info.cause} onChange={(event) => setInfo({ ...info, cause: event.target.value })} />
+        <Select aria-label="Status" value={info.status} onChange={(event) => setInfo({ ...info, status: event.target.value })}>
           <option value="active">Active</option>
           <option value="on_hold">On hold</option>
-        </select>
-        <select className="tm-input" aria-label="Severity" value={info.severity} onChange={(event) => setInfo({ ...info, severity: event.target.value })}>
+        </Select>
+        <Select aria-label="Severity" value={info.severity} onChange={(event) => setInfo({ ...info, severity: event.target.value })}>
           <option value="">—</option>
           <option value="mild">Mild</option>
           <option value="moderate">Moderate</option>
           <option value="severe">Severe</option>
-        </select>
-        <select className="tm-input" aria-label="Body area" value={info.body_area} onChange={(event) => setInfo({ ...info, body_area: event.target.value })}>
+        </Select>
+        <Select aria-label="Body area" value={info.body_area} onChange={(event) => setInfo({ ...info, body_area: event.target.value })}>
           {data.body_areas.map((area) => <option key={area} value={area}>{area}</option>)}
-        </select>
+        </Select>
         {errors.caseEdit_body_area ? <p className="tm-error" role="alert">{errors.caseEdit_body_area}</p> : null}
-        <button type="button" className="tm-btn tm-btn--primary" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/info`, body: { caseEdit_diagnose: info.diagnose, caseEdit_injury_type: info.injury_type, caseEdit_cause: info.cause, caseEdit_status: info.status, caseEdit_severity: info.severity || null, caseEdit_body_area: info.body_area, caseEdit_notes: data.notes, caseEdit_discharge_summary: data.discharge_summary } })}>
-          <BusyButton busy={mutate.isPending} idleLabel="Save changes" busyLabel="Saving…" />
-        </button>
+        <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/info`, body: { caseEdit_diagnose: info.diagnose, caseEdit_injury_type: info.injury_type, caseEdit_cause: info.cause, caseEdit_status: info.status, caseEdit_severity: info.severity || null, caseEdit_body_area: info.body_area, caseEdit_notes: data.notes, caseEdit_discharge_summary: data.discharge_summary } })} busy={mutate.isPending} busyLabel="Saving…">Save changes</Button>
       </FormModal>
 
       <TextModal title="Notes" open={modal === 'notes'} value={notes} error={errors.caseFieldEdit_notes} busy={mutate.isPending} onChange={setNotes} onClose={() => setModal(null)} onSave={() => mutate.mutate({ method: 'put', path: `${base()}/notes`, body: { caseFieldEdit_notes: notes } })} />
       <FormModal title="Referral" open={modal === 'referral'} dialogId="referral" locked={mutate.isPending} onClose={() => setModal(null)}>
-        <input className="tm-input" aria-label="Referred by" value={referral.reffered_by} onChange={(event) => setReferral({ ...referral, reffered_by: event.target.value })} />
-        <input className="tm-input" type="date" aria-label="Date of referral" value={referral.referred_date} onChange={(event) => setReferral({ ...referral, referred_date: event.target.value })} />
-        <textarea className="tm-input" aria-label="Chief complaint" value={referral.note} onChange={(event) => setReferral({ ...referral, note: event.target.value })} />
-        <button type="button" className="tm-btn tm-btn--primary" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/referral`, body: { caseReferralEdit_reffered_by: referral.reffered_by, caseReferralEdit_referred_date: referral.referred_date, caseReferralEdit_note: referral.note, caseReferralEdit_pmh: referral.pmh, caseReferralEdit_family_history: referral.family_history, caseReferralEdit_general_health_status: referral.general_health_status, caseReferralEdit_referral_medication: referral.referral_medication, caseReferralEdit_diagnosis: referral.diagnosis } })}>
-          <BusyButton busy={mutate.isPending} idleLabel="Save changes" busyLabel="Saving…" />
-        </button>
+        <Input aria-label="Referred by" value={referral.reffered_by} onChange={(event) => setReferral({ ...referral, reffered_by: event.target.value })} />
+        <Input type="date" aria-label="Date of referral" value={referral.referred_date} onChange={(event) => setReferral({ ...referral, referred_date: event.target.value })} />
+        <Textarea aria-label="Chief complaint" value={referral.note} onChange={(event) => setReferral({ ...referral, note: event.target.value })} />
+        <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/referral`, body: { caseReferralEdit_reffered_by: referral.reffered_by, caseReferralEdit_referred_date: referral.referred_date, caseReferralEdit_note: referral.note, caseReferralEdit_pmh: referral.pmh, caseReferralEdit_family_history: referral.family_history, caseReferralEdit_general_health_status: referral.general_health_status, caseReferralEdit_referral_medication: referral.referral_medication, caseReferralEdit_diagnosis: referral.diagnosis } })} busy={mutate.isPending} busyLabel="Saving…">Save changes</Button>
       </FormModal>
       <FormModal title="Activities" open={modal === 'activities'} dialogId="activities" locked={mutate.isPending} onClose={() => setModal(null)}>
-        <textarea className="tm-input" aria-label="Personal activities" value={activities.personal} onChange={(event) => setActivities({ ...activities, personal: event.target.value })} />
-        <textarea className="tm-input" aria-label="Work activities" value={activities.work} onChange={(event) => setActivities({ ...activities, work: event.target.value })} />
-        <textarea className="tm-input" aria-label="Leisure activities" value={activities.leisure} onChange={(event) => setActivities({ ...activities, leisure: event.target.value })} />
-        <textarea className="tm-input" aria-label="Devices" value={activities.devices} onChange={(event) => setActivities({ ...activities, devices: event.target.value })} />
-        <button type="button" className="tm-btn tm-btn--primary" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/activities`, body: { caseActivitiesEdit_activities_personal: activities.personal, caseActivitiesEdit_activities_work: activities.work, caseActivitiesEdit_activities_leisure: activities.leisure, caseActivitiesEdit_activities_devices: activities.devices } })}>
-          <BusyButton busy={mutate.isPending} idleLabel="Save changes" busyLabel="Saving…" />
-        </button>
+        <Textarea aria-label="Personal activities" value={activities.personal} onChange={(event) => setActivities({ ...activities, personal: event.target.value })} />
+        <Textarea aria-label="Work activities" value={activities.work} onChange={(event) => setActivities({ ...activities, work: event.target.value })} />
+        <Textarea aria-label="Leisure activities" value={activities.leisure} onChange={(event) => setActivities({ ...activities, leisure: event.target.value })} />
+        <Textarea aria-label="Devices" value={activities.devices} onChange={(event) => setActivities({ ...activities, devices: event.target.value })} />
+        <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/activities`, body: { caseActivitiesEdit_activities_personal: activities.personal, caseActivitiesEdit_activities_work: activities.work, caseActivitiesEdit_activities_leisure: activities.leisure, caseActivitiesEdit_activities_devices: activities.devices } })} busy={mutate.isPending} busyLabel="Saving…">Save changes</Button>
       </FormModal>
       <TextModal title="Discharge summary" open={modal === 'discharge'} value={discharge} error={errors.caseFieldEdit_discharge_summary} busy={mutate.isPending} onChange={setDischarge} onClose={() => setModal(null)} onSave={() => mutate.mutate({ method: 'put', path: `${base()}/discharge`, body: { caseFieldEdit_discharge_summary: discharge } })} />
 
@@ -365,7 +360,7 @@ export function CaseDetailPage() {
         {data.closed ? <p className="pcd-case-info-hint">This case is closed — the pain map is read-only.</p> : (
           <div className="pcd-pain-map-editor__severities">
             {['mild', 'moderate', 'severe'].map((level) => (
-              <button key={level} type="button" className={`pcd-pain-map-severity-btn pcd-pain-map-severity-btn--${level}${severity === level ? ' is-active' : ''}`} onClick={() => setSeverity(level)}>{level}</button>
+              <Button variant="secondary" key={level} type="button" onClick={() => setSeverity(level)}>{level}</Button>
             ))}
           </div>
         )}
@@ -381,11 +376,9 @@ export function CaseDetailPage() {
             <span className="pcd-pain-map-editor__count">{points.length} points</span>
             {!data.closed ? (
               <span>
-                <button type="button" className="pcd-btn pcd-btn--secondary" onClick={() => setPoints((current) => current.slice(0, -1))}>Undo</button>
-                <button type="button" className="pcd-btn pcd-btn--secondary" onClick={() => setPoints([])}>Clear</button>
-                <button type="button" className="tm-btn tm-btn--primary" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/pain-map`, body: { points } })}>
-                  <BusyButton busy={mutate.isPending} idleLabel="Save pain map" busyLabel="Saving…" />
-                </button>
+                <Button variant="secondary" type="button" onClick={() => setPoints((current) => current.slice(0, -1))}>Undo</Button>
+                <Button variant="secondary" type="button" onClick={() => setPoints([])}>Clear</Button>
+                <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/pain-map`, body: { points } })} busy={mutate.isPending} busyLabel="Saving…">Save pain map</Button>
               </span>
             ) : null}
           </div>
@@ -393,60 +386,50 @@ export function CaseDetailPage() {
       </FormModal>
 
       <FormModal title="Treatment" open={modal === 'treatment'} dialogId="treatment" locked={mutate.isPending} onClose={() => setModal(null)}>
-        <textarea className="tm-input" value={treatment} onChange={(event) => setTreatment(event.target.value)} />
+        <Textarea value={treatment} onChange={(event) => setTreatment(event.target.value)} />
         {errors.sessionTreatmentDraft ? <p className="tm-error" role="alert">{errors.sessionTreatmentDraft}</p> : null}
-        <button type="button" className="tm-btn tm-btn--primary" disabled={mutate.isPending || sessionId === ''} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/treatment`, body: { sessionTreatmentDraft: treatment } })}>
-          <BusyButton busy={mutate.isPending} idleLabel="Save treatment" busyLabel="Saving…" />
-        </button>
+        <Button variant="primary" type="button" disabled={mutate.isPending || sessionId === ''} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/treatment`, body: { sessionTreatmentDraft: treatment } })} busy={mutate.isPending} busyLabel="Saving…">Save treatment</Button>
       </FormModal>
 
       <FormModal title="Add exercise" open={modal === 'exercise'} dialogId="add-exercise" locked={mutate.isPending} onClose={() => setModal(null)}>
         {exercises.data?.data.length ? (
-          <select className="tm-input" aria-label="Exercise" value={exerciseId} onChange={(event) => setExerciseId(event.target.value)}>
+          <Select aria-label="Exercise" value={exerciseId} onChange={(event) => setExerciseId(event.target.value)}>
             <option value="">Select an exercise</option>
             {exercises.data.data.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
-          </select>
+          </Select>
         ) : <p className="pcd-case-info-hint">No active exercises.</p>}
         {errors.exerciseForm_exercise_id ? <p className="tm-error" role="alert">{errors.exerciseForm_exercise_id}</p> : null}
-        <button type="button" className="tm-btn tm-btn--primary" disabled={mutate.isPending || exerciseId === ''} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/exercises`, body: { exerciseForm_exercise_id: exerciseId } })}>
-          <BusyButton busy={mutate.isPending} idleLabel="Add exercise" busyLabel="Adding…" />
-        </button>
+        <Button variant="primary" type="button" disabled={mutate.isPending || exerciseId === ''} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/exercises`, body: { exerciseForm_exercise_id: exerciseId } })} busy={mutate.isPending} busyLabel="Adding…">Add exercise</Button>
       </FormModal>
 
       <FormModal title="Record payment" open={modal === 'payment'} dialogId="session-payment" locked={mutate.isPending} onClose={() => setModal(null)}>
-        <input className="tm-input" aria-label="Amount" value={amount} onChange={(event) => setAmount(event.target.value)} />
+        <Input aria-label="Amount" value={amount} onChange={(event) => setAmount(event.target.value)} />
         {errors['paymentForm.amount'] ? <p className="tm-error" role="alert">{errors['paymentForm.amount']}</p> : null}
-        <input className="tm-input" type="date" aria-label="Payment date" value={payDate} onChange={(event) => setPayDate(event.target.value)} />
-        <button type="button" className="tm-btn tm-btn--primary" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/payment`, body: { paymentForm: { amount, transactionDate: payDate } } })}>
-          <BusyButton busy={mutate.isPending} idleLabel="Record payment" busyLabel="Recording…" />
-        </button>
+        <Input type="date" aria-label="Payment date" value={payDate} onChange={(event) => setPayDate(event.target.value)} />
+        <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/payment`, body: { paymentForm: { amount, transactionDate: payDate } } })} busy={mutate.isPending} busyLabel="Recording…">Record payment</Button>
       </FormModal>
 
       <FormModal title="Assign template" open={modal === 'template' || modal === 'case-template'} dialogId="assign-template" locked={mutate.isPending} onClose={() => setModal(null)}>
-        <select className="tm-input" aria-label="Template" value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
+        <Select aria-label="Template" value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
           <option value="">Select a template</option>
           {data.assignable_templates.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
-        </select>
-        <button type="button" className="tm-btn tm-btn--primary" disabled={mutate.isPending || templateId === ''} onClick={() => mutate.mutate({ method: 'post', path: modal === 'template' ? `${base()}/sessions/${encodeURIComponent(sessionId)}/templates` : `${base()}/templates`, body: { template_id: templateId } })}>
-          <BusyButton busy={mutate.isPending} idleLabel="Assign" busyLabel="Assigning…" />
-        </button>
+        </Select>
+        <Button variant="primary" type="button" disabled={mutate.isPending || templateId === ''} onClick={() => mutate.mutate({ method: 'post', path: modal === 'template' ? `${base()}/sessions/${encodeURIComponent(sessionId)}/templates` : `${base()}/templates`, body: { template_id: templateId } })} busy={mutate.isPending} busyLabel="Assigning…">Assign</Button>
       </FormModal>
 
       <FormModal title="Close case" open={modal === 'close'} dialogId="close-case" locked={mutate.isPending} onClose={() => setModal(null)}>
-        <input className="tm-input" type="date" aria-label="End date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+        <Input type="date" aria-label="End date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
         {errors.closeCaseForm_end_date ? <p className="tm-error" role="alert">{errors.closeCaseForm_end_date}</p> : null}
-        <button type="button" className="tm-btn tm-btn--primary" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/close`, body: { closeCaseForm_end_date: endDate } })}>
-          <BusyButton busy={mutate.isPending} idleLabel="Close case" busyLabel="Closing…" />
-        </button>
+        <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/close`, body: { closeCaseForm_end_date: endDate } })} busy={mutate.isPending} busyLabel="Closing…">Close case</Button>
       </FormModal>
 
-      <ConfirmModal title="Delete case?" open={modal === 'delete'} dialogId="delete-case" locked={mutate.isPending} onClose={() => setModal(null)} footer={<button type="button" className="tm-btn tm-btn--danger" disabled={deleteText !== 'DELETE' || mutate.isPending} onClick={() => mutate.mutate({ method: 'delete', path: base(), body: { confirm: deleteText } })}>Delete case</button>}>
+      <ConfirmModal title="Delete case?" open={modal === 'delete'} dialogId="delete-case" locked={mutate.isPending} onClose={() => setModal(null)}  onConfirm={() => mutate.mutate({ method: 'delete', path: base(), body: { confirm: deleteText } })} confirmDisabled={deleteText !== 'DELETE' || mutate.isPending} variant="danger">
         <p className="tm-confirm-text">Type DELETE to remove this case.</p>
-        <input className="tm-input" aria-label="Type DELETE" value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
+        <Input aria-label="Type DELETE" value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
       </ConfirmModal>
-      <ConfirmModal title="Delete session?" open={modal === 'delete-session'} dialogId="delete-session" locked={mutate.isPending} onClose={() => setModal(null)} footer={<button type="button" className="tm-btn tm-btn--danger" disabled={deleteText !== 'DELETE' || mutate.isPending} onClick={() => mutate.mutate({ method: 'delete', path: `${base()}/sessions/${encodeURIComponent(sessionId)}`, body: { confirm: deleteText } })}>Delete session</button>}>
+      <ConfirmModal title="Delete session?" open={modal === 'delete-session'} dialogId="delete-session" locked={mutate.isPending} onClose={() => setModal(null)}  onConfirm={() => mutate.mutate({ method: 'delete', path: `${base()}/sessions/${encodeURIComponent(sessionId)}`, body: { confirm: deleteText } })} confirmDisabled={deleteText !== 'DELETE' || mutate.isPending} variant="danger">
         <p className="tm-confirm-text">Type DELETE to remove this session.</p>
-        <input className="tm-input" aria-label="Type DELETE" value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
+        <Input aria-label="Type DELETE" value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
       </ConfirmModal>
 
       <FormModal title="Case brief" subtitle={data.usage.enabled ? `${data.usage.used} of ${data.usage.limit}` : 'Not enabled'} open={briefOpen} dialogId="case-brief" modalClass="tm-modal--wide" locked={mutate.isPending} onClose={() => setBriefOpen(false)}>
@@ -463,9 +446,7 @@ export function CaseDetailPage() {
         {brief.data?.history.length ? (
           <ul>{brief.data.history.map((item) => <li key={item.id}>{item.when} — {item.preview}</li>)}</ul>
         ) : null}
-        <button type="button" className="tm-btn tm-btn--primary" disabled={mutate.isPending || brief.data?.can_generate === false} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/brief` })}>
-          <BusyButton busy={mutate.isPending} idleLabel={brief.data?.generate_label ?? 'Start'} busyLabel={brief.data?.generate_busy_label ?? 'Starting…'} />
-        </button>
+        <Button variant="primary" type="button" disabled={mutate.isPending || brief.data?.can_generate === false} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/brief` })} busy={mutate.isPending} busyLabel={brief.data?.generate_busy_label ?? 'Starting…'}>{brief.data?.generate_label ?? 'Start'}</Button>
       </FormModal>
     </div>
   );
@@ -485,7 +466,7 @@ function Block({ title, text, empty, onEdit }: { title: string; text: string | n
     <div className="pcd-case-block">
       <div className="pcd-case-block__head">
         <p className="pcd-case-block__label">{title}</p>
-        {onEdit ? <button type="button" className="pcd-case-block__view" onClick={onEdit}>Edit</button> : null}
+        {onEdit ? <Button variant="secondary" type="button" onClick={onEdit}>Edit</Button> : null}
       </div>
       {text ? <p className="pcd-case-fact__v pcd-case-fact__v--pre">{text}</p> : <p className="pcd-case-fact__v is-empty">{empty}</p>}
     </div>
@@ -511,11 +492,9 @@ function PainImage({ variant, points, alt }: { variant: 'thumb' | 'full'; points
 function TextModal({ title, open, value, error, busy, onChange, onClose, onSave }: { title: string; open: boolean; value: string; error?: string; busy: boolean; onChange: (value: string) => void; onClose: () => void; onSave: () => void }) {
   return (
     <FormModal title={title} open={open} dialogId={title} locked={busy} onClose={onClose}>
-      <textarea className="tm-input" value={value} onChange={(event) => onChange(event.target.value)} />
+      <Textarea value={value} onChange={(event) => onChange(event.target.value)} />
       {error ? <p className="tm-error" role="alert">{error}</p> : null}
-      <button type="button" className="tm-btn tm-btn--primary" disabled={busy} onClick={onSave}>
-        <BusyButton busy={busy} idleLabel="Save changes" busyLabel="Saving…" />
-      </button>
+      <Button variant="primary" type="button" disabled={busy} onClick={onSave} busy={busy} busyLabel="Saving…">Save changes</Button>
     </FormModal>
   );
 }

@@ -1,5 +1,4 @@
 import { ConfirmModal } from './ConfirmModal';
-import { BusyButton } from '../loading/BusyButton';
 
 /**
  * SettingsSaveConfirmModal — React port of resources/views/components/settings-save-confirm-modal.blade.php.
@@ -40,18 +39,11 @@ export function SettingsSaveConfirmModal({
       title="Save changes?"
       open={open}
       onClose={onCancel}
-      locked={submitting}
+      busy={submitting}
       dialogId={dialogId}
-      footer={
-        <>
-          <button type="button" className="tm-btn tm-btn--cancel" disabled={submitting} onClick={onCancel}>
-            Cancel
-          </button>
-          <button type="button" className="tm-btn tm-btn--primary" disabled={submitting} onClick={onConfirm}>
-            <BusyButton busy={submitting} idleLabel="Confirm save" busyLabel="Saving…" />
-          </button>
-        </>
-      }
+      confirmLabel="Confirm save"
+      busyLabel="Saving…"
+      onConfirm={onConfirm}
     >
       <p className="tm-confirm-text">
         Apply changes to <strong className="tm-confirm-name">{pendingSectionLabel || 'this section'}</strong>?

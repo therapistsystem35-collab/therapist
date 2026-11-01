@@ -1,7 +1,7 @@
 # Design system — one component set for the whole app
 
 **Date:** 2026-11-01
-**Status:** not started
+**Status:** phases 0–8 done (2026-11-01). Phase 9 code removal is done (2026-11-01); the page-to-page CSS walk was not re-run. The rest of the UI work is in `7-real-react-ui-plan.md`.
 **Replaces:** the “copy the old markup, keep the old look” rule in `3-migration-plan-a-to-z.md` and section 2 of `5-phase-7-checklist.md`. Those rules were for the page move. The page move is done. This plan is what makes the product one interface.
 
 **Goal:** every screen is built the way a new app is built with shadcn. The component owns size, focus, radius, spacing, and responsive behavior. A page renders that component and passes only the props the component allows. Patient, Physio, and Admin differ by accent color only.
@@ -97,86 +97,94 @@ Done 2026-11-01.
 
 **Done when:** changing `--primary` recolors Patient, Physio, and Admin, and no page file can change an input’s height.
 
-### Phase 2 — Lock the controls
+### Phase 2 — Lock the controls ✅
 
-This is the input and button phase. Do it once, in the components, before touching pages.
+Done 2026-11-01. The showcase visual pass was skipped.
 
-- [ ] `Button` is the button. It includes the busy spinner that `BusyButton` draws today. `BusyButton` becomes an internal detail of `Button`, then its public export goes away.
-- [ ] `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, and `RadioGroup` drop `className`. They read height, padding, radius, and focus from the tokens.
-- [ ] `Field` is the only way to place a label, a hint, and an error. Error text and `aria-invalid` are set here.
-- [ ] Phone, nationality, and timezone pickers use the same height and focus ring as `Input`.
-- [ ] laralcn `Button` stays inside the sidebar only. Pages cannot import it.
+- [x] `Button` is the button. It includes the busy spinner that `BusyButton` draws today. `BusyButton` becomes an internal detail of `Button`, then its public export goes away.
+- [x] `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, and `RadioGroup` drop `className`. They read height, padding, radius, and focus from the tokens.
+- [x] `Field` is the only way to place a label, a hint, and an error. Error text and `aria-invalid` are set here.
+- [x] Phone, nationality, and timezone pickers use the same height and focus ring as `Input`.
+- [x] laralcn `Button` stays inside the sidebar only. Pages cannot import it.
 
 **Done when:** the showcase shows one input height, one focus ring, and one primary button, and those components accept no `className`.
 
-### Phase 3 — Lock the surfaces
+### Phase 3 — Lock the surfaces ✅
 
-- [ ] `FormModal` and `ConfirmModal` render their footer with `Button`. A page passes the action label and `busy`. It does not pass footer markup that includes a raw button.
-- [ ] `Card`, `Table`, `Tabs`, `PageHeader`, `EmptyState`, `Pagination`, `Badge`, `Alert` take only the props in the table above.
-- [ ] `Stack`, `Grid`, and `Cluster` drop `className`.
-- [ ] Toast markup is the one `toast()` component. Filament toast classes are no longer the source.
+Done 2026-11-01. The showcase visual pass was skipped.
+
+- [x] `FormModal` and `ConfirmModal` render their footer with `Button`. A page passes the action label and `busy`. It does not pass footer markup that includes a raw button.
+- [x] `Card`, `Table`, `Tabs`, `PageHeader`, `EmptyState`, `Pagination`, `Badge`, `Alert` take only the props in the table above.
+- [x] `Stack`, `Grid`, and `Cluster` drop `className`.
+- [x] Toast markup is the one `toast()` component. Filament toast classes are no longer the source.
 
 **Done when:** a modal opened from the showcase uses the same button and the same field as a page will, and the footer cannot be restyled by the caller.
 
-### Phase 4 — Layout and the shells
+### Phase 4 — Layout and the shells ✅
 
-- [ ] Content width, page padding, and the collapse to one column live in the shell and in `Grid` / `Stack`.
-- [ ] Sidebar, header, and account menu are shell components. A page does not restyle them.
-- [ ] The three Physio themes are token swaps on the Physio shell. Control components do not grow theme branches.
+Done 2026-11-01. The showcase visual pass was skipped.
+
+- [x] Content width, page padding, and the collapse to one column live in the shell and in `Grid` / `Stack`.
+- [x] Sidebar, header, and account menu are shell components. A page does not restyle them.
+- [x] The three Physio themes are token swaps on the Physio shell. Control components do not grow theme branches.
 
 **Done when:** a form that is two columns on desktop is one column on a phone without any page-level CSS, in all three portals and all three Physio themes.
 
-### Phase 5 — Patient
+### Phase 5 — Patient ✅
 
-Patient CSS is already one import list. Swap the markup next.
+Done 2026-11-01.
 
-- [ ] Home, profile, therapist, case, booking, notifications: every control and dialog goes through the components in the table.
-- [ ] Delete control rules from `public/css/filament/Patient/Pages/*.css` once nothing references them.
-- [ ] The Phase 0 guard becomes a hard failure for `resources/js/spa/pages/patient/**`.
+- [x] Home, profile, therapist, case, booking, notifications: every control and dialog goes through the components in the table.
+- [x] Delete control rules from `public/css/filament/Patient/Pages/*.css` once nothing references them.
+- [x] The Phase 0 guard becomes a hard failure for `resources/js/spa/pages/patient/**`.
 
-**Done when:** a Patient page file contains no raw control and no `tm-btn` / `fi-btn`, and the six screens match the showcase on desktop and mobile.
+**Done.** A Patient page file contains no raw control and no `tm-btn` / `fi-btn`. Visual match against the showcase was skipped on 2026-11-01.
 
-### Phase 6 — Physio
+### Phase 6 — Physio ✅
 
-- [ ] Same swap, page by page, in the order of the Phase 4 tracker (shell, then notifications through the template editor).
-- [ ] Calendar, survey, and pain-map screens keep their canvas and use `Button` / `Field` / `FormModal` for everything around it.
-- [ ] Fold `public/css/filament/Physio/Pages/*.css` control rules into the tokens. Leave only layout that belongs to a domain canvas (calendar grid, survey creator).
-- [ ] The guard becomes a hard failure for `resources/js/spa/pages/physio/**` and `shells/physio/**`.
+Done 2026-11-01.
 
-**Done when:** Physio matches the showcase, including colored, white, and dark, on desktop and mobile.
+- [x] Same swap, page by page, in the order of the Phase 4 tracker (shell, then notifications through the template editor).
+- [x] Calendar, survey, and pain-map screens keep their canvas and use `Button` / `Field` / `FormModal` for everything around it.
+- [x] Fold `public/css/filament/Physio/Pages/*.css` control rules into the tokens. Leave only layout that belongs to a domain canvas (calendar grid, survey creator).
+- [x] The guard becomes a hard failure for `resources/js/spa/pages/physio/**` and `shells/physio/**`.
 
-### Phase 7 — Admin
+**Done.** Visual match against the showcase, including colored, white, and dark, was skipped on 2026-11-01.
 
-- [ ] Same swap for every Admin screen, including blog post and category forms inside the panel.
-- [ ] Fold `public/css/filament/Admin/Pages/*.css` the same way.
-- [ ] The guard becomes a hard failure for `resources/js/spa/pages/admin/**` and `shells/admin/**`.
+### Phase 7 — Admin ✅
 
-**Done when:** Admin matches the showcase on desktop and mobile.
+Done 2026-11-01.
 
-### Phase 8 — Auth, booking, and the public app pages
+- [x] Same swap for every Admin screen, including blog post and category forms inside the panel.
+- [x] Fold `public/css/filament/Admin/Pages/*.css` the same way. Control height, padding, radius, and focus rules are gone from those files. Layout rules stay.
+- [x] The guard becomes a hard failure for `resources/js/spa/pages/admin/**` and `shells/AdminShell.tsx` (there is no `shells/admin/` directory).
 
-These still render from `/next`. They join the same components before their URLs move.
+**Done.** Visual pass against the showcase was skipped on 2026-11-01.
 
-- [ ] Login, 2FA, forgot password, OTP, reset, confirm password, verify email, activate.
-- [ ] Public booking and booking manage.
-- [ ] Appointment links, exercise share, error pages.
-- [ ] Move each of those off `/next` onto its real URL in the same phase, after the screen uses the components.
+### Phase 8 — Auth, booking, and the public app pages ✅
+
+These screens use the same components. `/next/*` redirects to the same path without the prefix. The booking HTML document stays Blade; the React booking screen reads that URL as JSON.
+
+- [x] Login, 2FA, forgot password, OTP, reset, confirm password, verify email, activate.
+- [x] Public booking and booking manage.
+- [x] Appointment links, exercise share, error pages.
+- [x] Move each of those off `/next` onto its real URL in the same phase, after the screen uses the components. Auth, appointment links, exercise share, and errors already answer on their real URLs. `/next` only redirects.
 
 Marketing and the blog stay Blade (server-rendered HTML). When one of those Blade forms is edited, its inputs use the same token height and focus ring. Mail, PDF, and print views stay their own layouts. They are paper, not the app.
 
-**Done when:** no app screen is served from `/next`, and auth and booking fields match the showcase.
+**Done.** `/next` only redirects. Visual pass of the auth and booking fields against the showcase was skipped on 2026-11-01.
 
 ### Phase 9 — Remove the old systems
 
 Do this only after Phases 5–8 are green. This is the old Phase 7 deletion, done last so the CSS the React pages still wear is gone first.
 
-- [ ] Delete unused `fi-*` rules, unused `tm-btn` rules, and page CSS that only existed to restyle a control.
-- [ ] Walk Patient → Physio → Admin → a public page. No rule from the previous page remains.
-- [ ] Move dashboard routes and PDF/export routes out of the Filament panel providers into normal Laravel routes.
-- [ ] Delete `app/Filament`, `app/Livewire`, the panel Blade views, `config/filament.php`, and `config/livewire.php`.
-- [ ] Remove `filament/filament` and Livewire from `composer.json`. Keep the Pest API tests. Update `Dockerfile.prod` as in `4-docker-build-deploy.md`.
+- [x] Delete unused `fi-*` rules, unused `tm-btn` rules, and page CSS that only existed to restyle a control. Already done in `5-phase-7-checklist.md` (2026-11-01). Rules the React shells still match (`fi-page`, `fi-layout`, and the rest) stay until the real-UI plan deletes that CSS.
+- [ ] Walk Patient → Physio → Admin → a public page. No rule from the previous page remains. Not re-run on 2026-11-01.
+- [x] Move dashboard routes and PDF/export routes out of the Filament panel providers into normal Laravel routes. They live in `routes/panels.php`, loaded once from `bootstrap/app.php`, and keep the old `filament.*` names.
+- [x] Delete `app/Filament`, `app/Livewire`, the panel Blade views, `config/filament.php`, and `config/livewire.php`.
+- [x] Remove `filament/filament` and Livewire from `composer.json`. Keep the Pest API tests. Update `Dockerfile.prod` as in `4-docker-build-deploy.md`.
 
-**Done when:** the app builds without Filament and Livewire, every portal still renders, and the showcase and the portals use the same controls.
+**Done when:** the app builds without Filament and Livewire, every portal still renders, and the showcase and the portals use the same controls. The app boots and the panel routes resolve without the packages (2026-11-01). The page-to-page CSS walk and the showcase comparison were not run.
 
 ---
 

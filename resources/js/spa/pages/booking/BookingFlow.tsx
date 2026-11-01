@@ -3,6 +3,8 @@ import { useTurnstile } from '../auth/AuthScreen';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { CalendarDaysIcon, MapPinIcon, UserCircleIcon, UserPlusIcon } from '@heroicons/react/24/outline';
+import { Input } from '../../components/form/Input';
+import { Button } from '../../components/ui/Button';
 
 type Copy = Record<string, unknown>;
 
@@ -220,14 +222,14 @@ function Landing({
 
 function Choice({ icon, title, hint, next, copy, disabled, onClick }: { icon: ReactNode; title: string; hint: string; next: string | null | undefined; copy: Copy | undefined; disabled: boolean; onClick: () => void }): ReactNode {
   return (
-    <button type="button" className="tlb-choice min-h-28 items-center gap-4 p-4 text-start" disabled={disabled} onClick={onClick}>
+    <Button variant="secondary" type="button" disabled={disabled} onClick={onClick}>
       <span className="flex size-14 items-center justify-center rounded-full bg-tl-tint text-tl-blue">{icon}</span>
       <span className="flex flex-col gap-1">
         <span className="text-lg font-bold">{title}</span>
         <span className="text-tl-muted">{hint}</span>
         <span className="text-sm text-tl-muted">{next ? text(copy, 'landing.card_next', { when: next }) : text(copy, 'location.none')}</span>
       </span>
-    </button>
+    </Button>
   );
 }
 
@@ -237,10 +239,10 @@ function Locations({ copy, props, pending, onSubmit }: { copy: Copy | undefined;
       <h1 className="mt-0 mb-4 text-center text-2xl font-bold">{text(copy, 'location.title')}</h1>
       <div className="grid gap-3">
         {list<Location>(props.locations).map((location) => (
-          <button key={location.id} type="button" className="tlb-choice p-4 text-start" disabled={pending} onClick={() => void onSubmit('location', { location_id: location.id })}>
+          <Button key={location.id} variant="secondary" type="button" disabled={pending} onClick={() => void onSubmit('location', { location_id: location.id })}>
             <span className="flex items-center gap-2 font-bold"><MapPinIcon className="size-5" aria-hidden="true" />{location.name}</span>
             {location.address ? <span className="text-sm text-tl-muted">{location.address}</span> : null}
-          </button>
+          </Button>
         ))}
       </div>
     </div>
@@ -256,17 +258,17 @@ function Times({ copy, props, pending, slug, onSubmit }: { copy: Copy | undefine
       <h1 className="mt-0 mb-4 text-center text-2xl font-bold">{text(copy, 'time.title')}</h1>
       <div className="mb-4 flex gap-2 overflow-x-auto">
         {list<Day>(props.dates).map((day) => (
-          <button key={day.date} type="button" className="tlb-choice px-3 py-2" onClick={() => navigate(`/book/${slug}/time?date=${day.date ?? ''}`)}>
+          <Button key={day.date} variant="secondary" type="button" onClick={() => navigate(`/book/${slug}/time?date=${day.date ?? ''}`)}>
             {day.day}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="grid gap-2">
         {list<Slot>(props.slots).map((slot) => (
-          <button key={`${slot.date}-${slot.start_time}`} type="button" className="tlb-choice px-4 py-3 text-start" disabled={pending} onClick={() => void onSubmit('time', { date: slot.date ?? selected?.date, time: slot.start_time })}>
+          <Button key={`${slot.date}-${slot.start_time}`} variant="secondary" type="button" disabled={pending} onClick={() => void onSubmit('time', { date: slot.date ?? selected?.date, time: slot.start_time })}>
             <span className="font-bold">{slot.label ?? slot.start_time}</span>
             {slot.zone_label ? <span className="ms-2 text-sm text-tl-muted">{slot.zone_label}</span> : null}
-          </button>
+          </Button>
         ))}
       </div>
     </div>
@@ -286,12 +288,12 @@ function Details({ copy, props, pending, onSubmit }: { copy: Copy | undefined; p
   return (
     <form onSubmit={submit} className="grid gap-3">
       <h1 className="mt-0 text-center text-2xl font-bold">{text(copy, 'details.title')}</h1>
-      <input className="sr-only" name="website" tabIndex={-1} autoComplete="off" />
-      <label className="grid gap-1">{text(copy, 'details.name')}<input className="rounded-brand-control border px-3 py-2" name="full_name" required /></label>
-      <label className="grid gap-1">{text(copy, 'details.phone')}<input className="rounded-brand-control border px-3 py-2" name="phone" required /></label>
+      <Input type="hidden" name="website" tabIndex={-1} autoComplete="off" />
+      <label className="grid gap-1">{text(copy, 'details.name')}<Input name="full_name" required invalid={errors.full_name?.[0] !== undefined} /></label>
+      <label className="grid gap-1">{text(copy, 'details.phone')}<Input name="phone" required invalid={errors.phone?.[0] !== undefined} /></label>
       {errors.phone?.[0] ? <p className="text-sm text-red-700">{errors.phone[0]}</p> : null}
       <div id="details-turnstile" />
-      <button type="submit" className="tlb-choice justify-center font-bold" disabled={pending}>{text(copy, 'details.continue')}</button>
+      <Button variant="primary" type="submit" busy={pending} busyLabel={text(copy, 'details.continue')}>{text(copy, 'details.continue')}</Button>
     </form>
   );
 }
@@ -303,8 +305,8 @@ function Code({ copy, props, pending, onSubmit }: { copy: Copy | undefined; prop
     <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); void onSubmit('code', { code: otp }); }}>
       <h1 className="mt-0 text-center text-2xl font-bold">{text(copy, 'code.title')}</h1>
       <p className="text-center text-tl-muted">{String(props.phone ?? '')}</p>
-      <input className="rounded-brand-control border px-3 py-2 text-center" name="code" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value)} required />
-      <button type="submit" className="tlb-choice justify-center font-bold" disabled={pending}>{text(copy, 'code.verify')}</button>
+      <Input name="code" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value)} required />
+      <Button variant="primary" type="submit" busy={pending} busyLabel={text(copy, 'code.verify')}>{text(copy, 'code.verify')}</Button>
     </form>
   );
 }
@@ -317,7 +319,7 @@ function Review({ copy, pending, onSubmit }: { copy: Copy | undefined; props: Re
       <h1 className="mt-0 text-center text-2xl font-bold">{text(copy, 'review.title')}</h1>
       <p className="text-center text-tl-muted">{text(copy, 'review.lead')}</p>
       <div id="review-turnstile" />
-      <button type="submit" className="tlb-choice justify-center font-bold" disabled={pending}>{text(copy, 'review.confirm')}</button>
+      <Button variant="primary" type="submit" busy={pending} busyLabel={text(copy, 'review.confirm')}>{text(copy, 'review.confirm')}</Button>
     </form>
   );
 }

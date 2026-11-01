@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '../../lib/cn';
+import { Button } from '../ui/Button';
 import { useBodyScrollLock, useClickOutside, useEscapeKey, useFocusTrap } from '../../lib/overlay';
 
 /**
@@ -28,6 +29,13 @@ export interface FormModalProps {
   onClose: () => void;
   /** Blade `lockWhen`: true while submitting — blocks every close path and disables ×. */
   locked?: boolean;
+  /** Same lock, named the way the design-system contract names it. */
+  busy?: boolean;
+  /** When set, the modal draws the footer with Button. The page does not pass footer buttons. */
+  submitLabel?: ReactNode;
+  cancelLabel?: ReactNode;
+  busyLabel?: ReactNode;
+  onSubmit?: () => void;
   /** Blade `dirtyKey` guard; receives the real close function. */
   beforeClose?: (close: () => void) => void;
   overlayClass?: string;
@@ -48,6 +56,11 @@ export function FormModal({
   open,
   onClose,
   locked = false,
+  busy = false,
+  submitLabel,
+  cancelLabel = 'Cancel',
+  busyLabel = 'Loading…',
+  onSubmit,
   beforeClose,
   overlayClass,
   modalClass,
@@ -60,8 +73,10 @@ export function FormModal({
   const [helpOpen, setHelpOpen] = useState(false);
   const helpRef = useRef<HTMLDivElement>(null);
 
+  const pending = locked || busy;
+
   const requestClose = useCallback(() => {
-    if (locked) {
+    if (pending) {
       return;
     }
     if (beforeClose) {
@@ -69,7 +84,7 @@ export function FormModal({
       return;
     }
     onClose();
-  }, [locked, beforeClose, onClose]);
+  }, [pending, beforeClose, onClose]);
 
   useFocusTrap(overlayRef, open);
   useBodyScrollLock(open);
@@ -87,7 +102,7 @@ export function FormModal({
         'tm-overlay',
         teleport && 'tl-modal-overlay',
         open && 'is-open',
-        locked && 'tm-overlay--locked',
+        pending && 'tm-overlay--locked',
         overlayClass,
       )}
       role="dialog"
@@ -157,7 +172,7 @@ export function FormModal({
                 event.stopPropagation();
                 requestClose();
               }}
-              disabled={locked}
+              disabled={pending}
               aria-label="Close"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -168,6 +183,16 @@ export function FormModal({
         </div>
 
         <div className="tm-modal__body">{children}</div>
+        {submitLabel !== undefined && (
+          <div className="tm-footer">
+            <Button variant="secondary" disabled={pending} onClick={requestClose}>
+              {cancelLabel}
+            </Button>
+            <Button variant="primary" busy={pending} busyLabel={busyLabel} onClick={onSubmit}>
+              {submitLabel}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

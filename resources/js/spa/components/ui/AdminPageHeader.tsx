@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { cn } from '../../lib/cn';
 
 /**
  * AdminPageHeader — React port of resources/views/components/ui/admin-page-header.blade.php
@@ -23,14 +22,13 @@ export interface AdminPageHeaderProps {
   leading?: ReactNode;
   meta?: ReactNode;
   actions?: ReactNode;
-  className?: string;
 }
 
-export function AdminPageHeader({ title = '', heading, subtitle, leading, meta, actions, className }: AdminPageHeaderProps) {
+export function AdminPageHeader({ title = '', heading, subtitle, leading, meta, actions }: AdminPageHeaderProps) {
   const hasSubtitle = subtitle !== undefined && subtitle !== null && subtitle !== '';
 
   return (
-    <header className={cn('admin-page-header', className)}>
+    <header className="admin-page-header">
       <div className="admin-page-header__main">
         {leading !== undefined && <div className="admin-page-header__leading">{leading}</div>}
         <div className="admin-page-header__copy">

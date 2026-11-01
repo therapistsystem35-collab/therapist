@@ -657,8 +657,6 @@
     box-sizing: border-box;
 }
 
-
-
 .patient-detail__portal-activation .portal-activation__input.is-invalid{
     border-color: #fca5a5;
 }

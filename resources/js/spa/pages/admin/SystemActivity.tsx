@@ -18,6 +18,9 @@ import { useQuery } from '@tanstack/react-query';
 import { PageFrame } from '../../components/ui/PageFrame';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
+import { Button } from '../../components/ui/Button';
 import { FormModal } from '../../components/modal/FormModal';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { api } from '../../lib/api/client';
@@ -258,7 +261,7 @@ export function SystemActivityPage() {
                   <label htmlFor="system-activity-search">Search activity</label>
                   <div className="system-activity-page__search-field">
                     <MagnifyingGlassIcon aria-hidden="true" />
-                    <input id="system-activity-search" type="search" placeholder="Search action, actor, entity, or email..." value={search} onChange={(event) => setSearch(event.target.value)} />
+                    <Input id="system-activity-search" type="search" placeholder="Search action, actor, entity, or email..." value={search} onChange={(event) => setSearch(event.target.value)} />
                   </div>
                 </div>
 
@@ -266,9 +269,9 @@ export function SystemActivityPage() {
                   <span className="system-activity-page__filter-label">Panel</span>
                   <div className="system-activity-page__pill-row" role="group" aria-label="Panel">
                     {panels.map((option) => (
-                      <button key={option.value} type="button" className={panel === option.value ? 'system-activity-page__pill system-activity-page__pill--active' : 'system-activity-page__pill'} aria-pressed={panel === option.value} onClick={() => choosePanel(option.value)}>
+                      <Button key={option.value} type="button" variant={panel === option.value ? 'primary' : 'secondary'} aria-pressed={panel === option.value} onClick={() => choosePanel(option.value)}>
                         {option.label}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -283,30 +286,28 @@ export function SystemActivityPage() {
                   <span className="system-activity-page__filter-label">Date range</span>
                   <div className="system-activity-page__pill-row" role="group" aria-label="Date range">
                     {DATE_PRESETS.map((option) => (
-                      <button key={option.value} type="button" className={datePreset === option.value ? 'system-activity-page__pill system-activity-page__pill--active' : 'system-activity-page__pill'} aria-pressed={datePreset === option.value} onClick={() => choosePreset(option.value)}>
+                      <Button key={option.value} type="button" variant={datePreset === option.value ? 'primary' : 'secondary'} aria-pressed={datePreset === option.value} onClick={() => choosePreset(option.value)}>
                         {option.label}
-                      </button>
+                      </Button>
                     ))}
-                    <button type="button" className={datePreset === 'custom' ? 'system-activity-page__pill system-activity-page__pill--active' : 'system-activity-page__pill'} aria-pressed={datePreset === 'custom'} onClick={() => setDatePreset('custom')}>
+                    <Button type="button" variant={datePreset === 'custom' ? 'primary' : 'secondary'} aria-pressed={datePreset === 'custom'} onClick={() => setDatePreset('custom')}>
                       Custom
-                    </button>
+                    </Button>
                   </div>
                   {datePreset === 'custom' && (
                     <div className="system-activity-page__range-controls">
-                      <input id="system-activity-date-from" type="date" aria-label="From date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+                      <Input id="system-activity-date-from" type="date" aria-label="From date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
                       <span className="system-activity-page__range-separator" aria-hidden="true">to</span>
-                      <input id="system-activity-date-to" type="date" aria-label="To date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
-                      <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit system-activity-page__apply-btn" disabled={dateFrom === '' || dateTo === ''} onClick={applyDates}>Apply</button>
-                      <button type="button" className="system-activity-page__clear-range" onClick={() => choosePreset('all')}>Clear dates</button>
+                      <Input id="system-activity-date-to" type="date" aria-label="To date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+                      <Button type="button" variant="secondary" disabled={dateFrom === '' || dateTo === ''} onClick={applyDates}>Apply</Button>
+                      <Button type="button" variant="secondary" onClick={() => choosePreset('all')}>Clear dates</Button>
                     </div>
                   )}
                 </div>
 
                 {active && (
                   <div className="system-activity-page__filter-actions">
-                    <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit system-activity-page__clear-filters-btn" onClick={clearFilters}>
-                      <span className="pcd-btn__label">Clear filters</span>
-                    </button>
+                    <Button type="button" variant="secondary" onClick={clearFilters}>Clear filters</Button>
                   </div>
                 )}
               </div>
@@ -317,9 +318,9 @@ export function SystemActivityPage() {
                   <span className="system-activity-page__feed-order"><BarsArrowDownIcon aria-hidden="true" />Newest first</span>
                   <label className="system-activity-page__per-page">
                     <span>Per page</span>
-                    <select aria-label="Events per page" value={perPage} onChange={(event) => { setPerPage(Number(event.target.value)); resetCursor(); scrollFeed(); }}>
+                    <Select aria-label="Events per page" value={perPage} onChange={(event) => { setPerPage(Number(event.target.value)); resetCursor(); scrollFeed(); }}>
                       {PER_PAGE_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
-                    </select>
+                    </Select>
                   </label>
                 </div>
               </div>
@@ -327,7 +328,7 @@ export function SystemActivityPage() {
 
               {rows.length === 0 ? (
                 active ? (
-                  <EmptyState title="No activity matches your filters" description="Try another search or clear your filters to see more events." icon={ClipboardDocumentListIcon} actions={<button type="button" className="system-activity-page__details-button" onClick={clearFilters}>Clear filters</button>} />
+                  <EmptyState title="No activity matches your filters" description="Try another search or clear your filters to see more events." icon={ClipboardDocumentListIcon} actions={<Button type="button" variant="secondary" onClick={clearFilters}>Clear filters</Button>} />
                 ) : (
                   <EmptyState title="No activity recorded yet" description="Events will appear here as people use the app and scheduled tasks run." icon={ClipboardDocumentListIcon} />
                 )
@@ -373,9 +374,7 @@ export function SystemActivityPage() {
                               <td data-label="Sentence"><ActivityEvent row={row} /></td>
                               <td data-label="About"><ActivityEvent row={row} mode="entity" /></td>
                               <td data-label="View details" className="system-activity-page__row-action">
-                                <button type="button" className="system-activity-page__details-button" aria-label="View activity details" onClick={() => setViewing(row)}>
-                                  <span className="pcd-btn__label">View details</span>
-                                </button>
+                                <Button type="button" variant="secondary" aria-label="View activity details" onClick={() => setViewing(row)}>View details</Button>
                               </td>
                             </tr>
                           );
@@ -394,8 +393,8 @@ export function SystemActivityPage() {
                     </p>
                     {(meta?.prev_cursor || meta?.has_more) && (
                       <div className="system-activity-page__pagination-controls">
-                        <button type="button" aria-label="Previous page" disabled={!meta?.prev_cursor} onClick={() => { if (meta?.prev_cursor) { setCursor(meta.prev_cursor); setOffset(Math.max(0, offset - perPage)); } }}>Previous</button>
-                        <button type="button" aria-label="Next page" disabled={!meta?.next_cursor} onClick={() => { if (meta?.next_cursor) { setCursor(meta.next_cursor); setOffset(offset + perPage); } }}>Next</button>
+                        <Button type="button" variant="secondary" aria-label="Previous page" disabled={!meta?.prev_cursor} onClick={() => { if (meta?.prev_cursor) { setCursor(meta.prev_cursor); setOffset(Math.max(0, offset - perPage)); } }}>Previous</Button>
+                        <Button type="button" variant="secondary" aria-label="Next page" disabled={!meta?.next_cursor} onClick={() => { if (meta?.next_cursor) { setCursor(meta.next_cursor); setOffset(offset + perPage); } }}>Next</Button>
                       </div>
                     )}
                   </nav>
@@ -469,7 +468,7 @@ export function SystemActivityPage() {
                 </details>
               </div>
               <div className="tm-footer system-activity-page__details-footer">
-                <button type="button" className="tm-btn tm-btn--primary" onClick={() => setViewing(null)}>Close</button>
+                <Button type="button" variant="primary" onClick={() => setViewing(null)}>Close</Button>
               </div>
             </div>
           )}
@@ -532,12 +531,12 @@ function FilterDetails({ label, selected, search, searchLabel, placeholder, empt
         <ChevronDownIcon aria-hidden="true" />
       </summary>
       <div className="system-activity-page__combobox-menu">
-        <input type="search" placeholder={placeholder} aria-label={searchLabel} value={search} onChange={(event) => onSearch(event.target.value)} />
-        <button type="button" className={allActive ? 'system-activity-page__option system-activity-page__option--active' : 'system-activity-page__option'} onClick={(event) => { onSelect('all'); closeDetails(event.currentTarget); }}>{allLabel}</button>
+        <Input type="search" placeholder={placeholder} aria-label={searchLabel} value={search} onChange={(event) => onSearch(event.target.value)} />
+        <Button type="button" variant={allActive ? 'primary' : 'secondary'} onClick={(event) => { onSelect('all'); closeDetails(event.currentTarget); }}>{allLabel}</Button>
         {options.length === 0 ? (
           <span className="system-activity-page__empty-option">{empty}</span>
         ) : options.map((option) => (
-          <button key={option.value} type="button" className={selectedValue === option.value ? 'system-activity-page__option system-activity-page__option--active' : 'system-activity-page__option'} onClick={(event) => { onSelect(option.value); closeDetails(event.currentTarget); }}>{option.label}</button>
+          <Button key={option.value} type="button" variant={selectedValue === option.value ? 'primary' : 'secondary'} onClick={(event) => { onSelect(option.value); closeDetails(event.currentTarget); }}>{option.label}</Button>
         ))}
       </div>
     </details>
@@ -589,14 +588,13 @@ function ActorFilter({ actors, value, onChange }: { actors: Option[]; value: str
 
   return (
     <div className="system-activity-page__combobox system-activity-page__actor-filter" ref={rootRef} onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); event.preventDefault(); setOpen(false); } }}>
-      <button type="button" className="system-activity-page__filter-trigger" aria-expanded={open} aria-controls="sa-actor-menu" aria-label="Filter by actor" onClick={() => (open ? setOpen(false) : show())}>
+      <Button type="button" variant="secondary" aria-expanded={open} aria-controls="sa-actor-menu" aria-label="Filter by actor" icon={<ChevronDownIcon aria-hidden="true" />} onClick={() => (open ? setOpen(false) : show())}>
         <span>Actor</span>
         <strong>{label}</strong>
-        <ChevronDownIcon aria-hidden="true" />
-      </button>
+      </Button>
       {open && (
         <div id="sa-actor-menu" className="system-activity-page__combobox-menu">
-          <input ref={searchRef} type="search" placeholder="Search all actors…" aria-label="Search actors" role="combobox" aria-autocomplete="list" aria-controls="sa-actor-options" aria-expanded={open} value={query} onChange={(event) => { setQuery(event.target.value); setActive(0); }} onKeyDown={(event) => {
+          <Input ref={searchRef} type="search" placeholder="Search all actors…" aria-label="Search actors" role="combobox" aria-autocomplete="list" aria-controls="sa-actor-options" aria-expanded={open} value={query} onChange={(event) => { setQuery(event.target.value); setActive(0); }} onKeyDown={(event) => {
             if (event.key === 'ArrowDown') {
               event.preventDefault();
               setActive((current) => (matches.length === 0 ? 0 : (current + 1) % matches.length));
@@ -610,7 +608,7 @@ function ActorFilter({ actors, value, onChange }: { actors: Option[]; value: str
           }} />
           <div id="sa-actor-options" role="listbox" aria-label="Actors" className="system-activity-page__actor-options">
             {matches.map((item, index) => (
-              <button key={item.value} type="button" role="option" tabIndex={-1} id={`sa-actor-option-${index}`} className={index === active ? 'system-activity-page__option system-activity-page__option--active' : 'system-activity-page__option'} aria-selected={item.value === value} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(item)}>{item.label}</button>
+              <Button key={item.value} type="button" tabIndex={-1} id={`sa-actor-option-${index}`} variant={index === active ? 'primary' : 'secondary'} aria-pressed={item.value === value} onClick={() => choose(item)}>{item.label}</Button>
             ))}
           </div>
           {matches.length === 0 && <p className="system-activity-page__empty-option" role="status">No actors match. Try another name.</p>}

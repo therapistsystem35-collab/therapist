@@ -1,3 +1,4 @@
+import { Button } from '../../components/ui/Button';
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { CalendarDaysIcon, HeartIcon } from '@heroicons/react/24/outline';
@@ -400,15 +401,15 @@ export function CaseDetailPage() {
                     <span className="cd-progress-stat__label">{plural(detail.pain.sessionsWithPainData, 'Session')} with pain data</span>
                   </div>
                   {!active && (
-                    <button
+                    <Button variant="secondary"
                       type="button"
-                      className="cd-case-download-btn"
+
                       title="Download full case report PDF"
                       onClick={() => void queueExport(`/patient/exports/case/${encodeURIComponent(encryptedInjuryId)}`)}
                     >
                       <DownloadIcon size={14} />
                       Download case report
-                    </button>
+                    </Button>
                   )}
                 </div>
                 {detail.pain.hasChart && (
@@ -432,15 +433,15 @@ export function CaseDetailPage() {
 
             {!active && detail.pain.sessionsWithPainData === 0 && (
               <div className="cd-case-download-row">
-                <button
+                <Button variant="secondary"
                   type="button"
-                  className="cd-case-download-btn"
+
                   title="Download full case report PDF"
                   onClick={() => void queueExport(`/patient/exports/case/${encodeURIComponent(encryptedInjuryId)}`)}
                 >
                   <DownloadIcon size={14} />
                   Download case report
-                </button>
+                </Button>
               </div>
             )}
 
@@ -597,14 +598,14 @@ export function CaseDetailPage() {
                             )}
                             {exercise.documents.map((document) => (
                               <li key={document.id}>
-                                <button
+                                <Button variant="secondary"
                                   type="button"
-                                  className={cn('cd-attachment-link', document.isImage ? 'cd-attachment-link--image' : 'cd-attachment-link--file')}
+
                                   onClick={() => void openDocument(document.id, !document.isImage)}
                                 >
                                   {document.isImage ? <ImageIcon /> : <FileIcon />}
                                   {document.name}
-                                </button>
+                                </Button>
                               </li>
                             ))}
                           </ul>
@@ -617,16 +618,16 @@ export function CaseDetailPage() {
             )}
           </div>
           <div className="tm-footer">
-            <button
+            <Button variant="secondary"
               type="button"
-              className="tm-btn tm-btn--cancel"
+
               onClick={() => {
                 setExercisesOpen(false);
                 setViewingSession(null);
               }}
             >
               Close
-            </button>
+            </Button>
           </div>
         </FormModal>
       </div>
@@ -661,22 +662,22 @@ function SessionActions({
         </svg>
         <span>View report</span>
       </a>
-      <button
+      <Button variant="secondary"
         type="button"
-        className="cd-download-icon-btn"
+
         title="Download session report"
         aria-label="Download session report"
         onClick={() => void queueExport(`/patient/exports/session/${encodeURIComponent(session.encryptedId)}`)}
       >
         <DownloadIcon size={16} />
         <span>Download PDF</span>
-      </button>
-      <button type="button" className="cd-download-icon-btn" title="View exercises" aria-label="View exercises" onClick={onExercises}>
+      </Button>
+      <Button variant="secondary" type="button" title="View exercises" aria-label="View exercises" onClick={onExercises}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
         </svg>
         <span>Exercises</span>
-      </button>
+      </Button>
     </div>
   );
 }

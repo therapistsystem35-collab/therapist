@@ -1,8 +1,12 @@
+import { Button } from '../../components/ui/Button';
+import { Checkbox } from '../../components/form/Checkbox';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
+import { Textarea } from '../../components/form/Textarea';
 import { useEffect, useState } from 'react';
 import { FunnelIcon, RectangleStackIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { FormModal } from '../../components/modal/FormModal';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -68,7 +72,7 @@ export function SubscriptionPlansPage() {
       <div className="subscription-plans-page">
         <AdminPageHeader title="Subscription Plans - react" subtitle="Configure plans, limits, and pricing tiers for subscribers." actions={
           <div className="subscription-plans-page__header-actions admin-page-actions">
-            <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" onClick={() => setCreating(true)}><Icon name="plus" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Add plan</span></button>
+            <Button type="button" variant="primary" icon={<Icon name="plus" className="pcd-icon pcd-icon--sm" />} onClick={() => setCreating(true)}>Add plan</Button>
             <PanelLink to="/admin-dashboard/subscription-plans/view-mode" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"><Icon name="eye" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">View mode</span></PanelLink>
           </div>
         } />
@@ -77,12 +81,12 @@ export function SubscriptionPlansPage() {
           {hasAny && (
             <div className="subscription-plans-page__section-head subscription-plans-page__section-head--filters">
               <div className="subscription-plans-page__filters-bar">
-                <select id="plan-status-filter" className="subscription-plans-page__select" aria-label="Filter plans by status" value={status} onChange={(event) => setStatus(event.target.value)}>
+                <Select id="plan-status-filter" aria-label="Filter plans by status" value={status} onChange={(event) => setStatus(event.target.value)}>
                   <option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
-                </select>
-                <select id="plan-billing-filter" className="subscription-plans-page__select" aria-label="Filter plans by billing period" value={billing} onChange={(event) => setBilling(event.target.value)}>
+                </Select>
+                <Select id="plan-billing-filter" aria-label="Filter plans by billing period" value={billing} onChange={(event) => setBilling(event.target.value)}>
                   <option value="all">All billing periods</option><option value="1">1 month</option><option value="12">12 months</option>
-                </select>
+                </Select>
               </div>
             </div>
           )}
@@ -120,7 +124,7 @@ export function SubscriptionPlansPage() {
                   </div>
                   <div className="subscription-plans-page__plan-actions">
                     <PanelLink to={`/admin-dashboard/plan-details?plan_id=${encodeURIComponent(plan.id)}`} className="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"><Icon name="eye" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">View</span></PanelLink>
-                    <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact" onClick={() => setEditing(plan)}><Icon name="pencil" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Edit</span></button>
+                    <Button type="button" variant="secondary" icon={<Icon name="pencil" className="pcd-icon pcd-icon--sm" />} onClick={() => setEditing(plan)}>Edit</Button>
                   </div>
                 </article>
               ))}
@@ -145,7 +149,7 @@ export function SubscriptionPlansPage() {
                   </div>
                   <div className="subscription-plans-page__pricing subscription-plans-page__pricing--addon"><span className="subscription-plans-page__price-amount">{item.price_label}</span><span className="subscription-plans-page__price-period">/ month</span></div>
                   <div className="subscription-plans-page__addon-meta"><span className="subscription-plans-page__meta-label">Catalog key</span><span className="subscription-plans-page__meta-value">{item.addon_key}</span></div>
-                  <div className="subscription-plans-page__plan-actions"><button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact" onClick={() => setAddon(item)}><Icon name="pencil" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Edit pricing</span></button></div>
+                  <div className="subscription-plans-page__plan-actions"><Button type="button" variant="secondary" icon={<Icon name="pencil" className="pcd-icon pcd-icon--sm" />} onClick={() => setAddon(item)}>Edit pricing</Button></div>
                 </article>
               ))}
             </div>
@@ -184,26 +188,26 @@ function PlanModal({ open, title, planId, initial, onClose, onSaved }: { open: b
     <FormModal title={title} dialogId={`${prefix}-plan`} open={open} locked={save.isPending} onClose={onClose}>
       <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; save.mutate(); }}>
         <label className="tm-label" htmlFor={`${prefix}-plan-name`}>Plan name <span className="tm-required">*</span></label>
-        <input id={`${prefix}-plan-name`} className="tm-input" required value={fields.name} onChange={(event) => set({ name: event.target.value })} />
+        <Input id={`${prefix}-plan-name`} required value={fields.name} onChange={(event) => set({ name: event.target.value })} />
         {errors.name && <span className="tm-error">{errors.name}</span>}
         <label className="tm-label" htmlFor={`${prefix}-plan-price`}>Price <span className="tm-required">*</span></label>
-        <input id={`${prefix}-plan-price`} className="tm-input" required inputMode="decimal" value={fields.price} onChange={(event) => set({ price: event.target.value })} />
+        <Input id={`${prefix}-plan-price`} required inputMode="decimal" value={fields.price} onChange={(event) => set({ price: event.target.value })} />
         {errors.price && <span className="tm-error">{errors.price}</span>}
         <label className="tm-label" htmlFor={`${prefix}-plan-patients`}>Max patients</label>
-        <input id={`${prefix}-plan-patients`} type="number" min={0} className="tm-input" value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} />
+        <Input id={`${prefix}-plan-patients`} type="number" min={0} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} />
         <label className="tm-label" htmlFor={`${prefix}-plan-storage`}>Max storage (GB)</label>
-        <input id={`${prefix}-plan-storage`} type="number" min={0} className="tm-input" value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} />
+        <Input id={`${prefix}-plan-storage`} type="number" min={0} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} />
         <label className="tm-label" htmlFor={`${prefix}-plan-desc`}>Description</label>
-        <textarea id={`${prefix}-plan-desc`} className="tm-input tm-input--textarea" rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
-        <label className="tm-checkbox-label"><input type="checkbox" checked={fields.is_active} onChange={(event) => set({ is_active: event.target.checked })} /> Active</label>
-        <label className="tm-checkbox-label"><input type="checkbox" checked={fields.has_1_month} onChange={(event) => set({ has_1_month: event.target.checked })} /> 1 month</label>
-        <label className="tm-checkbox-label"><input type="checkbox" checked={fields.has_12_month} onChange={(event) => set({ has_12_month: event.target.checked })} /> 12 months</label>
+        <Textarea id={`${prefix}-plan-desc`} rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
+        <Checkbox checked={fields.is_active} label="Active" onChange={(event) => set({ is_active: event.target.checked })} />
+        <Checkbox checked={fields.has_1_month} label="1 month" onChange={(event) => set({ has_1_month: event.target.checked })} />
+        <Checkbox checked={fields.has_12_month} label="12 months" onChange={(event) => set({ has_12_month: event.target.checked })} />
         {errors.has_12_month && <span className="tm-error">{errors.has_12_month}</span>}
         <label className="tm-label" htmlFor={`${prefix}-plan-days`}>Duration in days</label>
-        <input id={`${prefix}-plan-days`} type="number" min={1} className="tm-input" value={fields.duration_days ?? ''} onChange={(event) => set({ duration_days: event.target.value === '' ? null : Number(event.target.value) })} />
+        <Input id={`${prefix}-plan-days`} type="number" min={1} value={fields.duration_days ?? ''} onChange={(event) => set({ duration_days: event.target.value === '' ? null : Number(event.target.value) })} />
         <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Cancel</button>
-          <button type="submit" className="tm-btn tm-btn--primary" disabled={save.isPending}><BusyButton busy={save.isPending} idleLabel="Save changes" busyLabel="Saving…" /></button>
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
         </div>
       </form>
     </FormModal>
@@ -224,11 +228,11 @@ function AddonModal({ addon, onClose, onSaved }: { addon: Addon | null; onClose:
       <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; save.mutate(); }}>
         <p className="tm-hint">{addon?.name}</p>
         <label className="tm-label" htmlFor="addon-price">Price</label>
-        <input id="addon-price" className="tm-input" required inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} />
-        <label className="tm-checkbox-label"><input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} /> Active</label>
+        <Input id="addon-price" required inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} />
+        <Checkbox checked={active} label="Active" onChange={(event) => setActive(event.target.checked)} />
         <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Cancel</button>
-          <button type="submit" className="tm-btn tm-btn--primary" disabled={save.isPending}>Save changes</button>
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={save.isPending}>Save changes</Button>
         </div>
       </form>
     </FormModal>

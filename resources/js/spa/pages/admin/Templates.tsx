@@ -1,8 +1,13 @@
+import { Button } from '../../components/ui/Button';
+import { Checkbox } from '../../components/form/Checkbox';
+import { Input } from '../../components/form/Input';
+import { RadioGroup } from '../../components/form/RadioGroup';
+import { Select } from '../../components/form/Select';
+import { Textarea } from '../../components/form/Textarea';
 import { useEffect, useState } from 'react';
 import { DocumentTextIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { FormModal } from '../../components/modal/FormModal';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -49,9 +54,7 @@ export function TemplatesPage() {
     <PageFrame>
       <div className="templates-page">
         <AdminPageHeader title="Templates - react" subtitle="Manage form templates for admin and therapist workflows." actions={
-          <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" onClick={() => setOpen(true)}>
-            <Icon name="plus" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Create template</span>
-          </button>
+          <Button type="button" variant="primary" icon={<Icon name="plus" className="pcd-icon pcd-icon--sm" />} onClick={() => setOpen(true)}>Create template</Button>
         } />
         <section className="templates-page__grid-section" aria-label="Template library">
           {rows.length === 0 && !list.isLoading ? (
@@ -72,9 +75,7 @@ export function TemplatesPage() {
                     <div><dt>Fields</dt><dd>{row.fields_count}</dd></div>
                   </dl>
                   <footer className="templates-page__card-footer">
-                    <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact w-full!" onClick={() => setEditing(row)}>
-                      <Icon name="pencil" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Edit template</span>
-                    </button>
+                    <Button type="button" variant="secondary" icon={<Icon name="pencil" className="pcd-icon pcd-icon--sm" />} onClick={() => setEditing(row)}>Edit template</Button>
                   </footer>
                 </article>
               ))}
@@ -112,17 +113,14 @@ function TemplateModal({ open, title, subtitle, options, templateId, initial, on
       <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; save.mutate(); }}>
         <section className="tm-section">
           <h3 className="tm-section__title">Ownership</h3>
-          <div className="templates-page__radio-group" role="radiogroup">
-            <label className="templates-page__radio"><input type="radio" name={`${prefix}-owner`} checked={fields.owner_type === 'admin'} onChange={() => set({ owner_type: 'admin', therapist_id: '' })} /> <span>Me (administrator)</span></label>
-            <label className="templates-page__radio"><input type="radio" name={`${prefix}-owner`} checked={fields.owner_type === 'therapist'} onChange={() => set({ owner_type: 'therapist' })} /> <span>Therapist</span></label>
-          </div>
+          <RadioGroup name={`${prefix}-owner`} value={fields.owner_type} options={[{ value: 'admin', label: 'Me (administrator)' }, { value: 'therapist', label: 'Therapist' }]} onChange={(value) => set(value === 'admin' ? { owner_type: value, therapist_id: '' } : { owner_type: value })} />
           {fields.owner_type === 'therapist' && (
             <div className="tm-field tm-field--full">
               <label className="tm-label" htmlFor={`${prefix}-therapist`}>Therapist <span className="tm-required">*</span></label>
-              <select id={`${prefix}-therapist`} className="tm-input" required value={fields.therapist_id} onChange={(event) => set({ therapist_id: event.target.value })}>
+              <Select id={`${prefix}-therapist`} required value={fields.therapist_id} onChange={(event) => set({ therapist_id: event.target.value })}>
                 <option value="">Select an active therapist</option>
                 {(options?.therapists ?? []).map((therapist) => <option key={therapist.id} value={therapist.id}>{therapist.label}</option>)}
-              </select>
+              </Select>
               {errors.therapist_id && <span className="tm-error">{errors.therapist_id}</span>}
             </div>
           )}
@@ -131,24 +129,24 @@ function TemplateModal({ open, title, subtitle, options, templateId, initial, on
         <section className="tm-section">
           <h3 className="tm-section__title">Template details</h3>
           <label className="tm-label" htmlFor={`${prefix}-name`}>Name <span className="tm-required">*</span></label>
-          <input id={`${prefix}-name`} className="tm-input" required minLength={1} maxLength={255} value={fields.name} onChange={(event) => set({ name: event.target.value })} />
+          <Input id={`${prefix}-name`} required minLength={1} maxLength={255} value={fields.name} onChange={(event) => set({ name: event.target.value })} />
           {errors.name && <span className="tm-error">{errors.name}</span>}
           <label className="tm-label" htmlFor={`${prefix}-desc`}>Description <span className="tm-required">*</span></label>
-          <textarea id={`${prefix}-desc`} className="tm-input tm-input--textarea" required minLength={1} maxLength={5000} rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
+          <Textarea id={`${prefix}-desc`} required minLength={1} maxLength={5000} rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
           {errors.desc && <span className="tm-error">{errors.desc}</span>}
           <label className="tm-label" htmlFor={`${prefix}-type`}>Type <span className="tm-required">*</span></label>
-          <select id={`${prefix}-type`} className="tm-input" required value={fields.type} onChange={(event) => set({ type: event.target.value })}>
+          <Select id={`${prefix}-type`} required value={fields.type} onChange={(event) => set({ type: event.target.value })}>
             <option value="">Select a type</option>
             {(options?.types ?? []).map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
-          </select>
+          </Select>
           {errors.type && <span className="tm-error">{errors.type}</span>}
-          <label className="tm-checkbox-label"><input type="checkbox" checked={fields.applies_to_case} onChange={(event) => set({ applies_to_case: event.target.checked })} /> Case</label>
-          <label className="tm-checkbox-label"><input type="checkbox" checked={fields.applies_to_session} onChange={(event) => set({ applies_to_session: event.target.checked })} /> Session</label>
+          <Checkbox checked={fields.applies_to_case} label="Case" onChange={(event) => set({ applies_to_case: event.target.checked })} />
+          <Checkbox checked={fields.applies_to_session} label="Session" onChange={(event) => set({ applies_to_session: event.target.checked })} />
           {errors.applies_to_case && <span className="tm-error">{errors.applies_to_case}</span>}
         </section>
         <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Cancel</button>
-          <button type="submit" className="tm-btn tm-btn--primary" disabled={save.isPending}><BusyButton busy={save.isPending} idleLabel={templateId ? 'Save changes' : 'Create template'} busyLabel="Saving…" /></button>
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{templateId ? 'Save changes' : 'Create template'}</Button>
         </div>
       </form>
     </FormModal>

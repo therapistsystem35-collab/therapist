@@ -97,10 +97,7 @@ main.fi-main:has(.leads-page) {
 
 .leads-page__select {
     width: 100%;
-    height: 36px;
     border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 0.35rem 0.65rem;
     font-size: 0.8125rem;
     color: #111827;
     background: #fff;
@@ -114,11 +111,6 @@ main.fi-main:has(.leads-page) {
     background: #fff;
     outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.leads-page__select:focus {
-    border-color: rgba(147, 180, 232, 0.95);
-    box-shadow: 0 0 0 3px rgba(147, 180, 232, 0.25);
 }
 
 .leads-page__checkbox-control {

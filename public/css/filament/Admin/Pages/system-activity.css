@@ -105,14 +105,10 @@
     font-size: 0.875rem;
 }
 
-
-
 .system-activity-page input::placeholder{
     color: var(--sa-ink-muted);
     opacity: 1;
 }
-
-
 
 .system-activity-page__pill-row {
     display: flex;

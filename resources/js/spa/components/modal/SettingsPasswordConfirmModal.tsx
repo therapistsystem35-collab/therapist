@@ -1,5 +1,4 @@
 import { ConfirmModal } from './ConfirmModal';
-import { BusyButton } from '../loading/BusyButton';
 
 /**
  * SettingsPasswordConfirmModal — React port of resources/views/components/settings-password-confirm-modal.blade.php.
@@ -33,18 +32,11 @@ export function SettingsPasswordConfirmModal({
       subtitle={subtitle}
       open={open}
       onClose={onCancel}
-      locked={submitting}
+      busy={submitting}
       dialogId={dialogId}
-      footer={
-        <>
-          <button type="button" className="tm-btn tm-btn--cancel" disabled={submitting} onClick={onCancel}>
-            Cancel
-          </button>
-          <button type="button" className="tm-btn tm-btn--primary" disabled={submitting} onClick={onConfirm}>
-            <BusyButton busy={submitting} idleLabel="Confirm change" busyLabel="Changing…" />
-          </button>
-        </>
-      }
+      confirmLabel="Confirm change"
+      busyLabel="Changing…"
+      onConfirm={onConfirm}
     >
       <p className="tm-confirm-text">{body}</p>
       <p className="tm-confirm-hint">{hint}</p>

@@ -53,7 +53,7 @@
     {{-- Feature wheel default preview — the remaining screenshots lazy-load. --}}
     <link rel="preload" href="{{ asset('Images/spin-images/patient records.webp') }}" as="image" type="image/webp">
 
-    {{-- Shared nav / footer / .tl-btn tokens + self-hosted Literata (@font-face in home.css). --}}
+    {{-- Shared nav / footer / .tl-btn tokens. Manrope is the face; Arabic glyphs fall through to Plex. --}}
     <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}?v={{ filemtime(public_path('css/filament/public/home.css')) }}">
 
     {{-- Homepage-specific: hero, sections, plan cards --}}

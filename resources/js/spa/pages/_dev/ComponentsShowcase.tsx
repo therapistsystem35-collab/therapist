@@ -8,7 +8,7 @@ import { DraftRestoredNote } from '../../components/modal/DraftRestoredNote';
 import { SettingsSaveConfirmModal } from '../../components/modal/SettingsSaveConfirmModal';
 import { SettingsPasswordConfirmModal } from '../../components/modal/SettingsPasswordConfirmModal';
 import { DevicesRevokeConfirmModal } from '../../components/modal/DevicesRevokeConfirmModal';
-import { BusyButton } from '../../components/loading/BusyButton';
+import { Button } from '../../components/ui/Button';
 import { BrandMark } from '../../components/loading/BrandMark';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { TableOverlay } from '../../components/loading/TableOverlay';
@@ -21,12 +21,13 @@ import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { Breadcrumb } from '../../components/ui/Breadcrumb';
 import { Icon } from '../../components/ui/Icon';
 import { UI_ICON_PATHS } from '../../components/ui/iconPaths';
+import { Pagination } from '../../components/ui/Pagination';
 import { PaginationNumbered } from '../../components/ui/PaginationNumbered';
 import { PaginationFooter } from '../../components/ui/PaginationFooter';
 import { InfoTip } from '../../components/ui/InfoTip';
 import { CharLimitHint } from '../../components/ui/CharLimitHint';
 import { TruncatedNotes } from '../../components/ui/TruncatedNotes';
-import { FormFieldError, fieldA11y } from '../../components/form/FormFieldError';
+import { fieldA11y } from '../../components/form/FormFieldError';
 import { Field } from '../../components/form/Field';
 import { Input } from '../../components/form/Input';
 import { Textarea } from '../../components/form/Textarea';
@@ -43,7 +44,7 @@ import { Tabs } from '../../components/ui/Tabs';
 import { Popover } from '../../components/ui/Popover';
 import { Tooltip } from '../../components/ui/Tooltip';
 import { Stack, Grid, Cluster } from '../../components/ui/layout';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/Table';
+import { Table } from '../../components/ui/Table';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
 import { NationalitySelect } from '../../components/form/NationalitySelect';
 import { PracticeTimezoneInput } from '../../components/form/PracticeTimezoneInput';
@@ -51,7 +52,6 @@ import { SearchableSelect } from '../../components/form/SearchableSelect';
 import { Toaster } from '../../components/toast/Toaster';
 import { toast } from '../../lib/toast/toast';
 import { Avatar } from '../../components/laralcn/Avatar';
-import { Button } from '../../components/laralcn/Button';
 import { Collapsible } from '../../components/laralcn/Collapsible';
 import { DropdownMenu } from '../../components/laralcn/DropdownMenu';
 import { Separator } from '../../components/laralcn/Separator';
@@ -75,6 +75,7 @@ import '../../../../../public/css/filament/loading.css';
 import '../../../../../public/css/filament/page-loader.css';
 import '../../../../../public/css/filament/Physio/physio-pcd-components.css';
 import '../../../../../public/css/filament/form-modal.css';
+import '../../styles/tokens.css';
 import '../../../../../public/css/filament/modal-overlay.css';
 import '../../../../../public/css/filament/Physio/Patient/patientMedicalHistory.css';
 import '../../../../../public/css/filament/Physio/Pages/settings.css';
@@ -183,12 +184,13 @@ function DesignContract() {
         These names and allowed props are the design-system plan. The control under each list is the live component. A page passes only the allowed props.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        <ContractRow name="Button" allowed="variant (primary | secondary | danger | ghost), type, disabled, busy, busyLabel, icon" live="laralcn Button. busy is not on it yet.">
+        <ContractRow name="Button" allowed="variant (primary | secondary | danger | ghost), type, disabled, busy, busyLabel, icon">
           <Cluster>
             <Button type="button">Save changes</Button>
             <Button type="button" variant="secondary">Secondary</Button>
-            <Button type="button" variant="destructive">Danger</Button>
+            <Button type="button" variant="danger">Danger</Button>
             <Button type="button" variant="ghost">Ghost</Button>
+            <Button type="button" busy busyLabel="Saving…">Saving</Button>
           </Cluster>
         </ContractRow>
 
@@ -259,16 +261,16 @@ function DesignContract() {
 
         <ContractRow name="FormModal" allowed="open, title, subtitle, busy, onClose, children">
           <Button type="button" onClick={() => setOpen(true)}>Open form</Button>
-          <FormModal title="Add patient" subtitle="Fill the required fields." open={open} locked={false} onClose={() => setOpen(false)}>
-            <Field id="contract-modal-name" label="Full name">
+          <FormModal title="Add patient" subtitle="Fill the required fields." open={open} busy={false} onClose={() => setOpen(false)} submitLabel="Save changes" onSubmit={() => setOpen(false)}>
+            <Field id="contract-modal-name" label="Full name" error={name ? null : undefined}>
               <Input id="contract-modal-name" value={name} onChange={(event) => setName(event.target.value)} />
             </Field>
           </FormModal>
         </ContractRow>
 
         <ContractRow name="ConfirmModal" allowed="open, title, body, variant (confirm | danger), busy, onConfirm, onClose">
-          <Button type="button" variant="destructive" onClick={() => setConfirmOpen(true)}>Delete</Button>
-          <ConfirmModal title="Delete patient?" subtitle="This cannot be undone." variant="confirm" open={confirmOpen} onClose={() => setConfirmOpen(false)} footer={<Button type="button" variant="destructive" onClick={() => setConfirmOpen(false)}>Delete</Button>}>
+          <Button type="button" variant="danger" onClick={() => setConfirmOpen(true)}>Delete</Button>
+          <ConfirmModal title="Delete patient?" body="This cannot be undone." variant="danger" open={confirmOpen} onClose={() => setConfirmOpen(false)} onConfirm={() => setConfirmOpen(false)} confirmLabel="Delete">
             <p>Remove this patient from the list.</p>
           </ConfirmModal>
         </ContractRow>
@@ -283,21 +285,12 @@ function DesignContract() {
           </Card>
         </ContractRow>
 
-        <ContractRow name="Table" allowed="columns, rows, empty" live="Table parts. columns and rows are not props yet.">
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableHeader>Patient</TableHeader>
-                <TableHeader>Status</TableHeader>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              <TableRow>
-                <TableCell>Elias Saad</TableCell>
-                <TableCell>Active</TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
+        <ContractRow name="Table" allowed="columns, rows, empty">
+          <Table
+            columns={[{ key: 'patient', header: 'Patient' }, { key: 'status', header: 'Status' }]}
+            rows={[{ patient: 'Elias Saad', status: 'Active' }]}
+            empty="No patients"
+          />
         </ContractRow>
 
         <ContractRow name="Tabs" allowed="value, tabs, onChange">
@@ -312,15 +305,15 @@ function DesignContract() {
         </ContractRow>
 
         <ContractRow name="EmptyState" allowed="title, description, icon, action">
-          <EmptyState title="No patients yet" description="Add your first patient to get started." icon={InboxIcon} actions={<Button type="button">Add patient</Button>} />
+          <EmptyState title="No patients yet" description="Add your first patient to get started." icon={InboxIcon} action={<Button type="button">Add patient</Button>} />
         </ContractRow>
 
-        <ContractRow name="Pagination" allowed="page, lastPage, onPage" live="PaginationNumbered">
-          <PaginationNumbered total={240} perPage={25} currentPage={page} lastPage={10} onPage={setPage} label="patients" />
+        <ContractRow name="Pagination" allowed="page, lastPage, onPage">
+          <Pagination page={page} lastPage={10} onPage={setPage} />
         </ContractRow>
 
         <ContractRow name="Badge" allowed="tone (neutral | success | warning | danger), children" live="pcd status tones">
-          <Badge tone="active">Active</Badge>
+          <Badge tone="success">Active</Badge>
         </ContractRow>
 
         <ContractRow name="Alert" allowed="tone, title, children">
@@ -328,7 +321,7 @@ function DesignContract() {
         </ContractRow>
 
         <ContractRow name="toast()" allowed="tone, title, description" live="toast({ title, body, status })">
-          <Button type="button" onClick={() => toast({ title: 'Saved', body: 'The patient was added.', status: 'success' })}>
+          <Button type="button" onClick={() => toast({ tone: 'success', title: 'Saved', description: 'The patient was added.' })}>
             Show toast
           </Button>
           <Toaster />
@@ -346,8 +339,11 @@ function DesignContract() {
             <Field id="contract-grid-a" label="Given name">
               <Input id="contract-grid-a" placeholder="Given name" />
             </Field>
-            <Field id="contract-grid-b" label="Family name" full>
+            <Field id="contract-grid-b" label="Family name">
               <Input id="contract-grid-b" placeholder="Family name" />
+            </Field>
+            <Field id="contract-grid-c" label="Notes" full>
+              <Input id="contract-grid-c" placeholder="Notes" />
             </Field>
           </Grid>
         </ContractRow>
@@ -419,7 +415,7 @@ export function ComponentsShowcase() {
         title="Shared components"
         subtitle="Phase 0 contract, then every React port with its states. Dev only."
         meta={<span className="admin-page-header__badge admin-page-header__badge--success">Dev</span>}
-        actions={<Button size="sm">laralcn Button</Button>}
+        actions={<Button>laralcn Button</Button>}
       />
 
       <DesignContract />
@@ -450,56 +446,32 @@ export function ComponentsShowcase() {
         titleHelp="Fields marked * are required. Validation errors keep this modal open."
         dialogId="demo-form"
         open={formOpen}
-        locked={formBusy}
+        busy={formBusy}
         onClose={() => setFormOpen(false)}
+        submitLabel="Save patient"
+        busyLabel="Saving…"
+        onSubmit={() => {
+          setFormBusy(true);
+          window.setTimeout(() => {
+            setFormBusy(false);
+            setNameError('The first name field is required.');
+          }, 1200);
+        }}
       >
         <DraftRestoredNote restored note={null} />
-        <div className="tm-form-body">
-          <div className="tm-section">
-            <label className="tm-label" htmlFor="demo-first-name">
-              First name
-            </label>
-            <input id="demo-first-name" className="tm-input" {...fieldA11y('first_name', nameError)} onChange={() => setNameError(null)} />
-            <FormFieldError field="first_name" error={nameError} />
-          </div>
-        </div>
-        <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" disabled={formBusy} onClick={() => setFormOpen(false)}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="tm-btn tm-btn--primary"
-            disabled={formBusy}
-            onClick={() => {
-              setFormBusy(true);
-              window.setTimeout(() => {
-                setFormBusy(false);
-                setNameError('The first name field is required.');
-              }, 1200);
-            }}
-          >
-            <BusyButton busy={formBusy} idleLabel="Save patient" busyLabel="Saving…" />
-          </button>
-        </div>
+        <Field id="demo-first-name" label="First name" required error={nameError}>
+          <Input id="demo-first-name" invalid={Boolean(nameError)} onChange={() => setNameError(null)} />
+        </Field>
       </FormModal>
 
       <ConfirmModal
         title="Delete notifications?"
         subtitle="This action cannot be undone."
-        variant={confirmVariant ?? 'confirm'}
+        variant={confirmVariant === 'alert' ? 'danger' : 'confirm'}
         open={confirmVariant !== null}
         onClose={() => setConfirmVariant(null)}
-        footer={
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setConfirmVariant(null)}>
-              Cancel
-            </button>
-            <button type="button" className="tm-btn tm-btn--danger" onClick={() => setConfirmVariant(null)}>
-              Delete
-            </button>
-          </>
-        }
+        onConfirm={() => setConfirmVariant(null)}
+        confirmLabel="Delete"
       >
         <p className="tm-confirm-text">
           Are you sure you want to permanently delete <strong className="tm-confirm-name">3</strong> notification(s)?
@@ -526,17 +498,17 @@ export function ComponentsShowcase() {
       />
 
       <Section title="Loading">
-        <button
+        <Button
           type="button"
-          className="tm-btn tm-btn--primary"
-          disabled={busy}
+          busy={busy}
+          busyLabel="Saving…"
           onClick={() => {
             setBusy(true);
             window.setTimeout(() => setBusy(false), 1500);
           }}
         >
-          <BusyButton busy={busy} idleLabel="Save changes" busyLabel="Saving…" />
-        </button>
+          Save changes
+        </Button>
         <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setSection((v) => !v)}>
           Toggle section overlay
         </button>
@@ -555,7 +527,7 @@ export function ComponentsShowcase() {
             Simulate upload
           </button>
         </UploadProgress>
-        <BrandMark size="sm" />
+        <BrandMark />
         <HeartbeatLoader />
         <LogoLoader />
         <div style={{ width: '100%' }}>
@@ -604,7 +576,7 @@ export function ComponentsShowcase() {
       </Section>
 
       <Section title="Form controls">
-        <Card title="Patient" subtitle="Shared field chrome" className="max-w-xl">
+        <Card title="Patient" subtitle="Shared field chrome">
           <Stack>
             <Grid>
               <Field id="demo-given" label="Given name" required error={nameError}>
@@ -629,8 +601,6 @@ export function ComponentsShowcase() {
             <Checkbox label="Consent to contact" defaultChecked />
             <RadioGroup
               name="demo-visit"
-              label="Visit"
-              inline
               value={visit}
               onChange={setVisit}
               options={[
@@ -646,14 +616,14 @@ export function ComponentsShowcase() {
 
       <Section title="Surface">
         <Cluster>
-          <Badge tone="active">Active</Badge>
-          <Badge tone="hold">On hold</Badge>
-          <Badge tone="closed">Closed</Badge>
-          <Badge tone="severe">Severe</Badge>
-          <Badge tone="header-success">Approved</Badge>
+          <Badge tone="success">Active</Badge>
+          <Badge tone="warning">On hold</Badge>
+          <Badge tone="danger">Closed</Badge>
+          <Badge tone="danger">Severe</Badge>
+          <Badge tone="success">Approved</Badge>
         </Cluster>
         <Alert tone="warning">This case is read only.</Alert>
-        <Alert tone="error">The first name field is required.</Alert>
+        <Alert tone="danger">The first name field is required.</Alert>
         <Tabs
           value={tab}
           onChange={setTab}
@@ -662,37 +632,28 @@ export function ComponentsShowcase() {
             { id: 'security', label: 'Security' },
           ]}
         />
-        <Popover trigger={<Button variant="outline" size="sm">Open popover</Button>}>
+        <Popover trigger={<Button variant="secondary">Open popover</Button>}>
           <p className="tm-hint">Same panel as the account menu.</p>
         </Popover>
         <Tooltip label="Save changes">
-          <Button size="sm">Hover</Button>
+          <Button>Hover</Button>
         </Tooltip>
         <div style={{ width: '100%' }}>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableHeader>Patient</TableHeader>
-                <TableHeader>Status</TableHeader>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              <TableRow>
-                <TableCell>Elias Saad</TableCell>
-                <TableCell>Active</TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
+          <Table
+            columns={[{ key: 'patient', header: 'Patient' }, { key: 'status', header: 'Status' }]}
+            rows={[{ patient: 'Elias Saad', status: 'Active' }]}
+            empty="No patients"
+          />
         </div>
       </Section>
 
       <Section title="Form inputs">
         <div style={{ width: 320 }}>
-          <PhoneCountryInput id="demo-phone" options={PHONE_OPTIONS} value={phone} onChange={setPhone} className="pt-input pt-input--plain" errorKey="phone" />
+          <PhoneCountryInput id="demo-phone" options={PHONE_OPTIONS} value={phone} onChange={setPhone} />
           <p>E.164: {phone || '—'}</p>
         </div>
         <div style={{ width: 280 }}>
-          <NationalitySelect id="demo-nationality" options={NATIONALITY_OPTIONS} value={nationality} onChange={setNationality} buttonClass="pt-input pt-input--plain" />
+          <NationalitySelect id="demo-nationality" options={NATIONALITY_OPTIONS} value={nationality} onChange={setNationality} />
           <p>Value: {nationality}</p>
         </div>
         <div style={{ width: 320 }}>
@@ -704,12 +665,12 @@ export function ComponentsShowcase() {
       <Section title="laralcn primitives">
         <Avatar fallback="P" />
         <Avatar src="/Images/icon.png" alt="TheraLink" />
-        {(['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'] as const).map((variant) => (
-          <Button key={variant} variant={variant} size="sm">
+        {(['primary', 'secondary', 'danger', 'ghost'] as const).map((variant) => (
+          <Button key={variant} variant={variant}>
             {variant}
           </Button>
         ))}
-        <DropdownMenu align="end" trigger={<Button variant="outline">Account ▾</Button>}>
+        <DropdownMenu align="end" trigger={<Button variant="secondary">Account ▾</Button>}>
           {(close) => (
             <button type="button" className="flex w-full items-center gap-2 whitespace-nowrap rounded-sm px-3 py-2 text-sm hover:bg-accent" onClick={close}>
               Sign out

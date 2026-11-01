@@ -1,32 +1,19 @@
-import type { HTMLAttributes, ReactNode } from 'react';
-import { cn } from '../../lib/cn';
+import type { ReactNode } from 'react';
 
-/** Stack — a vertical group. Gap steps are the spacing scale already in the theme. */
-export function Stack({ gap = '4', className, children, ...rest }: HTMLAttributes<HTMLDivElement> & { gap?: '2' | '3' | '4' | '6'; children?: ReactNode }) {
-  return (
-    <div className={cn('flex flex-col', gap === '2' && 'gap-2', gap === '3' && 'gap-3', gap === '4' && 'gap-4', gap === '6' && 'gap-6', className)} {...rest}>
-      {children}
-    </div>
-  );
+/** Vertical rhythm. Gap is a token step. */
+export function Stack({ gap = '4', children }: { gap?: '2' | '3' | '4' | '6'; children?: ReactNode }) {
+  return <div className={`tl-stack tl-stack--${gap}`}>{children}</div>;
 }
 
 /**
- * Grid — `div.tm-grid` (two columns, one column below 767px).
- * `names` is the three-column name row (`.tm-grid--names`).
+ * Two columns from the `4` spacing step, one column below 639px.
+ * A child Field with `full` spans both columns.
  */
-export function Grid({ names = false, className, children, ...rest }: HTMLAttributes<HTMLDivElement> & { names?: boolean; children?: ReactNode }) {
-  return (
-    <div className={cn('tm-grid', names && 'tm-grid--names', className)} {...rest}>
-      {children}
-    </div>
-  );
+export function Grid({ children }: { children?: ReactNode }) {
+  return <div className="tm-grid">{children}</div>;
 }
 
-/** Cluster — a wrapping row, the same flex pattern as card action rows. */
-export function Cluster({ className, children, ...rest }: HTMLAttributes<HTMLDivElement> & { children?: ReactNode }) {
-  return (
-    <div className={cn('flex flex-wrap items-center gap-2', className)} {...rest}>
-      {children}
-    </div>
-  );
+/** A wrapping row of actions. The row owns the gap. */
+export function Cluster({ children }: { children?: ReactNode }) {
+  return <div className="tl-cluster">{children}</div>;
 }

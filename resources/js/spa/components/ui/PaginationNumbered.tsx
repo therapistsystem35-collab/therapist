@@ -22,7 +22,6 @@ export interface PaginationNumberedProps {
   showSummary?: boolean;
   /** Blade `wire:loading.attr="disabled"`. */
   busy?: boolean;
-  className?: string;
 }
 
 export function visiblePageWindow(currentPage: number, lastPage: number, maxVisible: number): number[] {
@@ -48,7 +47,6 @@ export function PaginationNumbered({
   maxVisible = 7,
   showSummary = true,
   busy = false,
-  className,
 }: PaginationNumberedProps) {
   const last = Math.max(1, Math.trunc(lastPage));
   const current = Math.max(1, Math.min(Math.trunc(currentPage), last));
@@ -57,7 +55,7 @@ export function PaginationNumbered({
   const pages = visiblePageWindow(current, last, maxVisible);
 
   return (
-    <nav className={cn('tl-pagination tl-pagination--numbered', className)} aria-label="Pagination">
+    <nav className="tl-pagination tl-pagination--numbered" aria-label="Pagination">
       {showSummary && (
         <p className="tl-pagination__summary">
           {total === 0 ? (

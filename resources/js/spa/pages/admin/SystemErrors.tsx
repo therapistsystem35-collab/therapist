@@ -6,9 +6,10 @@ import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { FormModal } from '../../components/modal/FormModal';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { TableOverlay } from '../../components/loading/TableOverlay';
+import { Input } from '../../components/form/Input';
+import { Button } from '../../components/ui/Button';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -105,22 +106,21 @@ export function SystemErrorsPage() {
         <div className="system-errors-page__toolbar">
           <label className="system-errors-page__search">
             <span className="sr-only">Search errors</span>
-            <input
+            <Input
               type="search"
-              className="system-errors-page__search-input"
               placeholder="Search message or URL…"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
           </label>
-          <button
+          <Button
             type="button"
-            className="system-errors-page__danger-button"
+            variant="danger"
             disabled={(meta?.total ?? 0) === 0}
             onClick={() => setClearOpen(true)}
           >
             Clear all
-          </button>
+          </Button>
         </div>
 
         <section className="system-errors-page__panel" aria-label="System errors">
@@ -155,12 +155,8 @@ export function SystemErrorsPage() {
                         <td><span className="system-errors-page__preview">{row.preview}</span></td>
                         <td>
                           <div className="system-errors-page__actions">
-                            <button type="button" className="system-errors-page__details-button" aria-label={`View error ${row.datetime_full}`} onClick={() => setViewing(row)}>
-                              View
-                            </button>
-                            <button type="button" className="system-errors-page__delete-button" aria-label={`Delete error ${row.datetime_full}`} onClick={() => setPendingDelete(row)}>
-                              Delete
-                            </button>
+                            <Button type="button" variant="secondary" aria-label={`View error ${row.datetime_full}`} onClick={() => setViewing(row)}>View</Button>
+                            <Button type="button" variant="danger" aria-label={`Delete error ${row.datetime_full}`} onClick={() => setPendingDelete(row)}>Delete</Button>
                           </div>
                         </td>
                       </tr>
@@ -201,32 +197,18 @@ export function SystemErrorsPage() {
             </div>
           )}
           <div className="tm-footer">
-            <button type="button" className="tm-btn tm-btn--cancel" onClick={() => { if (!remove.isPending) setViewing(null); }}>Close</button>
+            <Button type="button" variant="secondary" onClick={() => { if (!remove.isPending) setViewing(null); }}>Close</Button>
             {viewing && (
-              <button type="button" className="tm-btn tm-btn--danger" onClick={() => setPendingDelete(viewing)}>Delete</button>
+              <Button type="button" variant="danger" onClick={() => setPendingDelete(viewing)}>Delete</Button>
             )}
           </div>
         </FormModal>
 
-        <ConfirmModal title="Delete this error?" dialogId="system-error-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} footer={
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={remove.isPending} onClick={() => setPendingDelete(null)}>Cancel</button>
-            <button type="button" className="tm-btn tm-btn--danger" disabled={remove.isPending || pendingDelete === null} onClick={() => pendingDelete && remove.mutate(pendingDelete.id)}>
-              <BusyButton busy={remove.isPending} idleLabel="Delete" busyLabel="Deleting…" />
-            </button>
-          </>
-        }>
+        <ConfirmModal title="Delete this error?" dialogId="system-error-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null}>
           <p className="tm-confirm-text">Remove this system error record? This cannot be undone.</p>
         </ConfirmModal>
 
-        <ConfirmModal title="Clear all errors?" dialogId="system-error-clear-all" variant="alert" open={clearOpen} locked={clearAll.isPending} onClose={() => { if (!clearAll.isPending) setClearOpen(false); }} footer={
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={clearAll.isPending} onClick={() => setClearOpen(false)}>Cancel</button>
-            <button type="button" className="tm-btn tm-btn--danger" disabled={clearAll.isPending} onClick={() => clearAll.mutate()}>
-              <BusyButton busy={clearAll.isPending} idleLabel="Clear all" busyLabel="Clearing…" />
-            </button>
-          </>
-        }>
+        <ConfirmModal title="Clear all errors?" dialogId="system-error-clear-all" variant="alert" open={clearOpen} locked={clearAll.isPending} onClose={() => { if (!clearAll.isPending) setClearOpen(false); }}  onConfirm={() => clearAll.mutate()} confirmLabel="Clear all" busy={clearAll.isPending} busyLabel="Clearing…" confirmDisabled={clearAll.isPending}>
           <p className="tm-confirm-text">Delete every system error record? Scheduled prune also removes rows older than the retention window.</p>
         </ConfirmModal>
       </div>
@@ -248,14 +230,14 @@ function ErrorPagination({ page, lastPage, from, to, total, onPage }: { page: nu
           {page <= 1 ? (
             <span className="relative inline-flex items-center px-4 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default leading-5 rounded-md">« Previous</span>
           ) : (
-            <button type="button" className="relative inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 rounded-md" onClick={() => go(page - 1)}>« Previous</button>
+            <Button type="button" variant="secondary" onClick={() => go(page - 1)}>« Previous</Button>
           )}
         </span>
         <span>
           {page >= lastPage ? (
             <span className="relative inline-flex items-center px-4 py-2 ml-3 text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default leading-5 rounded-md">Next »</span>
           ) : (
-            <button type="button" className="relative inline-flex items-center px-4 py-2 ml-3 text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 rounded-md" onClick={() => go(page + 1)}>Next »</button>
+            <Button type="button" variant="secondary" onClick={() => go(page + 1)}>Next »</Button>
           )}
         </span>
       </div>
@@ -267,7 +249,7 @@ function ErrorPagination({ page, lastPage, from, to, total, onPage }: { page: nu
           {page <= 1 ? (
             <span aria-disabled="true" aria-label="« Previous"><span className="relative inline-flex items-center px-2 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default rounded-l-md leading-5" aria-hidden="true"><Chevron direction="left" /></span></span>
           ) : (
-            <button type="button" className="relative inline-flex items-center px-2 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-l-md leading-5" aria-label="« Previous" onClick={() => go(page - 1)}><Chevron direction="left" /></button>
+            <Button type="button" variant="ghost" aria-label="« Previous" icon={<Chevron direction="left" />} onClick={() => go(page - 1)} />
           )}
           {items.map((item, index) => (
             item === '…' ? (
@@ -275,13 +257,13 @@ function ErrorPagination({ page, lastPage, from, to, total, onPage }: { page: nu
             ) : item === page ? (
               <span key={item} aria-current="page"><span className="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default leading-5">{item}</span></span>
             ) : (
-              <button key={item} type="button" className="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5" aria-label={`Go to page ${item}`} onClick={() => go(item)}>{item}</button>
+              <Button key={item} type="button" variant="secondary" aria-label={`Go to page ${item}`} onClick={() => go(item)}>{item}</Button>
             )
           ))}
           {page >= lastPage ? (
             <span aria-disabled="true" aria-label="Next »"><span className="relative inline-flex items-center px-2 py-2 -ml-px text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default rounded-r-md leading-5" aria-hidden="true"><Chevron direction="right" /></span></span>
           ) : (
-            <button type="button" className="relative inline-flex items-center px-2 py-2 -ml-px text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-r-md leading-5" aria-label="Next »" onClick={() => go(page + 1)}><Chevron direction="right" /></button>
+            <Button type="button" variant="ghost" aria-label="Next »" icon={<Chevron direction="right" />} onClick={() => go(page + 1)} />
           )}
         </span>
       </div>

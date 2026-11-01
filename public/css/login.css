@@ -100,6 +100,13 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
 /*
  * Soft brand blobs — oversized ellipses with multi-stop falloff so color
  * reaches transparency well before the shape edge (no perceptible disc rim).

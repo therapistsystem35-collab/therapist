@@ -1,9 +1,13 @@
 import { forwardRef, type TextareaHTMLAttributes } from 'react';
-import { cn } from '../../lib/cn';
 
-/** Textarea — `textarea.tm-input` (height, padding, and resize already in form-modal.css). */
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }>(
-  function Textarea({ invalid = false, className, ...rest }, ref) {
-    return <textarea ref={ref} className={cn('tm-input', (invalid || rest['aria-invalid'] === 'true' || rest['aria-invalid'] === true) && 'is-invalid', className)} {...rest} />;
-  },
-);
+type TextareaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className' | 'style' | 'rows'> & {
+  invalid?: boolean;
+  rows?: 3 | 6;
+};
+
+/** Multiline field. Same border, radius, and focus as Input. Rows are 3 or 6. */
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea({ invalid = false, rows = 3, ...rest }, ref) {
+  const ariaInvalid = invalid || rest['aria-invalid'] === true || rest['aria-invalid'] === 'true';
+
+  return <textarea ref={ref} rows={rows} className={ariaInvalid ? 'tm-input is-invalid' : 'tm-input'} {...rest} />;
+});

@@ -1,9 +1,7 @@
 /* Booking tab (Physio Settings). All classes are prefixed `bkset__`. Panel CSS: raw @media / @container only.
    Logical properties throughout so the tab flips in right-to-left languages.
    Cards are full width with a one-line header (title, then the card's main control on the right): the
-   two-column split used by Profile left most of this tab's left column empty. */
-
-.bkset {
+   two-column split used by Profile left most of this tab's left column empty. */.bkset{
     --bk-primary: var(--physio-primary, #1a6b9e);
     --bk-primary-hover: var(--physio-primary-hover, #155a7f);
     --bk-soft: var(--tm-brand-soft-bg, rgba(26, 107, 158, 0.08));
@@ -30,31 +28,22 @@
     min-width: 0;
     container-type: inline-size;
     container-name: bkset;
-}
+}/* ── Shared text ── */
 
-/* ── Shared text ── */
-
-.bkset__hint,
-.bkset__empty {
+.bkset__hint, .bkset__empty{
     margin: 0;
     font-size: 0.8125rem;
     line-height: 1.45;
     color: var(--bk-muted);
-}
-
-.bkset__label {
+}.bkset__label{
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--bk-text);
-}
-
-.bkset__error {
+}.bkset__error{
     margin: 0;
     font-size: 0.8125rem;
     color: var(--bk-danger);
-}
-
-.bkset__sr {
+}.bkset__sr{
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -63,36 +52,28 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-}
-
-.bkset__label-row {
+}.bkset__label-row{
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
     min-width: 0;
-}
+}/* ── Card header: title on the start side, the card's main control on the end side ── */
 
-/* ── Card header: title on the start side, the card's main control on the end side ── */
-
-.bkset__card-head {
+.bkset__card-head{
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.625rem 1rem;
     margin-block-end: 1rem;
-}
-
-.bkset__card-title {
+}.bkset__card-title{
     margin: 0;
     font-size: 1.0625rem;
     font-weight: 650;
     letter-spacing: -0.01em;
     line-height: 1.3;
     color: var(--bk-text);
-}
-
-.bkset__chip {
+}.bkset__chip{
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
@@ -103,16 +84,12 @@
     font-size: 0.75rem;
     font-weight: 500;
     color: var(--bk-muted);
-}
-
-.bkset__chip-icon {
+}.bkset__chip-icon{
     inline-size: 0.875rem;
     block-size: 0.875rem;
-}
+}/* ── Buttons: one motion language (lift on hover, press on active, ring on focus) ── */
 
-/* ── Buttons: one motion language (lift on hover, press on active, ring on focus) ── */
-
-.bkset__btn {
+.bkset__btn{
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -124,61 +101,41 @@
         color var(--bk-fast) var(--bk-ease),
         box-shadow var(--bk-fast) var(--bk-ease),
         transform var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__btn:hover:not(:disabled) {
+}.bkset__btn:hover:not(:disabled){
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-}
-
-.bkset__btn:active:not(:disabled) {
+}.bkset__btn:active:not(:disabled){
     transform: translateY(0) scale(0.98);
     box-shadow: none;
-}
-
-.bkset__btn:focus-visible {
+}.bkset__btn:focus-visible{
     outline: none;
     box-shadow: var(--bk-ring);
-}
-
-.bkset__btn.is-copied {
+}.bkset__btn.is-copied{
     border-color: #15803d;
     background: #15803d;
     color: #fff;
-}
-
-.bkset__btn-icon {
+}.bkset__btn-icon{
     flex: none;
     inline-size: 1.0625rem;
     block-size: 1.0625rem;
-}
-
-.bkset__btn-quiet {
+}.bkset__btn-quiet{
     border: 1px solid var(--bk-border);
     background: var(--bk-surface);
     color: var(--bk-text);
-}
-
-.bkset__btn-quiet:hover:not(:disabled) {
+}.bkset__btn-quiet:hover:not(:disabled){
     border-color: var(--bk-soft-border);
     background: var(--bk-soft);
     color: var(--bk-primary);
-}
-
-.bkset__btn-small {
+}.bkset__btn-small{
     min-block-size: 2.25rem;
     padding-block: 0.25rem;
     padding-inline: 0.75rem;
     font-size: 0.8125rem;
-}
-
-.bkset__btn-danger {
+}.bkset__btn-danger{
     border: 1px solid #f1b5ae;
     background: transparent;
     color: var(--bk-danger);
-}
-
-.bkset__text-btn {
+}.bkset__text-btn{
     display: inline-flex;
     align-items: center;
     min-block-size: 2rem;
@@ -191,22 +148,14 @@
     font-weight: 500;
     cursor: pointer;
     transition: background-color var(--bk-fast) var(--bk-ease), color var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__text-btn:hover {
+}.bkset__text-btn:hover{
     background: var(--bk-soft);
-}
-
-.bkset__text-btn--danger {
+}.bkset__text-btn--danger{
     color: var(--bk-danger);
-}
-
-.bkset__text-btn--danger:hover {
+}.bkset__text-btn--danger:hover{
     background: var(--bk-danger-soft);
-}
-
-/* Icon-only button (remove a range, remove time off). 2.25rem square: above the 24px web target minimum. */
-.bkset__icon-btn {
+}/* Icon-only button (remove a range, remove time off). 2.25rem square: above the 24px web target minimum. */
+.bkset__icon-btn{
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -220,23 +169,15 @@
     color: var(--bk-muted);
     cursor: pointer;
     transition: background-color var(--bk-fast) var(--bk-ease), color var(--bk-fast) var(--bk-ease), transform var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__icon-btn:hover {
+}.bkset__icon-btn:hover{
     background: var(--bk-danger-soft);
     color: var(--bk-danger);
-}
-
-.bkset__icon-btn:active {
+}.bkset__icon-btn:active{
     transform: scale(0.92);
-}
-
-.bkset__icon-btn-icon {
+}.bkset__icon-btn-icon{
     inline-size: 1.125rem;
     block-size: 1.125rem;
-}
-
-.bkset__add {
+}.bkset__add{
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -250,92 +191,56 @@
     font-weight: 500;
     cursor: pointer;
     transition: background-color var(--bk-fast) var(--bk-ease), border-color var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__add:hover {
+}.bkset__add:hover{
     border-style: solid;
     background: var(--bk-soft);
-}
-
-.bkset__add-icon {
+}.bkset__add-icon{
     flex: none;
     inline-size: 1rem;
     block-size: 1rem;
-}
-
-:is(.bkset__text-btn, .bkset__icon-btn, .bkset__add, .bkset__menu-item, .bkset__more-toggle):focus-visible {
+}:is(.bkset__text-btn, .bkset__icon-btn, .bkset__add, .bkset__menu-item, .bkset__more-toggle):focus-visible{
     outline: 2px solid var(--bk-primary);
     outline-offset: 1px;
-}
-
-.bkset__actions {
+}.bkset__actions{
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 0.5rem;
-}
-
-/* ── Fields ── */
-
-.bkset .tm-input{
-    transition: border-color var(--bk-fast) var(--bk-ease), box-shadow var(--bk-fast) var(--bk-ease), background-color var(--bk-fast) var(--bk-ease);
-}
-
-
-
-
-
-.bkset__fields {
+}.bkset__fields{
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem 1.25rem;
-}
-
-.bkset__opt {
+}.bkset__opt{
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
     min-width: 0;
-}
-
-.bkset__opt-control {
+}.bkset__opt-control{
     display: flex;
     align-items: center;
     gap: 0.5rem;
     min-width: 0;
-}
-
-/* .tm-input is width:100%; here the select shares the row with its suffix ("before the session"). */
-.bkset__opt-control .bkset__select {
+}/* .tm-input is width:100%; here the select shares the row with its suffix ("before the session"). */
+.bkset__opt-control .bkset__select{
     flex: 1 1 auto;
     inline-size: auto;
     min-inline-size: 0;
-}
-
-.bkset__suffix {
+}.bkset__suffix{
     flex: none;
     font-size: 0.8125rem;
     white-space: nowrap;
     color: var(--bk-muted);
-}
-
-/* A dropdown with a suffix reads as one joined control ("[3 hours ⌄ | before the session]"), so every
+}/* A dropdown with a suffix reads as one joined control ("[3 hours ⌄ | before the session]"), so every
    field in a row has the same outer width and the suffix never floats loose at the card edge. */
-.bkset__opt-control:has(> .bkset__select + .bkset__suffix) {
+.bkset__opt-control:has(> .bkset__select + .bkset__suffix){
     gap: 0;
-}
-
-.bkset__opt-control > .bkset__select:has(+ .bkset__suffix) {
+}.bkset__opt-control > .bkset__select:has(+ .bkset__suffix){
     border-start-end-radius: 0;
     border-end-end-radius: 0;
-}
-
-.bkset__opt-control > .bkset__select:focus {
+}.bkset__opt-control > .bkset__select:focus{
     position: relative;
     z-index: 1;
-}
-
-.bkset__opt-control > .bkset__select + .bkset__suffix {
+}.bkset__opt-control > .bkset__select + .bkset__suffix{
     display: inline-flex;
     align-items: center;
     align-self: stretch;
@@ -345,38 +250,19 @@
     border-start-end-radius: 0.6rem;
     border-end-end-radius: 0.6rem;
     background: var(--bk-surface-muted);
-}
-
-/* The (i) follows the last word of a label that wraps, instead of drifting to the far edge. */
-.bkset__opt > .bkset__label-row {
+}/* The (i) follows the last word of a label that wraps, instead of drifting to the far edge. */
+.bkset__opt > .bkset__label-row{
     display: block;
     line-height: 1.5rem;
-}
-
-.bkset__opt > .bkset__label-row > .bkset__info {
+}.bkset__opt > .bkset__label-row > .bkset__info{
     vertical-align: middle;
     margin-inline-start: 0.25rem;
     margin-block-start: -0.125rem;
-}
-
-/* Number fields look like the dropdowns next to them: no browser spinner. */
-.bkset__opt input[type='number'].bkset__select{
-    appearance: textfield;
-    -moz-appearance: textfield;
-}
-
-.bkset__opt input[type='number'].bkset__select::-webkit-inner-spin-button, .bkset__opt input[type='number'].bkset__select::-webkit-outer-spin-button{
-    margin: 0;
-    -webkit-appearance: none;
-}
-
-/* Several places: the group takes a full row and each place gets its own short-labelled dropdown. */
-.bkset__capacity {
+}/* Several places: the group takes a full row and each place gets its own short-labelled dropdown. */
+.bkset__capacity{
     grid-column: 1 / -1;
     gap: 0.5rem;
-}
-
-.bkset__capacity-grid {
+}.bkset__capacity-grid{
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
     gap: 0.75rem 1.25rem;
@@ -384,35 +270,25 @@
     border: 1px solid var(--bk-line);
     border-radius: var(--bk-radius);
     background: var(--bk-surface-muted);
-}
-
-.bkset__capacity-grid .bkset__label {
+}.bkset__capacity-grid .bkset__label{
     font-weight: 400;
-}
-
-.bkset__field {
+}.bkset__field{
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
     min-width: 0;
-}
-
-.bkset__field--switch {
+}.bkset__field--switch{
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-}
-
-.bkset__grid {
+}.bkset__grid{
     display: grid;
     grid-template-columns: 1fr;
     gap: 1rem;
-}
+}/* ── Switches. The knob moves with inset-inline-start, so right-to-left needs no override. ── */
 
-/* ── Switches. The knob moves with inset-inline-start, so right-to-left needs no override. ── */
-
-.bkset__switch {
+.bkset__switch{
     --bkset-sw-w: 2.5rem;
     --bkset-sw-h: 1.5rem;
     --bkset-sw-pad: 0.1875rem;
@@ -426,9 +302,7 @@
     background: var(--bk-border-strong);
     cursor: pointer;
     transition: background-color var(--bk-med) var(--bk-ease), box-shadow var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__switch::after {
+}.bkset__switch::after{
     content: '';
     position: absolute;
     inset-block-start: var(--bkset-sw-pad);
@@ -439,66 +313,42 @@
     background: #fff;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
     transition: inset-inline-start var(--bk-med) var(--bk-ease), transform var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__switch:hover:not(:disabled) {
+}.bkset__switch:hover:not(:disabled){
     background: #b6c2d1;
-}
-
-.bkset__switch:active:not(:disabled)::after {
+}.bkset__switch:active:not(:disabled)::after{
     transform: scale(0.9);
-}
-
-.bkset__switch:checked {
+}.bkset__switch:checked{
     background: var(--bk-primary);
-}
-
-.bkset__switch:checked:hover:not(:disabled) {
+}.bkset__switch:checked:hover:not(:disabled){
     background: var(--bk-primary-hover);
-}
-
-.bkset__switch:checked::after {
+}.bkset__switch:checked::after{
     inset-inline-start: calc(var(--bkset-sw-w) - var(--bkset-sw-h) + var(--bkset-sw-pad));
-}
-
-.bkset__switch:focus-visible {
+}.bkset__switch:focus-visible{
     outline: none;
     box-shadow: var(--bk-ring);
-}
-
-.bkset__switch:disabled {
+}.bkset__switch:disabled{
     opacity: 0.45;
     cursor: not-allowed;
-}
-
-.bkset__switch--lg {
+}.bkset__switch--lg{
     --bkset-sw-w: 3rem;
     --bkset-sw-h: 1.75rem;
     --bkset-sw-pad: 0.1875rem;
-}
-
-.bkset__switch--sm {
+}.bkset__switch--sm{
     --bkset-sw-w: 2.25rem;
     --bkset-sw-h: 1.375rem;
     --bkset-sw-pad: 0.1875rem;
-}
+}/* ── 1. Status ── */
 
-/* ── 1. Status ── */
-
-.bkset__master {
+.bkset__master{
     display: inline-flex;
     align-items: center;
     gap: 0.75rem;
-}
-
-.bkset__master-label {
+}.bkset__master-label{
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--bk-text);
     cursor: pointer;
-}
-
-.bkset__pagestatus {
+}.bkset__pagestatus{
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -509,55 +359,35 @@
     border-radius: var(--bk-radius);
     font-size: 0.875rem;
     line-height: 1.4;
-}
-
-.bkset__pagestatus-dot {
+}.bkset__pagestatus-dot{
     flex: none;
     inline-size: 0.5rem;
     block-size: 0.5rem;
     border-radius: 50%;
     background: currentColor;
-}
-
-.bkset__pagestatus--ok {
+}.bkset__pagestatus--ok{
     border-color: #b7e4c7;
     background: #effaf3;
     color: #14532d;
-}
-
-.bkset__pagestatus--ok .bkset__pagestatus-dot {
+}.bkset__pagestatus--ok .bkset__pagestatus-dot{
     background: #16a34a;
-}
-
-.bkset__pagestatus--warn {
+}.bkset__pagestatus--warn{
     border-color: #f5d98f;
     background: #fff8e6;
     color: #7a5200;
-}
-
-.bkset__pagestatus--warn .bkset__pagestatus-dot {
+}.bkset__pagestatus--warn .bkset__pagestatus-dot{
     background: #d99a06;
-}
-
-.bkset__pagestatus--bad {
+}.bkset__pagestatus--bad{
     border-color: #f1a7a0;
     background: #fef3f2;
     color: #8a1c13;
-}
-
-.bkset__pagestatus--bad .bkset__pagestatus-dot {
+}.bkset__pagestatus--bad .bkset__pagestatus-dot{
     background: #dc2626;
-}
-
-.bkset__pagestatus-label {
+}.bkset__pagestatus-label{
     font-weight: 600;
-}
-
-.bkset__pagestatus-text {
+}.bkset__pagestatus-text{
     min-width: 0;
-}
-
-.bkset__pagestatus-link {
+}.bkset__pagestatus-link{
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -566,44 +396,32 @@
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 2px;
-}
-
-.bkset__pagestatus-icon {
+}.bkset__pagestatus-icon{
     inline-size: 0.9375rem;
     block-size: 0.9375rem;
-}
-
-.bkset__reason {
+}.bkset__reason{
     margin: 0.75rem 0 0;
     padding: 0.5rem 0.75rem;
     border-radius: var(--bk-radius);
     background: #fff8e6;
     color: #7a5200;
     font-size: 0.8125rem;
-}
-
-.bkset__steps {
+}.bkset__steps{
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem 1.5rem;
     margin: 0.875rem 0 0;
     padding: 0;
     list-style: none;
-}
-
-.bkset__step {
+}.bkset__step{
     display: flex;
     align-items: center;
     gap: 0.5rem;
     font-size: 0.8125rem;
     color: var(--bk-muted);
-}
-
-.bkset__step.is-done {
+}.bkset__step.is-done{
     color: var(--bk-text);
-}
-
-.bkset__step-mark {
+}.bkset__step-mark{
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -615,33 +433,23 @@
     font-size: 0.6875rem;
     font-weight: 600;
     transition: background-color var(--bk-med) var(--bk-ease), border-color var(--bk-med) var(--bk-ease);
-}
-
-.bkset__step.is-done .bkset__step-mark {
+}.bkset__step.is-done .bkset__step-mark{
     border-color: var(--bk-primary);
     background: var(--bk-primary);
     color: #fff;
-}
-
-.bkset__step-icon {
+}.bkset__step-icon{
     inline-size: 0.8125rem;
     block-size: 0.8125rem;
-}
-
-.bkset__link-block {
+}.bkset__link-block{
     display: flex;
     flex-direction: column;
     gap: 0.625rem;
     margin-block-start: 1rem;
-}
-
-.bkset__link-row {
+}.bkset__link-row{
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-}
-
-.bkset__link {
+}.bkset__link{
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -654,83 +462,59 @@
     font-size: 0.875rem;
     color: var(--bk-text);
     text-align: start;
-}
-
-.bkset__link-icon {
+}.bkset__link-icon{
     flex: none;
     inline-size: 1rem;
     block-size: 1rem;
     color: var(--bk-muted);
-}
-
-.bkset__link-url {
+}.bkset__link-url{
     min-width: 0;
     overflow-wrap: anywhere;
-}
-
-.bkset__link-menu-btn {
+}.bkset__link-menu-btn{
     inline-size: 2.5rem;
     padding-inline: 0;
-}
-
-.bkset__link-buttons {
+}.bkset__link-buttons{
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-}
-
-.bkset__link-foot {
+}.bkset__link-foot{
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.25rem 1.25rem;
     font-size: 0.8125rem;
-}
-
-.bkset__qr {
+}.bkset__qr{
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
     color: var(--bk-muted);
-}
-
-.bkset__qr-label {
+}.bkset__qr-label{
     margin-inline-end: 0.25rem;
-}
-
-.bkset__month {
+}.bkset__month{
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
     min-width: 0;
     color: var(--bk-muted);
-}
-
-.bkset__month-num {
+}.bkset__month-num{
     font-weight: 600;
     color: var(--bk-text);
-}
-
-.bkset__foot-icon {
+}.bkset__foot-icon{
     flex: none;
     inline-size: 1rem;
     block-size: 1rem;
     margin-inline-end: 0.125rem;
     color: var(--bk-muted);
-}
+}/* ── 2. Where and when ── */
 
-/* ── 2. Where and when ── */
-
-.bkset__locs {
+.bkset__locs{
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
     min-width: 0;
-}
-
-.bkset__loc {
+}.bkset__loc{
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -738,51 +522,37 @@
     border: 1px solid var(--bk-border);
     border-radius: 0.875rem;
     transition: border-color var(--bk-med) var(--bk-ease), box-shadow var(--bk-med) var(--bk-ease);
-}
-
-.bkset__loc.is-offered {
+}.bkset__loc.is-offered{
     border-color: var(--bk-soft-border);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.bkset__loc-head {
+}.bkset__loc-head{
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.625rem 1rem;
-}
-
-.bkset__loc-main {
+}.bkset__loc-main{
     display: flex;
     flex-direction: column;
     gap: 0.125rem;
     min-width: 0;
-}
-
-.bkset__loc-name {
+}.bkset__loc-name{
     margin: 0;
     font-size: 0.9375rem;
     font-weight: 600;
     color: var(--bk-text);
     overflow-wrap: anywhere;
-}
-
-.bkset__loc-actions {
+}.bkset__loc-actions{
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem 1rem;
-}
-
-/* Switch and its (i) stay together at the end of the location header. */
-.bkset__loc-toggle {
+}/* Switch and its (i) stay together at the end of the location header. */
+.bkset__loc-toggle{
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-}
-
-.bkset__inline-switch {
+}.bkset__inline-switch{
     display: inline-flex;
     align-items: center;
     gap: 0.625rem;
@@ -790,109 +560,75 @@
     font-weight: 500;
     color: var(--bk-text);
     cursor: pointer;
-}
-
-/* One row per day: switch and name, then the ranges on the same line when there is room. */
-.bkset__week {
+}/* One row per day: switch and name, then the ranges on the same line when there is room. */
+.bkset__week{
     display: flex;
     flex-direction: column;
-}
-
-.bkset__day {
+}.bkset__day{
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.375rem 0.75rem;
     padding-block: 0.5rem;
     border-block-start: 1px solid var(--bk-line);
-}
-
-/* Narrow: a closed day keeps "Closed" on its own row line; an open day drops its ranges below the name. */
-.bkset__day.is-open .bkset__day-body {
+}/* Narrow: a closed day keeps "Closed" on its own row line; an open day drops its ranges below the name. */
+.bkset__day.is-open .bkset__day-body{
     flex-basis: 100%;
-}
-
-.bkset__day-head {
+}.bkset__day-head{
     display: flex;
     align-items: center;
     gap: 0.625rem;
     min-block-size: 2.5rem;
-}
-
-.bkset__day-name {
+}.bkset__day-name{
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--bk-muted);
     cursor: pointer;
     transition: color var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__day.is-open .bkset__day-name {
+}.bkset__day.is-open .bkset__day-name{
     color: var(--bk-text);
-}
-
-.bkset__day-body {
+}.bkset__day-body{
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem 0.75rem;
     min-width: 0;
-}
-
-.bkset__day-closed {
+}.bkset__day-closed{
     font-size: 0.8125rem;
     color: var(--bk-muted);
-}
-
-.bkset__range {
+}.bkset__range{
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
     inline-size: 100%;
     min-width: 0;
-}
-
-/* Narrow: start and end share the row and shrink, so the remove button always stays inside the card. */
-.bkset__range-fields {
+}/* Narrow: start and end share the row and shrink, so the remove button always stays inside the card. */
+.bkset__range-fields{
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.375rem;
-}
-
-.bkset__time {
+}.bkset__time{
     inline-size: 100%;
     min-inline-size: 0;
     min-block-size: 2.5rem;
     font-variant-numeric: tabular-nums;
-}
-
-.bkset__to {
+}.bkset__to{
     color: var(--bk-muted);
-}
-
-.bkset__range-error {
+}.bkset__range-error{
     max-inline-size: 28rem;
-}
+}/* ── Quick fill menu ── */
 
-/* ── Quick fill menu ── */
-
-.bkset__menu {
+.bkset__menu{
     position: relative;
     display: inline-flex;
-}
-
-.bkset__menu-chevron {
+}.bkset__menu-chevron{
     inline-size: 0.875rem;
     block-size: 0.875rem;
     transition: transform var(--bk-med) var(--bk-ease);
-}
-
-.bkset__menu-chevron.is-open {
+}.bkset__menu-chevron.is-open{
     transform: rotate(180deg);
-}
-
-.bkset__menu-list {
+}.bkset__menu-list{
     position: absolute;
     inset-block-start: calc(100% + 0.375rem);
     inset-inline-end: 0;
@@ -906,9 +642,7 @@
     background: var(--bk-surface);
     box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
     transform-origin: top;
-}
-
-.bkset__menu-item {
+}.bkset__menu-item{
     padding: 0.5rem 0.75rem;
     border: 0;
     border-radius: 0.375rem;
@@ -918,37 +652,25 @@
     text-align: start;
     cursor: pointer;
     transition: background-color var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__menu-item:hover,
-.bkset__menu-item:focus-visible {
+}.bkset__menu-item:hover, .bkset__menu-item:focus-visible{
     background: var(--bk-hover);
-}
-
-.bkset__menu-item--danger {
+}.bkset__menu-item--danger{
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
     color: var(--bk-danger);
-}
-
-.bkset__menu-item--danger:hover,
-.bkset__menu-item--danger:focus-visible {
+}.bkset__menu-item--danger:hover, .bkset__menu-item--danger:focus-visible{
     background: var(--bk-danger-soft);
-}
+}/* ── 4. Time off ── */
 
-/* ── 4. Time off ── */
-
-.bkset__block-list {
+.bkset__block-list{
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
     margin: 0;
     padding: 0;
     list-style: none;
-}
-
-.bkset__block {
+}.bkset__block{
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -957,14 +679,10 @@
     border: 1px solid var(--bk-border);
     border-radius: var(--bk-radius);
     transition: border-color var(--bk-fast) var(--bk-ease), background-color var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__block:hover {
+}.bkset__block:hover{
     border-color: var(--bk-border-strong);
     background: var(--bk-surface-muted);
-}
-
-.bkset__block-icon {
+}.bkset__block-icon{
     flex: none;
     inline-size: 2rem;
     block-size: 2rem;
@@ -972,35 +690,25 @@
     border-radius: 0.5rem;
     background: var(--bk-soft);
     color: var(--bk-primary);
-}
-
-.bkset__block-main {
+}.bkset__block-main{
     display: flex;
     flex: 1;
     flex-direction: column;
     gap: 0.125rem;
     min-width: 0;
-}
-
-.bkset__block-when {
+}.bkset__block-when{
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--bk-text);
     overflow-wrap: anywhere;
-}
-
-.bkset__block-form {
+}.bkset__block-form{
     display: flex;
     flex-direction: column;
     gap: 1rem;
     padding: 1rem 1.25rem 1.25rem;
-}
-
-.bkset__modal .bkset__grid {
+}.bkset__modal .bkset__grid{
     grid-template-columns: 1fr;
-}
-
-.bkset__warning {
+}.bkset__warning{
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -1009,33 +717,23 @@
     border-radius: var(--bk-radius);
     background: #fff8e6;
     color: #7a5200;
-}
-
-.bkset__warning .bkset__hint {
+}.bkset__warning .bkset__hint{
     color: inherit;
-}
-
-.bkset__warning-title {
+}.bkset__warning-title{
     margin: 0;
     font-size: 0.875rem;
     font-weight: 600;
-}
-
-.bkset__warning-list {
+}.bkset__warning-list{
     margin: 0;
     padding-inline-start: 1.25rem;
     font-size: 0.8125rem;
-}
+}/* ── 5. More options ── */
 
-/* ── 5. More options ── */
-
-.bkset__more-head {
+.bkset__more-head{
     display: flex;
     align-items: center;
     gap: 0.5rem;
-}
-
-.bkset__more-toggle {
+}.bkset__more-toggle{
     display: flex;
     flex: 1;
     align-items: center;
@@ -1049,16 +747,12 @@
     color: inherit;
     text-align: start;
     cursor: pointer;
-}
-
-.bkset__more-text {
+}.bkset__more-text{
     display: flex;
     flex-direction: column;
     gap: 0.125rem;
     min-width: 0;
-}
-
-.bkset__chevron {
+}.bkset__chevron{
     flex: none;
     inline-size: 2rem;
     block-size: 2rem;
@@ -1066,48 +760,34 @@
     border-radius: 999px;
     color: var(--bk-muted);
     transition: transform var(--bk-med) var(--bk-ease), background-color var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__more-toggle:hover .bkset__chevron {
+}.bkset__more-toggle:hover .bkset__chevron{
     background: var(--bk-hover);
-}
-
-.bkset__chevron.is-open {
+}.bkset__chevron.is-open{
     transform: rotate(180deg);
-}
-
-.bkset__more-panel {
+}.bkset__more-panel{
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
     margin-block-start: 1rem;
     padding-block-start: 1.25rem;
     border-block-start: 1px solid var(--bk-border);
-}
-
-.bkset__subsection {
+}.bkset__subsection{
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-}
-
-.bkset__subsection + .bkset__subsection {
+}.bkset__subsection + .bkset__subsection{
     padding-block-start: 1.25rem;
     border-block-start: 1px solid var(--bk-line);
-}
-
-.bkset__sub-title {
+}.bkset__sub-title{
     margin: 0;
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--bk-muted);
-}
+}/* ── 6. Save bar ── */
 
-/* ── 6. Save bar ── */
-
-.bkset__savebar {
+.bkset__savebar{
     position: sticky;
     inset-block-end: 0.75rem;
     z-index: 30;
@@ -1123,14 +803,10 @@
     background: var(--bk-surface);
     box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
     animation: bkset-rise var(--bk-med) var(--bk-ease) both;
-}
-
-.bkset__savebar-msg {
+}.bkset__savebar-msg{
     flex: 1 1 12rem;
     min-width: 0;
-}
-
-.bkset__savebar-text {
+}.bkset__savebar-text{
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -1138,31 +814,23 @@
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--bk-text);
-}
-
-.bkset__savebar-dot {
+}.bkset__savebar-dot{
     flex: none;
     inline-size: 0.5rem;
     block-size: 0.5rem;
     border-radius: 50%;
     background: #d99a06;
-}
-
-.bkset__savebar-actions {
+}.bkset__savebar-actions{
     display: flex;
     gap: 0.5rem;
-}
-
-/* ── (i) info icon. The text stays in the DOM for aria-describedby; hover and keyboard focus show it on
+}/* ── (i) info icon. The text stays in the DOM for aria-describedby; hover and keyboard focus show it on
    desktop, a tap toggles `.is-open` on touch. ── */
 
-.bkset__info {
+.bkset__info{
     position: relative;
     display: inline-flex;
     flex: none;
-}
-
-.bkset__info-btn {
+}.bkset__info-btn{
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1175,25 +843,16 @@
     color: var(--bk-muted);
     cursor: pointer;
     transition: color var(--bk-fast) var(--bk-ease), background-color var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__info-btn:hover,
-.bkset__info.is-open .bkset__info-btn {
+}.bkset__info-btn:hover, .bkset__info.is-open .bkset__info-btn{
     background: var(--bk-soft);
     color: var(--bk-primary);
-}
-
-.bkset__info-btn:focus-visible {
+}.bkset__info-btn:focus-visible{
     outline: 2px solid var(--bk-primary);
     outline-offset: 1px;
-}
-
-.bkset__info-icon {
+}.bkset__info-icon{
     inline-size: 1.125rem;
     block-size: 1.125rem;
-}
-
-.bkset__info-tip {
+}.bkset__info-tip{
     position: absolute;
     inset-block-start: calc(100% + 0.375rem);
     inset-inline-start: 0;
@@ -1214,56 +873,33 @@
     text-align: start;
     text-transform: none;
     white-space: normal;
-}
-
-.bkset__info.is-open .bkset__info-tip,
-.bkset__info-btn:focus-visible + .bkset__info-tip {
+}.bkset__info.is-open .bkset__info-tip, .bkset__info-btn:focus-visible + .bkset__info-tip{
     display: block;
     animation: bkset-fade var(--bk-fast) var(--bk-ease) both;
 }
 
-@media (hover: hover) {
-    .bkset__info:hover .bkset__info-tip {
+@media (hover: hover) {.bkset__info:hover .bkset__info-tip{
         display: block;
         animation: bkset-fade var(--bk-fast) var(--bk-ease) both;
     }
-}
-
-/* The (i) sits at the end of its header row, so its tip opens back toward the start and stays inside the card. */
-.bkset__master .bkset__info .bkset__info-tip,
-.bkset__loc-toggle > .bkset__info .bkset__info-tip,
-.bkset__more-head > .bkset__info .bkset__info-tip {
+}/* The (i) sits at the end of its header row, so its tip opens back toward the start and stays inside the card. */
+.bkset__master .bkset__info .bkset__info-tip, .bkset__loc-toggle > .bkset__info .bkset__info-tip, .bkset__more-head > .bkset__info .bkset__info-tip{
     inset-inline-start: auto;
     inset-inline-end: 0;
-}
+}/* ── Motion: rows Livewire adds ease in; morphing keeps existing nodes, so only new ones animate. ── */
 
-/* ── Motion: rows Livewire adds ease in; morphing keeps existing nodes, so only new ones animate. ── */
-
-.bkset__range,
-.bkset__block,
-.bkset__day-body > .bkset__add,
-.bkset__reason {
+.bkset__range, .bkset__block, .bkset__day-body > .bkset__add, .bkset__reason{
     animation: bkset-in var(--bk-med) var(--bk-ease) both;
-}
-
-.bkset-reveal-enter {
+}.bkset-reveal-enter{
     transition: opacity var(--bk-med) var(--bk-ease), transform var(--bk-med) var(--bk-ease);
-}
-
-.bkset-reveal-from {
+}.bkset-reveal-from{
     opacity: 0;
     transform: translateY(-6px);
-}
-
-.bkset-pop-enter {
+}.bkset-pop-enter{
     transition: opacity var(--bk-fast) var(--bk-ease), transform var(--bk-fast) var(--bk-ease);
-}
-
-.bkset-pop-leave {
+}.bkset-pop-leave{
     transition: opacity 100ms ease-in, transform 100ms ease-in;
-}
-
-.bkset-pop-from {
+}.bkset-pop-from{
     opacity: 0;
     transform: translateY(-4px) scale(0.97);
 }
@@ -1290,21 +926,15 @@
 }
 
 
-@media (prefers-reduced-motion: reduce) {
-    .bkset *,
-    .bkset *::after {
+@media (prefers-reduced-motion: reduce) {.bkset *, .bkset *::after{
         animation: none !important;
         transition: none !important;
-    }
-
-    .bkset__btn:hover:not(:disabled) {
+    }.bkset__btn:hover:not(:disabled){
         transform: none;
     }
-}
+}/* ── Wider containers ── */
 
-/* ── Wider containers ── */
-
-@container bkset (min-width: 36rem) {
+@container bkset (min-width: 36rem){
     .bkset__link-row {
         flex-direction: row;
         align-items: stretch;
@@ -1358,50 +988,27 @@
     }
 }
 
-@media (max-width: 480px) {
-    .bkset__actions .tm-btn, .bkset__link-buttons .tm-btn{
-    flex: 1 1 100%;
-}
-
-    /* WhatsApp and the "⋯" menu share the second row under Copy link. */
-    .bkset__link-buttons > .bkset__btn-quiet {
+@media (max-width: 480px) {/* WhatsApp and the "⋯" menu share the second row under Copy link. */
+    .bkset__link-buttons > .bkset__btn-quiet{
         flex: 1 1 0;
-    }
-
-    .bkset__link-buttons .bkset__link-menu-btn {
+    }.bkset__link-buttons .bkset__link-menu-btn{
         flex: none;
-    }
-
-    .bkset__master {
+    }.bkset__master{
         inline-size: 100%;
         justify-content: space-between;
-    }
-
-    .bkset__savebar {
+    }.bkset__savebar{
         inset-block-end: 0.5rem;
-    }
-
-    .bkset__savebar-actions {
+    }.bkset__savebar-actions{
         flex: 1 1 100%;
-    }
-
-    .bkset__savebar-actions .tm-btn{
-    flex: 1 1 0;
-}
-
-    /* Phones open the native time picker on tap; dropping the clock icon gives AM/PM room to show. */
-    .bkset__time {
+    }/* Phones open the native time picker on tap; dropping the clock icon gives AM/PM room to show. */
+    .bkset__time{
         padding-inline: 0.5rem;
-    }
-
-    .bkset__time::-webkit-calendar-picker-indicator {
+    }.bkset__time::-webkit-calendar-picker-indicator{
         display: none;
     }
-}
+}/* ── Dark mode follows the panel ── */
 
-/* ── Dark mode follows the panel ── */
-
-html[data-theme='dark'] .fi-panel-physio .bkset {
+html[data-theme='dark'] .fi-panel-physio .bkset{
     --bk-border-strong: #475569;
     --bk-line: rgba(255, 255, 255, 0.08);
     --bk-surface: var(--physio-surface, #1e293b);
@@ -1411,70 +1018,48 @@ html[data-theme='dark'] .fi-panel-physio .bkset {
     --bk-soft-border: rgba(91, 164, 224, 0.35);
     --bk-danger: #f87171;
     --bk-danger-soft: rgba(248, 113, 113, 0.12);
-}
-
-html[data-theme='dark'] .fi-panel-physio :is(.bkset__info-tip, .bkset__menu-list) {
+}html[data-theme='dark'] .fi-panel-physio :is(.bkset__info-tip, .bkset__menu-list){
     border-color: rgba(255, 255, 255, 0.14);
     background: #1e293b;
     color: #e2e8f0;
-}
-
-html[data-theme='dark'] .fi-panel-physio .bkset__switch:hover:not(:disabled):not(:checked) {
+}html[data-theme='dark'] .fi-panel-physio .bkset__switch:hover:not(:disabled):not(:checked){
     background: #64748b;
-}
-
-html[data-theme='dark'] .fi-panel-physio :is(.bkset__warning, .bkset__reason) {
+}html[data-theme='dark'] .fi-panel-physio :is(.bkset__warning, .bkset__reason){
     border-color: rgba(243, 201, 105, 0.4);
     background: rgba(243, 201, 105, 0.12);
     color: #f3d98a;
-}
-
-html[data-theme='dark'] .fi-panel-physio .bkset__pagestatus--ok {
+}html[data-theme='dark'] .fi-panel-physio .bkset__pagestatus--ok{
     border-color: #2f7d4f;
     background: rgba(47, 125, 79, 0.18);
     color: #b7ebc9;
-}
-
-html[data-theme='dark'] .fi-panel-physio .bkset__pagestatus--warn {
+}html[data-theme='dark'] .fi-panel-physio .bkset__pagestatus--warn{
     border-color: #a6782a;
     background: rgba(166, 120, 42, 0.18);
     color: #f6d99b;
-}
-
-html[data-theme='dark'] .fi-panel-physio .bkset__pagestatus--bad {
+}html[data-theme='dark'] .fi-panel-physio .bkset__pagestatus--bad{
     border-color: #a8392f;
     background: rgba(168, 57, 47, 0.18);
     color: #f6b9b3;
-}
+}/* ── Session length: preset pills + Custom stepper (replaces the "Enter manually" dropdown option) ── */
 
-/* ── Session length: preset pills + Custom stepper (replaces the "Enter manually" dropdown option) ── */
-
-.bkset__dur {
+.bkset__dur{
     gap: 0.5rem;
-}
-
-.bkset__pills {
+}.bkset__pills{
     display: flex;
     flex-wrap: wrap;
     gap: 0.375rem;
-}
-
-.bkset__pill {
+}.bkset__pill{
     position: relative;
     display: inline-flex;
     cursor: pointer;
-}
-
-/* The real radio stays in the tab order (arrow keys move between pills); only its face is drawn. */
-.bkset__pill-input {
+}/* The real radio stays in the tab order (arrow keys move between pills); only its face is drawn. */
+.bkset__pill-input{
     position: absolute;
     inset: 0;
     margin: 0;
     opacity: 0;
     cursor: pointer;
-}
-
-.bkset__pill-face {
+}.bkset__pill-face{
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
@@ -1494,44 +1079,28 @@ html[data-theme='dark'] .fi-panel-physio .bkset__pagestatus--bad {
         color var(--bk-fast) var(--bk-ease),
         box-shadow var(--bk-fast) var(--bk-ease),
         transform var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__pill-unit {
+}.bkset__pill-unit{
     color: var(--bk-muted);
     font-weight: 400;
     transition: color var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__pill-icon {
+}.bkset__pill-icon{
     inline-size: 0.9375rem;
     block-size: 0.9375rem;
-}
-
-.bkset__pill:hover .bkset__pill-face {
+}.bkset__pill:hover .bkset__pill-face{
     border-color: var(--bk-soft-border);
     background: var(--bk-soft);
-}
-
-.bkset__pill:active .bkset__pill-face {
+}.bkset__pill:active .bkset__pill-face{
     transform: scale(0.96);
-}
-
-.bkset__pill-input:checked + .bkset__pill-face {
+}.bkset__pill-input:checked + .bkset__pill-face{
     border-color: var(--bk-primary);
     background: var(--bk-primary);
     color: #fff;
     box-shadow: 0 2px 8px rgba(26, 107, 158, 0.25);
-}
-
-.bkset__pill-input:checked + .bkset__pill-face .bkset__pill-unit {
+}.bkset__pill-input:checked + .bkset__pill-face .bkset__pill-unit{
     color: rgba(255, 255, 255, 0.8);
-}
-
-.bkset__pill-input:focus-visible + .bkset__pill-face {
+}.bkset__pill-input:focus-visible + .bkset__pill-face{
     box-shadow: var(--bk-ring);
-}
-
-.bkset__custom {
+}.bkset__custom{
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1539,9 +1108,7 @@ html[data-theme='dark'] .fi-panel-physio .bkset__pagestatus--bad {
     padding: 0.5rem 0.625rem;
     border-radius: var(--bk-radius);
     background: var(--bk-surface-muted);
-}
-
-.bkset__stepper {
+}.bkset__stepper{
     display: inline-flex;
     align-items: stretch;
     border: 1px solid var(--bk-border);
@@ -1549,14 +1116,10 @@ html[data-theme='dark'] .fi-panel-physio .bkset__pagestatus--bad {
     background: var(--bk-surface);
     overflow: hidden;
     transition: border-color var(--bk-fast) var(--bk-ease), box-shadow var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__stepper:focus-within {
+}.bkset__stepper:focus-within{
     border-color: var(--bk-primary);
     box-shadow: var(--bk-ring);
-}
-
-.bkset__stepper-btn {
+}.bkset__stepper-btn{
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1568,74 +1131,33 @@ html[data-theme='dark'] .fi-panel-physio .bkset__pagestatus--bad {
     color: var(--bk-text);
     cursor: pointer;
     transition: background-color var(--bk-fast) var(--bk-ease), color var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__stepper-btn:hover:not(:disabled) {
+}.bkset__stepper-btn:hover:not(:disabled){
     background: var(--bk-soft);
     color: var(--bk-primary);
-}
-
-.bkset__stepper-btn:active:not(:disabled) .bkset__stepper-icon {
+}.bkset__stepper-btn:active:not(:disabled) .bkset__stepper-icon{
     transform: scale(0.85);
-}
-
-.bkset__stepper-btn:disabled {
+}.bkset__stepper-btn:disabled{
     color: var(--bk-border-strong);
     cursor: not-allowed;
-}
-
-.bkset__stepper-btn:focus-visible {
+}.bkset__stepper-btn:focus-visible{
     outline: none;
     background: var(--bk-soft);
-}
-
-.bkset__stepper-icon {
+}.bkset__stepper-icon{
     inline-size: 1rem;
     block-size: 1rem;
     transition: transform var(--bk-fast) var(--bk-ease);
-}
-
-.bkset__stepper-input{
-    inline-size: 3.75rem;
-    border: 0;
-    border-inline: 1px solid var(--bk-line);
-    background: transparent;
-    color: var(--bk-text);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    text-align: center;
-    appearance: textfield;
-    -moz-appearance: textfield;
-}
-
-.bkset__stepper-input::-webkit-outer-spin-button, .bkset__stepper-input::-webkit-inner-spin-button{
-    margin: 0;
-    -webkit-appearance: none;
-}
-
-
-
-html[data-theme='dark'] .fi-panel-physio .bkset__pill-input:checked + .bkset__pill-face {
+}html[data-theme='dark'] .fi-panel-physio .bkset__pill-input:checked + .bkset__pill-face{
     color: #0b1220;
-}
-
-html[data-theme='dark'] .fi-panel-physio .bkset__pill-input:checked + .bkset__pill-face .bkset__pill-unit {
+}html[data-theme='dark'] .fi-panel-physio .bkset__pill-input:checked + .bkset__pill-face .bkset__pill-unit{
     color: rgba(11, 18, 32, 0.7);
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .bkset__pill-face,
-    .bkset__stepper-icon {
+@media (prefers-reduced-motion: reduce) {.bkset__pill-face, .bkset__stepper-icon{
         transition: none;
     }
-}
-
-/* Each session length gets the full width, so its seven pills sit on one line. */
-.bkset .bkset__fields:has(> .bkset__dur) {
+}/* Each session length gets the full width, so its seven pills sit on one line. */
+.bkset .bkset__fields:has(> .bkset__dur){
     grid-template-columns: minmax(0, 1fr);
-}
-
-.bkset__dur .bkset__custom {
+}.bkset__dur .bkset__custom{
     align-self: flex-start;
 }

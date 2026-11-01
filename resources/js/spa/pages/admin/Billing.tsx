@@ -1,8 +1,10 @@
+import { Button } from '../../components/ui/Button';
 import { useEffect, useState } from 'react';
 import { BanknotesIcon, PencilIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { BusyButton } from '../../components/loading/BusyButton';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
 import { FormModal } from '../../components/modal/FormModal';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -81,30 +83,30 @@ export function BillingPage() {
             <div className="billing-page__filters" role="search">
               <div className="billing-page__filter billing-page__filter--search">
                 <label className="billing-page__label" htmlFor="admin-billing-search">Search</label>
-                <input id="admin-billing-search" className="billing-page__input" value={search} onChange={(event) => setSearch(event.target.value)} />
+                <Input id="admin-billing-search" value={search} onChange={(event) => setSearch(event.target.value)} />
               </div>
               <div className="billing-page__filter">
                 <label className="billing-page__label" htmlFor="admin-billing-status">Payment status</label>
-                <select id="admin-billing-status" className="billing-page__select" value={status} onChange={(event) => setStatus(event.target.value)}>
+                <Select id="admin-billing-status" value={status} onChange={(event) => setStatus(event.target.value)}>
                   <option value="all">All statuses</option><option value="paid">Paid</option><option value="failed">Failed</option><option value="pending">Pending</option><option value="overdue">Overdue</option><option value="refunded">Refunded</option>
-                </select>
+                </Select>
               </div>
               <div className="billing-page__filter">
                 <label className="billing-page__label" htmlFor="admin-billing-plan">Plan</label>
-                <select id="admin-billing-plan" className="billing-page__select" value={plan} onChange={(event) => setPlan(event.target.value)}>
+                <Select id="admin-billing-plan" value={plan} onChange={(event) => setPlan(event.target.value)}>
                   <option value="all">All plans</option>
                   {(list.data?.plans ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
+                </Select>
               </div>
               <div className="billing-page__filter">
                 <label className="billing-page__label" htmlFor="admin-billing-order">Order</label>
-                <select id="admin-billing-order" className="billing-page__select" value={order} onChange={(event) => setOrder(event.target.value)}>
+                <Select id="admin-billing-order" value={order} onChange={(event) => setOrder(event.target.value)}>
                   <option value="newest">Newest</option><option value="oldest">Oldest</option>
-                </select>
+                </Select>
               </div>
               <div className="billing-page__filter billing-page__filter--actions">
                 <span className="billing-page__label billing-page__label--spacer" aria-hidden="true">&nbsp;</span>
-                <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" onClick={() => { setSearch(''); setStatus('all'); setPlan('all'); setOrder('newest'); }}><span className="pcd-btn__label">Clear filters</span></button>
+                <Button type="button" variant="secondary" onClick={() => { setSearch(''); setStatus('all'); setPlan('all'); setOrder('newest'); }}>Clear filters</Button>
               </div>
             </div>
             {(meta?.unfiltered ?? 0) > 0 && (
@@ -133,10 +135,7 @@ export function BillingPage() {
                           </td>
                           <td><span className="billing-page__plan-chip" title={row.plan_name_title || undefined}>{row.plan_name}</span></td>
                           <td>
-                            <button type="button" className="billing-page__amount-btn" aria-label={`Edit amount for ${row.therapist_name_full}`} onClick={() => setEditing(row)}>
-                              <span className="billing-page__amount">{row.amount}</span>
-                              <PencilIcon className="billing-page__amount-edit-icon" aria-hidden="true" />
-                            </button>
+                            <Button type="button" variant="secondary" icon={<PencilIcon width={16} height={16} aria-hidden="true" />} aria-label={`Edit amount for ${row.therapist_name_full}`} onClick={() => setEditing(row)}>{row.amount}</Button>
                           </td>
                           <td><span className={`admin-dashboard__badge admin-dashboard__badge--${badge(row.status_variant)}`}>{row.status_label}</span></td>
                           <td>{row.billing_date}</td>
@@ -145,7 +144,7 @@ export function BillingPage() {
                               <summary aria-label={`Actions for ${row.therapist_name}`}><span className="billing-page__actions-trigger"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" /></svg></span></summary>
                               <div className="billing-page__actions-panel" role="menu" aria-label="Billing actions">
                                 <span className="billing-page__action-item" title={row.invoice_number_title || undefined}>Invoice: {row.invoice_number}</span>
-                                <button type="button" className="billing-page__action-item" role="menuitem" onClick={() => setEditing(row)}>Edit amount</button>
+                                <Button type="button" variant="secondary" onClick={() => setEditing(row)}>Edit amount</Button>
                                 {row.therapist_id ? <PanelLink className="billing-page__action-item" to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist_id)}`}>View therapist</PanelLink> : <span className="billing-page__action-item billing-page__action-item--disabled">View therapist</span>}
                               </div>
                             </details>
@@ -207,14 +206,14 @@ function AmountModal({ payment, onClose, onSaved }: { payment: Payment | null; o
         <label className="tm-label" htmlFor="admin-payment-edit-amount">Amount <span className="tm-required">*</span></label>
         <div className="billing-amount-modal__money">
           <span className="billing-amount-modal__money-prefix" aria-hidden="true">$</span>
-          <input id="admin-payment-edit-amount" className="billing-amount-modal__money-input" required inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
+          <Input id="admin-payment-edit-amount" required inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
           <span className="billing-amount-modal__money-suffix">{payment?.currency || 'USD'}</span>
         </div>
         {error && <span className="tm-error">{error}</span>}
         <p className="billing-amount-modal__hint">Updates the recorded payment only — not the therapist’s plan or access.</p>
         <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Cancel</button>
-          <button type="submit" className="tm-btn tm-btn--primary" disabled={save.isPending}><BusyButton busy={save.isPending} idleLabel="Save changes" busyLabel="Saving…" /></button>
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
         </div>
       </form>
     </FormModal>

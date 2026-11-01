@@ -1,8 +1,8 @@
+import { Button } from '../../components/ui/Button';
 import { BanknotesIcon, InboxIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useSearchParams } from 'react-router-dom';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { PageFrame } from '../../components/ui/PageFrame';
@@ -115,12 +115,8 @@ export function WhishPayPage() {
         </section>
 
         <section className="whish-pay-page__actions" aria-label="Test payment">
-          <button type="button" className="pcd-btn pcd-btn--primary" disabled={pay.isPending} onClick={() => pay.mutate()}>
-            <BusyButton busy={pay.isPending} idleLabel="Pay $1 (test)" busyLabel="Starting Whish…" />
-          </button>
-          <button type="button" className="pcd-btn pcd-btn--secondary" disabled={selected === null || refresh.isPending} onClick={() => refresh.mutate()}>
-            <BusyButton busy={refresh.isPending} idleLabel="Check status" busyLabel="Checking…" />
-          </button>
+          <Button variant="primary" type="button" disabled={pay.isPending} onClick={() => pay.mutate()} busy={pay.isPending} busyLabel="Starting Whish…">Pay $1 (test)</Button>
+          <Button variant="secondary" type="button" disabled={selected === null || refresh.isPending} onClick={() => refresh.mutate()} busy={refresh.isPending} busyLabel="Checking…">Check status</Button>
         </section>
 
         <div className="whish-pay-page__grid">
@@ -129,11 +125,11 @@ export function WhishPayPage() {
             {(data?.intents.length ?? 0) === 0 && !page.isLoading ? (
               <EmptyState icon={BanknotesIcon} size="compact" title="No Whish intents yet" description="Start with Pay $1 to create the first intent." />
             ) : (data?.intents ?? []).map((intent) => (
-              <button key={intent.external_id} type="button" className={`whish-pay-page__intent${selected?.external_id === intent.external_id ? ' is-active' : ''}`} onClick={() => select(intent.external_id)}>
+              <Button key={intent.external_id} type="button" variant={selected?.external_id === intent.external_id ? 'primary' : 'secondary'} aria-pressed={selected?.external_id === intent.external_id} onClick={() => select(intent.external_id)}>
                 <span className="whish-pay-page__intent-id">{intent.external_id}</span>
                 <span className="whish-pay-page__intent-meta">{intent.summary}</span>
                 {intent.last_error !== '' && <span className="whish-pay-page__intent-error">{intent.last_error}</span>}
-              </button>
+              </Button>
             ))}
           </section>
 

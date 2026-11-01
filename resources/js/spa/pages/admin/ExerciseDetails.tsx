@@ -1,8 +1,10 @@
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { HeartIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
@@ -103,8 +105,8 @@ export function ExerciseDetailsPage() {
           )}
           actions={row && (
             <div className="plan-details-page__header-actions admin-page-actions">
-              <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit" onClick={() => setEditing(true)}><Icon name="pencil" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Edit</span></button>
-              <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit" disabled={!row.can_delete} title={row.can_delete ? 'Delete this exercise' : 'Cannot delete: this exercise is used in one or more workout sessions'} onClick={() => row.can_delete && setDeleting(true)}><Icon name="trash" className="pcd-icon pcd-icon--sm" /><span className="pcd-btn__label">Delete</span></button>
+              <Button type="button" variant="secondary" icon={<Icon name="pencil" className="pcd-icon pcd-icon--sm" />} onClick={() => setEditing(true)}>Edit</Button>
+              <Button type="button" variant="danger" icon={<Icon name="trash" className="pcd-icon pcd-icon--sm" />} disabled={!row.can_delete} title={row.can_delete ? 'Delete this exercise' : 'Cannot delete: this exercise is used in one or more workout sessions'} onClick={() => row.can_delete && setDeleting(true)}>Delete</Button>
             </div>
           )}
         />
@@ -150,7 +152,7 @@ export function ExerciseDetailsPage() {
                   <h3 className="admin-exercise-details__card-title">Attachments</h3>
                   <p className="admin-exercise-details__sessions-intro">Images, PDFs, and documents. Maximum 5 per exercise.</p>
                 </div>
-                {row.documents.length < 5 && <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue" onClick={() => setUploading(true)}>Upload attachment</button>}
+                {row.documents.length < 5 && <Button type="button" variant="secondary" onClick={() => setUploading(true)}>Upload attachment</Button>}
               </div>
               {row.documents.length === 0 ? <p className="admin-exercise-details__body">No attachments yet.</p> : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -159,7 +161,7 @@ export function ExerciseDetailsPage() {
                       {document.is_image && document.url && <img src={document.url} alt={document.file_name} className="mb-3 h-36 w-full rounded-lg object-cover" />}
                       {document.url ? <a href={document.url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary-600 hover:underline">{document.file_name}</a> : <p>{document.file_name}</p>}
                       <p className="text-sm text-gray-500">{document.category.toUpperCase()}{document.file_size ? ` · ${document.file_size}` : ''}</p>
-                      <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-red mt-3" disabled={removeDocument.isPending} onClick={() => { if (window.confirm('Delete this attachment?')) removeDocument.mutate(document.id); }}>Delete</button>
+                      <Button type="button" variant="danger" disabled={removeDocument.isPending} onClick={() => { if (window.confirm('Delete this attachment?')) removeDocument.mutate(document.id); }}>Delete</Button>
                     </article>
                   ))}
                 </div>
@@ -174,11 +176,11 @@ export function ExerciseDetailsPage() {
                 <article className="exercises-page__stat-card"><p className="exercises-page__stat-label">Unique sessions</p><p className="exercises-page__stat-value">{usage.data?.stats.unique_sessions ?? 0}</p><p className="exercises-page__stat-meta">Across {usage.data?.stats.unique_patients ?? 0} patient accounts</p></article>
               </section>
               <div className="exercises-page__filters admin-exercise-details__usage-filters">
-                <input type="search" className="exercises-page__filter-input" placeholder="Search patient or therapist name…" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
-                <select className="exercises-page__filter-select" value={therapist} onChange={(event) => { setTherapist(event.target.value); setPage(1); }}>
+                <Input type="search" placeholder="Search patient or therapist name…" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
+                <Select value={therapist} onChange={(event) => { setTherapist(event.target.value); setPage(1); }}>
                   <option value="">All therapists</option>
                   {(usage.data?.therapist_filter_options ?? []).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-                </select>
+                </Select>
               </div>
               <div className="admin-exercise-details__usage-table-area tl-loading-section-anchor tl-loading-section-anchor--min">
                 <SectionOverlay show={usage.isFetching} message="Loading session usage…" />
@@ -196,8 +198,8 @@ export function ExerciseDetailsPage() {
                 {(usage.data?.pagination.last_page ?? 1) > 1 && (
                   <section className="admin-exercise-details__pagination">
                     <p className="admin-exercise-details__pagination-info">Showing {usage.data?.pagination.from}–{usage.data?.pagination.to} of {usage.data?.pagination.total}</p>
-                    <button type="button" className="admin-exercise-details__page-btn" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</button>
-                    <button type="button" className="admin-exercise-details__page-btn" disabled={page >= (usage.data?.pagination.last_page ?? 1)} onClick={() => setPage((current) => current + 1)}>Next</button>
+                    <Button type="button" variant="secondary" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</Button>
+                    <Button type="button" variant="secondary" disabled={page >= (usage.data?.pagination.last_page ?? 1)} onClick={() => setPage((current) => current + 1)}>Next</Button>
                   </section>
                 )}
               </div>
@@ -207,12 +209,7 @@ export function ExerciseDetailsPage() {
             <UploadModal open={uploading} exerciseId={id} onClose={() => setUploading(false)} onSaved={refresh} />
           </>
         )}
-        <ConfirmModal title="Delete exercise?" dialogId="delete-exercise" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)} footer={
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setDeleting(false)}>Cancel</button>
-            <button type="button" className="tm-btn tm-btn--danger" disabled={remove.isPending} onClick={() => remove.mutate()}><BusyButton busy={remove.isPending} idleLabel="Delete" busyLabel="Deleting…" /></button>
-          </>
-        }>
+        <ConfirmModal title="Delete exercise?" dialogId="delete-exercise" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)}  onConfirm={() => remove.mutate()} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="danger">
           <p className="tm-confirm-text">Delete <strong className="tm-confirm-name">{row?.name}</strong> and its attachments?</p>
         </ConfirmModal>
       </div>
@@ -233,8 +230,8 @@ function EditModal({ row, onClose, onSaved }: { row: Detail; onClose: () => void
       <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; save.mutate(); }}>
         <ExerciseForm idPrefix="details-edit" fields={fields} options={row.options} errors={errors} mode="edit" onChange={setFields} />
         <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Cancel</button>
-          <button type="submit" className="tm-btn tm-btn--primary" disabled={save.isPending}>Save changes</button>
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={save.isPending}>Save changes</Button>
         </div>
       </form>
     </FormModal>
@@ -256,11 +253,11 @@ function UploadModal({ open, exerciseId, onClose, onSaved }: { open: boolean; ex
     <FormModal title="Upload attachment" subtitle="Add a PDF, JPEG, PNG, or WebP file." dialogId="admin-upload-exercise-document" open={open} locked={upload.isPending} onClose={onClose}>
       <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity() || !file) return; upload.mutate(); }}>
         <label className="tm-label" htmlFor="admin-exercise-document-file">File</label>
-        <input id="admin-exercise-document-file" type="file" required className="tm-input tm-input--file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+        <Input id="admin-exercise-document-file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
         <p className="tm-hint">PDF, JPEG, PNG, or WebP. Maximum 20 MB.</p>
         <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Cancel</button>
-          <button type="submit" className="tm-btn tm-btn--primary" disabled={upload.isPending}><BusyButton busy={upload.isPending} idleLabel="Upload" busyLabel="Uploading…" /></button>
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" type="submit" disabled={upload.isPending} busy={upload.isPending} busyLabel="Uploading…">Upload</Button>
         </div>
       </form>
     </FormModal>

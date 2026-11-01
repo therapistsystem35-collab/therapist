@@ -1,3 +1,4 @@
+import { Button } from '../../components/ui/Button';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -89,11 +90,7 @@ export function GlobalPopups() {
           onClose={closeGift}
           dialogId="physio-referral-gift"
           variant="celebration"
-          footer={
-            <button type="button" className="tm-btn tm-btn--primary tm-btn--full" onClick={closeGift}>
-              Awesome, thanks!
-            </button>
-          }
+           onConfirm={closeGift}
         >
           <p className="tm-confirm-text">1 month extended — free, from the TheraLink team!</p>
         </ConfirmModal>
@@ -107,16 +104,7 @@ export function GlobalPopups() {
           onClose={closeExpiry}
           dialogId="physio-expiry-notice"
           variant="alert"
-          footer={
-            <>
-              <button type="button" className="tm-btn tm-btn--cancel" onClick={closeExpiry}>
-                Dismiss
-              </button>
-              <button type="button" className="tm-btn tm-btn--primary" onClick={goToSubscription}>
-                Go to Subscription
-              </button>
-            </>
-          }
+           onConfirm={goToSubscription}
         >
           {data?.expiry_notice?.show_plan_grace ? (
             <p className="tm-confirm-text">
@@ -231,9 +219,9 @@ function DailyBriefing({ autoOpen }: { autoOpen: boolean }) {
                 {b && b.date_label !== '' ? b.date_label : 'Today'}
               </h2>
             </div>
-            <button type="button" className="physio-daily-briefing__close" onClick={closeSheet} aria-label="Close daily briefing">
+            <Button variant="secondary" type="button" onClick={closeSheet} aria-label="Close daily briefing">
               <XMarkIcon className="size-5" />
-            </button>
+            </Button>
           </header>
 
           <div className="physio-daily-briefing__body tl-loading-section-anchor tl-loading-section-anchor--min">
@@ -367,9 +355,9 @@ function DailyBriefing({ autoOpen }: { autoOpen: boolean }) {
           </div>
 
           <footer className="physio-daily-briefing__footer">
-            <button type="button" className="physio-daily-briefing__got-it" onClick={closeSheet}>
+            <Button variant="secondary" type="button" onClick={closeSheet}>
               Got it
-            </button>
+            </Button>
           </footer>
         </aside>
       </div>

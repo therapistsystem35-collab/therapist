@@ -418,6 +418,22 @@ html[data-theme='dark'] .tm-hint--warning {
     margin: 0;
 }
 
+.tm-input-wrap > .tm-btn {
+    position: absolute;
+    right: 0.15rem;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1;
+    background: transparent;
+    border-color: transparent;
+    min-width: 2.25rem;
+    color: #9ca3af;
+}
+
+.tm-input-wrap > .tm-input {
+    padding-inline-end: 2.6rem;
+}
+
 .tm-input-wrap {
     position: relative;
 }
@@ -481,6 +497,7 @@ html[data-theme='dark'] .tm-hint--warning {
 .tm-input {
     height: var(--tl-control-height, 2.5rem);
     padding: 0 var(--tl-control-padding-x, 0.85rem);
+    font-family: inherit;
     border: var(--tl-control-border-width, 1px) solid var(--tl-control-border-color, #d1d5db);
     border-radius: var(--tl-control-radius, 0.6rem);
     font-size: var(--tl-control-font-size, 0.875rem);
@@ -668,6 +685,7 @@ form:has(.tm-form-footer) .tm-section {
 .tm-btn {
     height: var(--tl-control-height, 2.5rem);
     padding: 0 var(--tl-control-padding-x, 0.85rem);
+    font-family: inherit;
     border-radius: var(--tl-control-radius, 0.6rem);
     font-size: var(--tl-control-font-size, 0.875rem);
     font-weight: 600;

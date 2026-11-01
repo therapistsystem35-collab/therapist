@@ -63,16 +63,21 @@ export function dismissToast(id: string): void {
 export function toast({
   title,
   body,
-  status = 'success',
+  description,
+  status,
+  tone,
   duration = 6000,
 }: {
   title: string;
   body?: string | null;
+  description?: string | null;
   status?: ToastStatus;
+  tone?: ToastStatus | 'neutral';
   duration?: number;
 }): string {
   const id = nextId();
-  toasts = [...toasts, { kind: 'filament', id, title, body, status, duration }];
+  const resolved = tone === 'neutral' ? 'info' : (tone ?? status ?? 'success');
+  toasts = [...toasts, { kind: 'filament', id, title, body: description ?? body, status: resolved, duration }];
   emit();
   return id;
 }

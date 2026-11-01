@@ -19,18 +19,20 @@ export interface TimezoneSelectProps {
   options: TimezoneOption[];
   value: string;
   onChange: (id: string, option: TimezoneOption) => void;
-  buttonClass?: string;
   placeholder?: string;
   searchPlaceholder?: string;
+  disabled?: boolean;
+  invalid?: boolean;
 }
 
 export function TimezoneSelect({
   options,
   value,
   onChange,
-  buttonClass = '',
   placeholder = 'Select time zone',
   searchPlaceholder = 'Search country or city',
+  disabled = false,
+  invalid = false,
 }: TimezoneSelectProps) {
   return (
     <SearchableSelect
@@ -39,9 +41,10 @@ export function TimezoneSelect({
       valueKey="id"
       value={value}
       onChange={(option) => onChange(option.id, option)}
-      buttonClass={buttonClass}
       placeholder={placeholder}
       searchPlaceholder={searchPlaceholder}
+      disabled={disabled}
+      invalid={invalid}
     />
   );
 }

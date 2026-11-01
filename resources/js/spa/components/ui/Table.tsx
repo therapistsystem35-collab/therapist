@@ -1,56 +1,49 @@
-import type { HTMLAttributes, ReactNode, TdHTMLAttributes, ThHTMLAttributes } from 'react';
-import { cn } from '../../lib/cn';
+import type { ReactNode } from 'react';
+
+export interface TableColumn {
+  key: string;
+  header: ReactNode;
+}
 
 /**
- * Table — `table.pcd-table` and the cell classes from the case-detail tables.
- * The page that renders it loads `physio-pcd-components.css`, the same as today.
+ * Data table. The page passes columns, rows, and the empty state.
+ * Cell markup stays inside the component.
  */
-export function Table({ className, children, ...rest }: HTMLAttributes<HTMLTableElement>) {
+export function Table({
+  columns,
+  rows,
+  empty,
+}: {
+  columns: TableColumn[];
+  rows: Record<string, ReactNode>[];
+  empty?: ReactNode;
+}) {
   return (
     <div className="pcd-card pcd-card--table">
-      <table className={cn('pcd-table', className)} {...rest}>
-        {children}
+      <table className="pcd-table">
+        <thead>
+          <tr className="pcd-table__row">
+            {columns.map((column) => (
+              <th key={column.key} className="pcd-table__th">{column.header}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 ? (
+            <tr className="pcd-table__row">
+              <td className="pcd-table__td" colSpan={columns.length}>{empty}</td>
+            </tr>
+          ) : (
+            rows.map((row, index) => (
+              <tr key={index} className="pcd-table__row">
+                {columns.map((column) => (
+                  <td key={column.key} className="pcd-table__td">{row[column.key]}</td>
+                ))}
+              </tr>
+            ))
+          )}
+        </tbody>
       </table>
     </div>
-  );
-}
-
-export function TableHead({ className, children, ...rest }: HTMLAttributes<HTMLTableSectionElement>) {
-  return (
-    <thead className={className} {...rest}>
-      {children}
-    </thead>
-  );
-}
-
-export function TableBody({ className, children, ...rest }: HTMLAttributes<HTMLTableSectionElement>) {
-  return (
-    <tbody className={className} {...rest}>
-      {children}
-    </tbody>
-  );
-}
-
-export function TableRow({ className, children, ...rest }: HTMLAttributes<HTMLTableRowElement>) {
-  return (
-    <tr className={cn('pcd-table__row', className)} {...rest}>
-      {children}
-    </tr>
-  );
-}
-
-export function TableHeader({ className, children, ...rest }: ThHTMLAttributes<HTMLTableCellElement>) {
-  return (
-    <th className={cn('pcd-table__th', className)} {...rest}>
-      {children}
-    </th>
-  );
-}
-
-export function TableCell({ className, children, ...rest }: TdHTMLAttributes<HTMLTableCellElement> & { children?: ReactNode }) {
-  return (
-    <td className={cn('pcd-table__td', className)} {...rest}>
-      {children}
-    </td>
   );
 }

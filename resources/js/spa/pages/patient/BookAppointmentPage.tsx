@@ -1,3 +1,6 @@
+import { Checkbox } from '../../components/form/Checkbox';
+import { Select } from '../../components/form/Select';
+import { Button } from '../../components/ui/Button';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageFrame } from '../../components/ui/PageFrame';
@@ -6,7 +9,6 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
-import { cn } from '../../lib/cn';
 
 /**
  * Patient book appointment — resources/views/filament/patient/pages/book-appointment.blade.php.
@@ -217,13 +219,13 @@ export function BookAppointmentPage() {
                 <label className="ba-label" htmlFor="ba-therapist">
                   {copy.therapist}
                 </label>
-                <select id="ba-therapist" className="ba-input" value={therapistId ?? ''} onChange={(event) => chooseTherapist(event.target.value)}>
+                <Select id="ba-therapist" value={therapistId ?? ''} onChange={(event) => chooseTherapist(event.target.value)}>
                   {options.therapists.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </>
             ) : (
               <p className="ba-muted">{fill(copy.with, { name: options.therapists[0].name })}</p>
@@ -234,13 +236,13 @@ export function BookAppointmentPage() {
                 <label className="ba-label" htmlFor="ba-patient">
                   {copy.who}
                 </label>
-                <select id="ba-patient" className="ba-input" value={patientId ?? ''} onChange={(event) => setPatientId(event.target.value)}>
+                <Select id="ba-patient" value={patientId ?? ''} onChange={(event) => setPatientId(event.target.value)}>
                   {selected.patients.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </>
             )}
 
@@ -255,9 +257,9 @@ export function BookAppointmentPage() {
                 <label className="ba-label" htmlFor="ba-location">
                   {copy.location}
                 </label>
-                <select
+                <Select
                   id="ba-location"
-                  className="ba-input"
+
                   value={locationId ?? ''}
                   onChange={(event) => {
                     setLocationId(event.target.value);
@@ -271,7 +273,7 @@ export function BookAppointmentPage() {
                       {item.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </>
             ) : (
               selected.locations[0] && <p className="ba-muted">{fill(copy.at, { name: selected.locations[0].name })}</p>
@@ -283,9 +285,9 @@ export function BookAppointmentPage() {
             {days.length === 0 ? (
               <p className="ba-muted">{copy.noDays}</p>
             ) : (
-              <select
+              <Select
                 id="ba-date"
-                className="ba-input"
+
                 value={date}
                 onChange={(event) => {
                   setDate(event.target.value);
@@ -299,7 +301,7 @@ export function BookAppointmentPage() {
                     {day.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
 
             {date !== '' && slots && slots.slots.length > 0 && (
@@ -307,10 +309,10 @@ export function BookAppointmentPage() {
                 <p className="ba-muted">{fill(copy.lengthZone, { minutes: slots.duration, zone: slots.zone })}</p>
                 <div className="ba-slots">
                   {slots.slots.map((slot) => (
-                    <button
+                    <Button variant="secondary"
                       key={slot.start}
                       type="button"
-                      className={cn('ba-slot', time === slot.start && 'ba-slot--on')}
+
                       onClick={() => {
                         setTime(slot.start);
                         setIdempotencyKey(crypto.randomUUID());
@@ -318,7 +320,7 @@ export function BookAppointmentPage() {
                       }}
                     >
                       {slot.label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </>
@@ -327,12 +329,12 @@ export function BookAppointmentPage() {
             {time && (
               <>
                 <label className="ba-check">
-                  <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+                  <Checkbox checked={consent} onChange={(event) => setConsent(event.target.checked)} />
                   <span>{copy.consent}</span>
                 </label>
-                <button type="button" className="ba-button" disabled={booking} onClick={() => void confirm()}>
+                <Button variant="secondary" type="button" disabled={booking} onClick={() => void confirm()}>
                   {copy.confirm}
-                </button>
+                </Button>
               </>
             )}
 
@@ -359,14 +361,14 @@ export function BookAppointmentPage() {
                   </div>
                   <div>
                     {row.canCancelRequest && (
-                      <button type="button" className="ba-link" onClick={() => void cancel(row, false)}>
+                      <Button variant="secondary" type="button" onClick={() => void cancel(row, false)}>
                         {copy.cancelRequest}
-                      </button>
+                      </Button>
                     )}
                     {row.canCancelAppointment && (
-                      <button type="button" className="ba-link" onClick={() => void cancel(row, true)}>
+                      <Button variant="secondary" type="button" onClick={() => void cancel(row, true)}>
                         {copy.cancelAppointment}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </li>

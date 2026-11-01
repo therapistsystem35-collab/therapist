@@ -18,6 +18,10 @@ import {
   UsersIcon,
 } from '@heroicons/react/24/outline';
 import axios, { isAxiosError } from 'axios';
+import { Checkbox } from '../../components/form/Checkbox';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
+import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { PageFrame } from '../../components/ui/PageFrame';
 import { api } from '../../lib/api/client';
@@ -35,6 +39,7 @@ declare global {
     __adminAnalytics?: {
       destroy: () => void;
       renderSection: (section: string) => void;
+      setSwitch: (name: string, key: string) => void;
     };
   }
 }
@@ -209,41 +214,40 @@ export function AnalyticsPage() {
           <div className="admin-analytics__bar">
             <div className="admin-analytics__presets" role="group" aria-label="Date range presets">
               {PRESETS.map(([key, label]) => (
-                <button key={key} type="button" className={`admin-analytics__preset${draft.period === key ? ' is-active' : ''}`} onClick={() => choosePeriod(key)}>{label}</button>
+                <Button key={key} type="button" variant="secondary" aria-pressed={draft.period === key} onClick={() => choosePeriod(key)}>{label}</Button>
               ))}
             </div>
             <div className="admin-analytics__field admin-analytics__preset-select">
               <label htmlFor="admin-analytics-preset">Date range</label>
-              <select id="admin-analytics-preset" value={draft.period} onChange={(event) => choosePeriod(event.target.value)}>
+              <Select id="admin-analytics-preset" value={draft.period} onChange={(event) => choosePeriod(event.target.value)}>
                 {PRESETS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </select>
+              </Select>
             </div>
             {draft.period === 'custom' && (
               <>
                 <div className="admin-analytics__field">
                   <label htmlFor="admin-analytics-from">From</label>
-                  <input id="admin-analytics-from" type="date" value={draft.dateFrom} onChange={(event) => setDraft({ ...draft, dateFrom: event.target.value })} />
+                  <Input id="admin-analytics-from" type="date" value={draft.dateFrom} onChange={(event) => setDraft({ ...draft, dateFrom: event.target.value })} />
                 </div>
                 <div className="admin-analytics__field">
                   <label htmlFor="admin-analytics-to">To</label>
-                  <input id="admin-analytics-to" type="date" value={draft.dateTo} onChange={(event) => setDraft({ ...draft, dateTo: event.target.value })} />
+                  <Input id="admin-analytics-to" type="date" value={draft.dateTo} onChange={(event) => setDraft({ ...draft, dateTo: event.target.value })} />
                 </div>
               </>
             )}
             <div className="admin-analytics__field">
               <label htmlFor="admin-analytics-plan">Current plan</label>
-              <select id="admin-analytics-plan" value={draft.plan} onChange={(event) => setDraft({ ...draft, plan: event.target.value })}>
+              <Select id="admin-analytics-plan" value={draft.plan} onChange={(event) => setDraft({ ...draft, plan: event.target.value })}>
                 <option value="">All plans</option>
                 {(meta?.plans ?? []).map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}
-              </select>
+              </Select>
             </div>
             <div className="admin-analytics__field admin-analytics__field--typeahead">
               <label htmlFor="admin-analytics-therapist">Therapist</label>
               <div className="admin-analytics__typeahead">
-                <input
+                <Input
                   id="admin-analytics-therapist"
                   type="search"
-                  className="admin-analytics__input"
                   placeholder="Search therapists…"
                   autoComplete="off"
                   value={query}
@@ -253,32 +257,28 @@ export function AnalyticsPage() {
                   onFocus={() => setOpenSuggest(suggestions.length > 0)}
                 />
                 {query !== '' && (
-                  <button type="button" className="admin-analytics__typeahead-clear" onClick={() => { setQuery(''); setDraft({ ...draft, therapist: '' }); setSuggestions([]); setOpenSuggest(false); }}>Clear</button>
+                  <Button type="button" variant="secondary" onClick={() => { setQuery(''); setDraft({ ...draft, therapist: '' }); setSuggestions([]); setOpenSuggest(false); }}>Clear</Button>
                 )}
                 {openSuggest && (
                   <ul id="admin-analytics-therapist-suggestions" className="admin-analytics__typeahead-list" role="listbox">
                     {suggestions.map((row) => (
                       <li key={row.id} role="option">
-                        <button type="button" onClick={() => { setDraft({ ...draft, therapist: row.id }); setQuery(row.name); setOpenSuggest(false); }}>{row.name}</button>
+                        <Button type="button" variant="secondary" onClick={() => { setDraft({ ...draft, therapist: row.id }); setQuery(row.name); setOpenSuggest(false); }}>{row.name}</Button>
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
             </div>
-            <label className="admin-analytics__compare">
-              <input type="checkbox" checked={draft.compare} onChange={(event) => setDraft({ ...draft, compare: event.target.checked })} />
-              Compare with previous
-            </label>
+            <div className="admin-analytics__compare">
+              <Checkbox checked={draft.compare} label="Compare with previous" onChange={(event) => setDraft({ ...draft, compare: event.target.checked })} />
+            </div>
             <div className="admin-analytics__actions">
-              <button type="button" className="admin-analytics__button" onClick={() => setApplied(draft)}>
-                <CheckIcon aria-hidden="true" />
-                <span>Apply</span>
-              </button>
+              <Button type="button" variant="secondary" icon={<CheckIcon width={16} height={16} aria-hidden="true" />} onClick={() => setApplied(draft)}>Apply</Button>
               {draft.period === 'custom' && (
-                <button type="button" className="admin-analytics__button admin-analytics__button--secondary" onClick={() => choosePeriod('30_days')}>Clear dates</button>
+                <Button type="button" variant="secondary" onClick={() => choosePeriod('30_days')}>Clear dates</Button>
               )}
-              <button type="button" className="admin-analytics__button admin-analytics__button--secondary" disabled={exporting} onClick={exportCsv}>{exporting ? 'Exporting…' : 'Export'}</button>
+              <Button type="button" variant="secondary" disabled={exporting} busy={exporting} busyLabel="Exporting…" onClick={exportCsv}>Export</Button>
             </div>
           </div>
           {loadError && <p className="admin-analytics__error">{loadError}</p>}
@@ -356,12 +356,14 @@ function Switcher({ name, label, options }: { name: string; label: string; optio
     <div className="admin-analytics__switch" data-aa-switch={name}>
       <div className="admin-analytics__switch-buttons" role="group" aria-label={label}>
         {options.map(([key, text], index) => (
-          <button key={key} type="button" className={`admin-analytics__switch-button${index === 0 ? ' is-active' : ''}`} data-key={key} aria-pressed={index === 0 ? 'true' : 'false'}>{text}</button>
+          <span key={key} className={`admin-analytics__switch-button${index === 0 ? ' is-active' : ''}`} data-key={key}>
+            <Button type="button" variant="secondary" aria-pressed={index === 0}>{text}</Button>
+          </span>
         ))}
       </div>
-      <select className="admin-analytics__switch-select" aria-label={label} defaultValue={options[0]?.[0]}>
+      <Select aria-label={label} defaultValue={options[0]?.[0]} onChange={(event) => window.__adminAnalytics?.setSwitch(name, event.target.value)}>
         {options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
-      </select>
+      </Select>
     </div>
   );
 }
@@ -539,10 +541,12 @@ const GrowthSection = memo(function GrowthSection({ data, chartsReady }: { data:
                 <ul className="admin-analytics__legend" aria-label="Subscription status legend">
                   {data.status.slices.map((slice: any) => (
                     <li key={slice.key}>
-                      <button type="button" className="admin-analytics__legend-item" data-aa-slice={slice.key} data-filters={(slice.filters ?? []).join(',')}>
+                      <span className="admin-analytics__legend-item" data-aa-slice={slice.key} data-filters={(slice.filters ?? []).join(',')}>
+                        <Button type="button" variant="secondary">
                         <span className="admin-analytics__legend-label"><span className={`admin-analytics__swatch is-${slice.color}`} aria-hidden="true" /><span>{slice.label}</span></span>
                         <span className="admin-analytics__legend-value">{formatCount(slice.value)} · {formatCount(slice.percent, 1)}%</span>
-                      </button>
+                        </Button>
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -760,8 +764,8 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
               </div>
               <footer className="admin-analytics__table-foot">
                 <span data-aa-attention-count="" data-total={attention.total}>Showing {Math.min(8, attention.rows.length)} of {formatCount(attention.total)}</span>
-                {attention.rows.length > 8 && <button type="button" className="admin-analytics__button admin-analytics__button--secondary" data-aa-attention-toggle="">View all</button>}
-                <button type="button" className="admin-analytics__button admin-analytics__button--secondary" data-aa-attention-clear="" hidden>Clear filter</button>
+                {attention.rows.length > 8 && <span data-aa-attention-toggle=""><Button type="button" variant="secondary">View all</Button></span>}
+                <span data-aa-attention-clear="" hidden><Button type="button" variant="secondary">Clear filter</Button></span>
               </footer>
             </>
           )}

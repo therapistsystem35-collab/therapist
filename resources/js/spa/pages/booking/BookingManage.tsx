@@ -14,6 +14,8 @@ import {
   XCircleIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import { Input } from '../../components/form/Input';
+import { Button } from '../../components/ui/Button';
 
 type Copy = Record<string, unknown>;
 
@@ -233,7 +235,7 @@ function Confirm({ copy, props, pending, onCancel }: { copy: Copy | undefined; p
       <SummaryCard copy={copy} summary={(props.summary ?? {}) as Summary} />
       <form className="tlb-form" onSubmit={(event) => void onCancel(event)}>
         <div className="tlb-actionbar">
-          <button type="submit" className="tlb-btn tlb-btn--primary tlb-btn--danger" disabled={pending}>{text(copy, 'manage.confirm_yes')}</button>
+          <Button variant="danger" type="submit" busy={pending} busyLabel={text(copy, 'manage.confirm_yes')}>{text(copy, 'manage.confirm_yes')}</Button>
         </div>
       </form>
       <p className="mt-3 mb-0">
@@ -345,17 +347,15 @@ function KeepLink({ copy, url }: { copy: Copy | undefined; url: string }): React
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap" data-keep-link>
-      <button type="button" className="tlb-btn tlb-btn--secondary w-full sm:w-auto" onClick={() => void copyLink()}>
-        <ClipboardDocumentIcon className="size-5" aria-hidden="true" />
+      <Button variant="secondary" type="button" icon={<ClipboardDocumentIcon className="size-5" aria-hidden="true" />} onClick={() => void copyLink()}>
         <span>{copied ? text(copy, 'done.copied') : text(copy, 'done.copy_link')}</span>
-      </button>
-      <button type="button" className="tlb-btn tlb-btn--secondary w-full sm:w-auto" onClick={() => void share()}>
-        <ShareIcon className="size-5" aria-hidden="true" />
+      </Button>
+      <Button variant="secondary" type="button" icon={<ShareIcon className="size-5" aria-hidden="true" />} onClick={() => void share()}>
         <span>{text(copy, 'done.share')}</span>
-      </button>
+      </Button>
       <div className="w-full">
         <label className="sr-only" htmlFor="booking-link-field">{text(copy, 'done.link_field')}</label>
-        <input className="tlb-linkfield" id="booking-link-field" type="text" readOnly value={url} autoComplete="off" spellCheck={false} />
+        <Input id="booking-link-field" type="text" readOnly value={url} autoComplete="off" spellCheck={false} />
         <p className="mt-2 mb-0 text-sm text-tl-muted">{text(copy, 'done.copy_hint')}</p>
       </div>
     </div>

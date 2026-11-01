@@ -1,18 +1,19 @@
-import type { HTMLAttributes, ReactNode } from 'react';
-import { cn } from '../../lib/cn';
+import type { ReactNode } from 'react';
 
-export type AlertTone = 'error' | 'warning' | 'info';
+export type AlertTone = 'neutral' | 'success' | 'warning' | 'danger';
 
 const TONE: Record<AlertTone, string> = {
-  error: 'tm-error tm-error--banner',
+  neutral: 'tm-hint tm-hint--section',
+  success: 'tm-hint tm-hint--section',
   warning: 'tm-hint tm-hint--warning',
-  info: 'tm-hint tm-hint--section',
+  danger: 'tm-error tm-error--banner',
 };
 
-/** Alert — the banner and hint treatments already in form-modal.css. */
-export function Alert({ tone = 'info', className, children, ...rest }: HTMLAttributes<HTMLParagraphElement> & { tone?: AlertTone; children?: ReactNode }) {
+/** Notice. Tone, title, and the message. */
+export function Alert({ tone = 'neutral', title, children }: { tone?: AlertTone; title?: ReactNode; children?: ReactNode }) {
   return (
-    <p role="alert" className={cn(TONE[tone], className)} {...rest}>
+    <p role="alert" className={TONE[tone]}>
+      {title !== undefined && title !== null && title !== '' && <strong>{title} </strong>}
       {children}
     </p>
   );

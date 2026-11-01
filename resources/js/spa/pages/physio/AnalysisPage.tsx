@@ -1,9 +1,10 @@
+import { Input } from '../../components/form/Input';
+import { Button } from '../../components/ui/Button';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { CalendarDaysIcon, CheckCircleIcon, LockClosedIcon } from '@heroicons/react/24/outline';
 import { ChartJs } from '../../components/charts/ChartJs';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -200,12 +201,8 @@ export function PhysioAnalysisPage() {
         <div className="analytics-page__header-actions">
           {data?.exports_enabled ? (
             <>
-              <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit" onClick={() => void queueExport('/physio-dashboard/exports/analytics/pdf', { period: activePeriod, date_from: appliedFrom, date_to: appliedTo })}>
-                <BusyButton idleLabel="Export PDF" busyLabel="Queuing…" busy={exporting === '/physio-dashboard/exports/analytics/pdf'} />
-              </button>
-              <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit" onClick={() => void queueExport('/physio-dashboard/exports/analytics/xlsx', { period: activePeriod, date_from: appliedFrom, date_to: appliedTo })}>
-                <BusyButton idleLabel="Export Excel" busyLabel="Queuing…" busy={exporting === '/physio-dashboard/exports/analytics/xlsx'} />
-              </button>
+              <Button variant="secondary" type="button" onClick={() => void queueExport('/physio-dashboard/exports/analytics/pdf', { period: activePeriod, date_from: appliedFrom, date_to: appliedTo })} busy={exporting === '/physio-dashboard/exports/analytics/pdf'} busyLabel="Queuing…">Export PDF</Button>
+              <Button variant="secondary" type="button" onClick={() => void queueExport('/physio-dashboard/exports/analytics/xlsx', { period: activePeriod, date_from: appliedFrom, date_to: appliedTo })} busy={exporting === '/physio-dashboard/exports/analytics/xlsx'} busyLabel="Queuing…">Export Excel</Button>
             </>
           ) : (
             <Lock plan={data?.exports_upgrade_plan ?? null} height={44} />
@@ -219,24 +216,22 @@ export function PhysioAnalysisPage() {
             <span className="analytics-filter-group__label">Period</span>
             <div className="analytics-period-pills">
               {(['weekly', 'monthly', 'yearly'] as const).map((key) => (
-                <button key={key} type="button" className={!custom && activePeriod === key ? 'is-active' : ''} onClick={() => choosePeriod(key)}>
+                <Button variant="secondary" key={key} type="button" onClick={() => choosePeriod(key)}>
                   {key === 'weekly' ? 'Weekly' : key === 'monthly' ? 'Monthly' : 'Yearly'}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
           <div className="analytics-filter-group analytics-filter-group--date">
             <label htmlFor="analytics-date-from">Date range</label>
-            <input id="analytics-date-from" type="date" aria-label="From date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+            <Input id="analytics-date-from" type="date" aria-label="From date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
             <span className="date-to">to</span>
-            <input id="analytics-date-to" type="date" aria-label="To date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
-            <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit pcd-btn--compact analytics-date-range__apply" disabled={dateFrom === '' || dateTo === ''} onClick={() => { setAppliedFrom(dateFrom); setAppliedTo(dateTo); }}>
-              <BusyButton idleLabel="Apply" busyLabel="Applying…" busy={analysis.isFetching} />
-            </button>
+            <Input id="analytics-date-to" type="date" aria-label="To date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+            <Button variant="primary" type="button" disabled={dateFrom === '' || dateTo === ''} onClick={() => { setAppliedFrom(dateFrom); setAppliedTo(dateTo); }} busy={analysis.isFetching} busyLabel="Applying…">Apply</Button>
             {custom && (
-              <button type="button" className="pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact" aria-label="Clear date range" onClick={() => { setDateFrom(''); setDateTo(''); setAppliedFrom(''); setAppliedTo(''); }}>
+              <Button variant="ghost" type="button" aria-label="Clear date range" onClick={() => { setDateFrom(''); setDateTo(''); setAppliedFrom(''); setAppliedTo(''); }}>
                 <span className="pcd-btn__label">Clear</span>
-              </button>
+              </Button>
             )}
           </div>
         </div>

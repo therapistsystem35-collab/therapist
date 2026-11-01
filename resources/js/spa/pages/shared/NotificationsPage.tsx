@@ -1,3 +1,6 @@
+import { Checkbox } from '../../components/form/Checkbox';
+import { Input } from '../../components/form/Input';
+import { Button } from '../../components/ui/Button';
 import { useEffect, useRef, useState } from 'react';
 import { AdjustmentsHorizontalIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -6,7 +9,6 @@ import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
 import { PaginationFooter } from '../../components/ui/PaginationFooter';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { api } from '../../lib/api/client';
@@ -265,15 +267,15 @@ export function NotificationsPage() {
               subtitle={SUBTITLES.admin}
               actions={
                 <div className="notif-broadcast-header-actions" data-admin-notifications-header-actions>
-                  <button
+                  <Button variant="secondary"
                     type="button"
                     data-admin-notifications-broadcast
-                    className="tm-btn tm-btn--compact tm-btn--secondary"
+
                     onClick={() => setBroadcastOpen(true)}
                   >
                     <Icon name="megaphone" className="size-4" />
                     Broadcast
-                  </button>
+                  </Button>
                 </div>
               }
             />
@@ -287,27 +289,27 @@ export function NotificationsPage() {
                   <label className="sr-only" htmlFor="notif-search-input">Search notifications</label>
                   <div className="notif-controls__search-field">
                     <MagnifyingGlassIcon className="notif-controls__search-icon" aria-hidden="true" />
-                    <input
+                    <Input
                       id="notif-search-input"
                       type="search"
                       value={searchInput}
                       onChange={(event) => setSearchInput(event.target.value)}
                       placeholder="Search notifications…"
                       autoComplete="off"
-                      className="notif-controls__search-input"
+
                     />
                     {searchInput !== '' && (
-                      <button type="button" className="notif-controls__search-clear" aria-label="Clear search" onClick={() => setSearchInput('')}>
+                      <Button variant="secondary" type="button" aria-label="Clear search" onClick={() => setSearchInput('')}>
                         <XMarkIcon className="notif-controls__search-clear-icon" aria-hidden="true" />
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
 
                 <div className="notif-controls__filter" ref={filterRef}>
-                  <button
+                  <Button variant="secondary"
                     type="button"
-                    className="notif-controls__filter-trigger"
+
                     aria-expanded={filtersOpen ? 'true' : 'false'}
                     aria-controls="notif-filters-panel"
                     aria-label="Open notification filters"
@@ -315,7 +317,7 @@ export function NotificationsPage() {
                   >
                     <AdjustmentsHorizontalIcon className="notif-controls__filter-icon" aria-hidden="true" />
                     {filtersActive && <span className="notif-controls__filter-dot" aria-hidden="true" />}
-                  </button>
+                  </Button>
                   {filtersOpen && (
                     <div id="notif-filters-panel" className="notif-controls__dropdown" role="region" aria-label="Notification filters">
                       <div className="notif-toolbar__groups">
@@ -325,10 +327,10 @@ export function NotificationsPage() {
                             {TABS.map((tab) => {
                               const count = inbox?.counts[tab.count] ?? 0;
                               return (
-                                <button key={tab.key} type="button" className={cn(filters.tab === tab.key && 'is-active')} onClick={() => changeFilters({ tab: tab.key })}>
+                                <Button variant="secondary" key={tab.key} type="button" onClick={() => changeFilters({ tab: tab.key })}>
                                   {tab.label}
                                   {count > 0 && <span className={cn('notif-pill-badge', tab.key === 'unread' && 'notif-pill-badge--unread')}>{count}</span>}
-                                </button>
+                                </Button>
                               );
                             })}
                           </div>
@@ -337,14 +339,14 @@ export function NotificationsPage() {
                           <span className="notif-toolbar__label" id="notif-period-filter-label">Period</span>
                           <div className="notif-period-pills" role="group" aria-labelledby="notif-period-filter-label">
                             {RANGES.map((range) => (
-                              <button
+                              <Button variant="secondary"
                                 key={range.key}
                                 type="button"
-                                className={cn(filters.range === range.key && 'is-active')}
+
                                 onClick={() => changeFilters({ range: range.key, from: range.key === 'custom' ? filters.from : '', to: range.key === 'custom' ? filters.to : '' })}
                               >
                                 {range.label}
-                              </button>
+                              </Button>
                             ))}
                           </div>
                         </div>
@@ -354,17 +356,17 @@ export function NotificationsPage() {
                           <div className="notif-custom-dates">
                             <div className="notif-custom-dates__field">
                               <label className="notif-custom-dates__label" htmlFor="notif-custom-from">From</label>
-                              <input type="date" id="notif-custom-from" aria-label="From date" value={filters.from} onChange={(event) => changeFilters({ range: 'custom', from: event.target.value })} />
+                              <Input type="date" id="notif-custom-from" aria-label="From date" value={filters.from} onChange={(event) => changeFilters({ range: 'custom', from: event.target.value })} />
                             </div>
                             <div className="notif-custom-dates__field">
                               <label className="notif-custom-dates__label" htmlFor="notif-custom-to">To</label>
-                              <input type="date" id="notif-custom-to" aria-label="To date" value={filters.to} onChange={(event) => changeFilters({ range: 'custom', to: event.target.value })} />
+                              <Input type="date" id="notif-custom-to" aria-label="To date" value={filters.to} onChange={(event) => changeFilters({ range: 'custom', to: event.target.value })} />
                             </div>
                           </div>
-                          <button type="button" className="notif-date-clear" onClick={() => changeFilters({ range: 'all_time', from: '', to: '' })}>
+                          <Button variant="secondary" type="button" onClick={() => changeFilters({ range: 'all_time', from: '', to: '' })}>
                             <Icon name="x-mark" className="notif-date-clear__icon" />
                             Clear range
-                          </button>
+                          </Button>
                         </div>
                       )}
                       {filters.range !== 'all_time' && (inbox?.counts.total ?? 0) === 0 && <p className="notif-date-empty-hint">No notifications in this period.</p>}
@@ -374,9 +376,9 @@ export function NotificationsPage() {
               </div>
 
               <div className="notif-controls__actions" aria-label="Notification actions">
-                <button
+                <Button variant="secondary"
                   type="button"
-                  className="tm-btn tm-btn--compact tm-btn--secondary"
+
                   disabled={!hasSelection || markRead.isPending}
                   aria-hidden={hasSelection ? undefined : 'true'}
                   tabIndex={hasSelection ? undefined : -1}
@@ -384,22 +386,22 @@ export function NotificationsPage() {
                 >
                   <Icon name="check" className="size-4" aria-hidden="true" />
                   Mark read
-                </button>
+                </Button>
                 {hasSelection && (
                   <>
                     <span className="notif-controls__selection-count">{selectAll ? `All ${inbox?.total ?? 0} selected` : `${selected.length} selected`}</span>
-                    <button type="button" className="tm-btn tm-btn--compact tm-btn--danger" onClick={() => setDeleteOpen(true)}>
+                    <Button variant="danger" type="button" onClick={() => setDeleteOpen(true)}>
                       <Icon name="trash" className="size-4" aria-hidden="true" />
                       Delete
-                    </button>
-                    <button type="button" className="tm-btn tm-btn--compact tm-btn--ghost" onClick={clearSelection}>Cancel</button>
+                    </Button>
+                    <Button variant="ghost" type="button" onClick={clearSelection}>Cancel</Button>
                   </>
                 )}
                 {(inbox?.globalUnread ?? 0) > 0 && (
-                  <button type="button" data-notifications-mark-all-read className="tm-btn tm-btn--compact tm-btn--secondary" onClick={() => setMarkAllOpen(true)}>
+                  <Button variant="secondary" type="button" data-notifications-mark-all-read onClick={() => setMarkAllOpen(true)}>
                     <Icon name="check" className="size-4" aria-hidden="true" />
                     Mark all as read
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -425,7 +427,7 @@ export function NotificationsPage() {
                   {index === 0 && rows.length > 0 && (
                     <div className="notif-select-all-row">
                       <label className="notif-checkbox notif-checkbox--select-all">
-                        <input type="checkbox" id="notif-select-all" aria-label="Select all notifications" checked={selectAll} onChange={toggleSelectAll} />
+                        <Checkbox id="notif-select-all" aria-label="Select all notifications" checked={selectAll} onChange={toggleSelectAll} />
                         <span className="notif-checkbox__box" aria-hidden="true" />
                       </label>
                       <label htmlFor="notif-select-all" className="notif-select-all-row__label">
@@ -473,14 +475,7 @@ export function NotificationsPage() {
         open={markAllOpen}
         locked={markAll.isPending}
         onClose={() => setMarkAllOpen(false)}
-        footer={
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={markAll.isPending} onClick={() => setMarkAllOpen(false)}>Cancel</button>
-            <button type="button" className="tm-btn tm-btn--primary" disabled={markAll.isPending} onClick={() => markAll.mutate()}>
-              <BusyButton busy={markAll.isPending} idleLabel="Mark all as read" busyLabel="Marking…" />
-            </button>
-          </>
-        }
+         onConfirm={() => markAll.mutate()} confirmLabel="Mark all as read" busy={markAll.isPending} busyLabel="Marking…" confirmDisabled={markAll.isPending}
       >
         <p className="tm-confirm-text">
           This will mark all <strong className="tm-confirm-name">{inbox?.globalUnread ?? 0}</strong> unread notification(s) as read. This cannot be undone.
@@ -494,14 +489,7 @@ export function NotificationsPage() {
         open={deleteOpen}
         locked={remove.isPending}
         onClose={() => setDeleteOpen(false)}
-        footer={
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={remove.isPending} onClick={() => setDeleteOpen(false)}>Cancel</button>
-            <button type="button" className="tm-btn tm-btn--danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
-              <BusyButton busy={remove.isPending} idleLabel="Delete" busyLabel="Deleting…" />
-            </button>
-          </>
-        }
+         onConfirm={() => remove.mutate()} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="danger"
       >
         <p className="tm-confirm-text">
           Are you sure you want to permanently delete {selectAll ? 'all ' : ''}
@@ -535,9 +523,9 @@ export function NotificationsPage() {
               </div>
             </div>
             <div className="tm-footer">
-              <button type="button" className="tm-btn tm-btn--cancel" onClick={() => { setDetail(null); setViewingId(null); }}>Close</button>
+              <Button variant="secondary" type="button" onClick={() => { setDetail(null); setViewingId(null); }}>Close</Button>
               {detail.actionUrl && !detail.actionExpired && (
-                <a href={detail.actionUrl} className="tm-btn tm-btn--primary" target="_blank" rel="noopener">Download</a>
+                <a href={detail.actionUrl}  target="_blank" rel="noopener">Download</a>
               )}
             </div>
           </>
@@ -564,7 +552,7 @@ function NotificationRow({ row, picked, viewing, onToggle, onOpen }: { row: Row;
     >
       <div className="notif-item__controls" onClick={(event) => event.stopPropagation()}>
         <label className="notif-checkbox">
-          <input type="checkbox" aria-label="Select notification" checked={picked} onClick={(event) => event.stopPropagation()} onChange={onToggle} />
+          <Checkbox aria-label="Select notification" checked={picked} onClick={(event) => event.stopPropagation()} onChange={onToggle} />
           <span className="notif-checkbox__box" aria-hidden="true" />
         </label>
       </div>

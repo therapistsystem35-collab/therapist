@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { NewspaperIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
 import { PageFrame } from '../../components/ui/PageFrame';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
+import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { TableOverlay } from '../../components/loading/TableOverlay';
@@ -72,23 +75,23 @@ export function BlogPostsPage() {
     <PageFrame>
       <AdminPageHeader title="Blog Posts" subtitle="Posts appear on the public blog at /en/blog once they are published." />
       <div className="tm-settings-card__actions">
-        <input type="search" className="tm-input" placeholder="Search by title" aria-label="Search by title" value={search} onChange={(event) => setSearch(event.target.value)} />
-        <select className="tm-input" aria-label="Status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
+        <Input type="search" placeholder="Search by title" aria-label="Search by title" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <Select aria-label="Status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
           <option value="">Status</option>
           <option value="draft">Draft</option>
           <option value="published">Published</option>
-        </select>
+        </Select>
         {options?.arabic_enabled && (
-          <select className="tm-input" aria-label="Language" value={locale} onChange={(event) => { setLocale(event.target.value); setPage(1); }}>
+          <Select aria-label="Language" value={locale} onChange={(event) => { setLocale(event.target.value); setPage(1); }}>
             <option value="">Language</option>
             <option value="en">English</option>
             <option value="ar">Arabic</option>
-          </select>
+          </Select>
         )}
-        <select className="tm-input" aria-label="Category" value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }}>
+        <Select aria-label="Category" value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }}>
           <option value="">Category</option>
           {(options?.categories ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
+        </Select>
         {meta?.blog_url && <a className="pcd-btn pcd-btn--secondary" href={meta.blog_url} target="_blank" rel="noreferrer">View blog</a>}
         <PanelLink to="/admin-dashboard/blog-posts/create" className="pcd-btn pcd-btn--primary pcd-btn--section-edit"><span className="pcd-btn__label">Write a post</span></PanelLink>
       </div>
@@ -129,9 +132,9 @@ export function BlogPostsPage() {
           </table>
           {meta && meta.last_page > 1 && (
             <div className="system-errors-page__pagination">
-              <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+              <Button type="button" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
               <span>Showing {meta.from} to {meta.to} of {meta.total}</span>
-              <button type="button" disabled={page >= meta.last_page} onClick={() => setPage(page + 1)}>Next</button>
+              <Button type="button" variant="secondary" disabled={page >= meta.last_page} onClick={() => setPage(page + 1)}>Next</Button>
             </div>
           )}
         </div>

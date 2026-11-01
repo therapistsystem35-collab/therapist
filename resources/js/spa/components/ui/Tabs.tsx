@@ -16,18 +16,16 @@ export function Tabs({
   value,
   onChange,
   label = 'Sections',
-  className,
 }: {
   tabs: TabItem[];
   value: string;
   onChange: (id: string) => void;
   label?: string;
-  className?: string;
 }) {
   const baseId = useId();
 
   return (
-    <nav className={cn('tm-settings-tabs', className)} role="tablist" aria-label={label}>
+    <nav className="tm-settings-tabs" role="tablist" aria-label={label}>
       {tabs.map((tab) => {
         const selected = tab.id === value;
         return (

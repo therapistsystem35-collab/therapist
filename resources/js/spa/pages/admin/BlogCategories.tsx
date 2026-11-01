@@ -1,13 +1,17 @@
+import { Button } from '../../components/ui/Button';
 import { useEffect, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { TagIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
+import { Checkbox } from '../../components/form/Checkbox';
+import { Input } from '../../components/form/Input';
+import { Switch } from '../../components/form/Switch';
+import { Textarea } from '../../components/form/Textarea';
 import { PageFrame } from '../../components/ui/PageFrame';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { api } from '../../lib/api/client';
@@ -92,7 +96,7 @@ export function BlogCategoriesPage() {
     <PageFrame>
       <AdminPageHeader title="Blog Categories" subtitle="Categories group posts on the blog and appear as filters at the top of it." />
       <div className="tm-settings-card__actions">
-        <input type="search" className="tm-input" placeholder="Search" aria-label="Search categories" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <Input type="search" placeholder="Search" aria-label="Search categories" value={search} onChange={(event) => setSearch(event.target.value)} />
         <PanelLink to="/admin-dashboard/blog-categories/create" className="pcd-btn pcd-btn--primary pcd-btn--section-edit"><span className="pcd-btn__label">Create category</span></PanelLink>
       </div>
       {loading ? <SectionOverlay show message="Loading categories…" /> : rows.length === 0 ? (
@@ -120,20 +124,20 @@ export function BlogCategoriesPage() {
                   <td>{row.slug}</td>
                   <td>{row.posts_count}</td>
                   <td>
-                    <input type="checkbox" aria-label={`Active ${row.name_en}`} checked={row.is_active} onChange={() => toggle.mutate(row)} />
+                    <Checkbox aria-label={`Active ${row.name_en}`} checked={row.is_active} onChange={() => toggle.mutate(row)} />
                   </td>
                   <td>
                     {row.sort_order}
                     {!filtered && (
                       <>
-                        <button type="button" className="pcd-btn" disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)}>Up</button>
-                        <button type="button" className="pcd-btn" disabled={index === rows.length - 1 || reorder.isPending} onClick={() => move(index, 1)}>Down</button>
+                        <Button type="button" variant="secondary" disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)}>Up</Button>
+                        <Button type="button" variant="secondary" disabled={index === rows.length - 1 || reorder.isPending} onClick={() => move(index, 1)}>Down</Button>
                       </>
                     )}
                   </td>
                   <td>
                     <PanelLink to={`/admin-dashboard/blog-categories/${encodeURIComponent(row.id)}/edit`}>Edit</PanelLink>
-                    <button type="button" onClick={() => setPendingDelete(row)}>Delete</button>
+                    <Button type="button" variant="danger" onClick={() => setPendingDelete(row)}>Delete</Button>
                   </td>
                 </tr>
               ))}
@@ -141,14 +145,7 @@ export function BlogCategoriesPage() {
           </table>
         </div>
       )}
-      <ConfirmModal title="Permanently delete category?" dialogId="blog-category-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} footer={
-        <>
-          <button type="button" className="tm-btn tm-btn--cancel" disabled={remove.isPending} onClick={() => setPendingDelete(null)}>Cancel</button>
-          <button type="button" className="tm-btn tm-btn--danger" disabled={remove.isPending || pendingDelete === null} onClick={() => pendingDelete && remove.mutate(pendingDelete.id)}>
-            <BusyButton busy={remove.isPending} idleLabel="Delete" busyLabel="Deleting…" />
-          </button>
-        </>
-      }>
+      <ConfirmModal title="Permanently delete category?" dialogId="blog-category-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null}>
         <p className="tm-confirm-text">{pendingDelete ? (pendingDelete.posts_count > 0 ? `This category is used by ${pendingDelete.posts_count} ${pendingDelete.posts_count === 1 ? 'post' : 'posts'}, so it cannot be deleted.` : 'This cannot be undone.') : ''}</p>
       </ConfirmModal>
     </PageFrame>
@@ -242,21 +239,17 @@ export function BlogCategoryFormPage() {
         <div className="tm-grid">
           <div className="tm-field">
             <label className="tm-label" htmlFor="category-name-en">Name (English) <span className="tm-required">*</span></label>
-            <input id="category-name-en" className={errors.name_en ? 'tm-input is-invalid' : 'tm-input'} required maxLength={120} value={nameEn} onChange={(event) => setNameEn(event.target.value)} />
+            <Input id="category-name-en" invalid={Boolean(errors.name_en)} required maxLength={120} value={nameEn} onChange={(event) => setNameEn(event.target.value)} />
             {errors.name_en && <span className="tm-error">{errors.name_en}</span>}
           </div>
           <div className="tm-field">
             <label className="tm-label" htmlFor="category-name-ar">Name (Arabic){arabic && <span className="tm-required"> *</span>}</label>
-            <input id="category-name-ar" className="tm-input" dir="rtl" required={arabic} maxLength={120} value={nameAr} onChange={(event) => setNameAr(event.target.value)} />
+            <Input id="category-name-ar" dir="rtl" required={arabic} maxLength={120} value={nameAr} onChange={(event) => setNameAr(event.target.value)} />
             {errors.name_ar && <span className="tm-error">{errors.name_ar}</span>}
           </div>
           <div className="tm-field">
             <span className="tm-label">Active</span>
-            <label className="tm-toggle" htmlFor="category-active">
-              <input id="category-active" type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} />
-              <span className="tm-toggle__track" aria-hidden="true" />
-              <span className="tm-toggle__text">{active ? 'On' : 'Off'}</span>
-            </label>
+            <Switch id="category-active" checked={active} label={active ? 'On' : 'Off'} onChange={setActive} />
             <p className="tm-confirm-hint">Inactive categories are hidden from the blog.</p>
           </div>
         </div>
@@ -265,24 +258,22 @@ export function BlogCategoryFormPage() {
           <div className="tm-grid">
             <div className="tm-field">
               <label className="tm-label" htmlFor="category-description-en">Description (English)</label>
-              <textarea id="category-description-en" className="tm-input" rows={3} value={descriptionEn} onChange={(event) => setDescriptionEn(event.target.value)} />
+              <Textarea id="category-description-en" rows={3} value={descriptionEn} onChange={(event) => setDescriptionEn(event.target.value)} />
               <p className="tm-confirm-hint">Shown under the category title on the blog.</p>
             </div>
             <div className="tm-field">
               <label className="tm-label" htmlFor="category-description-ar">Description (Arabic)</label>
-              <textarea id="category-description-ar" className="tm-input" dir="rtl" rows={3} value={descriptionAr} onChange={(event) => setDescriptionAr(event.target.value)} />
+              <Textarea id="category-description-ar" dir="rtl" rows={3} value={descriptionAr} onChange={(event) => setDescriptionAr(event.target.value)} />
             </div>
             <div className="tm-field">
               <label className="tm-label" htmlFor="category-order">Order</label>
-              <input id="category-order" type="number" min={0} className="tm-input" value={order} onChange={(event) => setOrder(Number(event.target.value))} />
+              <Input id="category-order" type="number" min={0} value={order} onChange={(event) => setOrder(Number(event.target.value))} />
               <p className="tm-confirm-hint">Lower numbers come first. You can also move rows in the list.</p>
             </div>
           </div>
         </details>
         <div className="tm-settings-card__actions">
-          <button type="submit" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" disabled={save.isPending}>
-            <BusyButton busy={save.isPending} idleLabel={editing ? 'Save changes' : 'Create'} busyLabel="Saving…" />
-          </button>
+          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{editing ? 'Save changes' : 'Create'}</Button>
           <PanelLink to="/admin-dashboard/blog-categories" className="pcd-btn pcd-btn--secondary">Cancel</PanelLink>
         </div>
       </form>

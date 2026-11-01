@@ -14,3 +14,17 @@
         data-{{ $attribute }}="{{ $value }}"
     @endforeach
 ></script>
+<script nonce="{{ $cspNonce }}">
+    (function () {
+        var tag = document.currentScript && document.currentScript.previousElementSibling;
+        var apply = function () {
+            if (window.Chart && window.Chart.defaults && window.Chart.defaults.font) {
+                window.Chart.defaults.font.family = 'Manrope, "Segoe UI", system-ui, sans-serif';
+            }
+        };
+        if (tag && tag.tagName === 'SCRIPT') {
+            tag.addEventListener('load', apply);
+        }
+        apply();
+    })();
+</script>

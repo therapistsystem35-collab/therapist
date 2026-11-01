@@ -1,3 +1,4 @@
+import { Button } from '../../components/ui/Button';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { filamentPath, isActivePath, pathMatches } from '../../lib/shell/paths';
@@ -77,9 +78,9 @@ export function PhysioMobileNav({ shell }: { shell: ShellData }) {
             <span>{PRIMARY[item.url]!.label}</span>
           </ShellLink>
         ))}
-        <button
+        <Button variant={moreActive ? 'primary' : 'secondary'}
           type="button"
-          className={`physio-mobile-nav__item ${moreActive ? 'is-active' : ''}`}
+          aria-pressed={moreActive}
           aria-haspopup="dialog"
           aria-controls="physio-mobile-more"
           aria-expanded={moreOpen}
@@ -90,7 +91,7 @@ export function PhysioMobileNav({ shell }: { shell: ShellData }) {
         >
           <FilamentIcon name="ellipsis-horizontal" className="physio-mobile-nav__icon" />
           <span>More</span>
-        </button>
+        </Button>
       </nav>
 
       <dialog
@@ -108,9 +109,9 @@ export function PhysioMobileNav({ shell }: { shell: ShellData }) {
       >
         <header className="physio-mobile-more__header">
           <h2 id="physio-mobile-more-title">More</h2>
-          <button type="button" className="physio-mobile-more__close" aria-label="Close More menu" autoFocus onClick={closeMore}>
+          <Button variant="secondary" type="button" aria-label="Close More menu" autoFocus onClick={closeMore}>
             <FilamentIcon name="x-mark" className="physio-mobile-nav__icon" />
-          </button>
+          </Button>
         </header>
         <nav className="physio-mobile-more__links" aria-label="More destinations">
           {more.map((item) => (
@@ -128,10 +129,10 @@ export function PhysioMobileNav({ shell }: { shell: ShellData }) {
           ))}
         </nav>
         <LogoutForm action={shell.urls.logout} className="physio-mobile-more__footer">
-          <button type="submit" className="physio-mobile-more__link">
+          <Button variant="secondary" type="submit">
             <FilamentIcon name="arrow-right-start-on-rectangle" className="physio-mobile-nav__icon" />
             <span>Sign out</span>
-          </button>
+          </Button>
         </LogoutForm>
       </dialog>
     </div>

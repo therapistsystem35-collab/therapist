@@ -14,6 +14,7 @@ import { Chart, registerables, type ChartConfiguration, type ChartType, type Def
  *   as the Blade scripts do, so the three Physio/Patient themes restyle charts.
  */
 Chart.register(...registerables);
+Chart.defaults.font.family = 'Manrope, "Segoe UI", system-ui, sans-serif';
 
 export interface ChartJsProps<TType extends ChartType = ChartType, TData = DefaultDataPoint<TType>, TLabel = unknown>
   extends Omit<CanvasHTMLAttributes<HTMLCanvasElement>, 'children'> {

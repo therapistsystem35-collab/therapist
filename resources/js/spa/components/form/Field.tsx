@@ -1,11 +1,10 @@
-import type { ReactNode } from 'react';
-import { cn } from '../../lib/cn';
-import { FormFieldError } from './FormFieldError';
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { FormFieldError, fieldErrorId } from './FormFieldError';
 import { Label } from './Label';
 
 /**
- * Field — `div.tm-field` (and `.tm-field--full` to span a `tm-grid`).
- * Label, hint (`.tm-field-hint`), and `FormFieldError` sit in the order the modals use.
+ * The only place a label, hint, and error are attached to a control.
+ * Sets aria-invalid and aria-describedby on the child control.
  */
 export function Field({
   id,
@@ -14,7 +13,6 @@ export function Field({
   hint,
   error,
   full = false,
-  className,
   children,
 }: {
   id?: string;
@@ -23,17 +21,27 @@ export function Field({
   hint?: ReactNode;
   error?: string | null;
   full?: boolean;
-  className?: string;
   children: ReactNode;
 }) {
+  const invalid = Boolean(error);
+  const describedBy = invalid && id ? fieldErrorId(id) : undefined;
+  const control = isValidElement(children)
+    ? cloneElement(children as ReactElement<{ id?: string; invalid?: boolean; 'aria-invalid'?: boolean; 'aria-describedby'?: string }>, {
+        ...(id ? { id: (children.props as { id?: string }).id ?? id } : {}),
+        'aria-invalid': invalid ? true : undefined,
+        'aria-describedby': describedBy,
+        ...(typeof (children as ReactElement).type === 'function' ? { invalid } : {}),
+      })
+    : children;
+
   return (
-    <div className={cn('tm-field', full && 'tm-field--full', className)}>
+    <div className={full ? 'tm-field tm-field--full' : 'tm-field'}>
       {label !== undefined && (
         <Label htmlFor={id} required={required}>
           {label}
         </Label>
       )}
-      {children}
+      {control}
       {hint !== undefined && hint !== null && hint !== '' && <p className="tm-field-hint">{hint}</p>}
       {id !== undefined && <FormFieldError field={id} error={error} />}
     </div>

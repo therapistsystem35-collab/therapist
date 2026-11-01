@@ -1,8 +1,4 @@
-/* ── Reset ──────────────────────────────────────────────────── */
-.cal-wrap * { box-sizing: border-box; }
-
-
-.appointments-page {
+/* ── Reset ──────────────────────────────────────────────────── */.cal-wrap *{ box-sizing: border-box; }.appointments-page{
     --appt-primary: #1a6b9e;
     --appt-primary-hover: #155a7f;
     --appt-primary-soft: #e8f2f8;
@@ -31,34 +27,22 @@
     --appt-status-cancelled-bg: #f3f4f6;
     --appt-status-cancelled-text: #6b7280;
     --appt-status-cancelled-accent: #9ca3af;
-}
-
-/* ── Page layout: flex participant inside .physio-laralcn-shell__body ──
+}/* ── Page layout: flex participant inside .physio-laralcn-shell__body ──
    Immersive page (shell header hidden). The shell body is already
    display:flex; flex-direction:column; min-height:0; overflow-y:auto.
    This page fills available height on desktop (.cal-card flex-grows) and
    can grow with content so the shell body scrolls on short phones when
-   header + grid exceed the viewport — see appointments-mobile-header-scroll-recon.md. */
-.fi-body:has([data-physio-laralcn-shell]) .fi-main-ctn:has(.appointments-page),
-.fi-body:has([data-physio-laralcn-shell]) .fi-main:has(.appointments-page),
-.fi-body:has([data-physio-laralcn-shell]) .fi-page:has(.appointments-page),
-.fi-body:has([data-physio-laralcn-shell]) .fi-page-header-main-ctn:has(.appointments-page),
-.fi-body:has([data-physio-laralcn-shell]) .fi-page-main:has(.appointments-page),
-.fi-body:has([data-physio-laralcn-shell]) .fi-page-content:has(.appointments-page) {
+   header + grid exceed the viewport — see appointments-mobile-header-scroll-recon.md. */.fi-body:has([data-physio-laralcn-shell]) .fi-main-ctn:has(.appointments-page), .fi-body:has([data-physio-laralcn-shell]) .fi-main:has(.appointments-page), .fi-body:has([data-physio-laralcn-shell]) .fi-page:has(.appointments-page), .fi-body:has([data-physio-laralcn-shell]) .fi-page-header-main-ctn:has(.appointments-page), .fi-body:has([data-physio-laralcn-shell]) .fi-page-main:has(.appointments-page), .fi-body:has([data-physio-laralcn-shell]) .fi-page-content:has(.appointments-page){
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
-}
-
-.appointments-page {
+}.appointments-page{
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
-}
-
-html[data-theme='dark'] .fi-panel-physio .appointments-page {
+}html[data-theme='dark'] .fi-panel-physio .appointments-page{
     --appt-muted: #94a3b8;
     --appt-text: #e2e8f0;
     --appt-heading: #f8fafc;
@@ -85,15 +69,12 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
     --appt-status-cancelled-bg: rgba(148, 163, 184, 0.12);
     --appt-status-cancelled-text: #94a3b8;
     --appt-status-cancelled-accent: #64748b;
-}
-
-/* ── Stat strip ──────────────────────────────────────────────── */
-/* Compact replacement for the old 3-card stat grid. Sources colors from
+}/* ── Stat strip ──────────────────────────────────────────────── *//* Compact replacement for the old 3-card stat grid. Sources colors from
    the panel-wide --tl-panel-* tokens (theme-tokens.css) rather than the
    page-local --appt-* tokens above, since --tl-panel-* already defines
    colored/white/dark variants at the token layer — no separate white
    override needed here, unlike the legacy --appt-* block. */
-.appt-stat-strip {
+.appt-stat-strip{
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
@@ -103,135 +84,107 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
     background: var(--tl-panel-surface);
     border: 1px solid var(--tl-panel-border);
     border-radius: var(--physio-radius-md);
-}
-.appt-stat-strip__item {
+}.appt-stat-strip__item{
     display: inline-flex;
     align-items: baseline;
     gap: 6px;
     white-space: nowrap;
-}
-.appt-stat-strip__label {
+}.appt-stat-strip__label{
     font-size: var(--physio-font-xs);
     font-weight: 500;
     color: var(--tl-panel-text-muted);
-}
-.appt-stat-strip__value {
+}.appt-stat-strip__value{
     font-size: 16px;
     font-weight: 700;
     color: var(--tl-panel-accent);
     line-height: 1;
-}
-.appt-stat-strip__sep {
+}.appt-stat-strip__sep{
     color: var(--tl-panel-border);
     font-weight: 400;
-}
-
-/* ── Row 1: title + stat strip ──────────────────────────────────
+}/* ── Row 1: title + stat strip ──────────────────────────────────
    Immersive layout — title sits inline to the left of the stat strip
-   instead of its own header block above it. */
-.appt-row1 {
+   instead of its own header block above it. */.appt-row1{
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 10px 16px;
     margin-bottom: 10px;
-}
-.appt-row1__lead {
+}.appt-row1__lead{
     display: flex;
     align-items: center;
     gap: 8px;
     min-width: 0;
     flex-shrink: 0;
-}
-/* Immersive appointments page hides the shell header; this trigger reopens
-   off-canvas nav on mobile only (desktop uses the sidebar header trigger). */
-.appointments-page .appt-sidebar-trigger {
+}/* Immersive appointments page hides the shell header; this trigger reopens
+   off-canvas nav on mobile only (desktop uses the sidebar header trigger). */.appointments-page .appt-sidebar-trigger{
     display: inline-flex;
     flex-shrink: 0;
     color: var(--appt-heading, #101828);
     border: 1px solid var(--appt-border-soft, #e5e7eb);
     border-radius: var(--physio-radius-sm);
     background: var(--appt-surface-muted, #f9fafb);
-}
-.appointments-page .appt-sidebar-trigger:hover {
+}.appointments-page .appt-sidebar-trigger:hover{
     border-color: rgba(26, 107, 158, 0.35);
     background: var(--appt-border-soft, #f3f4f6);
     color: var(--appt-primary, #1a6b9e);
 }
-@media (min-width: 768px) {
-    .appointments-page .appt-sidebar-trigger {
+@media (min-width: 768px) {.appointments-page .appt-sidebar-trigger{
         display: none !important;
     }
-}
-html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-sidebar-trigger {
+}html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-sidebar-trigger{
     background: rgba(15, 23, 42, 0.65);
     border-color: rgba(148, 163, 184, 0.2);
     color: var(--tl-panel-text);
-}
-html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-sidebar-trigger:hover {
+}html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-sidebar-trigger:hover{
     background: rgba(30, 41, 59, 0.9);
     border-color: rgba(26, 107, 158, 0.4);
     color: var(--appt-primary, #1a6b9e);
-}
-.appt-row1 .appointments-page__title {
+}.appt-row1 .appointments-page__title{
     margin: 0;
     flex-shrink: 0;
-}
-.appt-row1 .appt-stat-strip {
+}.appt-row1 .appt-stat-strip{
     margin-bottom: 0;
-}
-
-/* ── Row 2: toolbar + calendar nav, merged ──────────────────────
+}/* ── Row 2: toolbar + calendar nav, merged ──────────────────────
    Immersive layout — replaces the separate .cal-toolbar (Add/search/
    filters/legends) and .cal-header (prev/next/Today/date/tabs/export)
    rows with one row so the combined header stays compact.
 
    Nested groups (__tools / __nav / __views) stay inline on desktop so
-   the row reads as before; mobile stacks them into clear bands. */
-.appt-row2 {
+   the row reads as before; mobile stacks them into clear bands. */.appt-row2{
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 10px;
     margin-bottom: 12px;
-}
-.appt-row2__left {
+}.appt-row2__left{
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
     flex: 1;
     min-width: 0;
-}
-.appt-row2__tools {
+}.appt-row2__tools{
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
     min-width: 0;
-}
-.appt-row2__right {
+}.appt-row2__right{
     display: flex;
     align-items: center;
     gap: 8px;
     flex-shrink: 0;
     flex-wrap: wrap;
     margin-left: auto;
-}
-.appt-row2__nav,
-.appt-row2__views {
+}.appt-row2__nav, .appt-row2__views{
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
     min-width: 0;
-}
-
-/* Shared compact icon-only control — View legends, Filters trigger,
-   Print/Export, and the collapsed patient-search trigger all use this
-   so Row 2 fits its controls at ~36px tall instead of icon+label pills. */
-.appt-icon-btn {
+}/* Shared compact icon-only control — View legends, Filters trigger, Print/Export, and the collapsed patient-search trigger all use this
+   so Row 2 fits its controls at ~36px tall instead of icon+label pills. */.appt-icon-btn{
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -245,121 +198,71 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-sidebar-trigge
     cursor: pointer;
     text-decoration: none;
     transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-}
-.appt-icon-btn .appt-icon { color: currentColor; }
-.appt-icon-btn:hover {
+}.appt-icon-btn .appt-icon{ color: currentColor; }.appt-icon-btn:hover{
     border-color: rgba(26, 107, 158, 0.35);
     background: var(--appt-border-soft, #f3f4f6);
     color: var(--appt-primary, #1a6b9e);
-}
-.appt-icon-btn--active {
+}.appt-icon-btn--active{
     border-color: var(--appt-primary, #1a6b9e);
     color: var(--appt-primary, #1a6b9e);
     background: var(--appt-primary-soft, #e8f2f8);
-}
-
-html[data-theme='dark'] .fi-panel-physio .appt-icon-btn {
+}html[data-theme='dark'] .fi-panel-physio .appt-icon-btn{
     background: rgba(15, 23, 42, 0.65);
     border-color: rgba(148, 163, 184, 0.2);
     color: var(--tl-panel-text);
-}
-html[data-theme='dark'] .fi-panel-physio .appt-icon-btn:hover {
+}html[data-theme='dark'] .fi-panel-physio .appt-icon-btn:hover{
     background: rgba(30, 41, 59, 0.9);
     border-color: rgba(26, 107, 158, 0.4);
-}
-html[data-theme='dark'] .fi-panel-physio .appt-icon-btn--active {
+}html[data-theme='dark'] .fi-panel-physio .appt-icon-btn--active{
     background: rgba(26, 107, 158, 0.22);
     border-color: rgba(26, 107, 158, 0.5);
-}
-
-/* Filters popover content (status + location, was two toolbar <select>s) */
-.appt-filters-popover {
+}/* Filters popover content (status + location, was two toolbar <select>s) */.appt-filters-popover{
     display: grid;
     gap: 4px;
     padding: 4px;
     min-width: 11rem;
-}
-.appt-filters-popover__label {
+}.appt-filters-popover__label{
     font-size: var(--physio-font-2xs);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--appt-muted, #6b7280);
     margin-top: 4px;
-}
-.appt-filters-popover__label:first-child {
+}.appt-filters-popover__label:first-child{
     margin-top: 0;
-}
-.appt-filters-popover .status-select {
+}.appt-filters-popover .status-select{
     width: 100%;
-}
-
-.btn-add {
+}.btn-add{
     background: var(--appt-primary); color: #ffffff;
     border: none; border-radius: var(--physio-radius-sm);
     padding: 8px 16px; font-size: var(--physio-font-sm); font-weight: 500;
     cursor: pointer; display: flex; align-items: center; gap: 6px;
     white-space: nowrap;
     min-height: 36px;
-}
-.appointments-page .btn-add:hover { background: var(--appt-primary-hover, #155a7f); }
-
-.appointments-page .leg-dot--type-initial { background: #1a6b9e; }
-.appointments-page .leg-dot--type-followup { background: #155a7f; }
-.appointments-page .leg-dot--type-discharge { background: #64748b; }
-
-html[data-theme='dark'] .fi-panel-physio .appointments-page .leg-dot--type-initial { background: #5ba4e0; }
-html[data-theme='dark'] .fi-panel-physio .appointments-page .leg-dot--type-followup { background: #9ec9ea; }
-html[data-theme='dark'] .fi-panel-physio .appointments-page .leg-dot--type-discharge { background: #94a3b8; }
-.btn-add__label { line-height: 1; }
-
-.search-wrap {
+}.appointments-page .btn-add:hover{ background: var(--appt-primary-hover, #155a7f); }.appointments-page .leg-dot--type-initial{ background: #1a6b9e; }.appointments-page .leg-dot--type-followup{ background: #155a7f; }.appointments-page .leg-dot--type-discharge{ background: #64748b; }html[data-theme='dark'] .fi-panel-physio .appointments-page .leg-dot--type-initial{ background: #5ba4e0; }html[data-theme='dark'] .fi-panel-physio .appointments-page .leg-dot--type-followup{ background: #9ec9ea; }html[data-theme='dark'] .fi-panel-physio .appointments-page .leg-dot--type-discharge{ background: #94a3b8; }.btn-add__label{ line-height: 1; }.search-wrap{
     position: relative;
     flex-shrink: 0;
-}
-/* Row 2's search collapses to an icon by default; only claim toolbar
-   width once expanded (typed search or a selected patient). */
-.search-wrap.appt-search--expanded {
+}/* Row 2's search collapses to an icon by default; only claim toolbar
+   width once expanded (typed search or a selected patient). */.search-wrap.appt-search--expanded{
     flex: 1;
     min-width: 160px;
     max-width: 320px;
-}
-
-.appt-search__field {
+}.appt-search__field{
     position: relative;
     width: 100%;
-}
-
-.appt-search__icon {
+}.appt-search__icon{
     position: absolute;
     left: 10px;
     top: 50%;
     transform: translateY(-50%);
     pointer-events: none;
     z-index: 1;
-}
-
-.search-input{
-    width: 100%;
-    border: 1px solid var(--appt-border);
-    font-size: var(--physio-font-sm);
-    color: var(--appt-heading);
-    background: var(--appt-surface);
-    outline: none;
-}
-
-.search-input--has-clear {
+}.search-input--has-clear{
     padding-right: 34px;
-}
-
-.search-input--selected {
+}.search-input--selected{
     border-color: var(--appt-primary);
     background: #eef5fa;
-}
-
-
-
-.appt-search-clear {
+}.appt-search-clear{
     position: absolute;
     right: 8px;
     top: 50%;
@@ -375,14 +278,9 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page .leg-dot--type-disch
     align-items: center;
     justify-content: center;
     z-index: 2;
-}
-
-.appt-search-clear:hover {
+}.appt-search-clear:hover{
     color: #6b7280;
-}
-
-.appt-toolbar-patient-dropdown,
-.appt-toolbar-patient-empty {
+}.appt-toolbar-patient-dropdown, .appt-toolbar-patient-empty{
     position: absolute;
     top: calc(100% + 4px);
     left: 0;
@@ -392,131 +290,87 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page .leg-dot--type-disch
     border-radius: var(--physio-radius-sm);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
     z-index: 200;
-}
-
-.appt-toolbar-patient-dropdown {
+}.appt-toolbar-patient-dropdown{
     max-height: 220px;
     overflow-y: auto;
-}
-
-.appt-toolbar-patient-dropdown__row {
+}.appt-toolbar-patient-dropdown__row{
     padding: 10px 14px;
     cursor: pointer;
     border-bottom: 1px solid var(--appt-border-soft, #f3f4f6);
-}
-
-.appt-toolbar-patient-dropdown__row:hover {
+}.appt-toolbar-patient-dropdown__row:hover{
     background: var(--appt-surface-muted, #f9fafb);
-}
-
-.appt-toolbar-patient-dropdown__name {
+}.appt-toolbar-patient-dropdown__name{
     font-size: var(--physio-font-sm);
     font-weight: 500;
     color: var(--appt-heading, #111827);
-}
-
-.appt-toolbar-patient-dropdown__phone {
+}.appt-toolbar-patient-dropdown__phone{
     font-size: var(--physio-font-2xs);
     color: var(--appt-muted, #6b7280);
     margin-top: 2px;
-}
-
-.appt-toolbar-patient-empty {
+}.appt-toolbar-patient-empty{
     padding: 12px 14px;
     font-size: var(--physio-font-xs);
     color: var(--appt-muted, #6b7280);
-}
-
-.status-select {
+}.status-select{
     padding: 7px 10px; border: 1px solid var(--appt-border); border-radius: var(--physio-radius-sm);
     font-size: var(--physio-font-sm); color: var(--appt-text); background: var(--appt-surface); cursor: pointer;
     outline: none;
-}
-.status-select:focus { border-color: var(--appt-primary); }
-
-/* ── Calendar card ───────────────────────────────────────────── */
-.cal-card {
+}.status-select:focus{ border-color: var(--appt-primary); }/* ── Calendar card ───────────────────────────────────────────── */.cal-card{
     background: var(--appt-surface);
     border: 1px solid var(--appt-border);
     border-radius: var(--physio-radius-md);
     overflow: hidden;
-}
-
-/* Pin toolbar + legends, let the calendar body fill remaining space.
+}/* Pin toolbar + legends, let the calendar body fill remaining space.
    Applied to all views (Month/Week/Day) so the calendar flex-grows inside
-   .appointments-page (see page layout above). */
-.cal-card--timegrid {
+   .appointments-page (see page layout above). */.cal-card--timegrid{
     display: flex;
     flex-direction: column;
     overflow: hidden;
     flex: 1 1 auto;
     min-height: 0;
-}
-
-.cal-card--timegrid .cal-toolbar-sticky {
+}.cal-card--timegrid .cal-toolbar-sticky{
     flex-shrink: 0;
     z-index: 10;
     background: var(--appt-surface);
-}
-
-.cal-card--timegrid .appt-fc-root {
+}.cal-card--timegrid .appt-fc-root{
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
-}
-
-.cal-card--timegrid .appt-calendar-skeleton {
+}.cal-card--timegrid .appt-calendar-skeleton{
     flex: 1 1 auto;
     min-height: 0;
 }
 
-@media (min-width: 768px) {
-    .cal-card--timegrid .appt-fc-root {
+@media (min-width: 768px) {.cal-card--timegrid .appt-fc-root{
+        min-height: 520px;
+    }.cal-card--timegrid .appt-calendar-skeleton{
         min-height: 520px;
     }
-
-    .cal-card--timegrid .appt-calendar-skeleton {
-        min-height: 520px;
-    }
-}
-
-/* ── Calendar nav (prev/next/Today/date/tabs/export) — now part of
-   Row 2 above, not its own header block inside the calendar card. ── */
-.cal-title {
+}/* ── Calendar nav (prev/next/Today/date/tabs/export) — now part of
+   Row 2 above, not its own header block inside the calendar card. ── */.cal-title{
     font-size: var(--physio-font-sm);
     font-weight: 600;
     color: var(--appt-heading);
     white-space: nowrap;
     cursor: default;
-}
-.nav-btn {
+}.nav-btn{
     width: 32px; height: 32px; border-radius: var(--physio-radius-sm);
     border: 1px solid var(--appt-border); background: var(--appt-surface-muted);
     display: flex; align-items: center; justify-content: center;
     cursor: pointer; color: var(--appt-text);
-}
-.nav-btn .appt-icon { color: currentColor; }
-.nav-btn:hover { background: var(--appt-border-soft); }
-.today-btn {
+}.nav-btn .appt-icon{ color: currentColor; }.nav-btn:hover{ background: var(--appt-border-soft); }.today-btn{
     padding: 5px 12px; border: 1px solid var(--appt-border); border-radius: var(--physio-radius-sm);
     background: var(--appt-surface-muted); font-size: var(--physio-font-sm); color: var(--appt-text); cursor: pointer;
-}
-.today-btn:hover { background: var(--appt-border-soft); }
-.view-tabs {
+}.today-btn:hover{ background: var(--appt-border-soft); }.view-tabs{
     display: flex; gap: 2px;
     background: var(--appt-border-soft); border-radius: var(--physio-radius-sm); padding: 3px;
-}
-.view-tab {
+}.view-tab{
     padding: 5px 14px; font-size: var(--physio-font-sm); border-radius: 6px;
     cursor: pointer; border: none; background: transparent; color: var(--appt-muted);
-}
-.view-tab.active {
+}.view-tab.active{
     background: var(--appt-surface); color: var(--appt-heading); font-weight: 500;
     border: 1px solid var(--appt-border);
-}
-
-/* ── Status / type / location legend tokens (dialog + legacy) ── */
-.legend-bar {
+}/* ── Status / type / location legend tokens (dialog + legacy) ── */.legend-bar{
     display: flex !important;
     flex-direction: row;
     align-items: center;
@@ -527,166 +381,94 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page .leg-dot--type-disch
     border-bottom: 1px solid var(--appt-border-soft);
     font-size: var(--physio-font-2xs);
     color: var(--appt-muted);
-}
-
-.legend-bar--types {
+}.legend-bar--types{
     padding-block: 6px;
-}
-
-.legend-bar--locations {
+}.legend-bar--locations{
     padding-block: 6px;
-}
-
-.appt-loc-legend-icon {
+}.appt-loc-legend-icon{
     width: 12px;
     height: 12px;
-}
-
-.legend-bar__label {
+}.legend-bar__label{
     font-weight: 500;
     color: var(--appt-muted);
     font-size: 10px;
     letter-spacing: 0.04em;
     flex-shrink: 0;
-}
-
-.appt-legends-modal {
+}.appt-legends-modal{
     max-width: 22rem;
-}
-
-.appt-legends-modal .tm-modal__header {
+}.appt-legends-modal .tm-modal__header{
     padding: 1rem 1.15rem 0.75rem;
-}
-
-.appt-legends-modal .tm-modal__title {
+}.appt-legends-modal .tm-modal__title{
     font-size: 1rem;
-}
-
-.appt-legends-modal .tm-modal__subtitle {
+}.appt-legends-modal .tm-modal__subtitle{
     margin-top: 0.2rem;
     font-size: 0.8125rem;
-}
-
-.appt-legends-modal .tm-modal__body {
+}.appt-legends-modal .tm-modal__body{
     padding: 0.85rem 1.15rem 1.1rem;
-}
-
-.appt-legends-dialog {
+}.appt-legends-dialog{
     display: grid;
     gap: 0.85rem;
     padding: 0;
-}
-
-.appt-legends-dialog__group {
+}.appt-legends-dialog__group{
     display: grid;
     gap: 0.45rem;
     padding: 0.7rem 0.8rem;
     border: 1px solid var(--appt-border-soft, #eef2f7);
     border-radius: var(--physio-radius-md);
     background: var(--appt-surface-muted, #f8fafc);
-}
-
-html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog__group {
+}html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog__group{
     border-color: rgba(148, 163, 184, 0.15);
     background: rgba(15, 23, 42, 0.45);
-}
-
-.appt-legends-dialog__title {
+}.appt-legends-dialog__title{
     margin: 0;
     font-size: 0.625rem;
     font-weight: 700;
     letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--appt-muted, #6b7280);
-}
-
-.appt-legends-dialog__items {
+}.appt-legends-dialog__items{
     display: flex;
     flex-wrap: wrap;
     gap: 0.45rem 0.85rem;
-}
-
-.appt-legends-dialog .leg {
+}.appt-legends-dialog .leg{
     font-size: 0.75rem;
     font-weight: 500;
     color: var(--appt-heading, #101828);
-}
-
-html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
+}html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg{
     color: var(--tl-panel-text);
-}
-
-.appt-legends-modal .tm-footer {
+}.appt-legends-modal .tm-footer{
     margin-top: 0.85rem;
     padding-top: 0;
     justify-content: flex-end;
-}
-
-.appt-legends-modal .tm-footer .tm-btn{
-    font-size: 0.8125rem;
-}
-
-.leg {
+}.leg{
     display: inline-flex;
     flex-direction: row;
     align-items: center;
     gap: 5px;
     white-space: nowrap;
-}
-
-.leg-dot {
+}.leg-dot{
     width: 8px;
     height: 8px;
     border-radius: 50%;
     flex-shrink: 0;
-}
-
-.leg-dot--square {
+}.leg-dot--square{
     width: 10px;
     height: 10px;
     border-radius: 2px;
-}
-
-/* Status legend dots — same accents as calendar left border */
-.leg-dot--scheduled { background: var(--appt-status-scheduled-accent, #1a6b9e); }
-.leg-dot--completed { background: var(--appt-status-completed-accent, #1a6b9e); }
-.leg-dot--missed    { background: var(--appt-status-missed-accent, #dc2626); }
-.leg-dot--cancelled { background: var(--appt-status-cancelled-accent, #9ca3af); }
-.leg-dot--pending   { background: repeating-linear-gradient(45deg, #cbd5e1, #cbd5e1 3px, #f1f5f9 3px, #f1f5f9 6px); border: 1px dashed #94a3b8; }
-
-/* "Online booked": small and quiet, never hides the patient name (spec 10.10, 20.5). */
-.appt-online-pill {
+}/* Status legend dots — same accents as calendar left border */.leg-dot--scheduled{ background: var(--appt-status-scheduled-accent, #1a6b9e); }.leg-dot--completed{ background: var(--appt-status-completed-accent, #1a6b9e); }.leg-dot--missed{ background: var(--appt-status-missed-accent, #dc2626); }.leg-dot--cancelled{ background: var(--appt-status-cancelled-accent, #9ca3af); }.leg-dot--pending{ background: repeating-linear-gradient(45deg, #cbd5e1, #cbd5e1 3px, #f1f5f9 3px, #f1f5f9 6px); border: 1px dashed #94a3b8; }/* "Online booked": small and quiet, never hides the patient name (spec 10.10, 20.5). */.appt-online-pill{
     display: inline-block; padding: 1px 7px; border-radius: 9px;
     background: rgba(10, 108, 116, 0.12); color: #0a6c74;
     font-size: 0.6875rem; font-weight: 700; line-height: 1.5; white-space: nowrap;
-}
-
-/* Legend sample of an online booked chip: the teal edge and the globe the calendar draws (spec 10.11). */
-.leg--online { flex-wrap: wrap; }
-.leg-online-chip {
+}/* Legend sample of an online booked chip: the teal edge and the globe the calendar draws (spec 10.11). */.leg--online{ flex-wrap: wrap; }.leg-online-chip{
     display: inline-flex; align-items: center; justify-content: center; flex: none;
     inline-size: 22px; block-size: 16px; border-radius: 4px;
     border-inline-start: 3px solid var(--appt-online-accent, #0a6c74);
     background: var(--appt-status-scheduled-bg, #d6e8f2);
-}
-.leg-online-globe {
+}.leg-online-globe{
     display: inline-block; inline-size: 11px; block-size: 11px; background-color: var(--appt-online-accent, #0a6c74);
     -webkit-mask: var(--appt-globe-mask) center / contain no-repeat;
     mask: var(--appt-globe-mask) center / contain no-repeat;
-}
-
-.leg-dot--type-initial      { background: #1a6b9e; }
-.leg-dot--type-followup     { background: #155a7f; }
-.leg-dot--type-reassessment { background: #d97706; }
-.leg-dot--type-discharge    { background: #64748b; }
-
-.dot-scheduled { background: var(--appt-status-scheduled-accent, #1a6b9e); }
-.dot-completed { background: var(--appt-status-completed-accent, #1a6b9e); }
-.dot-cancelled { background: var(--appt-status-cancelled-accent, #9ca3af); }
-.dot-missed    { background: var(--appt-status-missed-accent, #dc2626); }
-
-/* Detail modal — status / type badges share calendar status theme */
-.d-status-pill {
+}.leg-dot--type-initial{ background: #1a6b9e; }.leg-dot--type-followup{ background: #155a7f; }.leg-dot--type-reassessment{ background: #d97706; }.leg-dot--type-discharge{ background: #64748b; }.dot-scheduled{ background: var(--appt-status-scheduled-accent, #1a6b9e); }.dot-completed{ background: var(--appt-status-completed-accent, #1a6b9e); }.dot-cancelled{ background: var(--appt-status-cancelled-accent, #9ca3af); }.dot-missed{ background: var(--appt-status-missed-accent, #dc2626); }/* Detail modal — status / type badges share calendar status theme */.d-status-pill{
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -695,25 +477,19 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
     font-size: var(--physio-font-2xs);
     font-weight: 600;
     line-height: 1.4;
-}
-.d-status-pill.scheduled {
+}.d-status-pill.scheduled{
     background: var(--appt-status-scheduled-bg, #d6e8f2);
     color: var(--appt-status-scheduled-text, #155a7f);
-}
-.d-status-pill.completed {
+}.d-status-pill.completed{
     background: var(--appt-status-completed-bg, #d1fae5);
     color: var(--appt-status-completed-text, #065f46);
-}
-.d-status-pill.missed {
+}.d-status-pill.missed{
     background: var(--appt-status-missed-bg, #fecaca);
     color: var(--appt-status-missed-text, #991b1b);
-}
-.d-status-pill.cancelled {
+}.d-status-pill.cancelled{
     background: var(--appt-status-cancelled-bg, #f3f4f6);
     color: var(--appt-status-cancelled-text, #6b7280);
-}
-
-.d-type-badge {
+}.d-type-badge{
     display: inline-flex;
     align-items: center;
     padding: 2px 8px;
@@ -722,15 +498,8 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
     font-weight: 600;
     background: #f3f4f6;
     color: #374151;
-}
-.d-type-badge.initial { background: #ede9fe; color: #5b21b6; }
-.d-type-badge.follow-up { background: #d6e8f2; color: #155a7f; }
-.d-type-badge.re-assessment { background: #ffedd5; color: #9a3412; }
-.d-type-badge.discharge { background: #d1fae5; color: #065f46; }
-
-/* Location badge (Clinic / Private) — neutral gray chip + icon.
-   Chromatic blue/teal fills were removed to avoid STATUS/TYPE legend collision. */
-.appt-loc-badge {
+}.d-type-badge.initial{ background: #ede9fe; color: #5b21b6; }.d-type-badge.follow-up{ background: #d6e8f2; color: #155a7f; }.d-type-badge.re-assessment{ background: #ffedd5; color: #9a3412; }.d-type-badge.discharge{ background: #d1fae5; color: #065f46; }/* Location badge (Clinic / Private) — neutral gray chip + icon.
+   Chromatic blue/teal fills were removed to avoid STATUS/TYPE legend collision. */.appt-loc-badge{
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -740,22 +509,13 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
     font-weight: 600;
     background: var(--appt-surface-muted, #f3f4f6);
     color: var(--appt-text, #374151);
-}
-
-
-/* ── DETAIL MODAL ────────────────────────────────────────────── */
-.appt-detail-modal,
-.tm-modal.appt-detail-modal {
+}/* ── DETAIL MODAL ────────────────────────────────────────────── */.appt-detail-modal, .tm-modal.appt-detail-modal{
     width: 620px;
     max-width: calc(100vw - 32px);
     box-sizing: border-box;
-}
-
-.appt-detail-overflow-menu {
+}.appt-detail-overflow-menu{
     min-width: 11.5rem;
-}
-
-.appt-detail-overflow-btn {
+}.appt-detail-overflow-btn{
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -767,19 +527,13 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
     color: #6b7280;
     cursor: pointer;
     transition: background-color 150ms ease, color 150ms ease;
-}
-
-.appt-detail-overflow-btn:hover {
+}.appt-detail-overflow-btn:hover{
     background: #eef2f7;
     color: #374151;
-}
-
-.appt-detail-overflow-btn:disabled {
+}.appt-detail-overflow-btn:disabled{
     opacity: 0.55;
     cursor: not-allowed;
-}
-
-.appt-detail-overflow-item {
+}.appt-detail-overflow-item{
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -795,252 +549,138 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
     text-decoration: none;
     cursor: pointer;
     box-sizing: border-box;
-}
-
-.appt-detail-overflow-item:hover {
+}.appt-detail-overflow-item:hover{
     background: #f3f4f6;
-}
-
-.appt-detail-overflow-item--danger {
+}.appt-detail-overflow-item--danger{
     color: #dc2626;
-}
-
-.appt-detail-overflow-item--danger:hover {
+}.appt-detail-overflow-item--danger:hover{
     background: #fef2f2;
-}
-
-.appt-detail-overflow-item:disabled {
+}.appt-detail-overflow-item:disabled{
     opacity: 0.55;
     cursor: not-allowed;
-}
-
-.dc-header {
+}.dc-header{
     padding: 16px 20px;
     border-bottom: 1px solid #f3f4f6;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-}
-
-
-
-html[data-theme='dark'] .fi-panel-physio :is(.dc-header, .dc-actions) {
+}html[data-theme='dark'] .fi-panel-physio :is(.dc-header, .dc-actions){
     border-color: var(--physio-border, #2a3548);
-}
-
-html[data-theme='dark'] .fi-panel-physio .dc-actions__sep {
+}html[data-theme='dark'] .fi-panel-physio .dc-actions__sep{
     background: var(--physio-border, #2a3548);
-}
-
-html[data-theme='dark'] .fi-panel-physio .dc-row__label {
+}html[data-theme='dark'] .fi-panel-physio .dc-row__label{
     color: var(--tl-panel-accent, #8ed0ff);
-}
-
-html[data-theme='dark'] .fi-panel-physio :is(.d-status-pill.scheduled, .d-type-badge.follow-up) {
+}html[data-theme='dark'] .fi-panel-physio :is(.d-status-pill.scheduled, .d-type-badge.follow-up){
     background: rgba(74, 156, 214, 0.16);
     color: #8ed0ff;
-}
-
-html[data-theme='dark'] .fi-panel-physio .d-status-pill.completed {
+}html[data-theme='dark'] .fi-panel-physio .d-status-pill.completed{
     background: rgba(52, 211, 153, 0.12);
     color: #86efac;
-}
-
-html[data-theme='dark'] .fi-panel-physio .d-status-pill.missed {
+}html[data-theme='dark'] .fi-panel-physio .d-status-pill.missed{
     background: rgba(248, 113, 113, 0.14);
     color: #fca5a5;
-}
-
-html[data-theme='dark'] .fi-panel-physio .d-status-pill.cancelled {
+}html[data-theme='dark'] .fi-panel-physio .d-status-pill.cancelled{
     background: rgba(148, 163, 184, 0.12);
     color: #cbd5e1;
-}
-
-html[data-theme='dark'] .fi-panel-physio .d-type-badge {
+}html[data-theme='dark'] .fi-panel-physio .d-type-badge{
     background: rgba(148, 163, 184, 0.12);
     color: #e2e8f0;
-}
-
-html[data-theme='dark'] .fi-panel-physio .d-type-badge.initial {
+}html[data-theme='dark'] .fi-panel-physio .d-type-badge.initial{
     background: rgba(124, 58, 237, 0.18);
     color: #d8b4fe;
-}
-
-html[data-theme='dark'] .fi-panel-physio .d-type-badge.re-assessment {
+}html[data-theme='dark'] .fi-panel-physio .d-type-badge.re-assessment{
     background: rgba(251, 191, 36, 0.16);
     color: #fcd34d;
-}
-
-html[data-theme='dark'] .fi-panel-physio .d-type-badge.discharge {
+}html[data-theme='dark'] .fi-panel-physio .d-type-badge.discharge{
     background: rgba(52, 211, 153, 0.12);
     color: #86efac;
-}
-
-html[data-theme='dark'] .fi-panel-physio .dc-body__col--side {
+}html[data-theme='dark'] .fi-panel-physio .dc-body__col--side{
     border-left-color: var(--physio-border, #2a3548);
-}
-
-html[data-theme='dark'] .fi-panel-physio .dc-kv-table,
-html[data-theme='dark'] .dc-kv-table,
-.dark .dc-kv-table {
+}html[data-theme='dark'] .fi-panel-physio .dc-kv-table, html[data-theme='dark'] .dc-kv-table, .dark .dc-kv-table{
     border-color: var(--physio-border, #2a3548);
     background: rgba(15, 23, 42, 0.35);
-}
-
-html[data-theme='dark'] .fi-panel-physio .dc-kv-table th,
-html[data-theme='dark'] .fi-panel-physio .dc-kv-table td,
-html[data-theme='dark'] .dc-kv-table th,
-html[data-theme='dark'] .dc-kv-table td,
-.dark .dc-kv-table th,
-.dark .dc-kv-table td {
+}html[data-theme='dark'] .fi-panel-physio .dc-kv-table th, html[data-theme='dark'] .fi-panel-physio .dc-kv-table td, html[data-theme='dark'] .dc-kv-table th, html[data-theme='dark'] .dc-kv-table td, .dark .dc-kv-table th, .dark .dc-kv-table td{
     border-color: var(--physio-border, #2a3548);
-}
-
-html[data-theme='dark'] .fi-panel-physio .dc-kv-table th,
-html[data-theme='dark'] .dc-kv-table th,
-.dark .dc-kv-table th {
+}html[data-theme='dark'] .fi-panel-physio .dc-kv-table th, html[data-theme='dark'] .dc-kv-table th, .dark .dc-kv-table th{
     background: rgba(148, 163, 184, 0.08);
     color: var(--tl-panel-accent, #8ed0ff);
-}
-
-html[data-theme='dark'] .fi-panel-physio .dc-kv-table__value,
-html[data-theme='dark'] .dc-kv-table__value,
-.dark .dc-kv-table__value {
+}html[data-theme='dark'] .fi-panel-physio .dc-kv-table__value, html[data-theme='dark'] .dc-kv-table__value, .dark .dc-kv-table__value{
     color: #e2e8f0;
-}
-
-html[data-theme='dark'] .fi-panel-physio .dc-kv-table__value--muted,
-html[data-theme='dark'] .dc-kv-table__value--muted,
-.dark .dc-kv-table__value--muted {
+}html[data-theme='dark'] .fi-panel-physio .dc-kv-table__value--muted, html[data-theme='dark'] .dc-kv-table__value--muted, .dark .dc-kv-table__value--muted{
     color: #94a3b8;
-}
-
-html[data-theme='dark'] .fi-panel-physio .appt-detail-overflow-btn,
-html[data-theme='dark'] .appt-detail-overflow-btn,
-.dark .appt-detail-overflow-btn {
+}html[data-theme='dark'] .fi-panel-physio .appt-detail-overflow-btn, html[data-theme='dark'] .appt-detail-overflow-btn, .dark .appt-detail-overflow-btn{
     color: #94a3b8;
-}
-
-html[data-theme='dark'] .fi-panel-physio .appt-detail-overflow-btn:hover,
-html[data-theme='dark'] .appt-detail-overflow-btn:hover,
-.dark .appt-detail-overflow-btn:hover {
+}html[data-theme='dark'] .fi-panel-physio .appt-detail-overflow-btn:hover, html[data-theme='dark'] .appt-detail-overflow-btn:hover, .dark .appt-detail-overflow-btn:hover{
     background: rgba(148, 163, 184, 0.12);
     color: #e2e8f0;
-}
-
-html[data-theme='dark'] .fi-panel-physio .appt-detail-overflow-item,
-html[data-theme='dark'] .appt-detail-overflow-item,
-.dark .appt-detail-overflow-item {
+}html[data-theme='dark'] .fi-panel-physio .appt-detail-overflow-item, html[data-theme='dark'] .appt-detail-overflow-item, .dark .appt-detail-overflow-item{
     color: #e2e8f0;
-}
-
-html[data-theme='dark'] .fi-panel-physio .appt-detail-overflow-item:hover,
-html[data-theme='dark'] .appt-detail-overflow-item:hover,
-.dark .appt-detail-overflow-item:hover {
+}html[data-theme='dark'] .fi-panel-physio .appt-detail-overflow-item:hover, html[data-theme='dark'] .appt-detail-overflow-item:hover, .dark .appt-detail-overflow-item:hover{
     background: rgba(148, 163, 184, 0.12);
-}
-
-html[data-theme='dark'] .fi-panel-physio .appt-detail-overflow-item--danger,
-html[data-theme='dark'] .appt-detail-overflow-item--danger,
-.dark .appt-detail-overflow-item--danger {
+}html[data-theme='dark'] .fi-panel-physio .appt-detail-overflow-item--danger, html[data-theme='dark'] .appt-detail-overflow-item--danger, .dark .appt-detail-overflow-item--danger{
     color: #fca5a5;
-}
-
-html[data-theme='dark'] .fi-panel-physio .appt-detail-overflow-item--danger:hover,
-html[data-theme='dark'] .appt-detail-overflow-item--danger:hover,
-.dark .appt-detail-overflow-item--danger:hover {
+}html[data-theme='dark'] .fi-panel-physio .appt-detail-overflow-item--danger:hover, html[data-theme='dark'] .appt-detail-overflow-item--danger:hover, .dark .appt-detail-overflow-item--danger:hover{
     background: rgba(248, 113, 113, 0.14);
-}
-
-html[data-theme='dark'] .fi-panel-physio .dc-day-session {
+}html[data-theme='dark'] .fi-panel-physio .dc-day-session{
     background: rgba(148, 163, 184, 0.08);
     border-color: var(--physio-border, #2a3548);
-}
-
-html[data-theme='dark'] .fi-panel-physio .dc-day-session__name {
+}html[data-theme='dark'] .fi-panel-physio .dc-day-session__name{
     color: #e2e8f0;
-}
-
-html[data-theme='dark'] .fi-panel-physio .dc-day-session__badge.is-paid {
+}html[data-theme='dark'] .fi-panel-physio .dc-day-session__badge.is-paid{
     background: rgba(52, 211, 153, 0.12);
     color: #86efac;
-}
-
-html[data-theme='dark'] .fi-panel-physio .dc-day-session__badge.is-unpaid {
+}html[data-theme='dark'] .fi-panel-physio .dc-day-session__badge.is-unpaid{
     background: rgba(248, 113, 113, 0.14);
     color: #fca5a5;
-}
-
-html[data-theme='dark'] .fi-panel-physio .appt-loc-badge {
+}html[data-theme='dark'] .fi-panel-physio .appt-loc-badge{
     background: rgba(148, 163, 184, 0.12);
     color: var(--tl-panel-text);
     border: 1px solid rgba(148, 163, 184, 0.16);
-}
-
-html[data-theme='dark'] .fi-panel-physio .appt-detail-missed-btn {
+}html[data-theme='dark'] .fi-panel-physio .appt-detail-missed-btn{
     background: rgba(248, 113, 113, 0.12);
     border-color: rgba(248, 113, 113, 0.32);
     color: #fca5a5;
-}
-
-html[data-theme='dark'] .fi-panel-physio .appt-detail-missed-btn:hover {
+}html[data-theme='dark'] .fi-panel-physio .appt-detail-missed-btn:hover{
     background: rgba(248, 113, 113, 0.2);
-}
-
-html[data-theme='dark'] .fi-panel-physio .appt-detail-close {
+}html[data-theme='dark'] .fi-panel-physio .appt-detail-close{
     border-color: var(--physio-border, #2a3548);
     background: rgba(148, 163, 184, 0.08);
     color: #94a3b8;
-}
-
-html[data-theme='dark'] .fi-panel-physio .appt-detail-close:hover {
+}html[data-theme='dark'] .fi-panel-physio .appt-detail-close:hover{
     background: rgba(148, 163, 184, 0.14);
-}
-.dc-name  { font-size: 16px; font-weight: 600; color: var(--physio-text, #111827); }
-.dc-time  { font-size: var(--physio-font-xs); color: #6b7280; margin-top: 4px; line-height: 1.4; }
-.dc-time-zone {
+}.dc-name{ font-size: 16px; font-weight: 600; color: var(--physio-text, #111827); }.dc-time{ font-size: var(--physio-font-xs); color: #6b7280; margin-top: 4px; line-height: 1.4; }.dc-time-zone{
     margin: 0.15rem 0 0;
     font-size: var(--physio-font-xs);
     line-height: 1.4;
     color: #374151;
-}
-.dc-time-zone-note {
+}.dc-time-zone-note{
     margin: 0.35rem 0 0;
     max-width: 28rem;
     font-size: var(--physio-font-xs);
     line-height: 1.45;
     color: #6b7280;
-}
-html[data-theme='dark'] .fi-panel-physio .dc-time-zone {
+}html[data-theme='dark'] .fi-panel-physio .dc-time-zone{
     color: #cbd5e1;
-}
-html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
+}html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note{
     color: #94a3b8;
-}
-.dc-body {
+}.dc-body{
     padding: 1rem 1.25rem 0.25rem;
-}
-.dc-kv-table {
+}.dc-kv-table{
     width: 100%;
     border-collapse: collapse;
     border: 1px solid #e5e7eb;
     border-radius: var(--physio-radius-md, 0.625rem);
     overflow: hidden;
     background: #ffffff;
-}
-.dc-kv-table th,
-.dc-kv-table td {
+}.dc-kv-table th, .dc-kv-table td{
     padding: 0.75rem 0.9rem;
     border-bottom: 1px solid #e5e7eb;
     vertical-align: top;
     text-align: left;
-}
-.dc-kv-table tr:last-child th,
-.dc-kv-table tr:last-child td {
+}.dc-kv-table tr:last-child th, .dc-kv-table tr:last-child td{
     border-bottom: none;
-}
-.dc-kv-table th {
+}.dc-kv-table th{
     width: 38%;
     max-width: 11rem;
     font-size: var(--physio-font-2xs);
@@ -1050,34 +690,28 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     color: var(--tl-panel-accent-hover, #155a7f);
     background: #f8fafc;
     white-space: nowrap;
-}
-.dc-kv-table td {
+}.dc-kv-table td{
     font-size: var(--physio-font-sm);
     color: #374151;
-}
-.dc-kv-table__value {
+}.dc-kv-table__value{
     display: block;
     font-size: var(--physio-font-sm);
     color: #374151;
     line-height: 1.45;
     overflow-wrap: anywhere;
-}
-.dc-kv-table__value--muted {
+}.dc-kv-table__value--muted{
     color: #6b7280;
-}
-.dc-body__col {
+}.dc-body__col{
     display: flex;
     flex-direction: column;
     gap: 12px;
     flex: 1 1 0;
     min-width: 0;
-}
-.dc-body__col--side {
+}.dc-body__col--side{
     padding-left: 20px;
     border-left: 1px solid #f3f4f6;
     gap: 14px;
-}
-.dc-row {
+}.dc-row{
     display: grid;
     grid-template-columns: 20px minmax(0, 1fr);
     column-gap: 10px;
@@ -1085,61 +719,45 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     align-items: center;
     font-size: var(--physio-font-sm);
     color: #4b5563;
-}
-.dc-row--top { align-items: start; }
-.dc-row .appt-icon { flex-shrink: 0; }
-.dc-row--top .appt-icon--align-top { margin-top: 2px; }
-.dc-row__content {
+}.dc-row--top{ align-items: start; }.dc-row .appt-icon{ flex-shrink: 0; }.dc-row--top .appt-icon--align-top{ margin-top: 2px; }.dc-row__content{
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
     min-width: 0;
     width: 100%;
-}
-
-.dc-row__content > :is(.d-type-badge, .d-status-pill, .appt-loc-badge) {
+}.dc-row__content > :is(.d-type-badge, .d-status-pill, .appt-loc-badge){
     width: fit-content;
     max-width: 100%;
-}
-
-.dc-row__content > :is(.dc-row__value, .dc-row__value--muted, .dc-day-sessions) {
+}.dc-row__content > :is(.dc-row__value, .dc-row__value--muted, .dc-day-sessions){
     align-self: stretch;
     width: 100%;
-}
-.dc-row__label {
+}.dc-row__label{
     font-size: var(--physio-font-2xs);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--tl-panel-accent-hover, #155a7f);
     line-height: 1.2;
-}
-.dc-row__value {
+}.dc-row__value{
     font-size: var(--physio-font-xs);
     color: #4b5563;
-}
-.dc-row__value--muted {
+}.dc-row__value--muted{
     color: #6b7280;
-}
-.dc-row__link {
+}.dc-row__link{
     font-size: var(--physio-font-sm);
     color: #1a6b9e;
     text-decoration: none;
-}
-.dc-row__link:hover {
+}.dc-row__link:hover{
     text-decoration: underline;
-}
-.dc-row__pain {
+}.dc-row__pain{
     font-weight: 600;
-}
-.dc-day-sessions {
+}.dc-day-sessions{
     display: flex;
     flex-direction: column;
     gap: 6px;
     margin-top: 0;
-}
-.dc-day-session {
+}.dc-day-session{
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1148,62 +766,49 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     border: 1px solid #f1f5f9;
     border-radius: var(--physio-radius-sm);
     background: #f9fafb;
-}
-.dc-day-session__name {
+}.dc-day-session__name{
     font-size: var(--physio-font-xs);
     color: #374151;
     font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-.dc-day-session__badge {
+}.dc-day-session__badge{
     flex: none;
     font-size: 10px;
     font-weight: 600;
     padding: 2px 8px;
     border-radius: 999px;
     white-space: nowrap;
-}
-.dc-day-session__badge.is-paid {
+}.dc-day-session__badge.is-paid{
     background: #ecfdf5;
     color: #047857;
-}
-.dc-day-session__badge.is-unpaid {
+}.dc-day-session__badge.is-unpaid{
     background: #fef2f2;
     color: #b91c1c;
-}
-.dc-day-sessions__note {
+}.dc-day-sessions__note{
     display: block;
     margin-top: 6px;
     font-size: 10px;
     line-height: 1.45;
     font-style: italic;
     color: var(--physio-muted);
-}
-.dc-actions {
+}.dc-actions{
     padding: 1rem 1.25rem 1.15rem;
     border-top: none;
     display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-}
-.dc-actions__sep {
+}.dc-actions__sep{
     height: 1px;
     margin: 0;
     background: #f3f4f6;
-}
-.dc-act {
+}.dc-act{
     font-size: var(--physio-font-xs); padding: 6px 12px;
     border-radius: var(--physio-radius-sm); border: 1px solid #e5e7eb;
     background: #f9fafb; cursor: pointer; color: #374151; font-weight: 500;
-}
-.dc-act:hover { background: #f3f4f6; }
-.dc-act.confirm  { background: #d1fae5; border-color: #34d399; color: #065f46; }
-.dc-act.complete { background: #f3f4f6; border-color: #9ca3af; color: #374151; }
-.dc-act.cancel   { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
-.appt-detail-missed-btn {
+}.dc-act:hover{ background: #f3f4f6; }.dc-act.confirm{ background: #d1fae5; border-color: #34d399; color: #065f46; }.dc-act.complete{ background: #f3f4f6; border-color: #9ca3af; color: #374151; }.dc-act.cancel{ background: #fee2e2; border-color: #fca5a5; color: #991b1b; }.appt-detail-missed-btn{
     flex: 1;
     padding: 12px;
     font-size: var(--physio-font-base);
@@ -1212,11 +817,9 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     border: 1px solid color-mix(in srgb, var(--tl-panel-status-danger-dot, #dc2626) 35%, transparent);
     color: var(--tl-panel-status-danger-text, #a32d2d);
     border-radius: var(--physio-radius-sm);
-}
-.appt-detail-missed-btn:hover {
+}.appt-detail-missed-btn:hover{
     background: color-mix(in srgb, var(--tl-panel-status-danger-bg, #fcebeb) 72%, var(--tl-panel-status-danger-dot, #dc2626));
-}
-.appt-detail-close {
+}.appt-detail-close{
     width: 44px;
     height: 44px;
     border-radius: var(--physio-radius-sm);
@@ -1228,21 +831,11 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     cursor: pointer;
     color: #6b7280;
     flex-shrink: 0;
-}
-.appt-detail-close .appt-icon { color: currentColor; }
-/* Sizing/hover/color now come from the paired .appt-icon-btn class
-   (icon-only, was icon+label). Kept as a CSS hook, no own declarations. */
-.appt-icon {
+}.appt-detail-close .appt-icon{ color: currentColor; }/* Sizing/hover/color now come from the paired .appt-icon-btn class
+   (icon-only, was icon+label). Kept as a CSS hook, no own declarations. */.appt-icon{
     flex-shrink: 0;
     color: currentColor;
-}
-.appt-icon--xs { width: 13px; height: 13px; }
-.appt-icon--sm { width: 14px; height: 14px; }
-.appt-icon--md { width: 16px; height: 16px; }
-.appt-icon--lg { width: 18px; height: 18px; }
-.appt-icon--muted { color: var(--physio-muted); }
-.appt-detail-close:hover { background: #f3f4f6; }
-.appt-detail-btn-complete {
+}.appt-icon--xs{ width: 13px; height: 13px; }.appt-icon--sm{ width: 14px; height: 14px; }.appt-icon--md{ width: 16px; height: 16px; }.appt-icon--lg{ width: 18px; height: 18px; }.appt-icon--muted{ color: var(--physio-muted); }.appt-detail-close:hover{ background: #f3f4f6; }.appt-detail-btn-complete{
     flex: 1;
     padding: 12px;
     font-size: var(--physio-font-base);
@@ -1251,9 +844,7 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     border: none;
     color: #ffffff;
     border-radius: var(--physio-radius-sm);
-}
-.appt-detail-btn-complete:hover { background: #16a34a; }
-.appt-detail-btn-cancel-outline {
+}.appt-detail-btn-complete:hover{ background: #16a34a; }.appt-detail-btn-cancel-outline{
     flex: 1;
     padding: 12px;
     font-size: var(--physio-font-base);
@@ -1262,9 +853,7 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     border: 1px solid #d1d5db;
     color: #374151;
     border-radius: var(--physio-radius-sm);
-}
-.appt-detail-btn-cancel-outline:hover { background: #f9fafb; }
-.appt-detail-btn-scheduled {
+}.appt-detail-btn-cancel-outline:hover{ background: #f9fafb; }.appt-detail-btn-scheduled{
     flex: 1;
     padding: 12px;
     font-size: var(--physio-font-base);
@@ -1273,31 +862,19 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     border: none;
     color: #ffffff;
     border-radius: var(--physio-radius-sm);
-}
-.appt-detail-btn-scheduled:hover { background: #155a7f; }
-.appt-detail-primary-actions {
+}.appt-detail-btn-scheduled:hover{ background: #155a7f; }.appt-detail-primary-actions{
     display: flex;
     gap: 10px;
     width: 100%;
     margin-bottom: 0;
-}
-.appt-detail-primary-actions > button{
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
-}
-.appt-detail-secondary-row {
+}.appt-detail-secondary-row{
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
     justify-content: flex-start;
     width: 100%;
-}
-.appt-detail-secondary-btn {
+}.appt-detail-secondary-btn{
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1315,41 +892,26 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     min-height: 44px;
     box-sizing: border-box;
     transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
-}
-.appt-detail-secondary-btn.danger {
+}.appt-detail-secondary-btn.danger{
     color: #dc2626;
     border-color: #fca5a5;
-}
-.appt-detail-secondary-btn:hover {
+}.appt-detail-secondary-btn:hover{
     background: #f9fafb;
-}
-.appt-detail-secondary-btn.danger:hover {
+}.appt-detail-secondary-btn.danger:hover{
     background: #fef2f2;
-}
-.appt-detail-overflow-btn:focus-visible, .appt-detail-overflow-item:focus-visible, .appt-detail-close:focus-visible {
+}.appt-detail-overflow-btn:focus-visible, .appt-detail-overflow-item:focus-visible, .appt-detail-close:focus-visible{
     outline: 2px solid var(--tl-panel-accent, #1a6b9e);
     outline-offset: 2px;
-}
-.appt-detail-primary-actions > button:disabled{
-    opacity: 0.55;
-    cursor: not-allowed;
-}
-.dc-header > div:first-child {
+}.dc-header > div:first-child{
     min-width: 0;
     flex: 1;
-}
-.dc-name {
+}.dc-name{
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-
-/* ── RESPONSIVE ──────────────────────────────────────────────── */
-
-/* Tablet: keep one visual band, but let left/right wrap cleanly
+}/* ── RESPONSIVE ──────────────────────────────────────────────── *//* Tablet: keep one visual band, but let left/right wrap cleanly
    without the right cluster hugging the far edge alone. */
-@media (max-width: 1024px) and (min-width: 768px) {
+@media (max-width: 1024px) and (min-width: 768px){
     .appt-row1 {
         gap: 10px 14px;
     }
@@ -1367,125 +929,72 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     .search-wrap.appt-search--expanded {
         max-width: 240px;
     }
-}
-
-/* Existing phone dialog/calendar rules. The scoped T1 toolbar overrides at
+}/* Existing phone dialog/calendar rules. The scoped T1 toolbar overrides at
    the end of this file arrange its controls into three explicit bands. */
-@media (max-width: 767px) {
-    /* Detail overlay: keep the key/value table readable on narrow screens. */
-    .dc-body {
+@media (max-width: 767px){/* Detail overlay: keep the key/value table readable on narrow screens. */
+    .dc-body{
         padding: 0.85rem 1rem 0.15rem;
-    }
-
-    .dc-kv-table th,
-    .dc-kv-table td {
+    }.dc-kv-table th, .dc-kv-table td{
         padding: 0.65rem 0.75rem;
-    }
-
-    .dc-kv-table th {
+    }.dc-kv-table th{
         width: 34%;
         white-space: normal;
-    }
-
-    .dc-header {
+    }.dc-header{
         padding: 14px 16px;
-    }
-
-    .dc-actions {
+    }.dc-actions{
         padding: 0.85rem 1rem 1rem;
-    }
-
-    .appt-row2__right {
+    }.appt-row2__right{
         margin-left: 0;
         flex: 1 1 auto;
         justify-content: flex-start;
-    }
-
-    .search-wrap.appt-search--expanded {
+    }.search-wrap.appt-search--expanded{
         max-width: none;
-    }
-
-    .search-input{
+    }.search-input{
     font-size: 16px;
     /* avoid iOS zoom on focus */
-}
-
-    .appt-icon-btn {
+}.appt-icon-btn{
         width: 40px;
         height: 40px;
-    }
-
-    .nav-btn {
+    }.nav-btn{
         width: 40px;
         height: 40px;
-    }
-
-    .today-btn {
+    }.today-btn{
         min-height: 40px;
         padding: 8px 12px;
-    }
-
-    .view-tab {
+    }.view-tab{
         min-height: 40px;
-    }
-
-    .cal-card--timegrid .appt-fc-root {
+    }.cal-card--timegrid .appt-fc-root{
+        min-height: 280px;
+    }.cal-card--timegrid .appt-calendar-skeleton{
         min-height: 280px;
     }
-
-    .cal-card--timegrid .appt-calendar-skeleton {
-        min-height: 280px;
-    }
-}
-
-/* Tablet compact: 44px toolbar controls without the full phone toolbar stack. */
-@media (max-width: 1023px) {
-    .appointments-page .appt-icon-btn,
-    .appointments-page .appt-row2 .nav-btn,
-    .appointments-page .appt-row2 .appt-search-clear {
+}/* Tablet compact: 44px toolbar controls without the full phone toolbar stack. */
+@media (max-width: 1023px){.appointments-page .appt-icon-btn, .appointments-page .appt-row2 .nav-btn, .appointments-page .appt-row2 .appt-search-clear{
         width: 44px;
         height: 44px;
         min-width: 44px;
         min-height: 44px;
         box-sizing: border-box;
-    }
-
-    .appointments-page .view-tab {
+    }.appointments-page .view-tab{
         min-height: 44px;
     }
-}
-
-/* Narrow phones: detail modal stacking + lower calendar floor. */
-@media (max-width: 480px) {
-    .appt-filters-popover {
+}/* Narrow phones: detail modal stacking + lower calendar floor. */
+@media (max-width: 480px){.appt-filters-popover{
         min-width: 12rem;
-    }
-
-    .cal-card--timegrid .appt-fc-root {
+    }.cal-card--timegrid .appt-fc-root{
         min-height: 240px;
-    }
-
-    .cal-card--timegrid .appt-calendar-skeleton {
+    }.cal-card--timegrid .appt-calendar-skeleton{
         min-height: 240px;
-    }
-
-    /* Detail modal: action stacking */
-    .appt-detail-primary-actions {
+    }/* Detail modal: action stacking */
+    .appt-detail-primary-actions{
         flex-direction: column;
-    }
-    .appt-detail-primary-actions > button{width: 100%;}
-    .appt-detail-secondary-row {
+    }.appt-detail-secondary-row{
         flex-wrap: wrap;
         gap: 8px;
     }
-}
-
-/* ── Create appointment patient picker ───────────────────────── */
-.appt-patient-picker {
+}/* ── Create appointment patient picker ───────────────────────── */.appt-patient-picker{
     position: relative;
-}
-
-.appt-patient-picker__menu {
+}.appt-patient-picker__menu{
     position: absolute;
     top: calc(100% + 4px);
     left: 0;
@@ -1497,9 +1006,7 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     z-index: 200;
     max-height: 240px;
     overflow-y: auto;
-}
-
-.appt-patient-picker__walkin {
+}.appt-patient-picker__walkin{
     padding: 10px 14px;
     cursor: pointer;
     border-bottom: 1px solid var(--appt-border, #e5e7eb);
@@ -1507,68 +1014,42 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     font-size: var(--physio-font-xs);
     font-weight: 600;
     color: #1a6b9e;
-}
-
-.appt-patient-picker__walkin:hover {
+}.appt-patient-picker__walkin:hover{
     background: #d6e8f2;
-}
-
-.appt-patient-picker__heading {
+}.appt-patient-picker__heading{
     padding: 6px 14px 4px;
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--appt-muted, #6b7280);
-}
-
-.appt-patient-picker__row {
+}.appt-patient-picker__row{
     padding: 10px 14px;
     cursor: pointer;
     border-bottom: 1px solid var(--appt-border-soft, #f3f4f6);
-}
-
-.appt-patient-picker__row:hover {
+}.appt-patient-picker__row:hover{
     background: var(--appt-surface-muted, #f9fafb);
-}
-
-.appt-patient-picker__name {
+}.appt-patient-picker__name{
     font-size: var(--physio-font-sm);
     font-weight: 500;
     color: var(--appt-heading, #111827);
-}
-
-.appt-patient-picker__phone {
+}.appt-patient-picker__phone{
     font-size: var(--physio-font-2xs);
     color: var(--appt-muted, #6b7280);
     margin-top: 2px;
-}
-
-.appt-patient-picker__empty {
+}.appt-patient-picker__empty{
     padding: 12px 14px;
     font-size: var(--physio-font-xs);
     color: var(--appt-muted, #6b7280);
-}
-
-.appt-patient-picker__hint {
+}.appt-patient-picker__hint{
     margin: 0.35rem 0 0;
     font-size: 0.75rem;
-}
-
-.tm-input[data-linked="1"]{
-    border-color: #1d9e75;
-    background: #f0fdf4;
-}
-
-/* ── Appointment time picker (hour : minute + AM/PM) ─────────── */
-.appt-time-picker {
+}/* ── Appointment time picker (hour : minute + AM/PM) ─────────── */.appt-time-picker{
     display: grid;
     grid-template-columns: 3.25rem auto 3.25rem minmax(7.75rem, 1fr);
     align-items: center;
     gap: 0.5rem;
-}
-
-.appt-time-picker__segment {
+}.appt-time-picker__segment{
     width: 100%;
     min-width: 0;
     height: 2.5rem;
@@ -1577,25 +1058,19 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     padding-left: 0.5rem;
     padding-right: 0.5rem;
     box-sizing: border-box;
-}
-
-.appt-time-picker__separator {
+}.appt-time-picker__separator{
     font-size: 1.125rem;
     font-weight: 600;
     color: var(--appt-muted, #6b7280);
     line-height: 1;
     user-select: none;
-}
-
-.appt-time-picker__period {
+}.appt-time-picker__period{
     display: grid;
     grid-template-columns: repeat(2, minmax(2.75rem, 1fr));
     gap: 0.35rem;
     width: 100%;
     min-width: 7.75rem;
-}
-
-.tm-modal .appt-time-picker__period.tm-type-grid .tm-choice-btn {
+}.tm-modal .appt-time-picker__period.tm-type-grid .tm-choice-btn{
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1609,25 +1084,18 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     box-sizing: border-box;
 }
 
-@media (max-width: 480px) {
-    .appt-time-picker {
+@media (max-width: 480px) {.appt-time-picker{
         grid-template-columns: minmax(2.75rem, 1fr) auto minmax(2.75rem, 1fr);
         grid-template-rows: auto auto;
-    }
-
-    .appt-time-picker__period {
+    }.appt-time-picker__period{
         grid-column: 1 / -1;
         min-width: 0;
         max-width: 12rem;
     }
-}
-
-/* T1: mobile toolbar. Keep the existing DOM, Livewire bindings and desktop
+}/* T1: mobile toolbar. Keep the existing DOM, Livewire bindings and desktop
    layout. Search uses display:contents so its field can span the first band;
    its results remain positioned against the full-width band underneath it. */
-@media (max-width: 767px) {
-    .appointments-page .appt-row2,
-    .appointments-page .appt-row2__right {
+@media (max-width: 767px){.appointments-page .appt-row2, .appointments-page .appt-row2__right{
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         align-items: stretch;
@@ -1635,23 +1103,16 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
         width: 100%;
         min-width: 0;
         margin-left: 0;
-    }
-
-    .appointments-page .appt-row2__left {
+    }.appointments-page .appt-row2__left{
         position: relative;
         display: grid;
         grid-template-columns: minmax(0, 1fr) repeat(3, 44px);
         align-items: center;
         gap: 8px;
         width: 100%;
-    }
-
-    .appointments-page .appt-row2__tools,
-    .appointments-page .appt-row2 .appt-search {
+    }.appointments-page .appt-row2__tools, .appointments-page .appt-row2 .appt-search{
         display: contents;
-    }
-
-    .appointments-page .appt-row2 .btn-add {
+    }.appointments-page .appt-row2 .btn-add{
         grid-column: 1;
         grid-row: 1;
         justify-content: center;
@@ -1660,233 +1121,156 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
         padding: 8px;
         white-space: normal;
         overflow-wrap: anywhere;
-    }
-
-    .appointments-page .appt-row2 .btn-add__label {
+    }.appointments-page .appt-row2 .btn-add__label{
         min-width: 0;
         line-height: 1.25;
-    }
-
-    .appointments-page .appt-row2 .appt-search-trigger {
+    }.appointments-page .appt-row2 .appt-search-trigger{
         /* Alpine hides this when expanded on desktop. On phones keep the
            same Search control in band 1; tapping it still focuses the field. */
         display: inline-flex !important;
         grid-column: 2;
         grid-row: 1;
-    }
-
-    .appointments-page .appt-row2__tools > :has(> .appt-row2__filter-menu) {
+    }.appointments-page .appt-row2__tools > :has(> .appt-row2__filter-menu){
         grid-column: 3;
         grid-row: 1;
-    }
-
-    .appointments-page .appt-row2__tools > .appt-icon-btn {
+    }.appointments-page .appt-row2__tools > .appt-icon-btn{
         grid-column: 4;
         grid-row: 1;
-    }
-
-    .appointments-page .appt-row2 .appt-search__field {
+    }.appointments-page .appt-row2 .appt-search__field{
         grid-column: 1 / -1;
         grid-row: 2;
         min-width: 0;
-    }
-
-    .appointments-page .appt-row2 .appt-icon-btn,
-    .appointments-page .appt-row2 .nav-btn,
-    .appointments-page .appt-row2 .appt-search-clear {
+    }.appointments-page .appt-row2 .appt-icon-btn, .appointments-page .appt-row2 .nav-btn, .appointments-page .appt-row2 .appt-search-clear{
         width: 44px;
         height: 44px;
         min-width: 44px;
         min-height: 44px;
         box-sizing: border-box;
-    }
-
-    .appointments-page .appt-row2 .status-select {
+    }.appointments-page .appt-row2 .status-select{
         min-width: 44px;
         min-height: 44px;
         font-size: 16px;
     }.appointments-page .appt-row2 .search-input{
     min-width: 44px;
     font-size: 16px;
-}
-
-    .appointments-page .appt-row2 .search-input--has-clear {
+}.appointments-page .appt-row2 .search-input--has-clear{
         padding-right: 52px;
-    }
-
-    .appointments-page .appt-row2 .appt-search-clear {
+    }.appointments-page .appt-row2 .appt-search-clear{
         right: 0;
-    }
-
-    .appointments-page .appt-row2 .appt-toolbar-patient-dropdown__row {
+    }.appointments-page .appt-row2 .appt-toolbar-patient-dropdown__row{
         min-width: 44px;
         min-height: 44px;
         box-sizing: border-box;
         overflow-wrap: anywhere;
-    }
-
-    .appointments-page .appt-row2__filter-menu {
+    }.appointments-page .appt-row2__filter-menu{
         left: auto;
         right: 0;
         max-width: calc(100vw - 24px);
-    }
-
-    .appointments-page .appt-row2 .appt-filters-popover {
+    }.appointments-page .appt-row2 .appt-filters-popover{
         min-width: 0;
         width: min(15rem, calc(100vw - 48px));
         box-sizing: border-box;
-    }
-
-    .appointments-page .appt-row2__nav {
+    }.appointments-page .appt-row2__nav{
         width: 100%;
         align-items: center;
-    }
-
-    .appointments-page .appt-row2__nav .today-btn {
+    }.appointments-page .appt-row2__nav .today-btn{
         order: 1;
         min-width: 44px;
         min-height: 44px;
-    }
-
-    .appointments-page .appt-row2__nav .nav-btn + .nav-btn {
+    }.appointments-page .appt-row2__nav .nav-btn + .nav-btn{
         order: 2;
-    }
-
-    .appointments-page .appt-row2__nav .cal-title {
+    }.appointments-page .appt-row2__nav .cal-title{
         order: 3;
         flex: 1 1 10rem;
         min-width: 0;
         white-space: normal;
         overflow-wrap: anywhere;
-    }
-
-    .appointments-page .appt-row2__views {
+    }.appointments-page .appt-row2__views{
         display: grid;
         grid-template-columns: minmax(0, 1fr) 44px;
         width: 100%;
-    }
-
-    .appointments-page .appt-row2 .view-tabs {
+    }.appointments-page .appt-row2 .view-tabs{
         display: grid;
         grid-template-columns: repeat(3, minmax(44px, 1fr));
         min-width: 0;
-    }
-
-    .appointments-page .appt-row2 .view-tab {
+    }.appointments-page .appt-row2 .view-tab{
         min-width: 44px;
         min-height: 44px;
         padding: 8px 6px;
     }
-}
-
-.appt-phone-only { display: none; }
-
-/* Appointment-page phone improvements. Dialog classes are explicitly passed
+}.appt-phone-only{ display: none; }/* Appointment-page phone improvements. Dialog classes are explicitly passed
    by this page so the shared patient-chain dialogs keep their existing layout. */
-@media (max-width: 767px) {
-    .appointments-page .appt-phone-only { display: inline; }
-    /* Let the shell scroll the complete page, including the toolbar. Do not
+@media (max-width: 767px){.appointments-page .appt-phone-only{ display: inline; }/* Let the shell scroll the complete page, including the toolbar. Do not
        squeeze a full day's time slots into the space below the controls. */
-    .fi-body:has([data-physio-laralcn-shell]) :is(.fi-main-ctn, .fi-main, .fi-page, .fi-page-header-main-ctn, .fi-page-main, .fi-page-content):has(.appointments-page),
-    .appointments-page,
-    .appointments-page .cal-card--timegrid,
-    .appointments-page .cal-card--timegrid .appt-fc-root {
+    .fi-body:has([data-physio-laralcn-shell]) :is(.fi-main-ctn, .fi-main, .fi-page, .fi-page-header-main-ctn, .fi-page-main, .fi-page-content):has(.appointments-page), .appointments-page, .appointments-page .cal-card--timegrid, .appointments-page .cal-card--timegrid .appt-fc-root{
         flex: 0 0 auto;
         height: auto;
-    }
-    .appointments-page .appt-stat-strip {
+    }.appointments-page .appt-stat-strip{
         width: 100%;
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px;
         padding: 10px;
-    }
-    .appointments-page .appt-stat-strip__item {
+    }.appointments-page .appt-stat-strip__item{
         flex-direction: column;
         white-space: normal;
         gap: 6px;
-    }
-    .appointments-page .appt-stat-strip__sep { display: none; }
-    .appointments-page .appt-sidebar-trigger { min-width: 44px; min-height: 44px; }
-    .appointments-page .appt-active-filters {
+    }.appointments-page .appt-stat-strip__sep{ display: none; }.appointments-page .appt-sidebar-trigger{ min-width: 44px; min-height: 44px; }.appointments-page .appt-active-filters{
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 8px;
         margin-bottom: 8px;
         font-size: 14px;
-    }
-    .appointments-page .appt-active-filters span {
+    }.appointments-page .appt-active-filters span{
         padding: 6px 10px;
         border-radius: 6px;
         background: var(--appt-primary-soft);
         color: var(--appt-heading);
         text-transform: capitalize;
-    }
-    .appointments-page .appt-active-filters button{
-    color: var(--appt-heading);
-    text-decoration: underline;
-}
-    .appointments-page .appt-week-hint {
+    }.appointments-page .appt-week-hint{
         margin: 0 0 8px;
         font-size: 14px;
         color: var(--appt-muted);
-    }
-    .appt-phone-detail {
+    }.appt-phone-detail{
         display: flex;
         flex-direction: column;
         max-height: calc(100dvh - 32px);
         overflow-y: auto;
         overscroll-behavior: contain;
         touch-action: pan-y;
-    }
-    .appt-phone-detail .dc-header {
+    }.appt-phone-detail .dc-header{
         position: sticky;
         top: 0;
         z-index: 2;
         flex-shrink: 0;
         background: inherit;
-    }
-    .appt-phone-detail .dc-body,
-    .appt-phone-detail .dc-actions { flex-shrink: 0; }
-    .appt-phone-detail .dc-kv-table__value,
-    .appt-phone-detail .dc-name { overflow-wrap: anywhere; }
-    .appt-phone-detail .dc-row__link {
+    }.appt-phone-detail .dc-body, .appt-phone-detail .dc-actions{ flex-shrink: 0; }.appt-phone-detail .dc-kv-table__value, .appt-phone-detail .dc-name{ overflow-wrap: anywhere; }.appt-phone-detail .dc-row__link{
         display: inline-flex;
         align-items: center;
         min-height: 44px;
-    }
-    .appt-phone-form .tm-modal__body {
+    }.appt-phone-form .tm-modal__body{
         display: flex;
         flex-direction: column;
         flex: 1 1 auto;
         min-height: 0;
         overflow: hidden;
-    }
-
-    .appt-phone-form form {
+    }.appt-phone-form form{
         display: flex;
         flex-direction: column;
         flex: 1 1 auto;
         min-height: 0;
-    }
-
-    .appt-phone-form .tm-form-body {
+    }.appt-phone-form .tm-form-body{
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
         overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
-    }
-
-    .appt-phone-form .tm-input{font-size: 16px;}
-    .appt-phone-form .tm-modal__close { min-width: 44px; min-height: 44px; }
-    .appt-phone-form .appt-time-picker__period.tm-type-grid .tm-choice-btn {
+    }.appt-phone-form .tm-modal__close{ min-width: 44px; min-height: 44px; }.appt-phone-form .appt-time-picker__period.tm-type-grid .tm-choice-btn{
         min-height: 44px;
         height: 44px;
         font-size: 16px;
-    }
-    .appt-phone-form .tm-footer {
+    }.appt-phone-form .tm-footer{
         position: static;
         z-index: 3;
         flex-shrink: 0;
@@ -1898,12 +1282,5 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
         background: var(--physio-surface, #ffffff);
         border-top: 1px solid var(--physio-border, #e5e7eb);
         box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
-    }
-    .appt-phone-form .tm-footer .tm-btn{
-    width: 100%;
-    flex: none;
-    white-space: normal;
-}
-    .appt-phone-form .appt-patient-picker__row,
-    .appt-phone-form .appt-patient-picker__walkin { min-height: 44px; }
+    }.appt-phone-form .appt-patient-picker__row, .appt-phone-form .appt-patient-picker__walkin{ min-height: 44px; }
 }

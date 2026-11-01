@@ -1,10 +1,14 @@
 import { useState, type ReactNode } from 'react';
+import { Button } from '../../components/ui/Button';
+import { Checkbox } from '../../components/form/Checkbox';
+import { Input } from '../../components/form/Input';
+import { RadioGroup } from '../../components/form/RadioGroup';
+import { Select } from '../../components/form/Select';
 import { UsersIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
@@ -103,18 +107,15 @@ export function PatientsPage() {
           actions={
             <div className="patients-page__header-actions admin-page-actions">
               <form className="patients-page__export-wrap" method="post" action="/admin-dashboard/exports/patients">
-                <input type="hidden" name="_token" value={csrf()} />
-                {applied.search !== '' && <input type="hidden" name="search" value={applied.search} />}
-                {applied.therapist !== '' && <input type="hidden" name="therapist_search" value={applied.therapist} />}
-                {applied.caseStatus !== 'all' && <input type="hidden" name="case_status" value={applied.caseStatus} />}
-                {applied.accountStatus !== 'all' && <input type="hidden" name="account_status" value={applied.accountStatus} />}
-                <button type="submit" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit"><span className="pcd-btn__label">Export Excel</span></button>
+                <Input type="hidden" name="_token" value={csrf()} />
+                {applied.search !== '' && <Input type="hidden" name="search" value={applied.search} />}
+                {applied.therapist !== '' && <Input type="hidden" name="therapist_search" value={applied.therapist} />}
+                {applied.caseStatus !== 'all' && <Input type="hidden" name="case_status" value={applied.caseStatus} />}
+                {applied.accountStatus !== 'all' && <Input type="hidden" name="account_status" value={applied.accountStatus} />}
+                <Button variant="secondary" type="submit">Export Excel</Button>
                 {filtered && <span className="patients-page__export-note">Exporting filtered results</span>}
               </form>
-              <button type="button" className="pcd-btn pcd-btn--primary pcd-btn--section-edit" onClick={() => setAddOpen(true)}>
-                <Icon name="plus" className="pcd-icon pcd-icon--sm" />
-                <span className="pcd-btn__label">Add patient</span>
-              </button>
+              <Button variant="primary" type="button" icon={<Icon name="plus" className="pcd-icon pcd-icon--sm" />} onClick={() => setAddOpen(true)}>Add patient</Button>
             </div>
           }
         />
@@ -130,26 +131,26 @@ export function PatientsPage() {
           <div className="patients-page__filterbar">
             <div className="patients-page__filterbar-left" role="group" aria-label="Filter controls">
               <Filter label="Search patients" htmlFor="patient-search" wide>
-                <input id="patient-search" type="search" className="patients-page__input" placeholder="Name, email, or phone..." value={draft.search} onChange={(event) => setDraft({ ...draft, search: event.target.value })} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); setApplied({ ...draft, page: 1 }); } }} />
+                <Input id="patient-search" type="search" placeholder="Name, email, or phone..." value={draft.search} onChange={(event) => setDraft({ ...draft, search: event.target.value })} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); setApplied({ ...draft, page: 1 }); } }} />
               </Filter>
               <Filter label="Therapist" htmlFor="therapist-search" wide>
-                <input id="therapist-search" type="search" className="patients-page__input" placeholder="Name, phone, or email..." value={draft.therapist} onChange={(event) => setDraft({ ...draft, therapist: event.target.value })} />
+                <Input id="therapist-search" type="search" placeholder="Name, phone, or email..." value={draft.therapist} onChange={(event) => setDraft({ ...draft, therapist: event.target.value })} />
               </Filter>
               <Filter label="Case status" htmlFor="patient-case-status-filter">
-                <select id="patient-case-status-filter" className="patients-page__select" value={draft.caseStatus} onChange={(event) => setDraft({ ...draft, caseStatus: event.target.value })}>
+                <Select id="patient-case-status-filter" value={draft.caseStatus} onChange={(event) => setDraft({ ...draft, caseStatus: event.target.value })}>
                   <option value="all">All cases</option><option value="open">Open</option><option value="closed">Closed</option>
-                </select>
+                </Select>
               </Filter>
               <Filter label="Account status" htmlFor="patient-account-status-filter">
-                <select id="patient-account-status-filter" className="patients-page__select" value={draft.accountStatus} onChange={(event) => setDraft({ ...draft, accountStatus: event.target.value })}>
+                <Select id="patient-account-status-filter" value={draft.accountStatus} onChange={(event) => setDraft({ ...draft, accountStatus: event.target.value })}>
                   <option value="all">All accounts</option><option value="active">Active</option><option value="disabled">Disabled</option>
-                </select>
+                </Select>
               </Filter>
               <div className="patients-page__filter patients-page__filterbar-actions">
                 <span className="patients-page__label patients-page__label--spacer" aria-hidden="true">&nbsp;</span>
                 <div className="patients-page__filter-actions">
-                  <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit" onClick={() => setApplied({ ...draft, page: 1 })}><span className="pcd-btn__label">Apply</span></button>
-                  <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" onClick={() => { setDraft(EMPTY); setApplied(EMPTY); }}><span className="pcd-btn__label">Clear</span></button>
+                  <Button variant="secondary" type="button" onClick={() => setApplied({ ...draft, page: 1 })}>Apply</Button>
+                  <Button variant="secondary" type="button" onClick={() => { setDraft(EMPTY); setApplied(EMPTY); }}>Clear</Button>
                 </div>
               </div>
             </div>
@@ -208,8 +209,8 @@ export function PatientsPage() {
                             <div className="patients-page__row-actions" role="group">
                               <PanelLink to={href} className="pcd-icon-btn pcd-icon-btn--edit" aria-label="View details"><Icon name="eye" className="pcd-icon" /></PanelLink>
                               <PanelLink to={`${href}&edit=identity`} className="pcd-icon-btn pcd-icon-btn--edit" aria-label="Edit"><Icon name="pencil" className="pcd-icon" /></PanelLink>
-                              <button type="button" className="pcd-icon-btn pcd-icon-btn--danger" aria-label="Unlink from therapist" onClick={() => { setUnlink(row); setUnlinkText(''); }}><Icon name="trash" className="pcd-icon" /></button>
-                              <button type="button" className="pcd-icon-btn pcd-icon-btn--danger" aria-label="Permanently delete patient account" title="Permanently delete patient account" onClick={() => { setHard(row); setHardText(''); setGuardianAck(false); }}><XCircleIcon className="pcd-icon" /></button>
+                              <Button variant="danger" type="button" icon={<Icon name="trash" className="pcd-icon" />} aria-label="Unlink from therapist" onClick={() => { setUnlink(row); setUnlinkText(''); }} />
+                              <Button variant="danger" type="button" icon={<XCircleIcon className="pcd-icon" />} aria-label="Permanently delete patient account" title="Permanently delete patient account" onClick={() => { setHard(row); setHardText(''); setGuardianAck(false); }} />
                             </div>
                           )}
                         </td>
@@ -228,32 +229,18 @@ export function PatientsPage() {
 
         <AddPatientModal open={addOpen} onClose={() => setAddOpen(false)} onCreated={refresh} />
 
-        <ConfirmModal title="Unlink patient?" subtitle="Type DELETE to confirm." dialogId="unlink-patient" open={unlink !== null} locked={unlinkMutation.isPending} onClose={() => setUnlink(null)} footer={
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setUnlink(null)}>Cancel</button>
-            <button type="button" className="tm-btn tm-btn--danger" disabled={unlinkText !== 'DELETE' || unlinkMutation.isPending} onClick={() => unlink?.id && unlinkMutation.mutate(unlink.id)}>
-              <BusyButton busy={unlinkMutation.isPending} idleLabel="Unlink" busyLabel="Unlinking…" />
-            </button>
-          </>
-        }>
+        <ConfirmModal title="Unlink patient?" subtitle="Type DELETE to confirm." dialogId="unlink-patient" open={unlink !== null} locked={unlinkMutation.isPending} onClose={() => setUnlink(null)}  onConfirm={() => unlink?.id && unlinkMutation.mutate(unlink.id)} confirmLabel="Unlink" busy={unlinkMutation.isPending} busyLabel="Unlinking…" confirmDisabled={unlinkText !== 'DELETE' || unlinkMutation.isPending} variant="danger">
           <p className="tm-confirm-text">Remove <strong className="tm-confirm-name">{unlink?.name}</strong> from {unlink?.therapist?.name || 'this therapist'}?</p>
-          <input className="tm-input" value={unlinkText} onChange={(event) => setUnlinkText(event.target.value)} placeholder="DELETE" aria-label="Type DELETE to confirm" />
+          <Input value={unlinkText} onChange={(event) => setUnlinkText(event.target.value)} placeholder="DELETE" aria-label="Type DELETE to confirm" />
         </ConfirmModal>
 
-        <ConfirmModal title="Permanently delete patient?" subtitle="Type DELETE to confirm." dialogId="hard-delete-patient" open={hard !== null} locked={hardMutation.isPending} onClose={() => setHard(null)} footer={
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setHard(null)}>Cancel</button>
-            <button type="button" className="tm-btn tm-btn--danger" disabled={hardText !== 'DELETE' || (deletion.data?.requires_guardian_ack && !guardianAck) || hardMutation.isPending} onClick={() => hard?.id && hardMutation.mutate(hard.id)}>
-              <BusyButton busy={hardMutation.isPending} idleLabel="Delete account" busyLabel="Deleting…" />
-            </button>
-          </>
-        }>
+        <ConfirmModal title="Permanently delete patient?" subtitle="Type DELETE to confirm." dialogId="hard-delete-patient" open={hard !== null} locked={hardMutation.isPending} onClose={() => setHard(null)}  onConfirm={() => hard?.id && hardMutation.mutate(hard.id)} confirmLabel="Delete account" busy={hardMutation.isPending} busyLabel="Deleting…" confirmDisabled={hardText !== 'DELETE' || (deletion.data?.requires_guardian_ack && !guardianAck) || hardMutation.isPending} variant="danger">
           <p className="tm-confirm-text">Delete <strong className="tm-confirm-name">{hard?.name}</strong> and the records listed below.</p>
           <ul>{(deletion.data?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
           {deletion.data?.requires_guardian_ack && (
-            <label className="tm-checkbox-label"><input type="checkbox" checked={guardianAck} onChange={(event) => setGuardianAck(event.target.checked)} /> This person is a guardian of other patients.</label>
+            <Checkbox checked={guardianAck} onChange={(event) => setGuardianAck(event.target.checked)} label="This person is a guardian of other patients." />
           )}
-          <input className="tm-input" value={hardText} onChange={(event) => setHardText(event.target.value)} placeholder="DELETE" aria-label="Type DELETE to confirm" />
+          <Input value={hardText} onChange={(event) => setHardText(event.target.value)} placeholder="DELETE" aria-label="Type DELETE to confirm" />
         </ConfirmModal>
       </div>
     </PageFrame>
@@ -297,38 +284,41 @@ function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose:
     <FormModal title="Add patient" subtitle="Search first, then link an existing person or create a new account." dialogId="add-patient" open={open} locked={create.isPending} onClose={onClose}>
       <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (state === 'idle') search.mutate(); else create.mutate(); }}>
         <label className="tm-label" htmlFor="add-phone">Phone</label>
-        <input id="add-phone" className="tm-input" value={phone} onChange={(event) => setPhone(event.target.value)} />
+        <Input id="add-phone" value={phone} onChange={(event) => setPhone(event.target.value)} />
         <label className="tm-label" htmlFor="add-first">First name</label>
-        <input id="add-first" className="tm-input" value={first} onChange={(event) => setFirst(event.target.value)} />
+        <Input id="add-first" value={first} onChange={(event) => setFirst(event.target.value)} />
         <label className="tm-label" htmlFor="add-last">Last name</label>
-        <input id="add-last" className="tm-input" value={last} onChange={(event) => setLast(event.target.value)} />
+        <Input id="add-last" value={last} onChange={(event) => setLast(event.target.value)} />
         <label className="tm-label" htmlFor="add-dob">Date of birth</label>
-        <input id="add-dob" type="date" className="tm-input" value={dob} onChange={(event) => setDob(event.target.value)} />
+        <Input id="add-dob" type="date" value={dob} onChange={(event) => setDob(event.target.value)} />
         <label className="tm-label" htmlFor="add-email">Email</label>
-        <input id="add-email" type="email" className="tm-input" value={email} onChange={(event) => setEmail(event.target.value)} />
+        <Input id="add-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
         <label className="tm-label" htmlFor="add-gender">Gender</label>
-        <select id="add-gender" className="tm-input" value={gender} onChange={(event) => setGender(event.target.value)}><option value="male">Male</option><option value="female">Female</option></select>
+        <Select id="add-gender" value={gender} onChange={(event) => setGender(event.target.value)}><option value="male">Male</option><option value="female">Female</option></Select>
         <label className="tm-label" htmlFor="add-therapist">Therapist</label>
-        <input id="add-therapist" className="tm-input" value={therapistQuery} onChange={(event) => { setTherapistQuery(event.target.value); setTherapistId(''); }} placeholder="Search by name" />
+        <Input id="add-therapist" value={therapistQuery} onChange={(event) => { setTherapistQuery(event.target.value); setTherapistId(''); }} placeholder="Search by name" />
         {(suggestions.data ?? []).length > 0 && therapistId === '' && (
           <ul className="notif-broadcast-suggestions">
             {(suggestions.data ?? []).map((item) => (
-              <li key={item.id}><button type="button" className="notif-broadcast-suggestions__item" onClick={() => { setTherapistId(item.id); setTherapistQuery(item.name); }}>{item.name}{item.type ? ` · ${item.type}` : ''}</button></li>
+              <li key={item.id}><Button variant="secondary" type="button" onClick={() => { setTherapistId(item.id); setTherapistQuery(item.name); }}>{item.name}{item.type ? ` · ${item.type}` : ''}</Button></li>
             ))}
           </ul>
         )}
         {state === 'results' && (
-          <ul>
-            {results.map((item) => (
-              <li key={item.id}><label className="tm-checkbox-label"><input type="radio" name="existing" checked={existingId === item.id} onChange={() => setExistingId(item.id)} /> {item.name} {item.phone ?? item.email ?? ''}</label></li>
-            ))}
-            <li><label className="tm-checkbox-label"><input type="radio" name="existing" checked={existingId === ''} onChange={() => setExistingId('')} /> Create a new patient</label></li>
-          </ul>
+          <RadioGroup
+            name="existing"
+            value={existingId}
+            options={[
+              ...results.map((item) => ({ value: item.id, label: `${item.name} ${item.phone ?? item.email ?? ''}` })),
+              { value: '', label: 'Create a new patient' },
+            ]}
+            onChange={setExistingId}
+          />
         )}
         {state === 'notfound' && <p className="tm-hint">No matching person. Creating a new patient.</p>}
         <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={onClose}>Cancel</button>
-          {state === 'idle' ? <button type="submit" className="tm-btn tm-btn--primary" disabled={search.isPending}>{search.isPending ? 'Searching…' : 'Search'}</button> : <button type="submit" className="tm-btn tm-btn--primary" disabled={create.isPending || therapistId === ''}>{create.isPending ? 'Saving…' : existingId ? 'Link patient' : 'Create patient'}</button>}
+          <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
+          {state === 'idle' ? <Button variant="primary" type="submit" disabled={search.isPending} busy={search.isPending} busyLabel="Searching…">Search</Button> : <Button variant="primary" type="submit" disabled={create.isPending || therapistId === ''} busy={create.isPending} busyLabel="Saving…">{existingId ? 'Link patient' : 'Create patient'}</Button>}
         </div>
       </form>
     </FormModal>

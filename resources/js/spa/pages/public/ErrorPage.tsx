@@ -1,5 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
+import { Input } from '../../components/form/Input';
+import { Button } from '../../components/ui/Button';
 import { spaConfig } from '../../lib/spaConfig';
 
 type ErrorCopy = {
@@ -117,8 +119,8 @@ export function ErrorPage({ code }: { code?: string }): ReactNode {
             <>
               {home && <a href={home} className="error-btn error-btn--primary">Go to your dashboard</a>}
               <form method="POST" action={session?.logoutUrl ?? '/logout'} className="error-card__form">
-                <input type="hidden" name="_token" value={csrf()} />
-                <button type="submit" className="error-btn error-btn--secondary">Sign out</button>
+                <Input type="hidden" name="_token" value={csrf()} />
+                <Button variant="secondary" type="submit">Sign out</Button>
               </form>
             </>
           ) : status === '419' ? (
@@ -137,8 +139,8 @@ export function ErrorPage({ code }: { code?: string }): ReactNode {
             <>
               {signedIn ? (
                 <form method="POST" action={session?.logoutUrl ?? '/logout'} className="error-card__form">
-                  <input type="hidden" name="_token" value={csrf()} />
-                  <button type="submit" className="error-btn error-btn--primary">Go Back to Login</button>
+                  <Input type="hidden" name="_token" value={csrf()} />
+                  <Button variant="primary" type="submit">Go Back to Login</Button>
                 </form>
               ) : (
                 <a href="/login" className="error-btn error-btn--primary">Go Back to Login</a>

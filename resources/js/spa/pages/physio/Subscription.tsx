@@ -1,8 +1,9 @@
+import { Select } from '../../components/form/Select';
+import { Button } from '../../components/ui/Button';
 import { useMemo, useState } from 'react';
 import { CheckCircleIcon, ChevronDownIcon, CircleStackIcon, UsersIcon } from '@heroicons/react/24/outline';
 import { RectangleStackIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -194,16 +195,16 @@ export function SubscriptionPage() {
           <p className="plans-view-mode__subtitle">Manage your plan, usage, and billing history.</p>
         </div>
         {data?.plans_purchase_enabled ? (
-          <button type="button" className="plans-view-mode__change-plan-btn" onClick={() => setPlansOpen(true)}>Change plan</button>
+          <Button variant="secondary" type="button" onClick={() => setPlansOpen(true)}>Change plan</Button>
         ) : (
           <p className="plans-view-mode__changes-note">Plan changes are unavailable right now.</p>
         )}
       </header>
       <main className="plans-view-mode__shell">
         <div className="plans-view-mode__tabs" role="tablist" aria-label="Subscription sections">
-          <button type="button" className={`plans-view-mode__tab${tab === 'plan' ? ' is-active' : ''}`} id="subscription-tab-plan" role="tab" aria-selected={tab === 'plan'} onClick={() => setTab('plan')}>Plan</button>
+          <Button variant="secondary" type="button" id="subscription-tab-plan" role="tab" aria-selected={tab === 'plan'} onClick={() => setTab('plan')}>Plan</Button>
           <span className="plans-view-mode__tab-sep" aria-hidden="true" />
-          <button type="button" className={`plans-view-mode__tab${tab === 'history' ? ' is-active' : ''}`} id="subscription-tab-history" role="tab" aria-selected={tab === 'history'} onClick={() => setTab('history')}>Subscription history</button>
+          <Button variant="secondary" type="button" id="subscription-tab-history" role="tab" aria-selected={tab === 'history'} onClick={() => setTab('history')}>Subscription history</Button>
         </div>
         {tab === 'plan' && data && (
           <div id="subscription-panel-plan" role="tabpanel" aria-labelledby="subscription-tab-plan">
@@ -223,13 +224,13 @@ export function SubscriptionPage() {
                     </div>
                     {data.account.can_cancel_subscription && (
                       <div className="physio-subscription-manage">
-                        <button type="button" className="physio-subscription-manage__trigger" aria-expanded={manageOpen} aria-controls="physio-subscription-manage-menu" onClick={() => setManageOpen((open) => !open)}>
+                        <Button variant="secondary" type="button" aria-expanded={manageOpen} aria-controls="physio-subscription-manage-menu" onClick={() => setManageOpen((open) => !open)}>
                           <span>Manage</span>
                           <ChevronDownIcon aria-hidden="true" />
-                        </button>
+                        </Button>
                         {manageOpen && (
                           <div id="physio-subscription-manage-menu" className="physio-subscription-manage__menu">
-                            <button type="button" className="physio-subscription-manage__danger" onClick={() => { setManageOpen(false); setCancelOpen(true); }}>Cancel subscription</button>
+                            <Button variant="danger" type="button" onClick={() => { setManageOpen(false); setCancelOpen(true); }}>Cancel subscription</Button>
                           </div>
                         )}
                       </div>
@@ -309,15 +310,15 @@ export function SubscriptionPage() {
               {(history.data?.history_total ?? 0) >= 10 && (
                 <div className="physio-subscription-history__filters" role="search" aria-label="Filter subscription history">
                   <label className="physio-subscription-history__filter-field"><span className="physio-subscription-history__filter-label">Show</span>
-                    <select className="physio-subscription-history__filter-input" value={recordType} onChange={(event) => { setRecordType(event.target.value); setPage(1); }}><option value="all">All records</option><option value="subscriptions">Subscriptions only</option><option value="validity_days">Bonus days only</option></select>
+                    <Select value={recordType} onChange={(event) => { setRecordType(event.target.value); setPage(1); }}><option value="all">All records</option><option value="subscriptions">Subscriptions only</option><option value="validity_days">Bonus days only</option></Select>
                   </label>
                   <label className="physio-subscription-history__filter-field"><span className="physio-subscription-history__filter-label">Order</span>
-                    <select className="physio-subscription-history__filter-input" value={order} onChange={(event) => { setOrder(event.target.value); setPage(1); }}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
+                    <Select value={order} onChange={(event) => { setOrder(event.target.value); setPage(1); }}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></Select>
                   </label>
                   <label className="physio-subscription-history__filter-field"><span className="physio-subscription-history__filter-label">Date</span>
-                    <select className="physio-subscription-history__filter-input" value={date} onChange={(event) => { setDate(event.target.value); setPage(1); }}><option value="all">All dates</option>{history.data?.dates.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+                    <Select value={date} onChange={(event) => { setDate(event.target.value); setPage(1); }}><option value="all">All dates</option>{history.data?.dates.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select>
                   </label>
-                  <button type="button" className="physio-subscription-history__clear-btn" onClick={() => { setOrder('newest'); setDate('all'); setRecordType('all'); setPage(1); }}>Clear filters</button>
+                  <Button variant="secondary" type="button" onClick={() => { setOrder('newest'); setDate('all'); setRecordType('all'); setPage(1); }}>Clear filters</Button>
                 </div>
               )}
               {history.isFetching && <div className="physio-subscription-history__loading" role="status"><span className="physio-subscription-history__spinner" aria-hidden="true" /><span>Updating history…</span></div>}
@@ -340,7 +341,7 @@ export function SubscriptionPage() {
                             <td data-label="Discount"><span className="physio-subscription-history__cell-text" title={row.discount.title || undefined}>{row.discount.text}</span></td>
                             <td data-label="Status"><span className={`physio-subscription-history__badge physio-subscription-history__badge--${row.status_variant}`}>{row.status_label}</span></td>
                             <td data-label="Date">{row.date_label ? <><span className="physio-subscription-history__date">{row.date_label}</span><span className="physio-subscription-history__time">{row.time_label}</span></> : <span>—</span>}</td>
-                            <td data-label="Actions" className="physio-subscription-history__actions">{bonus && row.has_notes && <button type="button" className="physio-subscription-history__note-btn" aria-label="View bonus days note" onClick={() => setNote(row.notes_full)}>Note</button>}</td>
+                            <td data-label="Actions" className="physio-subscription-history__actions">{bonus && row.has_notes && <Button variant="secondary" type="button" aria-label="View bonus days note" onClick={() => setNote(row.notes_full)}>Note</Button>}</td>
                           </tr>
                         );
                       })}
@@ -365,17 +366,17 @@ export function SubscriptionPage() {
               <div>
                 <p className="plans-view-mode__renew-lock-title">Renewal locked</p>
                 <p className="plans-view-mode__renew-lock-text">{data.subscribe_locked_message}</p>
-                <button type="button" className="plans-view-mode__renew-lock-action" onClick={() => { setPlansOpen(false); setCancelOpen(true); }}>Cancel subscription to change plan</button>
+                <Button variant="secondary" type="button" onClick={() => { setPlansOpen(false); setCancelOpen(true); }}>Cancel subscription to change plan</Button>
               </div>
             </div>
           )}
           <div className="plans-view-mode__billing-bar">
             <div className="plans-view-mode__billing-toggle" role="group" aria-label="Billing period">
               {(data?.periods ?? [1, 12]).map((value) => (
-                <button key={value} type="button" className={`plans-view-mode__billing-toggle-btn${months === value ? ' plans-view-mode__billing-toggle-btn--active' : ''}`} aria-pressed={months === value} onClick={() => setMonths(value)}>
+                <Button variant="secondary" key={value} type="button" aria-pressed={months === value} onClick={() => setMonths(value)}>
                   <span>{value === 1 ? 'Monthly' : 'Yearly'}</span>
                   {value === 12 && (data?.maximum_yearly_saving ?? 0) > 0 && <span className="plans-view-mode__billing-saving">Save {data?.maximum_yearly_saving}%</span>}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -408,7 +409,7 @@ export function SubscriptionPage() {
                         </div>
                       )}
                     </div>
-                    {period?.available && <button type="button" className={`plans-view-mode__subscribe-btn${currentPlan ? ' plans-view-mode__subscribe-btn--current' : ''}`} disabled={data.subscribe_locked || currentPlan} onClick={() => { if (!data.subscribe_locked && !currentPlan) { setPlansOpen(false); setPending(plan); } }}>{currentPlan ? 'Your current plan' : `Switch to ${plan.name}`}</button>}
+                    {period?.available && <Button variant="secondary" type="button" disabled={data.subscribe_locked || currentPlan} onClick={() => { if (!data.subscribe_locked && !currentPlan) { setPlansOpen(false); setPending(plan); } }}>{currentPlan ? 'Your current plan' : `Switch to ${plan.name}`}</Button>}
                     <div className="plans-view-mode__card-divider" aria-hidden="true" />
                     <ul className="plans-view-mode__features" aria-label={`${plan.name} plan features`}>
                       {plan.features.map((feature) => (
@@ -457,8 +458,8 @@ export function SubscriptionPage() {
               </div>
             </div>
             <div className="tm-footer">
-              <button type="button" className="tm-btn tm-btn--cancel" disabled={subscribe.isPending} onClick={() => setPending(null)}>Cancel</button>
-              <button type="button" className="tm-btn tm-btn--primary" disabled={subscribe.isPending} onClick={() => subscribe.mutate(pending)}><BusyButton busy={subscribe.isPending} idleLabel="Confirm & subscribe" busyLabel="Processing…" /></button>
+              <Button variant="secondary" type="button" disabled={subscribe.isPending} onClick={() => setPending(null)}>Cancel</Button>
+              <Button variant="primary" type="button" disabled={subscribe.isPending} onClick={() => subscribe.mutate(pending)} busy={subscribe.isPending} busyLabel="Processing…">Confirm & subscribe</Button>
             </div>
           </>
         )}
@@ -478,12 +479,12 @@ export function SubscriptionPage() {
           </div>
         </div>
         <div className="tm-footer">
-          <button type="button" className="tm-btn tm-btn--cancel" disabled={cancel.isPending} onClick={() => setCancelOpen(false)}>Keep subscription</button>
-          <button type="button" className="tm-btn tm-btn--danger" disabled={cancel.isPending} onClick={() => cancel.mutate()}><BusyButton busy={cancel.isPending} idleLabel="Confirm cancellation" busyLabel="Cancelling…" /></button>
+          <Button variant="secondary" type="button" disabled={cancel.isPending} onClick={() => setCancelOpen(false)}>Keep subscription</Button>
+          <Button variant="danger" type="button" disabled={cancel.isPending} onClick={() => cancel.mutate()} busy={cancel.isPending} busyLabel="Cancelling…">Confirm cancellation</Button>
         </div>
       </FormModal>
 
-      <ConfirmModal title="Thank you!" subtitle="Your subscription is active." dialogId="physio-subscribe-thank-you" variant="celebration" open={thankYou !== null} onClose={() => setThankYou(null)} footer={<button type="button" className="tm-btn tm-btn--primary" onClick={() => setThankYou(null)}>Continue</button>}>
+      <ConfirmModal title="Thank you!" subtitle="Your subscription is active." dialogId="physio-subscribe-thank-you" variant="celebration" open={thankYou !== null} onClose={() => setThankYou(null)}  onConfirm={() => setThankYou(null)}>
         {thankYou && (
           <div className="physio-subscribe-thank-you">
             <div className="physio-subscribe-thank-you__icon" aria-hidden="true"><CheckCircleIcon className="size-12 text-primary" /></div>
@@ -499,7 +500,7 @@ export function SubscriptionPage() {
         )}
       </ConfirmModal>
 
-      <ConfirmModal title="Bonus days note" subtitle="Details for these bonus days." dialogId="physio-validity-note" open={note !== null} onClose={() => setNote(null)} footer={<button type="button" className="tm-btn tm-btn--cancel" onClick={() => setNote(null)}>Close</button>}>
+      <ConfirmModal title="Bonus days note" subtitle="Details for these bonus days." dialogId="physio-validity-note" open={note !== null} onClose={() => setNote(null)}  onConfirm={() => setNote(null)}>
         <p className="physio-subscription-history__note-text">{note}</p>
       </ConfirmModal>
     </div>

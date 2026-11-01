@@ -14,11 +14,12 @@ export interface NationalitySelectProps {
   options: PhoneCountryOption[];
   value: string | null | undefined;
   onChange: (nationalityName: string) => void;
-  buttonClass?: string;
+  disabled?: boolean;
+  invalid?: boolean;
   placeholder?: string;
 }
 
-export function NationalitySelect({ id, options, value, onChange, buttonClass = '', placeholder = 'Select nationality' }: NationalitySelectProps) {
+export function NationalitySelect({ id, options, value, onChange, disabled = false, invalid = false, placeholder = 'Select nationality' }: NationalitySelectProps) {
   const selectedIso = useMemo(() => {
     const needle = String(value ?? '').trim().toLowerCase();
     if (!needle) {
@@ -33,8 +34,9 @@ export function NationalitySelect({ id, options, value, onChange, buttonClass = 
         options={options}
         selectedIso={selectedIso}
         onSelect={(option) => onChange(option.name)}
-        buttonClass={buttonClass}
         placeholder={placeholder}
+        disabled={disabled}
+        invalid={invalid}
       />
     </div>
   );

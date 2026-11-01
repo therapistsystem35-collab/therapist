@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
+import { Input } from '../../components/form/Input';
+import { RadioGroup } from '../../components/form/RadioGroup';
+import { Select } from '../../components/form/Select';
+import { Textarea } from '../../components/form/Textarea';
+import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors } from '../../lib/api/errors';
@@ -184,19 +188,16 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
           <fieldset className="tm-form-body" disabled={locked}>
             <div className="tm-section">
               <p className="tm-section__title">Audience</p>
-              <div className="notif-broadcast-audience" role="radiogroup" aria-label="Broadcast audience">
-                {AUDIENCES.map((option) => (
-                  <label key={option.value} className="notif-broadcast-audience__option">
-                    <input
-                      type="radio"
-                      name="broadcast_audience"
-                      value={option.value}
-                      checked={audience === option.value}
-                      onChange={() => changeAudience(option.value)}
-                    />
-                    <span className="notif-broadcast-audience__text">{option.label}</span>
-                  </label>
-                ))}
+              <div className="notif-broadcast-audience" aria-label="Broadcast audience">
+                <RadioGroup
+                  name="broadcast_audience"
+                  value={audience}
+                  options={AUDIENCES.map((option) => ({
+                    value: option.value,
+                    label: <span className="notif-broadcast-audience__text">{option.label}</span>,
+                  }))}
+                  onChange={(value) => changeAudience(value as Audience)}
+                />
               </div>
               {errors.audience !== undefined && <span className="tm-error">{errors.audience}</span>}
 
@@ -205,9 +206,9 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                   <label htmlFor="admin-broadcast-plan" className="tm-label">
                     Subscription plan <span className="tm-required">*</span>
                   </label>
-                  <select
+                  <Select
                     id="admin-broadcast-plan"
-                    className={`tm-input${errors.plan_id !== undefined ? ' is-invalid' : ''}`}
+                    invalid={errors.plan_id !== undefined}
                     value={planId}
                     onChange={(event) => setPlanId(event.target.value)}
                   >
@@ -215,7 +216,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                     {(plans.data ?? []).map((plan) => (
                       <option key={plan.id} value={plan.id}>{plan.name}</option>
                     ))}
-                  </select>
+                  </Select>
                   {errors.plan_id !== undefined && <span className="tm-error">{errors.plan_id}</span>}
                   <p className="tm-hint notif-broadcast-plan-picker__hint">
                     Targets active therapists whose current subscription matches the selected plan.
@@ -241,14 +242,13 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                       {selected.map((user) => (
                         <li key={user.id} className="notif-broadcast-chip">
                           <span className="notif-broadcast-chip__label">{user.name} · {user.role}</span>
-                          <button
+                          <Button
                             type="button"
-                            className="notif-broadcast-chip__remove"
+                            variant="ghost"
                             aria-label={`Remove ${user.name}`}
+                            icon={<Icon name="x-mark" className="pcd-icon pcd-icon--sm" />}
                             onClick={() => setSelected((current) => current.filter((item) => item.id !== user.id))}
-                          >
-                            <Icon name="x-mark" className="pcd-icon pcd-icon--sm" />
-                          </button>
+                          />
                         </li>
                       ))}
                     </ul>
@@ -258,10 +258,10 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                       Search by name or phone
                       {selected.length === 0 && <span className="tm-required">*</span>}
                     </label>
-                    <input
+                    <Input
                       id="admin-broadcast-user-search"
                       type="text"
-                      className={`tm-input${errors.user_ids !== undefined ? ' is-invalid' : ''}`}
+                      invalid={errors.user_ids !== undefined}
                       placeholder="Name, phone, or email"
                       autoComplete="off"
                       value={search}
@@ -273,10 +273,9 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                     <ul className="notif-broadcast-suggestions" role="listbox">
                       {(suggestions.data ?? []).map((suggestion) => (
                         <li key={suggestion.id}>
-                          <button
+                          <Button
                             type="button"
-                            className="notif-broadcast-suggestions__item"
-                            role="option"
+                            variant="secondary"
                             onClick={() => {
                               setSelected((current) =>
                                 current.some((item) => item.id === suggestion.id)
@@ -292,7 +291,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                               {suggestion.role}
                               {suggestion.phone_display !== '' ? ` · ${suggestion.phone_display}` : suggestion.email ? ` · ${suggestion.email}` : ''}
                             </span>
-                          </button>
+                          </Button>
                         </li>
                       ))}
                     </ul>
@@ -308,11 +307,11 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                 <label htmlFor="admin-broadcast-title" className="tm-label">
                   Title <span className="tm-required">*</span>
                 </label>
-                <input
+                <Input
                   id="admin-broadcast-title"
                   type="text"
                   maxLength={200}
-                  className={`tm-input${errors.title !== undefined ? ' is-invalid' : ''}`}
+                  invalid={errors.title !== undefined}
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
                 />
@@ -322,11 +321,11 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                 <label htmlFor="admin-broadcast-message" className="tm-label">
                   Message <span className="tm-required">*</span>
                 </label>
-                <textarea
+                <Textarea
                   id="admin-broadcast-message"
-                  rows={5}
+                  rows={6}
                   maxLength={5000}
-                  className={`tm-input${errors.message !== undefined ? ' is-invalid' : ''}`}
+                  invalid={errors.message !== undefined}
                   value={message}
                   onChange={(event) => setMessage(event.target.value)}
                 />
@@ -349,12 +348,12 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
           </fieldset>
 
           <div className="tm-footer">
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={locked} onClick={closeAll}>
+            <Button type="button" variant="secondary" disabled={locked} onClick={closeAll}>
               Cancel
-            </button>
-            <button type="submit" className="tm-btn tm-btn--primary" disabled={locked}>
+            </Button>
+            <Button type="submit" variant="primary" disabled={locked}>
               {audience === 'specific_user' ? 'Send notification' : 'Review & send'}
-            </button>
+            </Button>
           </div>
         </form>
       </FormModal>
@@ -368,16 +367,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
         onClose={() => {
           if (!send.isPending) setConfirmOpen(false);
         }}
-        footer={
-          <>
-            <button type="button" className="tm-btn tm-btn--cancel" disabled={send.isPending} onClick={() => setConfirmOpen(false)}>
-              Cancel
-            </button>
-            <button type="button" className="tm-btn tm-btn--primary" disabled={send.isPending} onClick={() => send.mutate()}>
-              <BusyButton busy={send.isPending} idleLabel="Send broadcast" busyLabel="Sending…" />
-            </button>
-          </>
-        }
+         onConfirm={() => send.mutate()} confirmLabel="Send broadcast" busy={send.isPending} busyLabel="Sending…" confirmDisabled={send.isPending}
       >
         <p className="tm-confirm-text">
           Send <strong className="tm-confirm-name">{title.trim() !== '' ? title.trim() : 'this notification'}</strong> to{' '}

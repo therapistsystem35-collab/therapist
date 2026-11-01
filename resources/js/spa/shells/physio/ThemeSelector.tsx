@@ -1,7 +1,7 @@
+import { Button } from '../../components/ui/Button';
 import { useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { api } from '../../lib/api/client';
-import { cn } from '../../lib/cn';
 import { useClickOutside, useEscapeKey } from '../../lib/overlay';
 import { PANEL_THEMES, useTheme, type PanelTheme } from '../../lib/theme/useTheme';
 import { toast } from '../../lib/toast/toast';
@@ -40,20 +40,20 @@ export function ThemeSelector() {
       <span className="physio-theme-selector__label">Theme</span>
 
       <div className="physio-theme-selector__dropdown">
-        <button type="button" className="physio-theme-selector__trigger" onClick={() => setOpen((value) => !value)} aria-expanded={open ? 'true' : 'false'} aria-haspopup="menu">
+        <Button variant="secondary" type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open ? 'true' : 'false'} aria-haspopup="menu">
           <span className="physio-theme-selector__trigger-label">{LABELS[theme] ?? 'Colored'}</span>
           <svg className="physio-theme-selector__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m6 9 6 6 6-6" />
           </svg>
-        </button>
+        </Button>
 
         {open && (
           <div className="physio-theme-selector__menu" role="menu">
             {PANEL_THEMES.map((value) => (
-              <button
+              <Button variant="secondary"
                 key={value}
                 type="button"
-                className={cn('physio-theme-selector__menu-item', theme === value && 'is-active')}
+
                 onClick={() => apply(value)}
                 role="menuitemradio"
                 aria-checked={theme === value ? 'true' : 'false'}
@@ -63,7 +63,7 @@ export function ThemeSelector() {
                 <svg className="physio-theme-selector__check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M20 6 9 17l-5-5" />
                 </svg>
-              </button>
+              </Button>
             ))}
           </div>
         )}

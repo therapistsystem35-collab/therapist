@@ -1,0 +1,9 @@
+/*
+ * survey-core.min.css sets :root { --font-family: "Open Sans" }.
+ * This file is imported after that sheet so the portal stays on Manrope.
+ */
+:root {
+    --font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --tl-font-sans: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --default-font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
+}

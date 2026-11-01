@@ -98,7 +98,9 @@ function PatientChrome({ shell }: { shell: ShellData }) {
 
               <div className="patient-laralcn-shell__body flex flex-1 flex-col min-h-0">
                 <FilamentMain width="7xl">
-                  <Outlet />
+                  <div className="tl-shell-content">
+                    <Outlet />
+                  </div>
                 </FilamentMain>
               </div>
             </div>

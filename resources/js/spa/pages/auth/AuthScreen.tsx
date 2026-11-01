@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Button } from '../../components/ui/Button';
 import { CssGate } from '../../components/loading/CssGate';
-import { HeartbeatLoader } from '../../components/loading/HeartbeatLoader';
 import { spaConfig } from '../../lib/spaConfig';
 import { usePageStyles } from '../../lib/styles/usePageStyles';
 
@@ -9,6 +9,7 @@ function cspNonce(): string | undefined {
 }
 
 const AUTH_CSS = [
+  'css/filament/form-modal.css',
   'css/login.css',
   'css/filament/page-loader.css',
   'css/filament/loading.css',
@@ -63,9 +64,9 @@ export function AuthScreen({
 
 export function AuthButton({ pending, children }: { pending: boolean; children: string }): ReactNode {
   return (
-    <button type="submit" className="login-button" disabled={pending}>
-      {pending ? <HeartbeatLoader /> : children}
-    </button>
+    <Button variant="primary" type="submit" disabled={pending} busy={pending} busyLabel={children}>
+      {children}
+    </Button>
   );
 }
 

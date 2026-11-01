@@ -12,11 +12,12 @@ export interface FlagSearchableSelectProps {
   selectedIso: string;
   onSelect: (option: PhoneCountryOption) => void;
   renderDial?: boolean;
-  buttonClass?: string;
   placeholder?: string;
+  disabled?: boolean;
+  invalid?: boolean;
 }
 
-export function FlagSearchableSelect({ options, selectedIso, onSelect, renderDial = false, buttonClass = '', placeholder = 'Select' }: FlagSearchableSelectProps) {
+export function FlagSearchableSelect({ options, selectedIso, onSelect, renderDial = false, placeholder = 'Select', disabled = false, invalid = false }: FlagSearchableSelectProps) {
   return (
     <SearchableSelect
       variant="flag"
@@ -25,9 +26,10 @@ export function FlagSearchableSelect({ options, selectedIso, onSelect, renderDia
       value={selectedIso}
       onChange={onSelect}
       renderDial={renderDial}
-      buttonClass={buttonClass}
       placeholder={placeholder}
       searchPlaceholder="Search"
+      disabled={disabled}
+      invalid={invalid}
     />
   );
 }

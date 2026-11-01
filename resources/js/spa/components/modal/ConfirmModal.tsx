@@ -2,6 +2,7 @@ import { useCallback, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { NoSymbolIcon } from '@heroicons/react/24/outline';
 import { cn } from '../../lib/cn';
+import { Button } from '../ui/Button';
 import { useBodyScrollLock, useEscapeKey, useFocusTrap } from '../../lib/overlay';
 
 /**
@@ -17,46 +18,59 @@ import { useBodyScrollLock, useEscapeKey, useFocusTrap } from '../../lib/overlay
  * Text inside the body usually uses p.tm-confirm-text / strong.tm-confirm-name / p.tm-confirm-hint;
  * footer buttons use button.tm-btn.tm-btn--cancel and tm-btn--primary | tm-btn--danger.
  */
-export type ConfirmModalVariant = 'confirm' | 'alert' | 'celebration';
+export type ConfirmModalVariant = 'confirm' | 'danger' | 'alert' | 'celebration';
 
 export interface ConfirmModalProps {
   title: ReactNode;
+  /** Shown under the title. `body` is the same slot. */
   subtitle?: ReactNode;
+  body?: ReactNode;
   dialogId?: string;
   open: boolean;
   onClose: () => void;
-  /** Blade `lockWhen`. */
+  onConfirm?: () => void;
+  confirmLabel?: ReactNode;
+  cancelLabel?: ReactNode;
+  busyLabel?: ReactNode;
+  confirmDisabled?: boolean;
+  /** Blade `lockWhen`. `busy` is the same lock. */
   locked?: boolean;
+  busy?: boolean;
   variant?: ConfirmModalVariant;
-  overlayClass?: string;
   teleport?: boolean;
-  footer?: ReactNode;
   children?: ReactNode;
 }
 
 export function ConfirmModal({
   title,
   subtitle,
+  body,
   dialogId = 'confirm-modal',
   open,
   onClose,
+  onConfirm,
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
+  busyLabel = 'Working…',
+  confirmDisabled = false,
   locked = false,
+  busy = false,
   variant = 'confirm',
-  overlayClass,
   teleport = false,
-  footer,
   children,
 }: ConfirmModalProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
-  const isAlert = variant === 'alert';
+  const pending = locked || busy;
+  const isAlert = variant === 'alert' || variant === 'danger';
   const isCelebration = variant === 'celebration';
+  const confirmVariant = variant === 'danger' || variant === 'alert' ? 'danger' : 'primary';
   const hasHeaderIcon = isAlert || isCelebration;
 
   const requestClose = useCallback(() => {
-    if (!locked) {
+    if (!pending) {
       onClose();
     }
-  }, [locked, onClose]);
+  }, [pending, onClose]);
 
   useFocusTrap(overlayRef, open);
   useBodyScrollLock(open);
@@ -67,7 +81,7 @@ export function ConfirmModal({
   const overlay = (
     <div
       ref={overlayRef}
-      className={cn('tm-overlay', teleport && 'tl-modal-overlay', open && 'is-open', overlayClass)}
+      className={cn('tm-overlay', teleport && 'tl-modal-overlay', open && 'is-open', pending && 'tm-overlay--locked')}
       role="dialog"
       aria-modal="true"
       aria-labelledby={`${dialogId}-title`}
@@ -114,7 +128,7 @@ export function ConfirmModal({
               event.stopPropagation();
               requestClose();
             }}
-            disabled={locked}
+            disabled={pending}
             aria-label="Close"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -122,8 +136,22 @@ export function ConfirmModal({
             </svg>
           </button>
         </div>
-        {hasBody && <div className="tm-confirm-body">{children}</div>}
-        {footer !== undefined && footer !== null && <div className="tm-footer tm-footer--confirm">{footer}</div>}
+        {(hasBody || body) && (
+          <div className="tm-confirm-body">
+            {body}
+            {children}
+          </div>
+        )}
+        <div className="tm-footer tm-footer--confirm">
+          <Button variant="secondary" disabled={pending} onClick={requestClose}>
+            {cancelLabel}
+          </Button>
+          {onConfirm && (
+            <Button variant={confirmVariant} busy={pending} busyLabel={busyLabel} disabled={confirmDisabled} onClick={onConfirm}>
+              {confirmLabel}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

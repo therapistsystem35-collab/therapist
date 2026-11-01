@@ -1,10 +1,11 @@
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/form/Input';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { PageFrame } from '../../components/ui/PageFrame';
 import { PaginationFooter } from '../../components/ui/PaginationFooter';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { FormModal } from '../../components/modal/FormModal';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { api } from '../../lib/api/client';
@@ -81,13 +82,11 @@ export function StoragePage() {
         <div className="strg-filters" role="search" aria-label="Storage filters">
           <div className="strg-filters__field strg-filters__field--search">
             <label className="strg-filters__label" htmlFor="storage-search">Search</label>
-            <input id="storage-search" type="search" className="strg-filters__input" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, email, phone..." autoComplete="off" />
+            <Input id="storage-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, email, phone..." autoComplete="off" />
           </div>
           <div className="strg-filters__field strg-filters__field--actions">
             <span className="strg-filters__label strg-filters__label--spacer" aria-hidden="true">&nbsp;</span>
-            <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" onClick={() => { setSearch(''); setDebounced(''); setPage(1); }}>
-              <span className="pcd-btn__label">Clear filters</span>
-            </button>
+            <Button variant="secondary" type="button" onClick={() => { setSearch(''); setDebounced(''); setPage(1); }}>Clear filters</Button>
           </div>
         </div>
 
@@ -203,25 +202,25 @@ export function StoragePage() {
             <section className="tm-section">
               <p className="tm-section__title">Set to</p>
               <div className="tm-chip-row">
-                {QUOTA_PRESETS.map(([mb, label]) => <button key={mb} type="button" className="tm-chip">{label}</button>)}
+                {QUOTA_PRESETS.map(([mb, label]) => <Button key={mb} variant="secondary" type="button">{label}</Button>)}
               </div>
             </section>
             <section className="tm-section">
               <p className="tm-section__title">Add to current</p>
               <div className="tm-chip-row">
-                <button type="button" className="tm-chip tm-chip--success">+1 GB</button>
-                <button type="button" className="tm-chip tm-chip--success">+2 GB</button>
-                <button type="button" className="tm-chip tm-chip--success">+5 GB</button>
+                <Button variant="secondary" type="button">+1 GB</Button>
+                <Button variant="secondary" type="button">+2 GB</Button>
+                <Button variant="secondary" type="button">+5 GB</Button>
               </div>
             </section>
             <div className="tm-field tm-field--full">
               <label htmlFor="adjust-storage-quota-mb" className="tm-label">Custom value (MB)</label>
-              <input id="adjust-storage-quota-mb" type="number" className="tm-input" defaultValue="" min={1024} max={102400} step={1024} placeholder="e.g. 5120" readOnly />
+              <Input id="adjust-storage-quota-mb" type="number" defaultValue="" min={1024} max={102400} step={1024} placeholder="e.g. 5120" readOnly />
             </div>
           </fieldset>
           <div className="tm-footer">
-            <button type="button" className="tm-btn tm-btn--cancel">Cancel</button>
-            <button type="button" className="tm-btn tm-btn--primary"><BusyButton busy={false} idleLabel="Save" busyLabel="Saving…" /></button>
+            <Button variant="secondary" type="button">Cancel</Button>
+            <Button variant="primary" type="button" busy={false} busyLabel="Saving…">Save</Button>
           </div>
         </FormModal>
       </div>
@@ -264,9 +263,7 @@ function Usage({ percentLabel, status, percent }: { percentLabel: string; status
 function RowActions({ id }: { id: string }) {
   return (
     <div className="flex items-center justify-end gap-2">
-      <button type="button" disabled aria-disabled="true" title="Adjust quota is not available from this page yet" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact">
-        <span className="pcd-btn__label">Adjust quota</span>
-      </button>
+      <Button variant="secondary" type="button" disabled title="Adjust quota is not available from this page yet">Adjust quota</Button>
       <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(id)}`} className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact">
         <span className="pcd-btn__label">View</span>
       </PanelLink>

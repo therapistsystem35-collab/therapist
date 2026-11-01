@@ -1,3 +1,6 @@
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
 import { useEffect, useState } from 'react';
 import axios, { isAxiosError } from 'axios';
 import { ArrowDownTrayIcon, InboxIcon } from '@heroicons/react/24/outline';
@@ -6,7 +9,6 @@ import { PageFrame } from '../../components/ui/PageFrame';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { FormModal } from '../../components/modal/FormModal';
-import { BusyButton } from '../../components/loading/BusyButton';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { TableOverlay } from '../../components/loading/TableOverlay';
 import { api } from '../../lib/api/client';
@@ -246,10 +248,9 @@ export function ContactSubmissionsPage() {
       <div className="contact-submissions-page">
         <AdminPageHeader title="Contact Submissions" subtitle="Review enquiries received through the public contact form." actions={
           <form onSubmit={(event) => { event.preventDefault(); void exportCsv(); }}>
-            <button type="submit" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit" disabled={exporting}>
-              <ArrowDownTrayIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" />
-              <span className="pcd-btn__label">{exporting ? 'Queuing…' : 'Export CSV'}</span>
-            </button>
+            <Button type="submit" variant="secondary" disabled={exporting} busy={exporting} busyLabel="Queuing…" icon={<ArrowDownTrayIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" />}>
+              Export CSV
+            </Button>
           </form>
         } />
 
@@ -259,43 +260,41 @@ export function ContactSubmissionsPage() {
           <div className="contact-submissions-page__toolbar" role="search" aria-label="Contact submission filters">
             <div className="contact-submissions-page__toolbar-group contact-submissions-page__toolbar-group--search">
               <label htmlFor="contact-submissions-search">Search submissions</label>
-              <input id="contact-submissions-search" type="search" placeholder="Name or email..." value={search} onChange={(event) => setSearch(event.target.value)} />
+              <Input id="contact-submissions-search" type="search" placeholder="Name or email..." value={search} onChange={(event) => setSearch(event.target.value)} />
             </div>
             <div className="contact-submissions-page__toolbar-group contact-submissions-page__toolbar-group--filter">
               <label htmlFor="contact-submissions-enquiry-type">Enquiry type</label>
-              <select id="contact-submissions-enquiry-type" value={enquiry} onChange={(event) => { setEnquiry(event.target.value); setPage(1); }}>
+              <Select id="contact-submissions-enquiry-type" value={enquiry} onChange={(event) => { setEnquiry(event.target.value); setPage(1); }}>
                 <option value="all">All enquiry types</option>
                 {enquiryTypes.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
+              </Select>
             </div>
             <div className="contact-submissions-page__toolbar-group contact-submissions-page__toolbar-group--filter">
               <label htmlFor="contact-submissions-date-preset">Submitted</label>
-              <select id="contact-submissions-date-preset" value={datePreset} onChange={(event) => selectPreset(event.target.value)}>
+              <Select id="contact-submissions-date-preset" value={datePreset} onChange={(event) => selectPreset(event.target.value)}>
                 <option value="all">All time</option>
                 <option value="last_7">Last 7 days</option>
                 <option value="last_30">Last 30 days</option>
                 <option value="last_90">Last 90 days</option>
                 <option value="custom">Custom range</option>
-              </select>
+              </Select>
             </div>
             {datePreset === 'custom' && (
               <div className="contact-submissions-page__toolbar-group contact-submissions-page__toolbar-group--range">
                 <label htmlFor="contact-submissions-date-from">Custom range</label>
                 <div className="contact-submissions-page__range-controls">
-                  <input id="contact-submissions-date-from" type="date" value={dateFrom} aria-label="From date" onChange={(event) => setDateFrom(event.target.value)} />
+                  <Input id="contact-submissions-date-from" type="date" value={dateFrom} aria-label="From date" onChange={(event) => setDateFrom(event.target.value)} />
                   <span className="contact-submissions-page__range-separator" aria-hidden="true">to</span>
-                  <input id="contact-submissions-date-to" type="date" value={dateTo} aria-label="To date" onChange={(event) => setDateTo(event.target.value)} />
-                  <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit contact-submissions-page__apply-btn" disabled={dateFrom === '' || dateTo === ''} onClick={applyRange}>Apply</button>
-                  <button type="button" className="contact-submissions-page__clear-range" onClick={() => selectPreset('all')}>Clear dates</button>
+                  <Input id="contact-submissions-date-to" type="date" value={dateTo} aria-label="To date" onChange={(event) => setDateTo(event.target.value)} />
+                  <Button type="button" variant="secondary" disabled={dateFrom === '' || dateTo === ''} onClick={applyRange}>Apply</Button>
+                  <Button type="button" variant="secondary" onClick={() => selectPreset('all')}>Clear dates</Button>
                 </div>
               </div>
             )}
             {filtered && (
               <div className="contact-submissions-page__toolbar-group contact-submissions-page__toolbar-group--actions">
                 <span className="contact-submissions-page__toolbar-spacer" aria-hidden="true">&nbsp;</span>
-                <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit contact-submissions-page__clear-filters-btn" onClick={clearFilters}>
-                  <span className="pcd-btn__label">Clear filters</span>
-                </button>
+                <Button type="button" variant="secondary" onClick={clearFilters}>Clear filters</Button>
               </div>
             )}
           </div>
@@ -332,9 +331,9 @@ export function ContactSubmissionsPage() {
                           <td data-label="Enquiry"><span className={`contact-submissions-page__badge contact-submissions-page__badge--${row.enquiry_type_badge_variant}`}>{row.enquiry_type}</span></td>
                           <td data-label="Subject"><span className="contact-submissions-page__subject">{row.subject}</span></td>
                           <td className="contact-submissions-page__actions" data-label="Actions">
-                            <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact" aria-label={`View details for ${row.name}`} onClick={() => view.mutate(row.id)}>
-                              <span className="pcd-btn__label">View Details</span>
-                            </button>
+                            <Button type="button" variant="secondary" aria-label={`View details for ${row.name}`} onClick={() => view.mutate(row.id)}>
+                              View Details
+                            </Button>
                           </td>
                         </tr>
                       ))}
@@ -397,11 +396,7 @@ export function ContactSubmissionsPage() {
                 </section>
               </div>
               <div className="tm-footer contact-submissions-page__details-footer">
-                <button
-                  type="button"
-                  className="tm-btn tm-btn--danger"
-                  disabled={remove.isPending}
-                  onClick={() => {
+                <Button variant="danger" type="button" disabled={remove.isPending} onClick={() => {
                     if (remove.isPending || !viewing) {
                       return;
                     }
@@ -409,12 +404,9 @@ export function ContactSubmissionsPage() {
                       return;
                     }
                     remove.mutate(viewing.id);
-                  }}
-                >
-                  <BusyButton busy={remove.isPending} idleLabel="Delete submission" busyLabel="Deleting…" />
-                </button>
+                  }} busy={remove.isPending} busyLabel="Deleting…">Delete submission</Button>
                 <div className="contact-submissions-page__details-footer-actions">
-                  <button type="button" className="tm-btn tm-btn--primary" disabled={remove.isPending} onClick={closeDetails}>Close</button>
+                  <Button type="button" variant="primary" disabled={remove.isPending} onClick={closeDetails}>Close</Button>
                 </div>
               </div>
             </div>
@@ -454,14 +446,14 @@ function SubmissionPagination({
             {page <= 1 ? (
               <span className="relative inline-flex items-center px-4 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default leading-5 rounded-md dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300">« Previous</span>
             ) : (
-              <button type="button" className="relative inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 rounded-md hover:text-gray-500 focus:outline-none focus:ring ring-blue-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300" onClick={() => go(page - 1)}>« Previous</button>
+              <Button type="button" variant="secondary" onClick={() => go(page - 1)}>« Previous</Button>
             )}
           </span>
           <span>
             {page >= lastPage ? (
               <span className="relative inline-flex items-center px-4 py-2 ml-3 text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default leading-5 rounded-md dark:text-gray-600 dark:bg-gray-800 dark:border-gray-600">Next »</span>
             ) : (
-              <button type="button" className="relative inline-flex items-center px-4 py-2 ml-3 text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 rounded-md hover:text-gray-500 focus:outline-none focus:ring ring-blue-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300" onClick={() => go(page + 1)}>Next »</button>
+              <Button type="button" variant="secondary" onClick={() => go(page + 1)}>Next »</Button>
             )}
           </span>
         </div>
@@ -476,7 +468,7 @@ function SubmissionPagination({
               {page <= 1 ? (
                 <span aria-disabled="true" aria-label="« Previous"><span className="relative inline-flex items-center px-2 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default rounded-l-md leading-5 dark:bg-gray-800 dark:border-gray-600" aria-hidden="true"><Chevron direction="left" /></span></span>
               ) : (
-                <button type="button" className="relative inline-flex items-center px-2 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-l-md leading-5 hover:text-gray-400 focus:z-10 focus:outline-none focus:border-blue-300 focus:ring ring-blue-300 active:bg-gray-100 active:text-gray-500 transition ease-in-out duration-150 dark:bg-gray-800 dark:border-gray-600" aria-label="« Previous" onClick={() => go(page - 1)}><Chevron direction="left" /></button>
+                <Button type="button" variant="ghost" aria-label="« Previous" icon={<Chevron direction="left" />} onClick={() => go(page - 1)} />
               )}
               {items.map((item, index) => (
                 item === '…' ? (
@@ -484,13 +476,13 @@ function SubmissionPagination({
                 ) : item === page ? (
                   <span key={item} aria-current="page"><span className="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default leading-5 dark:bg-gray-800 dark:border-gray-600">{item}</span></span>
                 ) : (
-                  <button key={item} type="button" className="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:text-gray-500 focus:z-10 focus:outline-none focus:border-blue-300 focus:ring ring-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-400" aria-label={`Go to page ${item}`} onClick={() => go(item)}>{item}</button>
+                  <Button key={item} type="button" variant="secondary" aria-label={`Go to page ${item}`} onClick={() => go(item)}>{item}</Button>
                 )
               ))}
               {page >= lastPage ? (
                 <span aria-disabled="true" aria-label="Next »"><span className="relative inline-flex items-center px-2 py-2 -ml-px text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default rounded-r-md leading-5 dark:bg-gray-800 dark:border-gray-600" aria-hidden="true"><Chevron direction="right" /></span></span>
               ) : (
-                <button type="button" className="relative inline-flex items-center px-2 py-2 -ml-px text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-r-md leading-5 hover:text-gray-400 focus:z-10 focus:outline-none focus:border-blue-300 focus:ring ring-blue-300 active:bg-gray-100 active:text-gray-500 transition ease-in-out duration-150 dark:bg-gray-800 dark:border-gray-600" aria-label="Next »" onClick={() => go(page + 1)}><Chevron direction="right" /></button>
+                <Button type="button" variant="ghost" aria-label="Next »" icon={<Chevron direction="right" />} onClick={() => go(page + 1)} />
               )}
             </span>
           </div>

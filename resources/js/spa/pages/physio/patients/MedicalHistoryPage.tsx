@@ -1,9 +1,12 @@
+import { Textarea } from '../../../components/form/Textarea';
+import { Select } from '../../../components/form/Select';
+import { Input } from '../../../components/form/Input';
+import { Button } from '../../../components/ui/Button';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { ArrowDownTrayIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
-import { BusyButton } from '../../../components/loading/BusyButton';
 import { Breadcrumb } from '../../../components/ui/Breadcrumb';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { api } from '../../../lib/api/client';
@@ -84,18 +87,18 @@ export function MedicalHistoryPage() {
       <p className="mh-title">Health Profile</p>
       <nav className="mh-tabs" role="tablist" aria-label="Medical history sections">
         {TABS.map((item) => (
-          <button
+          <Button variant="secondary"
             key={item.id}
             type="button"
             role="tab"
             id={`mh-tab-${item.id}`}
-            className={`mh-tab${tab === item.id ? ' mh-tab--active' : ''}`}
+
             aria-selected={tab === item.id}
             aria-controls={`mh-panel-${item.id}`}
             onClick={() => setTab(item.id)}
           >
             {item.label}
-          </button>
+          </Button>
         ))}
       </nav>
 
@@ -188,7 +191,7 @@ function NamedSection({
       <div className="mh-card">
         <div className="mh-card-head">
           <p className="mh-section-label">{heading}</p>
-          <button type="button" className="mh-btn-primary" onClick={() => { setAdding(true); setEditing(null); setForm({ name: '', since: '', notes: '' }); }}>{addLabel}</button>
+          <Button variant="primary" type="button" onClick={() => { setAdding(true); setEditing(null); setForm({ name: '', since: '', notes: '' }); }}>{addLabel}</Button>
         </div>
         <div className="mh-table-wrap">
           <table className="patient-mobile-table mh-table">
@@ -212,8 +215,8 @@ function NamedSection({
                   <td colSpan={4} className="text-red-600 dark:text-red-400 text-[13px]">Delete this record? This cannot be undone.</td>
                   <td>
                     <div className="pcd-row-actions">
-                      <button type="button" className="pcd-btn pcd-btn--danger-solid pcd-btn--compact" onClick={() => remove.mutate(row.id)}><BusyButton idleLabel="Delete" busyLabel="Deleting…" busy={remove.isPending} /></button>
-                      <button type="button" className="pcd-btn pcd-btn--ghost pcd-btn--compact" onClick={() => setDeleting(null)}>Cancel</button>
+                      <Button variant="danger" type="button" onClick={() => remove.mutate(row.id)} busy={remove.isPending} busyLabel="Deleting…">Delete</Button>
+                      <Button variant="ghost" type="button" onClick={() => setDeleting(null)}>Cancel</Button>
                     </div>
                   </td>
                 </tr>
@@ -225,8 +228,8 @@ function NamedSection({
                   <td data-label="Notes">{row.notes ? <span className="mh-notes-preview" title={row.notes}>{row.notes}</span> : <span className="mh-notes-preview mh-notes-preview--empty">—</span>}</td>
                   <td data-label="Actions">
                     <div className="pcd-row-actions">
-                      <button type="button" className="pcd-icon-btn pcd-icon-btn--edit" aria-label={`Edit ${row.name}`} onClick={() => { setEditing(row.id); setAdding(false); setForm({ name: row.name, since: row.since ?? '', notes: row.notes ?? '' }); }}><PencilIcon className="pcd-icon" /></button>
-                      <button type="button" className="pcd-icon-btn pcd-icon-btn--danger" aria-label={`Delete ${row.name}`} onClick={() => setDeleting(row.id)}><TrashIcon className="pcd-icon" /></button>
+                      <Button variant="secondary" type="button" aria-label={`Edit ${row.name}`} onClick={() => { setEditing(row.id); setAdding(false); setForm({ name: row.name, since: row.since ?? '', notes: row.notes ?? '' }); }}><PencilIcon className="pcd-icon" /></Button>
+                      <Button variant="danger" type="button" aria-label={`Delete ${row.name}`} onClick={() => setDeleting(row.id)}><TrashIcon className="pcd-icon" /></Button>
                     </div>
                   </td>
                 </tr>
@@ -257,22 +260,22 @@ function EditNamedRow({ index, form, setForm, errors, names, busy, onSave, onCan
       <td className="text-gray-500 dark:text-gray-400">{index}</td>
       <td>
         <div className="mh-field-stack">
-          <input type="text" className="mh-inp" value={form.name} placeholder="Name" onChange={(event) => setForm({ ...form, name: event.target.value })} />
+          <Input type="text" value={form.name} placeholder="Name" onChange={(event) => setForm({ ...form, name: event.target.value })} />
           <FieldError errors={errors} name={names[0]} />
         </div>
       </td>
       <td>
-        <input type="date" className="mh-inp" value={form.since} onChange={(event) => setForm({ ...form, since: event.target.value })} />
+        <Input type="date" value={form.since} onChange={(event) => setForm({ ...form, since: event.target.value })} />
         <FieldError errors={errors} name={names[1]} />
       </td>
       <td>
-        <textarea rows={2} className="mh-inp mh-notes" value={form.notes} placeholder="Notes" onChange={(event) => setForm({ ...form, notes: event.target.value })} />
+        <Textarea rows={3} value={form.notes} placeholder="Notes" onChange={(event) => setForm({ ...form, notes: event.target.value })} />
         <FieldError errors={errors} name={names[2]} />
       </td>
       <td>
         <div className="pcd-row-actions">
-          <button type="button" className="pcd-btn pcd-btn--primary-sm pcd-btn--compact" onClick={onSave}><BusyButton idleLabel="Save" busyLabel="Saving…" busy={busy} /></button>
-          <button type="button" className="pcd-btn pcd-btn--ghost pcd-btn--compact" onClick={onCancel}>Cancel</button>
+          <Button variant="primary" type="button" onClick={onSave} busy={busy} busyLabel="Saving…">Save</Button>
+          <Button variant="ghost" type="button" onClick={onCancel}>Cancel</Button>
         </div>
       </td>
     </tr>
@@ -309,11 +312,11 @@ function RehabSection({ rows, patientId, onSaved }: { rows: Rehab[]; patientId: 
           {(adding || editing) && (
             <tr>
               <td />
-              <td><input className="mh-inp" value={form.condition} placeholder="Condition *" onChange={(event) => setForm({ ...form, condition: event.target.value })} /><FieldError errors={errors} name={editing ? 'editForm_condition' : 'form_condition'} /></td>
-              <td><input className="mh-inp" value={form.treatment} placeholder="Treatment type" onChange={(event) => setForm({ ...form, treatment: event.target.value })} /></td>
-              <td><input className="mh-inp" value={form.duration} placeholder="Duration" onChange={(event) => setForm({ ...form, duration: event.target.value })} /></td>
-              <td><input className="mh-inp" value={form.clinic} placeholder="Clinic / facility" onChange={(event) => setForm({ ...form, clinic: event.target.value })} /></td>
-              <td><textarea className="mh-inp mh-notes" rows={2} value={form.notes} placeholder="Notes" onChange={(event) => setForm({ ...form, notes: event.target.value })} /></td>
+              <td><Input value={form.condition} placeholder="Condition *" onChange={(event) => setForm({ ...form, condition: event.target.value })} /><FieldError errors={errors} name={editing ? 'editForm_condition' : 'form_condition'} /></td>
+              <td><Input value={form.treatment} placeholder="Treatment type" onChange={(event) => setForm({ ...form, treatment: event.target.value })} /></td>
+              <td><Input value={form.duration} placeholder="Duration" onChange={(event) => setForm({ ...form, duration: event.target.value })} /></td>
+              <td><Input value={form.clinic} placeholder="Clinic / facility" onChange={(event) => setForm({ ...form, clinic: event.target.value })} /></td>
+              <td><Textarea rows={3} value={form.notes} placeholder="Notes" onChange={(event) => setForm({ ...form, notes: event.target.value })} /></td>
               <td><RowSave busy={save.isPending} onSave={() => save.mutate()} onCancel={() => { setAdding(false); setEditing(null); }} /></td>
             </tr>
           )}
@@ -365,11 +368,11 @@ function SurgicalSection({ rows, patientId, onSaved }: { rows: Surgery[]; patien
           {(adding || editing) && (
             <tr>
               <td />
-              <td><input className="mh-inp" value={form.name} placeholder="Surgery name *" onChange={(event) => setForm({ ...form, name: event.target.value })} /><FieldError errors={errors} name={editing ? 'editForm_surgery_name' : 'form_surgery_name'} /></td>
-              <td><input type="date" className="mh-inp" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></td>
-              <td><input className="mh-inp" value={form.hospital} placeholder="Hospital" onChange={(event) => setForm({ ...form, hospital: event.target.value })} /></td>
-              <td><input className="mh-inp" value={form.surgeon} placeholder="Surgeon" onChange={(event) => setForm({ ...form, surgeon: event.target.value })} /></td>
-              <td><textarea className="mh-inp mh-notes" rows={2} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} /></td>
+              <td><Input value={form.name} placeholder="Surgery name *" onChange={(event) => setForm({ ...form, name: event.target.value })} /><FieldError errors={errors} name={editing ? 'editForm_surgery_name' : 'form_surgery_name'} /></td>
+              <td><Input type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></td>
+              <td><Input value={form.hospital} placeholder="Hospital" onChange={(event) => setForm({ ...form, hospital: event.target.value })} /></td>
+              <td><Input value={form.surgeon} placeholder="Surgeon" onChange={(event) => setForm({ ...form, surgeon: event.target.value })} /></td>
+              <td><Textarea rows={3} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} /></td>
               <td><RowSave busy={save.isPending} onSave={() => save.mutate()} onCancel={() => { setAdding(false); setEditing(null); }} /></td>
             </tr>
           )}
@@ -421,11 +424,11 @@ function MedicationSection({ rows, patientId, onSaved }: { rows: Medication[]; p
           {(adding || editing) && (
             <tr>
               <td />
-              <td><input className="mh-inp" value={form.name} placeholder="Chronic medication name *" onChange={(event) => setForm({ ...form, name: event.target.value })} /><FieldError errors={errors} name={editing ? 'medEditForm_name' : 'medForm_name'} /></td>
-              <td><input className="mh-inp" value={form.dosage} placeholder="Dosage" onChange={(event) => setForm({ ...form, dosage: event.target.value })} /></td>
-              <td><input className="mh-inp" value={form.frequency} placeholder="Frequency" onChange={(event) => setForm({ ...form, frequency: event.target.value })} /></td>
-              <td><input type="date" className="mh-inp" value={form.start} onChange={(event) => setForm({ ...form, start: event.target.value })} /></td>
-              <td><input type="date" className="mh-inp" value={form.end} onChange={(event) => setForm({ ...form, end: event.target.value })} /><FieldError errors={errors} name={editing ? 'medEditForm_end_date' : 'medForm_end_date'} /></td>
+              <td><Input value={form.name} placeholder="Chronic medication name *" onChange={(event) => setForm({ ...form, name: event.target.value })} /><FieldError errors={errors} name={editing ? 'medEditForm_name' : 'medForm_name'} /></td>
+              <td><Input value={form.dosage} placeholder="Dosage" onChange={(event) => setForm({ ...form, dosage: event.target.value })} /></td>
+              <td><Input value={form.frequency} placeholder="Frequency" onChange={(event) => setForm({ ...form, frequency: event.target.value })} /></td>
+              <td><Input type="date" value={form.start} onChange={(event) => setForm({ ...form, start: event.target.value })} /></td>
+              <td><Input type="date" value={form.end} onChange={(event) => setForm({ ...form, end: event.target.value })} /><FieldError errors={errors} name={editing ? 'medEditForm_end_date' : 'medForm_end_date'} /></td>
               <td><RowSave busy={save.isPending} onSave={() => save.mutate()} onCancel={() => { setAdding(false); setEditing(null); }} /></td>
             </tr>
           )}
@@ -490,20 +493,20 @@ function DocumentsSection({ rows, categories, patientId, onSaved }: { rows: Docu
       <div className="mh-card">
         <div className="mh-card-head">
           <p className="mh-section-label">Documents</p>
-          <button type="button" className="mh-btn-primary" onClick={() => setOpen(true)}>+ Upload</button>
+          <Button variant="primary" type="button" onClick={() => setOpen(true)}>+ Upload</Button>
         </div>
         {open && (
           <form className="mh-field-stack" onSubmit={(event) => upload.mutate(event)}>
-            <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+            <Input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
             <FieldError errors={errors} name="uploadFile" />
-            <select className="mh-inp" value={category} onChange={(event) => setCategory(event.target.value)}>
+            <Select value={category} onChange={(event) => setCategory(event.target.value)}>
               <option value="">Category</option>
               {categories.map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
+            </Select>
             <FieldError errors={errors} name="uploadCategory" />
             <div className="pcd-row-actions">
-              <button type="submit" className="pcd-btn pcd-btn--primary-sm pcd-btn--compact"><BusyButton idleLabel="Upload" busyLabel="Uploading…" busy={upload.isPending} /></button>
-              <button type="button" className="pcd-btn pcd-btn--ghost pcd-btn--compact" onClick={() => setOpen(false)}>Cancel</button>
+              <Button variant="primary" type="submit" busy={upload.isPending} busyLabel="Uploading…">Upload</Button>
+              <Button variant="ghost" type="button" onClick={() => setOpen(false)}>Cancel</Button>
             </div>
           </form>
         )}
@@ -514,12 +517,12 @@ function DocumentsSection({ rows, categories, patientId, onSaved }: { rows: Docu
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <td>{editing?.id === row.id ? <input className="mh-inp" value={stem} onChange={(event) => setStem(event.target.value)} /> : row.file_name}</td>
+                    <td>{editing?.id === row.id ? <Input value={stem} onChange={(event) => setStem(event.target.value)} /> : row.file_name}</td>
                     <td>{editing?.id === row.id ? (
-                      <select className="mh-inp" value={editCategory} onChange={(event) => setEditCategory(event.target.value)}>
+                      <Select value={editCategory} onChange={(event) => setEditCategory(event.target.value)}>
                         <option value="">Category</option>
                         {categories.map((item) => <option key={item} value={item}>{item}</option>)}
-                      </select>
+                      </Select>
                     ) : (row.category ?? '—')}</td>
                     <td className="uppercase">{row.file_type ?? '—'}</td>
                     <td>{row.size}</td>
@@ -527,9 +530,9 @@ function DocumentsSection({ rows, categories, patientId, onSaved }: { rows: Docu
                     <td>
                       {editing?.id === row.id ? <RowSave busy={save.isPending} onSave={() => save.mutate()} onCancel={() => setEditing(null)} /> : (
                         <div className="pcd-row-actions">
-                          <button type="button" className="pcd-icon-btn pcd-icon-btn--download" aria-label={`Download ${row.file_name}`} onClick={() => void download(row)}><ArrowDownTrayIcon className="pcd-icon" /></button>
-                          <button type="button" className="pcd-icon-btn pcd-icon-btn--edit" aria-label={`Edit ${row.file_name}`} onClick={() => { setEditing(row); setStem(row.stem); setEditCategory(row.category ?? ''); }}><PencilIcon className="pcd-icon" /></button>
-                          <button type="button" className="pcd-icon-btn pcd-icon-btn--danger" aria-label={`Delete ${row.file_name}`} onClick={() => remove.mutate(row.id)}><TrashIcon className="pcd-icon" /></button>
+                          <Button variant="secondary" type="button" aria-label={`Download ${row.file_name}`} onClick={() => void download(row)}><ArrowDownTrayIcon className="pcd-icon" /></Button>
+                          <Button variant="secondary" type="button" aria-label={`Edit ${row.file_name}`} onClick={() => { setEditing(row); setStem(row.stem); setEditCategory(row.category ?? ''); }}><PencilIcon className="pcd-icon" /></Button>
+                          <Button variant="danger" type="button" aria-label={`Delete ${row.file_name}`} onClick={() => remove.mutate(row.id)}><TrashIcon className="pcd-icon" /></Button>
                         </div>
                       )}
                     </td>
@@ -550,7 +553,7 @@ function SectionShell({ id, heading, addLabel, onAdd, children }: { id: string; 
       <div className="mh-card">
         <div className="mh-card-head">
           <p className="mh-section-label">{heading}</p>
-          <button type="button" className="mh-btn-primary" onClick={onAdd}>{addLabel}</button>
+          <Button variant="primary" type="button" onClick={onAdd}>{addLabel}</Button>
         </div>
         <div className="mh-table-wrap">{children}</div>
       </div>
@@ -561,8 +564,8 @@ function SectionShell({ id, heading, addLabel, onAdd, children }: { id: string; 
 function RowSave({ busy, onSave, onCancel }: { busy: boolean; onSave: () => void; onCancel: () => void }) {
   return (
     <div className="pcd-row-actions">
-      <button type="button" className="pcd-btn pcd-btn--primary-sm pcd-btn--compact" onClick={onSave}><BusyButton idleLabel="Save" busyLabel="Saving…" busy={busy} /></button>
-      <button type="button" className="pcd-btn pcd-btn--ghost pcd-btn--compact" onClick={onCancel}>Cancel</button>
+      <Button variant="primary" type="button" onClick={onSave} busy={busy} busyLabel="Saving…">Save</Button>
+      <Button variant="ghost" type="button" onClick={onCancel}>Cancel</Button>
     </div>
   );
 }
@@ -570,8 +573,8 @@ function RowSave({ busy, onSave, onCancel }: { busy: boolean; onSave: () => void
 function RowActions({ label, onEdit, onDelete }: { label: string; onEdit: () => void; onDelete: () => void }) {
   return (
     <div className="pcd-row-actions">
-      <button type="button" className="pcd-icon-btn pcd-icon-btn--edit" aria-label={`Edit ${label}`} onClick={onEdit}><PencilIcon className="pcd-icon" /></button>
-      <button type="button" className="pcd-icon-btn pcd-icon-btn--danger" aria-label={`Delete ${label}`} onClick={onDelete}><TrashIcon className="pcd-icon" /></button>
+      <Button variant="secondary" type="button" aria-label={`Edit ${label}`} onClick={onEdit}><PencilIcon className="pcd-icon" /></Button>
+      <Button variant="danger" type="button" aria-label={`Delete ${label}`} onClick={onDelete}><TrashIcon className="pcd-icon" /></Button>
     </div>
   );
 }

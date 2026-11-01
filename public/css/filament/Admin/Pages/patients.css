@@ -268,11 +268,8 @@
 
 .patients-page__select {
     width: 100%;
-    min-height: 38px;
     border: 1px solid #e5e7eb;
     background: #ffffff;
-    border-radius: 0.65rem;
-    padding: 0.55rem 0.75rem;
     font-size: 0.875rem;
     color: #111827;
     outline: none;
@@ -285,11 +282,6 @@
     color: #111827;
     outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.patients-page__select:focus {
-    border-color: rgba(147, 180, 232, 0.95);
-    box-shadow: 0 0 0 3px rgba(147, 180, 232, 0.22);
 }
 
 .dark .patients-page__select {
@@ -1204,9 +1196,9 @@
             .patients-page__filterbar-search,
             .patients-page__filterbar-select,
             .patients-page__filterbar-actions {
-                flex: 1 1 100%;
-                min-width: 100%;
-            }
+    flex: 1 1 100%;
+    min-width: 100%;
+}
 
             .patients-page__filter-actions {
                 flex-wrap: wrap;

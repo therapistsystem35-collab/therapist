@@ -1,5 +1,4 @@
-import type { HTMLAttributes, ReactNode } from 'react';
-import { cn } from '../../lib/cn';
+import type { ReactNode } from 'react';
 
 /**
  * Card — `section.tm-settings-card` (radius, border, surface, and shadow from form-modal.css).
@@ -9,12 +8,10 @@ export function Card({
   title,
   subtitle,
   actions,
-  className,
   children,
-  ...rest
-}: HTMLAttributes<HTMLElement> & { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
+}: { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
   return (
-    <section className={cn('tm-settings-card', className)} {...rest}>
+    <section className="tm-settings-card">
       {(title !== undefined || subtitle !== undefined) && (
         <div className="tm-settings-card__head">
           {title !== undefined && <h2 className="tm-settings-card__title">{title}</h2>}
