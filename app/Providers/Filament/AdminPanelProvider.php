@@ -7,7 +7,6 @@ use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Auth\Middleware\RecordUserLastSeen;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
 use App\Filament\Admin\Support\AdminScriptRegistry;
-use App\Filament\Admin\Support\AdminStyleRegistry;
 use App\Http\Controllers\Exports\AdminExportController;
 use App\Http\Controllers\Exports\AdminExportDownloadController;
 use App\Http\Controllers\Exports\TherapistExportDownloadController;
@@ -121,16 +120,7 @@ class AdminPanelProvider extends PanelProvider
                     ])->render();
                 },
             )
-            ->renderHook(
-                PanelsRenderHook::STYLES_AFTER,
-                function (array $data = []): string {
-                    $livewire = $data['livewire'] ?? null;
-
-                    return view('filament.admin.styles', [
-                        'stylesheets' => AdminStyleRegistry::resolve($livewire),
-                    ])->render();
-                },
-            )
+            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.admin.styles')->render())
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('components.loading.css-gate')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_START, fn (): string => view('filament.admin.laralcn.shell-open')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_END, fn (): string => view('filament.admin.laralcn.shell-close')->render())

@@ -7,8 +7,6 @@ import { BusyButton } from '../../components/loading/BusyButton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
-import { physioBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 import { incomeBreakdownChart, incomeSeriesChart } from './analysisCharts';
 
@@ -49,10 +47,6 @@ const PERIODS = [
 const PALETTE = ['#1a6b9e', '#155a7f', '#f59e0b', '#e07b54', '#8b5cf6', '#ec4899', '#14b8a6', '#6366f1', '#f97316', '#84cc16'];
 
 export function IncomeStatementPage() {
-  usePageStyles({
-    page: ['css/filament/Physio/Pages/income-statement.css'],
-    bundles: physioBundleStyles('IncomeStatement'),
-  });
   const queryClient = useQueryClient();
   const [view, setView] = useState<'sessions' | 'accounting' | 'analytics'>('sessions');
   const [filtersOpen, setFiltersOpen] = useState(false);

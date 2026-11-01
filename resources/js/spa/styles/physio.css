@@ -1,10 +1,32 @@
 /*
- * Physio — panel stylesheet list (layer 5), same files and order as
- * resources/views/filament/physio/styles.blade.php, plus daily-briefing.css, which
- * PhysioStyleRegistry always puts first in the registry part. Linked by the SPA host view
- * AFTER the page-CSS slot and BEFORE the bundles slot (lib/styles/registry.ts).
- * Order matters for the cascade — do not sort.
+ * Physio panel stylesheet. The old per-page files are imported first, in the order
+ * pages used to load them, then the panel list. Later rules still win on equal
+ * specificity. Do not sort. Pages do not add their own Pages/*.css link.
  */
+@import '../../../../public/css/filament/Physio/Patient/patientDetails.css';
+@import '../../../../public/css/filament/Physio/Pages/patients.css';
+@import '../../../../public/css/filament/Physio/Patient/patientSubjectiveInfo.css';
+@import '../../../../public/css/filament/Physio/Pages/appointments.css';
+@import '../../../../public/css/filament/Physio/Patient/patientCase.css';
+@import '../../../../public/css/filament/Physio/Pages/exercises.css';
+@import '../../../../public/css/filament/Physio/Patient/assigned-templates.css';
+@import '../../../../public/css/filament/Physio/Patient/painMap.css';
+@import '../../../../public/css/filament/Physio/Patient/patientSessionDetail.css';
+@import '../../../../public/css/filament/Physio/Patient/template-fillout.css';
+@import '../../../../public/css/filament/Physio/Pages/surveyjs-physio.css';
+@import '../../../../public/css/filament/Physio/Pages/templates.css';
+@import '../../../../public/css/filament/Physio/Patient/patientMedicalHistory.css';
+@import '../../../../public/css/filament/Physio/Pages/analytics.css';
+@import '../../../../public/css/filament/modal-overlay.css';
+@import '../../../../public/css/filament/Physio/Pages/income-statement.css';
+@import '../../../../public/css/filament/Physio/Pages/settings.css';
+@import '../../../../public/css/filament/Physio/Pages/booking-settings.css';
+@import '../../../../public/css/filament/Physio/Pages/appointments-fullcalendar.css';
+@import '../../../../public/css/filament/Physio/Pages/booking-requests.css';
+@import '../../../../public/css/filament/Physio/Pages/exercise-details.css';
+@import '../../../../public/css/filament/Physio/Pages/subscription.css';
+@import '../../../../public/css/filament/Physio/Patient/patientAppointmentsChain.css';
+@import '../../../../public/css/filament/shared/notifications.css';
 @import '../../../../public/css/filament/shared/breadcrumb.css';
 @import '../../../../public/css/filament/shared/panel-page-search.css';
 @import '../../../../public/css/filament/shared/nationality-select.css';
@@ -22,3 +44,34 @@
 @import '../../../../public/css/filament/loading.css';
 @import '../../../../public/css/filament/shared/filament-toast.css';
 @import '../../../../public/css/filament/Physio/daily-briefing.css';
+@import '../../../../public/css/filament/Physio/physio-pcd-components.css';
+@import '../../../../public/css/filament/Physio/Patient/mobile-flow.css';
+@import '../../../../public/css/filament/Physio/Patient/patientCaseDetail.css';
+@import '../../../../public/css/filament/Physio/Patient/case-agent-brief.css';
+@import '../../../../public/css/filament/Physio/Pages/dashboard.css';
+@import '../../../../public/css/filament/form-modal.css';
+@import './tokens.css';
+
+/*
+ * Accent only. Colored / white / dark keep their surface tokens in
+ * public/css/filament/Physio/theme-tokens.css (background, text, border).
+ * Those themes do not change control height, padding, or radius.
+ */
+html:has(.fi-panel-physio) {
+    --primary: #1a6b9e;
+    --color-primary: var(--primary);
+    --tm-brand: var(--primary);
+    --tm-brand-hover: color-mix(in srgb, var(--primary) 82%, #0f172a);
+    --tl-color-brand: var(--primary);
+    --panel-primary: var(--primary);
+    --physio-primary: var(--primary);
+    --physio-primary-hover: var(--tm-brand-hover);
+    --tm-brand-soft-border: color-mix(in srgb, var(--primary) 22%, transparent);
+    --tm-brand-soft-bg: color-mix(in srgb, var(--primary) 8%, transparent);
+    --tm-brand-soft-text: color-mix(in srgb, var(--primary) 55%, #0f172a);
+    --tl-loading-primary: var(--primary);
+}
+
+html[data-theme='dark']:has(.fi-panel-physio) {
+    --primary: #5ba4e0;
+}

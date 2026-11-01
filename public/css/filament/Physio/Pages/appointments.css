@@ -339,11 +339,9 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page .leg-dot--type-disch
     z-index: 1;
 }
 
-.search-input {
+.search-input{
     width: 100%;
-    padding: 7px 12px 7px 32px;
     border: 1px solid var(--appt-border);
-    border-radius: var(--physio-radius-sm);
     font-size: var(--physio-font-sm);
     color: var(--appt-heading);
     background: var(--appt-surface);
@@ -359,10 +357,7 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page .leg-dot--type-disch
     background: #eef5fa;
 }
 
-.search-input:focus {
-    border-color: var(--appt-primary);
-    box-shadow: 0 0 0 3px var(--appt-primary-soft);
-}
+
 
 .appt-search-clear {
     position: absolute;
@@ -627,9 +622,7 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
     justify-content: flex-end;
 }
 
-.appt-legends-modal .tm-footer .tm-btn {
-    min-height: 2.25rem;
-    padding: 0.45rem 0.95rem;
+.appt-legends-modal .tm-footer .tm-btn{
     font-size: 0.8125rem;
 }
 
@@ -1288,9 +1281,8 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     width: 100%;
     margin-bottom: 0;
 }
-.appt-detail-primary-actions > button {
+.appt-detail-primary-actions > button{
     flex: 1;
-    min-height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1334,14 +1326,11 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
 .appt-detail-secondary-btn.danger:hover {
     background: #fef2f2;
 }
-.appt-detail-primary-actions > button:focus-visible,
-.appt-detail-overflow-btn:focus-visible,
-.appt-detail-overflow-item:focus-visible,
-.appt-detail-close:focus-visible {
+.appt-detail-overflow-btn:focus-visible, .appt-detail-overflow-item:focus-visible, .appt-detail-close:focus-visible {
     outline: 2px solid var(--tl-panel-accent, #1a6b9e);
     outline-offset: 2px;
 }
-.appt-detail-primary-actions > button:disabled {
+.appt-detail-primary-actions > button:disabled{
     opacity: 0.55;
     cursor: not-allowed;
 }
@@ -1416,12 +1405,10 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
         max-width: none;
     }
 
-    .search-input {
-        min-height: 40px;
-        padding-top: 8px;
-        padding-bottom: 8px;
-        font-size: 16px; /* avoid iOS zoom on focus */
-    }
+    .search-input{
+    font-size: 16px;
+    /* avoid iOS zoom on focus */
+}
 
     .appt-icon-btn {
         width: 40px;
@@ -1486,7 +1473,7 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     .appt-detail-primary-actions {
         flex-direction: column;
     }
-    .appt-detail-primary-actions > button { width: 100%; }
+    .appt-detail-primary-actions > button{width: 100%;}
     .appt-detail-secondary-row {
         flex-wrap: wrap;
         gap: 8px;
@@ -1568,7 +1555,7 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
     font-size: 0.75rem;
 }
 
-.tm-input[data-linked="1"] {
+.tm-input[data-linked="1"]{
     border-color: #1d9e75;
     background: #f0fdf4;
 }
@@ -1714,12 +1701,14 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
         box-sizing: border-box;
     }
 
-    .appointments-page .appt-row2 .search-input,
     .appointments-page .appt-row2 .status-select {
         min-width: 44px;
         min-height: 44px;
         font-size: 16px;
-    }
+    }.appointments-page .appt-row2 .search-input{
+    min-width: 44px;
+    font-size: 16px;
+}
 
     .appointments-page .appt-row2 .search-input--has-clear {
         padding-right: 52px;
@@ -1834,12 +1823,10 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
         color: var(--appt-heading);
         text-transform: capitalize;
     }
-    .appointments-page .appt-active-filters button {
-        min-height: 44px;
-        padding: 8px;
-        color: var(--appt-heading);
-        text-decoration: underline;
-    }
+    .appointments-page .appt-active-filters button{
+    color: var(--appt-heading);
+    text-decoration: underline;
+}
     .appointments-page .appt-week-hint {
         margin: 0 0 8px;
         font-size: 14px;
@@ -1892,7 +1879,7 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
         -webkit-overflow-scrolling: touch;
     }
 
-    .appt-phone-form .tm-input { font-size: 16px; min-height: 44px; }
+    .appt-phone-form .tm-input{font-size: 16px;}
     .appt-phone-form .tm-modal__close { min-width: 44px; min-height: 44px; }
     .appt-phone-form .appt-time-picker__period.tm-type-grid .tm-choice-btn {
         min-height: 44px;
@@ -1912,14 +1899,11 @@ html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
         border-top: 1px solid var(--physio-border, #e5e7eb);
         box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
     }
-    .appt-phone-form .tm-footer .tm-btn {
-        width: 100%;
-        flex: none;
-        white-space: normal;
-        height: auto;
-        min-height: 48px;
-        padding: 8px 12px;
-    }
+    .appt-phone-form .tm-footer .tm-btn{
+    width: 100%;
+    flex: none;
+    white-space: normal;
+}
     .appt-phone-form .appt-patient-picker__row,
     .appt-phone-form .appt-patient-picker__walkin { min-height: 44px; }
 }

@@ -45,22 +45,14 @@
     user-select: none;
 }
 
-.contact-submissions-page__toolbar-group input,
-.contact-submissions-page__toolbar-group select {
+.contact-submissions-page__toolbar-group input, .contact-submissions-page__toolbar-group select{
     width: 100%;
-    min-height: 2.625rem;
     border: 1px solid #d1d5db;
-    border-radius: 0.5rem;
-    padding: 0.5rem 0.75rem;
     color: var(--cs-text-strong);
     background: #fff;
 }
 
-.contact-submissions-page__toolbar-group input:focus,
-.contact-submissions-page__toolbar-group select:focus {
-    border-color: var(--cs-primary);
-    outline: 3px solid rgb(62 106 179 / 0.14);
-}
+
 
 .contact-submissions-page__range-controls {
     display: flex;
@@ -69,7 +61,7 @@
     gap: 0.5rem;
 }
 
-.contact-submissions-page__range-controls input[type="date"] {
+.contact-submissions-page__range-controls input[type="date"]{
     flex: 1 1 9.5rem;
     min-width: 0;
 }
@@ -591,10 +583,10 @@
         margin-left: 0;
     }
 
-    .tm-footer.contact-submissions-page__details-footer .tm-btn {
-        width: 100%;
-        justify-content: center;
-    }
+    .tm-footer.contact-submissions-page__details-footer .tm-btn{
+    width: 100%;
+    justify-content: center;
+}
 }
 
 @media (max-width: 640px) {
@@ -607,11 +599,11 @@
         align-items: stretch;
     }
 
-    .contact-submissions-page__range-controls input[type="date"],
-    .contact-submissions-page__apply-btn,
-    .contact-submissions-page__clear-range {
+    .contact-submissions-page__apply-btn, .contact-submissions-page__clear-range {
         width: 100%;
-    }
+    }.contact-submissions-page__range-controls input[type="date"]{
+    width: 100%;
+}
 
     .contact-submissions-page__range-separator {
         align-self: center;

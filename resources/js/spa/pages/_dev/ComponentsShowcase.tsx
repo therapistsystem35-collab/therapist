@@ -47,6 +47,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
 import { NationalitySelect } from '../../components/form/NationalitySelect';
 import { PracticeTimezoneInput } from '../../components/form/PracticeTimezoneInput';
+import { SearchableSelect } from '../../components/form/SearchableSelect';
+import { Toaster } from '../../components/toast/Toaster';
+import { toast } from '../../lib/toast/toast';
 import { Avatar } from '../../components/laralcn/Avatar';
 import { Button } from '../../components/laralcn/Button';
 import { Collapsible } from '../../components/laralcn/Collapsible';
@@ -144,6 +147,224 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/**
+ * Phase 0 contract. Names and allowed props match
+ * docs/[09] Sweid/react-conversion/6-design-system-plan.md.
+ * The control under each list is the live component. A page may pass only the listed props.
+ */
+function ContractRow({ name, allowed, live, children }: { name: string; allowed: string; live?: string; children?: ReactNode }) {
+  return (
+    <div style={{ width: '100%', maxWidth: 720 }}>
+      <h3 style={{ font: '600 0.95rem/1.3 Manrope, sans-serif', margin: '0 0 0.15rem' }}>{name}</h3>
+      <p style={{ margin: '0 0 0.35rem', fontSize: 13, color: '#334155' }}>Allowed: {allowed}</p>
+      {live !== undefined && <p style={{ margin: '0 0 0.5rem', fontSize: 12, color: '#64748b' }}>Live today: {live}</p>}
+      {children}
+    </div>
+  );
+}
+
+function DesignContract() {
+  const [open, setOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [visit, setVisit] = useState('clinic');
+  const [reminders, setReminders] = useState(true);
+  const [tab, setTab] = useState('profile');
+  const [page, setPage] = useState(1);
+  const [phone, setPhone] = useState('+96170123456');
+  const [nationality, setNationality] = useState('Lebanese');
+  const [timezone, setTimezone] = useState('Asia/Beirut');
+  const [country, setCountry] = useState('Lebanon');
+
+  return (
+    <section style={{ margin: '0 0 2.5rem' }}>
+      <h2 style={{ font: '600 1rem/1.4 Manrope, sans-serif', margin: '0 0 0.35rem' }}>Contract</h2>
+      <p style={{ margin: '0 0 1rem', maxWidth: 720, color: '#334155' }}>
+        These names and allowed props are the design-system plan. The control under each list is the live component. A page passes only the allowed props.
+      </p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <ContractRow name="Button" allowed="variant (primary | secondary | danger | ghost), type, disabled, busy, busyLabel, icon" live="laralcn Button. busy is not on it yet.">
+          <Cluster>
+            <Button type="button">Save changes</Button>
+            <Button type="button" variant="secondary">Secondary</Button>
+            <Button type="button" variant="destructive">Danger</Button>
+            <Button type="button" variant="ghost">Ghost</Button>
+          </Cluster>
+        </ContractRow>
+
+        <ContractRow name="Input" allowed="id, type, value, defaultValue, placeholder, disabled, readOnly, invalid, autoComplete, inputMode, maxLength, onChange, onBlur">
+          <Input id="contract-name" value={name} placeholder="Full name" onChange={(event) => setName(event.target.value)} />
+        </ContractRow>
+
+        <ContractRow name="Textarea" allowed="same as Input, plus rows (3 | 6)">
+          <Textarea id="contract-notes" rows={3} defaultValue="Morning stiffness." />
+        </ContractRow>
+
+        <ContractRow name="Select" allowed="id, value, disabled, invalid, placeholder, onChange, children Option">
+          <Select id="contract-site" defaultValue="clinic">
+            <option value="clinic">Clinic</option>
+            <option value="home">Home visit</option>
+          </Select>
+        </ContractRow>
+
+        <ContractRow name="SearchableSelect" allowed="id, value, options, disabled, invalid, placeholder, onChange">
+          <SearchableSelect
+            variant="flag"
+            options={[{ name: 'Lebanon', flag: flag('LB') }, { name: 'France', flag: flag('FR') }]}
+            valueKey="name"
+            value={country}
+            onChange={(option) => setCountry(option.name)}
+            placeholder="Country"
+            searchPlaceholder="Search"
+          />
+        </ContractRow>
+
+        <ContractRow name="Checkbox" allowed="id, checked, disabled, onChange">
+          <Checkbox id="contract-consent" label="Consent to contact" defaultChecked />
+        </ContractRow>
+
+        <ContractRow name="Switch" allowed="id, checked, disabled, onChange">
+          <Switch id="contract-reminders" checked={reminders} onChange={setReminders} label={reminders ? 'On' : 'Off'} />
+        </ContractRow>
+
+        <ContractRow name="RadioGroup" allowed="name, value, options, disabled, onChange">
+          <RadioGroup
+            name="contract-visit"
+            value={visit}
+            onChange={setVisit}
+            options={[
+              { value: 'clinic', label: 'Clinic' },
+              { value: 'home', label: 'Home' },
+            ]}
+          />
+        </ContractRow>
+
+        <ContractRow name="PhoneCountryInput" allowed="id, value, disabled, invalid, onChange. Same height and focus as Input.">
+          <PhoneCountryInput id="contract-phone" options={PHONE_OPTIONS} value={phone} onChange={setPhone} />
+        </ContractRow>
+
+        <ContractRow name="NationalitySelect" allowed="id, value, disabled, invalid, onChange. Same height and focus as Input.">
+          <NationalitySelect id="contract-nationality" options={NATIONALITY_OPTIONS} value={nationality} onChange={setNationality} />
+        </ContractRow>
+
+        <ContractRow name="PracticeTimezoneInput" allowed="id, value, disabled, invalid, onChange. Same height and focus as Input.">
+          <PracticeTimezoneInput id="contract-timezone" options={TIMEZONE_OPTIONS} value={timezone} onChange={setTimezone} />
+        </ContractRow>
+
+        <ContractRow name="Field" allowed="id, label, required, hint, error, full">
+          <Field id="contract-given" label="Full name" required hint="As it appears on the file" error={name === '' ? 'The full name field is required.' : null}>
+            <Input id="contract-given" value={name} invalid={name === ''} onChange={(event) => setName(event.target.value)} />
+          </Field>
+        </ContractRow>
+
+        <ContractRow name="FormModal" allowed="open, title, subtitle, busy, onClose, children">
+          <Button type="button" onClick={() => setOpen(true)}>Open form</Button>
+          <FormModal title="Add patient" subtitle="Fill the required fields." open={open} locked={false} onClose={() => setOpen(false)}>
+            <Field id="contract-modal-name" label="Full name">
+              <Input id="contract-modal-name" value={name} onChange={(event) => setName(event.target.value)} />
+            </Field>
+          </FormModal>
+        </ContractRow>
+
+        <ContractRow name="ConfirmModal" allowed="open, title, body, variant (confirm | danger), busy, onConfirm, onClose">
+          <Button type="button" variant="destructive" onClick={() => setConfirmOpen(true)}>Delete</Button>
+          <ConfirmModal title="Delete patient?" subtitle="This cannot be undone." variant="confirm" open={confirmOpen} onClose={() => setConfirmOpen(false)} footer={<Button type="button" variant="destructive" onClick={() => setConfirmOpen(false)}>Delete</Button>}>
+            <p>Remove this patient from the list.</p>
+          </ConfirmModal>
+        </ContractRow>
+
+        <ContractRow name="PageHeader" allowed="title, subtitle, actions" live="AdminPageHeader">
+          <AdminPageHeader title="Patients" subtitle="Active cases" actions={<Button type="button">Add patient</Button>} />
+        </ContractRow>
+
+        <ContractRow name="Card" allowed="title, actions, children">
+          <Card title="Patient" actions={<Button type="button" variant="ghost">Edit</Button>}>
+            Elias Saad
+          </Card>
+        </ContractRow>
+
+        <ContractRow name="Table" allowed="columns, rows, empty" live="Table parts. columns and rows are not props yet.">
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader>Patient</TableHeader>
+                <TableHeader>Status</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              <TableRow>
+                <TableCell>Elias Saad</TableCell>
+                <TableCell>Active</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </ContractRow>
+
+        <ContractRow name="Tabs" allowed="value, tabs, onChange">
+          <Tabs
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { id: 'profile', label: 'Profile' },
+              { id: 'security', label: 'Security' },
+            ]}
+          />
+        </ContractRow>
+
+        <ContractRow name="EmptyState" allowed="title, description, icon, action">
+          <EmptyState title="No patients yet" description="Add your first patient to get started." icon={InboxIcon} actions={<Button type="button">Add patient</Button>} />
+        </ContractRow>
+
+        <ContractRow name="Pagination" allowed="page, lastPage, onPage" live="PaginationNumbered">
+          <PaginationNumbered total={240} perPage={25} currentPage={page} lastPage={10} onPage={setPage} label="patients" />
+        </ContractRow>
+
+        <ContractRow name="Badge" allowed="tone (neutral | success | warning | danger), children" live="pcd status tones">
+          <Badge tone="active">Active</Badge>
+        </ContractRow>
+
+        <ContractRow name="Alert" allowed="tone, title, children">
+          <Alert tone="warning">This case is read only.</Alert>
+        </ContractRow>
+
+        <ContractRow name="toast()" allowed="tone, title, description" live="toast({ title, body, status })">
+          <Button type="button" onClick={() => toast({ title: 'Saved', body: 'The patient was added.', status: 'success' })}>
+            Show toast
+          </Button>
+          <Toaster />
+        </ContractRow>
+
+        <ContractRow name="Stack" allowed="gap (2 | 3 | 4 | 6)">
+          <Stack gap="4">
+            <Input id="contract-stack-a" placeholder="First" />
+            <Input id="contract-stack-b" placeholder="Second" />
+          </Stack>
+        </ContractRow>
+
+        <ContractRow name="Grid" allowed="full on a child via Field full">
+          <Grid>
+            <Field id="contract-grid-a" label="Given name">
+              <Input id="contract-grid-a" placeholder="Given name" />
+            </Field>
+            <Field id="contract-grid-b" label="Family name" full>
+              <Input id="contract-grid-b" placeholder="Family name" />
+            </Field>
+          </Grid>
+        </ContractRow>
+
+        <ContractRow name="Cluster" allowed="children only">
+          <Cluster>
+            <Button type="button" variant="ghost">Cancel</Button>
+            <Button type="button">Save changes</Button>
+          </Cluster>
+        </ContractRow>
+
+        <ContractRow name="Panel shell" allowed="No page props. The shell owns the sidebar, the header, and the content width." live="AdminShell, PhysioShell, PatientShell" />
+      </div>
+    </section>
+  );
+}
+
 export function ComponentsShowcase() {
   const [formOpen, setFormOpen] = useState(false);
   const [formBusy, setFormBusy] = useState(false);
@@ -196,10 +417,12 @@ export function ComponentsShowcase() {
     <div className="fi-body fi-panel-physio" style={{ padding: '2rem', background: '#f8fafc', minHeight: '100vh' }}>
       <AdminPageHeader
         title="Shared components"
-        subtitle="Phase 1.7 — every React port with its states. Dev only."
+        subtitle="Phase 0 contract, then every React port with its states. Dev only."
         meta={<span className="admin-page-header__badge admin-page-header__badge--success">Dev</span>}
         actions={<Button size="sm">laralcn Button</Button>}
       />
+
+      <DesignContract />
 
       <Section title="Modals (Pattern A)">
         <button type="button" className="tm-btn tm-btn--primary" onClick={() => setFormOpen(true)}>

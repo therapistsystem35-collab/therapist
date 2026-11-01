@@ -26,19 +26,22 @@ html[data-theme='dark'] .fi-panel-patient {
     margin: 0;
 }
 .fi-panel-patient :is(.therapists-section, .cd-sessions-section) { margin-top: 0; }
-.fi-panel-patient :is(a, button, summary, input, select, textarea):focus-visible {
+.fi-panel-patient :is(a, summary):focus-visible {
     outline: 3px solid var(--pt-primary);
     outline-offset: 3px;
 }
-.fi-panel-patient :is(.tm-btn, .cd-download-icon-btn, .contact-link, .cd-attachment-link) {
+.fi-panel-patient :is(.cd-download-icon-btn, .contact-link, .cd-attachment-link) {
     min-height: 48px;
     touch-action: manipulation;
 }
-.fi-panel-patient .tm-btn--primary {
+.fi-panel-patient .tm-btn {
+    touch-action: manipulation;
+}
+.fi-panel-patient .tm-btn--primary{
     background: var(--pt-primary);
     border-color: var(--pt-primary);
 }
-.fi-panel-patient .tm-btn--primary:hover {
+.fi-panel-patient .tm-btn--primary:hover{
     background: var(--pt-primary-dark);
     border-color: var(--pt-primary-dark);
 }
@@ -138,8 +141,11 @@ html[data-theme='dark'] .fi-panel-patient {
 .fi-panel-patient .cd-session-card__actions {
     display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; border-color: var(--pt-border);
 }
-.fi-panel-patient .cd-session-card__actions button {
-    grid-column: 1 / -1; grid-row: 1; background: var(--pt-primary-soft); border-color: var(--pt-primary-border);
+.fi-panel-patient .cd-session-card__actions button{
+    grid-column: 1 / -1;
+    grid-row: 1;
+    background: var(--pt-primary-soft);
+    border-color: var(--pt-primary-border);
 }
 .cd-session-number { display: block; color: var(--pt-text-muted); font-size: 0.75rem; margin-bottom: 0.25rem; }
 .fi-panel-patient .cd-report-banner { margin-top: 0; }
@@ -174,7 +180,7 @@ html[data-theme='dark'] .fi-panel-patient {
     .fi-body:has([data-patient-laralcn-shell]) .fi-page { padding: 0.75rem 1rem calc(88px + env(safe-area-inset-bottom, 0px)); }
     .fi-panel-patient .admin-page-header__title { font-size: 1.5rem; }
     .fi-panel-patient :is(.pt-page, .td-page, .cd-page) { gap: 1rem; }
-    .fi-panel-patient :is(input, select, textarea) { font-size: 16px; }
+    .fi-panel-patient :is(input, select, textarea){font-size: 16px;}
     .pt-mobile-nav {
         display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
         position: fixed; bottom: 0; left: 0; right: 0; z-index: 35;
@@ -187,10 +193,10 @@ html[data-theme='dark'] .fi-panel-patient {
     .pt-mobile-nav__icon { position: relative; display: flex; width: 24px; height: 24px; }
     .pt-mobile-nav__icon > svg { width: 24px; height: 24px; }
     .pt-mobile-nav [data-sidebar='menu-badge'] { right: -14px; top: -4px; }
-    .patient-laralcn-shell__header-account form > button { min-height: 44px; }
+    
     .fi-panel-patient .cd-session-card__head { flex-wrap: wrap; }
     .fi-panel-patient .cd-report-banner-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
-    .fi-panel-patient .cd-report-banner-actions .tm-btn { padding-inline: 0.5rem; font-size: 0.875rem; }
+    .fi-panel-patient .cd-report-banner-actions .tm-btn{font-size: 0.875rem;}
     .fi-panel-patient .cd-exercises-modal.tm-modal { max-height: calc(100dvh - 1rem); }
 
     .pt-appearance-card {

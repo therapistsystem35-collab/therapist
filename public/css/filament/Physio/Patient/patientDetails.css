@@ -1620,11 +1620,9 @@ svg.pp-icon {
     letter-spacing: 0.05em;
 }
 
-.pp-page .portal-activation__input {
+.pp-page .portal-activation__input{
     width: 100%;
     border: 1px solid #e5e7eb;
-    border-radius: var(--physio-radius-sm);
-    padding: 9px 12px;
     font-size: var(--physio-font-sm);
     font-weight: 500;
     color: var(--physio-text, #111827);
@@ -1634,12 +1632,9 @@ svg.pp-icon {
     transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.pp-page .portal-activation__input:focus {
-    border-color: #1a6b9e;
-    box-shadow: 0 0 0 3px rgba(26, 107, 158, 0.1);
-}
 
-.pp-page .portal-activation__input.is-invalid {
+
+.pp-page .portal-activation__input.is-invalid{
     border-color: #fca5a5;
 }
 
@@ -1987,13 +1982,13 @@ html[data-theme='dark'] .fi-panel-physio .pp-page .pp-form-actions {
     border-top-color: rgba(148, 163, 184, 0.14);
 }
 
-html[data-theme='dark'] .fi-panel-physio .pp-page :is(.pp-inp, .pp-page .portal-activation__input) {
+html[data-theme='dark'] .fi-panel-physio .pp-page :is(.pp-inp, .pp-page .portal-activation__input){
     background: var(--tl-panel-input-bg, var(--physio-surface-elevated));
     border-color: var(--tl-panel-input-border, var(--physio-border));
     color: var(--tl-panel-input-text, var(--physio-text));
 }
 
-html[data-theme='dark'] .fi-panel-physio .pp-page :is(.pp-inp::placeholder, .pp-page .portal-activation__input::placeholder) {
+html[data-theme='dark'] .fi-panel-physio .pp-page :is(.pp-inp::placeholder, .pp-page .portal-activation__input::placeholder){
     color: var(--tl-panel-text-soft);
 }
 
@@ -2505,7 +2500,7 @@ html[data-theme='dark'] .fi-panel-physio .pp-page .patient-guardian-details__cal
     gap: 8px;
 }
 
-.pp-gfiles__preview-actions .tm-btn {
+.pp-gfiles__preview-actions .tm-btn{
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -2516,10 +2511,9 @@ html[data-theme='dark'] .fi-panel-physio .pp-page .patient-guardian-details__cal
     font-weight: 600;
 }
 
-.pp-gfiles__file-input {
+.pp-gfiles__file-input{
     position: absolute;
     width: 1px;
-    height: 1px;
     overflow: hidden;
     clip: rect(0 0 0 0);
 }
@@ -2534,7 +2528,7 @@ html[data-theme='dark'] .fi-panel-physio .pp-page .patient-guardian-details__cal
     width: 100%;
 }
 
-.pp-gfiles__foot .tm-btn {
+.pp-gfiles__foot .tm-btn{
     display: inline-flex;
     align-items: center;
     gap: 8px;

@@ -277,19 +277,13 @@
 
 /* ── Fields ── */
 
-.bkset .tm-input {
+.bkset .tm-input{
     transition: border-color var(--bk-fast) var(--bk-ease), box-shadow var(--bk-fast) var(--bk-ease), background-color var(--bk-fast) var(--bk-ease);
 }
 
-.bkset .tm-input:hover:not(:focus):not(:disabled) {
-    border-color: var(--bk-border-strong);
-}
 
-.bkset .tm-input:focus {
-    border-color: var(--bk-primary);
-    box-shadow: var(--bk-ring);
-    outline: none;
-}
+
+
 
 .bkset__fields {
     display: grid;
@@ -366,13 +360,12 @@
 }
 
 /* Number fields look like the dropdowns next to them: no browser spinner. */
-.bkset__opt input[type='number'].bkset__select {
+.bkset__opt input[type='number'].bkset__select{
     appearance: textfield;
     -moz-appearance: textfield;
 }
 
-.bkset__opt input[type='number'].bkset__select::-webkit-inner-spin-button,
-.bkset__opt input[type='number'].bkset__select::-webkit-outer-spin-button {
+.bkset__opt input[type='number'].bkset__select::-webkit-inner-spin-button, .bkset__opt input[type='number'].bkset__select::-webkit-outer-spin-button{
     margin: 0;
     -webkit-appearance: none;
 }
@@ -1366,10 +1359,9 @@
 }
 
 @media (max-width: 480px) {
-    .bkset__actions .tm-btn,
-    .bkset__link-buttons .tm-btn {
-        flex: 1 1 100%;
-    }
+    .bkset__actions .tm-btn, .bkset__link-buttons .tm-btn{
+    flex: 1 1 100%;
+}
 
     /* WhatsApp and the "⋯" menu share the second row under Copy link. */
     .bkset__link-buttons > .bkset__btn-quiet {
@@ -1393,9 +1385,9 @@
         flex: 1 1 100%;
     }
 
-    .bkset__savebar-actions .tm-btn {
-        flex: 1 1 0;
-    }
+    .bkset__savebar-actions .tm-btn{
+    flex: 1 1 0;
+}
 
     /* Phones open the native time picker on tap; dropping the clock icon gives AM/PM room to show. */
     .bkset__time {
@@ -1603,9 +1595,8 @@ html[data-theme='dark'] .fi-panel-physio .bkset__pagestatus--bad {
     transition: transform var(--bk-fast) var(--bk-ease);
 }
 
-.bkset__stepper-input {
+.bkset__stepper-input{
     inline-size: 3.75rem;
-    padding: 0;
     border: 0;
     border-inline: 1px solid var(--bk-line);
     background: transparent;
@@ -1618,15 +1609,12 @@ html[data-theme='dark'] .fi-panel-physio .bkset__pagestatus--bad {
     -moz-appearance: textfield;
 }
 
-.bkset__stepper-input::-webkit-outer-spin-button,
-.bkset__stepper-input::-webkit-inner-spin-button {
+.bkset__stepper-input::-webkit-outer-spin-button, .bkset__stepper-input::-webkit-inner-spin-button{
     margin: 0;
     -webkit-appearance: none;
 }
 
-.bkset__stepper-input:focus {
-    outline: none;
-}
+
 
 html[data-theme='dark'] .fi-panel-physio .bkset__pill-input:checked + .bkset__pill-face {
     color: #0b1220;

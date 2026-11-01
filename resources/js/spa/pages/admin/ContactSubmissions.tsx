@@ -12,8 +12,6 @@ import { TableOverlay } from '../../components/loading/TableOverlay';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { clientToast, toast } from '../../lib/toast/toast';
 
@@ -58,10 +56,6 @@ const ENQUIRY_TYPES: EnquiryOption[] = [
  * the physio export form, and Livewire's Tailwind paginator.
  */
 export function ContactSubmissionsPage() {
-  const stylesReady = usePageStyles({
-    page: ['css/filament/Admin/Pages/contact-submissions.css'],
-    bundles: adminBundleStyles('ContactSubmissions'),
-  });
   usePageMeta({ title: 'Contact Submissions', breadcrumbs: [{ url: null, label: 'Contact Submissions' }] });
 
   const queryClient = useQueryClient();
@@ -118,7 +112,7 @@ export function ContactSubmissionsPage() {
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const enquiryTypes = list.data?.enquiry_types?.length ? list.data.enquiry_types : ENQUIRY_TYPES;
-  const loading = !stylesReady || list.isPending;
+  const loading = list.isPending;
   const total = meta?.total ?? 0;
 
   const view = useMutation({

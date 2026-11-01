@@ -1,0 +1,111 @@
+/*
+ * Design-system token scale (Phase 1).
+ * One control size for Patient, Physio, and Admin.
+ * A panel stylesheet sets --primary. Physio themes set surface colors, not this shape.
+ * The lock at the bottom wins over a page file that still sets height, padding, radius, or focus.
+ */
+
+:root {
+    --primary: #3e6ab3;
+    --tl-control-height: 2.5rem;
+    --tl-control-padding-x: 0.85rem;
+    --tl-control-radius: 0.6rem;
+    --tl-control-border-width: 1px;
+    --tl-control-border-color: #d1d5db;
+    --tl-control-font-size: 0.875rem;
+    --tl-label-size: 0.78rem;
+    --tl-error-size: 0.73rem;
+    --tl-textarea-min-height: 5.5rem;
+    --tl-focus-ring: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
+    --tl-space-2: 0.5rem;
+    --tl-space-3: 0.75rem;
+    --tl-space-4: 1rem;
+    --tl-space-6: 1.5rem;
+}
+
+/* Single-line fields. Textareas, checks, and third-party canvases are separate. */
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']):not([type='color']):not([type='image']):not([type='file']),
+    select:not([multiple])
+):not(.fc *):not(.sv-root *):not(.sd-root-modern *):not(.svc-creator *) {
+    box-sizing: border-box !important;
+    height: var(--tl-control-height) !important;
+    min-height: var(--tl-control-height) !important;
+    max-height: var(--tl-control-height) !important;
+    min-block-size: var(--tl-control-height) !important;
+    padding-block: 0 !important;
+    padding-inline: var(--tl-control-padding-x) !important;
+    border-radius: var(--tl-control-radius) !important;
+    font-size: var(--tl-control-font-size) !important;
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) :is(
+    textarea,
+    textarea.tm-input
+):not(.fc *):not(.sv-root *):not(.sd-root-modern *):not(.svc-creator *) {
+    box-sizing: border-box !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: var(--tl-textarea-min-height) !important;
+    min-block-size: var(--tl-textarea-min-height) !important;
+    padding-block: var(--tl-space-2) !important;
+    padding-inline: var(--tl-control-padding-x) !important;
+    border-radius: var(--tl-control-radius) !important;
+    font-size: var(--tl-control-font-size) !important;
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) select:not([multiple]):not(.fc *):not(.sv-root *):not(.sd-root-modern *):not(.svc-creator *) {
+    padding-inline-end: 2rem !important;
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .tm-input--password {
+    padding-inline-end: 2.6rem !important;
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .tm-input--with-actions {
+    padding-inline-end: 4.75rem !important;
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) :is(.tm-btn, .fi-btn, button):not(.fi-icon-btn):not(.tm-modal__close):not(.tm-input-toggle):not([data-sidebar]):not([data-sidebar] *):not(.laralcn-sidebar-panel *):not(.fc *):not(.sv-root *):not(.sd-root-modern *):not(.svc-creator *):not([class*='icon-btn']):not([class*='icon-button']):not([aria-label='Account menu']):not([aria-label='Toggle Sidebar']) {
+    box-sizing: border-box !important;
+    height: var(--tl-control-height) !important;
+    min-height: var(--tl-control-height) !important;
+    max-height: var(--tl-control-height) !important;
+    min-block-size: var(--tl-control-height) !important;
+    padding-block: 0 !important;
+    padding-inline: var(--tl-control-padding-x) !important;
+    border-radius: var(--tl-control-radius) !important;
+    font-size: var(--tl-control-font-size) !important;
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .tm-btn--primary {
+    background: var(--primary) !important;
+    border-color: var(--primary) !important;
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .tm-btn--primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--primary) 82%, #0f172a) !important;
+    border-color: color-mix(in srgb, var(--primary) 82%, #0f172a) !important;
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']):not([type='color']):not([type='image']),
+    select:not([multiple]),
+    textarea,
+    .tm-input,
+    .tm-btn,
+    .fi-btn,
+    button
+):not(.fc *):not(.sv-root *):not(.sd-root-modern *):not(.svc-creator *):not(.laralcn-sidebar-panel *):not([data-sidebar]):not([data-sidebar] *):not(.fi-icon-btn):not(.tm-modal__close):focus {
+    outline: none !important;
+    border-color: var(--primary) !important;
+    box-shadow: var(--tl-focus-ring) !important;
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .tm-label {
+    font-size: var(--tl-label-size);
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .tm-error {
+    font-size: var(--tl-error-size);
+}

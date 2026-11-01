@@ -11,8 +11,6 @@ import { PaginationFooter } from '../../components/ui/PaginationFooter';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { toast } from '../../lib/toast/toast';
 
@@ -89,7 +87,6 @@ function themeColors() {
 
 export function AiUsagePage() {
   usePageMeta({ title: 'AI Usage', breadcrumbs: [{ url: null, label: 'AI Usage' }] });
-  const stylesReady = usePageStyles({ page: ['css/filament/Admin/Pages/ai-usage.css'], bundles: adminBundleStyles('AiUsage') });
   const [period, setPeriod] = useState('monthly');
   const [draftFrom, setDraftFrom] = useState('');
   const [draftTo, setDraftTo] = useState('');
@@ -115,7 +112,7 @@ export function AiUsagePage() {
   const reducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const tokenChart = useMemo((): ChartConfiguration | null => {
-    if (!stylesReady || !charts?.daily_tokens.has_data) return null;
+    if (!charts?.daily_tokens.has_data) return null;
     const theme = themeColors();
     return {
       type: 'line',
@@ -134,10 +131,10 @@ export function AiUsagePage() {
         scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: theme.border } } },
       },
     };
-  }, [charts, reducedMotion, stylesReady]);
+  }, [charts, reducedMotion]);
 
   const requestChart = useMemo((): ChartConfiguration | null => {
-    if (!stylesReady || !charts?.daily_tokens.has_data) return null;
+    if (!charts?.daily_tokens.has_data) return null;
     const theme = themeColors();
     return {
       type: 'bar',
@@ -153,10 +150,10 @@ export function AiUsagePage() {
         scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: theme.border } } },
       },
     };
-  }, [charts, reducedMotion, stylesReady]);
+  }, [charts, reducedMotion]);
 
   const donutChart = useMemo((): ChartConfiguration | null => {
-    if (!stylesReady || !charts?.label_split.has_data) return null;
+    if (!charts?.label_split.has_data) return null;
     return {
       type: 'doughnut',
       data: {
@@ -170,7 +167,7 @@ export function AiUsagePage() {
         plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11 } } } },
       },
     };
-  }, [charts, reducedMotion, stylesReady]);
+  }, [charts, reducedMotion]);
 
   const choosePeriod = (next: string) => {
     setPeriod(next);

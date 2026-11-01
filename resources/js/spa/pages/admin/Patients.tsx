@@ -15,8 +15,6 @@ import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type Row = {
@@ -45,7 +43,6 @@ const EMPTY: Filters = { search: '', therapist: '', caseStatus: 'all', accountSt
 
 export function PatientsPage() {
   usePageMeta({ title: 'Patients', breadcrumbs: [{ url: null, label: 'Patients' }] });
-  usePageStyles({ page: ['css/filament/Admin/Pages/patients.css'], bundles: adminBundleStyles('Patients') });
 
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(EMPTY);

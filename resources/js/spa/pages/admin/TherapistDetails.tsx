@@ -16,8 +16,6 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type Detail = {
@@ -84,14 +82,6 @@ export function TherapistDetailsPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
-  usePageStyles({
-    page: [
-      'css/filament/Admin/Pages/plan-details.css',
-      'css/filament/Admin/Pages/therapist-details.css',
-      'css/filament/Admin/Pages/therapists.css',
-    ],
-    bundles: adminBundleStyles('TherapistDetails'),
-  });
 
   const detail = useQuery({
     queryKey: queryKeys.admin.therapist(id),

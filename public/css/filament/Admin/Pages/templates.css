@@ -250,8 +250,7 @@
     color: #ffffff;
 }
 
-.tm-input--textarea {
-    min-height: 6.5rem;
+.tm-input--textarea{
     resize: vertical;
 }
 
@@ -329,22 +328,21 @@
     min-width: 0;
 }
 
-.tm-options__row .tm-input {
+.tm-options__row .tm-input{
     flex: 1;
 }
 
-.tm-btn--compact {
-    padding: 0.3rem 0.6rem;
+.tm-btn--compact{
     font-size: 0.75rem;
 }
 
-.tm-btn--secondary {
+.tm-btn--secondary{
     background: none;
     border: 1px solid #cbd5e1;
     color: var(--admin-primary);
 }
 
-.tm-btn--secondary:hover {
+.tm-btn--secondary:hover{
     background: #f9fafb;
 }
 
@@ -413,10 +411,10 @@
         flex-direction: column;
     }
 
-    .tm-options__row .tm-btn {
-        width: 100%;
-        justify-content: center;
-    }
+    .tm-options__row .tm-btn{
+    width: 100%;
+    justify-content: center;
+}
 }
 
 .templates-page__card-footer {

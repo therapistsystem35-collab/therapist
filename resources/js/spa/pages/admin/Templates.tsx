@@ -12,8 +12,6 @@ import { api } from '../../lib/api/client';
 import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type Edit = {
@@ -32,7 +30,6 @@ const blank = (): Edit => ({ owner_type: 'admin', therapist_id: '', name: '', de
 
 export function TemplatesPage() {
   usePageMeta({ title: 'Templates', breadcrumbs: [{ url: null, label: 'Templates' }] });
-  usePageStyles({ page: ['css/filament/Admin/Pages/templates.css'], bundles: adminBundleStyles('Templates') });
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Card | null>(null);

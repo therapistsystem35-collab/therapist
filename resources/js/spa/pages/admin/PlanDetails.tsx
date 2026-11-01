@@ -14,8 +14,6 @@ import { PaginationFooter } from '../../components/ui/PaginationFooter';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type PlanEdit = {
@@ -90,10 +88,6 @@ export function PlanDetailsPage() {
   const [discount, setDiscount] = useState<DiscountRow | null>(null);
   const [toggle, setToggle] = useState<DiscountRow | null>(null);
 
-  usePageStyles({
-    page: ['css/filament/Admin/Pages/subscription-plans.css', 'css/filament/Admin/Pages/plan-details.css'],
-    bundles: adminBundleStyles('PlanDetails'),
-  });
 
   useEffect(() => {
     setSubscriptionPage(1);

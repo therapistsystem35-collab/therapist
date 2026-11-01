@@ -4,7 +4,7 @@
 .ba-title { font-size: 1.1rem; font-weight: 700; margin: 0 0 8px; }
 .ba-muted { color: #5b6b77; font-size: 0.9rem; margin: 4px 0; }
 .ba-label { display: block; font-weight: 600; margin-block: 12px 4px; font-size: 0.9rem; }
-.ba-input { inline-size: 100%; min-block-size: 44px; padding: 8px 12px; border: 1px solid #c9d3da; border-radius: 10px; background: #fff; font: inherit; }
+.ba-input{inline-size: 100%; border: 1px solid #c9d3da; background: #fff; font: inherit;}
 .ba-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-block: 10px; }
 .ba-slot { min-block-size: 44px; border: 1px solid #0a6c74; border-radius: 10px; background: #fff; color: #0a6c74; font-weight: 700; cursor: pointer; }
 .ba-slot--on, .ba-slot:hover { background: #0a6c74; color: #fff; }

@@ -1628,17 +1628,14 @@
     gap: 0.5rem;
 }
 
-.therapist-details__whatsapp-date-range input[type="date"] {
-    min-height: 2.25rem;
+.therapist-details__whatsapp-date-range input[type="date"]{
     border: 1px solid #e5e7eb;
-    border-radius: 0.5rem;
     background: #ffffff;
-    padding: 0.35rem 0.65rem;
     font-size: 0.875rem;
     color: #111827;
 }
 
-.dark .therapist-details__whatsapp-date-range input[type="date"] {
+.dark .therapist-details__whatsapp-date-range input[type="date"]{
     border-color: rgba(148, 163, 184, 0.25);
     background: #0f172a;
     color: #f8fafc;

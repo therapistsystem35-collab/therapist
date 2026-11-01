@@ -126,19 +126,17 @@ html[data-theme='dark'] .fi-panel-physio .analytics-page {
     border-radius: var(--physio-radius-sm);
 }
 
-.analytics-period-pills button {
-    padding: 6px 14px;
+.analytics-period-pills button{
     font-size: var(--physio-font-sm);
     font-weight: 500;
     color: #6b7280;
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 6px;
     cursor: pointer;
     line-height: 1.2;
 }
 
-.analytics-period-pills button.is-active {
+.analytics-period-pills button.is-active{
     background: #e8f2f8;
     color: #155a7f;
     border-color: rgba(26, 107, 158, 0.28);
@@ -150,13 +148,11 @@ html[data-theme='dark'] .fi-panel-physio .analytics-page {
     color: var(--physio-muted);
 }
 
-.analytics-filter-group--date input[type="date"] {
-    padding: 7px 10px;
+.analytics-filter-group--date input[type="date"]{
     font-size: var(--physio-font-sm);
     color: #374151;
     background: #ffffff;
     border: 1px solid #e5e7eb;
-    border-radius: var(--physio-radius-sm);
     min-width: 140px;
 }
 
@@ -899,27 +895,22 @@ html[data-theme='dark'] .fi-panel-physio .analytics-page {
 }
 
 /* Touch targets: sized by --analytics-touch-target (see the responsive layer). */
-.analytics-period-pills button,
-.analytics-filter-group--date input[type='date'],
-.analytics-filter-group .pcd-btn,
-.analytics-date-range__apply,
-.analytics-row-book {
+.analytics-filter-group .pcd-btn, .analytics-date-range__apply, .analytics-row-book {
     min-height: var(--analytics-touch-target);
 }
 
-.analytics-filter-group--date input[type='date'] {
+.analytics-filter-group--date input[type='date']{
     font-size: var(--analytics-input-font);
 }
 
 @container main (max-width: 51.9375rem) {
-    .analytics-period-pills button {
-        padding: 10px 14px;
-        flex: 1 1 0;
-    }
+    .analytics-period-pills button{
+    flex: 1 1 0;
+}
 
-    .analytics-filter-group--date input[type='date'] {
-        flex: 1 1 8rem;
-    }
+    .analytics-filter-group--date input[type='date']{
+    flex: 1 1 8rem;
+}
 
     .analytics-stat-card {
         padding: 16px;
@@ -1060,11 +1051,11 @@ html[data-theme='dark'] .fi-panel-physio .analytics-page :is(.analytics-period-p
     background: var(--physio-table-head);
 }
 
-html[data-theme='dark'] .fi-panel-physio .analytics-period-pills button {
+html[data-theme='dark'] .fi-panel-physio .analytics-period-pills button{
     color: var(--physio-muted);
 }
 
-html[data-theme='dark'] .fi-panel-physio .analytics-period-pills button.is-active {
+html[data-theme='dark'] .fi-panel-physio .analytics-period-pills button.is-active{
     background: rgba(91, 164, 224, 0.18);
     color: #9ec9ea;
     border-color: rgba(91, 164, 224, 0.28);

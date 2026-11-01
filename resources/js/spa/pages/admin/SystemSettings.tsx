@@ -12,8 +12,6 @@ import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 import type { PhoneCountryOption } from '../../lib/phone';
 
@@ -47,10 +45,6 @@ const SECTION_LABEL: Record<SaveTarget, string> = {
  * Notification toggles and their Save button stay disabled. Backup streams the existing dump.
  */
 export function SystemSettingsPage() {
-  const stylesReady = usePageStyles({
-    page: [],
-    bundles: adminBundleStyles('SystemSettings'),
-  });
   usePageMeta({ title: 'Settings', breadcrumbs: [{ url: null, label: 'Settings' }] });
 
   const settings = useQuery({
@@ -172,7 +166,7 @@ export function SystemSettingsPage() {
   });
 
   const saving = saveGeneral.isPending || saveProfile.isPending || saveLimits.isPending;
-  const loading = !stylesReady || settings.isPending || general === null;
+  const loading = settings.isPending || general === null;
   const notifications = settings.data?.data.formNotifications;
   const countries = settings.data?.data.phone_countries ?? [];
 

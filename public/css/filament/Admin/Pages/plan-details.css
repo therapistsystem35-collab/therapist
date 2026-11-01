@@ -241,11 +241,9 @@
     color: #94a3b8;
 }
 
-.plan-details-page__filter-input {
+.plan-details-page__filter-input{
     appearance: auto;
     min-width: 9rem;
-    padding: 0.5rem 0.65rem;
-    border-radius: 0.6rem;
     border: 1px solid #e5e7eb;
     background: #ffffff;
     color: #111827;
@@ -253,13 +251,9 @@
     font-weight: 400;
 }
 
-.plan-details-page__filter-input:focus {
-    outline: 2px solid rgba(62, 106, 179, 0.5);
-    outline-offset: 1px;
-    border-color: rgba(62, 106, 179, 0.6);
-}
 
-.dark .plan-details-page__filter-input {
+
+.dark .plan-details-page__filter-input{
     background: rgba(15, 23, 42, 0.6);
     border-color: rgba(148, 163, 184, 0.22);
     color: #f8fafc;

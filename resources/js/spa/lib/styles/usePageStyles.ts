@@ -1,29 +1,20 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Page-scoped CSS for the SPA (migration Phase 1.3).
+ * Stylesheets for the auth host (resources/views/spa-auth.blade.php).
  *
- * Today each Filament page loads only its own CSS, in this <head> order:
- *   base (Filament) → PAGE CSS → panel list → REGISTRY BUNDLES
- * Vite route-chunk CSS would always land at the end of <head> and stay loaded after leaving the
- * page (order change + leaks between pages). Instead, this hook inserts plain <link>s to the
- * same /public files at the two slots the host view renders
- * (resources/views/spa/partials/head-styles.blade.php):
- *   <meta name="tl-css-slot" content="page">     ← `page` files go right before this
- *   <meta name="tl-css-slot" content="bundles">  ← `bundles` files go right before this
- * and removes them when the page unmounts, so only the current page's CSS is loaded.
+ * Panel pages do not use this. Their CSS is the panel import list
+ * (resources/js/spa/styles/{admin,physio,patient}.css), linked by the panel host.
+ * Auth screens still insert /public files before the page slot, and this hook removes
+ * them when the screen unmounts.
  *
- * Usage in a page module:
- *   const ready = usePageStyles({
- *     page: ['css/filament/Physio/Pages/patients.css'],   // the page's @push('styles') files, in order
- *     bundles: physioBundleStyles('PatientsList'),         // lib/styles/registry.ts
- *   });
+ *   const ready = usePageStyles({ page: ['css/login.css'] });
  *
- * Paths are relative to /public (no leading slash), exactly as in the Blade/registries.
- * Returns true once every stylesheet has loaded (or failed), so the page can hold its loader.
+ * Paths are relative to /public (no leading slash).
+ * Returns true once every stylesheet has loaded (or failed), so the screen can hide its loader.
  */
 
-type Slot = 'page' | 'bundles';
+type Slot = 'page';
 
 type Entry = {
   el: HTMLLinkElement;
@@ -112,17 +103,15 @@ function place(paths: string[], slot: Slot): void {
   }
 }
 
-export function usePageStyles({ page = [], bundles = [] }: { page?: string[]; bundles?: string[] }): boolean {
-  const key = JSON.stringify([page, bundles]);
+export function usePageStyles({ page = [] }: { page?: string[] }): boolean {
+  const key = JSON.stringify(page);
   const [readyKey, setReadyKey] = useState<string | null>(null);
 
   useEffect(() => {
-    const [pagePaths, bundlePaths] = JSON.parse(key) as [string[], string[]];
-    const all = [...pagePaths, ...bundlePaths];
-    const acquired = all.map(acquire);
+    const pagePaths = JSON.parse(key) as string[];
+    const acquired = pagePaths.map(acquire);
 
     place(pagePaths, 'page');
-    place(bundlePaths, 'bundles');
 
     let active = true;
 
@@ -134,7 +123,7 @@ export function usePageStyles({ page = [], bundles = [] }: { page?: string[]; bu
 
     return () => {
       active = false;
-      all.forEach(release);
+      pagePaths.forEach(release);
     };
   }, [key]);
 

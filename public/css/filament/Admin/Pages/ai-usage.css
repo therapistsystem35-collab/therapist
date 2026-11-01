@@ -105,34 +105,29 @@
     gap: 0.5rem;
 }
 
-.admin-ai-usage__period-pills button {
+.admin-ai-usage__period-pills button{
     border: 1px solid var(--admin-dash-border);
     background: var(--admin-dash-surface);
     color: var(--admin-dash-muted);
-    border-radius: 9999px;
-    padding: 0.4rem 0.9rem;
     font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
     transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
-.admin-ai-usage__period-pills button:hover {
+.admin-ai-usage__period-pills button:hover{
     border-color: var(--admin-dash-primary);
     color: var(--admin-dash-primary);
 }
 
-.admin-ai-usage__period-pills button:focus-visible {
-    outline: 2px solid var(--admin-dash-primary);
-    outline-offset: 2px;
-}
 
-.admin-ai-usage__period-pills button:disabled {
+
+.admin-ai-usage__period-pills button:disabled{
     opacity: 0.6;
     cursor: not-allowed;
 }
 
-.admin-ai-usage__period-pills button.is-active {
+.admin-ai-usage__period-pills button.is-active{
     border-color: var(--admin-dash-primary);
     background: var(--admin-dash-primary-soft);
     color: var(--admin-dash-primary);
@@ -150,19 +145,14 @@
     color: var(--admin-dash-muted);
 }
 
-.admin-ai-usage__date-range input[type="date"] {
+.admin-ai-usage__date-range input[type="date"]{
     border: 1px solid var(--admin-dash-border);
-    border-radius: 0.5rem;
-    padding: 0.45rem 0.65rem;
     font-size: 0.8125rem;
     color: var(--admin-dash-text);
     background: var(--admin-dash-surface);
 }
 
-.admin-ai-usage__date-range input[type="date"]:focus-visible {
-    outline: 2px solid var(--admin-dash-primary);
-    outline-offset: 2px;
-}
+
 
 .admin-ai-usage__stats {
     display: grid;
@@ -355,15 +345,10 @@
     border: 0;
 }
 
-@media (max-width: 767px) {
-    .admin-ai-usage__period-pills button,
-    .admin-ai-usage__date-range input[type="date"] {
-        min-height: 44px;
-    }
-}
+
 
 @media (prefers-reduced-motion: reduce) {
-    .admin-ai-usage__period-pills button {
-        transition: none;
-    }
+    .admin-ai-usage__period-pills button{
+    transition: none;
+}
 }

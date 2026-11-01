@@ -8,8 +8,6 @@ import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type SeedItem = {
@@ -25,10 +23,6 @@ type SeedItem = {
  * Catalog seeds. Markup matches seeds.blade.php.
  */
 export function SeedsPage() {
-  const stylesReady = usePageStyles({
-    page: ['css/filament/Admin/Pages/seeds.css'],
-    bundles: adminBundleStyles('Seeds'),
-  });
   usePageMeta({ title: 'Seeds', breadcrumbs: [{ url: null, label: 'Seeds' }] });
 
   const catalog = useQuery({
@@ -50,7 +44,7 @@ export function SeedsPage() {
     },
   });
 
-  const loading = !stylesReady || catalog.isPending;
+  const loading = catalog.isPending;
 
   return (
     <PageFrame>

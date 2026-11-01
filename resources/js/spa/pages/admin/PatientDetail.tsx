@@ -13,8 +13,6 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type Guardian = { id: string; name: string; phone_display: string; relationship: string; edit: { first_name: string; last_name: string; phone: string; relationship: string } };
@@ -52,7 +50,6 @@ export function PatientDetailPage() {
   const [guardian, setGuardian] = useState<Guardian | null>(null);
   const [removeId, setRemoveId] = useState<string | null>(null);
 
-  usePageStyles({ page: ['css/filament/Admin/Pages/patient-detail.css'], bundles: adminBundleStyles('PatientDetail') });
 
   const detail = useQuery({
     queryKey: queryKeys.admin.patient(id),

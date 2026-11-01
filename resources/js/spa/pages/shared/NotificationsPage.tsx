@@ -16,7 +16,6 @@ import { openExportDownloadUrl, INBOX_UPDATED_WINDOW_EVENT } from '../../lib/rea
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { BroadcastModal } from '../admin/BroadcastModal';
 import { spaConfig } from '../../lib/spaConfig';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { cn } from '../../lib/cn';
 
 /**
@@ -88,10 +87,6 @@ const PER_PAGE = 50;
 export function NotificationsPage() {
   const panel = spaConfig().panel ?? 'patient';
   usePageMeta({ title: 'Notifications' });
-  usePageStyles({
-    page: panel === 'patient' ? [] : ['css/filament/form-modal.css', 'css/filament/shared/notifications.css'],
-    bundles: panel === 'physio' ? ['css/filament/Physio/physio-pcd-components.css'] : [],
-  });
 
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState<Filters>({ tab: 'all', range: 'all_time', from: '', to: '', search: '', page: 1 });

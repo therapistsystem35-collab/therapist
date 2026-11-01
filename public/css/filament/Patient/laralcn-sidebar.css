@@ -1,121 +1,15 @@
 /* LaralCN sidebar-01 full shell (Patient) — replaces Filament sidebar + topbar chrome. */
 
 .patient-laralcn-shell {
-    --pt-panel-bg: #f8fafc;
-    --pt-panel-surface: #ffffff;
-    --pt-panel-surface-alt: #f1f5f9;
-    --pt-panel-text: #0f172a;
-    --pt-panel-text-muted: #6b7280;
-    --pt-panel-border: #e5e7eb;
-    --pt-panel-accent: #0ea5e9;
-    --pt-panel-accent-hover: #0284c7;
-    --pt-panel-accent-soft: rgba(14, 165, 233, 0.12);
-    --pt-panel-accent-contrast: #ffffff;
-    --pt-panel-brand-green: #4eae92;
-    --pt-panel-brand-blue: #2080be;
-    --pt-panel-frame-from: var(--pt-panel-brand-blue);
-    --pt-panel-frame-to: var(--pt-panel-brand-green);
-    --pt-panel-sidebar-bg: var(--pt-panel-frame-from);
-    --pt-panel-sidebar-text: #ffffff;
-    --pt-panel-sidebar-border: rgba(255, 255, 255, 0.18);
-    --pt-panel-sidebar-accent: color-mix(in srgb, var(--pt-panel-brand-blue) 42%, transparent);
-    --pt-panel-sidebar-accent-text: #ffffff;
-    --pt-panel-sidebar-ring: color-mix(in srgb, var(--pt-panel-brand-blue) 65%, transparent);
-    --pt-panel-topbar-bg: #ffffff;
-    --pt-panel-input-bg: #ffffff;
-    --pt-panel-input-border: #d1d5db;
-    --pt-panel-input-ring: rgba(14, 165, 233, 0.25);
-    --pt-panel-card-bg-elevated: #ffffff;
-    --patient-shell-frame-from: var(--pt-panel-frame-from);
-    --patient-shell-frame-to: var(--pt-panel-frame-to);
-    --patient-shell-frame-gradient: linear-gradient(
-        to bottom left,
-        var(--patient-shell-frame-to) 0%,
-        color-mix(in srgb, var(--patient-shell-frame-from) 50%, var(--patient-shell-frame-to)) 52%,
-        var(--patient-shell-frame-from) 100%
-    );
-    --patient-shell-frame: var(--patient-shell-frame-from);
-    --patient-shell-frame-gap: 0.5rem;
-    --patient-shell-content-radius: 0.875rem;
-    --sidebar-width: 16rem;
-    --sidebar-width-icon: 3rem;
-    --sidebar-width-mobile: 18rem;
-    /* Gradient sidebar + continuous frame around the main content card */
-    --sidebar: var(--pt-panel-sidebar-bg);
-    --sidebar-foreground: var(--pt-panel-sidebar-text);
-    --sidebar-primary: var(--pt-panel-accent-contrast);
-    --sidebar-primary-foreground: var(--pt-panel-accent);
-    --sidebar-accent: var(--pt-panel-sidebar-accent);
-    --sidebar-accent-foreground: var(--pt-panel-sidebar-accent-text);
-    --sidebar-border: var(--pt-panel-sidebar-border);
-    --sidebar-ring: var(--pt-panel-sidebar-ring);
-    --primary: var(--pt-panel-accent);
-    --primary-foreground: var(--pt-panel-accent-contrast);
-    --ring: var(--pt-panel-sidebar-ring);
-    --background: var(--pt-panel-surface);
-    --foreground: var(--pt-panel-text);
-    --border: var(--pt-panel-border);
-    --muted-foreground: var(--pt-panel-text-muted);
-    --accent: var(--pt-panel-surface-alt);
-    --accent-foreground: var(--pt-panel-text);
+    /* Theme values live in resources/css/theralink-theme.css. */
     display: flex;
     flex: 1 1 auto;
     flex-direction: row;
     min-height: 100svh;
     min-width: 0;
     width: 100%;
-    background: var(--patient-shell-frame-gradient);
+    background: var(--tl-color-frame-gradient);
     background-attachment: fixed;
-}
-
-html[data-theme='white'] .patient-laralcn-shell {
-    --pt-panel-surface: #ffffff;
-    --pt-panel-surface-alt: #f1f5f9;
-    --pt-panel-text: #0f172a;
-    --pt-panel-text-muted: #6b7280;
-    --pt-panel-border: #e5e7eb;
-    --pt-panel-accent: #0ea5e9;
-    --pt-panel-accent-hover: #0284c7;
-    --pt-panel-accent-soft: rgba(14, 165, 233, 0.12);
-    --pt-panel-frame-from: #ffffff;
-    --pt-panel-frame-to: #f8fafc;
-    --pt-panel-sidebar-bg: #f8fafc;
-    --pt-panel-sidebar-text: #0f172a;
-    --pt-panel-sidebar-border: #e5e7eb;
-    --pt-panel-sidebar-accent: #e0f2fe;
-    --pt-panel-sidebar-accent-text: #0369a1;
-    --pt-panel-sidebar-ring: #0ea5e9;
-    --pt-panel-topbar-bg: #ffffff;
-    --pt-panel-input-bg: #ffffff;
-    --pt-panel-input-border: #d1d5db;
-    --pt-panel-input-ring: rgba(14, 165, 233, 0.25);
-    --patient-shell-frame-gradient: linear-gradient(to bottom left, #f8fafc 0%, #ffffff 100%);
-}
-
-html[data-theme='dark'] .patient-laralcn-shell {
-    --pt-panel-surface: #0f172a;
-    --pt-panel-surface-alt: #111c34;
-    --pt-panel-text: #f8fafc;
-    --pt-panel-text-muted: #94a3b8;
-    --pt-panel-border: rgba(148, 163, 184, 0.15);
-    --pt-panel-accent: #38bdf8;
-    --pt-panel-accent-hover: #7dd3fc;
-    --pt-panel-accent-soft: rgba(56, 189, 248, 0.18);
-    --pt-panel-accent-contrast: #08111f;
-    --pt-panel-frame-from: #08111f;
-    --pt-panel-frame-to: #0f2740;
-    --pt-panel-sidebar-bg: #0a1629;
-    --pt-panel-sidebar-text: #e2e8f0;
-    --pt-panel-sidebar-border: rgba(148, 163, 184, 0.14);
-    --pt-panel-sidebar-accent: rgba(56, 189, 248, 0.16);
-    --pt-panel-sidebar-accent-text: #e0f2fe;
-    --pt-panel-sidebar-ring: rgba(56, 189, 248, 0.5);
-    --pt-panel-topbar-bg: #0f172a;
-    --pt-panel-input-bg: #111c34;
-    --pt-panel-input-border: rgba(148, 163, 184, 0.22);
-    --pt-panel-input-ring: rgba(56, 189, 248, 0.24);
-    --pt-panel-card-bg-elevated: #111c34;
-    --patient-shell-frame-gradient: linear-gradient(to bottom left, #0f2740 0%, #0b1930 50%, #08111f 100%);
 }
 
 .patient-laralcn-shell__provider {
@@ -126,7 +20,7 @@ html[data-theme='dark'] .patient-laralcn-shell {
     min-height: 100svh;
     min-width: 0;
     width: 100%;
-    background: var(--patient-shell-frame-gradient);
+    background: var(--tl-color-frame-gradient);
     background-attachment: fixed;
 }
 
@@ -134,24 +28,24 @@ html[data-theme='dark'] .patient-laralcn-shell {
     background: var(--background);
     min-width: 0;
     flex: 1 1 auto;
-    margin: var(--patient-shell-frame-gap);
-    border-radius: var(--patient-shell-content-radius);
-    min-height: calc(100svh - (2 * var(--patient-shell-frame-gap)));
+    margin: var(--tl-size-shell-gap);
+    border-radius: var(--tl-radius-shell);
+    min-height: calc(100svh - (2 * var(--tl-size-shell-gap)));
 }
 
 .patient-laralcn-shell__header {
-    background: var(--pt-panel-topbar-bg);
+    background: var(--tl-color-topbar);
     position: relative;
     z-index: 30;
     min-height: 0;
     padding-block: 0.75rem;
     padding-inline: 1.5rem;
-    border-top-left-radius: var(--patient-shell-content-radius);
-    border-top-right-radius: var(--patient-shell-content-radius);
+    border-top-left-radius: var(--tl-radius-shell);
+    border-top-right-radius: var(--tl-radius-shell);
 }
 
 .patient-laralcn-shell .laralcn-sidebar-account-email {
-    color: color-mix(in srgb, var(--pt-panel-sidebar-text) 75%, transparent);
+    color: color-mix(in srgb, var(--tl-color-sidebar-text) 75%, transparent);
 }
 
 .patient-laralcn-shell [data-sidebar='menu-button'] {
@@ -345,25 +239,29 @@ html[data-theme='white'] .patient-laralcn-shell [data-collapsible='icon'] .laral
 
 .patient-laralcn-shell__header-account [role="menu"],
 .patient-laralcn-shell__header-account [data-slot="dropdown-menu-content"] {
-    border: 1px solid var(--pt-panel-border);
+    border: 1px solid var(--tl-color-border);
     border-radius: 0.875rem;
-    background: var(--pt-panel-surface-alt);
-    color: var(--pt-panel-text);
+    background: var(--tl-color-surface-subtle);
+    color: var(--tl-color-text);
     box-shadow: 0 18px 38px rgba(2, 6, 23, 0.28);
 }
 
 .patient-laralcn-shell__header-account form > button {
-    color: var(--pt-panel-text);
+    color: var(--tl-color-text);
 }
 
 .patient-laralcn-shell__header-account form > button:hover {
-    background: var(--pt-panel-accent-soft);
-    color: var(--pt-panel-text);
+    background: var(--tl-color-brand-wash);
+    color: var(--tl-color-text);
 }
 
 .patient-laralcn-shell .laralcn-sidebar-account-footer {
     margin-top: auto;
-    background: color-mix(in srgb, var(--pt-panel-sidebar-bg) 90%, black 10%);
+    background-color: transparent !important;
+    background-image: var(--tl-color-frame-gradient) !important;
+    background-attachment: fixed !important;
+    border-top: 0 !important;
+    box-shadow: none !important;
 }
 
 .patient-laralcn-shell .laralcn-sidebar-account {
@@ -372,15 +270,15 @@ html[data-theme='white'] .patient-laralcn-shell [data-collapsible='icon'] .laral
 
 .patient-laralcn-shell .laralcn-sidebar-logout-btn {
     min-width: 2.5rem;
-    background: color-mix(in srgb, var(--pt-panel-sidebar-bg) 72%, white 28%);
-    border-color: var(--pt-panel-sidebar-border);
-    color: var(--pt-panel-sidebar-text);
+    background: transparent;
+    border-color: var(--tl-color-sidebar-border);
+    color: var(--tl-color-sidebar-text);
 }
 
 .patient-laralcn-shell .laralcn-sidebar-logout-btn:hover {
-    background: rgba(220, 38, 38, 0.18);
-    border-color: rgba(248, 113, 113, 0.42);
-    color: #ffffff;
+    background: color-mix(in srgb, var(--tl-color-error) 18%, transparent);
+    border-color: color-mix(in srgb, var(--tl-color-error) 42%, transparent);
+    color: var(--tl-color-sidebar-text);
 }
 
 .patient-laralcn-shell .laralcn-sidebar-logout-btn svg,
@@ -401,7 +299,7 @@ html[data-theme='white'] .patient-laralcn-shell [data-collapsible='icon'] .laral
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--pt-panel-text-muted);
+    color: var(--tl-color-text-muted);
     white-space: nowrap;
 }
 
@@ -418,11 +316,11 @@ html[data-theme='white'] .patient-laralcn-shell [data-collapsible='icon'] .laral
     min-width: 8.5rem;
     height: 2.5rem;
     padding: 0 0.75rem 0 0.875rem;
-    border: 1px solid var(--pt-panel-input-border);
+    border: 1px solid var(--tl-color-input-border);
     border-radius: 0.75rem;
     background:
-        linear-gradient(180deg, color-mix(in srgb, var(--pt-panel-input-bg) 96%, white), var(--pt-panel-input-bg));
-    color: var(--pt-panel-text);
+        linear-gradient(180deg, color-mix(in srgb, var(--tl-color-input) 96%, white), var(--tl-color-input));
+    color: var(--tl-color-text);
     font-size: 0.875rem;
     font-weight: 600;
     line-height: 1;
@@ -431,15 +329,15 @@ html[data-theme='white'] .patient-laralcn-shell [data-collapsible='icon'] .laral
 }
 
 .patient-theme-selector__trigger:hover {
-    border-color: color-mix(in srgb, var(--pt-panel-accent) 35%, var(--pt-panel-input-border));
+    border-color: color-mix(in srgb, var(--tl-color-brand) 35%, var(--tl-color-input-border));
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
 }
 
 .patient-theme-selector__trigger[aria-expanded='true'],
 .patient-theme-selector__trigger:focus-visible {
     outline: none;
-    border-color: color-mix(in srgb, var(--pt-panel-accent) 45%, var(--pt-panel-input-border));
-    box-shadow: 0 0 0 3px var(--pt-panel-input-ring);
+    border-color: color-mix(in srgb, var(--tl-color-brand) 45%, var(--tl-color-input-border));
+    box-shadow: 0 0 0 3px var(--tl-color-input-ring);
 }
 
 .patient-theme-selector__trigger-label {
@@ -450,7 +348,7 @@ html[data-theme='white'] .patient-laralcn-shell [data-collapsible='icon'] .laral
 
 .patient-theme-selector__chevron {
     flex: 0 0 auto;
-    color: var(--pt-panel-text-muted);
+    color: var(--tl-color-text-muted);
     transition: transform 0.15s ease;
 }
 
@@ -465,9 +363,9 @@ html[data-theme='white'] .patient-laralcn-shell [data-collapsible='icon'] .laral
     z-index: 50;
     width: 11rem;
     padding: 0.35rem;
-    border: 1px solid var(--pt-panel-border);
+    border: 1px solid var(--tl-color-border);
     border-radius: 0.75rem;
-    background: var(--pt-panel-card-bg-elevated);
+    background: var(--tl-color-surface-elevated);
     box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.08);
     isolation: isolate;
 }
@@ -481,7 +379,7 @@ html[data-theme='white'] .patient-laralcn-shell [data-collapsible='icon'] .laral
     min-height: 2.2rem;
     padding: 0.45rem 0.55rem;
     border-radius: 0.5rem;
-    color: var(--pt-panel-text-muted);
+    color: var(--tl-color-text-muted);
     font-size: 0.875rem;
     font-weight: 600;
     text-align: left;
@@ -492,32 +390,32 @@ html[data-theme='white'] .patient-laralcn-shell [data-collapsible='icon'] .laral
 .patient-theme-selector__menu-item:hover,
 .patient-theme-selector__menu-item:focus-visible {
     outline: none;
-    color: var(--pt-panel-text);
-    background: var(--pt-panel-accent-soft);
+    color: var(--tl-color-text);
+    background: var(--tl-color-brand-wash);
 }
 
 .patient-theme-selector__menu-item.is-active {
-    color: var(--pt-panel-accent);
-    background: color-mix(in srgb, var(--pt-panel-accent) 11%, var(--pt-panel-card-bg-elevated));
+    color: var(--tl-color-brand);
+    background: color-mix(in srgb, var(--tl-color-brand) 11%, var(--tl-color-surface-elevated));
 }
 
 .patient-theme-selector__swatch {
     width: 0.75rem;
     height: 0.75rem;
     border-radius: 9999px;
-    border: 1px solid color-mix(in srgb, var(--pt-panel-border) 70%, transparent);
+    border: 1px solid color-mix(in srgb, var(--tl-color-border) 70%, transparent);
 }
 
 .patient-theme-selector__swatch--colored {
-    background: linear-gradient(135deg, #2080be 0%, #4eae92 100%);
+    background: var(--tl-swatch-colored);
 }
 
 .patient-theme-selector__swatch--white {
-    background: #ffffff;
+    background: var(--tl-swatch-white);
 }
 
 .patient-theme-selector__swatch--dark {
-    background: #0f172a;
+    background: var(--tl-swatch-dark);
 }
 
 .patient-theme-selector__check {
@@ -531,8 +429,8 @@ html[data-theme='white'] .patient-laralcn-shell [data-collapsible='icon'] .laral
 
 html[data-theme='dark'] .fi-panel-patient .patient-theme-selector__trigger {
     background:
-        linear-gradient(180deg, color-mix(in srgb, var(--pt-panel-input-bg) 92%, white), var(--pt-panel-input-bg));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pt-panel-border) 35%, transparent);
+        linear-gradient(180deg, color-mix(in srgb, var(--tl-color-input) 92%, white), var(--tl-color-input));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-color-border) 35%, transparent);
 }
 
 html[data-theme='dark'] .fi-panel-patient .patient-theme-selector__menu {
@@ -664,7 +562,7 @@ html[data-theme='dark'] .fi-panel-patient .patient-theme-selector__menu {
 .patient-laralcn-shell .laralcn-sidebar-panel__inner,
 .patient-laralcn-shell .laralcn-sidebar-mobile__panel {
     background-color: transparent !important;
-    background-image: var(--patient-shell-frame-gradient) !important;
+    background-image: var(--tl-color-frame-gradient) !important;
     background-attachment: fixed !important;
     border-right: 0 !important;
     border-left: 0 !important;
@@ -673,7 +571,7 @@ html[data-theme='dark'] .fi-panel-patient .patient-theme-selector__menu {
 
 html[data-theme='white'] .patient-laralcn-shell .laralcn-sidebar-panel__inner,
 html[data-theme='white'] .patient-laralcn-shell .laralcn-sidebar-mobile__panel {
-    box-shadow: inset -1px 0 0 var(--pt-panel-sidebar-border) !important;
+    box-shadow: inset -1px 0 0 var(--tl-color-sidebar-border) !important;
 }
 
 .patient-laralcn-shell button[title="Toggle Sidebar"][tabindex="-1"]::after,
@@ -682,7 +580,7 @@ html[data-theme='white'] .patient-laralcn-shell .laralcn-sidebar-mobile__panel {
 }
 
 html[data-theme='white'] .patient-laralcn-shell button[title="Toggle Sidebar"][tabindex="-1"]:hover::after {
-    background: var(--pt-panel-sidebar-border) !important;
+    background: var(--tl-color-sidebar-border) !important;
 }
 
 @supports not (height: 100dvh) {

@@ -359,12 +359,9 @@
     gap: 0.75rem;
 }
 
-.psd-treatment-editor__input {
+.psd-treatment-editor__input{
     width: 100%;
-    min-height: 8.5rem;
-    padding: 0.875rem 1rem;
     border: 1px solid #e5e7eb;
-    border-radius: 0.875rem;
     background: #ffffff;
     font-size: 0.875rem;
     line-height: 1.6;
@@ -375,12 +372,9 @@
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.psd-treatment-editor__input:focus {
-    border-color: var(--pcd-section-accent, #1a6b9e);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--pcd-section-accent, #1a6b9e) 18%, transparent);
-}
 
-.psd-treatment-editor__input.is-invalid {
+
+.psd-treatment-editor__input.is-invalid{
     border-color: #dc2626;
 }
 
@@ -414,7 +408,7 @@ html[data-theme='dark'] .fi-panel-physio .psd-session-treatment-card {
     --pcd-section-head-border: rgba(91, 164, 224, 0.28);
 }
 
-html[data-theme='dark'] .fi-panel-physio .psd-treatment-editor__input {
+html[data-theme='dark'] .fi-panel-physio .psd-treatment-editor__input{
     background: #0f172a;
     border-color: rgba(148, 163, 184, 0.2);
     color: #f8fafc;

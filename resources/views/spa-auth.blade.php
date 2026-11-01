@@ -1,7 +1,7 @@
 {{--
     React login host (migration X1). Same document chrome as resources/views/auth/login.blade.php:
-    no panel shell, body.auth-theme-gradient, robots noindex. Page CSS is inserted by usePageStyles
-    at the slots below (css/login.css, page-loader, loading, heartbeat loader).
+    no panel shell, body.auth-theme-gradient, robots noindex.     Page CSS is inserted by usePageStyles before the page slot
+    (css/login.css, page-loader, loading, heartbeat loader).
 --}}
 <!DOCTYPE html>
 <html lang="en">
@@ -14,7 +14,14 @@
     <meta name="csrf-token" content="{{ csrf_token() }}" />
     @include('partials.favicon')
     <meta name="tl-css-slot" content="page">
-    <meta name="tl-css-slot" content="bundles">
+    {{-- Turnstile allows localhost and rejects 127.0.0.1, which leaves Sign In disabled. --}}
+    @if (parse_url((string) config('app.url'), PHP_URL_HOST) === 'localhost')
+        <script nonce="{{ $cspNonce ?? '' }}">
+            if (location.hostname === '127.0.0.1') {
+                location.replace(location.href.replace('//127.0.0.1', '//localhost'));
+            }
+        </script>
+    @endif
     <script nonce="{{ $cspNonce ?? '' }}">
         window.__theralinkSpa = @js($spaConfig);
     </script>

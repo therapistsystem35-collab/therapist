@@ -551,7 +551,7 @@
     border-top: 1px solid var(--pt-border, #E2E8F0);
 }
 
-.pt-therapist-card-actions .tm-btn {
+.pt-therapist-card-actions .tm-btn{
     flex: 1;
     justify-content: center;
     text-decoration: none;
@@ -883,7 +883,7 @@
         align-items: stretch;
     }
 
-    .pt-case-report-card .tm-btn {
-        width: 100%;
-    }
+    .pt-case-report-card .tm-btn{
+    width: 100%;
+}
 }

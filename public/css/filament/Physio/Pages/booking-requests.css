@@ -77,7 +77,7 @@ html[data-theme='dark'] .fi-panel-physio .brs {
 
 /* Touch: every action is at least 44 px, with no hover only affordance (iPad, spec C5). */
 .brs__btn { min-block-size: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.brs :is(button, a, input, select, textarea):focus-visible {
+.brs :is(a):focus-visible {
     outline: 2px solid var(--brs-focus);
     outline-offset: 2px;
 }
@@ -96,7 +96,7 @@ html[data-theme='dark'] .fi-panel-physio .brs {
 .brs__row--conflict { border-color: var(--brs-conflict-border); background: var(--brs-conflict-bg); }
 .brs__row-top { display: flex; align-items: center; gap: 10px; }
 .brs__check { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 44px; min-block-size: 44px; margin-inline-start: -10px; }
-.brs__check input { width: 20px; height: 20px; }
+.brs__check input{width: 20px;}
 .brs__who { display: flex; align-items: center; gap: 8px; flex: 1; min-inline-size: 0; }
 .brs__name { margin: 0; font-size: 1rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -120,7 +120,7 @@ html[data-theme='dark'] .fi-panel-physio .brs {
 .brs__contact-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .brs__contact-icon { width: 16px; height: 16px; flex: none; }
 .brs__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 10px; }
-.brs__actions .tm-btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+.brs__actions .tm-btn[disabled]{opacity: 0.45; cursor: not-allowed;}
 
 .brs__dialog-wrap { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgba(15, 34, 48, 0.45); padding: 16px; }
 /* Fits a 768 px wide iPad in both orientations: the width is capped and a tall dialog scrolls inside itself. */
@@ -132,24 +132,28 @@ html[data-theme='dark'] .fi-panel-physio .brs {
 .brs__dialog-title { margin: 0 0 6px; font-size: 1.0625rem; font-weight: 700; }
 .brs__fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .brs__radio { display: flex; align-items: center; gap: 10px; min-block-size: 44px; }
-.brs__radio input, .brs__choice input { width: 20px; height: 20px; flex: none; }
+.brs__radio input { width: 20px; height: 20px; flex: none; }.brs__choice input{width: 20px; flex: none;}
 /* One card per accept choice: a heading and one plain line. The whole card is the tap target. */
 .brs__choice {
     display: flex; align-items: flex-start; gap: 12px; min-block-size: 44px; margin-block: 8px;
     padding: 12px; border: 1px solid var(--brs-border); border-radius: 10px; cursor: pointer;
 }
-.brs__choice input { margin-block-start: 2px; }
+.brs__choice input{margin-block-start: 2px;}
 .brs__choice:has(input:checked) { border-color: var(--brs-focus); box-shadow: inset 0 0 0 1px var(--brs-focus); }
 .brs__choice:has(input:focus-visible) { outline: 2px solid var(--brs-focus); outline-offset: 2px; }
 .brs__choice-text { display: grid; gap: 2px; }
 .brs__choice-title { font-weight: 700; }
 .brs__choice-hint { font-size: 0.8125rem; color: var(--brs-muted); }
 .brs__label { display: block; margin-block: 10px 4px; font-weight: 600; font-size: 0.875rem; }
-.brs__input, .brs__textarea {
-    inline-size: 100%; min-block-size: 44px; border: 1px solid #8a9aa6; border-radius: 8px; padding: 8px 10px;
-    font: inherit; font-size: max(16px, 1rem); background: var(--brs-surface); color: inherit;
+.brs__input, .brs__textarea{
+    inline-size: 100%;
+    border: 1px solid #8a9aa6;
+    font: inherit;
+    font-size: max(16px, 1rem);
+    background: var(--brs-surface);
+    color: inherit;
 }
-.brs__input[aria-invalid='true'], .brs__textarea[aria-invalid='true'] { border-color: var(--brs-danger-text); }
+.brs__input[aria-invalid='true'], .brs__textarea[aria-invalid='true']{border-color: var(--brs-danger-text);}
 .brs__error { color: var(--brs-danger-text); font-size: 0.8125rem; margin: 6px 0 0; }
 .brs__dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-block-start: 14px; }
 

@@ -25,3 +25,21 @@
 @import '../../../../public/css/filament/shared/scrollbar.css';
 @import '../../../../public/css/filament/loading.css';
 @import '../../../../public/css/filament/shared/filament-toast.css';
+@import './tokens.css';
+
+/* Accent only. Control shape lives in tokens.css. */
+html:has(.fi-panel-patient) {
+    --primary: #0ea5e9;
+    --color-primary: var(--primary);
+    --tm-brand: var(--primary);
+    --tm-brand-hover: color-mix(in srgb, var(--primary) 82%, #0f172a);
+    --tl-color-brand: var(--primary);
+    --tl-color-brand-hover: var(--tm-brand-hover);
+    --pt-primary: var(--primary);
+    --pt-primary-dark: var(--tm-brand-hover);
+    --tm-brand-soft-border: color-mix(in srgb, var(--primary) 28%, transparent);
+    --tm-brand-soft-bg: color-mix(in srgb, var(--primary) 12%, transparent);
+    --tm-brand-soft-text: color-mix(in srgb, var(--primary) 55%, #0f172a);
+    --panel-primary: var(--primary);
+    --tl-loading-primary: var(--primary);
+}

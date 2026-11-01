@@ -330,43 +330,32 @@
     font-weight: 700;
 }
 
-.tpl-fillout-input,
-.tpl-fillout-field select.tpl-fillout-input {
+.tpl-fillout-input, .tpl-fillout-field select.tpl-fillout-input{
     width: 100%;
     box-sizing: border-box;
     border: 1px solid #dbe3ed;
-    border-radius: var(--physio-radius-md);
     background: #ffffff;
     color: #0f172a;
     font-size: var(--physio-font-base);
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.tpl-fillout-input {
-    min-height: 2.75rem;
-    padding: 0.65rem 0.85rem;
-}
 
-.tpl-fillout-input:focus {
-    outline: none;
-    border-color: rgba(26, 107, 158, 0.5);
-    box-shadow: 0 0 0 4px rgba(26, 107, 158, 0.12);
-}
 
-.tpl-fillout-input.is-invalid,
+
+
 .tpl-fillout-choice-group.is-invalid {
+    border-color: #ef4444;
+}.tpl-fillout-input.is-invalid{
     border-color: #ef4444;
 }
 
-.tpl-fillout-input--textarea {
-    min-height: 6.5rem;
+.tpl-fillout-input--textarea{
     resize: vertical;
     line-height: 1.5;
 }
 
-.tpl-fillout-field select.tpl-fillout-input {
-    min-height: 2.75rem;
-    padding: 0.55rem 2rem 0.55rem 0.85rem;
+.tpl-fillout-field select.tpl-fillout-input{
     cursor: pointer;
     appearance: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
@@ -375,9 +364,10 @@
     background-size: 1rem;
 }
 
-.tpl-fillout-input:disabled,
-.tpl-fillout-field select.tpl-fillout-input:disabled,
 .tpl-fillout-choice.is-disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}.tpl-fillout-input:disabled, .tpl-fillout-field select.tpl-fillout-input:disabled{
     opacity: 0.65;
     cursor: not-allowed;
 }
@@ -413,7 +403,7 @@
     box-shadow: 0 0 0 3px rgba(26, 107, 158, 0.1);
 }
 
-.tpl-fillout-choice input {
+.tpl-fillout-choice input{
     margin: 0;
     flex-shrink: 0;
 }
@@ -452,20 +442,17 @@ html[data-theme='dark'] .fi-panel-physio .tpl-fillout-section__rule {
     border-top-color: var(--physio-border, rgba(148, 163, 184, 0.15));
 }
 
-html[data-theme='dark'] .fi-panel-physio :is(.tpl-fillout-input, .tpl-fillout-field select.tpl-fillout-input, .tpl-fillout-preview, .tpl-fillout-secondary-btn, .tpl-fillout-scale-btn) {
+html[data-theme='dark'] .fi-panel-physio :is(.tpl-fillout-input, .tpl-fillout-field select.tpl-fillout-input, .tpl-fillout-preview, .tpl-fillout-secondary-btn, .tpl-fillout-scale-btn){
     background: var(--physio-surface-elevated, #111c34);
     border-color: var(--physio-border, rgba(148, 163, 184, 0.15));
     color: var(--physio-text, #f8fafc);
 }
 
-html[data-theme='dark'] .fi-panel-physio .tpl-fillout-field select.tpl-fillout-input {
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-field select.tpl-fillout-input{
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
 }
 
-html[data-theme='dark'] .fi-panel-physio .tpl-fillout-input:focus {
-    border-color: color-mix(in srgb, var(--physio-primary, #5ba4e0) 58%, var(--physio-border, rgba(148, 163, 184, 0.15)));
-    box-shadow: 0 0 0 4px rgba(91, 164, 224, 0.16);
-}
+
 
 html[data-theme='dark'] .fi-panel-physio .tpl-fillout-choice {
     border-color: var(--physio-border, rgba(148, 163, 184, 0.15));
@@ -637,29 +624,19 @@ html[data-theme='dark'] .fi-panel-physio .tpl-fillout-close:hover {
     display: none;
 }
 
-.tpl-fillout-body .tpl-fillout-input,
-.tpl-fillout-body .tpl-fillout-field select.tpl-fillout-input {
-    min-height: 2rem;
-    padding: 0.3rem 0.55rem;
+.tpl-fillout-body .tpl-fillout-input, .tpl-fillout-body .tpl-fillout-field select.tpl-fillout-input{
     font-size: 0.8125rem;
-    border-radius: 0.45rem;
     background: #ffffff;
 }
 
-.tpl-fillout-body .tpl-fillout-field select.tpl-fillout-input {
-    padding-right: 1.75rem;
+.tpl-fillout-body .tpl-fillout-field select.tpl-fillout-input{
     background-position: right 0.55rem center;
     background-size: 0.85rem;
 }
 
-.tpl-fillout-body .tpl-fillout-input--textarea {
-    min-height: 4.25rem;
-    padding: 0.45rem 0.55rem;
-}
 
-.tpl-fillout-body .tpl-fillout-input:focus {
-    box-shadow: 0 0 0 3px rgba(26, 107, 158, 0.12);
-}
+
+
 
 .tpl-fillout-body .tpl-fillout-choice-group {
     display: flex;
@@ -732,10 +709,7 @@ html[data-theme='dark'] .fi-panel-physio .tpl-fillout-close:hover {
     font-size: 0.8125rem;
 }
 
-.tpl-fillout-body .tpl-fillout-grid-input {
-    min-height: 1.75rem;
-    height: 1.75rem;
-    padding: 0.15rem 0.35rem;
+.tpl-fillout-body .tpl-fillout-grid-input{
     font-size: 0.75rem;
 }
 
@@ -866,26 +840,22 @@ html[data-theme='dark'] .fi-panel-physio .tpl-fillout-body .tpl-fillout-field + 
     border-bottom: none;
 }
 
-.tpl-fillout-grid-input {
+.tpl-fillout-grid-input{
     width: 3.625rem;
     max-width: 100%;
     border: 1px solid #e2e8f0;
-    border-radius: 0.375rem;
-    padding: 0.3125rem 0.375rem;
     font-size: 0.75rem;
     text-align: center;
     outline: none;
 }
 
-.tpl-fillout-grid-input:focus {
-    border-color: #1a6b9e;
-}
 
-.tpl-fillout-grid-input.is-invalid {
+
+.tpl-fillout-grid-input.is-invalid{
     border-color: #dc2626;
 }
 
-.tpl-fillout-grid-input:disabled {
+.tpl-fillout-grid-input:disabled{
     opacity: 0.65;
     cursor: not-allowed;
 }
@@ -970,11 +940,10 @@ html[data-theme='dark'] .fi-panel-physio .tpl-fillout-body .tpl-fillout-field + 
         color: #64748b;
     }
 
-    .tpl-fillout-grid-input {
-        min-height: 2.75rem;
-        width: 100%;
-        text-align: left;
-    }
+    .tpl-fillout-grid-input{
+    width: 100%;
+    text-align: left;
+}
 }
 
 @media (max-width: 480px) {
@@ -1096,11 +1065,10 @@ html[data-theme='dark'] .fi-panel-physio :is(.tpl-fillout-pill, .tpl-fillout-gri
         content: none;
     }
 
-    .rom-strength-fill .tpl-fillout-grid-input {
-        min-height: 1.75rem;
-        width: 3.625rem;
-        text-align: center;
-    }
+    .rom-strength-fill .tpl-fillout-grid-input{
+    width: 3.625rem;
+    text-align: center;
+}
 }
 
 html[data-theme='dark'] .fi-panel-physio .rom-strength-fill__panel + .rom-strength-fill__panel {

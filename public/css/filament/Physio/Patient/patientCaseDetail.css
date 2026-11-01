@@ -1831,27 +1831,20 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     color: #dc2626;
 }
 
-.pcd-input {
+.pcd-input{
     width: 100%;
     border: 1px solid #e5e7eb;
-    border-radius: var(--physio-radius-sm);
-    padding: 8px 12px;
     font-size: var(--physio-font-sm);
     color: var(--physio-text, #111827);
     outline: none;
     box-sizing: border-box;
 }
 
-.pcd-input:focus {
-    border-color: #1a6b9e;
-    box-shadow: 0 0 0 1px #b5d4f4;
-}
 
-.pcd-textarea {
+
+.pcd-textarea{
     width: 100%;
     border: 1px solid #e5e7eb;
-    border-radius: var(--physio-radius-sm);
-    padding: 8px 12px;
     font-size: var(--physio-font-sm);
     color: var(--physio-text, #111827);
     outline: none;
@@ -1863,10 +1856,7 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     padding: 9px 12px;
 }
 
-.pcd-textarea:focus {
-    border-color: #1a6b9e;
-    box-shadow: 0 0 0 1px #b5d4f4;
-}
+
 
 .pcd-form-actions {
     display: flex;
@@ -1880,16 +1870,11 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     margin: 4px 0 0;
 }
 
-.pcd-input.is-invalid,
-.pcd-textarea.is-invalid {
+.pcd-input.is-invalid, .pcd-textarea.is-invalid{
     border-color: #dc2626;
 }
 
-.pcd-input.is-invalid:focus,
-.pcd-textarea.is-invalid:focus {
-    outline-color: #dc2626;
-    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
-}
+
 
 .pcd-field-hint {
     font-size: var(--physio-font-2xs);
@@ -2364,51 +2349,41 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     line-height: 1.4;
 }
 
-.pcd-pain-slider__input {
+.pcd-pain-slider__input{
     -webkit-appearance: none;
     appearance: none;
     width: 100%;
-    height: 6px;
-    border-radius: 999px;
     background: var(--pcd-pain-track);
     outline: none;
     cursor: pointer;
     margin: 4px 0 0;
 }
 
-.pcd-pain-slider__input::-webkit-slider-thumb {
+.pcd-pain-slider__input::-webkit-slider-thumb{
     -webkit-appearance: none;
     appearance: none;
     width: 18px;
-    height: 18px;
-    border-radius: 50%;
     background: var(--pcd-pain-thumb);
     border: 2px solid #fff;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
     cursor: grab;
 }
 
-.pcd-pain-slider__input::-moz-range-thumb {
+.pcd-pain-slider__input::-moz-range-thumb{
     width: 18px;
-    height: 18px;
-    border-radius: 50%;
     background: var(--pcd-pain-thumb);
     border: 2px solid #fff;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
     cursor: grab;
 }
 
-.pcd-pain-slider__input::-moz-range-track {
-    height: 6px;
-    border-radius: 999px;
+.pcd-pain-slider__input::-moz-range-track{
     background: var(--pcd-pain-track);
 }
 
-.pcd-pain-slider__input:focus-visible {
-    box-shadow: 0 0 0 3px rgba(26, 107, 158, 0.25);
-}
 
-.pcd-pain-slider__input.is-invalid {
+
+.pcd-pain-slider__input.is-invalid{
     background: #fecaca;
 }
 
@@ -3015,19 +2990,13 @@ html[data-theme='dark'] .tl-modal-overlay :is(.pcd-modal-close, .pcd-session-pay
     color: var(--physio-muted);
 }
 
-html[data-theme='dark'] .fi-panel-physio .tl-modal-overlay :is(.pcd-input, .pcd-textarea),
-.dark .fi-panel-physio .tl-modal-overlay :is(.pcd-input, .pcd-textarea),
-html[data-theme='dark'] .tl-modal-overlay :is(.pcd-input, .pcd-textarea),
-.dark .tl-modal-overlay :is(.pcd-input, .pcd-textarea) {
+html[data-theme='dark'] .fi-panel-physio .tl-modal-overlay :is(.pcd-input, .pcd-textarea), .dark .fi-panel-physio .tl-modal-overlay :is(.pcd-input, .pcd-textarea), html[data-theme='dark'] .tl-modal-overlay :is(.pcd-input, .pcd-textarea), .dark .tl-modal-overlay :is(.pcd-input, .pcd-textarea){
     background: var(--tl-panel-input-bg, var(--physio-table-head));
     border-color: var(--tl-panel-input-border, var(--physio-border));
     color: var(--tl-panel-input-text, var(--physio-text));
 }
 
-html[data-theme='dark'] .fi-panel-physio .tl-modal-overlay :is(.pcd-input:focus, .pcd-textarea:focus),
-.dark .fi-panel-physio .tl-modal-overlay :is(.pcd-input:focus, .pcd-textarea:focus),
-html[data-theme='dark'] .tl-modal-overlay :is(.pcd-input:focus, .pcd-textarea:focus),
-.dark .tl-modal-overlay :is(.pcd-input:focus, .pcd-textarea:focus) {
+html[data-theme='dark'] .fi-panel-physio .tl-modal-overlay, .dark .fi-panel-physio .tl-modal-overlay, html[data-theme='dark'] .tl-modal-overlay, .dark .tl-modal-overlay {
     border-color: var(--tl-panel-accent);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--tl-panel-accent) 18%, transparent);
 }
@@ -3274,10 +3243,7 @@ html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-btn--primary.pcd-bt
     color: var(--pcd-primary, #1a6b9e);
 }
 
-.pcd-case-page .psd-treatment-editor__input:focus {
-    border-color: var(--pcd-primary, #1a6b9e);
-    box-shadow: 0 0 0 3px var(--pcd-primary-soft, rgba(26, 107, 158, 0.12));
-}
+
 
 html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel > .pcd-section-card,
 html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel > .at-section.pcd-section-card,

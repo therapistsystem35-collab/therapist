@@ -379,7 +379,7 @@ html:has(.tm-overlay.is-open) body {
 }
 
 .tm-label {
-    font-size: 0.78rem;
+    font-size: var(--tl-label-size, 0.78rem);
     font-weight: 600;
     color: #374151;
 }
@@ -479,11 +479,11 @@ html[data-theme='dark'] .tm-hint--warning {
 }
 
 .tm-input {
-    height: 2.5rem;
-    padding: 0 0.85rem;
-    border: 1px solid #d1d5db;
-    border-radius: 0.6rem;
-    font-size: 0.875rem;
+    height: var(--tl-control-height, 2.5rem);
+    padding: 0 var(--tl-control-padding-x, 0.85rem);
+    border: var(--tl-control-border-width, 1px) solid var(--tl-control-border-color, #d1d5db);
+    border-radius: var(--tl-control-radius, 0.6rem);
+    font-size: var(--tl-control-font-size, 0.875rem);
     color: #111827;
     background: #ffffff;
     outline: none;
@@ -493,8 +493,8 @@ html[data-theme='dark'] .tm-hint--warning {
 }
 
 .tm-input:focus {
-    border-color: var(--color-primary, #3e6ab3);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary, #3e6ab3) 12%, transparent);
+    border-color: var(--primary, var(--color-primary, #3e6ab3));
+    box-shadow: var(--tl-focus-ring, 0 0 0 3px color-mix(in srgb, var(--primary, var(--color-primary, #3e6ab3)) 12%, transparent));
 }
 
 select.tm-input {
@@ -562,7 +562,7 @@ input[type="file"].tm-input:focus-visible::-webkit-file-upload-button {
 textarea.tm-input,
 .tm-input--textarea {
     height: auto;
-    min-height: 5.5rem;
+    min-height: var(--tl-textarea-min-height, 5.5rem);
     padding-top: 0.65rem;
     padding-bottom: 0.65rem;
     line-height: 1.5;
@@ -666,10 +666,10 @@ form:has(.tm-form-footer) .tm-section {
 }
 
 .tm-btn {
-    height: 2.5rem;
-    padding: 0 1.2rem;
-    border-radius: 0.65rem;
-    font-size: 0.875rem;
+    height: var(--tl-control-height, 2.5rem);
+    padding: 0 var(--tl-control-padding-x, 0.85rem);
+    border-radius: var(--tl-control-radius, 0.6rem);
+    font-size: var(--tl-control-font-size, 0.875rem);
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
@@ -726,9 +726,9 @@ form:has(.tm-form-footer) .tm-section {
 }
 
 .tm-btn--primary {
-    background: var(--color-primary, #3e6ab3);
+    background: var(--primary, var(--color-primary, #3e6ab3));
     color: #ffffff;
-    border: 1px solid var(--color-primary, #3e6ab3);
+    border: 1px solid var(--primary, var(--color-primary, #3e6ab3));
     padding: 0 1.25rem;
 }
 
@@ -1004,7 +1004,7 @@ form:has(.tm-form-footer) .tm-section {
 }
 
 .tm-error {
-    font-size: 0.73rem;
+    font-size: var(--tl-error-size, 0.73rem);
     color: #ef4444;
     margin-top: 0.15rem;
     display: block;

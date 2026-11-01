@@ -9,7 +9,7 @@ use App\Filament\Admin\Pages\Exercises;
 use App\Filament\Admin\Pages\Therapist\Therapists;
 
 /**
- * Page-scoped Admin JS (pairs with AdminStyleRegistry).
+ * Page-scoped Admin JS.
  *
  * Exercise library Alpine entrypoints and therapist-create validation are
  * heavy and unused on most Admin routes — load them only where x-data needs them.

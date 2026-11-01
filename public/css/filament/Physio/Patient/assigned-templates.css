@@ -233,12 +233,12 @@
     margin-top: 0.375rem;
 }
 
-.at-assign-modal .tm-btn--primary {
+.at-assign-modal .tm-btn--primary{
     background: #1a6b9e;
     border-color: #1a6b9e;
 }
 
-.at-assign-modal .tm-btn--primary:hover:not(:disabled) {
+.at-assign-modal .tm-btn--primary:hover:not(:disabled){
     background: #155a7f;
     border-color: #155a7f;
 }
@@ -309,7 +309,7 @@
     border-bottom: 1px solid #eef2f7;
 }
 
-.at-template-combobox__search-input {
+.at-template-combobox__search-input{
     width: 100%;
 }
 

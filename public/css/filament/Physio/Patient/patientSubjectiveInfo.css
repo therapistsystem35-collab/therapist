@@ -129,9 +129,10 @@ html[data-theme='dark'] .fi-panel-physio .si-page .si-insurance-card {
     min-width: 0;
 }
 
-.si-overview-grid .phone-country-input,
-.si-overview-grid .nationality-select,
-.si-overview-grid .pp-inp {
+.si-overview-grid .nationality-select, .si-overview-grid .pp-inp {
+    width: 100%;
+    max-width: 100%;
+}.si-overview-grid .phone-country-input{
     width: 100%;
     max-width: 100%;
 }
@@ -200,7 +201,7 @@ html[data-theme='dark'] .fi-panel-physio .si-page .si-insurance-card {
 }
 
 /* Locked inputs — red accent + in-field lock icon */
-.si-locked-input {
+.si-locked-input{
     position: relative;
 }
 
@@ -358,7 +359,7 @@ html[data-theme='dark'] .fi-panel-physio .si-page :is(.si-overview-card, .si-cli
     box-shadow: none;
 }
 
-html[data-theme='dark'] .fi-panel-physio .si-page :is(.si-alert, .si-pill, .si-inline-note, .si-locked-input) {
+html[data-theme='dark'] .fi-panel-physio .si-page :is(.si-alert, .si-pill, .si-inline-note, .si-locked-input){
     background: var(--physio-table-head);
     border-color: var(--physio-border);
 }

@@ -14,8 +14,6 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type Category = {
@@ -34,7 +32,6 @@ type ListPayload = { data: Category[]; meta: { arabic_enabled: boolean } };
 type ShowPayload = { data: Category; meta: { arabic_enabled: boolean; delete_message: string } };
 
 export function BlogCategoriesPage() {
-  const stylesReady = usePageStyles({ page: [], bundles: adminBundleStyles('Blog') });
   usePageMeta({ title: 'Blog Categories', breadcrumbs: [{ url: null, label: 'Blog Categories' }] });
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -77,7 +74,7 @@ export function BlogCategoriesPage() {
 
   const rows = list.data?.data ?? [];
   const arabic = list.data?.meta.arabic_enabled ?? false;
-  const loading = !stylesReady || list.isPending;
+  const loading = list.isPending;
   const filtered = debounced !== '';
 
   const move = (index: number, direction: -1 | 1) => {
@@ -161,7 +158,6 @@ export function BlogCategoriesPage() {
 export function BlogCategoryFormPage() {
   const { categoryId } = useParams();
   const editing = Boolean(categoryId);
-  const stylesReady = usePageStyles({ page: [], bundles: adminBundleStyles('Blog') });
   usePageMeta({ title: editing ? 'Edit category' : 'Create category', breadcrumbs: [{ url: '/admin-dashboard/blog-categories', label: 'Blog Categories' }, { url: null, label: editing ? 'Edit' : 'Create' }] });
   const navigate = useNavigate();
   const existing = useQuery({
@@ -235,7 +231,7 @@ export function BlogCategoryFormPage() {
     save.mutate();
   };
 
-  if (!stylesReady || (editing && !ready) || (!editing && catalog.isPending)) {
+  if ((editing && !ready) || (!editing && catalog.isPending)) {
     return <PageFrame><SectionOverlay show message="Loading category…" /></PageFrame>;
   }
 

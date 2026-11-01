@@ -17,8 +17,6 @@ import { FormModal } from '../../../components/modal/FormModal';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { api } from '../../../lib/api/client';
 import { queryKeys } from '../../../lib/api/queryKeys';
-import { physioBundleStyles } from '../../../lib/styles/registry';
-import { usePageStyles } from '../../../lib/styles/usePageStyles';
 
 type AppointmentDetail = {
   patient_name: string;
@@ -88,13 +86,6 @@ type BookingForm = {
   bookingNotes: string;
 };
 
-const PAGE_CSS = [
-  'css/filament/Physio/Patient/patientDetails.css',
-  'css/filament/Physio/Pages/appointments.css',
-  'css/filament/Physio/Patient/patientAppointmentsChain.css',
-  'css/filament/modal-overlay.css',
-];
-
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
@@ -142,7 +133,6 @@ const blankBooking = (today: string, locationId: string): BookingForm => ({
 });
 
 export function AppointmentsChainPage(): ReactNode {
-  usePageStyles({ page: PAGE_CSS, bundles: physioBundleStyles('PatientAppointmentsChain') });
   const [params] = useSearchParams();
   const patientId = params.get('patient_id') ?? '';
   const queryClient = useQueryClient();

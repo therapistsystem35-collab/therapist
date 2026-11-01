@@ -9,8 +9,6 @@ import { api } from '../../lib/api/client';
 import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type Progress = { active: boolean; percent: number; processed: number; total: number; label: string; kind: string };
@@ -23,7 +21,6 @@ type Meta = {
 
 export function ExerciseLibraryImportPage() {
   usePageMeta({ title: 'Exercise library import', breadcrumbs: [{ url: null, label: 'Library import' }] });
-  usePageStyles({ bundles: adminBundleStyles('ExerciseLibraryImport') });
 
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');

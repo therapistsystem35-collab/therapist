@@ -10,8 +10,6 @@ import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { physioBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 import { ExerciseFormModal, blankExerciseFields, type ExerciseFields, type ExerciseOption } from './ExerciseForm';
 
@@ -56,7 +54,6 @@ function activeTitle(exercise: Card): string {
 
 export function ExercisesPage() {
   usePageMeta({ title: 'Exercises', breadcrumbs: [{ url: null, label: 'Exercises' }] });
-  usePageStyles({ page: ['css/filament/Physio/Pages/exercises.css'], bundles: physioBundleStyles('Exercises') });
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');

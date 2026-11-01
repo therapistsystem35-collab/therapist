@@ -10,8 +10,6 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 
 type PostRow = {
   id: string;
@@ -36,7 +34,6 @@ type ListPayload = {
 };
 
 export function BlogPostsPage() {
-  const stylesReady = usePageStyles({ page: [], bundles: adminBundleStyles('Blog') });
   usePageMeta({ title: 'Blog Posts', breadcrumbs: [{ url: null, label: 'Blog Posts' }] });
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -68,7 +65,7 @@ export function BlogPostsPage() {
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const options = list.data?.options;
-  const loading = !stylesReady || list.isPending;
+  const loading = list.isPending;
   const filtered = debounced !== '' || status !== '' || locale !== '' || category !== '';
 
   return (

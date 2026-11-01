@@ -15,8 +15,6 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type Option = { value: string; label: string };
@@ -90,7 +88,6 @@ function payloadOf(fields: LeadFields) {
 
 export function LeadsPage() {
   usePageMeta({ title: 'Leads', breadcrumbs: [{ url: null, label: 'Leads' }] });
-  usePageStyles({ page: ['css/filament/Admin/Pages/leads.css'], bundles: adminBundleStyles('Leads') });
   const queryClient = useQueryClient();
   const [draftSearch, setDraftSearch] = useState('');
   const [draftStatus, setDraftStatus] = useState('all');

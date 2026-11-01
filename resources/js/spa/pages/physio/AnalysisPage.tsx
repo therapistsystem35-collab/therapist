@@ -8,8 +8,6 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
-import { physioBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 import { countChart, openedClosedChart, peakChart, readPalette, remindersChart, statusChart } from './analysisCharts';
 
@@ -111,14 +109,6 @@ function ChartEmpty({ title = 'No data for this period', description = 'Try sele
 }
 
 export function PhysioAnalysisPage() {
-  usePageStyles({
-    page: [
-      'css/filament/Physio/Pages/analytics.css',
-      'css/filament/Physio/Pages/appointments.css',
-      'css/filament/modal-overlay.css',
-    ],
-    bundles: physioBundleStyles('Analysis'),
-  });
   const [period, setPeriod] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');

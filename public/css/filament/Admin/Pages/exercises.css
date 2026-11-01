@@ -155,7 +155,7 @@
     color: #9ca3af;
 }
 
-.exercises-page__filter-input {
+.exercises-page__filter-input{
     flex: 1;
     min-width: 0;
     border: 0;
@@ -165,11 +165,11 @@
     outline: none;
 }
 
-.dark .exercises-page__filter-input {
+.dark .exercises-page__filter-input{
     color: #f8fafc;
 }
 
-.exercises-page__filter-input::placeholder {
+.exercises-page__filter-input::placeholder{
     color: #9ca3af;
 }
 
@@ -901,13 +901,19 @@ a.exercises-page__card-action-btn {
     color: #fbbf24;
 }
 
-.exercises-page__modal-input,
-.exercises-page__modal-textarea,
 .exercises-page__modal-select {
     width: 100%;
     border: 1px solid #e5e7eb;
     border-radius: 0.65rem;
     padding: 0.55rem 0.7rem;
+    font-size: 0.9rem;
+    color: #111827;
+    background: #ffffff;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}.exercises-page__modal-input, .exercises-page__modal-textarea{
+    width: 100%;
+    border: 1px solid #e5e7eb;
     font-size: 0.9rem;
     color: #111827;
     background: #ffffff;
@@ -929,24 +935,23 @@ a.exercises-page__card-action-btn {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
 }
 
-.exercises-page__modal-input:focus,
-.exercises-page__modal-textarea:focus,
 .exercises-page__modal-select:focus {
     border-color: var(--admin-primary);
     box-shadow: 0 0 0 3px rgba(62, 106, 179, 0.18);
 }
 
-.dark .exercises-page__modal-input,
-.dark .exercises-page__modal-textarea,
 .dark .exercises-page__modal-select {
+    border-color: rgba(148, 163, 184, 0.28);
+    background-color: #1e293b;
+    color: #f8fafc;
+}.dark .exercises-page__modal-input, .dark .exercises-page__modal-textarea{
     border-color: rgba(148, 163, 184, 0.28);
     background-color: #1e293b;
     color: #f8fafc;
 }
 
-.exercises-page__modal-textarea {
+.exercises-page__modal-textarea{
     resize: vertical;
-    min-height: 4rem;
 }
 
 .exercises-page__modal-label-row {
@@ -981,15 +986,14 @@ a.exercises-page__card-action-btn {
     color: #fda4a3;
 }
 
-.exercises-page__modal-field--invalid .exercises-page__modal-input,
-.exercises-page__modal-field--invalid .exercises-page__modal-textarea,
 .exercises-page__modal-field--invalid .exercises-page__modal-select {
+    border-color: #fda29b;
+    box-shadow: 0 0 0 3px rgba(253, 162, 155, 0.22);
+}.exercises-page__modal-field--invalid .exercises-page__modal-input, .exercises-page__modal-field--invalid .exercises-page__modal-textarea{
     border-color: #fda29b;
     box-shadow: 0 0 0 3px rgba(253, 162, 155, 0.22);
 }
 
-.exercises-page__modal-field--invalid .exercises-page__modal-input:focus,
-.exercises-page__modal-field--invalid .exercises-page__modal-textarea:focus,
 .exercises-page__modal-field--invalid .exercises-page__modal-select:focus {
     border-color: #d92d20;
     box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.22);

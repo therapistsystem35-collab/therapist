@@ -41,8 +41,7 @@
     }
 }
 
-.blog-title-input input {
-    min-height: 3.25rem;
+.blog-title-input input{
     font-size: 1.5rem;
     font-weight: 650;
     line-height: 1.25;
@@ -242,7 +241,7 @@
 }
 
 /* ── Keyboard focus (visible 2px ring on every blog admin control) ── */
-.blog-form :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+.blog-form :is(a, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--admin-primary);
     outline-offset: 2px;
 }

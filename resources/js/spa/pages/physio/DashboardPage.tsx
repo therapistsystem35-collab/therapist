@@ -14,8 +14,6 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
-import { physioBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 
 type ScheduleRow = {
   id: string;
@@ -50,7 +48,6 @@ type DashboardPayload = {
 };
 
 export function PhysioDashboardPage() {
-  usePageStyles({ bundles: physioBundleStyles('Dashboard') });
   const dashboard = useQuery({
     queryKey: queryKeys.physio.dashboard,
     queryFn: async () => (await api.get<DashboardPayload>('/physio/dashboard')).data,

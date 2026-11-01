@@ -27,8 +27,6 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { useEscapeKey } from '../../lib/overlay';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 
 type Stats = { total: number; active: number; expiring_soon: number };
 type PatientStats = { total: number; active: number; disabled: number };
@@ -104,7 +102,6 @@ function usePresence(): Presence | null {
  * Markup matches resources/views/filament/admin/pages/dashboard.blade.php.
  */
 export function AdminDashboard() {
-  const stylesReady = usePageStyles({ bundles: adminBundleStyles('Dashboard') });
   usePageMeta({ title: 'Admin Dashboard', breadcrumbs: [{ url: null, label: 'Dashboard' }] });
 
   const dashboard = useQuery({
@@ -131,7 +128,7 @@ export function AdminDashboard() {
   });
 
   const data = dashboard.data;
-  const loading = !stylesReady || dashboard.isPending;
+  const loading = dashboard.isPending;
 
   return (
     <PageFrame>

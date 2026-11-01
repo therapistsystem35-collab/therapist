@@ -165,7 +165,6 @@
     color: #94a3b8;
 }
 
-.billing-page__input,
 .billing-page__select {
     width: 100%;
     border: 1px solid #e5e7eb;
@@ -176,22 +175,31 @@
     color: #111827;
     outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}.billing-page__input{
+    width: 100%;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    font-size: 0.92rem;
+    color: #111827;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.billing-page__input:focus,
 .billing-page__select:focus {
     border-color: rgba(147, 180, 232, 0.95);
     box-shadow: 0 0 0 3px rgba(147, 180, 232, 0.25);
 }
 
-.dark .billing-page__input,
 .dark .billing-page__select {
+    background: #0f172a;
+    border-color: rgba(148, 163, 184, 0.25);
+    color: #f8fafc;
+}.dark .billing-page__input{
     background: #0f172a;
     border-color: rgba(148, 163, 184, 0.25);
     color: #f8fafc;
 }
 
-.dark .billing-page__input:focus,
 .dark .billing-page__select:focus {
     border-color: rgba(147, 180, 232, 0.6);
     box-shadow: 0 0 0 3px rgba(147, 180, 232, 0.18);
@@ -517,7 +525,7 @@
     opacity: 0.7;
 }
 
-button.billing-page__action-item {
+button.billing-page__action-item{
     appearance: none;
     background: transparent;
     cursor: pointer;
@@ -684,14 +692,12 @@ button.billing-page__action-item {
     text-transform: uppercase;
 }
 
-.billing-amount-modal__money-input {
+.billing-amount-modal__money-input{
     flex: 1;
     min-width: 0;
-    min-height: 2.75rem;
     width: 100%;
     border: 0;
     background: transparent;
-    padding: 0 0.85rem;
     color: var(--color-text);
     font-size: 1.125rem;
     font-weight: 600;
@@ -699,7 +705,7 @@ button.billing-page__action-item {
     outline: none;
 }
 
-.billing-amount-modal__money-input::placeholder {
+.billing-amount-modal__money-input::placeholder{
     color: #9ca3af;
     font-weight: 500;
 }

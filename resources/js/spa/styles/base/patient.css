@@ -1,9 +1,9 @@
 /*
  * patient — base layers 2–3 of today's panel <head> (see pages/_shared/css-load-order.md §1):
- * Filament colors (@filamentStyles inline style) → Filament theme → Manrope → Filament root vars.
+ * Filament colors (@filamentStyles inline style) → the fi-* rules the React app renders → Manrope → Filament root vars.
  * Linked by the SPA host view BEFORE the page-CSS slot. Keep the order.
  */
 @import './filament-colors-patient.css';
-@import '../../../../../public/css/filament/filament/app.css';
+@import './filament-app.css';
 @import '../../../../../public/css/filament/shared/manrope.css';
 @import './filament-root.css';

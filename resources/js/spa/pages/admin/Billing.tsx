@@ -12,8 +12,6 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type Payment = {
@@ -48,7 +46,6 @@ const badge = (variant: string) => (variant === 'success' ? 'success' : variant 
 
 export function BillingPage() {
   usePageMeta({ title: 'Billing', breadcrumbs: [{ url: null, label: 'Billing' }] });
-  usePageStyles({ page: ['css/filament/Admin/Pages/billing.css'], bundles: adminBundleStyles('Billing') });
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');

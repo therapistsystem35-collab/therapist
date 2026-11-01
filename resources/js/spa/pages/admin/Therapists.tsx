@@ -15,8 +15,6 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { TherapistCreateModal } from './TherapistCreateModal';
@@ -46,10 +44,6 @@ const EMPTY: Filters = { search: '', status: 'all', planId: '', ending: 'all', p
 
 export function TherapistsPage() {
   usePageMeta({ title: 'Therapists', breadcrumbs: [{ url: null, label: 'Therapists' }] });
-  usePageStyles({
-    page: ['css/filament/Admin/Pages/therapists.css'],
-    bundles: adminBundleStyles('Therapists'),
-  });
 
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(EMPTY);

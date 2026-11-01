@@ -484,17 +484,18 @@
     font-weight: 700;
 }
 
-.physio-subscription-history__filter-input,
 .physio-subscription-history__clear-btn {
     min-height: 44px;
     border: 1px solid var(--tl-panel-input-border);
     border-radius: var(--physio-radius-md, 0.75rem);
     font-size: 0.875rem;
+}.physio-subscription-history__filter-input{
+    border: 1px solid var(--tl-panel-input-border);
+    font-size: 0.875rem;
 }
 
-.physio-subscription-history__filter-input {
+.physio-subscription-history__filter-input{
     width: 100%;
-    padding: 0.625rem 0.75rem;
     background: var(--tl-panel-input-bg);
     color: var(--tl-panel-input-text);
 }
@@ -930,8 +931,10 @@
     background: var(--subscription-accent-hover);
 }
 
-.plans-view-mode__subscribe-btn:disabled,
-.plans-view-mode button:disabled {
+.plans-view-mode__subscribe-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}.plans-view-mode button:disabled{
     opacity: 0.5;
     cursor: not-allowed;
 }
@@ -1032,12 +1035,11 @@
     color: var(--subscription-accent);
 }
 
-.plans-view-mode :is(button, select, a):focus-visible {
+.plans-view-mode :is(a):focus-visible {
     outline: 2px solid var(--subscription-focus);
     outline-offset: 2px;
 }
 
-.plans-view-mode .tm-btn,
 .plans-view-mode .tm-modal__close {
     min-height: 44px;
 }
@@ -1207,7 +1209,7 @@
 }
 
 @media (forced-colors: active) {
-    .plans-view-mode :is(button, select, a):focus-visible {
+    .plans-view-mode :is(a):focus-visible {
         outline-color: Highlight;
     }
 

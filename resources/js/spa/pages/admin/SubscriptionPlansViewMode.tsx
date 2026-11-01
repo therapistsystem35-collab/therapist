@@ -7,8 +7,6 @@ import { PageFrame } from '../../components/ui/PageFrame';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 
 type Period = { available: boolean; has_discount: boolean; base_total_label: string; discounted_total_label: string; discount?: { label: string; expiry_label: string } | null };
 type Plan = { id: string; name: string; desc: string; monthly_price_label: string; max_patients: number; max_storage_label: string; periods: Record<string, Period> };
@@ -18,7 +16,6 @@ export function SubscriptionPlansViewModePage() {
     title: 'View mode',
     breadcrumbs: [{ url: '/admin-dashboard/subscription-plans', label: 'Subscription Plans' }, { url: null, label: 'View mode' }],
   });
-  usePageStyles({ page: ['css/filament/Admin/Pages/subscription-plans-view-mode.css'], bundles: adminBundleStyles('SubscriptionPlansViewMode') });
   const [months, setMonths] = useState(1);
   const preview = useQuery({
     queryKey: queryKeys.admin.subscriptionPlanPreview,

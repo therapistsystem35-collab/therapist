@@ -264,7 +264,6 @@ main.fi-main:has(.therapists-page) {
     color: #94a3b8;
 }
 
-.therapists-page__input,
 .therapists-page__select {
     width: 100%;
     border: 1px solid #e5e7eb;
@@ -275,29 +274,37 @@ main.fi-main:has(.therapists-page) {
     color: #111827;
     outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}.therapists-page__input{
+    width: 100%;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    font-size: 0.8125rem;
+    color: #111827;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.therapists-page__filterbar .therapists-page__input,
 .therapists-page__filterbar .therapists-page__select {
     height: 36px;
     padding-top: 0.35rem;
     padding-bottom: 0.35rem;
 }
 
-.therapists-page__input:focus,
 .therapists-page__select:focus {
     border-color: rgba(147, 180, 232, 0.95);
     box-shadow: 0 0 0 3px rgba(147, 180, 232, 0.25);
 }
 
-.dark .therapists-page__input,
 .dark .therapists-page__select {
+    background: #0f172a;
+    border-color: rgba(148, 163, 184, 0.25);
+    color: #f8fafc;
+}.dark .therapists-page__input{
     background: #0f172a;
     border-color: rgba(148, 163, 184, 0.25);
     color: #f8fafc;
 }
 
-.dark .therapists-page__input:focus,
 .dark .therapists-page__select:focus {
     border-color: rgba(147, 180, 232, 0.6);
     box-shadow: 0 0 0 3px rgba(147, 180, 232, 0.18);
@@ -1319,7 +1326,7 @@ main.fi-main:has(.therapists-page) {
     gap: 8px;
 }
 
-.at-custom-terms__percent .tm-input {
+.at-custom-terms__percent .tm-input{
     min-width: 0;
 }
 

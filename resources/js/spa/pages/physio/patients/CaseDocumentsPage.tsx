@@ -6,8 +6,6 @@ import { BusyButton } from '../../../components/loading/BusyButton';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { api } from '../../../lib/api/client';
 import { queryKeys } from '../../../lib/api/queryKeys';
-import { physioBundleStyles } from '../../../lib/styles/registry';
-import { usePageStyles } from '../../../lib/styles/usePageStyles';
 
 type CaseDocument = {
   id: string;
@@ -46,7 +44,6 @@ function firstError(error: unknown): string {
 }
 
 export function CaseDocumentsPage(): ReactNode {
-  usePageStyles({ page: [], bundles: physioBundleStyles('PatientCaseDocuments') });
   const [params] = useSearchParams();
   const patientId = params.get('patient_id') ?? '';
   const caseId = params.get('case_id') ?? '';

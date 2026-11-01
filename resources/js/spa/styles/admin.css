@@ -1,9 +1,32 @@
 /*
- * Admin — panel stylesheet list (layer 5), same files and order as
- * resources/views/filament/admin/styles.blade.php. Linked by the SPA host view AFTER the
- * page-CSS slot and BEFORE the bundles slot (lib/styles/registry.ts → AdminStyleRegistry).
- * Order matters for the cascade — do not sort.
+ * Admin panel stylesheet. The old per-page files are imported first, then the panel
+ * list. Later rules still win on equal specificity. Do not sort. Pages do not add
+ * their own Pages/*.css link.
  */
+@import '../../../../public/css/filament/Admin/Pages/storage.css';
+@import '../../../../public/css/filament/Admin/Pages/subscription-plans.css';
+@import '../../../../public/css/filament/Admin/Pages/plan-details.css';
+@import '../../../../public/css/filament/Admin/Pages/admin-analytics.css';
+@import '../../../../public/css/filament/Admin/Pages/contact-submissions.css';
+@import '../../../../public/css/filament/Admin/Pages/system-activity.css';
+@import '../../../../public/css/filament/Admin/Pages/ai-usage.css';
+@import '../../../../public/css/filament/Admin/Pages/company-expenses.css';
+@import '../../../../public/css/filament/Admin/Pages/leads.css';
+@import '../../../../public/css/filament/Admin/Pages/ai-brief-limits.css';
+@import '../../../../public/css/filament/Admin/Pages/seeds.css';
+@import '../../../../public/css/filament/Admin/Pages/whish-pay.css';
+@import '../../../../public/css/filament/Admin/Pages/system-errors.css';
+@import '../../../../public/css/filament/Admin/Pages/billing.css';
+@import '../../../../public/css/filament/Admin/Pages/templates.css';
+@import '../../../../public/css/filament/Admin/Pages/therapist-details.css';
+@import '../../../../public/css/filament/Admin/Pages/therapists.css';
+@import '../../../../public/css/filament/Admin/Pages/patients.css';
+@import '../../../../public/css/filament/Admin/Pages/patient-detail.css';
+@import '../../../../public/css/filament/Admin/Pages/exercises.css';
+@import '../../../../public/css/filament/Admin/Pages/admin-exercise-details.css';
+@import '../../../../public/css/filament/Admin/Pages/subscription-plans-view-mode.css';
+@import '../../../../public/css/filament/Admin/Pages/admins.css';
+@import '../../../../public/css/filament/shared/notifications.css';
 @import '../../../../public/css/filament/shared/breadcrumb.css';
 @import '../../../../public/css/filament/shared/panel-page-search.css';
 @import '../../../../public/css/filament/shared/nationality-select.css';
@@ -19,3 +42,22 @@
 @import '../../../../public/css/filament/shared/scrollbar.css';
 @import '../../../../public/css/filament/loading.css';
 @import '../../../../public/css/filament/shared/filament-toast.css';
+@import '../../../../public/css/filament/Physio/physio-pcd-components.css';
+@import '../../../../public/css/filament/Admin/Pages/admin-dashboard.css';
+@import '../../../../public/css/filament/form-modal.css';
+@import '../../../../public/css/filament/Admin/Pages/blog.css';
+@import './tokens.css';
+
+/* Accent only. Control shape lives in tokens.css. */
+html:has(.fi-panel-admin) {
+    --primary: #3e6ab3;
+    --color-primary: var(--primary);
+    --tm-brand: var(--primary);
+    --tm-brand-hover: color-mix(in srgb, var(--primary) 82%, #0f172a);
+    --tl-color-brand: var(--primary);
+    --panel-primary: var(--primary);
+    --tl-loading-primary: var(--primary);
+    --tm-brand-soft-border: color-mix(in srgb, var(--primary) 22%, transparent);
+    --tm-brand-soft-bg: color-mix(in srgb, var(--primary) 8%, transparent);
+    --tm-brand-soft-text: color-mix(in srgb, var(--primary) 55%, #0f172a);
+}

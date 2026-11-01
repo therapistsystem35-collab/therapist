@@ -23,8 +23,6 @@ import { PageFrame } from '../../components/ui/PageFrame';
 import { api } from '../../lib/api/client';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 import { formatCount, formatMoney, formatPrevious, formatRevenueCard, people } from './analyticsFormat';
 import { installAdminAnalytics } from './adminAnalyticsRuntime';
@@ -104,7 +102,6 @@ function paramsOf(filters: Filters) {
 
 export function AnalyticsPage() {
   usePageMeta({ title: 'Analytics', breadcrumbs: [{ url: null, label: 'Analytics' }] });
-  usePageStyles({ page: ['css/filament/Admin/Pages/admin-analytics.css'], bundles: adminBundleStyles('Analytics') });
   const [draft, setDraft] = useState<Filters>(initialFilters);
   const [applied, setApplied] = useState<Filters>(initialFilters);
   const [meta, setMeta] = useState<Meta | null>(null);

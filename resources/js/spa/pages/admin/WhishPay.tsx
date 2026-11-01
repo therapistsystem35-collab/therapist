@@ -9,8 +9,6 @@ import { PageFrame } from '../../components/ui/PageFrame';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type Intent = { external_id: string; summary: string; last_error: string };
@@ -44,7 +42,6 @@ type PageData = {
 
 export function WhishPayPage() {
   usePageMeta({ title: 'Whish Pay', breadcrumbs: [{ url: null, label: 'Whish Pay' }] });
-  usePageStyles({ page: ['css/filament/Admin/Pages/whish-pay.css'], bundles: adminBundleStyles('WhishPay') });
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const externalId = params.get('external_id') ?? '';

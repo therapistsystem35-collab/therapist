@@ -11,8 +11,6 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 
 type StorageRow = {
   id: string;
@@ -45,10 +43,6 @@ const QUOTA_PRESETS: Array<[number, string]> = [[1024, '1 GB'], [2048, '2 GB'], 
  * and the closed adjust-quota modal. Adjust quota stays disabled.
  */
 export function StoragePage() {
-  const stylesReady = usePageStyles({
-    page: ['css/filament/Admin/Pages/storage.css'],
-    bundles: adminBundleStyles('StoragePage'),
-  });
   usePageMeta({ title: 'Storage', breadcrumbs: [{ url: null, label: 'Storage' }] });
 
   const [search, setSearch] = useState('');
@@ -70,7 +64,7 @@ export function StoragePage() {
 
   const data = list.data?.data;
   const rows = data?.therapists ?? [];
-  const loading = !stylesReady || list.isPending;
+  const loading = list.isPending;
 
   return (
     <PageFrame>

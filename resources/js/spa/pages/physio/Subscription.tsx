@@ -11,8 +11,6 @@ import { api } from '../../lib/api/client';
 import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { physioBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type Period = {
@@ -125,7 +123,6 @@ function newAccessEnds(months: number): string {
 
 export function SubscriptionPage() {
   usePageMeta({ title: 'Subscription', breadcrumbs: [{ url: null, label: 'Subscription' }] });
-  usePageStyles({ page: ['css/filament/Physio/Pages/subscription.css'], bundles: physioBundleStyles('Subscription') });
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<'plan' | 'history'>('plan');
   const [months, setMonths] = useState(1);

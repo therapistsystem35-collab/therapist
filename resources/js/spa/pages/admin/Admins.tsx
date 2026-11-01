@@ -18,8 +18,6 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { formatTelInputDisplay, type PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type AdminRow = {
@@ -98,10 +96,6 @@ function firstError(errors: FieldErrors): string {
  * and the create / edit modal partials.
  */
 export function AdminsPage() {
-  const stylesReady = usePageStyles({
-    page: ['css/filament/Admin/Pages/admins.css'],
-    bundles: adminBundleStyles('Admins'),
-  });
   usePageMeta({ title: 'Admins', breadcrumbs: [{ url: null, label: 'Admins' }] });
 
   const [params, setParams] = useSearchParams();
@@ -116,7 +110,7 @@ export function AdminsPage() {
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const countries = list.data?.phone_countries ?? [];
-  const loading = !stylesReady || list.isPending;
+  const loading = list.isPending;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createFields, setCreateFields] = useState<Fields>(emptyFields);

@@ -372,9 +372,7 @@
     grid-column: 1 / -1;
 }
 
-.patient-detail__input[type="textarea"],
-.patient-detail__input:is(textarea) {
-    min-height: 5.5rem;
+.patient-detail__input[type="textarea"], .patient-detail__input:is(textarea){
     resize: vertical;
 }
 
@@ -649,11 +647,9 @@
     color: #9ca3af;
 }
 
-.patient-detail__portal-activation .portal-activation__input {
+.patient-detail__portal-activation .portal-activation__input{
     width: 100%;
     border: 1px solid #e5e7eb;
-    border-radius: 0.45rem;
-    padding: 0.5rem 0.65rem;
     font-size: 0.8125rem;
     font-weight: 600;
     color: #111827;
@@ -661,17 +657,13 @@
     box-sizing: border-box;
 }
 
-.patient-detail__portal-activation .portal-activation__input:focus {
-    outline: none;
-    border-color: var(--admin-primary);
-    box-shadow: 0 0 0 3px rgba(62, 106, 179, 0.12);
-}
 
-.patient-detail__portal-activation .portal-activation__input.is-invalid {
+
+.patient-detail__portal-activation .portal-activation__input.is-invalid{
     border-color: #fca5a5;
 }
 
-.dark .patient-detail__portal-activation .portal-activation__input {
+.dark .patient-detail__portal-activation .portal-activation__input{
     background: rgba(15, 23, 42, 0.5);
     border-color: rgba(148, 163, 184, 0.2);
     color: #e2e8f0;
@@ -751,17 +743,15 @@
     grid-column: 1 / -1;
 }
 
-.patient-detail__input {
+.patient-detail__input{
     width: 100%;
     border: 1px solid #e5e7eb;
-    border-radius: 0.45rem;
-    padding: 0.5rem 0.65rem;
     font-size: 0.8125rem;
     color: #111827;
     background: #ffffff;
 }
 
-.patient-detail__input.is-invalid {
+.patient-detail__input.is-invalid{
     border-color: #fca5a5;
 }
 

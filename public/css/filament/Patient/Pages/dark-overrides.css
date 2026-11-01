@@ -53,7 +53,7 @@ html[data-theme='dark'] .fi-panel-patient :is(
     .cd-card-subtitle,
     .cd-detail-label,
     .cd-detail-value
-) {
+){
     color: #ffffff !important;
 }
 
@@ -138,7 +138,7 @@ html[data-theme='dark'] .fi-panel-patient :is(
     .pt-page .phone-country-input .flag-select__search::placeholder,
     .panel-page-search__input::placeholder,
     .pt-page .nationality-select .flag-select__placeholder
-) {
+){
     color: rgba(255, 255, 255, 0.72) !important;
 }
 
@@ -161,7 +161,7 @@ html[data-theme='dark'] .fi-panel-patient :is(
     .pt-page .phone-country-input .flag-select__placeholder,
     .pt-page .nationality-select .flag-select__name,
     .pt-page .nationality-select .flag-select__placeholder
-) {
+){
     color: #ffffff !important;
 }
 
@@ -174,11 +174,11 @@ html[data-theme='dark'] .fi-panel-patient .pt-page .phone-country-input .flag-se
 html[data-theme='dark'] .fi-panel-patient :is(
     .pt-page .phone-country-input .flag-select__flag,
     .pt-page .nationality-select .flag-select__flag
-) {
+){
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12) !important;
 }
 
-html[data-theme='dark'] .fi-panel-patient .pt-page input[type="date"]::-webkit-calendar-picker-indicator {
+html[data-theme='dark'] .fi-panel-patient .pt-page input[type="date"]::-webkit-calendar-picker-indicator{
     filter: invert(1) brightness(1.15);
 }
 
@@ -209,14 +209,14 @@ html[data-theme='dark'] .fi-panel-patient :is(
     .contact-link,
     .tl-pagination__btn,
     .fi-btn
-) {
+){
     color: #ffffff !important;
 }
 
 html[data-theme='dark'] .fi-panel-patient :is(
     .tm-btn--primary,
     .fi-btn-color-primary
-) {
+){
     background: #2563eb !important;
     border-color: #60a5fa !important;
     color: #ffffff !important;

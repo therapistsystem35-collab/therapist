@@ -11,8 +11,6 @@ import { FormModal } from '../../components/modal/FormModal';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
-import { physioBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 
 type Detail = {
   id: string;
@@ -90,12 +88,6 @@ type BookingForm = {
 
 type Filters = { status: string; location: string; source: string; patient: string; guest: string };
 
-const PAGE_CSS = [
-  'css/filament/Physio/Pages/appointments-fullcalendar.css',
-  'css/filament/Physio/Pages/appointments.css',
-  'css/filament/Physio/Pages/booking-requests.css',
-];
-
 const VIEWS = { day: 'timeGridDay', week: 'timeGridWeek', month: 'dayGridMonth' } as const;
 
 function firstError(error: unknown): string {
@@ -129,7 +121,6 @@ function blankBooking(date: string, locationId: string): BookingForm {
 }
 
 export function AppointmentsPage(): ReactNode {
-  usePageStyles({ page: PAGE_CSS, bundles: physioBundleStyles('Appointments') });
   const [params] = useSearchParams();
   const queryClient = useQueryClient();
   const calendarRef = useRef<import('@fullcalendar/react').default>(null);

@@ -12,8 +12,6 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type ChecklistItem = { key: string; label: string };
@@ -89,7 +87,6 @@ type ListPayload = { options: Options };
 export function BlogPostFormPage() {
   const { postId } = useParams();
   const editing = Boolean(postId);
-  const stylesReady = usePageStyles({ page: [], bundles: adminBundleStyles('Blog') });
   usePageMeta({
     title: editing ? 'Edit post' : 'Write a post',
     breadcrumbs: [{ url: '/admin-dashboard/blog-posts', label: 'Blog Posts' }, { url: null, label: editing ? 'Edit' : 'Write' }],
@@ -237,7 +234,7 @@ export function BlogPostFormPage() {
     onError: (error) => applyErrors(error, setErrors),
   });
 
-  if (!stylesReady || (editing && !ready) || (!editing && createdOptions.isPending)) {
+  if ((editing && !ready) || (!editing && createdOptions.isPending)) {
     return <PageFrame><SectionOverlay show message="Loading post…" /></PageFrame>;
   }
 

@@ -266,7 +266,6 @@
     color: #94a3b8;
 }
 
-.patients-page__input,
 .patients-page__select {
     width: 100%;
     min-height: 38px;
@@ -278,16 +277,26 @@
     color: #111827;
     outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}.patients-page__input{
+    width: 100%;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    font-size: 0.875rem;
+    color: #111827;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.patients-page__input:focus,
 .patients-page__select:focus {
     border-color: rgba(147, 180, 232, 0.95);
     box-shadow: 0 0 0 3px rgba(147, 180, 232, 0.22);
 }
 
-.dark .patients-page__input,
 .dark .patients-page__select {
+    background: #0b1220;
+    border-color: rgba(148, 163, 184, 0.25);
+    color: #f8fafc;
+}.dark .patients-page__input{
     background: #0b1220;
     border-color: rgba(148, 163, 184, 0.25);
     color: #f8fafc;
@@ -1084,19 +1093,17 @@
     overflow-y: auto;
 }
 
-.patients-add-panel__suggestions button {
+.patients-add-panel__suggestions button{
     width: 100%;
     text-align: left;
     border: none;
     background: transparent;
-    padding: 0.5rem 0.65rem;
-    border-radius: 0.35rem;
     cursor: pointer;
     font-size: 0.8125rem;
     color: #111827;
 }
 
-.patients-add-panel__suggestions button:hover {
+.patients-add-panel__suggestions button:hover{
     background: #f3f4f6;
 }
 
@@ -1209,10 +1216,9 @@
                 flex: 1 1 auto;
             }
 
-            .admin-patients-toolbar input,
-            .admin-patients-toolbar select {
-                width: 100%;
-            }
+            .admin-patients-toolbar input, .admin-patients-toolbar select{
+    width: 100%;
+}
         }
 
         /* Bulk bar — mobile */
@@ -1223,10 +1229,10 @@
                 gap: 8px;
             }
 
-            .admin-bulk-bar button {
-                width: 100%;
-                justify-content: center;
-            }
+            .admin-bulk-bar button{
+    width: 100%;
+    justify-content: center;
+}
         }
 
         /* Page actions — mobile */
@@ -1236,11 +1242,13 @@
                 width: 100%;
             }
 
-            .admin-page-actions button,
             .admin-page-actions a {
                 width: 100%;
                 justify-content: center;
-            }
+            }.admin-page-actions button{
+    width: 100%;
+    justify-content: center;
+}
         }
 
 /* Add Patient — searchable therapist assign combobox */
@@ -1309,7 +1317,7 @@
     flex-shrink: 0;
 }
 
-.tm-therapist-combobox__search-input {
+.tm-therapist-combobox__search-input{
     width: 100%;
 }
 

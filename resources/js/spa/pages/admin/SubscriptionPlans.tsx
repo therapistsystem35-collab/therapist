@@ -13,8 +13,6 @@ import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type PlanEdit = {
@@ -50,7 +48,6 @@ const blankPlan = (): PlanEdit => ({
 
 export function SubscriptionPlansPage() {
   usePageMeta({ title: 'Subscription Plans', breadcrumbs: [{ url: null, label: 'Subscription Plans' }] });
-  usePageStyles({ page: ['css/filament/Admin/Pages/subscription-plans.css'], bundles: adminBundleStyles('SubscriptionPlans') });
   const queryClient = useQueryClient();
   const [status, setStatus] = useState('all');
   const [billing, setBilling] = useState('all');

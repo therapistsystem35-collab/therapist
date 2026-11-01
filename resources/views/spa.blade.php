@@ -1,5 +1,5 @@
 {{--
-    React SPA host page (migration Phase 1.4). Served at /next/{admin|physio|patient}-dashboard/… by SpaController.
+    React SPA host page. Served at /{admin|physio|patient}-dashboard/… by SpaController.
 
     Keeps what the Filament layout gives every panel page today (resources/views/vendor/filament-panels/components/layout/base.blade.php):
     html.fi, body.fi-body.fi-panel-{panel}, the HEAD_START hooks in the same order as the PanelProviders
@@ -16,10 +16,10 @@
     <meta charset="utf-8" />
     <meta name="csrf-token" content="{{ csrf_token() }}" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <link rel="icon" href="{{ asset('favicon.ico') }}" />
+    <link rel="icon" href="/favicon.ico?v={{ filemtime(public_path('favicon.ico')) }}" />
     <title>{{ $brandName }}</title>
 
-    {{-- Phase 1.3: theme bootstrap + FOUC gate + panel CSS in today's order, with the page/bundle CSS slots. --}}
+    {{-- Theme bootstrap, FOUC gate, and the panel stylesheet. --}}
     @include('spa.partials.head-styles', ['panel' => $panel])
 
     <script nonce="{{ $cspNonce ?? '' }}">

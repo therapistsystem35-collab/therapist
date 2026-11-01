@@ -13,8 +13,6 @@ import { PaginationFooter } from '../../components/ui/PaginationFooter';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type Row = {
@@ -54,7 +52,6 @@ function messageOf(error: unknown, fallback: string): string {
 
 export function CaseBriefLimitsPage() {
   usePageMeta({ title: 'AI Brief Limits', breadcrumbs: [{ url: null, label: 'AI Brief Limits' }] });
-  usePageStyles({ page: ['css/filament/Admin/Pages/ai-brief-limits.css'], bundles: adminBundleStyles('CaseBriefLimits') });
   const queryClient = useQueryClient();
   const [draftSearch, setDraftSearch] = useState('');
   const [draftStatus, setDraftStatus] = useState('all');

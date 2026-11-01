@@ -12,8 +12,6 @@ import { TableOverlay } from '../../components/loading/TableOverlay';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type ErrorRow = {
@@ -35,10 +33,6 @@ type ErrorPayload = {
  * System errors. Markup matches system-errors.blade.php, the view modal, and the two confirm dialogs.
  */
 export function SystemErrorsPage() {
-  const stylesReady = usePageStyles({
-    page: ['css/filament/Admin/Pages/system-errors.css'],
-    bundles: adminBundleStyles('SystemErrors'),
-  });
   usePageMeta({ title: 'System Errors', breadcrumbs: [{ url: null, label: 'System Errors' }] });
 
   const queryClient = useQueryClient();
@@ -97,7 +91,7 @@ export function SystemErrorsPage() {
     onError: () => toast({ title: 'Clear failed', body: 'Something went wrong while clearing errors. Please try again.', status: 'danger' }),
   });
 
-  const loading = !stylesReady || list.isPending;
+  const loading = list.isPending;
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const filtered = debounced !== '';

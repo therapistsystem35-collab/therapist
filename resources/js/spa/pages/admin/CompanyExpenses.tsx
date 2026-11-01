@@ -12,8 +12,6 @@ import { PaginationFooter } from '../../components/ui/PaginationFooter';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { toast } from '../../lib/toast/toast';
 
@@ -59,10 +57,6 @@ function messageOf(error: unknown, fallback: string): string {
 
 export function CompanyExpensesPage() {
   usePageMeta({ title: 'Company Expenses', breadcrumbs: [{ url: null, label: 'Company Expenses' }] });
-  usePageStyles({
-    page: ['css/filament/Admin/Pages/company-expenses.css'],
-    bundles: adminBundleStyles('CompanyExpenses'),
-  });
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<Filters>(blankFilters);
   const [applied, setApplied] = useState<Filters>(blankFilters);

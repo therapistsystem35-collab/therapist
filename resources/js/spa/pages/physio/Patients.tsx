@@ -15,8 +15,6 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { formatNumber } from '../../lib/format';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { physioBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 import { UsersIcon } from '@heroicons/react/24/outline';
 
@@ -99,10 +97,6 @@ function PushPin({ outline }: { outline?: boolean }) {
 
 export function PhysioPatientsPage() {
   usePageMeta({ title: 'Patients', breadcrumbs: [{ url: null, label: 'Patients' }] });
-  usePageStyles({
-    page: ['css/filament/Physio/Pages/patients.css'],
-    bundles: physioBundleStyles('PatientsList'),
-  });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();

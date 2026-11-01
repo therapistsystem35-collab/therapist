@@ -13,8 +13,6 @@ import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 import { ExerciseForm, blankExerciseFields, type ExerciseFields, type ExerciseOptions } from './ExerciseForm';
 
@@ -42,7 +40,6 @@ const EMPTY_OPTIONS: ExerciseOptions = { therapists: [], body_areas: [], difficu
 
 export function ExercisesPage() {
   usePageMeta({ title: 'Exercises', breadcrumbs: [{ url: null, label: 'Exercises' }] });
-  usePageStyles({ page: ['css/filament/Admin/Pages/exercises.css'], bundles: adminBundleStyles('Exercises') });
 
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');

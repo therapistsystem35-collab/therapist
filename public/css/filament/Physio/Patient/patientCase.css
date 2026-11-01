@@ -224,10 +224,8 @@
     transform: translateY(-50%);
     pointer-events: none;
 }
-.cl-search input {
+.cl-search input{
     width: 100%;
-    padding: 10px 12px 10px 38px;
-    border-radius: var(--physio-radius-md);
     border: 1px solid #dbe3ed;
     font-size: var(--physio-font-base);
     color: #0f172a;
@@ -235,11 +233,7 @@
     box-sizing: border-box;
     transition: border-color 180ms ease, box-shadow 180ms ease;
 }
-.cl-search input:focus {
-    outline: none;
-    border-color: rgba(26, 107, 158, 0.5);
-    box-shadow: 0 0 0 4px rgba(26, 107, 158, 0.12);
-}
+
 .cl-pagination {
     padding: 1rem 1.5rem;
     border-top: 1px solid #f3f4f6;

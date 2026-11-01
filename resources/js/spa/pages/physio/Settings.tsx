@@ -24,8 +24,6 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { physioBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type Tab = { key: string; label: string; hint: string };
@@ -128,15 +126,6 @@ export function SettingsPage() {
   const settings = useQuery({
     queryKey: queryKeys.physio.settings,
     queryFn: async () => (await api.get<{ data: SettingsPayload }>('/physio/settings')).data.data,
-  });
-  const bookingOn = Boolean(settings.data?.booking_enabled);
-  usePageStyles({
-    page: [
-      'css/filament/Physio/Pages/settings.css',
-      'css/filament/Physio/Pages/income-statement.css',
-      ...(bookingOn ? ['css/filament/Physio/Pages/booking-settings.css'] : []),
-    ],
-    bundles: physioBundleStyles('Settings'),
   });
   usePageMeta({ title: 'Settings' });
 

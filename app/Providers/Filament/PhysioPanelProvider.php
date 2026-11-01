@@ -9,7 +9,6 @@ use App\Core\Filament\TheraLinkUiAvatarsProvider;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Settings;
-use App\Filament\Physio\Support\PhysioStyleRegistry;
 use App\Http\Controllers\Exports\PhysioExportController;
 use App\Http\Controllers\Exports\PhysioExportDownloadController;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
@@ -142,16 +141,7 @@ class PhysioPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.sidebar-store-script')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.shared.css-gate-critical')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.ui-prefs-script')->render())
-            ->renderHook(
-                PanelsRenderHook::STYLES_AFTER,
-                function (array $data = []): string {
-                    $livewire = $data['livewire'] ?? null;
-
-                    return view('filament.physio.styles', [
-                        'stylesheets' => PhysioStyleRegistry::resolve($livewire),
-                    ])->render();
-                },
-            )
+            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.physio.styles')->render())
             ->renderHook(PanelsRenderHook::CONTENT_START, fn (): string => view('filament.physio.content-shell-start')->render())
             ->renderHook(PanelsRenderHook::CONTENT_END, fn (): string => view('filament.physio.content-shell-end')->render())
             ->renderHook(

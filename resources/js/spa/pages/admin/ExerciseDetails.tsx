@@ -14,8 +14,6 @@ import { api } from '../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 import { ExerciseForm, type ExerciseFields, type ExerciseOptions } from './ExerciseForm';
 
@@ -59,15 +57,6 @@ export function ExerciseDetailsPage() {
   const [therapist, setTherapist] = useState('');
   const [page, setPage] = useState(1);
 
-  usePageStyles({
-    page: [
-      'css/filament/Admin/Pages/exercises.css',
-      'css/filament/Admin/Pages/subscription-plans.css',
-      'css/filament/Admin/Pages/plan-details.css',
-      'css/filament/Admin/Pages/admin-exercise-details.css',
-    ],
-    bundles: adminBundleStyles('ExerciseDetails'),
-  });
 
   const detail = useQuery({
     queryKey: queryKeys.admin.exercise(id),

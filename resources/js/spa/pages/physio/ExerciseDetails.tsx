@@ -11,8 +11,6 @@ import { api } from '../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { physioBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 import { ExerciseFormModal, type ExerciseFields } from './ExerciseForm';
 
@@ -88,7 +86,6 @@ export function ExerciseDetailsPage() {
   });
   const data = detail.data;
   usePageMeta({ title: data?.name || 'Exercise', breadcrumbs: [{ url: '/physio-dashboard/exercises', label: 'Exercises' }, { url: null, label: data?.name || 'Exercise details' }] });
-  usePageStyles({ page: ['css/filament/Physio/Pages/exercises.css', 'css/filament/Physio/Pages/exercise-details.css'], bundles: physioBundleStyles('ExerciseDetails') });
   useEffect(() => { if (data) setFields(data.edit); }, [data]);
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.physio.exercise(id) });

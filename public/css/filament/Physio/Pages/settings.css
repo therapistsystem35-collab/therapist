@@ -81,10 +81,7 @@
     font-weight: 500;
 }
 
-.form-group input,
-.form-group select {
-    padding: 10px 12px;
-    border-radius: var(--physio-radius-sm);
+.form-group input, .form-group select{
     border: 1px solid #d1d5db;
     font-size: var(--physio-font-base);
     box-sizing: border-box;
@@ -191,9 +188,7 @@
     gap: 10px;
 }
 
-.day-controls input[type="time"] {
-    padding: 8px 10px;
-    border-radius: var(--physio-radius-sm);
+.day-controls input[type="time"]{
     border: 1px solid #d1d5db;
     font-size: var(--physio-font-sm);
 }
@@ -1164,7 +1159,7 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     color: var(--physio-text, #111827);
 }
 
-.appt-preview-select__input {
+.appt-preview-select__input{
     width: 100%;
 }
 
@@ -1568,8 +1563,7 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     margin-top: 0.25rem;
 }
 
-.appt-location-textarea {
-    min-height: 6rem;
+.appt-location-textarea{
     resize: vertical;
 }
 
@@ -1919,9 +1913,8 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     pointer-events: none;
 }
 
-.appt-location-pin .appt-location-pin__input {
+.appt-location-pin .appt-location-pin__input{
     width: 100%;
-    padding-left: 2.25rem;
 }
 
 .appt-location-pin__notice,
@@ -2359,7 +2352,7 @@ html[data-theme='dark'] .fi-panel-physio .appt-preview-controls {
     color: var(--physio-primary, #1a6b9e);
 }
 
-.tm-settings-page .tm-input.is-invalid {
+.tm-settings-page .tm-input.is-invalid{
     border-color: #dc2626;
 }
 
@@ -3021,10 +3014,8 @@ html[data-theme='dark'] .fi-panel-physio .stg-exercise-library__fact-title {
     right: 0.85rem;
 }
 
-.tm-inline-save .tm-input--with-prefix {
+.tm-inline-save .tm-input--with-prefix{
     width: 100%;
-    padding-left: 4.6rem;
-    padding-right: 2.6rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
@@ -3260,7 +3251,7 @@ html[data-theme='dark'] .fi-panel-physio .tm-settings-stage .tm-hint.tm-hint--re
     flex: none;
 }
 
-.pph__input {
+.pph__input{
     position: absolute;
     inset: 0;
     opacity: 0;
@@ -3656,10 +3647,10 @@ img.pph-swap {
 }
 
 @media (max-width: 480px) {
-    .pph-crop__actions .tm-btn:not(.pph-crop__reset) {
-        flex: 1 1 0;
-        justify-content: center;
-    }
+    .pph-crop__actions .tm-btn:not(.pph-crop__reset){
+    flex: 1 1 0;
+    justify-content: center;
+}
 
     .pph-crop__spacer {
         display: none;

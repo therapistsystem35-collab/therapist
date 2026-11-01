@@ -19,8 +19,6 @@ import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { physioBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { toast } from '../../lib/toast/toast';
 
 type TemplateCard = {
@@ -70,10 +68,6 @@ function actionCopy(template: TemplateCard): { heading: string; body: string; co
 
 export function TemplatesPage() {
   usePageMeta({ title: 'Templates', breadcrumbs: [{ url: null, label: 'Templates' }] });
-  usePageStyles({
-    page: ['css/filament/Physio/Pages/templates.css'],
-    bundles: physioBundleStyles('TemplatesList'),
-  });
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [menuId, setMenuId] = useState<string | null>(null);

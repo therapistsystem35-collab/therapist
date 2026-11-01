@@ -23,8 +23,6 @@ import { SectionOverlay } from '../../components/loading/SectionOverlay';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { adminBundleStyles } from '../../lib/styles/registry';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { toast } from '../../lib/toast/toast';
 
@@ -82,10 +80,6 @@ type IconType = ComponentType<SVGProps<SVGSVGElement>>;
  * Custom From/To do not filter until Apply. Actor and row ids from the API are EncryptedId strings.
  */
 export function SystemActivityPage() {
-  const stylesReady = usePageStyles({
-    page: ['css/filament/Admin/Pages/system-activity.css'],
-    bundles: adminBundleStyles('SystemActivity'),
-  });
   usePageMeta({ title: 'System Activity', breadcrumbs: [{ url: null, label: 'System Activity' }] });
 
   const feedRef = useRef<HTMLElement>(null);
@@ -173,7 +167,7 @@ export function SystemActivityPage() {
     }
   }, [list.dataUpdatedAt, list.data?.meta.fell_back]);
 
-  const loading = !stylesReady || list.isPending;
+  const loading = list.isPending;
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const options = list.data?.options;
