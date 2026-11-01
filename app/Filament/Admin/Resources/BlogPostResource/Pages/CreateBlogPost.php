@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Resources\BlogPostResource\Pages;
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Blog\Actions\CreateBlogPostAction;
 use App\Domains\Blog\Actions\PublishBlogPostAction;
 use App\Domains\Blog\DTO\BlogPostData;
@@ -11,6 +12,7 @@ use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Services\BlogTranslationService;
 use App\Filament\Admin\Resources\BlogPostResource;
 use App\Filament\Admin\Resources\BlogPostResource\Concerns\HandlesBlogPostForm;
+use App\Http\Controllers\Spa\SpaController;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +28,23 @@ final class CreateBlogPost extends CreateRecord
     protected static bool $canCreateAnother = false;
 
     protected bool $publishAfterCreate = false;
+
+    public function mount(): void
+    {
+        if (
+            (bool) config('theralink.react_preview')
+            && SpaController::previewAllowsUser(request())
+            && request()->is('admin-dashboard', 'admin-dashboard/*')
+        ) {
+            $source = request()->integer('translation_of');
+            $query = $source > 0 ? '?translation_of='.rawurlencode(EncryptedId::encode($source)) : '';
+            $this->redirect('/next/admin-dashboard/blog-posts/create'.$query, navigate: false);
+
+            return;
+        }
+
+        parent::mount();
+    }
 
     public function getTitle(): string
     {

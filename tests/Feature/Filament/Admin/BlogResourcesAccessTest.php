@@ -6,6 +6,8 @@ use App\Filament\Admin\Resources\BlogPostResource;
 
 it('allows active admins to access blog resources', function (): void {
     $admin = User::factory()->admin()->create();
+    config(['theralink.react_preview' => false]);
+
     $this->actingAs($admin)->get(BlogPostResource::getUrl())->assertOk();
     $this->actingAs($admin)->get(BlogCategoryResource::getUrl())->assertOk();
 });
