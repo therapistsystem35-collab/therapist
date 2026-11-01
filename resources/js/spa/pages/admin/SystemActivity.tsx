@@ -25,6 +25,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { adminBundleStyles } from '../../lib/styles/registry';
 import { usePageStyles } from '../../lib/styles/usePageStyles';
+import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { toast } from '../../lib/toast/toast';
 
 type Option = { value: string; label: string };
@@ -206,19 +207,18 @@ export function SystemActivityPage() {
   };
 
   const applyDates = () => {
-    if (dateFrom === '' && dateTo === '') {
+    const issue = customDateRangeIssue(dateFrom, dateTo);
+    if (dateFrom.trim() === '' && dateTo.trim() === '') {
       return;
     }
-    if (dateFrom === '' || dateTo === '') {
+    if (issue !== null) {
       setDateFrom('');
       setDateTo('');
-      toast({ title: 'Incomplete date range', body: 'Set both From and To dates, then click Apply — or use a period pill.', status: 'danger' });
-      return;
-    }
-    if (dateFrom > dateTo) {
-      setDateFrom('');
-      setDateTo('');
-      toast({ title: 'Invalid date range', body: 'From date must be on or before To date.', status: 'danger' });
+      toast({
+        title: issue === 'incomplete' ? customDateRangeCopy.incompleteTitle : customDateRangeCopy.invertedTitle,
+        body: issue === 'incomplete' ? customDateRangeCopy.incomplete : customDateRangeCopy.inverted,
+        status: 'danger',
+      });
       return;
     }
     setDatePreset('custom');

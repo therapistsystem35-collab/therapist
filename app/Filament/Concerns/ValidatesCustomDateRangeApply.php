@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Concerns;
 
+use App\Core\Support\CustomDateRange;
+use App\Core\Support\CustomDateRangeException;
 use Filament\Notifications\Notification;
 
 /**
@@ -19,34 +21,21 @@ trait ValidatesCustomDateRangeApply
      */
     protected function applyCustomDateRangeOrNotify(callable $onValidRange): void
     {
-        $fromBlank = blank($this->dateFrom);
-        $toBlank = blank($this->dateTo);
-
-        if ($fromBlank && $toBlank) {
-            return;
-        }
-
-        if ($fromBlank || $toBlank) {
+        try {
+            [$from, $to] = CustomDateRange::requirePair((string) $this->dateFrom, (string) $this->dateTo);
+        } catch (CustomDateRangeException $exception) {
             $this->dateFrom = '';
             $this->dateTo = '';
             Notification::make()
-                ->title('Incomplete date range')
-                ->body('Set both From and To dates, then click Apply — or use a period pill.')
+                ->title($exception->title)
+                ->body($exception->getMessage())
                 ->danger()
                 ->send();
 
             return;
         }
 
-        if ((string) $this->dateFrom > (string) $this->dateTo) {
-            $this->dateFrom = '';
-            $this->dateTo = '';
-            Notification::make()
-                ->title('Invalid date range')
-                ->body('From date must be on or before To date.')
-                ->danger()
-                ->send();
-
+        if ($from === '' && $to === '') {
             return;
         }
 

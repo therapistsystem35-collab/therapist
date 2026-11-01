@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Core\Support\CustomDateRangeException;
 use App\Core\Support\EncryptedId;
 use App\Domains\CompanyExpenses\Actions\CreateCompanyExpenseAction;
 use App\Domains\CompanyExpenses\Actions\CreateExpenseCategoryAction;
@@ -17,6 +18,7 @@ use App\Domains\CompanyExpenses\Models\CompanyExpense;
 use App\Domains\CompanyExpenses\Models\ExpenseCategory;
 use App\Domains\CompanyExpenses\Repositories\Contracts\ICompanyExpenseRepository;
 use App\Domains\CompanyExpenses\Repositories\Contracts\IExpenseCategoryRepository;
+use App\Domains\CompanyExpenses\Support\CompanyExpenseDateWindow;
 use App\Domains\Finance\Support\CurrencyFormatter;
 use Closure;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -276,48 +278,17 @@ final class AdminCompanyExpenseController extends Controller
      */
     private function resolvedRange(Request $request): array
     {
-        $preset = (string) $request->query('preset', 'all');
-
-        if (! in_array($preset, ['all', 'last_7', 'last_30', 'last_90', 'custom'], true)) {
-            $preset = 'all';
-        }
-
-        if ($preset === 'last_7') {
-            return [$preset, now()->subDays(6)->toDateString(), now()->toDateString()];
-        }
-
-        if ($preset === 'last_30') {
-            return [$preset, now()->subDays(29)->toDateString(), now()->toDateString()];
-        }
-
-        if ($preset === 'last_90') {
-            return [$preset, now()->subDays(89)->toDateString(), now()->toDateString()];
-        }
-
-        if ($preset !== 'custom') {
-            return ['all', null, null];
-        }
-
-        $from = trim((string) $request->query('date_from', ''));
-        $to = trim((string) $request->query('date_to', ''));
-
-        if ($from === '' && $to === '') {
-            return ['custom', null, null];
-        }
-
-        if ($from === '' || $to === '') {
+        try {
+            return CompanyExpenseDateWindow::resolve(
+                (string) $request->query('preset', 'all'),
+                (string) $request->query('date_from', ''),
+                (string) $request->query('date_to', ''),
+            );
+        } catch (CustomDateRangeException $exception) {
             throw ValidationException::withMessages([
-                'date_from' => 'Set both From and To dates, then click Apply — or use a period pill.',
+                $exception->field => $exception->getMessage(),
             ]);
         }
-
-        if ($from > $to) {
-            throw ValidationException::withMessages([
-                'date_from' => 'From date must be on or before To date.',
-            ]);
-        }
-
-        return ['custom', $from, $to];
     }
 
     private function categoryFilterId(Request $request): ?int

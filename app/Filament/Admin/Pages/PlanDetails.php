@@ -14,6 +14,7 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Services\SubscriptionPlanService;
+use App\Domains\Subscriptions\Support\PlanDiscountActivation;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
@@ -21,7 +22,6 @@ use App\Http\Controllers\Spa\SpaController;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\WithPagination;
@@ -77,14 +77,18 @@ class PlanDetails extends Page
 
     protected DiscountSubscriptionPlanRepository $discountRepository;
 
+    protected PlanDiscountActivation $discountActivation;
+
     public function boot(
         SubscriptionPlanService $planService,
         SubscriptionPlanRepository $planRepository,
         DiscountSubscriptionPlanRepository $discountRepository,
+        PlanDiscountActivation $discountActivation,
     ): void {
         $this->planService = $planService;
         $this->planRepository = $planRepository;
         $this->discountRepository = $discountRepository;
+        $this->discountActivation = $discountActivation;
     }
 
     public function mount(): void
@@ -206,7 +210,7 @@ class PlanDetails extends Page
             'status' => $discount->is_active ? 'active' : 'inactive',
             'billing_periods' => $periods !== [] ? implode(', ', $periods) : 'None selected',
             'expiry_date' => $discount->expiry_date?->format('Y-m-d') ?? 'No expiry',
-            'is_expired' => $discount->expiry_date !== null && $discount->expiry_date->isBefore(Carbon::today()),
+            'is_expired' => PlanDiscountActivation::isExpired($discount),
             'created_at' => $discount->created_at?->format('Y-m-d H:i') ?? '—',
         ];
     }
@@ -443,7 +447,7 @@ class PlanDetails extends Page
             'createDiscountData.discount_value.max' => $maxMessage,
             'createDiscountData.expiry_date.after' => 'The expiry date must be in the future.',
             'createDiscountData.billing_periods.required' => 'Select at least one billing period for this discount.',
-            'createDiscountData.is_active.active_exists' => 'This plan already has an active discount. Deactivate it before creating a new one.',
+            'createDiscountData.is_active.active_exists' => PlanDiscountActivation::ALREADY_ACTIVE,
         ] + SubscriptionPlanFormMapper::durationDaysMessagesFor('editData');
     }
 
@@ -556,9 +560,11 @@ class PlanDetails extends Page
                 ]);
             }
 
-            if ($this->discountRepository->hasActiveDiscount($this->planId)) {
+            $block = $this->discountActivation->creationBlock($this->planId);
+
+            if ($block !== null) {
                 throw ValidationException::withMessages([
-                    'createDiscountData.is_active' => $this->messages()['createDiscountData.is_active.active_exists'],
+                    'createDiscountData.is_active' => $block,
                 ]);
             }
         } catch (ValidationException $e) {
@@ -604,28 +610,20 @@ class PlanDetails extends Page
             return;
         }
 
-        if ($isActive && $this->discountRepository->hasActiveDiscount($this->planId, $discountId)) {
-            Notification::make()
-                ->title('Cannot activate this discount')
-                ->body('Another discount is already active for this plan. Deactivate it first.')
-                ->danger()
-                ->send();
+        if ($isActive) {
+            $block = $this->discountActivation->activationBlock($this->planId, $discount);
 
-            $this->dispatch('close-toggle-discount-modal');
+            if ($block !== null) {
+                Notification::make()
+                    ->title('Cannot activate this discount')
+                    ->body($block)
+                    ->danger()
+                    ->send();
 
-            return;
-        }
+                $this->dispatch('close-toggle-discount-modal');
 
-        if ($isActive && $discount->expiry_date !== null && $discount->expiry_date->isBefore(Carbon::today())) {
-            Notification::make()
-                ->title('Cannot activate this discount')
-                ->body('This discount has expired. Update its expiry date before activating it.')
-                ->danger()
-                ->send();
-
-            $this->dispatch('close-toggle-discount-modal');
-
-            return;
+                return;
+            }
         }
 
         $this->discountRepository->update($discount, ['is_active' => $isActive]);

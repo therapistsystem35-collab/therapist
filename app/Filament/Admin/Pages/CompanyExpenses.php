@@ -16,6 +16,7 @@ use App\Domains\CompanyExpenses\Models\CompanyExpense;
 use App\Domains\CompanyExpenses\Models\ExpenseCategory;
 use App\Domains\CompanyExpenses\Repositories\Contracts\ICompanyExpenseRepository;
 use App\Domains\CompanyExpenses\Repositories\Contracts\IExpenseCategoryRepository;
+use App\Domains\CompanyExpenses\Support\CompanyExpenseDateWindow;
 use App\Domains\Users\Models\User;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use App\Http\Controllers\Spa\SpaController;
@@ -249,15 +250,9 @@ final class CompanyExpenses extends Page
 
     public function hasActiveDateFilter(): bool
     {
-        if ($this->datePreset === 'all') {
-            return false;
-        }
+        [, $from] = CompanyExpenseDateWindow::bounds($this->datePreset, $this->appliedDateFrom, $this->appliedDateTo);
 
-        if ($this->datePreset === 'custom') {
-            return $this->appliedDateFrom !== '' && $this->appliedDateTo !== '';
-        }
-
-        return true;
+        return $from !== null;
     }
 
     public function resetCreateForm(): void
@@ -586,15 +581,9 @@ final class CompanyExpenses extends Page
      */
     private function resolvedDateRange(): array
     {
-        return match ($this->datePreset) {
-            'last_7' => [now()->subDays(6)->toDateString(), now()->toDateString()],
-            'last_30' => [now()->subDays(29)->toDateString(), now()->toDateString()],
-            'last_90' => [now()->subDays(89)->toDateString(), now()->toDateString()],
-            'custom' => $this->appliedDateFrom !== '' && $this->appliedDateTo !== ''
-                ? [$this->appliedDateFrom, $this->appliedDateTo]
-                : [null, null],
-            default => [null, null],
-        };
+        [, $from, $to] = CompanyExpenseDateWindow::bounds($this->datePreset, $this->appliedDateFrom, $this->appliedDateTo);
+
+        return [$from, $to];
     }
 
     private function applyDatePreset(string $preset): void
