@@ -142,18 +142,56 @@ final class StorageService
 
     public function listTherapistsWithUsage(string $search): Collection
     {
-        // Cache only the no-search (empty string) case — it is the most expensive
-        // and most frequently hit path. Per-search-term caching is avoided: search
-        // terms are free text and would produce an unbounded number of cache keys.
-        if ($search !== '') {
-            return $this->repository->listWithUsage($search);
-        }
-
-        return cache()->remember(
+        // One cached file_usage aggregate. Search filters that list so each term
+        // does not group file_usage again, and free-text terms do not become cache keys.
+        $rows = cache()->remember(
             'admin:storage:therapists_usage',
             30,
             fn (): Collection => $this->repository->listWithUsage(''),
         );
+
+        $search = trim($search);
+
+        if ($search === '') {
+            return $rows;
+        }
+
+        return $rows
+            ->filter(fn (object $row): bool => $this->matchesTherapistSearch($row, $search))
+            ->values();
+    }
+
+    /**
+     * @return array{rows: Collection<int, object>, total: int, page: int, per_page: int, has_more: bool}
+     */
+    public function pageTherapistsWithUsage(string $search, int $page, int $perPage = 25): array
+    {
+        $rows = $this->listTherapistsWithUsage($search);
+        $total = $rows->count();
+        $perPage = max(1, $perPage);
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $page = min(max(1, $page), $lastPage);
+        $slice = $rows->forPage($page, $perPage)->values();
+
+        return [
+            'rows' => $slice,
+            'total' => $total,
+            'page' => $page,
+            'per_page' => $perPage,
+            'has_more' => $page < $lastPage,
+        ];
+    }
+
+    private function matchesTherapistSearch(object $row, string $search): bool
+    {
+        $term = mb_strtolower($search);
+        $name = mb_strtolower((string) ($row->full_name ?? ''));
+        $email = mb_strtolower((string) ($row->email ?? ''));
+
+        return str_contains($name, $term)
+            || str_contains($email, $term)
+            || str_contains((string) ($row->phone ?? ''), $search)
+            || str_contains((string) ($row->id ?? ''), $search);
     }
 
     public function getFileCount(int $therapistProfileId): int

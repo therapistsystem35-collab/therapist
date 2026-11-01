@@ -11,7 +11,6 @@ use App\Domains\Storage\Services\StorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use stdClass;
 
 /**
  * Admin storage overview (Filament StoragePage).
@@ -28,10 +27,12 @@ final class AdminStorageController
 
         $validated = $request->validate([
             'search' => ['sometimes', 'nullable', 'string', 'max:254'],
+            'page' => ['sometimes', 'integer', 'min:1'],
         ]);
 
         $search = trim((string) ($validated['search'] ?? ''));
         $stats = $storage->getSystemStats();
+        $page = $storage->pageTherapistsWithUsage($search, (int) ($validated['page'] ?? 1));
 
         return response()->json([
             'data' => [
@@ -39,10 +40,16 @@ final class AdminStorageController
                 'total_therapists' => (int) $stats['total_therapists'],
                 'near_limit_count' => (int) $stats['near_limit_count'],
                 'at_limit_count' => (int) $stats['at_limit_count'],
-                'therapists' => $storage->listTherapistsWithUsage($search)
-                    ->map(fn (stdClass $therapist): array => $this->therapistRow($therapist))
+                'therapists' => $page['rows']
+                    ->map(fn (object $therapist): array => $this->therapistRow($therapist))
                     ->values()
                     ->all(),
+            ],
+            'meta' => [
+                'total' => $page['total'],
+                'per_page' => $page['per_page'],
+                'current_page' => $page['page'],
+                'has_more' => $page['has_more'],
             ],
         ]);
     }
@@ -50,7 +57,7 @@ final class AdminStorageController
     /**
      * @return array<string, mixed>
      */
-    private function therapistRow(stdClass $therapist): array
+    private function therapistRow(object $therapist): array
     {
         $usedPercent = (float) ($therapist->used_percent ?? 0);
         $name = (string) $therapist->full_name;

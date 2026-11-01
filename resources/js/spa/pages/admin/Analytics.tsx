@@ -135,11 +135,17 @@ export function AnalyticsPage() {
         const response = await api.get<{ data: Meta }>('/admin/analytics', { params, signal: controller.signal });
         if (controller.signal.aborted) return;
         setMeta(response.data.data);
-        for (const key of response.data.data.sections) {
-          const section = await api.get(`/admin/analytics/sections/${key}`, { params, signal: controller.signal });
-          if (controller.signal.aborted) return;
-          setSections((current) => ({ ...current, [key]: section.data.data }));
-        }
+        const queue = [...response.data.data.sections];
+        const workers = Array.from({ length: Math.min(4, queue.length) }, async () => {
+          while (queue.length > 0 && !controller.signal.aborted) {
+            const key = queue.shift();
+            if (key === undefined) return;
+            const section = await api.get(`/admin/analytics/sections/${key}`, { params, signal: controller.signal });
+            if (controller.signal.aborted) return;
+            setSections((current) => ({ ...current, [key]: section.data.data }));
+          }
+        });
+        await Promise.all(workers);
       } catch (error) {
         if (controller.signal.aborted) return;
         const text = errorText(error);

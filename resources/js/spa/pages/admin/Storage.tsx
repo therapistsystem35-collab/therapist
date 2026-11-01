@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { PageFrame } from '../../components/ui/PageFrame';
+import { PaginationFooter } from '../../components/ui/PaginationFooter';
 import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { FormModal } from '../../components/modal/FormModal';
 import { BusyButton } from '../../components/loading/BusyButton';
@@ -34,6 +35,7 @@ type StoragePayload = {
     at_limit_count: number;
     therapists: StorageRow[];
   };
+  meta: { total: number; per_page: number; current_page: number; has_more: boolean };
 };
 
 const QUOTA_PRESETS: Array<[number, string]> = [[1024, '1 GB'], [2048, '2 GB'], [5120, '5 GB'], [10240, '10 GB'], [20480, '20 GB']];
@@ -51,15 +53,19 @@ export function StoragePage() {
 
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(search.trim()), 300);
+    const timer = window.setTimeout(() => {
+      setDebounced(search.trim());
+      setPage(1);
+    }, 300);
     return () => window.clearTimeout(timer);
   }, [search]);
 
   const list = useQuery({
-    queryKey: queryKeys.admin.storage(debounced),
-    queryFn: async () => (await api.get<StoragePayload>('/admin/storage', { params: { search: debounced || undefined } })).data,
+    queryKey: queryKeys.admin.storage(debounced, page),
+    queryFn: async () => (await api.get<StoragePayload>('/admin/storage', { params: { search: debounced || undefined, page } })).data,
   });
 
   const data = list.data?.data;
@@ -85,7 +91,7 @@ export function StoragePage() {
           </div>
           <div className="strg-filters__field strg-filters__field--actions">
             <span className="strg-filters__label strg-filters__label--spacer" aria-hidden="true">&nbsp;</span>
-            <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" onClick={() => { setSearch(''); setDebounced(''); }}>
+            <button type="button" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit" onClick={() => { setSearch(''); setDebounced(''); setPage(1); }}>
               <span className="pcd-btn__label">Clear filters</span>
             </button>
           </div>
@@ -174,6 +180,19 @@ export function StoragePage() {
               </div>
             ))}
           </div>
+          {list.data?.meta && (
+            <PaginationFooter
+              total={list.data.meta.total}
+              perPage={list.data.meta.per_page}
+              currentPage={list.data.meta.current_page}
+              hasMore={list.data.meta.has_more}
+              hasPrev={list.data.meta.current_page > 1}
+              onNext={() => setPage((current) => current + 1)}
+              onPrev={() => setPage((current) => Math.max(1, current - 1))}
+              label="therapists"
+              busy={list.isFetching}
+            />
+          )}
         </div>
 
         <FormModal

@@ -10,6 +10,7 @@ import { AdminPageHeader } from '../../components/ui/AdminPageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
 import { PageFrame } from '../../components/ui/PageFrame';
+import { PaginationFooter } from '../../components/ui/PaginationFooter';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -64,7 +65,12 @@ type Details = {
   edit: PlanEdit;
   subscriptions: SubscriptionRow[];
   discounts: DiscountRow[];
-  meta: { discount_total: number; has_active_discount: boolean; discount_types: Array<{ value: string; label: string }> };
+  meta: {
+    discount_total: number;
+    has_active_discount: boolean;
+    discount_types: Array<{ value: string; label: string }>;
+    subscriptions: { total: number; per_page: number; current_page: number; has_more: boolean };
+  };
 };
 
 const blankDiscount = () => ({ discount_type: 'percentage', discount_value: '', is_active: true, expiry_date: '', has_1_month: true, has_12_month: false });
@@ -76,6 +82,7 @@ export function PlanDetailsPage() {
   const queryClient = useQueryClient();
   const [type, setType] = useState('all');
   const [status, setStatus] = useState('all');
+  const [subscriptionPage, setSubscriptionPage] = useState(1);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -88,10 +95,16 @@ export function PlanDetailsPage() {
     bundles: adminBundleStyles('PlanDetails'),
   });
 
+  useEffect(() => {
+    setSubscriptionPage(1);
+  }, [planId]);
+
   const details = useQuery({
-    queryKey: queryKeys.admin.planDetails(planId, type, status),
+    queryKey: queryKeys.admin.planDetails(planId, type, status, subscriptionPage),
     enabled: planId !== '',
-    queryFn: async () => (await api.get<{ data: Details }>(`/admin/subscription-plans/${encodeURIComponent(planId)}/details`, { params: { type, status } })).data.data,
+    queryFn: async () => (await api.get<{ data: Details }>(`/admin/subscription-plans/${encodeURIComponent(planId)}/details`, {
+      params: { type, status, subscriptions_page: subscriptionPage },
+    })).data.data,
   });
   const plan = details.data;
   usePageMeta({
@@ -163,6 +176,17 @@ export function PlanDetailsPage() {
                       ))}
                     </tbody>
                   </table>
+                  <PaginationFooter
+                    total={plan.meta.subscriptions.total}
+                    perPage={plan.meta.subscriptions.per_page}
+                    currentPage={plan.meta.subscriptions.current_page}
+                    hasMore={plan.meta.subscriptions.has_more}
+                    hasPrev={plan.meta.subscriptions.current_page > 1}
+                    onNext={() => setSubscriptionPage((current) => current + 1)}
+                    onPrev={() => setSubscriptionPage((current) => Math.max(1, current - 1))}
+                    label="subscriptions"
+                    busy={details.isFetching}
+                  />
                 </div>
               )}
             </section>

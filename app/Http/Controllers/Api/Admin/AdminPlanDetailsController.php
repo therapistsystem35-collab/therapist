@@ -14,10 +14,10 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Services\SubscriptionPlanService;
+use App\Domains\Subscriptions\Support\PlanDiscountActivation;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -35,8 +35,10 @@ final class AdminPlanDetailsController
         $filters = $request->validate([
             'type' => ['sometimes', 'string', 'in:all,percentage,fixed'],
             'status' => ['sometimes', 'string', 'in:all,active,inactive'],
+            'subscriptions_page' => ['sometimes', 'integer', 'min:1'],
         ]);
-        $display = $plans->findForDisplay((int) $record->id);
+        $display = $record;
+        $subscriptionPage = $plans->paginateSubscriptions((int) $display->id, 25, (int) ($filters['subscriptions_page'] ?? 1));
         $rows = $discounts->listForPlan((int) $record->id, [
             'type' => (string) ($filters['type'] ?? 'all'),
             'status' => (string) ($filters['status'] ?? 'all'),
@@ -56,7 +58,7 @@ final class AdminPlanDetailsController
                 'desc' => (string) ($display->desc ?? ''),
                 'can_delete' => $plans->countSubscriptionsForPlan((int) $display->id) === 0,
                 'edit' => $edit,
-                'subscriptions' => $display->subscriptions
+                'subscriptions' => collect($subscriptionPage->items())
                     ->map(fn (Subscription $subscription): array => $this->subscriptionRow($subscription))
                     ->values()
                     ->all(),
@@ -68,6 +70,12 @@ final class AdminPlanDetailsController
                         'value' => $type->value,
                         'label' => $type->label(),
                     ])->all(),
+                    'subscriptions' => [
+                        'total' => $subscriptionPage->total(),
+                        'per_page' => $subscriptionPage->perPage(),
+                        'current_page' => $subscriptionPage->currentPage(),
+                        'has_more' => $subscriptionPage->hasMorePages(),
+                    ],
                 ],
             ],
         ]);
@@ -87,15 +95,16 @@ final class AdminPlanDetailsController
         return response()->json(['data' => ['deleted' => true]]);
     }
 
-    public function storeDiscount(Request $request, string $plan, SubscriptionPlanRepository $plans, DiscountSubscriptionPlanRepository $discounts): JsonResponse
+    public function storeDiscount(Request $request, string $plan, SubscriptionPlanRepository $plans, DiscountSubscriptionPlanRepository $discounts, PlanDiscountActivation $activation): JsonResponse
     {
         $record = $this->plan($plan, $plans);
         Gate::authorize('update', $record);
         $validated = $this->validatedDiscount($request, (float) $record->price);
+        $block = $activation->creationBlock((int) $record->id);
 
-        if ($discounts->hasActiveDiscount((int) $record->id)) {
+        if ($block !== null) {
             throw ValidationException::withMessages([
-                'is_active' => 'This plan already has an active discount. Deactivate it before creating a new one.',
+                'is_active' => $block,
             ]);
         }
 
@@ -107,7 +116,7 @@ final class AdminPlanDetailsController
         return response()->json(['data' => ['id' => EncryptedId::encode((int) $created->id)]], 201);
     }
 
-    public function updateDiscount(Request $request, string $plan, string $discount, SubscriptionPlanRepository $plans, DiscountSubscriptionPlanRepository $discounts): JsonResponse
+    public function updateDiscount(Request $request, string $plan, string $discount, SubscriptionPlanRepository $plans, DiscountSubscriptionPlanRepository $discounts, PlanDiscountActivation $activation): JsonResponse
     {
         $record = $this->plan($plan, $plans);
         Gate::authorize('update', $record);
@@ -119,16 +128,14 @@ final class AdminPlanDetailsController
         ]);
         $active = (bool) $validated['is_active'];
 
-        if ($active && $discounts->hasActiveDiscount((int) $record->id, (int) $row->id)) {
-            throw ValidationException::withMessages([
-                'is_active' => 'Another discount is already active for this plan. Deactivate it first.',
-            ]);
-        }
+        if ($active) {
+            $block = $activation->activationBlock((int) $record->id, $row);
 
-        if ($active && $row->expiry_date !== null && $row->expiry_date->isBefore(Carbon::today())) {
-            throw ValidationException::withMessages([
-                'is_active' => 'This discount has expired. Update its expiry date before activating it.',
-            ]);
+            if ($block !== null) {
+                throw ValidationException::withMessages([
+                    'is_active' => $block,
+                ]);
+            }
         }
 
         $discounts->update($row, ['is_active' => $active]);
@@ -226,7 +233,7 @@ final class AdminPlanDetailsController
             'status_label' => $discount->is_active ? 'Active' : 'Inactive',
             'billing_periods' => $periods !== [] ? implode(', ', $periods) : 'None selected',
             'expiry_date' => $discount->expiry_date?->format('Y-m-d') ?? 'No expiry',
-            'is_expired' => $discount->expiry_date !== null && $discount->expiry_date->isBefore(Carbon::today()),
+            'is_expired' => PlanDiscountActivation::isExpired($discount),
             'created_at' => $discount->created_at?->format('Y-m-d H:i') ?? '—',
         ];
     }

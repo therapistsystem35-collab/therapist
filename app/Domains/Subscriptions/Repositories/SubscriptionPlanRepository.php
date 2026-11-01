@@ -7,6 +7,7 @@ namespace App\Domains\Subscriptions\Repositories;
 use App\Domains\Subscriptions\DTO\ListSubscriptionPlansData;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
 class SubscriptionPlanRepository
@@ -42,6 +43,18 @@ class SubscriptionPlanRepository
                     ->orderByDesc('id'),
             ])
             ->findOrFail($id);
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, Subscription>
+     */
+    public function paginateSubscriptions(int $planId, int $perPage, int $page): LengthAwarePaginator
+    {
+        return Subscription::query()
+            ->where('plan_id', $planId)
+            ->with(['therapist:id,first_name,middle_name,last_name,email', 'plan:id,name'])
+            ->orderByDesc('id')
+            ->paginate(perPage: max(1, $perPage), page: max(1, $page));
     }
 
     public function existsByName(string $name): bool
