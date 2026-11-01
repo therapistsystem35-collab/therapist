@@ -25,7 +25,6 @@ use App\Domains\Sessions\Services\SessionExerciseService;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -1118,96 +1117,6 @@ describe('authorization', function (): void {
     });
 });
 
-describe('session panel', function (): void {
-    function programPanel(array $context): Testable
-    {
-        test()->actingAs($context['therapist']);
-
-        return Livewire::test(CaseSessionPanel::class, [
-            'patientId' => (int) $context['patient']->id,
-            'caseId' => (int) $context['case']->id,
-            'sessionId' => (int) $context['session']->id,
-        ]);
-    }
-
-    it('shows Download PDF only when the session has exercises and queues the export', function (): void {
-        Queue::fake();
-
-        $context = programContext();
-
-        programPanel($context)->assertDontSee('Download PDF');
-
-        programAssign($context['session'], programExercise(['name' => 'Bridge hold']));
-
-        programPanel($context)
-            ->assertSee('Download PDF')
-            ->call('downloadExerciseProgram')
-            ->assertNotified();
-
-        expect(\App\Domains\Exports\Models\PhysioExportRequest::query()
-            ->where('export_type', \App\Domains\Exports\Enums\PhysioExportType::ExerciseProgramPdf)
-            ->exists())->toBeTrue();
-    });
-
-    it('keeps Download PDF on a closed case while hiding Create and Add', function (): void {
-        $context = programContext();
-        programAssign($context['session'], programExercise());
-        $context['case']->forceFill(['status' => 'closed', 'end_date' => now()])->save();
-
-        programPanel($context)
-            ->assertSee('Download PDF')
-            ->assertDontSee('Create exercise');
-    });
-
-    it('asks before downloading when an exercise has no dose', function (): void {
-        $context = programContext();
-        programAssign($context['session'], programExercise(['name' => 'Has dose']), ['sets' => 3]);
-        programAssign($context['session'], programExercise(['name' => 'No dose']));
-
-        programPanel($context)
-            ->assertSee('1 exercise has no dose.')
-            ->assertSee('A dose is sets, reps, weight, hold time, how often or side.')
-            ->assertSee('Your patient will only see the name and instructions for those. Download anyway?')
-            ->assertSee('Download anyway')
-            ->assertSee('open-exercise-program-confirm', false);
-    });
-
-    it('counts every exercise without a dose in the warning', function (): void {
-        $context = programContext();
-        programAssign($context['session'], programExercise());
-        programAssign($context['session'], programExercise(), ['weight' => 0, 'duration_seconds' => 0]);
-        programAssign($context['session'], programExercise(), ['duration_seconds' => 45]);
-
-        programPanel($context)->assertSee('2 exercises have no dose.');
-    });
-
-    it('queues directly when every exercise has a dose', function (): void {
-        Queue::fake();
-
-        $context = programContext();
-        programAssign($context['session'], programExercise(), ['sets' => 3]);
-        programAssign($context['session'], programExercise(), ['duration_seconds' => 45]);
-
-        programPanel($context)
-            ->assertDontSee('no dose')
-            ->assertDontSee('open-exercise-program-confirm', false)
-            ->assertSeeHtml('wire:click="downloadExerciseProgram"')
-            ->call('downloadExerciseProgram')
-            ->assertNotified();
-    });
-
-    it('shows an error instead of a broken file above 60 exercises', function (): void {
-        $context = programContext();
-
-        foreach (range(1, 61) as $index) {
-            programAssign($context['session'], programExercise(['name' => 'Bulk '.$index]));
-        }
-
-        programPanel($context)
-            ->call('downloadExerciseProgram')
-            ->assertNoFileDownloaded();
-    });
-});
 
 describe('Arabic spike (writes a file for review, asserts only that it renders)', function (): void {
     it('renders Arabic fixtures and records line order and shaping', function (): void {

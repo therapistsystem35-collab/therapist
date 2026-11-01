@@ -281,33 +281,6 @@ it('reads pain returning between visits when the two figures are close', functio
         ->and($pain['reading'])->toContain('return between visits');
 });
 
-it('renders the pain card in the Clinical insights slot on a plan that grants it', function (): void {
-    TherapistProfile::factory()->physicalTherapist()->for($this->therapist)->create();
-    $plan = SubscriptionPlan::factory()->create(['features' => SubscriptionPlanFeatureCatalog::basicFeatures()]);
-    Subscription::factory()->create(['therapist_id' => $this->therapist->id, 'plan_id' => $plan->id]);
 
-    $this->actingAs($this->therapist);
 
-    Livewire::test(Analysis::class)
-        ->assertSuccessful()
-        ->assertSee('Clinical insights')
-        ->assertSee('Pain relief vs lasting change')
-        ->assertSee('No scored sessions in this period')
-        // Case completion moved out of the slot, into the caseload row.
-        ->assertSee('Case completion rate');
-});
 
-it('locks the pain card on a plan that does not grant it', function (): void {
-    TherapistProfile::factory()->physicalTherapist()->for($this->therapist)->create();
-    $plan = SubscriptionPlan::factory()->create(['features' => SubscriptionPlanFeatureCatalog::starterFeatures()]);
-    Subscription::factory()->create(['therapist_id' => $this->therapist->id, 'plan_id' => $plan->id]);
-
-    $this->actingAs($this->therapist);
-
-    $page = Livewire::test(Analysis::class)
-        ->assertSee('Pain relief vs lasting change')
-        ->assertDontSee('Within a session')
-        ->instance();
-
-    expect($page->resolvedClinicalPainChange())->toBeNull();
-});

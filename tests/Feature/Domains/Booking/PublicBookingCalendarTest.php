@@ -246,13 +246,7 @@ it('never doubles the title when the name already starts with Dr', function (): 
         ->and(TherapistTitledName::for(''))->toBe('');
 });
 
-it('has no title field in Profile settings', function (): void {
-    [$therapist] = publicFlowSetUp();
-    $this->actingAs($therapist);
 
-    $this->get(App\Filament\Physio\Pages\Settings::getUrl(panel: 'physio'))->assertOk()
-        ->assertDontSee('id="profile-title"', false)->assertDontSee('>Mrs.</option>', false);
-});
 
 it('adds and drops the title column with the migration', function (): void {
     $migration = require database_path('migrations/2026_10_04_000004_add_title_to_therapist_profiles_table.php');

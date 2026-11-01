@@ -246,31 +246,9 @@ function reviewManualDraft(int $locationId): array
     ];
 }
 
-it('shows nothing and saves at once for a therapist with online booking off, flag on or off', function (): void {
-    foreach ([true, false] as $flag) {
-        [$therapist, [$location]] = acceptSetUp();
-        config()->set('booking.enabled', $flag);
-        App\Domains\Booking\Models\BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
-        availabilityAppointment($therapist, $location, '2026-11-04', '10:00', 45);
-        $before = AppointmentSchedule::query()->count();
 
-        $modal = Livewire\Livewire::test(AppointmentBookingModal::class)
-            ->call('saveAppointmentFromClient', reviewManualDraft($location->id))
-            ->assertSet('capacityWarning', null)
-            ->assertDontSeeHtml('data-capacity-warning');
 
-        expect(AppointmentSchedule::query()->count())->toBe($before + 1);
-    }
-});
 
-it('runs no booking query at all in the manual modal while the flag is off', function (): void {
-    [$therapist, [$location]] = acceptSetUp();
-    config()->set('booking.enabled', false);
-
-    $queries = bookingQueriesDuring(fn () => Livewire\Livewire::test(AppointmentBookingModal::class)->call('saveAppointmentFromClient', reviewManualDraft($location->id)));
-
-    expect($queries)->toBe([]);
-});
 
 // ─── 8. Notification type enum ──────────────────────────────────────────────
 
@@ -296,12 +274,12 @@ it('only appended the booking notification types, no existing value renamed or r
 
 // ─── 10. Calendar JS ────────────────────────────────────────────────────────
 
-it('keeps the two calendar script edits wired to names the PHP side really uses', function (): void {
-    $js = (string) file_get_contents(base_path('resources/js/filament/appointments-calendar.js'));
-    $sheet = (string) file_get_contents(base_path('app/Filament/Physio/Livewire/BookingRequestsSheet.php'));
-    $page = (string) file_get_contents(base_path('app/Filament/Physio/Pages/Appointments.php'));
+it('keeps calendar pending requests and online-booked flags on the feed the page reads', function (): void {
+    $page = (string) file_get_contents(base_path('resources/js/spa/pages/physio/AppointmentsPage.tsx'));
+    $feed = (string) file_get_contents(base_path('app/Core/Spa/AppointmentCalendarFeed.php'));
+    $detail = (string) file_get_contents(base_path('app/Core/Spa/AppointmentDetailPayload.php'));
 
-    expect($js)->toContain("dispatch('open-booking-requests')")->and($sheet)->toContain("#[On('open-booking-requests')]")
-        ->and($js)->toContain('extendedProps.pending_request')->and($page)->toContain("'pending_request' => true")
-        ->and($js)->toContain('detail?.isOnlineBooked')->and(file_get_contents(base_path('app/Filament/Physio/Support/AppointmentDetailPayload.php')))->toContain("'isOnlineBooked'");
+    expect($page)->toContain('pending_request')
+        ->and($feed)->toContain("'pending_request' => true")
+        ->and($detail)->toContain("'isOnlineBooked'");
 });

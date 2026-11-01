@@ -100,25 +100,9 @@ it('keeps the weekly insight on the starter plan, which grants both dependencies
     expect($briefing->insightMessage)->not->toBe('');
 });
 
-it('renders no insight section in the briefing modal when neither dependency is granted', function (): void {
-    $user = analyticsPlanGatingTherapist(SubscriptionPlanFeatureCatalog::defaultFeatures());
-    $this->actingAs($user);
 
-    Livewire::test(PhysioDailyBriefing::class)
-        ->call('loadForOpen')
-        ->assertSet('loaded', true)
-        ->assertDontSeeHtml('physio-daily-briefing__insight');
-});
 
-it('renders the insight section in the briefing modal on the basic plan', function (): void {
-    $user = analyticsPlanGatingTherapist(SubscriptionPlanFeatureCatalog::basicFeatures());
-    $this->actingAs($user);
 
-    Livewire::test(PhysioDailyBriefing::class)
-        ->call('loadForOpen')
-        ->assertSet('loaded', true)
-        ->assertSeeHtml('physio-daily-briefing__insight');
-});
 
 it('keeps the weekly insight in the daily briefing on the basic plan', function (): void {
     $user = analyticsPlanGatingTherapist(SubscriptionPlanFeatureCatalog::basicFeatures());

@@ -23,28 +23,7 @@ require_once __DIR__.'/Support/AcceptTestHelpers.php';
 // Gaps the sweep found in the edge case catalogue (spec section 19). The rest are covered where the matrix
 // in docs/najdi/audits/online-booking-edge-case-matrix.md says.
 
-it('edge 1b: lowering capacity below the bookings already there leaves them alone, stops offering the slot and flags waiting requests', function (): void {
-    [$therapist, [$location]] = acceptSetUp([], [3]);
-    $first = acceptPending($therapist, $location, '71 100 001');
-    $second = acceptPending($therapist, $location, '71 100 002');
-    $manual = availabilityAppointment($therapist, $location, '2026-11-04', '10:00');
 
-    BookingLocationSettings::query()->where('therapist_location_id', $location->id)->update(['capacity' => 1]);
-
-    // Nothing was moved or cancelled.
-    expect(AppointmentSchedule::query()->count())->toBe(1)
-        ->and($first->refresh()->status)->toBe(BookingRequestStatus::Pending)
-        ->and($second->refresh()->status)->toBe(BookingRequestStatus::Pending);
-
-    // The slot is no longer offered.
-    createRequestPhone($therapist, '71 100 009');
-    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::SLOT_UNAVAILABLE);
-
-    // Waiting requests over the new capacity show as conflicts (computed live).
-    $sheet = app(BookingRequestSheetService::class);
-    expect($sheet->conflictFor($first))->toBe('slot')->and($sheet->conflictFor($second))->toBe('slot');
-    Livewire::test(BookingRequestsSheet::class)->call('openSheet')->assertSee('This time no longer fits your schedule');
-});
 
 it('edge 12: a practice time zone change leaves requests and appointments on the same date and time', function (): void {
     [$therapist, [$location]] = acceptSetUp();

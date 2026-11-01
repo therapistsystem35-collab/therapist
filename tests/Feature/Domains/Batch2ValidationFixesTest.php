@@ -275,19 +275,7 @@ describe('Batch 2 — Session exercise validation', function (): void {
 });
 
 describe('Batch 2 — Exercise validation', function (): void {
-    it('rejects admin exercise create with an invalid difficulety_klevel value', function (): void {
-        $admin = \App\Domains\Users\Models\User::factory()->admin()->create();
-        $this->actingAs($admin);
-
-        Livewire::test(AdminExercises::class)
-            ->set('createData', adminExerciseFormPayload([
-                'name' => 'Invalid Difficulty Row',
-                'difficulety_klevel' => 'Ultra Hard',
-            ]))
-            ->call('createExercise');
-
-        expect(Exercise::query()->where('name', 'Invalid Difficulty Row')->exists())->toBeFalse();
-    });
+    
 
     it('rejects direct exercise create with blank name via domain guard', function (): void {
         expect(fn () => app(CreateExerciseAction::class)->execute(new CreateExerciseData(

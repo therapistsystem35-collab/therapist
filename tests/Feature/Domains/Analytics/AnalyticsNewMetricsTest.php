@@ -281,114 +281,16 @@ it('does not flag patients whose only cases are closed', function (): void {
 
 // ── Page wiring ──────────────────────────────────────────────────────────────
 
-it('renders the new metrics with patient links and a book action on the Basic plan', function (): void {
-    $user = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->for($user)->create();
-    Subscription::factory()->create([
-        'therapist_id' => $user->id,
-        'plan_id' => SubscriptionPlan::factory()->create([
-            'features' => SubscriptionPlanFeatureCatalog::basicFeatures(),
-        ])->id,
-    ]);
 
-    $patient = Patient::factory()->create(['therapist_id' => $user->id]);
-    $case = Injury::factory()->forPatient($patient)->create([
-        'status' => 'active',
-        'injury_date' => '2026-01-01',
-        'end_date' => null,
-    ]);
-    WorkoutSession::factory()->create([
-        'injury_id' => $case->id,
-        'therapist_id' => $user->id,
-        'session_date' => '2026-03-01',
-    ]);
-
-    $this->actingAs($user);
-
-    $page = Livewire::test(Analysis::class)
-        ->assertSee('Mid-treatment, nothing booked')
-        ->assertSee('Appointments by status')
-        ->assertSee('No-show rate by weekday and hour')
-        ->assertSee('Booking lead time')
-        ->assertSeeHtml('analytics-row-book')
-        // Encrypted ids are random per call, so assert the profile route itself.
-        ->assertSeeHtml('physio-dashboard/patients/profile?patient_id=')
-        // Item 1: the card labels the page now uses.
-        ->assertSee('Sessions completed')
-        ->assertSee('Appointments held')
-        // Items 5 and 6: the reference panels.
-        ->assertSee('Exercise library usage')
-        ->assertSee('Body areas of new cases')
-        // Item 2: the duplicate list is gone and its Export moved.
-        ->assertDontSee('Inactive patients')
-        ->assertSeeHtml('exports/unbooked-patients')
-        // Item 3: trimmed off the completion card.
-        ->assertDontSee('currently active')
-        // Cut in Block D.
-        ->assertDontSee('Case severity')
-        ->assertDontSee('Appointment status</h2>')
-        ->instance();
-
-    expect($page->resolvedUnbookedPatients()['flagged_count'] ?? null)->toBe(1);
-});
 
 /*
  * Starter now grants the mid-treatment list and busiest days, so the metrics
  * it still does not grant are asserted here. A plan granting nothing is the
  * stronger check for the list itself.
  */
-it('locks the metrics the starter plan does not grant', function (): void {
-    $user = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->for($user)->create();
-    Subscription::factory()->create([
-        'therapist_id' => $user->id,
-        'plan_id' => SubscriptionPlan::factory()->create([
-            'features' => SubscriptionPlanFeatureCatalog::starterFeatures(),
-        ])->id,
-    ]);
 
-    $this->actingAs($user);
 
-    $page = Livewire::test(Analysis::class)
-        ->assertSee('Mid-treatment, nothing booked')
-        // Omitted outright rather than shown as a locked zero state.
-        ->assertDontSee('Exercise library usage')
-        ->assertDontSee('Body areas of new cases')
-        ->assertDontSee('For reference')
-        // Ungated, so every plan keeps the appointments chart.
-        ->assertSee('Appointments by status')
-        ->instance();
 
-    $payload = $page->resolvedChartPayload();
-
-    expect($payload['locked']['noShowBySlot'] ?? null)->toBeTrue()
-        ->and($payload['locked']['bookingLeadTime'] ?? null)->toBeTrue()
-        ->and($payload['locked']['peakHours'] ?? null)->toBeTrue()
-        // Granted on Starter, together, because the key insight needs both.
-        ->and($payload['locked']['busiestDays'] ?? null)->toBeFalse()
-        ->and($page->resolvedExerciseUsage())->toBeNull()
-        ->and($page->resolvedBodyAreas())->toBeNull()
-        ->and($page->resolvedClinicalPainChange())->toBeNull();
-});
-
-it('locks the mid-treatment list on a plan that grants no metrics', function (): void {
-    $user = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->for($user)->create();
-    Subscription::factory()->create([
-        'therapist_id' => $user->id,
-        'plan_id' => SubscriptionPlan::factory()->create([
-            'features' => SubscriptionPlanFeatureCatalog::defaultFeatures(),
-        ])->id,
-    ]);
-
-    $this->actingAs($user);
-
-    $page = Livewire::test(Analysis::class)
-        ->assertDontSee('Mid-treatment, nothing booked')
-        ->instance();
-
-    expect($page->resolvedUnbookedPatients())->toBeNull();
-});
 
 // ── Exercise library usage ───────────────────────────────────────────────────
 

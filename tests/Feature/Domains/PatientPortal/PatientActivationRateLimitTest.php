@@ -221,41 +221,7 @@ describe('AccountActivationService — rate limit', function (): void {
 });
 
 describe('Activation resend UI — rate limit surfacing', function (): void {
-    it('surfaces patient rate limit when resendActivationLinkFromMenu exceeds one send per hour', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = rateLimitPatientSetup();
-        $this->actingAs($therapistUser);
+    
 
-        Cache::put(activationTargetFixedWindowKey($patientUser), 1, 3600);
-        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
-
-        $component = Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
-            ->set('activationSendPhone', (string) $patientUser->phone);
-
-        $component->call('resendActivationLinkFromMenu');
-
-        $component
-            ->assertSet('portalActivationRateLimitError', AccountActivationService::PATIENT_RATE_LIMIT_MESSAGE)
-            ->assertNotified();
-    });
-
-    it('surfaces sender rate limit on admin PatientDetail sendActivationLink', function (): void {
-        rateLimitSettings(senderLimit: 1);
-        ['patientUser' => $patientBUser, 'patient' => $patientB] = rateLimitPatientSetup();
-        $admin = User::factory()->admin()->create();
-        $this->actingAs($admin);
-
-        Cache::put(senderFixedWindowKey((int) $admin->id), 1, 3600);
-        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
-
-        $component = Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patientB->id)])
-            ->test(PatientDetail::class)
-            ->set('activationSendPhone', (string) $patientBUser->phone);
-
-        $component->call('sendActivationLink');
-
-        $component
-            ->assertSet('portalActivationRateLimitError', AccountActivationService::SENDER_RATE_LIMIT_MESSAGE)
-            ->assertNotified();
-    });
+    
 });

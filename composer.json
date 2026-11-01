@@ -5,7 +5,6 @@
     "description": "TheraLink — physiotherapy practice management (Admin, Physio, Patient panels).",
     "keywords": [
         "laravel",
-        "filament",
         "theralink"
     ],
     "license": "MIT",
@@ -13,7 +12,6 @@
         "php": "^8.2",
         "barryvdh/laravel-dompdf": "^3.1",
         "chillerlan/php-qrcode": "^5.0",
-        "filament/filament": "~4.0",
         "gehrisandro/tailwind-merge-laravel": "^1.4",
         "giggsey/libphonenumber-for-php": "^9.0",
         "helgesverre/toon": "^3.2",
@@ -78,18 +76,9 @@
             "@php artisan config:clear --ansi",
             "@php artisan test --parallel --processes=4 --testsuite=Feature"
         ],
-        "test:e2e": [
-            "Composer\\Config::disableProcessTimeout",
-            "php artisan config:clear --ansi; ./vendor/bin/pest --testsuite=Browser"
-        ],
-        "test:e2e:parallel": [
-            "Composer\\Config::disableProcessTimeout",
-            "php artisan config:clear --ansi; ./vendor/bin/pest --parallel --processes=2 --testsuite=Browser"
-        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
-            "@php artisan package:discover --ansi",
-            "@php artisan filament:upgrade"
+            "@php artisan package:discover --ansi"
         ],
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"

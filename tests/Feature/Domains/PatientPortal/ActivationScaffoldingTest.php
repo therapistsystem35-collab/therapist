@@ -307,28 +307,7 @@ describe('AccountActivationService — manual send', function (): void {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('Admin PatientDetail — portal activation section (B2)', function (): void {
-    it('send activation link fires action and shows success toast', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient] = makeGuardianPatientForPortal();
-        $admin = makeAdminPortalUser();
-        $this->actingAs($admin);
-
-        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
-
-        $encryptedId = EncryptedId::encode((int) $patient->id);
-
-        Livewire::withQueryParams(['patient' => $encryptedId])
-            ->test(PatientDetail::class)
-            ->set('activationSendPhone', (string) $patientUser->phone)
-            ->call('sendActivationLink')
-            ->assertHasNoErrors()
-            ->assertNotified();
-
-        expect(AuditLog::query()
-            ->where('action', 'patient.portal_activation_sent')
-            ->where('entity_id', $patient->id)
-            ->exists()
-        )->toBeTrue();
-    });
+    
 
 });
 
@@ -337,27 +316,9 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('Physio PatientProfile — read-only portal badge', function (): void {
-    it('shows "Portal not activated" badge when portal has never been enabled', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makePatientForPortal();
-        $this->actingAs($therapistUser);
+    
 
-        Livewire::test(SubjectiveOverviewSection::class, [
-            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
-        ])
-            ->assertSee('Portal not activated');
-    });
-
-    it('shows "Portal active" badge when account is activated', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makePatientForPortal();
-        $patientUser->forceFill(['portal_enabled_at' => now(), 'account_claimed_at' => now()])->save();
-        $this->actingAs($therapistUser);
-
-        Livewire::test(SubjectiveOverviewSection::class, [
-            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
-        ])
-            ->assertSee('Portal active')
-            ->assertDontSee('Identity and contact details can only be set at creation');
-    });
+    
 
 });
 

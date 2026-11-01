@@ -13,10 +13,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\AiUsage;
-use App\Filament\Admin\Pages\CaseBriefLimits;
 use Illuminate\Support\Carbon;
-use Livewire\Livewire;
 
 beforeEach(function (): void {
     $this->withoutVite();
@@ -172,7 +169,4 @@ it('redirects ai usage and brief limits to the react preview', function (): void
 
     $this->get('/admin-dashboard/ai-usage')->assertOk()->assertSee('id="root"', false);
     $this->get('/admin-dashboard/ai-brief-limits')->assertOk()->assertSee('id="root"', false);
-
-    Livewire::actingAs($admin)->test(AiUsage::class)->assertSuccessful();
-    Livewire::actingAs($admin)->test(CaseBriefLimits::class)->assertSuccessful();
 });

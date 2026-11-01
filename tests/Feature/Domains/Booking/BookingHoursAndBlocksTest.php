@@ -146,57 +146,11 @@ it('rejects another therapist\'s location and a soft deleted location when savin
     expect(BookingWorkingHours::query()->count())->toBe(0);
 });
 
-it('copies the first open day to every day in the form and persists only on save', function (): void {
-    [$user, , $locations] = bookingSetupTherapist();
-    $locationId = $locations[0]->id;
 
-    $component = Livewire::test(PhysioSettingsBookingTab::class)
-        ->set("hours.{$locationId}.1", [['start' => '09:00', 'end' => '13:00'], ['start' => '15:00', 'end' => '18:00']])
-        ->call('copyToAllDays', $locationId);
 
-    foreach ([0, 1, 2, 3, 4, 5, 6] as $weekday) {
-        expect($component->get("hours.{$locationId}.{$weekday}"))->toBe([
-            ['start' => '09:00', 'end' => '13:00'],
-            ['start' => '15:00', 'end' => '18:00'],
-        ]);
-    }
-    expect(BookingWorkingHours::query()->count())->toBe(0);
 
-    $component->call('saveChanges')->assertHasNoErrors();
 
-    expect(BookingWorkingHours::query()->where('therapist_id', $user->id)->count())->toBe(14);
-});
 
-it('applies the Weekdays 9 to 5 preset and closes the weekend', function (): void {
-    [$user, , $locations] = bookingSetupTherapist();
-    $locationId = $locations[0]->id;
-
-    $component = Livewire::test(PhysioSettingsBookingTab::class)
-        ->set("hours.{$locationId}.0", [['start' => '10:00', 'end' => '12:00']])
-        ->call('applyWeekdayPreset', $locationId);
-
-    foreach ([1, 2, 3, 4, 5] as $weekday) {
-        expect($component->get("hours.{$locationId}.{$weekday}"))->toBe([['start' => '09:00', 'end' => '17:00']]);
-    }
-    expect($component->get("hours.{$locationId}.6"))->toBe([])
-        ->and($component->get("hours.{$locationId}.0"))->toBe([]);
-
-    $component->call('saveChanges')->assertHasNoErrors();
-
-    expect(BookingWorkingHours::query()->where('therapist_id', $user->id)->count())->toBe(5);
-});
-
-it('ignores hours sent for a location that is not the therapist\'s, without a server error', function (): void {
-    [, , $theirs] = bookingSetupTherapist();
-    bookingSetupTherapist();
-
-    Livewire::test(PhysioSettingsBookingTab::class)
-        ->set("hours.{$theirs[0]->id}.1", [['start' => '09:00', 'end' => '12:00']])
-        ->call('saveChanges')
-        ->assertHasNoErrors();
-
-    expect(BookingWorkingHours::query()->count())->toBe(0);
-});
 
 // ─── Blocks ────────────────────────────────────────────────────────────────
 
@@ -303,21 +257,7 @@ it('deletes a block and audits it, and refuses another therapist\'s block', func
     expect($log->actor_type)->toBe(AuditActorType::Therapist)->and($log->user_id)->toBe($user->id);
 });
 
-it('hides past blocks from the list but keeps them in the database', function (): void {
-    [$user] = bookingSetupTherapist();
-    $past = BookingBlock::factory()->create([
-        'therapist_id' => $user->id, 'start_date' => now()->subDays(10)->toDateString(), 'end_date' => now()->subDays(8)->toDateString(),
-        'start_time' => null, 'end_time' => null, 'therapist_location_id' => null, 'label' => 'Old trip',
-    ]);
-    $future = app(CreateBookingBlockAction::class)->execute(bookingBlockData(['label' => 'Next trip']));
 
-    Livewire::test(PhysioSettingsBookingTab::class)
-        ->assertSee('Next trip')
-        ->assertDontSee('Old trip');
-
-    expect(BookingBlock::query()->whereKey($past->id)->exists())->toBeTrue()
-        ->and($future->exists)->toBeTrue();
-});
 
 it('lists scheduled appointments and pending requests in the block range and changes none of them', function (): void {
     [$user, $profile, $locations] = bookingSetupTherapist(2);
@@ -383,40 +323,6 @@ it('only lists appointments that overlap a partial day block', function (): void
     expect(array_column($preview['appointments'], 'time'))->toBe(['13:30']);
 });
 
-it('shows the warning in the tab and creates the block only after confirming', function (): void {
-    [$user, , $locations] = bookingSetupTherapist();
-    $date = now()->addDays(6)->toDateString();
-    $patient = Patient::factory()->create(['therapist_id' => $user->id]);
-    AppointmentSchedule::factory()->create([
-        'therapist_id' => $user->id, 'patient_id' => $patient->id, 'date' => $date, 'time' => '10:00:00', 'duration' => 60,
-        'status' => AppointmentStatus::Scheduled->value, 'therapist_location_id' => $locations[0]->id,
-    ]);
-    BookingRequest::factory()->create(['therapist_id' => $user->id, 'therapist_location_id' => $locations[0]->id, 'date' => $date, 'full_name' => 'Waiting Person']);
 
-    $component = Livewire::test(PhysioSettingsBookingTab::class)
-        ->set('blockForm.start_date', $date)
-        ->call('submitBlock')
-        ->assertSee('You already have appointments in this time.')
-        ->assertSee('Waiting Person')
-        ->assertSee('Keep them and add the block')
-        ->assertSee('Reject all')
-        ->assertDontSee('Reject all with message');
 
-    expect(BookingBlock::query()->count())->toBe(0);
 
-    $component->call('confirmBlock')->assertHasNoErrors();
-
-    expect(BookingBlock::query()->count())->toBe(1)
-        ->and(AppointmentSchedule::query()->where('status', AppointmentStatus::Scheduled->value)->count())->toBe(1);
-});
-
-it('saves a block straight away when there is nothing in the way', function (): void {
-    bookingSetupTherapist();
-
-    Livewire::test(PhysioSettingsBookingTab::class)
-        ->set('blockForm.start_date', now()->addDays(9)->toDateString())
-        ->call('submitBlock')
-        ->assertHasNoErrors();
-
-    expect(BookingBlock::query()->count())->toBe(1);
-});

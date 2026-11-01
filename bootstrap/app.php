@@ -4,6 +4,7 @@ use App\Core\Auth\Responses\LoginResponse;
 use App\Core\ExceptionHandling\UncaughtExceptionReporter;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
@@ -18,6 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
         channels: __DIR__.'/../routes/channels.php',
         health: '/up',
         then: function (): void {
+            Route::middleware('web')->group(__DIR__.'/../routes/panels.php');
+
             if (realpath(__DIR__.'/../routes/physio.php') !== false) {
                 require __DIR__.'/../routes/physio.php';
             }

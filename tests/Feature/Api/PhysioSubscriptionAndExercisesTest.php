@@ -12,11 +12,7 @@ use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\ExerciseDetails;
-use App\Filament\Physio\Pages\Exercises;
-use App\Filament\Physio\Pages\Subscription as SubscriptionPage;
 use Illuminate\Support\Carbon;
-use Livewire\Livewire;
 
 beforeEach(function (): void {
     $this->withoutVite();
@@ -88,10 +84,6 @@ it('keeps the subscription and exercise filament pages for livewire and redirect
     expect($location)->toContain('/physio-dashboard/exercises/details')
         ->and($location)->not->toContain('/next/')
         ->and(EncryptedId::decode((string) ($query['exercise'] ?? '')))->toBe((int) $exercise->id);
-
-    Livewire::test(SubscriptionPage::class)->assertSuccessful();
-    Livewire::test(Exercises::class)->assertSuccessful();
-    Livewire::withQueryParams(['exercise' => (string) $exercise->id])->test(ExerciseDetails::class)->assertSuccessful();
 });
 
 it('lists only the therapist library and hides raw ids', function (): void {

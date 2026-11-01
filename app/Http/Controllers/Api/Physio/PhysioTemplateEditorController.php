@@ -14,7 +14,7 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Support\SurveyJsTemplateMapper;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
-use App\Filament\Physio\Templates\TemplateManagementHold;
+use App\Core\Spa\TemplateManagementHold;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;

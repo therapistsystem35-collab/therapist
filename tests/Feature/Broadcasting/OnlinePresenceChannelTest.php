@@ -51,50 +51,6 @@ it('hits the online presence auth endpoint as a guest without a session user', f
     ])->assertOk();
 });
 
-it('resolves online accounts including the viewing admin for admins only', function (): void {
-    $admin = User::factory()->admin()->create([
-        'first_name' => 'Vera',
-        'middle_name' => null,
-        'last_name' => 'Admin',
-    ]);
-    $therapist = User::factory()->therapist()->create([
-        'first_name' => 'Nora',
-        'middle_name' => null,
-        'last_name' => 'Haddad',
-    ]);
-    User::factory()->patient()->create([
-        'first_name' => 'Patient',
-        'last_name' => 'Skip',
-    ]);
 
-    $this->actingAs($admin);
-    // Preview on sends the Filament page to /next before the component finishes mounting.
-    config(['theralink.react_preview' => false]);
 
-    $rows = Livewire::test(Dashboard::class)
-        ->instance()
-        ->resolveOnlineAccounts([(int) $therapist->id, (int) $admin->id]);
 
-    expect($rows)->toHaveCount(2)
-        ->and($rows[0])->toMatchArray([
-            'id' => (int) $admin->id,
-            'name' => 'Vera Admin',
-            'role' => 'admin',
-            'is_you' => true,
-        ])
-        ->and($rows[1])->toMatchArray([
-            'id' => (int) $therapist->id,
-            'name' => 'Nora Haddad',
-            'role' => 'therapist',
-            'is_you' => false,
-        ]);
-});
-
-it('forbids therapists from resolving online accounts via the admin dashboard', function (): void {
-    $therapist = User::factory()->therapist()->create();
-
-    $this->actingAs($therapist);
-
-    Livewire::test(Dashboard::class)
-        ->assertForbidden();
-});

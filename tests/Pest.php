@@ -46,14 +46,8 @@ $testEnv = [
 // Browser runs use therapist_testing_iso so a Feature migrate:fresh cannot
 // drop tables under an in-flight Playwright request. PEST_DB_DATABASE overrides.
 if (! getenv('GITHUB_ACTIONS')) {
-    $argv = implode(' ', array_map('strval', $_SERVER['argv'] ?? []));
-    $browserSuite = str_contains($argv, '--testsuite=Browser')
-        || str_contains($argv, '--testsuite Browser')
-        || str_contains($argv, 'tests/Browser')
-        || str_contains($argv, 'tests\\Browser');
-
     $testEnv['DB_HOST'] = getenv('PEST_DB_HOST') ?: 'postgres';
-    $testEnv['DB_DATABASE'] = getenv('PEST_DB_DATABASE') ?: ($browserSuite ? 'therapist_testing_iso' : 'therapist_testing');
+    $testEnv['DB_DATABASE'] = getenv('PEST_DB_DATABASE') ?: 'therapist_testing';
     $testEnv['DB_USERNAME'] = getenv('PEST_DB_USERNAME') ?: 'therapist';
     $testEnv['DB_PASSWORD'] = getenv('PEST_DB_PASSWORD') ?: 'secret';
 }
@@ -114,17 +108,6 @@ pest()->beforeEach(function (): void {
 // Real commits across several database sessions (online booking concurrency, spec 22.3).
 pest()->extend(Tests\Concurrency\ConcurrencyTestCase::class)
     ->in('Concurrency');
-
-// RefreshDatabase is used on PestBrowserTestCase itself (committed migrate:fresh).
-// Do not ->use(RefreshDatabase) here — a child trait would override and wrap tests
-// in beginDatabaseTransaction(), which Playwright HTTP cannot see.
-pest()->extend(Tests\Browser\PestBrowserTestCase::class)
-    ->beforeEach(function (): void {
-        // Feature/Unit keep SESSION_DRIVER=array from $testEnv above.
-        // Real browsers need a cookie-capable driver for session continuity.
-        config(['session.driver' => 'file']);
-    })
-    ->in('Browser');
 
 require_once __DIR__.'/Unit/Domains/Support/helpers.php';
 require_once __DIR__.'/Feature/Domains/Appointments/Support/AppointmentReminderTestHelpers.php';

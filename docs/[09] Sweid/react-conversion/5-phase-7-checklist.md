@@ -11,10 +11,10 @@ The browser pass is done (tested 2026-11-01). Patient, Physio, and Admin are on 
 
 Do this only after Patient, Physio, and Admin are on their live URLs. Keep the Pest API tests.
 
-- [ ] Delete `app/Filament`, `app/Livewire`, the panel Blade views, `config/filament.php`, and `config/livewire.php`
-- [ ] Remove `filament/filament` and Livewire from `composer.json`, and remove the `filament:upgrade` script
-- [ ] Delete the Filament-only guard tests and Browser tests. Keep the Pest API tests
-- [ ] Update `Dockerfile.prod` (drop the Filament vendor checks), the nginx SPA fallback, and the build budget (`4-docker-build-deploy.md`)
+- [x] Delete `app/Filament`, `app/Livewire`, the panel Blade views, `config/filament.php`, and `config/livewire.php`
+- [x] Remove `filament/filament` and Livewire from `composer.json`, and remove the `filament:upgrade` script
+- [x] Delete the Filament-only guard tests and Browser tests. Keep the Pest API tests
+- [x] Update `Dockerfile.prod` (drop the Filament vendor checks), the nginx SPA fallback, and the build budget (`4-docker-build-deploy.md`)
 
 ## 2. One component set for the whole app
 

@@ -31,16 +31,7 @@ it('renders the booking link as a PNG and an SVG QR code', function (): void {
         ->and($svg)->toContain('<svg')->toContain('</svg>');
 });
 
-it('downloads the QR code from the Booking tab as PNG and SVG, and nothing else', function (): void {
-    config()->set('booking.enabled', true);
-    bookingSetupTherapist();
 
-    Livewire::test(PhysioSettingsBookingTab::class)
-        ->assertSeeHtml('aria-label="Download QR code as PNG"')->assertSeeHtml('aria-label="Download QR code as SVG"')
-        ->call('downloadQr', 'png')->assertFileDownloaded('booking-link-qr.png', contentType: 'image/png')
-        ->call('downloadQr', 'svg')->assertFileDownloaded('booking-link-qr.svg', contentType: 'image/svg+xml')
-        ->call('downloadQr', 'gif')->assertNoFileDownloaded();
-});
 
 // ─── Link visits and the monthly line ──────────────────────────────────────
 
@@ -59,21 +50,7 @@ it('counts one visit per browser session on the landing page, with no personal d
         ->and(array_keys((array) $row))->toBe(['id', 'therapist_id', 'date', 'visits']);
 });
 
-it('shows this month\'s link visits and bookings on the Booking tab', function (): void {
-    config()->set('booking.enabled', true);
-    [$therapist, , $slug] = publicFlowSetUp();
-    $this->actingAs($therapist);
 
-    $this->get("/book/{$slug}");
-    publicFlowPickSlot($slug);
-    publicFlowNewDetails($slug);
-    $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '']);
-    // Last month does not count.
-    DB::table('booking_link_visits')->insert(['therapist_id' => $therapist->id, 'date' => '2026-10-31', 'visits' => 40]);
-
-    Livewire::test(PhysioSettingsBookingTab::class)
-        ->assertSee('This month: 1 visit to your link, 1 booking or request from it.');
-});
 
 // ─── Next available on the landing page ────────────────────────────────────
 

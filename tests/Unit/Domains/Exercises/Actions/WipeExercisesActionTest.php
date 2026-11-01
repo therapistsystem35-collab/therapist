@@ -57,36 +57,7 @@ it('queues a wipe-all batch for deletable exercises', function (): void {
     });
 });
 
-it('queues wipe matching body area filter from the library import page', function (): void {
-    Bus::fake();
 
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
-    ExerciseRateLimiter::clearLivewire((int) $admin->getKey(), ExerciseRateLimiter::LIBRARY_IMPORT_OPS_METHOD);
-
-    Exercise::query()->create([
-        'name' => 'Knee Drill',
-        'desc' => null,
-        'instructions' => null,
-        'target_munscle' => 'quads',
-        'body_area' => 'knee',
-        'difficulety_klevel' => 'beginner',
-        'equipment_needed' => null,
-        'is_active' => true,
-        'is_default' => true,
-    ]);
-
-    Livewire::test(ExerciseLibraryImport::class)
-        ->set('formWipeFilters.body_area', 'knee')
-        ->call('wipeFilteredExercises')
-        ->assertNotified()
-        ->assertSet('exerciseLibraryQueueProgress.kind', 'wipe');
-
-    Bus::assertBatched(function ($batch) {
-        return $batch->jobs->count() >= 1
-            && $batch->jobs->first() instanceof WipeExercisesChunkJob;
-    });
-});
 
 it('rejects wipe while another library batch is unfinished', function (): void {
     Bus::fake();

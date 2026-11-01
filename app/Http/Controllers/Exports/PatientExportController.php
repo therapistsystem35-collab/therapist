@@ -14,7 +14,6 @@ use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use Filament\Notifications\Notification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
 use Symfony\Component\HttpFoundation\Response;
@@ -93,20 +92,12 @@ final class PatientExportController extends Controller
                 payload: $payload,
             ));
         } catch (PatientExportAlreadyInProgressException $exception) {
-            Notification::make()
-                ->title('Export already in progress')
-                ->body($exception->getMessage())
-                ->warning()
-                ->send();
+            session()->flash('status', 'Export already in progress: '.$exception->getMessage());
 
             return back();
         }
 
-        Notification::make()
-            ->title('Preparing your PDF')
-            ->body('You will get a notification with a download link when it is ready.')
-            ->success()
-            ->send();
+        session()->flash('status', 'Preparing your PDF: You will get a notification with a download link when it is ready.');
 
         return back();
     }

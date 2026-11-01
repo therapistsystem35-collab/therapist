@@ -21,9 +21,6 @@ use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use Database\Factories\UserFactory;
-use Filament\Models\Contracts\FilamentUser;
-use Filament\Models\Contracts\HasName;
-use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -32,7 +29,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
-class User extends Authenticatable implements FilamentUser, HasName
+class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
@@ -163,9 +160,9 @@ class User extends Authenticatable implements FilamentUser, HasName
         return $this->therapistProfile?->type === TherapistType::PhysicalTherapist;
     }
 
-    public function canAccessPanel(Panel $panel): bool
+    public function canAccessPanel(string $panel): bool
     {
-        return match ($panel->getId()) {
+        return match ($panel) {
             'admin' => $this->isAdmin() && (bool) $this->is_active,
             'physio' => $this->isPhysioTherapist()
                 && (bool) $this->is_active,

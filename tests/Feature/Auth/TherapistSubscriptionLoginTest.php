@@ -133,33 +133,7 @@ it('redirects locked-out therapists from the dashboard to subscription without l
     Carbon::setTestNow();
 });
 
-it('allows locked-out therapists to open the subscription page', function (): void {
-    Carbon::setTestNow('2026-06-22 10:00:00');
 
-    $therapist = User::factory()->therapist()->create([
-        'email' => 'renew.therapist@theralink.test',
-        'password' => bcrypt('password'),
-        'is_active' => true,
-    ]);
-
-    TherapistProfile::factory()->physicalTherapist()->create([
-        'user_id' => $therapist->id,
-        'subscription_ends_at' => now()->subDays(5),
-    ]);
-
-    $this->actingAs($therapist);
-
-    $this->get(TherapistSubscriptionGuard::subscriptionPath())->assertOk();
-
-    Livewire::test(Subscription::class)->assertSuccessful();
-
-    expect(Subscription::canAccess())->toBeTrue()
-        ->and(Dashboard::canAccess())->toBeFalse()
-        ->and(Dashboard::shouldRegisterNavigation())->toBeFalse()
-        ->and(Subscription::shouldRegisterNavigation())->toBeTrue();
-
-    Carbon::setTestNow();
-});
 
 it('returns 403 json for locked-out therapists on physio api routes', function (): void {
     Carbon::setTestNow('2026-06-22 10:00:00');

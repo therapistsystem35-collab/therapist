@@ -41,39 +41,4 @@ it('dispatches a DOM input event after syncing the computed E164 value', functio
         ->and($js)->toContain("hidden.dispatchEvent(new Event('input', { bubbles: true }));");
 });
 
-it('creates a therapist from an immediately submitted Lebanon phone value', function (): void {
-    $admin = User::factory()->admin()->create();
-    $plan = SubscriptionPlan::factory()->create([
-        'is_active' => true,
-        'has_1_month' => true,
-    ]);
 
-    $this->actingAs($admin);
-
-    $component = Livewire::test(AdminTherapistCreateModal::class)
-        ->set('createData.phone', '+96181995013')
-        ->call('submitNewTherapist', [
-            'email' => 'immediate-phone-sync@example.test',
-            'first_name' => 'Immediate',
-            'middle_name' => '',
-            'last_name' => 'Sync',
-            'phone' => '+96181995013',
-            'date_of_birth' => '1990-01-01',
-            'type' => TherapistType::PhysicalTherapist->value,
-            'license_nb' => 'SYNC-961',
-            'clinic_address' => 'Beirut clinic',
-            'plan_id' => (int) $plan->id,
-            'duration_months' => 1,
-            'include_discount' => '0',
-            'discount_id' => '',
-            'password' => 'SecurePass123!',
-            'password_confirmation' => 'SecurePass123!',
-        ]);
-
-    $component->assertHasNoErrors();
-
-    $user = User::query()->where('email', 'immediate-phone-sync@example.test')->first();
-
-    expect($user)->not->toBeNull()
-        ->and($user->phone)->toBe('+96181995013');
-});

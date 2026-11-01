@@ -6,9 +6,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Leads;
 use Illuminate\Support\Carbon;
-use Livewire\Livewire;
 
 beforeEach(function (): void {
     $this->withoutVite();
@@ -136,6 +134,4 @@ it('redirects leads to the react preview', function (): void {
     $this->actingAs($admin);
 
     $this->get('/admin-dashboard/leads')->assertOk()->assertSee('id="root"', false);
-
-    Livewire::actingAs($admin)->test(Leads::class)->assertSuccessful();
 });

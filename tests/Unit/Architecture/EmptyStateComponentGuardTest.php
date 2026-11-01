@@ -29,7 +29,7 @@ it('keeps shared empty-state CSS registered for panels', function () use ($proje
     expect(filesize($cssPath))->toBeGreaterThan(0);
 
     foreach (['admin', 'physio', 'patient'] as $panel) {
-        $styles = $projectRoot."/resources/views/filament/{$panel}/styles.blade.php";
+        $styles = $projectRoot."/resources/js/spa/styles/{$panel}.css";
         expect(is_file($styles))->toBeTrue();
         $contents = (string) file_get_contents($styles);
         expect($contents)->toContain('css/filament/shared/empty-state.css');

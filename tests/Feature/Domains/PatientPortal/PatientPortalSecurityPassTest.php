@@ -216,38 +216,9 @@ describe('§2 Profile savePassword operates only on auth user', function (): voi
 });
 
 describe('§2 admin portal activation send rejects non-admin callers', function (): void {
-    it('blocks a patient from calling sendActivationLink on PatientDetail', function (): void {
-        ['patient' => $patient, 'guardianUser' => $patientUser] = createGuardianLinkedChildViaService();
-        $encryptedId = EncryptedId::encode((int) $patient->id);
+    
 
-        $this->actingAs($patientUser);
-
-        Livewire::withQueryParams(['patient' => $encryptedId])
-            ->test(PatientDetail::class)
-            ->set('activationSendPhone', '+96171111111')
-            ->call('sendActivationLink')
-            ->assertForbidden();
-    });
-
-    it('allows admin sendActivationLink through the Livewire page', function (): void {
-        ['patient' => $patient, 'guardianUser' => $guardianUser] = createGuardianLinkedChildViaService();
-        $admin = User::factory()->admin()->create();
-        $encryptedId = EncryptedId::encode((int) $patient->id);
-
-        Cache::flush();
-
-        $this->actingAs($admin);
-        $this->mock(\App\Domains\Automation\Services\NotificationDispatcher::class)
-            ->shouldReceive('sendActivationMessage')
-            ->once()
-            ->andReturnTrue();
-
-        Livewire::withQueryParams(['patient' => $encryptedId])
-            ->test(PatientDetail::class)
-            ->set('activationSendPhone', (string) $guardianUser->phone)
-            ->call('sendActivationLink')
-            ->assertHasNoErrors();
-    });
+    
 });
 
 describe('§2 GuardianService is not exposed via patient-portal HTTP', function (): void {

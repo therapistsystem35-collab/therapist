@@ -75,37 +75,6 @@ it('does not re-show plan grace popup after acknowledgement', function (): void 
     Carbon::setTestNow();
 });
 
-it('opens livewire modal during plan grace and dismisses with acknowledgement', function (): void {
-    Carbon::setTestNow('2026-06-22 10:00:00');
 
-    $user = expiryNoticeTherapist(now()->subDay());
-    $this->actingAs($user);
 
-    Livewire::test(PhysioExpiryNoticeModal::class)
-        ->assertSet('open', true)
-        ->assertSet('showPlanGrace', true)
-        ->call('dismiss')
-        ->assertSet('open', false);
 
-    expect($user->fresh()->therapistProfile?->plan_expiry_popup_acknowledged_at)->not->toBeNull();
-
-    Carbon::setTestNow();
-});
-
-it('renders alert styling and unified subscription button for plan grace popup', function (): void {
-    Carbon::setTestNow('2026-06-22 10:00:00');
-
-    $user = expiryNoticeTherapist(now()->subDay());
-    $this->actingAs($user);
-
-    Livewire::test(PhysioExpiryNoticeModal::class)
-        ->assertSet('showPlanGrace', true)
-        ->assertSee('tm-modal--alert', false)
-        ->assertSee('Action required on your account')
-        ->assertSee('Go to Subscription')
-        ->assertDontSee('View plans')
-        ->call('goToSubscription')
-        ->assertRedirect('/physio-dashboard/subscription');
-
-    Carbon::setTestNow();
-});

@@ -63,20 +63,7 @@ it('stores the HMAC on a pending request and on a direct confirm', function (): 
         ->and($pending->request->ip_hash)->not->toBe(hash('sha256', '203.0.113.77'));
 });
 
-it('leaves an old plain SHA-256 ip_hash untouched when the therapist accepts the request', function (): void {
-    [$therapist, [$location]] = acceptSetUp();
-    $request = acceptPending($therapist, $location, '71 123 456', 'Karim Fares');
-    $old = hash('sha256', '203.0.113.9');
-    $request->forceFill(['ip_hash' => $old])->save();
 
-    Livewire::test(BookingRequestsSheet::class)->call('openSheet')
-        ->call('startAccept', $request->id)
-        ->set('acceptChoice', 'link_existing')
-        ->call('confirmAccept');
-
-    expect($request->refresh()->status->value)->toBe('accepted')
-        ->and($request->ip_hash)->toBe($old);
-});
 
 it('keeps the booking pages and the manage page working with the key set', function (): void {
     [$therapist, [$location], $slug] = publicFlowSetUp();

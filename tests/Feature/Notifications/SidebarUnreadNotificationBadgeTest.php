@@ -142,45 +142,9 @@ it('isolates ward notifications between different guardians', function (): void 
         ->and(app(NotificationService::class)->unreadCount((int) $guardianA->id))->toBe(1);
 });
 
-it('renders the shared live notification badge with polling and refresh listener behavior', function (): void {
-    ['guardian' => $guardian, 'wardUser' => $wardUser] = sidebarBadgeGuardianWithWard();
-    $notice = sidebarBadgeNotification((int) $wardUser->id);
-    sidebarBadgeNotification((int) $guardian->id);
 
-    $this->actingAs($guardian);
 
-    $component = Livewire::test(NotificationBadge::class)
-        ->assertSet('count', 2)
-        ->assertSeeHtml('wire:poll.visible.120s="refresh"')
-        ->assertSeeHtml('data-sidebar="menu-badge"')
-        ->assertSee('2');
 
-    app(NotificationService::class)->markAsRead((int) $notice->id, (int) $guardian->id);
-
-    $component
-        ->dispatch('refresh-sidebar')
-        ->assertSet('count', 1)
-        ->assertSee('1');
-
-    $component
-        ->dispatch('notification-inbox-unread', count: 7)
-        ->assertSet('count', 7);
-});
-
-it('renders the notification badge as a danger laralcn menu badge', function (): void {
-    $user = User::factory()->admin()->create();
-    sidebarBadgeNotification((int) $user->id);
-
-    $this->actingAs($user);
-
-    Livewire::test(NotificationBadge::class)
-        ->assertSet('count', 1)
-        ->assertSeeHtml('wire:poll.visible.120s="refresh"')
-        ->assertSeeHtml('data-sidebar="menu-badge"')
-        ->assertSeeHtml('var(--admin-danger, var(--physio-danger, #dc2626))')
-        ->assertSeeHtml('text-white')
-        ->assertSee('1');
-});
 
 it('attaches the laralcn badge to the notifications nav item instead of settings', function (): void {
     $user = User::factory()->admin()->create();

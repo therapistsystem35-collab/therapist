@@ -30,7 +30,7 @@ use App\Domains\Booking\Services\BookingRequestSheetService;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Services\TherapistLocationService;
-use App\Filament\Physio\Support\AppointmentCalendarFeed;
+use App\Core\Spa\AppointmentCalendarFeed;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;

@@ -187,7 +187,6 @@ jobs:
             rm -rf nginx-public/build
             mv nginx-public/build.tmp nginx-public/build
 
-            $COMPOSE exec -T app php artisan filament:assets
             $COMPOSE exec -T app php artisan config:clear
             $COMPOSE exec -T app php artisan view:clear
 

@@ -6,17 +6,15 @@ use Illuminate\Support\Facades\File;
 
 uses(Tests\TestCase::class);
 
-it('loads a purged panel Tailwind entry on Physio, Admin, and Patient (no Flux app.css)', function (): void {
-    $physio = File::get(resource_path('views/filament/physio/styles.blade.php'));
-    $admin = File::get(resource_path('views/filament/admin/styles.blade.php'));
-    $patient = File::get(resource_path('views/filament/patient/styles.blade.php'));
+it('loads a purged panel Tailwind entry for the SPA shells (no Flux app.css)', function (): void {
+    $physio = File::get(resource_path('js/spa/styles/physio.css'));
+    $admin = File::get(resource_path('js/spa/styles/admin.css'));
+    $patient = File::get(resource_path('js/spa/styles/patient.css'));
     $vite = File::get(base_path('vite.config.js'));
     $panelCss = File::get(resource_path('css/filament-panel.css'));
 
     foreach ([$physio, $admin, $patient] as $styles) {
-        expect($styles)
-            ->toContain('resources/css/filament-panel.css')
-            ->not->toContain('resources/css/app.css');
+        expect($styles)->not->toContain('resources/css/app.css');
     }
 
     expect($vite)
@@ -24,13 +22,14 @@ it('loads a purged panel Tailwind entry on Physio, Admin, and Patient (no Flux a
         ->not->toContain("'resources/css/app.css'")
         ->and($panelCss)
         ->toContain('source(none)')
-        ->toContain("@source '../views/filament'")
+        ->toContain("@source '../js/spa'")
         ->toContain("@source '../views/components/laralcn'")
-        ->toContain("@source '../views/livewire'")
+        ->not->toContain("@source '../views/filament'")
+        ->not->toContain("@source '../views/livewire'")
         ->not->toContain('flux.css')
         ->not->toContain('vendor/livewire/flux')
         ->not->toContain('../views/public')
-        ->not->toContain('theme.css');
+        ->not->toContain('filament/theme.css');
 });
 
 it('keeps tm-* form tokens on the static form-modal stylesheet, not the Vite panel bundle', function (): void {

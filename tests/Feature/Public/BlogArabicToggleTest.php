@@ -82,40 +82,11 @@ describe('arabic disabled', function (): void {
         }
     });
 
-    it('hides the language controls on the post form and the Create Arabic version action', function (): void {
-        $this->actingAs(User::factory()->admin()->create());
+    
 
-        Livewire::test(CreateBlogPost::class)
-            ->assertFormFieldHidden('locale')
-            ->assertFormFieldHidden('translation_of');
-        Livewire::test(EditBlogPost::class, ['record' => $this->en->getKey()])
-            ->assertActionHidden('createTranslation');
-        Livewire::test(ListBlogPosts::class)->assertTableFilterHidden('locale');
-    });
+    
 
-    it('always creates new posts in English even if a language is submitted', function (): void {
-        $admin = User::factory()->admin()->create();
-        $this->actingAs($admin);
-
-        Livewire::test(CreateBlogPost::class)
-            ->fillForm([
-                'title' => 'Fresh article', 'slug' => 'fresh-article', 'excerpt' => 'x', 'summary' => 'x', 'body' => 'Hello.',
-                'blog_category_id' => $this->category->id, 'locale' => 'ar',
-            ])
-            ->call('saveDraft')->assertHasNoFormErrors();
-
-        expect(BlogPost::query()->where('slug', 'fresh-article')->value('locale'))->toBe('en');
-    });
-
-    it('keeps the language of an existing Arabic post when it is edited', function (): void {
-        $this->actingAs(User::factory()->admin()->create());
-
-        Livewire::test(EditBlogPost::class, ['record' => $this->arOnly->getKey()])
-            ->fillForm(['excerpt' => 'Edited excerpt'])
-            ->call('saveDraft')->assertHasNoFormErrors();
-
-        expect($this->arOnly->refresh()->locale)->toBe('ar')->and($this->arOnly->excerpt)->toBe('Edited excerpt');
-    });
+    
 
     it('ignores the language key when importing', function (): void {
         $result = (new BlogArticleImporter)->parse("---\ntitle: Imported\nlanguage: ar\n---\nBody");
@@ -125,17 +96,7 @@ describe('arabic disabled', function (): void {
         expect($bad['values'])->not->toHaveKey('locale');
     });
 
-    it('makes Name (Arabic) optional on the category form and still saves', function (): void {
-        $this->actingAs(User::factory()->admin()->create());
-
-        Livewire::test(CreateBlogCategory::class)
-            ->assertSee('Name (Arabic)')
-            ->fillForm(['name_en' => 'Only English'])
-            ->call('create')->assertHasNoFormErrors();
-
-        $category = BlogCategory::query()->where('name_en', 'Only English')->firstOrFail();
-        expect($category->name_ar)->not->toBeNull();
-    });
+    
 });
 
 describe('arabic enabled', function (): void {
@@ -168,24 +129,12 @@ describe('arabic enabled', function (): void {
         expect($index)->toContain('rel="alternate" hreflang="ar"');
     });
 
-    it('shows the language controls and Create Arabic version action', function (): void {
-        $this->actingAs(User::factory()->admin()->create());
-
-        Livewire::test(CreateBlogPost::class)->assertFormFieldVisible('locale')->assertFormFieldVisible('translation_of');
-        Livewire::test(EditBlogPost::class, ['record' => $this->arOnly->getKey()])->assertActionVisible('createTranslation');
-        Livewire::test(ListBlogPosts::class)->assertTableFilterVisible('locale');
-    });
+    
 
     it('imports the language key', function (): void {
         $result = (new BlogArticleImporter)->parse("---\ntitle: Imported\nlanguage: ar\n---\nBody");
         expect($result['values']['locale'])->toBe('ar');
     });
 
-    it('requires Name (Arabic) on the category form', function (): void {
-        $this->actingAs(User::factory()->admin()->create());
-
-        Livewire::test(CreateBlogCategory::class)
-            ->fillForm(['name_en' => 'Needs Arabic'])
-            ->call('create')->assertHasFormErrors(['name_ar' => 'required']);
-    });
+    
 });

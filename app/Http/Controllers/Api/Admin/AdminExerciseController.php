@@ -33,7 +33,7 @@ use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Sessions\DTO\ListExerciseSessionUsageData;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
-use App\Filament\Concerns\MapsExerciseDocumentRows;
+use App\Core\Spa\MapsExerciseDocumentRows;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

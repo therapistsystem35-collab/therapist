@@ -158,24 +158,4 @@ it('lists what the whole stretch runs into, and nothing outside it', function ()
 
 // ─── Booking tab ───────────────────────────────────────────────────────────
 
-it('adds a timed block across dates from the Booking tab and lists it as one stretch', function (): void {
-    [$user] = bookingSetupTherapist();
-    App\Domains\Booking\Models\BookingSettings::factory()->create(['therapist_id' => $user->id]);
 
-    Livewire::test(PhysioSettingsBookingTab::class)
-        ->set('blockForm.kind', 'partial')
-        ->assertSee('End date')
-        ->assertSee('everything from the start time on the first day to the end time on the last day is blocked')
-        ->set('blockForm.start_date', '2026-11-09')
-        ->set('blockForm.start_time', '14:00')
-        ->set('blockForm.end_date', '2026-11-11')
-        ->set('blockForm.end_time', '10:00')
-        ->call('submitBlock')
-        ->assertHasNoErrors()
-        ->assertSee('Mon 9 Nov 2026, 14:00 to Wed 11 Nov 2026, 10:00');
-
-    $block = BookingBlock::query()->sole();
-
-    expect($block->start_date->toDateString())->toBe('2026-11-09')
-        ->and($block->end_date->toDateString())->toBe('2026-11-11');
-});

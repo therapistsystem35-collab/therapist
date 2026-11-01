@@ -286,37 +286,9 @@ describe('who can change it', function (): void {
 });
 
 describe('pages', function (): void {
-    it('lets a therapist toggle from the profile page and refuses another therapist', function (): void {
-        [$therapist] = reminderTherapist();
-        [$other] = reminderTherapist('Omar', 'Khoury');
-        $patient = reminderPatient($therapist);
-        $token = EncryptedId::encode((int) $patient->id);
+    
 
-        $this->actingAs($therapist);
-        $component = Livewire::withQueryParams(['patient_id' => $token])
-            ->test(PhysioPatientProfilePage::class)
-            ->assertSee('Turn off appointment reminders')
-            ->call('setAppointmentReminders', false);
-
-        expect($patient->fresh()->appointment_reminders_enabled)->toBeFalse();
-        $component->assertSee('Reminders off')->assertSee('Turn on appointment reminders');
-
-        $this->actingAs($other);
-        Livewire::withQueryParams(['patient_id' => $token])
-            ->test(PhysioPatientProfilePage::class)
-            ->assertForbidden();
-    });
-
-    it('shows a disabled line to the therapist when the patient turned reminders off', function (): void {
-        [$therapist] = reminderTherapist();
-        $patient = remindersOptedOutPatient($therapist, 'patient');
-
-        $this->actingAs($therapist);
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PhysioPatientProfilePage::class)
-            ->assertSee('Turned off by patient')
-            ->assertDontSee('Turn on appointment reminders');
-    });
+    
 
     it('saves the preference from the Patient panel profile', function (): void {
         [$therapist] = reminderTherapist();

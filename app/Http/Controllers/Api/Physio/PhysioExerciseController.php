@@ -47,7 +47,7 @@ use App\Domains\Sessions\DTO\ListExerciseSessionUsageData;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Users\Models\User;
-use App\Filament\Concerns\MapsExerciseDocumentRows;
+use App\Core\Spa\MapsExerciseDocumentRows;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;

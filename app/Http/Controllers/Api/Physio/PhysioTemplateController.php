@@ -10,7 +10,7 @@ use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Templates\TemplateManagementHold;
+use App\Core\Spa\TemplateManagementHold;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;

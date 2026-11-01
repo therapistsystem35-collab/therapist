@@ -6,17 +6,15 @@ use Illuminate\Support\Facades\File;
 
 uses(Tests\TestCase::class);
 
-it('uses capture-phase delegation so clicks survive wire:click.stop on the modal dialog', function (): void {
-    $script = File::get(resource_path('views/filament/physio/patients/partials/pain-map-modal.blade.php'));
+it('places pain-map clicks on the canvas and serves the body chart through a picture element', function (): void {
+    $page = File::get(base_path('resources/js/spa/pages/physio/patients/CaseDetailPage.tsx'));
 
-    expect($script)
-        ->toContain("document.addEventListener('click', function (event)")
-        ->toContain('}, true);')
-        ->toContain("event.target.closest('#pain-map-overlay')")
-        ->toContain("document.getElementById('pain-map-image')")
-        ->toContain("\$wire.call('addPoint', x, y, currentSeverity)")
-        ->not->toContain('event.target !==')
-        ->not->toContain('e.target !==');
+    expect($page)
+        ->toContain('pcd-pain-map-editor__canvas')
+        ->toContain('<picture')
+        ->toContain('type="image/avif"')
+        ->toContain('type="image/webp"')
+        ->toContain('/Images/pain_image.png');
 });
 
 it('ships compressed avif and webp artwork with a png fallback', function (): void {
@@ -34,16 +32,14 @@ it('ships compressed avif and webp artwork with a png fallback', function (): vo
 });
 
 it('serves the body chart through a picture element with modern sources', function (): void {
-    $blade = File::get(resource_path('views/filament/physio/patients/partials/pain-map-artwork.blade.php'));
+    $page = File::get(base_path('resources/js/spa/pages/physio/patients/CaseDetailPage.tsx'));
 
-    expect($blade)
+    expect($page)
+        ->toContain('pcd-pain-map-picture')
         ->toContain('<picture')
         ->toContain('type="image/avif"')
         ->toContain('type="image/webp"')
-        ->toContain("asset('Images/pain_image.png')")
-        ->toContain("asset(\$modernBase.'.webp')")
-        ->toContain('$isThumb')
-        ->toContain('decoding="async"');
+        ->toContain('/Images/pain_image.png');
 });
 
 it('excludes the image and marker layer from hit-testing so clicks land on the overlay container', function (): void {

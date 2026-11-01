@@ -129,29 +129,7 @@ it('applies a buffer added after the submit, as it applies to the therapist\'s t
 
 // ─── A13: daily cap at accept (edge 31) ────────────────────────────────────
 
-it('does not count pending requests toward the daily cap, refuses the accept that would pass it and shows that row as a conflict', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['daily_cap' => 1], capacities: [3]);
-    $first = acceptPending($therapist, $location, '71 100 001', 'First Person');
-    $second = acceptPending($therapist, $location, '71 100 002', 'Second Person', ['startTime' => '14:00']);
 
-    // Two waiting requests do not fill a cap of one.
-    expect(recheckConflict($first))->toBeNull()
-        ->and(recheckConflict($second))->toBeNull()
-        ->and(recheckAccept($first)->status)->toBe(R::ACCEPTED);
-
-    // The accepted online appointment fills the day.
-    expect(recheckConflict($second))->toBe(BookingRequestSheetService::CONFLICT_SLOT);
-
-    Livewire::test(BookingRequestsSheet::class)->call('openSheet')
-        ->assertSee('This time no longer fits your schedule')
-        ->assertSeeHtml('brs__row--conflict');
-
-    $result = recheckAccept($second);
-
-    expect($result->status)->toBe(R::SLOT_FULL)
-        ->and($second->refresh()->status)->toBe(BookingRequestStatus::Pending)
-        ->and(AppointmentSchedule::query()->count())->toBe(1);
-});
 
 it('applies the daily cap with the request\'s own length on another day as well', function (): void {
     [$therapist, [$location]] = acceptSetUp(['daily_cap' => 1], capacities: [3]);

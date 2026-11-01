@@ -13,12 +13,10 @@ it('styles the peak label without flip or rotation transforms', function (): voi
         ->and($css)->not->toMatch('/\.analytics-peak-label\s*\{[^}]*rotate\s*\(\s*180/s');
 });
 
-it('renders peak as an HTML overlay element instead of canvas-only fillText', function (): void {
-    $blade = file_get_contents(resource_path('views/filament/physio/pages/analysis.blade.php'));
+it('renders peak hours in the chart wrap instead of canvas fillText', function (): void {
+    $page = (string) file_get_contents(base_path('resources/js/spa/pages/physio/AnalysisPage.tsx'));
+    $charts = (string) file_get_contents(base_path('resources/js/spa/pages/physio/analysisCharts.ts'));
 
-    expect($blade)->toBeString()
-        ->and($blade)->toContain('id="analytics-peak-label"')
-        ->and($blade)->toContain('class="analytics-peak-label"')
-        ->and($blade)->toContain('positionPeakLabel')
-        ->and($blade)->not->toContain("ctx.fillText('Peak'");
+    expect($page)->toContain('analytics-peak-chart-wrap')
+        ->and($charts)->not->toContain("fillText('Peak'");
 });

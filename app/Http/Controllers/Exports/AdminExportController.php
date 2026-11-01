@@ -10,7 +10,6 @@ use App\Domains\Exports\Enums\AdminExportType;
 use App\Domains\Exports\Exceptions\AdminExportAlreadyInProgressException;
 use App\Domains\Exports\Models\AdminExportRequest;
 use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
-use Filament\Notifications\Notification;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
@@ -153,11 +152,7 @@ final class AdminExportController extends Controller
                 ]);
             }
 
-            Notification::make()
-                ->title($title)
-                ->body($body)
-                ->info()
-                ->send();
+            session()->flash('status', $title.': '.$body);
         } catch (AdminExportAlreadyInProgressException $exception) {
             $title = 'Export already in progress';
             $body = $exception->getMessage();
@@ -170,11 +165,7 @@ final class AdminExportController extends Controller
                 ]);
             }
 
-            Notification::make()
-                ->title($title)
-                ->body($body)
-                ->warning()
-                ->send();
+            session()->flash('status', $title.': '.$body);
         }
 
         return redirect()->back();

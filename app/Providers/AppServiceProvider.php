@@ -110,10 +110,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->app->booted(function (): void {
-            \App\Http\Controllers\Spa\SpaController::cutOverPanels();
-        });
-
         app(\App\Core\Bootstrap\AssertProductionInfraConfiguration::class)($this->app);
 
         \App\Domains\Users\Models\User::observe(

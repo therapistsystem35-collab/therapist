@@ -110,71 +110,9 @@ it('applies the transparent fallback src when a flag image errors', function ():
         ->and($img['dataset']['flagFallbackApplied'])->toBe('1');
 });
 
-it('renders the nationality flag select on admin patient detail edit', function (): void {
-    $admin = User::factory()->admin()->create();
-    $therapist = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
-    $patientUser = User::factory()->patient()->create(['nationality' => 'Lebanese']);
-    $patient = Patient::factory()->create([
-        'user_id' => $patientUser->id,
-        'therapist_id' => $therapist->id,
-    ]);
 
-    $this->actingAs($admin);
 
-    $html = Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientDetail::class)
-        ->call('startEditIdentity')
-        ->html();
 
-    expect($html)->toContain('flagcdn.com')
-        ->and($html)->toContain('x-on:error="onFlagError($event)"')
-        ->and($html)->toContain('nationalitySelect')
-        ->and($html)->toContain('id="edit-nationality"');
-});
-
-it('renders work phone, insurance phone, and nationality selects on physio profile', function (): void {
-    $user = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-    $patientUser = User::factory()->patient()->create(['nationality' => null]);
-    $patient = Patient::factory()->create([
-        'user_id' => $patientUser->id,
-        'therapist_id' => $user->id,
-    ]);
-
-    $encryptedPatientId = EncryptedId::encode((int) $patient->id);
-
-    $this->actingAs($user);
-
-    // Shell: overview mounts on first paint; clinical stays lazy until loadTab.
-    Livewire::withQueryParams(['patient_id' => $encryptedPatientId])
-        ->test(PatientSubjectiveInfo::class)
-        ->assertSet('loadedTabs.overview', true)
-        ->assertSet('loadedTabs.clinical', false)
-        ->call('loadTab', 'clinical')
-        ->assertSet('loadedTabs.clinical', true);
-
-    // Islands own the markup (parent html() does not reliably include nested Livewire bodies).
-    Livewire::test(\App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection::class, [
-        'encryptedPatientId' => $encryptedPatientId,
-    ])
-        ->assertSeeHtml('id="pi-nationality"')
-        ->assertSeeHtml('id="ins-phone"')
-        ->assertSeeHtml('nationalitySelect')
-        ->assertSeeHtml('flagcdn.com')
-        ->assertSeeHtml('x-on:error="onFlagError($event)"');
-
-    Livewire::test(\App\Filament\Physio\Patients\Livewire\SubjectiveClinicalIntakeSection::class, [
-        'encryptedPatientId' => $encryptedPatientId,
-    ])
-        ->assertSeeHtml('id="so-work-phone"')
-        ->assertSeeHtml('phoneCountryInput');
-
-    // Script tag is on the page shell / shared assets, not inside the island HTML.
-    $this->get(PatientSubjectiveInfo::getUrl(['patient_id' => $encryptedPatientId], panel: 'physio'))
-        ->assertOk()
-        ->assertSee('flag-searchable-select.js', false);
-});
 
 it('allows live grouped Lebanon phone inputs to hold eight digits plus spaces', function (): void {
     $html = Blade::render(

@@ -20,11 +20,10 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Host page of the React SPA.
  *
- * Patient, Physio, and Admin are cut over: their Filament GET page routes render this page
- * so /{panel}-dashboard is the React app. Report, export, and download routes stay.
- * /next/* redirects to the same path without the prefix. Auth, booking, and public pages
- * are the React app on their real URLs. JSON clients keep the existing controllers.
- * Role access stays on the route middleware. Data comes from /api/*.
+ * /{panel}-dashboard renders this page. Report, export, and download routes stay
+ * on their own controllers. /next/* redirects to the same path without the prefix.
+ * Auth, booking, and public pages are the React app on their real URLs.
+ * JSON clients keep the existing controllers. Role access stays on the route middleware.
  */
 final class SpaController
 {
@@ -57,55 +56,7 @@ final class SpaController
     }
 
     /**
-     * Point every panel GET page at this controller. Report, export, and download routes stay.
-     * Runs after routing is registered (the panel routes load with Filament).
-     *
-     * @var array<string, list<string>>
-     */
-    private const array CUTOVER_KEEP_PREFIXES = [
-        'patient' => ['filament.patient.report.', 'filament.patient.exports.'],
-        'physio' => ['filament.physio.exports.'],
-        'admin' => ['filament.admin.exports.', 'filament.admin.therapist-exports.'],
-    ];
-
-    public static function cutOverPanels(): void
-    {
-        foreach (self::CUTOVER_KEEP_PREFIXES as $panel => $keepPrefixes) {
-            self::cutOverPanel($panel, $keepPrefixes);
-        }
-    }
-
-    /**
-     * @param  list<string>  $keepPrefixes
-     */
-    private static function cutOverPanel(string $panel, array $keepPrefixes): void
-    {
-        $prefix = 'filament.'.$panel.'.';
-
-        foreach (app('router')->getRoutes() as $route) {
-            $name = (string) $route->getName();
-
-            if (! str_starts_with($name, $prefix) || ! in_array('GET', $route->methods(), true)) {
-                continue;
-            }
-
-            foreach ($keepPrefixes as $keep) {
-                if (str_starts_with($name, $keep)) {
-                    continue 2;
-                }
-            }
-
-            $route->setAction(array_merge($route->getAction(), [
-                'uses' => self::class.'@__invoke',
-                'controller' => self::class.'@__invoke',
-            ]));
-            $route->defaults('panel', $panel);
-            $route->defaults('cutover', true);
-        }
-    }
-
-    /**
-     * The Filament pages used to rewrite a few bookmarks before sending the browser to /next:
+     * The panel pages used to rewrite a few bookmarks before sending the browser to /next:
      * a raw integer id becomes an EncryptedId, and a Whish return flash is kept for the API call.
      * The React pages read those same URLs, so the rewrite stays on the live route.
      */
@@ -385,14 +336,14 @@ final class SpaController
     }
 
     /**
-     * Public Echo/Reverb client options, same source as the Filament panels (config filament.broadcasting.echo).
+     * Public Echo/Reverb client options (config broadcasting.echo).
      * Read at request time, so no VITE_REVERB_* build variables are needed.
      *
      * @return array<string, mixed>|null
      */
     private function echoConfig(): ?array
     {
-        $echo = config('filament.broadcasting.echo');
+        $echo = config('broadcasting.echo');
 
         if (! is_array($echo) || blank($echo['key'] ?? null)) {
             return null;

@@ -159,19 +159,7 @@ it('301 redirects an old name link to the code and keeps the path and query', fu
     test()->get('/book/RANA-HADDAD')->assertStatus(301)->assertRedirect("/book/{$code}");
 });
 
-it('moves the link to a code on the next save of the Booking tab', function (): void {
-    config()->set('booking.enabled', true);
-    [$user] = bookingSetupTherapist();
-    BookingSettings::factory()->create(['therapist_id' => $user->id, 'slug' => 'rana-haddad']);
 
-    Livewire\Livewire::test(App\Filament\Physio\Livewire\PhysioSettingsBookingTab::class)
-        ->set('form.buffer_min', 15)
-        ->call('saveChanges')
-        ->assertSet('currentSlug', BookingSettings::query()->where('therapist_id', $user->id)->value('slug'));
-
-    expect(BookingSettings::query()->where('therapist_id', $user->id)->value('slug'))->toMatch(BOOKING_CODE_PATTERN)
-        ->and(BookingSlugHistory::query()->where('slug', 'rana-haddad')->value('mode'))->toBe('redirect');
-});
 
 // ─── booking:regenerate-codes ──────────────────────────────────────────────
 

@@ -281,20 +281,4 @@ it('builds a key without any user in it, shared by every admin', function (): vo
         ->and($keyFirst)->toMatch('/^admin-analytics:v'.$version.':kpi_primary:[0-9a-f]{64}$/');
 });
 
-it('serves a section one admin loaded to another admin from cache', function (): void {
-    aaTherapist(['payment' => 'real']);
-    $first = User::factory()->admin()->create();
-    $second = User::factory()->admin()->create();
 
-    Livewire::actingAs($first)->test(Analytics::class)->assertSet('ready.kpi_primary', true);
-
-    $this->actingAs($second);
-    DB::enableQueryLog();
-    foreach (AdminAnalyticsService::SECTIONS as $section) {
-        app(AdminAnalyticsService::class)->section($section, acPeriod());
-    }
-    $queries = collect(DB::getQueryLog())->pluck('query')->reject(fn (string $sql): bool => str_contains($sql, 'cache'))->count();
-    DB::disableQueryLog();
-
-    expect($queries)->toBe(0);
-});

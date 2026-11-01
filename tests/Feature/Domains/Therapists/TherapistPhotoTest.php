@@ -116,22 +116,7 @@ it('refuses a file that is not a photo, and one too small', function (string $by
     })(),
 ]);
 
-it('stores the photo under avatars/{therapist_id}/ on the avatars disk, never the documents bucket', function (): void {
-    $therapist = photoTherapist();
-    $this->actingAs($therapist);
 
-    Livewire::test(PhysioProfilePhoto::class)
-        ->assertSee('Upload photo')
-        ->set('photo', UploadedFile::fake()->createWithContent('me.jpg', photoJpeg(6)))
-        ->assertHasNoErrors()
-        ->assertSee('Change photo')->assertSee('Remove');
-
-    Storage::disk('public')->assertExists("avatars/{$therapist->id}/512.webp");
-    Storage::disk('public')->assertExists("avatars/{$therapist->id}/128.webp");
-    expect(TherapistPhoto::query()->where('therapist_id', $therapist->id)->exists())->toBeTrue()
-        ->and(AuditLog::query()->where('action', 'therapist.photo_updated')->count())->toBe(1)
-        ->and(config('filesystems.disks.r2_avatars.bucket'))->not->toBe(config('filesystems.disks.r2.bucket'));
-});
 
 it('serves the photo from a versioned URL with a year of caching, and 404 without one', function (): void {
     $therapist = photoTherapist();
@@ -162,15 +147,4 @@ it('uses the photo as the panel avatar and in the booking page header, and initi
     expect($html)->toContain('data-therapist-photo')->toContain("/avatars/{$therapist->id}/512.webp?v=");
 });
 
-it('removes the photo and its files, and shows initials again', function (): void {
-    $therapist = photoTherapist();
-    $this->actingAs($therapist);
-    app(TherapistPhotoService::class)->store($therapist->id, photoJpeg());
 
-    Livewire::test(PhysioProfilePhoto::class)->call('removePhoto')->assertSee('Upload photo');
-
-    Storage::disk('public')->assertMissing("avatars/{$therapist->id}/512.webp");
-    expect(TherapistPhoto::query()->count())->toBe(0)
-        ->and(app(TherapistPhotoService::class)->urlFor($therapist->id))->toBeNull()
-        ->and(AuditLog::query()->where('action', 'therapist.photo_removed')->count())->toBe(1);
-});

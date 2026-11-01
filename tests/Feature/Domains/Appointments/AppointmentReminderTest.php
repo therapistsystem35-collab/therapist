@@ -733,22 +733,7 @@ it('arms an immediate fixed-time fallback for a same-day future slot after the c
         ->and(AuditLog::query()->where('action', 'reminder.skipped_less_than_24h')->count())->toBe(0);
 })->with('engine zones');
 
-it('rejects settings save for fixed_time without a reminder time and never invokes the action', function (): void {
-    [$therapist, $profile] = reminderTherapist();
-    $this->actingAs($therapist);
 
-    Livewire::test(PhysioSettingsRemindersTab::class)
-        ->set('formReminderMode', ReminderMode::FixedTime->value)
-        ->set('formReminderTime', '')
-        ->call('saveReminderSettings')
-        ->assertHasErrors(['formReminderTime']);
-
-    $fresh = $profile->fresh();
-    expect($fresh->reminder_mode)->toBe(ReminderMode::Relative)
-        ->and($fresh->reminder_time)->toBeNull()
-        ->and(AuditLog::query()->where('action', 'therapist.reminder_timing_updated')->count())->toBe(0);
-    Queue::assertNotPushed(SendAppointmentReminderJob::class);
-});
 
 it('rearms only this therapists future unsent non-walk-in scheduled appointments on timing save', function (string $zone): void {
     reminderUseZone($zone);

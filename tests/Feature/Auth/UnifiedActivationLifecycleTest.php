@@ -254,30 +254,5 @@ describe('Unified activation lifecycle', function (): void {
         expect(AccountActivationToken::query()->where('user_id', $user->id)->exists())->toBeFalse();
     });
 
-    it('admin set password action updates password without WhatsApp and logs audit', function (): void {
-        $admin = User::factory()->admin()->create();
-        $therapist = User::factory()->therapist()->create([
-            'password' => bcrypt('OldPass123!'),
-        ]);
-        $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
-
-        $this->mock(IMessageChannel::class)->shouldNotReceive('send');
-
-        Livewire::actingAs($admin)
-            ->test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
-            ->set('editData.password', 'NewAdminPass123!')
-            ->set('editData.password_confirmation', 'NewAdminPass123!')
-            ->call('updateTherapistData')
-            ->assertHasNoErrors();
-
-        $therapist->refresh();
-
-        expect(Hash::check('NewAdminPass123!', (string) $therapist->password))->toBeTrue()
-            ->and(
-                AuditLog::query()
-                    ->where('action', 'therapist.password_reset_by_admin')
-                    ->where('entity_id', $therapist->id)
-                    ->exists()
-            )->toBeTrue();
-    });
+    
 });

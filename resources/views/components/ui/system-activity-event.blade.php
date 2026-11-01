@@ -30,7 +30,7 @@
         @if ($row['entity_url'] !== null)
             <a class="system-activity-page__entity-link" href="{{ $row['entity_url'] }}">
                 {{ $row['about'] }}
-                <x-filament::icon icon="heroicon-o-arrow-up-right" aria-hidden="true" />
+                {!! \App\Core\Filament\HeroiconSvg::html('heroicon-o-arrow-up-right') !!}
             </a>
         @else
             <span class="system-activity-page__entity-type">{{ $row['about'] }}</span>
@@ -38,13 +38,13 @@
     </div>
 @elseif ($mode === 'badge')
     <span class="system-activity-page__badge system-activity-page__badge--{{ $category }}">
-        <x-filament::icon :icon="$icon" aria-hidden="true" />
+        {!! \App\Core\Filament\HeroiconSvg::html($icon) !!}
         {{ $row['action_label'] }}
     </span>
 @else
     <div class="system-activity-page__event">
         <span class="system-activity-page__event-icon system-activity-page__badge--{{ $category }}" aria-hidden="true">
-            <x-filament::icon :icon="$icon" />
+            {!! \App\Core\Filament\HeroiconSvg::html($icon) !!}
         </span>
         <div class="system-activity-page__event-content">
             <span class="system-activity-page__activity">{{ $row['description'] }}</span>

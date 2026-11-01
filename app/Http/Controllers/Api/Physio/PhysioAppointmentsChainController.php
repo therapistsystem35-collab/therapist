@@ -21,7 +21,7 @@ use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Services\TherapistLocationService;
-use App\Filament\Physio\Support\AppointmentDetailPayload;
+use App\Core\Spa\AppointmentDetailPayload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;

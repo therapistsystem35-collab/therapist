@@ -6,9 +6,6 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Domains\CompanyExpenses\Models\CompanyExpense;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Analytics;
-use App\Filament\Admin\Pages\CompanyExpenses;
-use Livewire\Livewire;
 
 beforeEach(function (): void {
     $this->withoutVite();
@@ -109,9 +106,6 @@ it('redirects the company expenses and analytics pages to the react preview', fu
         ->assertOk()->assertSee('id="root"', false);
     $this->get('/admin-dashboard/analytics')
         ->assertOk()->assertSee('id="root"', false);
-
-    Livewire::actingAs($admin)->test(CompanyExpenses::class)->assertSuccessful();
-    Livewire::actingAs($admin)->test(Analytics::class)->assertSuccessful();
 });
 
 it('serves analytics sections from the admin analytics service', function (): void {

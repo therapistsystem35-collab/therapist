@@ -30,7 +30,7 @@
         aria-controls="sa-actor-menu" aria-label="Filter by actor">
         <span>Actor</span>
         <strong x-text="label">All actors</strong>
-        <x-filament::icon icon="heroicon-o-chevron-down" aria-hidden="true" />
+        {!! \App\Core\Filament\HeroiconSvg::html('heroicon-o-chevron-down') !!}
     </button>
     <div id="sa-actor-menu" class="system-activity-page__combobox-menu" x-show="open" x-cloak>
         <input x-ref="search" type="search" x-model="query" x-on:input="active = 0"

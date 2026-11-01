@@ -4,40 +4,25 @@ declare(strict_types=1);
 
 namespace App\Core\Filament;
 
-use App\Core\Filament\DTO\PanelSearchPageData;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\SystemSettings;
-use App\Filament\Physio\Pages\Settings;
-use BackedEnum;
-use Filament\Facades\Filament;
-use Filament\Navigation\NavigationGroup;
-use Filament\Navigation\NavigationItem;
-use Filament\Panel;
-use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Routing\Route;
-use Illuminate\Support\Facades\Blade;
-use Illuminate\Support\Facades\Route as RouteFacade;
-use Illuminate\Support\Str;
-use Throwable;
 
 /**
- * Everything the React shells (migration Phase 1.6) need that the Filament shell-open views compute today
- * (resources/views/filament/{admin,physio,patient}/laralcn/shell-open.blade.php):
- * user, panel URLs, brand assets, the navigation (same groups, items, icons, visibility and active rules)
- * and the page-search index.
- *
- * Reads Filament's own navigation for the panel, so the sidebar keeps following each page's
- * shouldRegisterNavigation() / canAccess() rules until the Filament panels are removed (Phase 7).
+ * Sidebar, header, and page search for the React shells.
+ * The item list is the panel navigation the Filament pages registered
+ * (groups, order, icons, lockout visibility, and active paths).
  */
 final class SpaShellBuilder
 {
-    /** Filament panel label used as the breadcrumb fallback when a page has no title. */
+    /** @var array<string, string> */
     private const array PANEL_LABELS = ['admin' => 'Admin', 'physio' => 'Physio', 'patient' => 'Patient'];
 
-    /** sidebar-header arguments per panel (shell-open views). */
+    /** @var array<string, string> */
+    private const array PANEL_COLORS = ['admin' => '3E6AB3', 'physio' => '1A6B9E', 'patient' => '0EA5E9'];
+
+    /** @var array<string, array{logo: string, logo_light: string|null, icon: string, icon_light: string|null}> */
     private const array BRAND_ASSETS = [
         'admin' => [
             'logo' => 'Images/Logo-dashboards.webp',
@@ -60,10 +45,45 @@ final class SpaShellBuilder
     ];
 
     public function __construct(
-        private readonly PanelNavigationSearchIndexBuilder $searchIndexBuilder,
         private readonly NotificationService $notifications,
         private readonly ContactSubmissionAdminService $contactSubmissions,
+        private readonly TheraLinkUiAvatarsProvider $avatars,
     ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function build(string $panelId, User $user): array
+    {
+        $dashboardPath = '/'.$panelId.'-dashboard';
+        $navigation = $this->navigation($panelId, $user, $dashboardPath);
+
+        return [
+            'panel' => $panelId,
+            'panel_label' => self::PANEL_LABELS[$panelId] ?? $panelId,
+            'user' => [
+                'name' => $user->fullName(),
+                'email' => (string) ($user->email ?? ''),
+                'avatar_url' => $this->avatars->get($user, $panelId),
+            ],
+            'urls' => [
+                'dashboard' => $dashboardPath,
+                'logout' => $dashboardPath.'/logout',
+                'settings' => $this->settingsPath($panelId, $user),
+            ],
+            'brand' => $this->brand($panelId),
+            'navigation' => $navigation,
+            'badges' => [
+                'notifications' => $this->hasBadge($navigation, 'notifications')
+                    ? $this->notifications->unreadCount((int) $user->id)
+                    : null,
+                'contact_submissions' => $this->hasBadge($navigation, 'contact-submissions')
+                    ? $this->contactSubmissions->getUnviewedCount()
+                    : null,
+            ],
+            'search' => $this->search($navigation),
+        ];
+    }
 
     /**
      * @param  list<array<string, mixed>>  $navigation
@@ -82,110 +102,94 @@ final class SpaShellBuilder
     }
 
     /**
-     * @return array<string, mixed>
+     * @param  list<array<string, mixed>>  $navigation
+     * @return list<array{label: string, url: string, group: string|null, icon: string|null}>
      */
-    public function build(string $panelId, User $user): array
+    private function search(array $navigation): array
     {
-        $panel = Filament::getPanel($panelId);
-        Filament::setCurrentPanel($panel);
+        $pages = [];
 
-        $activePatterns = $this->activePathPatterns($panel);
-        $dashboardPath = $this->path($panel->getUrl());
+        foreach ($navigation as $group) {
+            foreach ($group['items'] as $item) {
+                if ($item['ghost'] || $item['url'] === null || str_contains((string) $item['url'], '{')) {
+                    continue;
+                }
 
-        return [
-            'panel' => $panelId,
-            'panel_label' => self::PANEL_LABELS[$panelId],
-            'user' => [
-                'name' => filament()->getUserName($user),
-                'email' => (string) ($user->email ?? ''),
-                'avatar_url' => filament()->getUserAvatarUrl($user),
-            ],
-            'urls' => [
-                'dashboard' => $dashboardPath,
-                'logout' => $this->path(filament()->getLogoutUrl()),
-                'settings' => $this->settingsPath($panelId, $user),
-            ],
-            'brand' => $this->brand($panelId),
-            'navigation' => $navigation = $this->navigation($panelId, $activePatterns, $dashboardPath),
-            // Initial badge values (the Livewire badges mount with them); the SPA then keeps them fresh.
-            'badges' => [
-                'notifications' => $this->hasBadge($navigation, 'notifications')
-                    ? $this->notifications->unreadCount((int) $user->id)
-                    : null,
-                'contact_submissions' => $this->hasBadge($navigation, 'contact-submissions')
-                    ? $this->contactSubmissions->getUnviewedCount()
-                    : null,
-            ],
-            'search' => array_map(
-                fn (PanelSearchPageData $page): array => [
-                    'label' => $page->label,
-                    'url' => $this->path($page->url),
-                    'group' => $page->group,
-                    'icon' => $page->icon,
-                ],
-                $this->searchIndexBuilder->build(),
-            ),
-        ];
+                $pages[] = [
+                    'label' => (string) $item['label'],
+                    'url' => (string) $item['url'],
+                    'group' => $group['label'],
+                    'icon' => $item['icon'],
+                ];
+            }
+        }
+
+        usort($pages, static fn (array $left, array $right): int => strcasecmp($left['label'], $right['label']));
+
+        return $pages;
     }
 
     /**
-     * @param  array<string, list<string>>  $activePatterns  page URL path => active path globs
      * @return list<array<string, mixed>>
      */
-    private function navigation(string $panelId, array $activePatterns, string $dashboardPath): array
+    private function navigation(string $panelId, User $user, string $dashboardPath): array
     {
+        $locked = $panelId === 'physio' && TherapistSubscriptionGuard::isLockedOut($user);
+        $grouped = [];
+
+        foreach ($this->items($panelId) as $item) {
+            if ($locked && $item['hide_when_locked']) {
+                continue;
+            }
+
+            $grouped[$item['group']][] = $item;
+        }
+
         $groups = [];
 
-        /** @var NavigationGroup $group */
-        foreach (Filament::getNavigation() as $group) {
-            $label = $group->getLabel();
-            $label = filled($label) ? (string) $label : null;
+        foreach ($this->groupMeta($panelId) as $meta) {
+            $rows = $grouped[$meta['label']] ?? [];
+
+            if ($rows === []) {
+                continue;
+            }
+
+            usort($rows, static fn (array $left, array $right): int => $left['sort'] <=> $right['sort']);
+
             $items = [];
 
-            /** @var NavigationItem $item */
-            foreach ($group->getItems() as $item) {
-                if ($item->isHidden()) {
-                    continue;
-                }
+            foreach ($rows as $row) {
+                $path = $row['path'];
+                $trimmed = trim($path, '/');
+                $active = $row['active'] !== [] ? $row['active'] : [$path];
 
-                $ghost = ($item->getExtraAttributes()['data-nav-ghost'] ?? null) === 'upgrading';
-                $url = $item->getUrl();
-
-                if ($url === null && ! $ghost) {
-                    continue;
-                }
-
-                $path = $url !== null ? $this->path($url) : null;
-                $trimmed = trim((string) $path, '/');
-                $active = $path !== null ? ($activePatterns[$path] ?? [$path]) : [];
-
-                // Patient shell: Home stays active on therapist/* and case/* (shell-open isActiveWhen override).
                 if ($panelId === 'patient' && $path === $dashboardPath) {
                     $active = [...$active, '/patient-dashboard/therapist/*', '/patient-dashboard/case/*'];
                 }
 
                 $items[] = [
-                    'label' => (string) $item->getLabel(),
+                    'label' => $row['label'],
                     'url' => $path,
-                    'icon_svg' => $this->iconSvg($item->getIcon()),
-                    'new_tab' => $item->shouldOpenUrlInNewTab(),
-                    'ghost' => $ghost,
+                    'icon_svg' => HeroiconSvg::html($row['icon']),
+                    'icon' => $row['icon'],
+                    'new_tab' => false,
+                    'ghost' => false,
                     'badge' => match (true) {
-                        $trimmed === 'notifications' || str_ends_with($trimmed, '/notifications') => 'notifications',
-                        $trimmed === 'contact-submissions' || str_ends_with($trimmed, '/contact-submissions') => 'contact-submissions',
+                        str_ends_with($trimmed, '/notifications') => 'notifications',
+                        str_ends_with($trimmed, '/contact-submissions') => 'contact-submissions',
                         default => null,
                     },
                     'active_paths' => array_values(array_unique($active)),
                 ];
             }
 
-            $collapsible = $label !== null && $group->isCollapsible();
+            $collapsible = $meta['label'] !== null && $meta['collapsible'];
 
             $groups[] = [
-                'label' => $label,
+                'label' => $meta['label'],
                 'collapsible' => $collapsible,
-                'collapsed' => $group->isCollapsed(),
-                'persist_key' => $collapsible ? 'laralcn.navGroup.'.$panelId.'.'.md5($label) : null,
+                'collapsed' => $meta['collapsed'],
+                'persist_key' => $collapsible ? 'laralcn.navGroup.'.$panelId.'.'.md5((string) $meta['label']) : null,
                 'items' => $items,
             ];
         }
@@ -193,54 +197,15 @@ final class SpaShellBuilder
         return $groups;
     }
 
-    /**
-     * Filament marks an item active when the current route name matches its page's
-     * getNavigationItemActiveRoutePattern() (default: the page route). Turn those route-name patterns into
-     * URL path globs so the SPA can match location.pathname the same way.
-     *
-     * @return array<string, list<string>>
-     */
-    private function activePathPatterns(Panel $panel): array
-    {
-        $routes = collect(RouteFacade::getRoutes()->getRoutes())
-            ->filter(fn (Route $route): bool => is_string($route->getName()) && in_array('GET', $route->methods(), true));
-
-        $map = [];
-
-        foreach ([...$panel->getPages(), ...$panel->getResources()] as $class) {
-            try {
-                $url = $class::getUrl(panel: $panel->getId());
-                $pattern = $class::getNavigationItemActiveRoutePattern();
-            } catch (Throwable) {
-                continue; // pages that need URL parameters are never top-level nav items
-            }
-
-            $globs = [];
-
-            foreach ((array) $pattern as $routePattern) {
-                foreach ($routes as $route) {
-                    if (Str::is($routePattern, (string) $route->getName())) {
-                        $globs[] = '/'.trim((string) preg_replace('/\{[^}]+\}/', '*', $route->uri()), '/');
-                    }
-                }
-            }
-
-            $map[$this->path($url)] = $globs !== [] ? array_values(array_unique($globs)) : [$this->path($url)];
-        }
-
-        return $map;
-    }
-
     private function settingsPath(string $panelId, User $user): ?string
     {
         return match ($panelId) {
-            'admin' => $this->path(SystemSettings::getUrl(panel: 'admin')),
+            'admin' => '/admin-dashboard/settings',
             'patient' => '/patient-dashboard/profile',
-            // physio shell-open: only when the account can open Settings (active, or locked out → renew).
             'physio' => $user->isPhysioTherapist()
                 && (bool) $user->is_active
                 && (TherapistSubscriptionGuard::canUsePanelFeatures($user) || TherapistSubscriptionGuard::isLockedOut($user))
-                    ? $this->path(Settings::getUrl(['section' => 'account'], panel: 'physio'))
+                    ? '/physio-dashboard/settings?section=account'
                     : null,
             default => null,
         };
@@ -257,36 +222,141 @@ final class SpaShellBuilder
         );
     }
 
-    /** Same cache-busting as sidebar-brand-button.blade.php (asset + ?v=filemtime), as a root-relative path. */
     private function versionedAsset(string $asset): string
     {
         $file = public_path($asset);
 
-        return $this->path(asset($asset)).(is_file($file) ? '?v='.filemtime($file) : '');
+        return '/'.ltrim($asset, '/').(is_file($file) ? '?v='.filemtime($file) : '');
     }
 
     /**
-     * <x-filament::icon :icon="…" /> output (svg.fi-icon.fi-size-md), so the SPA renders the same icon markup.
+     * @return list<array{label: string|null, collapsible: bool, collapsed: bool}>
      */
-    private function iconSvg(string|BackedEnum|Htmlable|null $icon): ?string
+    private function groupMeta(string $panelId): array
     {
-        if ($icon === null) {
-            return null;
-        }
-
-        if ($icon instanceof Htmlable) {
-            return $icon->toHtml();
-        }
-
-        return trim(Blade::render('<x-filament::icon :icon="$icon" />', ['icon' => $icon]));
+        return match ($panelId) {
+            'admin' => [
+                ['label' => null, 'collapsible' => false, 'collapsed' => false],
+                ['label' => 'People', 'collapsible' => true, 'collapsed' => true],
+                ['label' => 'Library', 'collapsible' => true, 'collapsed' => true],
+                ['label' => 'Content', 'collapsible' => true, 'collapsed' => true],
+                ['label' => 'Business', 'collapsible' => true, 'collapsed' => true],
+                ['label' => 'System', 'collapsible' => true, 'collapsed' => true],
+            ],
+            'physio' => [
+                ['label' => 'Clinical', 'collapsible' => false, 'collapsed' => false],
+                ['label' => 'Business', 'collapsible' => false, 'collapsed' => false],
+                ['label' => 'Account', 'collapsible' => false, 'collapsed' => false],
+            ],
+            default => [
+                ['label' => null, 'collapsible' => false, 'collapsed' => false],
+            ],
+        };
     }
 
-    /** Absolute app URL → root-relative path (+ query), so the SPA never hard-codes the host. */
-    private function path(string $url): string
+    /**
+     * @return list<array{group: string|null, label: string, path: string, icon: string, sort: int, hide_when_locked: bool, active: list<string>}>
+     */
+    private function items(string $panelId): array
     {
-        $parts = parse_url($url);
-        $path = '/'.ltrim((string) ($parts['path'] ?? ''), '/');
+        return match ($panelId) {
+            'admin' => $this->adminItems(),
+            'physio' => $this->physioItems(),
+            default => $this->patientItems(),
+        };
+    }
 
-        return isset($parts['query']) ? $path.'?'.$parts['query'] : $path;
+    /**
+     * @return list<array{group: string|null, label: string, path: string, icon: string, sort: int, hide_when_locked: bool, active: list<string>}>
+     */
+    private function adminItems(): array
+    {
+        $base = '/admin-dashboard';
+
+        return [
+            $this->item(null, 'Dashboard', $base, 'heroicon-o-squares-2x2', 1),
+            $this->item('People', 'Admins', $base.'/admins', 'heroicon-o-shield-check', 9),
+            $this->item('People', 'Therapists', $base.'/therapists', 'heroicon-o-user-group', 10),
+            $this->item('People', 'Patients', $base.'/patients', 'heroicon-o-heart', 11),
+            $this->item('People', 'Leads', $base.'/leads', 'heroicon-o-phone-arrow-up-right', 12),
+            $this->item('Library', 'Templates', $base.'/templates', 'heroicon-o-clipboard-document-check', 12),
+            $this->item('Library', 'Exercises', $base.'/exercises', 'heroicon-o-rectangle-stack', 13),
+            $this->item('Library', 'Library import', $base.'/exercise-library-import', 'heroicon-o-arrow-down-tray', 14),
+            $this->item('Content', 'Blog Posts', $base.'/blog-posts', 'heroicon-o-newspaper', 10, active: [$base.'/blog-posts', $base.'/blog-posts/*']),
+            $this->item('Content', 'Blog Categories', $base.'/blog-categories', 'heroicon-o-tag', 11, active: [$base.'/blog-categories', $base.'/blog-categories/*']),
+            $this->item('Business', 'Analytics', $base.'/analytics', 'heroicon-o-chart-bar-square', 5),
+            $this->item('Business', 'AI Usage', $base.'/ai-usage', 'heroicon-o-cpu-chip', 6),
+            $this->item('Business', 'AI Brief Limits', $base.'/ai-brief-limits', 'heroicon-o-sparkles', 7),
+            $this->item('Business', 'Subscription Plans', $base.'/subscription-plans', 'heroicon-o-rectangle-stack', 20),
+            $this->item('Business', 'Billing', $base.'/billing', 'heroicon-o-banknotes', 21),
+            $this->item('Business', 'Whish Pay', $base.'/whish-pay', 'heroicon-o-beaker', 22),
+            $this->item('Business', 'Company Expenses', $base.'/company-expenses', 'heroicon-o-receipt-percent', 23),
+            $this->item('System', 'Errors', $base.'/system-errors', 'heroicon-o-exclamation-triangle', 31),
+            $this->item('System', 'Storage', $base.'/storage', 'heroicon-o-circle-stack', 31),
+            $this->item('System', 'Contact Submissions', $base.'/contact-submissions', 'heroicon-o-inbox-stack', 32),
+            $this->item('System', 'System Activity', $base.'/system-activity', 'heroicon-o-clipboard-document-list', 33),
+            $this->item('System', 'Notifications', $base.'/notifications', 'heroicon-o-bell', 34),
+            $this->item('System', 'Settings', $base.'/settings', 'heroicon-o-cog-6-tooth', 35),
+            $this->item('System', 'Seeds', $base.'/seeds', 'heroicon-o-circle-stack', 36),
+        ];
+    }
+
+    /**
+     * @return list<array{group: string|null, label: string, path: string, icon: string, sort: int, hide_when_locked: bool, active: list<string>}>
+     */
+    private function physioItems(): array
+    {
+        $base = '/physio-dashboard';
+
+        return [
+            $this->item('Clinical', 'Dashboard', $base, 'heroicon-o-home', 10, hideWhenLocked: true),
+            $this->item('Clinical', 'Patients', $base.'/patients', 'heroicon-o-users', 15, hideWhenLocked: true, active: [$base.'/patients', $base.'/patients/*']),
+            $this->item('Clinical', 'Appointments', $base.'/appointments', 'heroicon-o-calendar-days', 20, hideWhenLocked: true),
+            $this->item('Clinical', 'Exercises', $base.'/exercises', 'heroicon-o-play-circle', 40, hideWhenLocked: true, active: [$base.'/exercises', $base.'/exercises/*']),
+            $this->item('Clinical', 'Templates', $base.'/templates', 'heroicon-o-rectangle-stack', 50, hideWhenLocked: true, active: [$base.'/templates', $base.'/templates/*']),
+            $this->item('Business', 'Analytics', $base.'/analysis', 'heroicon-o-chart-bar-square', 60, hideWhenLocked: true),
+            $this->item('Business', 'My Income', $base.'/income-statement', 'heroicon-o-document-chart-bar', 70, hideWhenLocked: true),
+            $this->item('Business', 'Subscription', $base.'/subscription', 'heroicon-o-credit-card', 80),
+            $this->item('Account', 'Notifications', $base.'/notifications', 'heroicon-o-bell', 910, hideWhenLocked: true),
+            $this->item('Account', 'Settings', $base.'/settings', 'heroicon-o-cog-6-tooth', 920),
+        ];
+    }
+
+    /**
+     * @return list<array{group: string|null, label: string, path: string, icon: string, sort: int, hide_when_locked: bool, active: list<string>}>
+     */
+    private function patientItems(): array
+    {
+        $base = '/patient-dashboard';
+
+        return [
+            $this->item(null, 'Home', $base, 'heroicon-o-home', 1),
+            $this->item(null, 'Notifications', $base.'/notifications', 'heroicon-o-bell', 5),
+            $this->item(null, 'Profile', $base.'/profile', 'heroicon-o-user-circle', 5),
+        ];
+    }
+
+    /**
+     * @param  list<string>  $active
+     * @return array{group: string|null, label: string, path: string, icon: string, sort: int, hide_when_locked: bool, active: list<string>}
+     */
+    private function item(
+        ?string $group,
+        string $label,
+        string $path,
+        string $icon,
+        int $sort,
+        bool $hideWhenLocked = false,
+        array $active = [],
+    ): array {
+        return [
+            'group' => $group,
+            'label' => $label,
+            'path' => $path,
+            'icon' => $icon,
+            'sort' => $sort,
+            'hide_when_locked' => $hideWhenLocked,
+            'active' => $active,
+        ];
     }
 }

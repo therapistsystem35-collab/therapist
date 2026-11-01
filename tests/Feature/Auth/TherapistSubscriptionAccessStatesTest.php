@@ -60,32 +60,7 @@ it('redirects locked-out therapists from the dashboard to subscription', functio
     Carbon::setTestNow();
 });
 
-it('allows locked-out therapists to open subscription and settings but not other pages', function (): void {
-    Carbon::setTestNow('2026-06-22 10:00:00');
 
-    $therapist = subscriptionAccessTherapist(now()->subDays(5));
-    $this->actingAs($therapist);
-    config(['theralink.react_preview' => false]);
-
-    $this->get(TherapistSubscriptionGuard::subscriptionPath())->assertOk();
-    $this->get('/physio-dashboard/settings')->assertOk();
-
-    Livewire::test(Subscription::class)->assertSuccessful();
-    Livewire::test(Settings::class)->assertSuccessful();
-
-    expect(Subscription::canAccess())->toBeTrue()
-        ->and(Subscription::shouldRegisterNavigation())->toBeTrue()
-        ->and(Settings::canAccess())->toBeTrue()
-        ->and(Settings::shouldRegisterNavigation())->toBeTrue()
-        ->and(Dashboard::canAccess())->toBeFalse()
-        ->and(Dashboard::shouldRegisterNavigation())->toBeFalse()
-        ->and(Appointments::canAccess())->toBeFalse()
-        ->and(Appointments::shouldRegisterNavigation())->toBeFalse()
-        ->and(IncomeStatement::canAccess())->toBeFalse()
-        ->and(IncomeStatement::shouldRegisterNavigation())->toBeFalse();
-
-    Carbon::setTestNow();
-});
 
 it('returns 403 json for locked-out therapists on physio api routes', function (): void {
     Carbon::setTestNow('2026-06-22 10:00:00');

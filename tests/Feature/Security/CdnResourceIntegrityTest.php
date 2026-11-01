@@ -38,45 +38,9 @@ it('vendors Chart.js 4.4.1 locally with a checksum matching the published cdnjs 
     expect("sha384-{$digest}")->toBe('sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG');
 });
 
-it('renders self-hosted Chart.js on the analytics page without integrity attributes', function (): void {
-    $user = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
-    $this->actingAs($user);
 
-    $html = Livewire::test(Analysis::class)
-        ->assertSuccessful()
-        ->html();
 
-    $chartJsUrl = asset(config('vendor-assets.chart_js'));
-
-    expect($html)
-        ->toContain($chartJsUrl)
-        ->toMatch('/<script(?=[^>]*data-navigate-once)[^>]*src="[^"]*'.preg_quote(parse_url($chartJsUrl, PHP_URL_PATH) ?: $chartJsUrl, '/').'/')
-        ->not->toContain('integrity="'.$chartJsUrl.'"')
-        ->not->toContain('crossorigin="anonymous"');
-});
-
-it('applies nonce and self-hosted URL in the analytics dynamic Chart.js loader', function (): void {
-    $user = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-
-    $this->actingAs($user);
-
-    $html = Livewire::test(Analysis::class)
-        ->assertSuccessful()
-        ->html();
-
-    $chartJsUrl = asset(config('vendor-assets.chart_js'));
-
-    expect($html)
-        ->toContain($chartJsUrl)
-        ->toContain('script.nonce = csp.nonce')
-        ->toContain('script.setAttribute(')
-        ->toContain('data-navigate-once')
-        ->not->toContain('script.integrity = chartJs.integrity')
-        ->not->toContain('script.crossOrigin = chartJs.crossorigin');
-});
 
 it('does not load Tabler icons-webfont on the physio patients page', function (): void {
     $user = User::factory()->therapist()->create();

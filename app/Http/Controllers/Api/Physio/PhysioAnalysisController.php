@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Physio;
 
 use App\Domains\Patients\Models\Patient;
-use App\Filament\Physio\Support\PhysioAnalysisPayload;
+use App\Core\Spa\PhysioAnalysisPayload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;

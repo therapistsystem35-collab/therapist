@@ -9,38 +9,32 @@ use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Users\Models\User;
 use Closure;
-use Filament\Facades\Filament;
-use Filament\Http\Middleware\Authenticate as FilamentAuthenticate;
-use Filament\Models\Contracts\FilamentUser;
-use Filament\Panel;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Filament auth middleware that redirects unauthenticated users to the central /login
- * instead of a panel-specific login (auth-first: single entry point).
- *
- * Suspended (inactive) accounts are sent back to /login with a message instead of 403,
- * matching Fortify behaviour after credentials are accepted.
+ * Panel auth: guests go to the central /login, and a suspended account that
+ * belongs to this panel is sent back to /login with a message instead of 403.
  */
-class FilamentRedirectToLogin extends FilamentAuthenticate
+class FilamentRedirectToLogin
 {
     private const IDLE_EXPIRY_MESSAGE = 'Your session expired due to inactivity. Please log in again.';
 
-    /**
-     * @param  array<string>  $guards
-     */
-    public function handle($request, Closure $next, ...$guards)
+    public function handle(Request $request, Closure $next, string $panel): Response
     {
-        if (
-            ! Filament::auth()->check()
-            && ! $request->expectsJson()
-            && $this->looksLikeIdleSessionExpiry($request)
-        ) {
-            $request->session()->flash('error', self::IDLE_EXPIRY_MESSAGE);
+        $guard = Auth::guard('web');
+
+        if (! $guard->check()) {
+            if (! $request->expectsJson() && $this->looksLikeIdleSessionExpiry($request)) {
+                $request->session()->flash('error', self::IDLE_EXPIRY_MESSAGE);
+            }
+
+            if ($request->expectsJson()) {
+                abort(401);
+            }
 
             if ($request->isMethod('GET')) {
                 redirect()->setIntendedUrl($request->fullUrl());
@@ -49,37 +43,13 @@ class FilamentRedirectToLogin extends FilamentAuthenticate
             return redirect('/login');
         }
 
-        return parent::handle($request, $next, ...$guards);
-    }
-
-    protected function redirectTo($request): ?string
-    {
-        return url('/login');
-    }
-
-    /**
-     * @param  array<string>  $guards
-     */
-    protected function authenticate($request, array $guards): void
-    {
-        $guard = Filament::auth();
-
-        if (! $guard->check()) {
-            $this->unauthenticated($request, $guards);
-
-            return;
-        }
-
-        $this->auth->shouldUse(Filament::getAuthGuard());
-
-        /** @var Model $user */
         $user = $guard->user();
 
         if ($user instanceof User) {
             $freshUser = User::withTrashed()->find($user->getKey());
 
             if ($freshUser !== null && $freshUser->trashed()) {
-                Auth::guard('web')->logout();
+                $guard->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
@@ -92,33 +62,16 @@ class FilamentRedirectToLogin extends FilamentAuthenticate
             }
         }
 
-        $panel = Filament::getCurrentOrDefaultPanel();
+        if ($user instanceof User && $user->canAccessPanel($panel)) {
+            return $next($request);
+        }
 
-        if ($user instanceof FilamentUser) {
-            if (! $user->canAccessPanel($panel)) {
-                $this->throwIfSuspendedUserShouldSeeLogin($request, $user, $panel);
+        $this->throwIfSuspendedUserShouldSeeLogin($request, $user, $panel);
 
-                $homePath = LoginResponse::redirectPathForUser(
-                    $user instanceof User ? $user : null,
-                );
+        $homePath = LoginResponse::redirectPathForUser($user instanceof User ? $user : null);
 
-                if ($homePath !== null && ! $request->is(trim($homePath, '/'))) {
-                    throw new HttpResponseException(redirect($homePath));
-                }
-
-                Log::warning('Auth: unauthorized access attempt', [
-                    'user_id' => auth()->id(),
-                    'masked_contact' => $user instanceof User
-                        ? LogRedactor::maskContact((string) ($user->email ?? $user->phone))
-                        : null,
-                    'url' => $request->fullUrl(),
-                    'middleware' => class_basename(static::class),
-                ]);
-
-                abort(403);
-            }
-
-            return;
+        if ($homePath !== null && ! $request->is(trim($homePath, '/'))) {
+            throw new HttpResponseException(redirect($homePath));
         }
 
         Log::warning('Auth: unauthorized access attempt', [
@@ -130,7 +83,7 @@ class FilamentRedirectToLogin extends FilamentAuthenticate
             'middleware' => class_basename(static::class),
         ]);
 
-        abort_if(config('app.env') !== 'local', 403);
+        abort(403);
     }
 
     /**
@@ -155,17 +108,13 @@ class FilamentRedirectToLogin extends FilamentAuthenticate
             ->exists();
     }
 
-    private function throwIfSuspendedUserShouldSeeLogin(Request $request, FilamentUser $user, Panel $panel): void
+    private function throwIfSuspendedUserShouldSeeLogin(Request $request, mixed $user, string $panel): void
     {
-        if (! $user instanceof User) {
+        if (! $user instanceof User || $user->is_active) {
             return;
         }
 
-        if ($user->is_active) {
-            return;
-        }
-
-        $wouldHaveAccessIfActive = match ($panel->getId()) {
+        $wouldHaveAccessIfActive = match ($panel) {
             'physio' => $user->isPhysioTherapist(),
             'admin' => $user->isAdmin(),
             'patient' => $user->isPatient(),

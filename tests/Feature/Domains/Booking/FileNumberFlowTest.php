@@ -285,40 +285,11 @@ it('with codes on, still confirms a returning patient by file number, without a 
 
 // ─── The therapist reaches the patient from the pending sheet (spec 10.7) ──
 
-it('gives each pending row a WhatsApp link with the prefilled text in the request language and a Call link', function (string $locale, string $text): void {
-    [$therapist, [$location]] = acceptSetUp();
-    $therapist->update(['first_name' => 'Rana', 'middle_name' => null, 'last_name' => 'Haddad']);
-    $therapist->therapistProfile->update(['title' => 'dr']);
-    $location->update(['name' => 'Hamra Clinic']);
-    createRequestPhone($therapist, '71 123 456');
-    createRequestSubmit($therapist, $location, ['fullName' => 'Rami Khoury', 'locale' => $locale]);
 
-    $row = app(BookingRequestSheetService::class)->rows($therapist->id)[0];
-
-    expect($row['callUrl'])->toBe('tel:+96171123456')
-        ->and($row['whatsAppUrl'])->toStartWith('https://wa.me/96171123456?text=')
-        ->and(rawurldecode(substr($row['whatsAppUrl'], strlen('https://wa.me/96171123456?text='))))->toBe($text);
-
-    Livewire\Livewire::test(App\Filament\Physio\Livewire\BookingRequestsSheet::class)->set('open', true)
-        ->assertSee('https://wa.me/96171123456', false)->assertSee('href="tel:+96171123456"', false);
-})->with([
-    'English' => ['en', 'Hi Rami, this is Dr. Rana Haddad\'s clinic about your booking request for Wednesday 4 November at 10:00 AM at Hamra Clinic.'],
-    // Levantine month and صباحاً as in the WhatsApp templates, and the title in Arabic (C10).
-    'Arabic' => ['ar', 'مرحباً Rami، معك عيادة د. Rana Haddad بخصوص طلب حجزك يوم الأربعاء 4 تشرين الثاني الساعة 10:00 صباحاً في Hamra Clinic.'],
-]);
 
 // ─── Where the patient finds the file number (spec 7.5) ────────────────────
 
-it('shows the file number with a copy button on the Physio patient profile', function (): void {
-    [$therapist] = acceptSetUp();
-    $patient = createRequestPatient($therapist, '71 123 456');
 
-    Livewire\Livewire::withQueryParams(['patient_id' => App\Core\Support\EncryptedId::encode($patient->id)])
-        ->test(App\Filament\Physio\Patients\Pages\PatientProfile::class)
-        ->assertSee('data-file-no', false)
-        ->assertSee($patient->file_no)
-        ->assertSee('Copy file number');
-});
 
 it('shows the file number in the patient portal booking page', function (): void {
     [$therapist] = createRequestSetUp();

@@ -229,14 +229,4 @@ it('still rejects a request one minute before its expiry', function (): void {
         ->and($request->refresh()->status)->toBe(BookingRequestStatus::Rejected);
 });
 
-it('tells the therapist on the sheet that the request had expired, not that it was handled', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['response_window_hours' => 2]);
-    $request = acceptPending($therapist, $location);
-    $this->travel(3)->hours();
 
-    Livewire\Livewire::test(App\Filament\Physio\Livewire\BookingRequestsSheet::class)
-        ->call('startReject', $request->id)->set('rejectReason', 'time_unavailable')->call('confirmReject')
-        ->assertNotified('One request had already expired, so it was not rejected.');
-
-    expect($request->refresh()->status)->toBe(BookingRequestStatus::Expired);
-});

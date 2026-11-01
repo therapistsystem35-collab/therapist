@@ -72,97 +72,11 @@ it('allows normal admin exercise json usage within the per-minute limit', functi
     }
 });
 
-it('blocks physio create calls after the per-minute limit', function (): void {
-    $user = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-    $this->actingAs($user);
 
-    ExerciseRateLimiter::clearLivewire((int) $user->id, 'createExercise');
 
-    $payload = [
-        'name' => 'Rate Limited Drill',
-        'desc' => '',
-        'body_area' => 'knee',
-        'difficulety_klevel' => 'beginner',
-        'instructions' => '',
-        'video_url' => '',
-        'target_munscle' => 'Not specified',
-        'equipment_needed' => '',
-        'is_active' => true,
-    ];
 
-    $component = Livewire::test(PhysioExercises::class);
-    $max = ExerciseRateLimiter::resolveMaxAttempts(30);
 
-    for ($i = 0; $i < $max; $i++) {
-        $component->set('createData', array_merge($payload, ['name' => "Rate Limited Drill {$i}"]))
-            ->call('submitCreateExercise');
-    }
 
-    expect(Exercise::query()->where('name', 'like', 'Rate Limited Drill %')->count())->toBe($max);
-
-    $component->set('createData', array_merge($payload, ['name' => 'Blocked Drill']))
-        ->call('submitCreateExercise')
-        ->assertNotDispatched('exercise-created');
-
-    expect(Exercise::query()->where('name', 'Blocked Drill')->exists())->toBeFalse();
-});
-
-it('allows normal physio create usage within the per-minute limit', function (): void {
-    $user = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-    $this->actingAs($user);
-
-    ExerciseRateLimiter::clearLivewire((int) $user->id, 'createExercise');
-
-    Livewire::test(PhysioExercises::class)
-        ->set('createData', [
-            'name' => 'Normal Usage Drill',
-            'desc' => '',
-            'body_area' => 'knee',
-            'difficulety_klevel' => 'beginner',
-            'instructions' => '',
-            'video_url' => '',
-            'target_munscle' => 'Not specified',
-            'equipment_needed' => '',
-            'is_active' => true,
-        ])
-        ->call('submitCreateExercise')
-        ->assertDispatched('exercise-created');
-
-    expect(Exercise::query()->where('name', 'Normal Usage Drill')->exists())->toBeTrue();
-});
-
-it('blocks physio togglePin livewire calls after the per-minute limit', function (): void {
-    $user = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-    $this->actingAs($user);
-
-    ExerciseRateLimiter::clearLivewire((int) $user->id, 'togglePin');
-
-    $exercise = \App\Domains\Exercises\Models\Exercise::query()->create([
-        'name' => 'Pin Rate Limit Drill',
-        'desc' => null,
-        'instructions' => null,
-        'target_munscle' => null,
-        'body_area' => 'knee',
-        'difficulety_klevel' => 'beginner',
-        'equipment_needed' => null,
-        'is_active' => true,
-        'is_default' => false,
-        'user_id' => $user->id,
-    ]);
-
-    $component = Livewire::test(PhysioExercises::class);
-    $max = ExerciseRateLimiter::resolveMaxAttempts(30);
-
-    for ($i = 0; $i < $max; $i++) {
-        $component->call('togglePin', (int) $exercise->id);
-    }
-
-    $component->call('togglePin', (int) $exercise->id)
-        ->assertNotified('Too many pin requests. Please wait a moment and try again.');
-});
 
 afterEach(function (): void {
     RateLimiter::clear('127.0.0.1');

@@ -8,12 +8,6 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Therapists\Actions\GetDailyBriefingAction;
 use App\Domains\Therapists\Services\DailyBriefingSeenStore;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Analysis;
-use App\Filament\Physio\Pages\Appointments;
-use App\Filament\Physio\Pages\Finance\IncomeStatement;
-use App\Filament\Physio\Pages\Notifications;
-use App\Filament\Physio\Pages\PatientsList;
-use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -47,10 +41,10 @@ final class DailyBriefingController
                 'case_title' => $row->caseTitle,
                 'days_since_last_session' => $row->daysSinceLastSession,
                 'case_url' => $row->patientId > 0 && $row->caseId > 0
-                    ? $this->path(PatientCaseDetail::getUrl([
+                    ? '/physio-dashboard/patients/case?'.http_build_query([
                         'patient_id' => EncryptedId::encode($row->patientId),
                         'case_id' => EncryptedId::encode($row->caseId),
-                    ], panel: 'physio'))
+                    ])
                     : null,
             ], $data->followUps),
             'follow_up_total' => $data->followUpTotal,
@@ -63,20 +57,12 @@ final class DailyBriefingController
             'month_expenses_formatted' => $data->monthExpensesFormatted,
             'month_net_formatted' => $data->monthNetFormatted,
             'urls' => [
-                'appointments' => $this->path(Appointments::getUrl(panel: 'physio')),
-                'patients' => $this->path(PatientsList::getUrl(panel: 'physio')),
-                'notifications' => $this->path(Notifications::getUrl(panel: 'physio')),
-                'analysis' => $this->path(Analysis::getUrl(panel: 'physio')),
-                'income_statement' => $this->path(IncomeStatement::getUrl(panel: 'physio')),
+                'appointments' => '/physio-dashboard/appointments',
+                'patients' => '/physio-dashboard/patients',
+                'notifications' => '/physio-dashboard/notifications',
+                'analysis' => '/physio-dashboard/analysis',
+                'income_statement' => '/physio-dashboard/income-statement',
             ],
         ]]);
-    }
-
-    private function path(string $url): string
-    {
-        $parts = parse_url($url);
-        $path = '/'.ltrim((string) ($parts['path'] ?? ''), '/');
-
-        return isset($parts['query']) ? $path.'?'.$parts['query'] : $path;
     }
 }

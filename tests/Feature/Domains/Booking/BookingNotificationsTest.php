@@ -409,20 +409,7 @@ it('writes the Arabic therapist email with Levantine dates and times, in the sub
         ->and($html)->not->toContain('Nov')->not->toContain('PM');
 });
 
-it('opens the calendar on the linked day and the sheet from the email links', function (): void {
-    [$therapist] = notifySetUp();
 
-    Livewire\Livewire::withQueryParams(['date' => '2026-11-20'])->test(App\Filament\Physio\Pages\Appointments::class)
-        ->assertSet('currentYear', 2026)->assertSet('currentMonth', 11)->assertSet('currentDay', 20)->assertSet('calendarView', 'day')
-        ->assertNotDispatched('open-booking-requests');
-
-    Livewire\Livewire::withQueryParams(['booking_requests' => '1'])->test(App\Filament\Physio\Pages\Appointments::class)
-        ->assertDispatched('open-booking-requests');
-
-    // A date that does not exist leaves the calendar on today.
-    Livewire\Livewire::withQueryParams(['date' => '2026-02-31'])->test(App\Filament\Physio\Pages\Appointments::class)
-        ->assertSet('currentMonth', 11)->assertSet('currentDay', 2);
-});
 
 // ─── Part C: pending request nudges (C2) ───────────────────────────────────
 

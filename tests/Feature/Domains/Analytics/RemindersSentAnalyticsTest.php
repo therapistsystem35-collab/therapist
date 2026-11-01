@@ -148,29 +148,4 @@ it('grants reminders_sent on the seeded Basic plan and not on Starter', function
         ->and(SubscriptionPlanFeatureCatalog::analyticsMetricKeys())->toContain('reminders_sent');
 });
 
-it('shows the Reminders sent card and chart only when the plan grants it', function (): void {
-    $basic = remindersTherapistOnPlan(SubscriptionPlanFeatureCatalog::basicFeatures());
-    reminderSentFor($basic, now()->startOfMonth()->addDays(2)->toDateString(), now()->startOfMonth()->toDateTimeString());
 
-    $this->actingAs($basic);
-    $basicPage = Livewire::test(Analysis::class)
-        ->assertSee('Reminders sent')
-        ->assertSee('Delivery to the patient')
-        ->assertSeeHtml('id="chart-reminders-sent"')
-        ->instance();
-
-    expect($basicPage->resolvedRemindersSent()['count'] ?? null)->toBe(1)
-        ->and($basicPage->resolvedChartPayload()['locked']['remindersSent'] ?? null)->toBeFalse();
-
-    $starter = remindersTherapistOnPlan(SubscriptionPlanFeatureCatalog::starterFeatures());
-
-    $this->actingAs($starter);
-    $starterPage = Livewire::test(Analysis::class)
-        ->assertDontSee('Reminders sent')
-        ->assertDontSeeHtml('id="chart-reminders-sent"')
-        ->instance();
-
-    expect($starterPage->resolvedRemindersSent())->toBeNull()
-        ->and($starterPage->resolvedChartPayload()['remindersSent'] ?? null)->toBe(['has_data' => false])
-        ->and($starterPage->resolvedChartPayload()['locked']['remindersSent'] ?? null)->toBeTrue();
-});

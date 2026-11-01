@@ -6,8 +6,6 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Settings;
-use Livewire\Livewire;
 
 beforeEach(function (): void {
     $this->withoutVite();
@@ -97,6 +95,4 @@ it('redirects the settings page to the preview and still mounts in Livewire', fu
 
     $this->get('/physio-dashboard/settings?section=security')
         ->assertOk()->assertSee('id="root"', false);
-
-    Livewire::test(Settings::class)->assertSuccessful();
 });

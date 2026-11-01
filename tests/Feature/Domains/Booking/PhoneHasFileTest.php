@@ -199,107 +199,14 @@ it('adds no failed file match for a file phone and leaves the returning path alo
 
 // ─── Part 2: privacy on the therapist side ─────────────────────────────────
 
-it('never shows the name of an account that is not this therapist patient, in the sheet or the accept modal', function (): void {
-    [$therapist, [$location]] = acceptSetUp();
-    [$other] = availabilityScenario();
-    createRequestPatient($other, '71 555 111', 'Zed', 'Elsewhere');
-    User::factory()->patient()->create(['first_name' => 'Nada', 'last_name' => 'Fares', 'phone' => '+96171123456']);
-    $noFile = acceptPending($therapist, $location, '71 123 456', 'Karim Typed');
-    $otherOnly = acceptPending($therapist, $location, '71 555 111', 'Dana Person', ['startTime' => '11:00']);
 
-    $sheet = Livewire::test(BookingRequestsSheet::class)->call('openSheet');
-    $sheet->assertSee('This number already has a TheraLink account. When you accept, choose how to add this patient.')
-        ->assertDontSee('Nada')->assertDontSee('Zed')->assertDontSee('Elsewhere')->assertDontSee('your patient');
 
-    $sheet->call('startAccept', $noFile->id)
-        ->assertSee('Add Karim Typed as a patient')
-        ->assertSee('This number already has a TheraLink account.')
-        ->assertSeeInOrder(['Link to existing', 'Use the account as the patient.'])
-        ->assertDontSee('Nada')->assertDontSee('Fares', false)->assertDontSee('Zed');
 
-    $sheet->call('closeDialogs')->call('startAccept', $otherOnly->id)->assertDontSee('Zed')->assertDontSee('Elsewhere');
-});
 
-it('shows this therapist own patient name when the number belongs to their patient', function (): void {
-    [$therapist, [$location]] = acceptSetUp();
-    createRequestPatient($therapist, '71 123 456', 'Ahmad', 'Nasser');
-    acceptPending($therapist, $location, '71 123 456', 'Karim Fares');
 
-    Livewire::test(BookingRequestsSheet::class)->call('openSheet')
-        ->assertSee('This number belongs to your patient Ahmad Nasser.')
-        ->assertDontSee('already has a TheraLink account');
-});
 
-it('shows the therapist the file number on a new patient request whose phone has a file, and only this therapist own files', function (): void {
-    [$therapist, [$location]] = acceptSetUp(capacities: [3]);
-    [$other] = availabilityScenario();
-    $mine = createRequestPatient($therapist, '71 123 456', 'Ahmad', 'Nasser');
-    createRequestPatient($other, '71 555 111', 'Zed', 'Elsewhere');
-    acceptPending($therapist, $location, '71 123 456', 'Karim Typed');
-    acceptPending($therapist, $location, '71 555 111', 'Dana Typed', ['startTime' => '11:00']);
-    acceptPending($therapist, $location, '71 888 222', 'Plain Person', ['startTime' => '12:00']);
 
-    $rows = collect(app(BookingRequestSheetService::class)->rows((int) $therapist->id))->keyBy('name');
 
-    expect($rows['Karim Typed']['ownerFileNo'])->toBe($mine->file_no)
-        ->and($rows['Dana Typed']['ownerFileNo'])->toBeNull()
-        ->and($rows['Plain Person']['ownerFileNo'])->toBeNull();
 
-    Livewire::test(BookingRequestsSheet::class)->call('openSheet')
-        ->assertSee('This number already has a file here: '.$mine->file_no)
-        ->assertDontSee('Zed')->assertDontSee('Elsewhere');
-});
 
-it('escapes the file number in the pending sheet', function (): void {
-    [$therapist, [$location]] = acceptSetUp();
-    $patient = createRequestPatient($therapist, '71 123 456');
-    $patient->forceFill(['file_no' => '<script>alert(1)</script>'])->save();
-    acceptPending($therapist, $location, '71 123 456', 'Karim Typed');
 
-    Livewire::test(BookingRequestsSheet::class)->call('openSheet')
-        ->assertDontSee('<script>alert(1)</script>', false)
-        ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
-});
-
-it('still lets the therapist accept a request on an account without a file here as Link to existing', function (): void {
-    [$therapist, [$location]] = acceptSetUp();
-    $owner = User::factory()->patient()->create(['first_name' => 'Nada', 'last_name' => 'Fares', 'phone' => '+96171123456']);
-    $request = acceptPending($therapist, $location, '71 123 456', 'Karim Fares');
-
-    Livewire::test(BookingRequestsSheet::class)->call('openSheet')
-        ->call('startAccept', $request->id)
-        ->set('acceptChoice', 'link_existing')
-        ->call('confirmAccept');
-
-    $patient = Patient::query()->sole();
-    expect($patient->user_id)->toBe($owner->id)
-        ->and($patient->therapist_id)->toBe($therapist->id)
-        ->and($request->refresh()->status->value)->toBe('accepted')
-        ->and(AppointmentSchedule::query()->count())->toBe(1);
-});
-
-it('leaks the account name through no other booking surface: calendar, notification, email, audit', function (): void {
-    Mail::fake();
-    [$therapist, [$location]] = acceptSetUp();
-    [$other] = availabilityScenario();
-    User::factory()->patient()->create(['first_name' => 'Nadaleak', 'last_name' => 'Faresleak', 'phone' => '+96171123456']);
-    createRequestPatient($other, '71 555 111', 'Zedleak', 'Elsewhereleak');
-    $mine = acceptPending($therapist, $location, '71 123 456', 'Karim Typed');
-    acceptPending($therapist, $location, '71 555 111', 'Dana Typed', ['startTime' => '11:00']);
-
-    $events = json_encode(Livewire::test(Appointments::class)->instance()->getCalendarEvents('2026-11-01', '2026-11-08'));
-    $notifications = json_encode(Notification::query()->get()->toArray());
-    $audit = json_encode(AuditLog::query()->get()->toArray());
-    $sent = collect(Mail::queued(App\Domains\Booking\Mail\BookingRequestMail::class))->map(fn ($m) => $m->patientName.'|'.$m->envelope()->subject)->implode(' ');
-    $mailViews = collect(Mail::queued(App\Domains\Booking\Mail\BookingRequestMail::class))->map(fn ($m) => $m->render())->implode(' ');
-
-    foreach (['Nadaleak', 'Faresleak', 'Zedleak', 'Elsewhereleak'] as $secret) {
-        foreach (['events' => $events, 'notifications' => $notifications, 'audit' => $audit, 'mail' => $sent.$mailViews, 'row' => json_encode(app(App\Domains\Booking\Services\BookingRequestSheetService::class)->rows((int) $therapist->id))] as $surface => $text) {
-            expect([$surface => str_contains((string) $text, $secret)])->toBe([$surface => false]);
-        }
-    }
-
-    expect($events)->toContain('Karim Typed')
-        ->and($mine->phone_owner_user_id)->not->toBeNull()
-        ->and(DB::table('audit_logs')->where('entity_type', 'booking_request')->where('new_values', 'like', '%phone_owner%')->count())->toBe(0);
-});

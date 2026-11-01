@@ -29,9 +29,7 @@ RUN composer config -g process-timeout 0 \
         echo "composer install failed (attempt $i/5), retrying..."; \
         i=$((i + 1)); \
         sleep $((i * 20)); \
-    done \
-    && test -d vendor/livewire/livewire \
-    && test -d vendor/filament/filament
+    done
 
 
 # ============================================================
@@ -143,7 +141,6 @@ RUN mkdir -p \
     storage/framework/sessions \
     storage/framework/views \
     storage/logs \
-    storage/app/private/livewire-tmp \
     bootstrap/cache
 
 
