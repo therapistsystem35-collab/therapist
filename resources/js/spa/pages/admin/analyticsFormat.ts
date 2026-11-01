@@ -1,0 +1,34 @@
+/** Same money and count formatting as resources/views/filament/admin/pages/analytics/revenue.blade.php. */
+
+const SYMBOLS: Record<string, string> = { USD: '$', EUR: '€', GBP: '£' };
+
+export function formatCount(value: number, digits = 0): string {
+  return value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+export function formatMoney(value: number | null, currency: string, signed = false): string {
+  if (value === null) return '—';
+  const abs = Math.abs(value);
+  const whole = abs >= 1000 || Math.floor(abs) === abs;
+  const text = formatCount(abs, whole ? 0 : 2);
+  const body = SYMBOLS[currency] ? `${SYMBOLS[currency]}${text}` : `${text} ${currency}`;
+  const sign = value < 0 ? '−' : signed && value > 0 ? '+' : '';
+  return sign + body;
+}
+
+export function formatRevenueCard(card: { format?: string; value: number | null; signed?: boolean }, currency: string): string {
+  if (card.format === 'money') return formatMoney(card.value, currency, Boolean(card.signed));
+  if (card.format === 'percent') return card.value === null ? '—' : `${formatCount(card.value, 1)}%`;
+  return formatCount(card.value ?? 0);
+}
+
+export function formatPrevious(card: { format?: string; previous: number | null; signed?: boolean }, currency: string): string | null {
+  if (card.previous === null) return null;
+  if (card.format === 'money') return `vs ${formatMoney(card.previous, currency, Boolean(card.signed))}`;
+  if (card.format === 'percent') return `vs ${formatCount(card.previous, 1)}%`;
+  return `vs ${formatCount(card.previous)}`;
+}
+
+export function people(count: number, singular: string, plural: string): string {
+  return `${formatCount(count)} ${count === 1 ? singular : plural}`;
+}

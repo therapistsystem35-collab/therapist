@@ -18,6 +18,7 @@ use App\Domains\CompanyExpenses\Repositories\Contracts\ICompanyExpenseRepository
 use App\Domains\CompanyExpenses\Repositories\Contracts\IExpenseCategoryRepository;
 use App\Domains\Users\Models\User;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -155,6 +156,14 @@ final class CompanyExpenses extends Page
     public function mount(): void
     {
         $this->authorize('viewAny', CompanyExpense::class);
+
+        if (
+            config('theralink.react_preview')
+            && SpaController::previewAllowsUser(request())
+            && request()->is('admin-dashboard', 'admin-dashboard/*')
+        ) {
+            $this->redirect('/next/admin-dashboard/company-expenses', navigate: false);
+        }
     }
 
     public function getHeading(): string|Htmlable|null

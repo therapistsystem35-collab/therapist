@@ -22,8 +22,7 @@ it('returns the company expenses page over HTTP', function (): void {
 
     $this->actingAs($admin)
         ->get('/admin-dashboard/company-expenses')
-        ->assertOk()
-        ->assertSee('Record expense', false);
+        ->assertRedirect('/next/admin-dashboard/company-expenses');
 });
 
 it('forbids non-admin users from the company expenses page', function (): void {

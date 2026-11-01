@@ -11,11 +11,13 @@ use App\Domains\Exports\Exceptions\AdminExportAlreadyInProgressException;
 use App\Domains\Exports\Models\AdminExportRequest;
 use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
 use Filament\Notifications\Notification;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\Rule;
 
 final class AdminExportController extends Controller
@@ -28,6 +30,8 @@ final class AdminExportController extends Controller
 
     public function analytics(Request $request): RedirectResponse|JsonResponse
     {
+        $this->decryptFilterIds($request);
+
         $validated = $request->validate([
             'period' => ['nullable', Rule::in(['7_days', '30_days', '90_days', '12_months', 'custom'])],
             'date_from' => ['nullable', 'required_if:period,custom', 'date_format:Y-m-d'],
@@ -85,6 +89,37 @@ final class AdminExportController extends Controller
                     : $validated['enquiry_type']->value)
                 : '',
         ]);
+    }
+
+    /**
+     * The Filament form posts integer ids. The React page posts EncryptedId.
+     * Both become the integer the export payload already stores.
+     */
+    private function decryptFilterIds(Request $request): void
+    {
+        $merged = [];
+
+        foreach (['plan_id', 'therapist_id'] as $field) {
+            $value = $request->input($field);
+
+            if (! is_string($value) || $value === '' || ctype_digit($value)) {
+                continue;
+            }
+
+            try {
+                $id = Crypt::decryptString($value);
+            } catch (DecryptException) {
+                continue;
+            }
+
+            if (ctype_digit($id) && (int) $id > 0) {
+                $merged[$field] = (int) $id;
+            }
+        }
+
+        if ($merged !== []) {
+            $request->merge($merged);
+        }
     }
 
     /**
