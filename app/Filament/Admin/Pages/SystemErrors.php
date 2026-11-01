@@ -10,6 +10,7 @@ use App\Core\Audit\Models\SystemError;
 use App\Core\Audit\Repositories\SystemErrorRepository;
 use App\Domains\Users\Presenters\UserNamePresenter;
 use App\Filament\Concerns\NotifiesWithFilament;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -47,6 +48,16 @@ final class SystemErrors extends Page
 
     public function mount(): void
     {
+        if (
+            (bool) config('theralink.react_preview')
+            && SpaController::previewAllowsUser(request())
+            && request()->is('admin-dashboard', 'admin-dashboard/*')
+        ) {
+            $this->redirect('/next/admin-dashboard/system-errors', navigate: false);
+
+            return;
+        }
+
         $this->authorize('viewAny', SystemError::class);
     }
 

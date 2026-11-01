@@ -8,6 +8,8 @@ use App\Filament\Admin\Pages\SystemErrors;
 use Livewire\Livewire;
 
 it('allows admins to view system errors and embeds alpine rows payload', function (): void {
+    config(['theralink.react_preview' => false]);
+
     $admin = User::factory()->admin()->create([
         'first_name' => 'Ada',
         'last_name' => 'Admin',
