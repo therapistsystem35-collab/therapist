@@ -12,6 +12,7 @@ use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
 use App\Filament\Concerns\LogsFilterApplyDebug;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -35,6 +36,19 @@ class Patients extends Page
     protected static ?string $title = 'Patients';
 
     protected static ?int $navigationSort = 11;
+
+    public function mount(): void
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
+        if (
+            config('theralink.react_preview')
+            && SpaController::previewAllowsUser(request())
+            && request()->is('admin-dashboard', 'admin-dashboard/*')
+        ) {
+            $this->redirect('/next/admin-dashboard/patients', navigate: false);
+        }
+    }
 
     public function getHeading(): string|Htmlable|null
     {

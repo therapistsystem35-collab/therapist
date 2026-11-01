@@ -23,6 +23,7 @@ use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\PhoneNumberRules;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -121,6 +122,16 @@ class PatientDetail extends Page
 
         $patient = Patient::query()->findOrFail($patientId);
         $this->authorize('view', $patient);
+
+        if (
+            config('theralink.react_preview')
+            && SpaController::previewAllowsUser(request())
+            && request()->is('admin-dashboard', 'admin-dashboard/*')
+        ) {
+            $this->redirect('/next/admin-dashboard/patient-detail?patient='.rawurlencode($encrypted), navigate: false);
+
+            return;
+        }
 
         $this->encryptedPatientId = $encrypted;
 
