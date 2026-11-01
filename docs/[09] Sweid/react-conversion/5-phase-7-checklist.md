@@ -58,74 +58,98 @@ Walked 2026-11-01 as `patient1@example.com` (one identity, no guardian link). Le
 
 ### P2 Notifications — `/patient-dashboard/notifications`
 
-- [ ] The pass
-- [ ] Tabs: All, Unread, System, Activity, with counts
-- [ ] Search under 2 characters shows the hint. 2+ filters and resets the page. × clears it
-- [ ] Filter menu opens, closes on outside click and Esc. Period pills, including Custom dates and "Clear range". Dot shows when a filter is on
-- [ ] Empty inbox: "No notifications yet". A period with nothing shows "No notifications in this period."
-- [ ] Select one row, select all, "Mark read", Cancel. Delete confirm and "Mark all as read" confirm stay locked while busy
-- [ ] Row click opens the detail modal, or downloads when the row is an export. Close with ×, Esc, overlay
-- [ ] Unread, selected, export-ready, and export-failed row styles
-- [ ] A new inbox event refreshes the list and the shell badge
-- [ ] CSS leak → open Profile
+Walked 2026-11-01 as `patient1@example.com`. The inbox has five read activity rows (session completed, exercise plan, case closed, reports access, new therapist). Nothing was deleted. One row was marked unread for the badge and "Mark all as read" check, then restored to read. Left on Colored.
+
+- [x] The pass. Desktop and a 390px width (mobile nav fixed to the bottom, five rows still listed). Hard refresh stayed on Notifications. Guest GET returns 302 to `/login`. A signed-in therapist is sent to `/physio-dashboard` (same route, app request; Turnstile blocks a second browser login). Colored, white (Light), and dark were applied on this screen. Restored to Colored
+- [x] Tabs: All 5, Unread, System, Activity 5. Unread and System have no count badge because the count is 0, and both show the empty state. Activity lists the five rows
+- [x] Search under 2 characters shows "Type at least 2 characters to search" while the rows stay listed. `ze` filters to the empty state and the request is `page=1` (only one page exists). × clears the search and the five rows return
+- [x] Filter menu opens, closes on an outside click and on Esc. Period pills: Today, This Week, This Month, All Time, Custom. Custom shows From and To, and "Clear range" returns to All Time. The dot shows while a tab or period is not the default
+- [x] Empty result shows "No notifications yet" (Unread, System, and an empty period). This account is not an empty inbox; that is the zero-row state. Today, This Week, This Month, and an empty Custom range show "No notifications in this period."
+- [x] Select one row ("1 selected"), select all ("All 5 selected"), "Mark read" clears the selection, Cancel clears it. Delete confirm says "permanently delete all 5" and closes with Cancel, ×, Esc, and the overlay. While the request is held, Close, Cancel, and Delete are disabled and the button reads "Deleting…". "Mark all as read" (one unread) says "all 1 unread" and, while held, reads "Marking…" with Close and Cancel disabled. Neither request was sent
+- [x] Row click opens the detail ("Session completed", message, ×). Close with ×, Esc, and the overlay
+- [ ] A row that is an export downloads instead of opening the detail. This inbox has no export row
+- [x] Unread and selected row styles. The unread row was "Unread notification: Session completed". A selected row gets `selected`
+- [ ] Export-ready and export-failed row styles. No rows of those types
+- [x] A `notification-inbox-updated` event refetches the list and the unread count. The shell badge showed 1 while one row was unread, and the reload after restoring it showed no unread badge
+- [x] CSS leak → open Profile. Profile loads `profile.css`. `notifications.css` is gone
 
 ### P3 Home — `/patient-dashboard`
 
-- [ ] The pass
-- [ ] Stats: therapists, active, files
-- [ ] No relationships: "No reports yet" and "Waiting for therapist"
-- [ ] Approved card with cases, and an approved card with "No records yet"
-- [ ] "View treatment" and "View past record" open the therapist page. Book an appointment opens P6 when booking is allowed
-- [ ] Contact therapist expands. Call and email links
-- [ ] Pending: countdown, Approve, Decline. Expired and unavailable buttons do nothing
-- [ ] Care-team notice "Got it" removes that notice. Guardian banner "Viewing: {name}'s account"
-- [ ] The clicked button is disabled while the request runs
-- [ ] CSS leak → open Profile
+Walked 2026-11-01 as `patient1@example.com`. One approved care-team card: Physio Demo, 3 cases. Booking is off. Left on Colored.
+
+- [x] The pass. Desktop and a 390px width (the card stays, mobile nav fixed to the bottom). Hard refresh stayed on Home. Guest GET returns 302 to `/login`. A signed-in therapist is sent to `/physio-dashboard`. Colored, white (Light), and dark were applied on this screen. Restored to Colored
+- [x] Stats: 1 Therapist, 1 With active care, 3 Files
+- [ ] No relationships: "No reports yet" and "Waiting for therapist". This account has a care team, so that empty state was not shown
+- [x] Approved card with cases: Physio Demo, Active, Access approved, "3 cases on record"
+- [ ] Approved card with "No records yet". This card has cases
+- [x] "View treatment" opens the therapist page
+- [ ] "View past record". The card is active, so that link is not shown
+- [ ] Book an appointment opens P6. Booking is off, so the link is not rendered
+- [x] Contact therapist expands. Call is `tel:+96171000000`. Email is `mailto:physio@example.com`
+- [ ] Pending: countdown, Approve, Decline. Expired and unavailable buttons do nothing. The only card is approved
+- [ ] Care-team notice "Got it" removes that notice. Guardian banner "Viewing: {name}'s account". Neither is on this account
+- [ ] The clicked button is disabled while the request runs. Approve, Decline, and Got it are not on this page
+- [x] CSS leak → open Profile. Profile loads `profile.css`. `reports.css` is gone
 
 ### P4 Therapist detail — `/patient-dashboard/therapist/{id}`
 
-- [ ] The pass
-- [ ] Back link and the Home breadcrumb return to Home
-- [ ] File number, access badge, active and inactive case groups. A group with no cases is omitted
-- [ ] Contact therapist, call, email
-- [ ] "View sessions & progress" opens the case page
-- [ ] No cases: "No cases yet"
-- [ ] Pending or declined relationship, or another patient's id: no record (403). A bad id: 404
-- [ ] CSS leak → open Home
+Walked 2026-11-01 from the Physio Demo card. File `DEMO-P001`. Left on Colored.
+
+- [x] The pass. Desktop and a 390px width. Hard refresh of the therapist URL stayed on Physio Demo. Guest GET returns 302 to `/login`. A signed-in therapist is sent to `/physio-dashboard`. White and dark were applied on this screen. Restored to Colored
+- [x] Back link ("← Back to your treatment") and the Home breadcrumb return to Home
+- [x] File number `DEMO-P001`, Access approved, Active. Active treatment 2: ACL Injury (no sessions), Lower Back Rehabilitation (6 sessions). Past treatment 1: Right Shoulder Recovery (4 sessions, closed)
+- [ ] A group with no cases is omitted. Both groups have cases, so that was not on screen
+- [x] Contact therapist expands. Call `+961 71 000 000`. Email `physio@example.com`
+- [x] "View sessions & progress" opens the case page (ACL Injury)
+- [ ] No cases: "No cases yet". This therapist has cases
+- [x] Another patient's id shows no record. The relationship API returns 403. A bad id shows no record (title "Therapist", no file, no cases). The API returns 404. There is no pending or declined relationship to open
+- [x] CSS leak → open Home. Home loads `reports.css`. `therapist-detail.css` is gone
 
 ### P5 Case detail — `/patient-dashboard/case/{id}`
 
-- [ ] The pass
-- [ ] Back link and breadcrumbs: therapist page and Home
-- [ ] Active vs closed badge. Summary counts. "No sessions yet" when the case is empty
-- [ ] More than 100 sessions: "Newest 100 of {total}"
-- [ ] Pain chart when there are at least two points. Hover tooltip. Stats only when there is pain data but no chart. Section hidden when there is no pain data
-- [ ] Closed case: "Download case report" queues the PDF and toasts. A second export while one is running is refused
-- [ ] Session table and the mobile cards. View report opens the PDF in a new tab. Download PDF queues the session export
-- [ ] Exercises modal: loading ignores a second click, empty "No exercises yet", video link, image and file attachments. Close with Close, ×, Esc, overlay. Scroll stays locked while it is open
-- [ ] Another therapist's case id does not open
-- [ ] CSS leak → open Home
+Walked 2026-11-01 as `patient1@example.com`. ACL Injury is active with no sessions. Lower Back Rehabilitation is active with 6 sessions. Right Shoulder Recovery is closed with 4 sessions. No export was queued. Left on Colored.
+
+- [x] The pass. Desktop (session table at 1280px) and a 390px width (session cards, mobile nav fixed to the bottom). Hard refresh of the shoulder URL stayed on Right Shoulder Recovery. Guest GET returns 302 to `/login`. A signed-in therapist is sent to `/physio-dashboard`. Colored, white (Light), and dark were applied on the shoulder screen. Restored to Colored
+- [x] Back link ("← Back to treatment cases") and the Physio Demo breadcrumb open the therapist page. The Home breadcrumb opens Home
+- [x] Active on ACL Injury and Lower Back Rehabilitation. Closed on Right Shoulder Recovery. ACL: 0 sessions, latest "No sessions yet", empty state "No sessions yet". Lower back: 6 sessions, latest Aug 3, 2026. Shoulder: 4 sessions, latest Mar 11, 2026
+- [ ] More than 100 sessions: "Newest 100 of {total}". The largest case here has 6 sessions, and the hint stays "Newest first"
+- [x] Pain chart on the shoulder (4 sessions with pain data) and the lower back (6). Hover on the shoulder chart showed Feb 25, Pain before 3, Pain after 1, and "Progression: Shoulder ROM progressing well."
+- [x] ACL Injury has no pain data, and the pain section is not rendered
+- [ ] Stats only, with no chart. Every case that has pain data has at least four points, so the chart is shown
+- [ ] "Download case report" queues the PDF and toasts, and a second export is refused. The button is on the closed shoulder case and absent on both active cases. The request was not sent
+- [x] Session table at a wide width, and the four session cards at 390px. Shoulder rows: Cat-Cow Stretch, Bird Dog, 40 min, Not paid
+- [x] View report opens a new tab, "Session report · Mar 11, 2026"
+- [ ] Download PDF queues the session export. The button is on each session. The request was not sent
+- [x] Exercises modal for Mar 11, 2026 lists Cat-Cow Stretch and Bird Dog. A second click while that request is held does not start another request. Close works with ×, Esc, the overlay, and Close. Scroll is locked (`overflow: hidden`) while it is open and unlocks when it closes
+- [ ] Empty "No exercises yet". Every session on these cases has two exercises
+- [ ] Video link, image attachment, and file attachment. These exercises have none
+- [x] Another patient's case (Left Knee Rehabilitation) shows no record: title "Case", no heading, no sessions. The case API returns 403. A bad id shows the same empty screen. The API returns 404
+- [x] CSS leak → open Home. Home loads `reports.css`. `case-detail.css` is gone
 
 ### P6 Book appointment — `/patient-dashboard/book-appointment`
 
-- [ ] The pass
-- [ ] No bookable clinic: the empty card and its lead. The bookings card stays hidden when there is nothing to show
-- [ ] One therapist shows "With {name}". Several: the select resets patient, location, day, time, and the outcome
-- [ ] One location shows "At {name}". Changing location clears day, time, and the outcome
-- [ ] File number line, `dir=ltr`
-- [ ] No days in the next 90: the contact-the-clinic line
-- [ ] Choosing a day loads slots. Choosing a slot marks it, shows consent and confirm, and clears the previous outcome
-- [ ] Confirm without consent: the policy error. Confirm with consent: success, time and consent clear, the new row appears under bookings
-- [ ] Cancel request and cancel appointment ask in the browser confirm, then toast. A visit that starts soon hides cancel and shows "Starts soon"
-- [ ] Booking flag off: 404
-- [ ] CSS leak → open Home
+Walked 2026-11-01 as `patient1@example.com`. `booking.enabled` is false. Nothing was booked or cancelled. Left on Colored.
+
+The shell walk below happened while the cutover still rendered this URL. The flag-off 404 is restored: a signed-in patient now gets "Page Not Found". Home still renders, with no book link.
+
+- [x] The pass. Desktop and a 390px width (the back link stayed, mobile nav fixed to the bottom). Hard refresh stayed on Book appointment while the shell was still served. Guest GET returns 302 to `/login`. A signed-in therapist is sent to `/physio-dashboard`. White (Light) and dark were applied on that screen. Restored to Colored
+- [ ] No bookable clinic: the empty card and its lead. Booking is off, so this URL is a 404 and the empty card is not reachable
+- [ ] One therapist shows "With {name}". Several: the select resets patient, location, day, time, and the outcome. Booking is off, so the form is not reachable
+- [ ] One location shows "At {name}". Changing location clears day, time, and the outcome. Booking is off, so the form is not reachable
+- [ ] File number line, `dir=ltr`. Booking is off, so the form is not reachable
+- [ ] No days in the next 90: the contact-the-clinic line. Booking is off, so the form is not reachable
+- [ ] Choosing a day loads slots. Choosing a slot marks it, shows consent and confirm, and clears the previous outcome. Booking is off, so the form is not reachable
+- [ ] Confirm without consent: the policy error. Confirm with consent: success, time and consent clear, the new row appears under bookings. Booking is off, so the form is not reachable
+- [ ] Cancel request and cancel appointment ask in the browser confirm, then toast. A visit that starts soon hides cancel and shows "Starts soon". Booking is off, so there is no bookings list
+- [x] Booking flag off: 404. A signed-in patient gets the 404 page ("Page Not Found"). The options API returns 404. Guest GET still returns 302 to `/login`
+- [x] CSS leak → open Home. Home loads `reports.css`. `book-appointment.css` is gone
 
 ### Patient server routes (stay Blade)
 
 These are not React pages. Confirm they still open from the React page.
 
-- [ ] Case PDF view, from "View report"
-- [ ] Session PDF view
+- [ ] Case PDF view. "View report" on a session opens the session PDF, not this route. Right Shoulder Recovery has no `report_generated_at`, so the case file was not opened
+- [x] Session PDF view. "View report" on the Mar 11 shoulder session opened a new tab, "Session report · Mar 11, 2026"
 - [ ] Case export and session export queue, then the download link in the notification
 - [ ] Export while one is already running returns the same refusal as before
 
@@ -537,7 +561,7 @@ English and Arabic, including RTL, on each step.
 
 ### X7 Marketing
 
-Tick these only after the SEO choice in the plan (keep Blade, or React with prerendered HTML). English and Arabic, including RTL. View source still contains the title, description, and JSON-LD.
+Choice A: these stay Blade. Walk the live `/{en|ar}/…` URLs. View source still contains the title, description, and JSON-LD. English and Arabic, including RTL.
 
 - [ ] Home
 - [ ] About
@@ -547,7 +571,7 @@ Tick these only after the SEO choice in the plan (keep Blade, or React with prer
 
 ### X8 Blog
 
-Same SEO gate as X7.
+Choice A, same as X7. Walk the live blog URLs, including a search results page (`noindex`) and a signed admin preview.
 
 - [ ] Index
 - [ ] Category
@@ -580,7 +604,7 @@ Cut over one panel at a time. Patient is already on `/patient-dashboard`.
 
 One page at a time. Check that page side by side after each edit, in the themes that page has, desktop and mobile.
 
-- [ ] Patient pages share the shell theme and the shared components, and the old per-page CSS that is no longer referenced is gone
+- [x] Patient pages share the shell theme and the shared components. Home, profile, therapist, case, booking, and notifications no longer load their own CSS link. Those rules are in the patient panel stylesheet. Checked 2026-11-01: card and chart radius still 12px, inbox rows still grid, no `Patient/Pages/*.css` link
 - [ ] Physio pages, same
 - [ ] Admin pages, same
 - [ ] Unused `fi-*` rules removed

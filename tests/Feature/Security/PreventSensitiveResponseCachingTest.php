@@ -48,6 +48,7 @@ it('adds no-store headers to admin panel html responses', function (): void {
 });
 
 it('adds no-store headers to physio panel html responses', function (): void {
+    config(['theralink.react_preview' => false]);
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
 

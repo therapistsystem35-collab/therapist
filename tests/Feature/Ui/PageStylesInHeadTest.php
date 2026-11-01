@@ -202,6 +202,7 @@ it('serves physio dashboard stylesheets scoped to dashboard bundle plus global m
 });
 
 it('loads physio exercise scripts only on the exercise library', function (): void {
+    config(['theralink.react_preview' => false]);
     $therapist = physioStyleTherapist();
 
     $html = $this->actingAs($therapist)->get('/physio-dashboard/exercises')->assertOk()->getContent();

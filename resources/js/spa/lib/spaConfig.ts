@@ -40,6 +40,25 @@ export type SpaConfig = {
     status: string | null;
     lockout: LoginLockout | null;
   };
+  /** Flash the other auth screens read on a full document load. */
+  auth?: {
+    status: string | null;
+    error: string | null;
+    errors: Record<string, string[]>;
+    old: Record<string, string>;
+    email?: string | null;
+    token?: string | null;
+    activate?: 'valid' | 'expired' | 'consumed';
+  };
+  locale?: string;
+  dir?: 'ltr' | 'rtl';
+  appName?: string;
+  /** Signed-in state for the public error screens. */
+  error?: {
+    authenticated: boolean;
+    homePath: string | null;
+    logoutUrl: string;
+  };
 };
 
 declare global {

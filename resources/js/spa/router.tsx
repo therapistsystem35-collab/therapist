@@ -4,6 +4,12 @@ import { PhysioShell } from './shells/PhysioShell';
 import { PatientShell } from './shells/PatientShell';
 import { AuthLayout } from './shells/AuthLayout';
 import { LoginPage } from './pages/auth/LoginPage';
+import { ActivatePage, ConfirmPasswordPage, ForgotPasswordPage, ResetPasswordPage, TwoFactorChallengePage, VerifyEmailPage, VerifyResetOtpPage } from './pages/auth/AuthPages';
+import { BookingFlow } from './pages/booking/BookingFlow';
+import { AppointmentLinkPage } from './pages/public/AppointmentLinkPage';
+import { ErrorPage } from './pages/public/ErrorPage';
+import { ExerciseSharePage } from './pages/public/ExerciseSharePage';
+import { BookingManage } from './pages/booking/BookingManage';
 import { AdminDashboard } from './pages/admin/Dashboard';
 import { AdminsPage } from './pages/admin/Admins';
 import { TherapistsPage } from './pages/admin/Therapists';
@@ -21,6 +27,9 @@ import { BillingPage } from './pages/admin/Billing';
 import { WhishPayPage } from './pages/admin/WhishPay';
 import { CompanyExpensesPage } from './pages/admin/CompanyExpenses';
 import { AnalyticsPage } from './pages/admin/Analytics';
+import { AiUsagePage } from './pages/admin/AiUsage';
+import { CaseBriefLimitsPage } from './pages/admin/CaseBriefLimits';
+import { LeadsPage } from './pages/admin/Leads';
 import { ContactSubmissionsPage } from './pages/admin/ContactSubmissions';
 import { StoragePage } from './pages/admin/Storage';
 import { SystemActivityPage } from './pages/admin/SystemActivity';
@@ -31,6 +40,21 @@ import { BlogPostsPage } from './pages/admin/BlogPosts';
 import { BlogPostFormPage } from './pages/admin/BlogPostForm';
 import { BlogCategoriesPage, BlogCategoryFormPage } from './pages/admin/BlogCategories';
 import { NotMigrated } from './pages/_preview/NotMigrated';
+import { ExerciseDetailsPage as PhysioExerciseDetailsPage } from './pages/physio/ExerciseDetails';
+import { ExercisesPage as PhysioExercisesPage } from './pages/physio/Exercises';
+import { SettingsPage as PhysioSettingsPage } from './pages/physio/Settings';
+import { SubscriptionPage as PhysioSubscriptionPage } from './pages/physio/Subscription';
+import { PhysioAnalysisPage } from './pages/physio/AnalysisPage';
+import { AppointmentsPage } from './pages/physio/AppointmentsPage';
+import { PhysioDashboardPage } from './pages/physio/DashboardPage';
+import { IncomeStatementPage } from './pages/physio/IncomeStatementPage';
+import { PhysioPatientsPage } from './pages/physio/Patients';
+import { TemplatesPage as PhysioTemplatesPage } from './pages/physio/Templates';
+import { AppointmentsChainPage } from './pages/physio/patients/AppointmentsChainPage';
+import { PatientProfilePage } from './pages/physio/patients/PatientProfilePage';
+import { CaseDocumentsPage } from './pages/physio/patients/CaseDocumentsPage';
+import { PatientCasesPage } from './pages/physio/patients/PatientCasesPage';
+import { SubjectiveInfoPage } from './pages/physio/patients/SubjectiveInfoPage';
 import { ProfilePage } from './pages/patient/ProfilePage';
 import { HomePage } from './pages/patient/HomePage';
 import { TherapistDetailPage } from './pages/patient/TherapistDetailPage';
@@ -58,6 +82,20 @@ const notMigrated = [
 export const router = createBrowserRouter(
   [
     { path: '/login', element: <AuthLayout />, children: [{ index: true, element: <LoginPage /> }] },
+    { path: '/forgot-password', element: <AuthLayout />, children: [{ index: true, element: <ForgotPasswordPage /> }] },
+    { path: '/verify-reset-otp', element: <AuthLayout />, children: [{ index: true, element: <VerifyResetOtpPage /> }] },
+    { path: '/reset-password/:token', element: <AuthLayout />, children: [{ index: true, element: <ResetPasswordPage /> }] },
+    { path: '/two-factor-challenge', element: <AuthLayout />, children: [{ index: true, element: <TwoFactorChallengePage /> }] },
+    { path: '/activate/:token', element: <AuthLayout />, children: [{ index: true, element: <ActivatePage /> }] },
+    { path: '/user/confirm-password', element: <AuthLayout />, children: [{ index: true, element: <ConfirmPasswordPage /> }] },
+    { path: '/email/verify', element: <AuthLayout />, children: [{ index: true, element: <VerifyEmailPage /> }] },
+    { path: '/book/:slug/:step?', element: <BookingFlow /> },
+    { path: '/map/:code', element: <AppointmentLinkPage purpose="map" /> },
+    { path: '/contact/:code', element: <AppointmentLinkPage purpose="contact" /> },
+    { path: '/e/:token', element: <ExerciseSharePage /> },
+    { path: '/errors/:code', element: <ErrorPage /> },
+    { path: '/booking/:token/cancel/:kind', element: <BookingManage /> },
+    { path: '/booking/:token', element: <BookingManage /> },
     {
       path: '/admin-dashboard',
       element: <AdminShell />,
@@ -79,6 +117,9 @@ export const router = createBrowserRouter(
         { path: 'whish-pay', element: <WhishPayPage /> },
         { path: 'company-expenses', element: <CompanyExpensesPage /> },
         { path: 'analytics', element: <AnalyticsPage /> },
+        { path: 'ai-usage', element: <AiUsagePage /> },
+        { path: 'ai-brief-limits', element: <CaseBriefLimitsPage /> },
+        { path: 'leads', element: <LeadsPage /> },
         { path: 'contact-submissions', element: <ContactSubmissionsPage /> },
         { path: 'storage', element: <StoragePage /> },
         { path: 'system-activity', element: <SystemActivityPage /> },
@@ -95,7 +136,29 @@ export const router = createBrowserRouter(
         { path: '*', element: <NotMigrated /> },
       ],
     },
-    { path: '/physio-dashboard', element: <PhysioShell />, children: [...notMigrated] },
+    {
+      path: '/physio-dashboard',
+      element: <PhysioShell />,
+      children: [
+        { index: true, element: <PhysioDashboardPage /> },
+        { path: 'income-statement', element: <IncomeStatementPage /> },
+        { path: 'analysis', element: <PhysioAnalysisPage /> },
+        { path: 'notifications', element: <NotificationsPage /> },
+        { path: 'subscription', element: <PhysioSubscriptionPage /> },
+        { path: 'settings', element: <PhysioSettingsPage /> },
+        { path: 'exercises/details', element: <PhysioExerciseDetailsPage /> },
+        { path: 'exercises', element: <PhysioExercisesPage /> },
+        { path: 'templates', element: <PhysioTemplatesPage /> },
+        { path: 'patients/profile', element: <PatientProfilePage /> },
+        { path: 'patients', element: <PhysioPatientsPage /> },
+        { path: 'patients/subjective-info', element: <SubjectiveInfoPage /> },
+        { path: 'patients/cases', element: <PatientCasesPage /> },
+        { path: 'patients/case-documents', element: <CaseDocumentsPage /> },
+        { path: 'patients/appointments', element: <AppointmentsChainPage /> },
+        { path: 'appointments', element: <AppointmentsPage /> },
+        ...notMigrated,
+      ],
+    },
     {
       path: '/patient-dashboard',
       element: <PatientShell />,

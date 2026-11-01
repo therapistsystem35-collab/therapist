@@ -27,6 +27,7 @@ use App\Http\Controllers\Spa\SpaController;
 use App\Http\Controllers\Webhooks\MetaWhatsAppWebhookController;
 use App\Http\Controllers\Webhooks\TwilioStatusCallbackController;
 use App\Http\Controllers\Whish\WhishCallbackController;
+use App\Http\Middleware\BookingJsonRedirect;
 use App\Http\Middleware\BookingPublicPage;
 use App\Http\Middleware\EnsureReactPreviewEnabled;
 use App\Http\Middleware\MarkExerciseShareResponse;
@@ -208,6 +209,44 @@ Route::middleware(['web', EnsureReactPreviewEnabled::class])
     ->get('/next/login', [SpaController::class, 'login'])
     ->name('spa.login');
 
+Route::middleware(['web', EnsureReactPreviewEnabled::class])->group(function (): void {
+    Route::get('/next/forgot-password', [SpaController::class, 'guestAuth'])->name('spa.forgot-password');
+    Route::get('/next/verify-reset-otp', [SpaController::class, 'guestAuth'])->name('spa.reset-otp');
+    Route::get('/next/reset-password/{token}', [SpaController::class, 'guestAuth'])->name('spa.reset-password');
+    Route::get('/next/two-factor-challenge', [SpaController::class, 'guestAuth'])->name('spa.two-factor');
+    Route::get('/next/activate/{token}', [SpaController::class, 'activate'])
+        ->where('token', '[A-Za-z0-9]+')
+        ->name('spa.activate');
+    Route::get('/next/book/{slug}/{path?}', [SpaController::class, 'booking'])
+        ->middleware([BookingPublicPage::class, PrivatePageHeaders::class])
+        ->where(['slug' => '[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*', 'path' => '.*'])
+        ->name('spa.booking');
+    Route::get('/next/booking/{token}/{path?}', [SpaController::class, 'booking'])
+        ->middleware([BookingPublicPage::class, PrivatePageHeaders::class])
+        ->where(['token' => '[A-Za-z0-9_-]{20,128}', 'path' => '.*'])
+        ->name('spa.booking.manage');
+    Route::get('/next/map/{code}', [SpaController::class, 'appointmentLink'])
+        ->middleware(PrivatePageHeaders::class)
+        ->where(['code' => '[A-Za-z0-9_-]{22}'])
+        ->name('spa.appointment-map');
+    Route::get('/next/contact/{code}', [SpaController::class, 'appointmentLink'])
+        ->middleware(PrivatePageHeaders::class)
+        ->where(['code' => '[A-Za-z0-9_-]{22}'])
+        ->name('spa.appointment-contact');
+    Route::get('/next/e/{token}', [SpaController::class, 'exerciseShare'])
+        ->middleware(MarkExerciseShareResponse::class)
+        ->where(['token' => '[A-Za-z0-9]{1,128}'])
+        ->name('spa.exercise-share');
+    Route::get('/next/errors/{code}', [SpaController::class, 'errorPage'])
+        ->where(['code' => '401|402|403|404|419|429|500|503'])
+        ->name('spa.error');
+});
+
+Route::middleware(['web', EnsureReactPreviewEnabled::class, 'auth'])->group(function (): void {
+    Route::get('/next/user/confirm-password', [SpaController::class, 'signedInAuth'])->name('spa.confirm-password');
+    Route::get('/next/email/verify', [SpaController::class, 'signedInAuth'])->name('spa.verify-email');
+});
+
 // React SPA preview (migration Phase 1.5): /next/{panel path} mirrors the Filament URLs and is gated by
 // REACT_PREVIEW. Each panel keeps its own role middleware, exactly as the Filament panel does.
 Route::middleware(['web', EnsureReactPreviewEnabled::class, 'auth'])
@@ -266,7 +305,7 @@ Route::get('/avatars/{therapist}/{size}.webp', [TherapistPhotoController::class,
 // place in the middleware priority list, bootstrap/app.php), so a disabled link is never counted, and
 // before PrivatePageHeaders, so that 404 keeps the default headers. PrivatePageHeaders runs before the
 // throttle, so its 429 is private too.
-Route::middleware(['web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public'])
+Route::middleware([BookingJsonRedirect::class, 'web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public'])
     ->prefix('book/{slug}')
     ->where(['slug' => '[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*'])
     ->name('booking.public.')
@@ -292,7 +331,7 @@ Route::middleware(['web', BookingPublicPage::class, PrivatePageHeaders::class, '
 
 // The patient's private manage link (spec 13). Same wrapper: flag 404 before the throttle, noindex, no
 // referrer, no cache.
-Route::middleware(['web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public'])
+Route::middleware([BookingJsonRedirect::class, 'web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public'])
     ->prefix('booking/{token}')
     ->where(['token' => '[A-Za-z0-9_-]{20,128}'])
     ->name('booking.manage.')

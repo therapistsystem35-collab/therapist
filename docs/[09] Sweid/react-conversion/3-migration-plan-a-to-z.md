@@ -375,24 +375,24 @@ Ordered from simple to hardest so shared components mature before the clinical p
 
 | # | Page | URL (`/physio-dashboard/...`) | Source | Spec | Build |
 |---|---|---|---|---|---|
-| F0 | Physio shell + 3 themes + global modals (daily briefing, referral gift, expiry notice) | — | `PhysioPanelProvider` | ☐ | ☐ |
-| F1 | Notifications | `notifications` | `Physio/Pages/Notifications` | ☐ | ☐ |
-| F2 | Subscription | `subscription` | `Physio/Pages/Subscription` + `SubscriptionHistoryTable` | ☐ | ☐ |
-| F3 | Settings (all tabs: profile, security, booking, locations, reminders, categories, exercise library) | `settings` | `Physio/Pages/Settings` + `PhysioSettings*Tab` | ☐ | ☐ |
-| F4 | Exercises | `exercises` | `Physio/Pages/Exercises` | ☐ | ☐ |
-| F5 | Exercise details | `exercises/details` | `Physio/Pages/ExerciseDetails` | ☐ | ☐ |
-| F6 | Templates list | `templates` | `Physio/Pages/TemplatesList` | ☐ | ☐ |
-| F7 | Patients list + patient modal | `patients` | `PatientsList` + `PhysioPatientModal` | ☐ | ☐ |
-| F8 | Patient profile | `patients/profile` | `Patients/Pages/PatientProfile` | ☐ | ☐ |
+| F0 | Physio shell + 3 themes + global modals (daily briefing, referral gift, expiry notice) | — | `PhysioPanelProvider` | ✅ `pages/physio/00-shell.md` | ✅ React shell |
+| F1 | Notifications | `notifications` | `Physio/Pages/Notifications` | ✅ `pages/physio/01-notifications.md` | ✅ React page |
+| F2 | Subscription | `subscription` | `Physio/Pages/Subscription` + `SubscriptionHistoryTable` | ✅ `pages/physio/02-subscription.md` | ✅ React page |
+| F3 | Settings (all tabs: profile, security, booking, locations, reminders, categories, exercise library) | `settings` | `Physio/Pages/Settings` + `PhysioSettings*Tab` | ✅ `pages/physio/03-settings.md` | ✅ React page |
+| F4 | Exercises | `exercises` | `Physio/Pages/Exercises` | ✅ `pages/physio/04-exercises.md` | ✅ React page |
+| F5 | Exercise details | `exercises/details` | `Physio/Pages/ExerciseDetails` | ✅ `pages/physio/05-exercise-details.md` | ✅ React page |
+| F6 | Templates list | `templates` | `Physio/Pages/TemplatesList` | ✅ `pages/physio/06-templates.md` | ✅ React page |
+| F7 | Patients list + patient modal | `patients` | `PatientsList` + `PhysioPatientModal` | ✅ `pages/physio/07-patients.md` | ✅ React page |
+| F8 | Patient profile | `patients/profile` | `Patients/Pages/PatientProfile` | ✅ `pages/physio/08-patient-profile.md` | ✅ React page |
 | F9 | Medical history (surgical, medications, general, rehab sections) | `patients/medical-history` | `PatientMedicalHistory` + section islands | ☐ | ☐ |
-| F10 | Subjective info | `patients/subjective-info` | `PatientSubjectiveInfo` + subjective sections | ☐ | ☐ |
-| F11 | Patient cases | `patients/cases` | `PatientCases` | ☐ | ☐ |
-| F12 | Case documents + global documents modal | `patients/case-documents` | `PatientCaseDocuments` | ☐ | ☐ |
-| F13 | Appointments chain | `patients/appointments` | `PatientAppointmentsChain` | ☐ | ☐ |
-| F14 | Appointments calendar + booking modal + booking requests sheet | `appointments` | `Appointments` + `AppointmentBookingModal`, `BookingRequestsSheet` | ☐ | ☐ |
-| F15 | Income statement | `income-statement` | `Finance/IncomeStatement` + transactions table | ☐ | ☐ |
-| F16 | Analysis (charts, exports) | `analysis` | `Analysis` | ☐ | ☐ |
-| F17 | Dashboard | `/` | `Dashboard` | ☐ | ☐ |
+| F10 | Subjective info | `patients/subjective-info` | `PatientSubjectiveInfo` + subjective sections | ✅ `pages/physio/10-subjective-info.md` | ✅ React page |
+| F11 | Patient cases | `patients/cases` | `PatientCases` | ✅ `pages/physio/11-patient-cases.md` | ✅ React page |
+| F12 | Case documents + global documents modal | `patients/case-documents` | `PatientCaseDocuments` | ✅ `pages/physio/12-case-documents.md` | ✅ React page |
+| F13 | Appointments chain | `patients/appointments` | `PatientAppointmentsChain` | ✅ `pages/physio/13-appointments-chain.md` | ✅ React page |
+| F14 | Appointments calendar + booking modal + booking requests sheet | `appointments` | `Appointments` + `AppointmentBookingModal`, `BookingRequestsSheet` | ✅ `pages/physio/14-appointments.md` | ✅ React page |
+| F15 | Income statement | `income-statement` | `Finance/IncomeStatement` + transactions table | ✅ `pages/physio/15-income-statement.md` | ✅ React page |
+| F16 | Analysis (charts, exports) | `analysis` | `Analysis` | ✅ `pages/physio/16-analysis.md` | ✅ React page |
+| F17 | Dashboard | `/` | `Dashboard` | ✅ `pages/physio/17-dashboard.md` | ✅ React page |
 | F18 | Case detail (pain map, field modals, AI brief sheet, usage meter) | `patients/case` | `PatientCaseDetail` + `CaseSessionPanel`, `PatientCaseFieldModals`, `CaseAgentBriefSheet` | ☐ | ☐ |
 | F19 | Session detail (treatment, exercises log, templates, payment) | `patients/session` | `PatientSessionDetail` + `Session*` islands | ☐ | ☐ |
 | F20 | Template editor (SurveyJS creator) | `templates/create` | `Templates/EditTemplate` | ☐ | ☐ |
@@ -421,9 +421,9 @@ Ordered from simple to hardest so shared components mature before the clinical p
 | A15 | Whish Pay | `whish-pay` | `WhishPay` | ✅ | ✅ |
 | A16 | Company expenses | `company-expenses` | `CompanyExpenses` | ✅ | ✅ |
 | A17 | Analytics | `analytics` | `Analytics` | ✅ | ✅ |
-| A18 | AI usage | `ai-usage` | `AiUsage` | ☐ | ☐ |
-| A19 | AI brief limits | `ai-brief-limits` | `CaseBriefLimits` | ☐ | ☐ |
-| A20 | Leads | `leads` | `Leads` | ☐ | ☐ |
+| A18 | AI usage | `ai-usage` | `AiUsage` | ✅ | ✅ |
+| A19 | AI brief limits | `ai-brief-limits` | `CaseBriefLimits` | ✅ | ✅ |
+| A20 | Leads | `leads` | `Leads` | ✅ | ✅ |
 | A21 | Contact submissions | `contact-submissions` | `ContactSubmissions` | ✅ `pages/admin/21-contact-submissions.md` | ✅ React page |
 | A22 | Storage | `storage` | `Storage/StoragePage` | ✅ `pages/admin/22-storage.md` | ✅ React page |
 | A23 | System activity | `system-activity` | `SystemActivity` | ✅ `pages/admin/23-system-activity.md` | ✅ React page |
@@ -441,19 +441,16 @@ Ordered from simple to hardest so shared components mature before the clinical p
 
 | # | Area | Source | Notes | Spec | Build |
 |---|---|---|---|---|---|
-| X1 | Auth: login, 2FA challenge, forgot password, OTP, reset, confirm password, verify email, activate (+ expired/consumed) | `resources/views/auth/*`, `login.css` | Fortify returns JSON when the request expects JSON; keep `login.css` as-is. Login is done on `work/from-play` (`/next/login`). The other auth screens are still open | login ✅ `pages/outside/01-login.md` | login ✅ |
-| X2 | Public booking flow: landing → type → location → time → details → code → review → done (+ closed, taken, inactive, notice) | `resources/views/booking/*`, `booking-public.css/js` | en/ar + RTL; Turnstile widget | ☐ | ☐ |
-| X3 | Booking manage: show, cancel confirm, gone, limited | `booking/manage*` | Token URLs | ☐ | ☐ |
-| X4 | Appointment links (map/contact) | `appointment-links/show` | | ☐ | ☐ |
-| X5 | Exercise share `/e/{token}` | `public/exercise-share`, `public-exercise-share.css` | | ☐ | ☐ |
-| X6 | Error pages | `resources/views/errors/*`, `errors.css` | | ☐ | ☐ |
-| X7 | Marketing: home, about, contact, policies (en/ar) | `resources/views/public/*`, `public/css/filament/public/*` | **SEO decision, see below** | ☐ | ☐ |
-| X8 | Blog: index, category, article, preview | `public/blog/*`, `layouts/blog` | **SEO decision, see below** | ☐ | ☐ |
+| X1 | Auth: login, 2FA challenge, forgot password, OTP, reset, confirm password, verify email, activate (+ expired/consumed) | `resources/views/auth/*`, `login.css` | Fortify returns JSON when the request expects JSON; keep `login.css` as-is. Login is done on `work/from-play` (`/next/login`). The other screens are at `/next/…` and post to the same routes | ✅ `pages/outside/01-login.md`, `02-auth-screens.md` | ✅ |
+| X2 | Public booking flow: landing → type → location → time → details → code → review → done (+ closed, taken, inactive, notice) | `resources/views/booking/*`, `booking-public.css/js` | en/ar + RTL; Turnstile widget. JSON is opt-in; Blade `/book/{slug}` stays | ✅ `pages/outside/03-booking.md` | ✅ |
+| X3 | Booking manage: show, cancel confirm, gone, limited | `booking/manage*` | Token URLs. JSON is opt-in; Blade `/booking/{token}` stays | ✅ `pages/outside/04-booking-manage.md` | ✅ |
+| X4 | Appointment links (map/contact) | `appointment-links/show` | | ✅ `pages/outside/04-appointment-links.md` | ✅ |
+| X5 | Exercise share `/e/{token}` | `public/exercise-share`, `public-exercise-share.css` | | ✅ `pages/outside/05-exercise-share.md` | ✅ |
+| X6 | Error pages | `resources/views/errors/*`, `errors.css` | | ✅ `pages/outside/06-errors.md` | ✅ |
+| X7 | Marketing: home, about, contact, policies (en/ar) | `resources/views/public/*`, `public/css/filament/public/*` | Decision A: stays Blade. No `/next` host | ✅ `pages/outside/07-marketing.md` | ✅ stays Blade |
+| X8 | Blog: index, category, article, preview | `public/blog/*`, `layouts/blog` | Decision A: stays Blade. No `/next` host | ✅ `pages/outside/08-blog.md` | ✅ stays Blade |
 
-**SEO decision for X7–X8 (decide before starting them).** A plain React SPA sends Google an empty `<div id="root">`. Home, blog, JSON-LD, `sitemap.xml`, `llms.txt` and the per-locale meta tags depend on server-rendered HTML. Options:
-
-- **A (recommended):** keep marketing and blog in Blade. They are not app pages, and they already match the design.
-- **B:** move them to React with build-time **prerendering** (static HTML per route and locale), and keep the JSON-LD and meta tags in that HTML.
+**SEO decision for X7–X8: A.** A plain React SPA sends Google an empty `<div id="root">`. Home, blog, JSON-LD, `sitemap.xml`, `llms.txt` and the per-locale meta tags depend on server-rendered HTML, so marketing and the blog stay Blade. They are not app pages, and they already match the design. Option B (React plus build-time prerendering) was not taken.
 
 Stays Blade in every case: mail (`resources/views/mail`), PDF and Excel exports (`resources/views/exports`), print views. They are server output, not frontend.
 

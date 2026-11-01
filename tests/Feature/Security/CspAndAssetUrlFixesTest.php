@@ -220,6 +220,7 @@ it('uses json payload nodes instead of executable inline scripts on admin plan d
 });
 
 it('does not render an executable inline payload script on physio subscription page', function (): void {
+    config(['theralink.react_preview' => false]);
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 

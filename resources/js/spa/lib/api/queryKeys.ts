@@ -40,7 +40,8 @@ export const queryKeys = {
     templateOptions: ['admin', 'templates', 'options'] as const,
     subscriptionPlans: (status: string, billing: string) => ['admin', 'subscription-plans', status, billing] as const,
     subscriptionPlanPreview: ['admin', 'subscription-plans', 'preview'] as const,
-    planDetails: (id: string, type: string, status: string) => ['admin', 'plan-details', id, type, status] as const,
+    planDetails: (id: string, type: string, status: string, subscriptionsPage: number) =>
+      ['admin', 'plan-details', id, type, status, subscriptionsPage] as const,
     billing: (filters: { search: string; status: string; plan: string; order: string; page: number }) =>
       ['admin', 'billing', filters] as const,
     whishPay: (externalId: string) => ['admin', 'whish-pay', externalId] as const,
@@ -48,9 +49,15 @@ export const queryKeys = {
       ['admin', 'company-expenses', filters] as const,
     analytics: (filters: { period: string; dateFrom: string; dateTo: string; compare: boolean; plan: string; therapist: string }) =>
       ['admin', 'analytics', filters] as const,
+    aiUsage: (filters: { period: string; dateFrom: string; dateTo: string; label: string; status: string; page: number }) =>
+      ['admin', 'ai-usage', filters] as const,
+    aiBriefLimits: (filters: { search: string; status: string; page: number }) =>
+      ['admin', 'ai-brief-limits', filters] as const,
+    leads: (filters: { search: string; status: string; source: string; overdue: boolean; page: number }) =>
+      ['admin', 'leads', filters] as const,
     contactSubmissions: (filters: { search: string; enquiry: string; datePreset: string; dateFrom: string; dateTo: string; page: number }) =>
       ['admin', 'contact-submissions', filters] as const,
-    storage: (search: string) => ['admin', 'storage', search] as const,
+    storage: (search: string, page: number) => ['admin', 'storage', search, page] as const,
     systemActivity: (filters: { search: string; panel: string; action: string; actor: string; entity: string; datePreset: string; dateFrom: string; dateTo: string; perPage: number; cursor: string }) =>
       ['admin', 'system-activity', filters] as const,
     systemErrors: (filters: { search: string; page: number }) => ['admin', 'system-errors', filters] as const,
@@ -66,6 +73,32 @@ export const queryKeys = {
   physio: {
     briefUsage: ['physio', 'brief-usage'] as const,
     popups: ['physio', 'popups'] as const,
+    subjective: (patientId: string) => ['physio', 'subjective', patientId] as const,
+    caseDocuments: (patientId: string, caseId: string) => ['physio', 'case-documents', patientId, caseId] as const,
+    appointments: (patientId: string) => ['physio', 'appointments', patientId] as const,
+    calendarPatients: (term: string) => ['physio', 'calendar', 'patients', term] as const,
+    bookingRequests: ['physio', 'booking-requests'] as const,
+    subscription: ['physio', 'subscription'] as const,
+    settings: ['physio', 'settings'] as const,
+    settingsCategories: (type: string) => ['physio', 'settings', 'categories', type] as const,
+    settingsBooking: ['physio', 'settings', 'booking'] as const,
+    subscriptionHistory: (page: number, order: string, date: string, recordType: string) =>
+      ['physio', 'subscription', 'history', page, order, date, recordType] as const,
+    exercises: (filters: { page: number; q: string; library_source: string; body_area: string; target_muscle: string; difficulty: string; active_status: string; sort: string }) =>
+      ['physio', 'exercises', filters] as const,
+    exercise: (id: string) => ['physio', 'exercise', id] as const,
+    exerciseUsage: (id: string, page: number, search: string, patientId: string, injuryId: string, preset: string, from: string, to: string) =>
+      ['physio', 'exercise', id, 'usage', page, search, patientId, injuryId, preset, from, to] as const,
+    dashboard: ['physio', 'dashboard'] as const,
+    income: (filters: { period: string; dateFrom: string; dateTo: string; cursor: string }) =>
+      ['physio', 'income', filters] as const,
+    analysis: (filters: { period: string; dateFrom: string; dateTo: string }) =>
+      ['physio', 'analysis', filters] as const,
+    templates: ['physio', 'templates'] as const,
+    patients: (filters: { q: string; case: string; account: string; practice: string; cursor: string }) =>
+      ['physio', 'patients', filters] as const,
+    patientProfile: (patientId: string) => ['physio', 'patient-profile', patientId] as const,
+    patientDocuments: (patientId: string) => ['physio', 'patient-documents', patientId] as const,
   },
   patient: {
     profile: (patientId: string | null) => ['patient', 'profile', patientId] as const,
