@@ -20,6 +20,7 @@ use App\Core\AgenticAi\Requests\UpdateCaseAgentBriefLimitRules;
 use App\Core\Support\EncryptedId;
 use App\Domains\Users\Models\User;
 use App\Filament\Concerns\NotifiesWithFilament;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -110,6 +111,17 @@ final class CaseBriefLimits extends Page
     public function mount(): void
     {
         $this->authorize('viewAny', CaseAgentBriefLimit::class);
+
+        if (
+            config('theralink.react_preview')
+            && SpaController::previewAllowsUser(request())
+            && request()->is('admin-dashboard', 'admin-dashboard/*')
+        ) {
+            $this->redirect('/next/admin-dashboard/ai-brief-limits', navigate: false);
+
+            return;
+        }
+
         $this->createData['requestLimit'] = (string) $this->usageRepository->defaultLimit();
     }
 
