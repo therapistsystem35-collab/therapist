@@ -12,6 +12,8 @@ use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use Livewire\Livewire;
 
 it('renders system activity and filters by panel category, action, actor, and entity type', function (): void {
+    config(['theralink.react_preview' => false]);
+
     $admin = User::factory()->admin()->create([
         'first_name' => 'Maya',
         'middle_name' => null,
