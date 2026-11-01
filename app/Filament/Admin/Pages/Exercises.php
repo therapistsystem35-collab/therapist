@@ -12,6 +12,7 @@ use App\Domains\Exercises\DTO\ListExerciseLibraryData;
 use App\Domains\Exercises\Enums\ExerciseApiPanel;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
+use App\Domains\Exercises\Support\AdminExerciseCreater;
 use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
@@ -236,17 +237,9 @@ class Exercises extends Page
                 array_merge($this->adminExercisePayloadRules(), $this->adminExerciseCreaterRules(false)),
             )->validate();
 
-            if (($validated['creater_type'] ?? '') === 'therapist') {
-                $validated['is_default'] = false;
-            } elseif (($validated['creater_type'] ?? '') === 'me') {
-                $validated['is_default'] = true;
-            }
-
-            $createrUserId = match ($validated['creater_type']) {
-                'me' => $this->resolveAdminCreaterUserIdForMePayload($validated),
-                'therapist' => (int) $validated['creater_therapist_user_id'],
-                default => null,
-            };
+            $resolved = AdminExerciseCreater::resolve($validated);
+            $validated = $resolved['validated'];
+            $createrUserId = $resolved['user_id'];
         } catch (ValidationException $exception) {
             $this->notifyValidationFailure($exception);
 

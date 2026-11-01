@@ -24,6 +24,7 @@ use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Requests\ExerciseFormRules;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
+use App\Domains\Exercises\Support\AdminExerciseCreater;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
@@ -39,7 +40,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -323,20 +323,18 @@ final class AdminExerciseController
     {
         $ownerId = isset($row['user_id']) ? (int) $row['user_id'] : null;
         $authId = auth()->id() !== null ? (int) auth()->id() : null;
-        $type = 'me';
-        $therapistId = '';
-        $other = '';
-
-        if ($ownerId !== null && $ownerId !== $authId) {
-            $match = collect($therapists)->firstWhere('user_id', $ownerId);
-            if (is_array($match)) {
-                $type = 'therapist';
-                $therapistId = (string) $match['id'];
-            } else {
-                $type = 'other';
-                $other = (string) ($row['creater_owner_label'] ?? '');
-            }
-        }
+        $creater = AdminExerciseCreater::classify(
+            $ownerId,
+            $authId,
+            array_map(static fn (array $option): int => (int) $option['user_id'], $therapists),
+            (bool) ($row['is_default'] ?? false),
+        );
+        $type = $creater['type'];
+        $match = $creater['therapist_user_id'] !== null
+            ? collect($therapists)->firstWhere('user_id', $creater['therapist_user_id'])
+            : null;
+        $therapistId = is_array($match) ? (string) $match['id'] : '';
+        $other = $type === 'other' ? (string) ($row['creater_owner_label'] ?? '') : '';
 
         $placeholder = static function (mixed $value): string {
             $text = trim((string) ($value ?? ''));
@@ -357,7 +355,7 @@ final class AdminExerciseController
             'creater_therapist_id' => $therapistId,
             'creater_other_label' => $other,
             'is_active' => (bool) ($row['is_active'] ?? true),
-            'is_default' => $type === 'me' ? true : ($type === 'therapist' ? false : (bool) ($row['is_default'] ?? false)),
+            'is_default' => $creater['is_default'],
         ];
     }
 
@@ -368,39 +366,31 @@ final class AdminExerciseController
     private function validatedWrite(array $payload, bool $forUpdate, ?Exercise $current = null): array
     {
         $payload = ExercisePayloadNormalizer::normalize($payload, mapChoicesToNull: true);
-        $type = strtolower(trim((string) ($payload['creater_type'] ?? 'me')));
-        $payload['creater_type'] = $type;
         $payload['is_active'] = array_key_exists('is_active', $payload)
             ? (bool) $payload['is_active']
             : true;
+        $payload['is_default'] = array_key_exists('is_default', $payload)
+            ? (bool) $payload['is_default']
+            : true;
 
+        $type = strtolower(trim((string) ($payload['creater_type'] ?? 'me')));
         if ($type === 'therapist') {
             $therapistToken = trim((string) ($payload['creater_therapist_id'] ?? ''));
             $payload['creater_therapist_user_id'] = $therapistToken !== '' ? EncryptedId::decode($therapistToken) : null;
-            $payload['is_default'] = false;
-        } elseif ($type === 'me') {
-            $payload['creater_therapist_user_id'] = null;
-            $payload['is_default'] = true;
-        } else {
-            $payload['creater_therapist_user_id'] = null;
-            $payload['is_default'] = (bool) ($payload['is_default'] ?? false);
         }
 
-        $types = $forUpdate ? ['me', 'therapist', 'other'] : ['me', 'therapist'];
+        $payload = AdminExerciseCreater::prepare($payload);
         $stored = $current?->only(ExerciseFormRules::CHOICE_COLUMNS) ?? [];
-        $validated = Validator::make($payload, array_merge(ExerciseFormRules::adminPayloadRules($stored), [
-            'creater_type' => ['required', Rule::in($types)],
-            'creater_therapist_user_id' => ['nullable', 'integer', 'required_if:creater_type,therapist', Rule::exists('therapist_profiles', 'user_id')],
-        ]))->validate();
+        $validated = Validator::make($payload, array_merge(
+            ExerciseFormRules::adminPayloadRules($stored),
+            AdminExerciseCreater::rules($forUpdate),
+        ))->validate();
+        $resolved = AdminExerciseCreater::resolve(
+            $validated,
+            $current?->user_id !== null ? (int) $current->user_id : null,
+        );
 
-        $userId = match ($validated['creater_type']) {
-            'me' => auth()->id() !== null ? (int) auth()->id() : null,
-            'therapist' => (int) $validated['creater_therapist_user_id'],
-            'other' => $current?->user_id !== null ? (int) $current->user_id : null,
-            default => null,
-        };
-
-        return ['validated' => $validated, 'user_id' => $userId];
+        return ['validated' => $resolved['validated'], 'user_id' => $resolved['user_id']];
     }
 
     /**

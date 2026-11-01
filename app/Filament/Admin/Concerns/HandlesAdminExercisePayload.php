@@ -7,9 +7,9 @@ namespace App\Filament\Admin\Concerns;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Requests\ExerciseFormRules;
+use App\Domains\Exercises\Support\AdminExerciseCreater;
 use App\Filament\Concerns\MapsExerciseFormPayload;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -53,23 +53,7 @@ trait HandlesAdminExercisePayload
      */
     protected function adminExerciseCreaterRules(bool $forUpdate = false): array
     {
-        $types = $forUpdate
-            ? ['me', 'therapist', 'other']
-            : ['me', 'therapist'];
-
-        return [
-            'creater_type' => ['required', Rule::in($types)],
-            'creater_me_user_id' => [
-                'nullable',
-                'integer',
-            ],
-            'creater_therapist_user_id' => [
-                'nullable',
-                'integer',
-                'required_if:creater_type,therapist',
-                Rule::exists('therapist_profiles', 'user_id'),
-            ],
-        ];
+        return AdminExerciseCreater::rules($forUpdate);
     }
 
     /**
@@ -81,27 +65,7 @@ trait HandlesAdminExercisePayload
      */
     protected function resolveAdminCreaterUserIdForMePayload(array $validated): ?int
     {
-        $authId = auth()->id();
-
-        if ($authId === null) {
-            return null;
-        }
-
-        $authInt = (int) $authId;
-
-        if (! array_key_exists('creater_me_user_id', $validated) || $validated['creater_me_user_id'] === null || $validated['creater_me_user_id'] === '') {
-            return $authInt;
-        }
-
-        $from = (int) $validated['creater_me_user_id'];
-
-        if ($from !== $authInt) {
-            throw ValidationException::withMessages([
-                'creater_me_user_id' => 'The selected user does not match your session.',
-            ]);
-        }
-
-        return $authInt;
+        return AdminExerciseCreater::sessionUserId($validated);
     }
 
     /**
@@ -125,18 +89,12 @@ trait HandlesAdminExercisePayload
         $validated = Validator::make($payload, $rules)->validate();
 
         if ($hadCreaterPayload) {
-            $resolvedUserId = match ($validated['creater_type']) {
-                'me' => $this->resolveAdminCreaterUserIdForMePayload($validated),
-                'therapist' => (int) $validated['creater_therapist_user_id'],
-                'other' => $exercise->user_id !== null ? (int) $exercise->user_id : null,
-                default => null,
-            };
-
-            if (($validated['creater_type'] ?? '') === 'therapist') {
-                $validated['is_default'] = false;
-            } elseif (($validated['creater_type'] ?? '') === 'me') {
-                $validated['is_default'] = true;
-            }
+            $resolved = AdminExerciseCreater::resolve(
+                $validated,
+                $exercise->user_id !== null ? (int) $exercise->user_id : null,
+            );
+            $validated = $resolved['validated'];
+            $resolvedUserId = $resolved['user_id'];
         } else {
             $resolvedUserId = $exercise->user_id !== null ? (int) $exercise->user_id : null;
         }
@@ -165,39 +123,7 @@ trait HandlesAdminExercisePayload
         }
 
         if ($withCreater) {
-            if (! isset($payload['creater_type']) || ! is_string($payload['creater_type'])) {
-                $payload['creater_type'] = 'me';
-            } else {
-                $payload['creater_type'] = strtolower(trim($payload['creater_type']));
-            }
-
-            if ($payload['creater_type'] !== 'therapist') {
-                $payload['creater_therapist_user_id'] = null;
-            } else {
-                $tid = $payload['creater_therapist_user_id'] ?? null;
-                if ($tid === '' || $tid === null) {
-                    $payload['creater_therapist_user_id'] = null;
-                } elseif (is_numeric($tid)) {
-                    $payload['creater_therapist_user_id'] = (int) $tid;
-                }
-            }
-
-            if ($payload['creater_type'] !== 'me') {
-                $payload['creater_me_user_id'] = null;
-            } else {
-                $mid = $payload['creater_me_user_id'] ?? null;
-                if ($mid === '' || $mid === null) {
-                    $payload['creater_me_user_id'] = null;
-                } elseif (is_numeric($mid)) {
-                    $payload['creater_me_user_id'] = (int) $mid;
-                }
-            }
-
-            if ($payload['creater_type'] === 'therapist') {
-                $payload['is_default'] = false;
-            } elseif ($payload['creater_type'] === 'me') {
-                $payload['is_default'] = true;
-            }
+            $payload = AdminExerciseCreater::prepare($payload);
         }
 
         return $payload;
@@ -216,29 +142,13 @@ trait HandlesAdminExercisePayload
 
         $uid = $row['user_id'] ?? null;
         $uid = $uid === null || $uid === '' ? null : (int) $uid;
-
-        $createrType = 'me';
-        $createrTherapistUserId = '';
-        $createrOtherLabel = '';
-
-        if ($uid !== null) {
-            if ($currentUserId !== null && $uid === $currentUserId) {
-                $createrType = 'me';
-            } elseif (in_array($uid, $therapistUserIds, true)) {
-                $createrType = 'therapist';
-                $createrTherapistUserId = (string) $uid;
-            } else {
-                $createrType = 'other';
-                $createrOtherLabel = (string) ($row['creater_owner_label'] ?? 'Linked user #'.$uid);
-            }
-        }
-
-        $isDefault = (bool) ($row['is_default'] ?? false);
-        if ($createrType === 'me') {
-            $isDefault = true;
-        } elseif ($createrType === 'therapist') {
-            $isDefault = false;
-        }
+        $creater = AdminExerciseCreater::classify($uid, $currentUserId, $therapistUserIds, (bool) ($row['is_default'] ?? false));
+        $createrType = $creater['type'];
+        $createrTherapistUserId = $creater['therapist_user_id'] !== null ? (string) $creater['therapist_user_id'] : '';
+        $createrOtherLabel = $createrType === 'other'
+            ? (string) ($row['creater_owner_label'] ?? 'Linked user #'.$uid)
+            : '';
+        $isDefault = $creater['is_default'];
 
         return [
             ...$clinical,
