@@ -40,6 +40,28 @@ export const queryKeys = {
     templateOptions: ['admin', 'templates', 'options'] as const,
     subscriptionPlans: (status: string, billing: string) => ['admin', 'subscription-plans', status, billing] as const,
     subscriptionPlanPreview: ['admin', 'subscription-plans', 'preview'] as const,
+    planDetails: (id: string, type: string, status: string) => ['admin', 'plan-details', id, type, status] as const,
+    billing: (filters: { search: string; status: string; plan: string; order: string; page: number }) =>
+      ['admin', 'billing', filters] as const,
+    whishPay: (externalId: string) => ['admin', 'whish-pay', externalId] as const,
+    companyExpenses: (filters: { category: string; preset: string; dateFrom: string; dateTo: string; page: number }) =>
+      ['admin', 'company-expenses', filters] as const,
+    analytics: (filters: { period: string; dateFrom: string; dateTo: string; compare: boolean; plan: string; therapist: string }) =>
+      ['admin', 'analytics', filters] as const,
+    contactSubmissions: (filters: { search: string; enquiry: string; datePreset: string; dateFrom: string; dateTo: string; page: number }) =>
+      ['admin', 'contact-submissions', filters] as const,
+    storage: (search: string) => ['admin', 'storage', search] as const,
+    systemActivity: (filters: { search: string; panel: string; action: string; actor: string; entity: string; datePreset: string; dateFrom: string; dateTo: string; perPage: number; cursor: string }) =>
+      ['admin', 'system-activity', filters] as const,
+    systemErrors: (filters: { search: string; page: number }) => ['admin', 'system-errors', filters] as const,
+    settings: ['admin', 'settings'] as const,
+    seeds: ['admin', 'seeds'] as const,
+    blogCategories: (search: string) => ['admin', 'blog-categories', search] as const,
+    blogCategory: (id: string) => ['admin', 'blog-categories', id] as const,
+    blogPosts: (filters: { search: string; status: string; locale: string; category: string; page: number }) =>
+      ['admin', 'blog-posts', filters] as const,
+    blogPost: (id: string) => ['admin', 'blog-posts', id] as const,
+    blogPostOptions: ['admin', 'blog-posts', 'options'] as const,
   },
   physio: {
     briefUsage: ['physio', 'brief-usage'] as const,

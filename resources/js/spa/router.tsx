@@ -16,6 +16,20 @@ import { ExerciseLibraryImportPage } from './pages/admin/ExerciseLibraryImport';
 import { TemplatesPage } from './pages/admin/Templates';
 import { SubscriptionPlansPage } from './pages/admin/SubscriptionPlans';
 import { SubscriptionPlansViewModePage } from './pages/admin/SubscriptionPlansViewMode';
+import { PlanDetailsPage } from './pages/admin/PlanDetails';
+import { BillingPage } from './pages/admin/Billing';
+import { WhishPayPage } from './pages/admin/WhishPay';
+import { CompanyExpensesPage } from './pages/admin/CompanyExpenses';
+import { AnalyticsPage } from './pages/admin/Analytics';
+import { ContactSubmissionsPage } from './pages/admin/ContactSubmissions';
+import { StoragePage } from './pages/admin/Storage';
+import { SystemActivityPage } from './pages/admin/SystemActivity';
+import { SystemErrorsPage } from './pages/admin/SystemErrors';
+import { SystemSettingsPage } from './pages/admin/SystemSettings';
+import { SeedsPage } from './pages/admin/Seeds';
+import { BlogPostsPage } from './pages/admin/BlogPosts';
+import { BlogPostFormPage } from './pages/admin/BlogPostForm';
+import { BlogCategoriesPage, BlogCategoryFormPage } from './pages/admin/BlogCategories';
 import { NotMigrated } from './pages/_preview/NotMigrated';
 import { ProfilePage } from './pages/patient/ProfilePage';
 import { HomePage } from './pages/patient/HomePage';
@@ -60,6 +74,23 @@ export const router = createBrowserRouter(
         { path: 'templates', element: <TemplatesPage /> },
         { path: 'subscription-plans', element: <SubscriptionPlansPage /> },
         { path: 'subscription-plans/view-mode', element: <SubscriptionPlansViewModePage /> },
+        { path: 'plan-details', element: <PlanDetailsPage /> },
+        { path: 'billing', element: <BillingPage /> },
+        { path: 'whish-pay', element: <WhishPayPage /> },
+        { path: 'company-expenses', element: <CompanyExpensesPage /> },
+        { path: 'analytics', element: <AnalyticsPage /> },
+        { path: 'contact-submissions', element: <ContactSubmissionsPage /> },
+        { path: 'storage', element: <StoragePage /> },
+        { path: 'system-activity', element: <SystemActivityPage /> },
+        { path: 'system-errors', element: <SystemErrorsPage /> },
+        { path: 'settings', element: <SystemSettingsPage /> },
+        { path: 'seeds', element: <SeedsPage /> },
+        { path: 'blog-posts', element: <BlogPostsPage /> },
+        { path: 'blog-posts/create', element: <BlogPostFormPage /> },
+        { path: 'blog-posts/:postId/edit', element: <BlogPostFormPage /> },
+        { path: 'blog-categories', element: <BlogCategoriesPage /> },
+        { path: 'blog-categories/create', element: <BlogCategoryFormPage /> },
+        { path: 'blog-categories/:categoryId/edit', element: <BlogCategoryFormPage /> },
         { path: 'notifications', element: <NotificationsPage /> },
         { path: '*', element: <NotMigrated /> },
       ],

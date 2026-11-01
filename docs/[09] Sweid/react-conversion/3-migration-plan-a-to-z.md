@@ -416,22 +416,22 @@ Ordered from simple to hardest so shared components mature before the clinical p
 | A10 | Exercise library import | `exercise-library-import` | `ExerciseLibraryImport` | ✅ `pages/admin/10-exercise-library-import.md` | ✅ React page |
 | A11 | Templates | `templates` | `Templates` | ✅ | ✅ |
 | A12 | Subscription plans + view mode | `subscription-plans`, `subscription-plans/view-mode` | `SubscriptionPlans*` | ✅ | ✅ |
-| A13 | Plan details | `plan-details` | `PlanDetails` | ☐ | ☐ |
-| A14 | Billing + payments table | `billing` | `Billing` + `AdminPaymentsTable` | ☐ | ☐ |
-| A15 | Whish Pay | `whish-pay` | `WhishPay` | ☐ | ☐ |
-| A16 | Company expenses | `company-expenses` | `CompanyExpenses` | ☐ | ☐ |
-| A17 | Analytics | `analytics` | `Analytics` | ☐ | ☐ |
+| A13 | Plan details | `plan-details` | `PlanDetails` | ✅ | ✅ |
+| A14 | Billing + payments table | `billing` | `Billing` + `AdminPaymentsTable` | ✅ | ✅ |
+| A15 | Whish Pay | `whish-pay` | `WhishPay` | ✅ | ✅ |
+| A16 | Company expenses | `company-expenses` | `CompanyExpenses` | ✅ | ✅ |
+| A17 | Analytics | `analytics` | `Analytics` | ✅ | ✅ |
 | A18 | AI usage | `ai-usage` | `AiUsage` | ☐ | ☐ |
 | A19 | AI brief limits | `ai-brief-limits` | `CaseBriefLimits` | ☐ | ☐ |
 | A20 | Leads | `leads` | `Leads` | ☐ | ☐ |
-| A21 | Contact submissions | `contact-submissions` | `ContactSubmissions` | ☐ | ☐ |
-| A22 | Storage | `storage` | `Storage/StoragePage` | ☐ | ☐ |
-| A23 | System activity | `system-activity` | `SystemActivity` | ☐ | ☐ |
-| A24 | System errors | `system-errors` | `SystemErrors` | ☐ | ☐ |
-| A25 | System settings | `settings` | `SystemSettings` | ☐ | ☐ |
-| A26 | Seeds | `seeds` | `Seeds` | ☐ | ☐ |
-| A27 | Blog posts (list, create, edit) | `blog-posts/...` | `BlogPostResource` | ☐ | ☐ |
-| A28 | Blog categories (list, create, edit) | `blog-categories/...` | `BlogCategoryResource` | ☐ | ☐ |
+| A21 | Contact submissions | `contact-submissions` | `ContactSubmissions` | ✅ `pages/admin/21-contact-submissions.md` | ✅ React page |
+| A22 | Storage | `storage` | `Storage/StoragePage` | ✅ `pages/admin/22-storage.md` | ✅ React page |
+| A23 | System activity | `system-activity` | `SystemActivity` | ✅ `pages/admin/23-system-activity.md` | ✅ React page |
+| A24 | System errors | `system-errors` | `SystemErrors` | ✅ `pages/admin/24-system-errors.md` | ✅ React page |
+| A25 | System settings | `settings` | `SystemSettings` | ✅ `pages/admin/25-system-settings.md` | ✅ React page |
+| A26 | Seeds | `seeds` | `Seeds` | ✅ `pages/admin/26-seeds.md` | ✅ React page |
+| A27 | Blog posts (list, create, edit) | `blog-posts/...` | `BlogPostResource` | ✅ `pages/admin/27-blog-posts.md` | ✅ React page |
+| A28 | Blog categories (list, create, edit) | `blog-categories/...` | `BlogCategoryResource` | ✅ `pages/admin/28-blog-categories.md` | ✅ React page |
 
 > Blog admin is the only place using Filament **Resources** (auto-generated forms and tables). Its markup comes from Filament's vendor views, so its spec must list the generated form fields and table columns from `BlogPostResource` / `BlogCategoryResource`.
 
