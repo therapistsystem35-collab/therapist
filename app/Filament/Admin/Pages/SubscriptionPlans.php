@@ -16,6 +16,7 @@ use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -43,6 +44,19 @@ class SubscriptionPlans extends Page
     public string $statusFilter = 'all';
 
     public string $billingPeriodFilter = 'all';
+
+    public function mount(): void
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
+        if (
+            config('theralink.react_preview')
+            && SpaController::previewAllowsUser(request())
+            && request()->is('admin-dashboard', 'admin-dashboard/*')
+        ) {
+            $this->redirect('/next/admin-dashboard/subscription-plans', navigate: false);
+        }
+    }
 
     public function getHeading(): string|Htmlable|null
     {

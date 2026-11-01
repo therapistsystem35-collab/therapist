@@ -14,6 +14,7 @@ use App\Domains\Templates\Support\SurveyJsTemplateMapper;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Http\Controllers\Spa\SpaController;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -118,6 +119,16 @@ class Templates extends Page
     public function mount(TherapistUserSelectRepository $therapistUserSelectRepository): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
+
+        if (
+            config('theralink.react_preview')
+            && SpaController::previewAllowsUser(request())
+            && request()->is('admin-dashboard', 'admin-dashboard/*')
+        ) {
+            $this->redirect('/next/admin-dashboard/templates', navigate: false);
+
+            return;
+        }
 
         $this->activeTherapists = $therapistUserSelectRepository->activeTherapistsForAdminSelectOrderedByLabel();
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Subscriptions\DTO\CreateDiscountSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Enums\DiscountType;
@@ -87,7 +88,10 @@ class PlanDetails extends Page
 
     public function mount(): void
     {
-        $planId = (int) request()->query('plan_id', 0);
+        $rawPlanId = trim((string) request()->query('plan_id', ''));
+        $planId = ctype_digit($rawPlanId)
+            ? (int) $rawPlanId
+            : ($rawPlanId !== '' ? EncryptedId::decode($rawPlanId) : 0);
 
         if ($planId <= 0) {
             abort(404);

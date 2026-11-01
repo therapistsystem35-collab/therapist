@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Support\EncryptedId;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Templates\Models\Template;
+use App\Domains\Users\Models\User;
+
+beforeEach(function (): void {
+    $this->withoutVite();
+});
+
+it('lists default templates for an admin and hides numeric ids', function (): void {
+    $admin = User::factory()->admin()->create();
+    $template = Template::query()->create([
+        'user_id' => $admin->id,
+        'name' => 'Intake',
+        'desc' => 'First visit',
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => true,
+    ]);
+
+    $response = $this->actingAs($admin)
+        ->getJson('/api/admin/templates')
+        ->assertOk()
+        ->assertJsonPath('data.0.name', 'Intake')
+        ->assertJsonPath('data.0.owner_label', $admin->fullName().' (Admin)');
+
+    expect($response->json('data.0.id'))->toBeString()
+        ->and(EncryptedId::decode($response->json('data.0.id')))->toBe((int) $template->id)
+        ->and($response->json('data.0'))->not->toHaveKey('user_id');
+});
+
+it('refuses the template library to a therapist', function (): void {
+    $therapist = User::factory()->therapist()->create();
+
+    $this->actingAs($therapist)
+        ->getJson('/api/admin/templates')
+        ->assertForbidden();
+});
+
+it('rejects a template create with no name', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/templates', [
+            'owner_type' => 'admin',
+            'desc' => 'Missing a name',
+            'type' => 'custom',
+            'applies_to_case' => true,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['name']);
+});
+
+it('lists subscription plans for an admin and hides numeric ids', function (): void {
+    $admin = User::factory()->admin()->create();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Clinic']);
+
+    $response = $this->actingAs($admin)
+        ->getJson('/api/admin/subscription-plans')
+        ->assertOk()
+        ->assertJsonPath('data.0.name', 'Clinic')
+        ->assertJsonPath('meta.has_any', true);
+
+    expect($response->json('data.0.id'))->toBeString()
+        ->and(EncryptedId::decode($response->json('data.0.id')))->toBe((int) $plan->id)
+        ->and($response->json('data.0'))->not->toHaveKey('plan_id');
+});
+
+it('previews active plans with encrypted ids', function (): void {
+    $admin = User::factory()->admin()->create();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Preview tier', 'is_active' => true]);
+
+    $response = $this->actingAs($admin)
+        ->getJson('/api/admin/subscription-plans/preview')
+        ->assertOk()
+        ->assertJsonPath('data.plans.0.name', 'Preview tier');
+
+    expect(EncryptedId::decode($response->json('data.plans.0.id')))->toBe((int) $plan->id);
+});
+
+it('refuses subscription plans to a therapist', function (): void {
+    $therapist = User::factory()->therapist()->create();
+
+    $this->actingAs($therapist)
+        ->getJson('/api/admin/subscription-plans')
+        ->assertForbidden();
+});
+
+it('rejects a plan create with no billing period', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/subscription-plans', [
+            'name' => 'Orphan',
+            'price' => 20,
+            'max_patients' => 10,
+            'max_storage_gb' => 1,
+            'has_1_month' => false,
+            'has_12_month' => false,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['has_12_month']);
+});
+
+it('redirects the template and plan pages to the react preview', function (): void {
+    config(['theralink.react_preview' => true]);
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->get('/admin-dashboard/templates')
+        ->assertRedirect('/next/admin-dashboard/templates');
+
+    $this->actingAs($admin)
+        ->get('/admin-dashboard/subscription-plans')
+        ->assertRedirect('/next/admin-dashboard/subscription-plans');
+
+    $this->actingAs($admin)
+        ->get('/admin-dashboard/subscription-plans/view-mode')
+        ->assertRedirect('/next/admin-dashboard/subscription-plans/view-mode');
+});
