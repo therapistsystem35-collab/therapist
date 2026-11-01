@@ -356,12 +356,14 @@ Smallest panel, separate shell. It proves auth, API, shell, theme, modals, chart
 | # | Page | URL (`/patient-dashboard/...`) | Source | Spec | Build |
 |---|---|---|---|---|---|
 | P0 | Patient shell | — | `PatientPanelProvider` | ✅ `pages/patient/00-shell.md` | ✅ Phase 1.6 `PatientShell` on `work/from-play` |
-| P1 | Profile | `profile` | `Patient/Pages/Profile` | ✅ `01-profile.md` | ✅ on `work/from-play` (`/next/patient-dashboard/profile`) |
-| P2 | Notifications (shared with F1, A2) | `notifications` | `Patient/Pages/Notifications` | ✅ `02-notifications.md` | ✅ on `work/from-play` (`/next/patient-dashboard/notifications`) |
-| P3 | Home ("Your treatment") | `/` (panel root) | `Patient/Pages/Reports` | ✅ `03-home-reports.md` | ✅ on `work/from-play` (`/next/patient-dashboard`) |
-| P4 | Therapist detail | `therapist/{id}` | `Patient/Pages/TherapistDetail` | ✅ `04-therapist-detail.md` | ✅ on `work/from-play` (`/next/patient-dashboard/therapist/{id}`) |
-| P5 | Case detail | `case/{id}` | `Patient/Pages/CaseDetail` | ✅ `05-case-detail.md` | ✅ on `work/from-play` (`/next/patient-dashboard/case/{id}`) |
-| P6 | Book appointment | `book-appointment` | `Patient/Pages/BookAppointment` | ✅ `06-book-appointment.md` | ✅ on `work/from-play` (`/next/patient-dashboard/book-appointment`) |
+| P1 | Profile | `profile` | `Patient/Pages/Profile` | ✅ `01-profile.md` | ✅ (`/patient-dashboard/profile`) |
+| P2 | Notifications (shared with F1, A2) | `notifications` | `Patient/Pages/Notifications` | ✅ `02-notifications.md` | ✅ (`/patient-dashboard/notifications`) |
+| P3 | Home ("Your treatment") | `/` (panel root) | `Patient/Pages/Reports` | ✅ `03-home-reports.md` | ✅ (`/patient-dashboard`) |
+| P4 | Therapist detail | `therapist/{id}` | `Patient/Pages/TherapistDetail` | ✅ `04-therapist-detail.md` | ✅ (`/patient-dashboard/therapist/{id}`) |
+| P5 | Case detail | `case/{id}` | `Patient/Pages/CaseDetail` | ✅ `05-case-detail.md` | ✅ (`/patient-dashboard/case/{id}`) |
+| P6 | Book appointment | `book-appointment` | `Patient/Pages/BookAppointment` | ✅ `06-book-appointment.md` | ✅ (`/patient-dashboard/book-appointment`) |
+
+Patient panel cut over: `/patient-dashboard` serves the React app (basename `""`). `/next/patient-dashboard` redirects there. Report PDFs and export downloads stay server routes. Physio and Admin still use the `/next` preview. The Filament package stays until those panels are cut over.
 
 After the pilot, **stop and review**: adjust the bedrock (components, spec template, API conventions) before starting Physio.
 
@@ -401,19 +403,19 @@ Ordered from simple to hardest so shared components mature before the clinical p
 
 | # | Page | URL (`/admin-dashboard/...`) | Source | Spec | Build |
 |---|---|---|---|---|---|
-| A0 | Admin shell | — | `AdminPanelProvider` | ☐ | ☐ |
+| A0 | Admin shell | — | `AdminPanelProvider` | ✅ `pages/_shared/shells.md` | ✅ React shell |
 | A1 | Dashboard | `/` | `Dashboard` | ✅ `pages/admin/01-dashboard.md` | ✅ React shell |
-| A2 | Notifications | `notifications` | `Notifications` | ☐ | ☐ |
+| A2 | Notifications | `notifications` | `Notifications` | ✅ `pages/admin/02-notifications.md` | ✅ React page |
 | A3 | Admins | `admins` | `Admins` | ✅ `pages/admin/03-admins.md` | ✅ React page |
-| A4 | Therapists | `therapists` | `Therapist/Therapists` + `AdminTherapistCreateModal` | ☐ | ☐ |
-| A5 | Therapist details (profile, subscription, activity, quota tabs) | `therapist-details` | `Therapist/TherapistDetails` + tab islands | ☐ | ☐ |
-| A6 | Patients | `patients` | `Patients` + `AdminPatientModal` | ☐ | ☐ |
-| A7 | Patient detail | `patient-detail` | `PatientDetail` | ☐ | ☐ |
-| A8 | Exercises | `exercises` | `Exercises` | ☐ | ☐ |
-| A9 | Exercise details | `exercise-details` | `ExerciseDetails` | ☐ | ☐ |
-| A10 | Exercise library import | `exercise-library-import` | `ExerciseLibraryImport` | ☐ | ☐ |
-| A11 | Templates | `templates` | `Templates` | ☐ | ☐ |
-| A12 | Subscription plans + view mode | `subscription-plans`, `subscription-plans/view-mode` | `SubscriptionPlans*` | ☐ | ☐ |
+| A4 | Therapists | `therapists` | `Therapist/Therapists` + `AdminTherapistCreateModal` | ✅ `pages/admin/04-therapists.md` | ✅ React page |
+| A5 | Therapist details (profile, subscription, activity, quota tabs) | `therapist-details` | `Therapist/TherapistDetails` + tab islands | ✅ `pages/admin/05-therapist-details.md` | ✅ React page |
+| A6 | Patients | `patients` | `Patients` + `AdminPatientModal` | ✅ `pages/admin/06-patients.md` | ✅ React page |
+| A7 | Patient detail | `patient-detail` | `PatientDetail` | ✅ `pages/admin/07-patient-detail.md` | ✅ React page |
+| A8 | Exercises | `exercises` | `Exercises` | ✅ `pages/admin/08-exercises.md` | ✅ React page |
+| A9 | Exercise details | `exercise-details` | `ExerciseDetails` | ✅ `pages/admin/09-exercise-details.md` | ✅ React page |
+| A10 | Exercise library import | `exercise-library-import` | `ExerciseLibraryImport` | ✅ `pages/admin/10-exercise-library-import.md` | ✅ React page |
+| A11 | Templates | `templates` | `Templates` | ✅ | ✅ |
+| A12 | Subscription plans + view mode | `subscription-plans`, `subscription-plans/view-mode` | `SubscriptionPlans*` | ✅ | ✅ |
 | A13 | Plan details | `plan-details` | `PlanDetails` | ☐ | ☐ |
 | A14 | Billing + payments table | `billing` | `Billing` + `AdminPaymentsTable` | ☐ | ☐ |
 | A15 | Whish Pay | `whish-pay` | `WhishPay` | ☐ | ☐ |
@@ -459,9 +461,11 @@ Stays Blade in every case: mail (`resources/views/mail`), PDF and Excel exports 
 
 ## Phase 7 — Cutover and cleanup
 
+The page-by-page walk for every portal and every page outside the panels is `5-phase-7-checklist.md`. Patient is first, on `/patient-dashboard` (already cut over). Physio and Admin stay on `/next` until their own cutover. CSS cleanup stays last.
+
 Per panel (Patient → Physio → Admin), once every row in its table is ✅:
 
-1. This is the first time browser and e2e checks run. Walk every page of the panel on `/next` against its spec (desktop and mobile, three Physio themes, each modal and tab open), then the CSS leak check.
+1. This is the first time browser and e2e checks run. Walk every page of the panel against its spec (desktop and mobile, Colored / White / Dark where that panel has them, each modal and tab open), then the CSS leak check. Use `5-phase-7-checklist.md`.
 2. Deploy to staging, set `basename=""`, and point the panel path (`/physio-dashboard/*`) at the SPA. Remove the panel's `PanelProvider` from `bootstrap/providers.php`.
 3. Smoke test on staging: login per role, deep-link hard refresh, exports, realtime notifications, uploads (20 MB limit), 2FA.
 4. Promote to `dev` → `main` through the normal flow (`docs/[12] Instructions/git-and-deploy-flow.md`). Keep the previous image tag ready for rollback.

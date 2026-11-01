@@ -13,6 +13,33 @@ export const queryKeys = {
     onlineAccounts: (adminIds: number[], therapistIds: number[]) =>
       ['admin', 'dashboard', 'online-accounts', adminIds, therapistIds] as const,
     admins: (page: number) => ['admin', 'admins', page] as const,
+    broadcastPlans: ['admin', 'broadcast', 'plans'] as const,
+    broadcastUsers: (term: string, exclude: string[]) => ['admin', 'broadcast', 'users', term, exclude] as const,
+    broadcastPreview: (audience: string, planId: string, userIds: string[]) =>
+      ['admin', 'broadcast', 'preview', audience, planId, userIds] as const,
+    therapists: (filters: { search: string; status: string; planId: string; ending: string; page: number }) =>
+      ['admin', 'therapists', filters] as const,
+    therapistOptions: ['admin', 'therapists', 'options'] as const,
+    therapist: (id: string) => ['admin', 'therapist', id] as const,
+    therapistSubscriptions: (id: string, page: number, validityPage: number, search: string, status: string) =>
+      ['admin', 'therapist', id, 'subscriptions', page, validityPage, search, status] as const,
+    therapistQuota: (id: string, page: number) => ['admin', 'therapist', id, 'quota', page] as const,
+    therapistActivity: (id: string, period: string, from: string, to: string) =>
+      ['admin', 'therapist', id, 'activity', period, from, to] as const,
+    patients: (filters: { search: string; therapist: string; caseStatus: string; accountStatus: string; page: number }) =>
+      ['admin', 'patients', filters] as const,
+    patient: (id: string) => ['admin', 'patient', id] as const,
+    exercises: (filters: { search: string; bodyArea: string; difficulty: string; activeStatus: string; defaultFilter: string; page: number }) =>
+      ['admin', 'exercises', filters] as const,
+    exerciseOptions: ['admin', 'exercises', 'options'] as const,
+    exercise: (id: string) => ['admin', 'exercise', id] as const,
+    exerciseUsage: (id: string, page: number, search: string, therapist: string) =>
+      ['admin', 'exercise', id, 'usage', page, search, therapist] as const,
+    exerciseImport: (search: string) => ['admin', 'exercise-import', search] as const,
+    templates: ['admin', 'templates'] as const,
+    templateOptions: ['admin', 'templates', 'options'] as const,
+    subscriptionPlans: (status: string, billing: string) => ['admin', 'subscription-plans', status, billing] as const,
+    subscriptionPlanPreview: ['admin', 'subscription-plans', 'preview'] as const,
   },
   physio: {
     briefUsage: ['physio', 'brief-usage'] as const,

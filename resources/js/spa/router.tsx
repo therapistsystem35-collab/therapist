@@ -6,6 +6,16 @@ import { AuthLayout } from './shells/AuthLayout';
 import { LoginPage } from './pages/auth/LoginPage';
 import { AdminDashboard } from './pages/admin/Dashboard';
 import { AdminsPage } from './pages/admin/Admins';
+import { TherapistsPage } from './pages/admin/Therapists';
+import { TherapistDetailsPage } from './pages/admin/TherapistDetails';
+import { PatientsPage } from './pages/admin/Patients';
+import { PatientDetailPage } from './pages/admin/PatientDetail';
+import { ExercisesPage } from './pages/admin/Exercises';
+import { ExerciseDetailsPage } from './pages/admin/ExerciseDetails';
+import { ExerciseLibraryImportPage } from './pages/admin/ExerciseLibraryImport';
+import { TemplatesPage } from './pages/admin/Templates';
+import { SubscriptionPlansPage } from './pages/admin/SubscriptionPlans';
+import { SubscriptionPlansViewModePage } from './pages/admin/SubscriptionPlansViewMode';
 import { NotMigrated } from './pages/_preview/NotMigrated';
 import { ProfilePage } from './pages/patient/ProfilePage';
 import { HomePage } from './pages/patient/HomePage';
@@ -40,6 +50,17 @@ export const router = createBrowserRouter(
       children: [
         { index: true, element: <AdminDashboard /> },
         { path: 'admins', element: <AdminsPage /> },
+        { path: 'therapists', element: <TherapistsPage /> },
+        { path: 'therapist-details', element: <TherapistDetailsPage /> },
+        { path: 'patients', element: <PatientsPage /> },
+        { path: 'patient-detail', element: <PatientDetailPage /> },
+        { path: 'exercises', element: <ExercisesPage /> },
+        { path: 'exercise-details', element: <ExerciseDetailsPage /> },
+        { path: 'exercise-library-import', element: <ExerciseLibraryImportPage /> },
+        { path: 'templates', element: <TemplatesPage /> },
+        { path: 'subscription-plans', element: <SubscriptionPlansPage /> },
+        { path: 'subscription-plans/view-mode', element: <SubscriptionPlansViewModePage /> },
+        { path: 'notifications', element: <NotificationsPage /> },
         { path: '*', element: <NotMigrated /> },
       ],
     },
