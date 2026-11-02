@@ -65,6 +65,13 @@ function submitActivationPassword(string $token, string $password = 'SecurePass1
     ]));
 }
 
+function activationSpaState(\Illuminate\Testing\TestResponse $response): ?string
+{
+    $response->assertOk()->assertViewIs('spa-auth');
+
+    return data_get($response->viewData('spaConfig'), 'auth.activate');
+}
+
 function sendActivationForPatient(Patient $patient, string $phone, int $actorUserId): void
 {
     app(AccountActivationService::class)->sendPatientActivation((int) $patient->id, $phone, $actorUserId,
@@ -166,9 +173,7 @@ describe('Activation link — set password flow', function (): void {
         $url = app(AccountActivationService::class)->issueActivationUrl($user);
         $token = extractActivationToken($url);
 
-        $this->get('/activate/'.$token)
-            ->assertOk()
-            ->assertSee('Create a password to activate your account');
+        expect(activationSpaState($this->get('/activate/'.$token)))->toBe('valid');
     });
 
     it('sets password, marks token consumed, and redirects to login with success flash', function (): void {
@@ -194,10 +199,7 @@ describe('Activation link — set password flow', function (): void {
 
         submitActivationPassword($token);
 
-        $this->get('/activate/'.$token)
-            ->assertOk()
-            ->assertSee('Account already activated')
-            ->assertSee('Go to login');
+        expect(activationSpaState($this->get('/activate/'.$token)))->toBe('consumed');
     });
 
     it('shows expired state for an expired token and blocks password set', function (): void {
@@ -207,13 +209,13 @@ describe('Activation link — set password flow', function (): void {
 
         Carbon::setTestNow(now()->addHours(49));
 
-        $this->get('/activate/'.$token)
-            ->assertOk()
-            ->assertSee('Activation link expired');
+        expect(activationSpaState($this->get('/activate/'.$token)))->toBe('expired');
+        expect(activationSpaState(submitActivationPassword($token)))->toBe('expired');
 
-        submitActivationPassword($token)
-            ->assertOk()
-            ->assertSee('Activation link expired');
+        $this->postJson('/activate/'.$token, withTurnstile([
+            'password' => 'SecurePass1!',
+            'password_confirmation' => 'SecurePass1!',
+        ]))->assertOk()->assertExactJson(['activate' => 'expired']);
 
         expect(Hash::check('SecurePass1!', (string) $user->fresh()->password))->toBeFalse();
 
@@ -229,7 +231,7 @@ describe('Activation link — set password flow', function (): void {
 
         Carbon::setTestNow(now()->addHours(49));
 
-        submitActivationPassword($token)->assertOk()->assertSee('Activation link expired');
+        expect(activationSpaState(submitActivationPassword($token)))->toBe('expired');
 
         Carbon::setTestNow();
     });
@@ -243,9 +245,7 @@ describe('Activation link — set password flow', function (): void {
 
         submitActivationPassword($token, 'FirstPass1!');
 
-        submitActivationPassword($token, 'SecondPass1!')
-            ->assertOk()
-            ->assertSee('Account already activated');
+        expect(activationSpaState(submitActivationPassword($token, 'SecondPass1!')))->toBe('consumed');
     });
 });
 
