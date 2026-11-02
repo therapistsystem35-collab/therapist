@@ -65,7 +65,10 @@ $panel('admin', EnsureUserIsAdmin::class, function () use ($spa): void {
     $page('/blog-categories', 'filament.admin.resources.blog-categories.index');
     $page('/blog-categories/create', 'filament.admin.resources.blog-categories.create');
     $page('/blog-categories/{record}/edit', 'filament.admin.resources.blog-categories.edit');
-    Route::get('/{path}', SpaController::class)->where('path', '.*')->defaults('panel', 'admin');
+    // Keep POST-only export URLs from matching the SPA fallback (GET must 405).
+    Route::get('/{path}', SpaController::class)
+        ->where('path', '^(?!exports(?:/|$)|therapist-exports(?:/|$)).*')
+        ->defaults('panel', 'admin');
 });
 
 $panel('physio', EnsureUserIsPhysioTherapist::class, function () use ($spa): void {
@@ -100,7 +103,10 @@ $panel('physio', EnsureUserIsPhysioTherapist::class, function () use ($spa): voi
     $page('/patients/session', 'filament.physio.pages.patients.session');
     $page('/patients/subjective-info', 'filament.physio.pages.patients.subjective-info');
     $page('/templates/create', 'filament.physio.pages.templates.create');
-    Route::get('/{path}', SpaController::class)->where('path', '.*')->defaults('panel', 'physio');
+    // Keep POST-only export URLs from matching the SPA fallback (GET must 405).
+    Route::get('/{path}', SpaController::class)
+        ->where('path', '^(?!exports(?:/|$)|physio-exports(?:/|$)).*')
+        ->defaults('panel', 'physio');
 });
 
 $panel('patient', EnsureUserIsPatient::class, function () use ($spa): void {
@@ -140,5 +146,8 @@ $panel('patient', EnsureUserIsPatient::class, function () use ($spa): void {
     $page('/book-appointment', 'filament.patient.pages.book-appointment');
     $page('/therapist/{encryptedPatientId}', 'filament.patient.pages.therapist.{encryptedPatientId}');
     $page('/case/{encryptedInjuryId}', 'filament.patient.pages.case.{encryptedInjuryId}');
-    Route::get('/{path}', SpaController::class)->where('path', '.*')->defaults('panel', 'patient');
+    // Export + download routes are registered above; do not SPA-catch those prefixes.
+    Route::get('/{path}', SpaController::class)
+        ->where('path', '^(?!exports(?:/|$)|view(?:/|$)).*')
+        ->defaults('panel', 'patient');
 });
