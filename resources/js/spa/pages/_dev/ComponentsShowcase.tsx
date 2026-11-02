@@ -62,21 +62,7 @@ import { SurveyForm, type SurveySchema } from '../../components/survey/SurveyFor
 import type { PhoneCountryOption } from '../../lib/phone';
 import type { TimezoneOption } from '../../components/form/TimezoneSelect';
 
-/* Same stylesheets the Physio panel loads for these components (dev page only). */
-import '../../../../../public/css/filament/shared/manrope.css';
-import '../../../../../public/css/filament/Physio/theme-tokens.css';
-import '../../../../../public/css/filament/shared/nationality-select.css';
-import '../../../../../public/css/filament/shared/animated-cover.css';
-import '../../../../../public/css/filament/shared/pagination-footer.css';
-import '../../../../../public/css/filament/shared/empty-state.css';
-import '../../../../../public/css/filament/loading.css';
-import '../../../../../public/css/filament/page-loader.css';
-import '../../../../../public/css/filament/Physio/physio-pcd-components.css';
-import '../../../../../public/css/filament/form-modal.css';
-import '../../styles/tokens.css';
-import '../../../../../public/css/filament/modal-overlay.css';
-import '../../../../../public/css/filament/Physio/Patient/patientMedicalHistory.css';
-import '../../../../../public/css/filament/Physio/Pages/settings.css';
+/* Kit showcase uses the panel Vite stylesheet from the SPA host; no legacy filament CSS. */
 
 /**
  * /next/_components — dev-only showcase of every Phase 1.7 shared component with its states.
@@ -131,7 +117,7 @@ class ShowcaseBoundary extends Component<{ children: ReactNode }, { message: str
 
   render() {
     if (this.state.message) {
-      return <p className="tm-error">This demo failed to render: {this.state.message}</p>;
+      return <p>This demo failed to render: {this.state.message}</p>;
     }
     return this.props.children;
   }
@@ -148,7 +134,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /**
  * Phase 0 contract. Names and allowed props match
- * docs/[09] Sweid/react-conversion/6-design-system-plan.md.
+ * docs/[09] Sweid/react-conversion/6-design-billing-plan.md.
  * The control under each list is the live component. A page may pass only the listed props.
  */
 function ContractRow({ name, allowed, live, children }: { name: string; allowed: string; live?: string; children?: ReactNode }) {
@@ -408,7 +394,7 @@ export function ComponentsShowcase() {
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col gap-3">
+    <div className="flex w-full flex-col gap-3">
       <Page>
       <PageHeader
         title="Shared components"
@@ -634,7 +620,7 @@ export function ComponentsShowcase() {
           ]}
         />
         <Popover trigger={<Button variant="secondary">Open popover</Button>}>
-          <p className="tm-hint">Same panel as the account menu.</p>
+          <p>Same panel as the account menu.</p>
         </Popover>
         <Tooltip label="Save changes">
           <Button>Hover</Button>

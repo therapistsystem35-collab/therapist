@@ -215,11 +215,11 @@ export function SubscriptionPage() {
           <div id="billing-panel-plan" role="tabpanel" aria-labelledby="billing-tab-plan">
             <div aria-label="Subscription overview">
               {current ? (
-                <section aria-labelledby="current-plan-heading">
+                <section aria-labelledby="active-subscription-heading">
                   <div>
                     <div>
                       <div>
-                        <h2 id="current-plan-heading">{current.plan_name}</h2>
+                        <h2 id="active-subscription-heading">{current.plan_name}</h2>
                         <span>
                           {data.account.is_cancelled_grace_period ? 'Cancelled' : data.account.has_active_subscription ? 'Current plan' : 'Expired'}
                         </span>
@@ -256,8 +256,8 @@ export function SubscriptionPage() {
                   {data.account.is_cancelled_grace_period && <p>Your plan was cancelled. Access continues through the date above.</p>}
                 </section>
               ) : (
-                <section aria-labelledby="current-plan-heading">
-                  <h2 id="current-plan-heading">No active plan</h2>
+                <section aria-labelledby="active-subscription-heading">
+                  <h2 id="active-subscription-heading">No active plan</h2>
                   <p>{data.plans_purchase_enabled ? 'Choose a plan to unlock full account access.' : 'Plan changes are unavailable right now. Please check back soon.'}</p>
                 </section>
               )}

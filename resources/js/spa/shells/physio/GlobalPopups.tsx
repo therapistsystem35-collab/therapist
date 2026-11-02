@@ -2,21 +2,22 @@ import { Button } from '../../components/ui/Button';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarIcon, CheckCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { CalendarIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
+import { Card } from '../../components/ui/Card';
+import { Drawer } from '../../components/ui/Drawer';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { List, ListRow } from '../../components/ui/List';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
-import { cn } from '../../lib/cn';
-import { useBodyScrollLock, useEscapeKey, useFocusTrap } from '../../lib/overlay';
 import { isMigrated } from '../../lib/shell/paths';
 import { ShellLink } from '../shared/ShellLink';
 
 /**
- * Physio BODY_END popups (App\Livewire\PhysioReferralGiftModal, PhysioExpiryNoticeModal, PhysioDailyBriefing).
- * Priority: referral gift → expiry notice → daily briefing, never two at once. The briefing auto-opens once a
- * day on desktop (≥ 1024px) after the others are dismissed; the header sparkles button opens it any time
- * (`openDailyBriefing()`, today: Livewire.dispatch('open-daily-briefing')).
+ * Physio BODY_END popups (referral gift, expiry notice, daily briefing).
+ * Priority: referral gift → expiry notice → daily briefing, never two at once.
+ * Briefing auto-opens once a day on desktop (≥ 1024px) after the others are dismissed;
+ * the header sparkles button opens it any time via openDailyBriefing().
  */
 type PopupState = {
   referral_gift: boolean;
@@ -39,7 +40,6 @@ export function GlobalPopups() {
     staleTime: Infinity,
   });
 
-  // Closed locally right away (the server dismissal runs in the background, like $wire.dismiss()).
   const [giftClosed, setGiftClosed] = useState(false);
   const [expiryClosed, setExpiryClosed] = useState(false);
 
@@ -53,7 +53,6 @@ export function GlobalPopups() {
   });
 
   const giftOpen = Boolean(data?.referral_gift) && !giftClosed;
-  // Deferred while the gift is pending (deferOpen), shown after it is dismissed.
   const expiryOpen = Boolean(data?.expiry_notice) && !giftOpen && !expiryClosed;
   const higherPriorityPending = giftOpen || expiryOpen || data === undefined;
   const autoOpenBriefing = data !== undefined && !data.daily_briefing_seen_today && !higherPriorityPending;
@@ -82,44 +81,38 @@ export function GlobalPopups() {
 
   return (
     <>
-      <div>
-        <ConfirmModal
-          title="You got a free month!"
-          subtitle="A gift from the TheraLink team"
-          open={giftOpen}
-          onClose={closeGift}
-          dialogId="physio-referral-gift"
-          variant="celebration"
-           onConfirm={closeGift}
-        >
-          <p className="text-control text-foreground">1 month extended — free, from the TheraLink team!</p>
-        </ConfirmModal>
-      </div>
+      <ConfirmModal
+        title="You got a free month!"
+        subtitle="A gift from the TheraLink team"
+        open={giftOpen}
+        onClose={closeGift}
+        dialogId="physio-referral-gift"
+        variant="celebration"
+        onConfirm={closeGift}
+      >
+        <p>1 month extended — free, from the TheraLink team!</p>
+      </ConfirmModal>
 
-      <div>
-        <ConfirmModal
-          title="Plan expired"
-          subtitle="Action required on your account"
-          open={expiryOpen}
-          onClose={closeExpiry}
-          dialogId="physio-expiry-notice"
-          variant="alert"
-           onConfirm={goToSubscription}
-        >
-          {data?.expiry_notice?.show_plan_grace ? (
-            <p className="text-control text-foreground">
-              Your plan has expired. Resubscribe within <strong>{days === 1 ? '1 day' : `${days} days`}</strong> to avoid losing access to the physio panel.
-            </p>
-          ) : null}
-        </ConfirmModal>
-      </div>
+      <ConfirmModal
+        title="Plan expired"
+        subtitle="Action required on your account"
+        open={expiryOpen}
+        onClose={closeExpiry}
+        dialogId="physio-expiry-notice"
+        variant="alert"
+        onConfirm={goToSubscription}
+      >
+        {data?.expiry_notice?.show_plan_grace ? (
+          <p>
+            Your plan has expired. Resubscribe within <strong>{days === 1 ? '1 day' : `${days} days`}</strong> to avoid losing access to the physio panel.
+          </p>
+        ) : null}
+      </ConfirmModal>
 
       <DailyBriefing autoOpen={autoOpenBriefing} />
     </>
   );
 }
-
-// —— Daily briefing sheet (livewire/physio-daily-briefing.blade.php) ——————————————————
 
 type Briefing = {
   greeting: string;
@@ -139,22 +132,14 @@ type Briefing = {
   urls: { appointments: string; patients: string; notifications: string; analysis: string; income_statement: string };
 };
 
-const CLOSE_MS = 320;
-
 function DailyBriefing({ autoOpen }: { autoOpen: boolean }) {
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [sheetClosing, setSheetClosing] = useState(false);
+  const [open, setOpen] = useState(false);
   const [briefing, setBriefing] = useState<Briefing | null>(null);
   const [loadingBrief, setLoadingBrief] = useState(false);
   const autoTried = useRef(false);
-  const backdropRef = useRef<HTMLDivElement>(null);
-  const active = sheetOpen && !sheetClosing;
 
   const openSheet = useCallback(() => {
-    setSheetOpen((open) => {
-      if (open) return open;
-      return true;
-    });
+    setOpen(true);
     if (briefing || loadingBrief) {
       return;
     }
@@ -166,20 +151,8 @@ function DailyBriefing({ autoOpen }: { autoOpen: boolean }) {
       .finally(() => setLoadingBrief(false));
   }, [briefing, loadingBrief]);
 
-  const closeSheet = useCallback(() => {
-    if (!sheetOpen || sheetClosing) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setSheetClosing(true);
-    window.setTimeout(
-      () => {
-        setSheetOpen(false);
-        setSheetClosing(false);
-      },
-      reduced ? 0 : CLOSE_MS,
-    );
-  }, [sheetOpen, sheetClosing]);
+  const closeSheet = useCallback(() => setOpen(false), []);
 
-  // tryAutoOpen(): once, desktop only.
   useEffect(() => {
     if (autoOpen && !autoTried.current && window.matchMedia('(min-width: 1024px)').matches) {
       autoTried.current = true;
@@ -192,184 +165,130 @@ function DailyBriefing({ autoOpen }: { autoOpen: boolean }) {
     return () => window.removeEventListener(OPEN_BRIEFING_EVENT, openSheet);
   }, [openSheet]);
 
-  useFocusTrap(backdropRef, active);
-  useBodyScrollLock(active);
-  useEscapeKey(active, closeSheet);
-
   const b = briefing;
+  const title = b && b.date_label !== '' ? b.date_label : 'Today';
 
   return (
-    <div className="physio-daily-briefing">
-      <div
-        ref={backdropRef}
-        className={cn('physio-daily-briefing__backdrop', active && 'is-open', sheetClosing && 'is-closing')}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="physio-daily-briefing-title"
-        aria-hidden={sheetOpen || sheetClosing ? 'false' : 'true'}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) closeSheet();
-        }}
-      >
-        <aside className="physio-daily-briefing__panel" onClick={(event) => event.stopPropagation()}>
-          <header className="physio-daily-briefing__header">
-            <div className="physio-daily-briefing__header-main">
-              <p className="physio-daily-briefing__eyebrow">Daily briefing</p>
-              <h2 id="physio-daily-briefing-title" className="physio-daily-briefing__title">
-                {b && b.date_label !== '' ? b.date_label : 'Today'}
-              </h2>
-            </div>
-            <Button variant="secondary" type="button" onClick={closeSheet} aria-label="Close daily briefing">
-              <XMarkIcon className="size-5" />
-            </Button>
-          </header>
+    <Drawer open={open} title={title} onClose={closeSheet}>
+      <div className="flex flex-col gap-6">
+        <p>Daily briefing</p>
 
-          <div className="physio-daily-briefing__body tl-loading-section-anchor tl-loading-section-anchor--min">
-            {loadingBrief && <p className="physio-daily-briefing__lead">Preparing your briefing…</p>}
+        {loadingBrief ? <p>Preparing your briefing…</p> : null}
 
-            {!loadingBrief && (
-              <div>
-                {b ? (
-                  <>
-                    <p className="physio-daily-briefing__greeting">{b.greeting}</p>
+        {!loadingBrief && b ? (
+          <>
+            <p>{b.greeting}</p>
 
-                    <section className="physio-daily-briefing__section">
-                      <div className="physio-daily-briefing__section-head">
-                        <h3 className="physio-daily-briefing__section-title">Today</h3>
-                        <ShellLink href={b.urls.appointments} className="physio-daily-briefing__link">
-                          Appointments
-                        </ShellLink>
-                      </div>
-                      <p className="physio-daily-briefing__section-meta">
-                        {b.today_appointment_count} {b.today_appointment_count === 1 ? 'appointment' : 'appointments'}
-                      </p>
-                      {b.today_appointments.length === 0 ? (
-                        <EmptyState title="No appointments today" description="Your schedule is clear for today." icon={CalendarIcon} size="compact" />
-                      ) : (
-                        <>
-                          <ul className="physio-daily-briefing__list">
-                            {b.today_appointments.map((appointment, index) => (
-                              <li className="physio-daily-briefing__list-item" key={`briefing-appt-${index}`}>
-                                <span className="physio-daily-briefing__list-time">{appointment.time_label}</span>
-                                <span className="physio-daily-briefing__list-main">
-                                  <span className="physio-daily-briefing__list-name">{appointment.patient_name}</span>
-                                  <span className="physio-daily-briefing__list-sub">{appointment.type_label}</span>
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                          {b.today_appointment_count > b.today_appointments.length && (
-                            <p className="physio-daily-briefing__more">+{b.today_appointment_count - b.today_appointments.length} more on the schedule</p>
-                          )}
-                        </>
-                      )}
-                    </section>
+            <Card title="Today" actions={<ShellLink href={b.urls.appointments}>Appointments</ShellLink>}>
+              <p>
+                {b.today_appointment_count} {b.today_appointment_count === 1 ? 'appointment' : 'appointments'}
+              </p>
+              {b.today_appointments.length === 0 ? (
+                <EmptyState title="No appointments today" description="Your schedule is clear for today." icon={CalendarIcon} size="compact" />
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <List label="Today’s appointments">
+                    {b.today_appointments.map((appointment, index) => (
+                      <ListRow
+                        key={`briefing-appt-${index}`}
+                        title={appointment.patient_name}
+                        meta={appointment.type_label}
+                        trailing={appointment.time_label}
+                      />
+                    ))}
+                  </List>
+                  {b.today_appointment_count > b.today_appointments.length ? (
+                    <p>+{b.today_appointment_count - b.today_appointments.length} more on the schedule</p>
+                  ) : null}
+                </div>
+              )}
+            </Card>
 
-                    <section className="physio-daily-briefing__section">
-                      <div className="physio-daily-briefing__section-head">
-                        <h3 className="physio-daily-briefing__section-title">Needs attention</h3>
-                        <ShellLink href={b.urls.patients} className="physio-daily-briefing__link">
-                          Patients
-                        </ShellLink>
-                      </div>
-                      {b.follow_ups.length === 0 ? (
-                        <EmptyState title="No follow-ups due" description="Nothing needs attention right now." icon={CheckCircleIcon} size="compact" />
-                      ) : (
-                        <>
-                          <ul className="physio-daily-briefing__list">
-                            {b.follow_ups.map((followUp, index) => (
-                              <li className="physio-daily-briefing__list-item" key={`briefing-fu-${index}`}>
-                                <span className="physio-daily-briefing__list-main">
-                                  {followUp.case_url ? (
-                                    <ShellLink href={followUp.case_url} className="physio-daily-briefing__list-name physio-daily-briefing__list-link">
-                                      {followUp.patient_name}
-                                    </ShellLink>
-                                  ) : (
-                                    <span className="physio-daily-briefing__list-name">{followUp.patient_name}</span>
-                                  )}
-                                  <span className="physio-daily-briefing__list-sub">
-                                    {followUp.case_title}
-                                    {followUp.days_since_last_session !== null && <> · {followUp.days_since_last_session}d since last visit</>}
-                                  </span>
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                          {b.follow_up_total > b.follow_ups.length && (
-                            <p className="physio-daily-briefing__more">+{b.follow_up_total - b.follow_ups.length} more follow-ups</p>
-                          )}
-                        </>
-                      )}
-                    </section>
+            <Card title="Needs attention" actions={<ShellLink href={b.urls.patients}>Patients</ShellLink>}>
+              {b.follow_ups.length === 0 ? (
+                <EmptyState title="No follow-ups due" description="Nothing needs attention right now." icon={CheckCircleIcon} size="compact" />
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <List label="Follow-ups">
+                    {b.follow_ups.map((followUp, index) => (
+                      <ListRow
+                        key={`briefing-fu-${index}`}
+                        title={
+                          followUp.case_url ? (
+                            <ShellLink href={followUp.case_url}>{followUp.patient_name}</ShellLink>
+                          ) : (
+                            followUp.patient_name
+                          )
+                        }
+                        meta={
+                          <>
+                            {followUp.case_title}
+                            {followUp.days_since_last_session !== null ? <> · {followUp.days_since_last_session}d since last visit</> : null}
+                          </>
+                        }
+                      />
+                    ))}
+                  </List>
+                  {b.follow_up_total > b.follow_ups.length ? (
+                    <p>+{b.follow_up_total - b.follow_ups.length} more follow-ups</p>
+                  ) : null}
+                </div>
+              )}
+            </Card>
 
-                    <section className="physio-daily-briefing__section">
-                      <h3 className="physio-daily-briefing__section-title">Snapshot</h3>
-                      <div className="physio-daily-briefing__chips">
-                        <Chip href={b.urls.patients} value={b.open_case_count} label="Open cases" />
-                        <Chip href={b.urls.notifications} value={b.unread_notification_count} label="Unread" />
-                        <Chip href={b.urls.appointments} value={b.upcoming_week_count} label="Upcoming this week" />
-                        <Chip href={b.urls.appointments} value={b.missed_week_count} label="Missed this week" />
-                      </div>
-                    </section>
-
-                    {b.insight_message.trim() !== '' && (
-                      <section className="physio-daily-briefing__section">
-                        <div className="physio-daily-briefing__section-head">
-                          <h3 className="physio-daily-briefing__section-title">Insight</h3>
-                          <ShellLink href={b.urls.analysis} className="physio-daily-briefing__link">
-                            Analysis
-                          </ShellLink>
-                        </div>
-                        <p className="physio-daily-briefing__insight">{b.insight_message}</p>
-                      </section>
-                    )}
-
-                    <section className="physio-daily-briefing__section">
-                      <div className="physio-daily-briefing__section-head">
-                        <h3 className="physio-daily-briefing__section-title">This month</h3>
-                        <ShellLink href={b.urls.income_statement} className="physio-daily-briefing__link">
-                          Income statement
-                        </ShellLink>
-                      </div>
-                      <div className="physio-daily-briefing__finance">
-                        <div className="physio-daily-briefing__finance-row">
-                          <span>Revenue</span>
-                          <strong>{b.month_revenue_formatted}</strong>
-                        </div>
-                        <div className="physio-daily-briefing__finance-row">
-                          <span>Expenses</span>
-                          <strong>{b.month_expenses_formatted}</strong>
-                        </div>
-                        <div className="physio-daily-briefing__finance-row physio-daily-briefing__finance-row--net">
-                          <span>Net</span>
-                          <strong>{b.month_net_formatted}</strong>
-                        </div>
-                      </div>
-                    </section>
-                  </>
-                ) : (
-                  <EmptyState title="Your daily briefing" description="Open to see today’s schedule, follow-ups, and month snapshot." icon={CalendarIcon} size="compact" />
-                )}
+            <Card title="Snapshot">
+              <div className="grid grid-cols-2 gap-2">
+                <SnapshotChip href={b.urls.patients} value={b.open_case_count} label="Open cases" />
+                <SnapshotChip href={b.urls.notifications} value={b.unread_notification_count} label="Unread" />
+                <SnapshotChip href={b.urls.appointments} value={b.upcoming_week_count} label="Upcoming this week" />
+                <SnapshotChip href={b.urls.appointments} value={b.missed_week_count} label="Missed this week" />
               </div>
-            )}
-          </div>
+            </Card>
 
-          <footer className="physio-daily-briefing__footer">
-            <Button variant="secondary" type="button" onClick={closeSheet}>
-              Got it
-            </Button>
-          </footer>
-        </aside>
+            {b.insight_message.trim() !== '' ? (
+              <Card title="Insight" actions={<ShellLink href={b.urls.analysis}>Analysis</ShellLink>}>
+                <p>{b.insight_message}</p>
+              </Card>
+            ) : null}
+
+            <Card title="This month" actions={<ShellLink href={b.urls.income_statement}>Income statement</ShellLink>}>
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span>Revenue</span>
+                  <strong>{b.month_revenue_formatted}</strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span>Expenses</span>
+                  <strong>{b.month_expenses_formatted}</strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span>Net</span>
+                  <strong>{b.month_net_formatted}</strong>
+                </div>
+              </div>
+            </Card>
+          </>
+        ) : null}
+
+        {!loadingBrief && !b ? (
+          <EmptyState title="Your daily briefing" description="Open to see today’s schedule, follow-ups, and month snapshot." icon={CalendarIcon} size="compact" />
+        ) : null}
+
+        <div>
+          <Button variant="secondary" type="button" onClick={closeSheet}>
+            Got it
+          </Button>
+        </div>
       </div>
-    </div>
+    </Drawer>
   );
 }
 
-function Chip({ href, value, label }: { href: string; value: number; label: string }) {
+function SnapshotChip({ href, value, label }: { href: string; value: number; label: string }) {
   return (
-    <ShellLink href={href} className="physio-daily-briefing__chip">
-      <span className="physio-daily-briefing__chip-value">{value}</span>
-      <span className="physio-daily-briefing__chip-label">{label}</span>
+    <ShellLink href={href} className="flex flex-col gap-1">
+      <span>{value}</span>
+      <span>{label}</span>
     </ShellLink>
   );
 }

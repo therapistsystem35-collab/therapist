@@ -70,13 +70,13 @@ export function readPalette(page: Element | null): Palette {
   const read = (name: string, fallback: string) => styles?.getPropertyValue(name).trim() || fallback;
 
   return {
-    volume: read('--analytics-volume', '#1a6b9e'),
-    volumeMuted: read('--analytics-volume-muted', 'rgba(26, 107, 158, 0.42)'),
-    volumeFill: read('--analytics-volume-fill', 'rgba(26, 107, 158, 0.10)'),
-    closed: read('--analytics-closed', '#639922'),
-    completed: read('--analytics-status-completed', '#639922'),
-    missed: read('--analytics-status-missed', '#e24b4a'),
-    cancelled: read('--analytics-status-cancelled', '#cbd5e1'),
+    volume: read('--chart-volume', '#1a6b9e'),
+    volumeMuted: read('--chart-volume-muted', 'rgba(26, 107, 158, 0.42)'),
+    volumeFill: read('--chart-volume-fill', 'rgba(26, 107, 158, 0.10)'),
+    closed: read('--chart-closed', '#639922'),
+    completed: read('--chart-status-completed', '#639922'),
+    missed: read('--chart-status-missed', '#e24b4a'),
+    cancelled: read('--chart-status-cancelled', '#cbd5e1'),
   };
 }
 

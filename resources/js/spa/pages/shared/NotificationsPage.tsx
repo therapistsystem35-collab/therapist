@@ -269,7 +269,7 @@ export function NotificationsPage() {
         subtitle={SUBTITLES[panel]}
         actions={
           panel === 'admin' ? (
-            <Button variant="secondary" type="button" data-admin-notifications-broadcast onClick={() => setBroadcastOpen(true)}>
+            <Button variant="secondary" type="button" data-panel-broadcast onClick={() => setBroadcastOpen(true)}>
               <Icon size="sm" name="megaphone" />
               Broadcast
             </Button>

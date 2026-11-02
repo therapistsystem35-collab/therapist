@@ -12,11 +12,9 @@
 @import '../../../../public/css/filament/shared/nationality-select.css' layer(legacy);
 @import '../../../../public/css/filament/shared/animated-cover.css' layer(legacy);
 @import '../../../../public/css/filament/shared/exercises-library.css' layer(legacy);
-@import '../../../../public/css/filament/Physio/theme-tokens.css' layer(legacy);
 @import '../../../../public/css/filament/shared/pagination-footer.css' layer(legacy);
 @import '../../../../public/css/filament/shared/notifications.css' layer(legacy);
 @import '../../../../public/css/filament/shared/empty-state.css' layer(legacy);
-@import '../../../../public/css/filament/Physio/daily-briefing.css' layer(legacy);
 @import '../../../../public/css/filament/form-modal.css' layer(legacy);
 
 /*

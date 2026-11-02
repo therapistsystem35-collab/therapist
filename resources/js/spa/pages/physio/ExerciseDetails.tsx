@@ -408,7 +408,7 @@ export function ExerciseDetailsPage() {
         busy={save.isPending}
         title="Edit exercise"
         subtitle="Update this exercise."
-        dialogId="exercise-details-edit-dialog"
+        dialogId="library-details-edit-dialog"
         open={editing}
         onClose={() => setEditing(false)}
         submitLabel="Save changes"
@@ -434,7 +434,7 @@ export function ExerciseDetailsPage() {
       <FormModal
         title="Upload attachment"
         subtitle="PDF, JPEG, PNG, or WebP up to 20 MB."
-        dialogId="upload-exercise-document"
+        dialogId="upload-library-document"
         open={uploadOpen}
         locked={upload.isPending}
         onClose={() => {
@@ -460,7 +460,7 @@ export function ExerciseDetailsPage() {
       <ConfirmModal
         title="Remove attachment?"
         subtitle={removeDoc?.file_name ?? ''}
-        dialogId="delete-exercise-document"
+        dialogId="delete-library-document"
         open={removeDoc !== null}
         locked={dropDocument.isPending}
         onClose={() => setRemoveDoc(null)}
@@ -471,7 +471,7 @@ export function ExerciseDetailsPage() {
         confirmDisabled={dropDocument.isPending}
         variant="danger"
       />
-      <FormModal title={preview?.file_name ?? 'Attachment'} dialogId="exercise-attachment-dialog" open={preview !== null} onClose={() => setPreview(null)}>
+      <FormModal title={preview?.file_name ?? 'Attachment'} dialogId="library-attachment-dialog" open={preview !== null} onClose={() => setPreview(null)}>
         {preview?.is_image ? <img src={preview.url} alt={preview.file_name} /> : <a href={preview?.url} target="_blank" rel="noopener noreferrer">{preview?.file_name}</a>}
       </FormModal>
     </Page>
