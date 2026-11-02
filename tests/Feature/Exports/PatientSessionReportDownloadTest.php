@@ -49,7 +49,7 @@ it('queues a session report via the direct export route', function (): void {
 
     $this->actingAs($patientUser);
 
-    $this->get(route('filament.patient.exports.session', EncryptedId::encode($session->id)))
+    $this->get(route('patient.exports.session', EncryptedId::encode($session->id)))
         ->assertRedirect();
 
     expect(PatientExportRequest::query()
@@ -73,7 +73,7 @@ it('rejects download for a session outside the viewer approved relationships', f
 
     $this->actingAs($otherUser);
 
-    $this->get(route('filament.patient.exports.session', EncryptedId::encode($session->id)))
+    $this->get(route('patient.exports.session', EncryptedId::encode($session->id)))
         ->assertForbidden();
 });
 
@@ -108,12 +108,12 @@ it('rejects download for pending or declined relationships', function (): void {
 
     $this->actingAs($pendingUser);
 
-    $this->get(route('filament.patient.exports.session', EncryptedId::encode($pendingSession->id)))
+    $this->get(route('patient.exports.session', EncryptedId::encode($pendingSession->id)))
         ->assertForbidden();
 
     $this->actingAs($declinedUser);
 
-    $this->get(route('filament.patient.exports.session', EncryptedId::encode($declinedSession->id)))
+    $this->get(route('patient.exports.session', EncryptedId::encode($declinedSession->id)))
         ->assertForbidden();
 });
 
@@ -129,7 +129,7 @@ it('writes an audit log when a session report export is queued', function (): vo
     ]);
 
     $this->actingAs($patientUser)
-        ->get(route('filament.patient.exports.session', EncryptedId::encode($session->id)))
+        ->get(route('patient.exports.session', EncryptedId::encode($session->id)))
         ->assertRedirect();
 
     expect(AuditLog::query()

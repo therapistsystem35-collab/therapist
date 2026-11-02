@@ -15,7 +15,7 @@ it('accepts a valid web vitals beacon and returns 204', function (): void {
 
     $this->postJson('/rum/web-vitals', [
         'panel' => 'physio',
-        'route' => 'filament.physio.pages.patients',
+        'route' => 'physio.pages.patients',
         'path' => '/physio-dashboard/patients',
         'name' => 'LCP',
         'value' => 1840.2,

@@ -71,7 +71,7 @@ final class GeneratePatientExportJob implements ShouldQueue
                 fromUserId: $this->systemUserId() ?? (int) $request->requested_by,
                 therapistName: 'Patient',
                 expiresAt: $expiresAt,
-                downloadUrl: route('filament.patient.exports.download', $request),
+                downloadUrl: route('patient.exports.download', $request),
                 expiresAtIso: $request->expires_at?->toIso8601String(),
                 exportLabel: $request->export_type->label(),
             ));

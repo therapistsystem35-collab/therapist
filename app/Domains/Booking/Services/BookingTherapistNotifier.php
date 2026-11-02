@@ -199,8 +199,8 @@ final class BookingTherapistNotifier
             // The pending sheet opens over the page for a request (?booking_requests=1); a confirmed or cancelled
             // appointment opens the calendar on its day (?date=), both read by Appointments::mount().
             buttonUrl: $kind === 'request'
-                ? route('filament.physio.pages.appointments', ['booking_requests' => 1])
-                : route('filament.physio.pages.appointments', ['date' => $facts[5]]),
+                ? route('physio.pages.appointments', ['booking_requests' => 1])
+                : route('physio.pages.appointments', ['date' => $facts[5]]),
             locale: $locale,
         );
 

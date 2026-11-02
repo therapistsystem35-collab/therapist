@@ -37,7 +37,7 @@ final class SpaController
         // BookAppointment::mount() aborted when the flag was off. The cutover replaced that page
         // action, so the same refusal has to happen here or /patient-dashboard/book-appointment
         // renders the shell while booking is disabled.
-        if ($request->routeIs('filament.patient.pages.book-appointment') && ! (bool) config('booking.enabled')) {
+        if ($request->routeIs('patient.pages.book-appointment') && ! (bool) config('booking.enabled')) {
             abort(404);
         }
 

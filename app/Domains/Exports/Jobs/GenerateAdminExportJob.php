@@ -71,7 +71,7 @@ final class GenerateAdminExportJob implements ShouldQueue
                 fromUserId: $this->systemUserId() ?? (int) $request->requested_by,
                 therapistName: 'Admin',
                 expiresAt: $expiresAt,
-                downloadUrl: route('filament.admin.exports.download', $request),
+                downloadUrl: route('admin.exports.download', $request),
                 expiresAtIso: $request->expires_at?->toIso8601String(),
                 exportLabel: $request->export_type->label(),
             ));

@@ -74,7 +74,7 @@ it('keeps the patient case report on the server route', function (): void {
     ]);
 
     $this->actingAs($patientUser)
-        ->get(route('filament.patient.report.case.view', EncryptedId::encode($case->id)))
+        ->get(route('patient.report.case.view', EncryptedId::encode($case->id)))
         ->assertOk()
         ->assertHeader('Content-Type', 'application/pdf');
 });

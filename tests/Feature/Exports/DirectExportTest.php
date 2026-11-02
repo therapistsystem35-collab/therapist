@@ -249,7 +249,7 @@ it('queues a patient case report export request', function (): void {
     ]);
 
     $response = $this->actingAs($patientUser)
-        ->get(route('filament.patient.exports.case', EncryptedId::encode($case->id)));
+        ->get(route('patient.exports.case', EncryptedId::encode($case->id)));
 
     $response->assertRedirect();
 
@@ -264,20 +264,20 @@ it('queues a patient case report export request', function (): void {
 
 it('registers all admin, physio, and patient export routes on their panels', function (): void {
     $routeNames = [
-        'filament.admin.exports.analytics',
-        'filament.admin.exports.patients',
-        'filament.admin.exports.contact-submissions',
-        'filament.admin.exports.download',
-        'filament.physio.exports.analytics.pdf',
-        'filament.physio.exports.analytics.xlsx',
-        'filament.physio.exports.unbooked-patients',
-        'filament.physio.exports.patient-record',
-        'filament.physio.exports.case-report',
-        'filament.physio.exports.income-statement',
-        'filament.physio.exports.download',
-        'filament.patient.exports.case',
-        'filament.patient.exports.session',
-        'filament.patient.exports.download',
+        'admin.exports.analytics',
+        'admin.exports.patients',
+        'admin.exports.contact-submissions',
+        'admin.exports.download',
+        'physio.exports.analytics.pdf',
+        'physio.exports.analytics.xlsx',
+        'physio.exports.unbooked-patients',
+        'physio.exports.patient-record',
+        'physio.exports.case-report',
+        'physio.exports.income-statement',
+        'physio.exports.download',
+        'patient.exports.case',
+        'patient.exports.session',
+        'patient.exports.download',
     ];
 
     foreach ($routeNames as $name) {

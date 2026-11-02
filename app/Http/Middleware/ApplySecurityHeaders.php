@@ -15,7 +15,7 @@ final class ApplySecurityHeaders
      * Settings page needs it, for the clinic map pin button; everything else
      * keeps geolocation fully disabled.
      */
-    private const GEOLOCATION_ROUTES = ['filament.physio.pages.settings'];
+    private const GEOLOCATION_ROUTES = ['physio.pages.settings'];
 
     public function handle(Request $request, Closure $next): Response
     {

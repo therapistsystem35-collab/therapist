@@ -376,10 +376,10 @@ it('links the request email to the pending sheet and the confirmed and cancelled
     [$therapist, [$a, $b]] = notifySetUp(capacities: [1, 1]);
     createRequestPhone($therapist, '71 123 456');
     createRequestSubmit($therapist, $a);
-    Mail::assertQueued(BookingRequestMail::class, fn ($mail) => $mail->buttonUrl === route('filament.physio.pages.appointments', ['booking_requests' => 1]));
+    Mail::assertQueued(BookingRequestMail::class, fn ($mail) => $mail->buttonUrl === route('physio.pages.appointments', ['booking_requests' => 1]));
 
     $confirmed = notifyDirect($therapist, $a, '71 222 333', ['startTime' => '14:00']);
-    Mail::assertQueued(BookingConfirmedMail::class, fn ($mail) => $mail->buttonUrl === route('filament.physio.pages.appointments', ['date' => '2026-11-04']));
+    Mail::assertQueued(BookingConfirmedMail::class, fn ($mail) => $mail->buttonUrl === route('physio.pages.appointments', ['date' => '2026-11-04']));
 
     bookingEditAppointment($therapist, AppointmentSchedule::query()->findOrFail($confirmed->appointment_schedule_id), ['date' => '2026-11-06', 'time' => '14:30:00', 'therapistLocationId' => $b->id]);
     Mail::fake();

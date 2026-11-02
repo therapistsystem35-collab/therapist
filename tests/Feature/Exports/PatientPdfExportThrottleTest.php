@@ -13,10 +13,10 @@ use Illuminate\Support\Facades\Route;
 
 it('applies throttle:pdf-exports to every patient PDF view and download route', function (): void {
     $names = [
-        'filament.patient.report.case.view',
-        'filament.patient.report.session.view',
-        'filament.patient.exports.case',
-        'filament.patient.exports.session',
+        'patient.report.case.view',
+        'patient.report.session.view',
+        'patient.exports.case',
+        'patient.exports.session',
     ];
 
     foreach ($names as $name) {
@@ -51,7 +51,7 @@ it('returns 429 when the pdf-exports per-user budget is exhausted', function ():
     }
 
     $this->actingAs($patientUser)
-        ->get(route('filament.patient.report.case.view', EncryptedId::encode($case->id)))
+        ->get(route('patient.report.case.view', EncryptedId::encode($case->id)))
         ->assertStatus(429)
         ->assertHeader('Retry-After');
 });

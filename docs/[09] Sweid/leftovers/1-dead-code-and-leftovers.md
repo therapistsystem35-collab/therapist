@@ -381,7 +381,7 @@ So nobody deletes these by mistake. They look old, but live code still uses them
 - `config/dompdf.php`, `public/fonts/amiri`, `public/fonts/inter` (PDF fonts)
 - `public/fonts/manrope` (SPA `app.css`, booking, error pages), `public/fonts/ibm-plex-sans-arabic` (home and booking)
 - `lang/*`: every group is still used
-- 79 route **names** that still start with `filament.` (for example `filament.physio.pages.settings`). These are not dead. They are a naming leftover. Rename them in one pass later, together with every `route('filament.…')` and `routeIs('filament.…')`.
+- Done: the 79 panel route names dropped their `filament.` prefix (`filament.physio.pages.settings` → `physio.pages.settings`). URLs did not change. Before that, they were 79 route **names** that still started with `filament.` (for example `filament.physio.pages.settings`). These are not dead. They are a naming leftover. Rename them in one pass later, together with every `route('filament.…')` and `routeIs('filament.…')`.
 
 ---
 

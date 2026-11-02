@@ -57,7 +57,7 @@ it('allows same-origin geolocation only on the physio settings page', function (
     $request = Request::create('/physio-dashboard/settings', 'GET');
     $request->setRouteResolver(static function () use ($request) {
         return (new Route('GET', 'physio-dashboard/settings', []))
-            ->name('filament.physio.pages.settings')
+            ->name('physio.pages.settings')
             ->bind($request);
     });
 

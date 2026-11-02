@@ -71,7 +71,7 @@ final class GeneratePhysioExportJob implements ShouldQueue
                 fromUserId: $this->systemUserId() ?? (int) $request->requested_by,
                 therapistName: ($request->therapist?->fullName() ?? '') ?: 'Therapist',
                 expiresAt: $expiresAt,
-                downloadUrl: route('filament.physio.exports.download', $request),
+                downloadUrl: route('physio.exports.download', $request),
                 expiresAtIso: $request->expires_at?->toIso8601String(),
                 exportLabel: $request->export_type->label(),
             ));
