@@ -130,6 +130,52 @@ it('lists only the therapist library and hides raw ids', function (): void {
     expect($mine->refresh()->name)->toBe('Own Bridge');
 });
 
+
+it('creates updates and deletes an owned exercise', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+
+    $created = $this->actingAs($user)
+        ->postJson('/api/physio/exercises', [
+            'name' => 'New Bridge',
+            'desc' => 'Core strength',
+            'instructions' => 'Lift hips.',
+            'video_url' => '',
+            'target_munscle' => 'Not specified',
+            'body_area' => 'Not specified',
+            'difficulety_klevel' => 'Not specified',
+            'equipment_needed' => '',
+            'is_active' => true,
+        ])
+        ->assertCreated();
+
+    $id = EncryptedId::decode((string) $created->json('data.id'));
+    expect(Exercise::query()->whereKey($id)->where('user_id', $user->id)->exists())->toBeTrue();
+
+    $this->actingAs($user)
+        ->putJson('/api/physio/exercises/'.EncryptedId::encode($id), [
+            'name' => 'Updated Bridge',
+            'desc' => 'Core strength',
+            'instructions' => 'Lift hips.',
+            'video_url' => '',
+            'target_munscle' => 'Not specified',
+            'body_area' => 'Not specified',
+            'difficulety_klevel' => 'Not specified',
+            'equipment_needed' => '',
+            'is_active' => true,
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.name', 'Updated Bridge');
+
+    expect(Exercise::query()->whereKey($id)->value('name'))->toBe('Updated Bridge');
+
+    $this->actingAs($user)
+        ->deleteJson('/api/physio/exercises/'.EncryptedId::encode($id))
+        ->assertOk();
+
+    expect(Exercise::query()->whereKey($id)->exists())->toBeFalse();
+});
+
 it('returns exercise details and only this therapist session rows', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->for($user)->create();
