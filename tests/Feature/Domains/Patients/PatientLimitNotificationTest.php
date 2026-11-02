@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Console\Commands\ReconcilePatientLimitNotificationsCommand;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
@@ -129,33 +128,6 @@ it('notifies when a restore reaches the cap and does not repeat for another rest
             ->where('to_user_id', $profile->user_id)
             ->where('type', SystemNotificationType::PATIENT_LIMIT_REACHED->value)
             ->count())->toBe(1);
-});
-
-it('reconciles an existing full caseload once and counts inactive relationships', function (): void {
-    User::factory()->admin()->create();
-    $profile = TherapistProfile::factory()->create(['max_patients' => 2]);
-
-    $inactivePatient = Patient::factory()->inactive()->create([
-        'therapist_id' => $profile->user_id,
-    ]);
-    $inactivePatient->user->update(['is_active' => false]);
-
-    Patient::factory()->create([
-        'therapist_id' => $profile->user_id,
-    ]);
-
-    $this->artisan(ReconcilePatientLimitNotificationsCommand::class)
-        ->expectsOutput('Sent 1 patient limit notification(s).')
-        ->assertSuccessful();
-
-    $this->artisan(ReconcilePatientLimitNotificationsCommand::class)
-        ->expectsOutput('Sent 0 patient limit notification(s).')
-        ->assertSuccessful();
-
-    expect(Notification::query()
-        ->where('to_user_id', $profile->user_id)
-        ->where('type', SystemNotificationType::PATIENT_LIMIT_REACHED->value)
-        ->count())->toBe(1);
 });
 
 it('dispatches PatientTherapistCountIncreased after a physio create that increases count', function (): void {

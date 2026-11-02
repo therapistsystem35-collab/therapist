@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
-use App\Domains\Booking\Actions\MigrateBookingSlugToCodeAction;
 use App\Domains\Booking\Actions\ResetBookingLinkAction;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingSlugHistory;
@@ -121,77 +120,16 @@ it('shows the same inactive page for a reset code and a code that never existed'
 
 // ─── Older name based links ────────────────────────────────────────────────
 
-it('moves a name based link to a code, keeps the old one as a redirect and audits it', function (): void {
-    [$user] = bookingSetupTherapist();
-    $settings = BookingSettings::factory()->create(['therapist_id' => $user->id, 'slug' => 'rana-haddad']);
-
-    $moved = app(MigrateBookingSlugToCodeAction::class)->execute($settings, $user->id);
-
-    expect($moved->slug)->toMatch(BOOKING_CODE_PATTERN);
-
-    $history = BookingSlugHistory::query()->where('slug', 'rana-haddad')->firstOrFail();
-    expect($history->therapist_id)->toBe($user->id)->and($history->mode)->toBe('redirect');
-
-    $log = AuditLog::query()->where('action', 'booking_link.slug_changed')->firstOrFail();
-    expect($log->actor_type)->toBe(AuditActorType::Therapist)
-        ->and($log->old_values)->toBe(['slug' => 'rana-haddad'])
-        ->and($log->new_values)->toBe(['slug' => $moved->slug]);
-});
-
-it('leaves a link that is already a code alone', function (): void {
-    $settings = BookingSettings::factory()->create(['slug' => 'K7PQ-4X2M']);
-
-    $same = app(MigrateBookingSlugToCodeAction::class)->execute($settings);
-
-    expect($same->slug)->toBe('K7PQ-4X2M')
-        ->and(BookingSlugHistory::query()->count())->toBe(0)
-        ->and(AuditLog::query()->where('action', 'booking_link.slug_changed')->exists())->toBeFalse();
-});
-
 it('301 redirects an old name link to the code and keeps the path and query', function (): void {
     config()->set('booking.enabled', true);
-    $settings = BookingSettings::factory()->create(['slug' => 'rana-haddad']);
-    app(MigrateBookingSlugToCodeAction::class)->execute($settings);
-    $code = $settings->fresh()->slug;
+    $settings = BookingSettings::factory()->create(['slug' => 'K7PQ-4X2M']);
+    BookingSlugHistory::factory()->create([
+        'therapist_id' => $settings->therapist_id,
+        'slug' => 'rana-haddad',
+        'mode' => BookingSlugHistory::MODE_REDIRECT,
+    ]);
 
-    test()->get('/book/rana-haddad')->assertStatus(301)->assertRedirect("/book/{$code}");
-    test()->get('/book/rana-haddad/time?date=2026-11-04')->assertStatus(301)->assertRedirect("/book/{$code}/time?date=2026-11-04");
-    test()->get('/book/RANA-HADDAD')->assertStatus(301)->assertRedirect("/book/{$code}");
-});
-
-
-
-// ─── booking:regenerate-codes ──────────────────────────────────────────────
-
-it('regenerates codes only for links that are not a code yet and writes redirects', function (): void {
-    $old = BookingSettings::factory()->create(['slug' => 'dr-rana']);
-    $legacy = BookingSettings::factory()->create(['slug' => 'therapist-xdxih7']);
-    $already = BookingSettings::factory()->create(['slug' => 'K7PQ-4X2M']);
-
-    $this->artisan('booking:regenerate-codes')->assertSuccessful();
-
-    expect($old->fresh()->slug)->toMatch(BOOKING_CODE_PATTERN)
-        ->and($legacy->fresh()->slug)->toMatch(BOOKING_CODE_PATTERN)
-        ->and($already->fresh()->slug)->toBe('K7PQ-4X2M')
-        ->and(BookingSlugHistory::query()->pluck('mode', 'slug')->all())->toBe(['dr-rana' => 'redirect', 'therapist-xdxih7' => 'redirect']);
-
-    // A second run has nothing left to do.
-    $this->artisan('booking:regenerate-codes')->expectsOutput('Every link is already a code.')->assertSuccessful();
-    expect(BookingSlugHistory::query()->count())->toBe(2);
-});
-
-it('refuses to run in production without --force and runs with it', function (): void {
-    $legacy = BookingSettings::factory()->create(['slug' => 'dr-rana']);
-    $env = app()['env'];
-    app()['env'] = 'production';
-
-    try {
-        $this->artisan('booking:regenerate-codes')->assertFailed();
-        expect($legacy->fresh()->slug)->toBe('dr-rana');
-
-        $this->artisan('booking:regenerate-codes', ['--force' => true])->assertSuccessful();
-        expect($legacy->fresh()->slug)->toMatch(BOOKING_CODE_PATTERN);
-    } finally {
-        app()['env'] = $env;
-    }
+    test()->get('/book/rana-haddad')->assertStatus(301)->assertRedirect('/book/K7PQ-4X2M');
+    test()->get('/book/rana-haddad/time?date=2026-11-04')->assertStatus(301)->assertRedirect('/book/K7PQ-4X2M/time?date=2026-11-04');
+    test()->get('/book/RANA-HADDAD')->assertStatus(301)->assertRedirect('/book/K7PQ-4X2M');
 });
