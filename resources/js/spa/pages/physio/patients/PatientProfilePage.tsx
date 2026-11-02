@@ -2,7 +2,9 @@ import { Textarea } from '../../../components/form/Textarea';
 import { Select } from '../../../components/form/Select';
 import { Input } from '../../../components/form/Input';
 import { SearchInput } from '../../../components/form/SearchInput';
+import { Field } from '../../../components/form/Field';
 import { Button } from '../../../components/ui/Button';
+import { Alert } from '../../../components/ui/Alert';
 import { useEffect, useMemo, useState } from 'react';
 import {
   BellIcon,
@@ -33,7 +35,7 @@ import { DescriptionList } from '../../../components/ui/DescriptionList';
 import { DetailHeader } from '../../../components/ui/DetailHeader';
 import { DropdownMenu } from '../../../components/ui/DropdownMenu';
 import { EmptyState } from '../../../components/ui/EmptyState';
-import { Cluster, Stack } from '../../../components/ui/layout';
+import { Cluster, Grid, Stack } from '../../../components/ui/layout';
 import { Toolbar } from '../../../components/ui/Toolbar';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
@@ -42,6 +44,7 @@ import { PanelLink } from '../../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { toast } from '../../../lib/toast/toast';
 import { Page } from '../../../components/ui/Page';
+import { PatientRecordNav } from './PatientRecordNav';
 
 type CaseRow = {
   id: string;
@@ -240,9 +243,6 @@ export function PatientProfilePage() {
   }
 
   const active = data.active_cases > 0;
-  const tabClass = (current: boolean) =>
-    `-mb-px shrink-0 border-b-2 px-3 py-2 text-control ${current ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted hover:text-foreground'}`;
-
   const columns: DataTableColumn<CaseRow>[] = [
     {
       key: 'index',
@@ -306,24 +306,7 @@ export function PatientProfilePage() {
     <Page>
       <Stack gap="6">
 
-        <nav className="flex gap-1 overflow-x-auto border-b border-border" aria-label="Patient record sections">
-          <a
-            href={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`}
-            aria-current="page"
-            className={tabClass(true)}
-          >
-            Overview
-          </a>
-          <PanelLink to={`/physio-dashboard/patients/medical-history?patient_id=${encodeURIComponent(patientId)}`} className={tabClass(false)}>
-            History
-          </PanelLink>
-          <PanelLink to={data.folders[0]?.href ?? '#'} className={tabClass(false)}>
-            Intake
-          </PanelLink>
-          <PanelLink to={data.links.appointments} className={tabClass(false)}>
-            Visits
-          </PanelLink>
-        </nav>
+        <PatientRecordNav patientId={patientId} current="overview" profileUrl={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`} appointmentsUrl={data.links.appointments} />
 
         <DetailHeader
           avatar={<Avatar alt={data.name} fallback={data.initials} />}
@@ -547,55 +530,65 @@ function CaseFormModal({ title, open, busy, form, errors, areas, editing, onChan
   return (
     <FormModal title={title} dialogId={editing ? 'edit-case' : 'create-case'} open={open} locked={busy} onClose={onClose}>
       <form onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-        <fieldset disabled={busy}>
-          <label htmlFor="case-title">Title</label>
-          <Input id="case-title" value={form.title} onChange={(event) => onChange({ ...form, title: event.target.value })} />
-          {field('title') ? <span>{field('title')}</span> : null}
-          <label htmlFor="case-area">Body area</label>
-          <Select id="case-area" value={form.body_area} onChange={(event) => onChange({ ...form, body_area: event.target.value })}>
-            <option value="">Select</option>
-            {areas.map((area) => <option key={area} value={area}>{area}</option>)}
-          </Select>
-          {field('body_area') ? <span>{field('body_area')}</span> : null}
-          <label htmlFor="case-severity">Severity</label>
-          <Select id="case-severity" value={form.severity} onChange={(event) => onChange({ ...form, severity: event.target.value })}>
-            <option value="">Select</option>
-            <option value="mild">Mild</option>
-            <option value="moderate">Moderate</option>
-            <option value="severe">Severe</option>
-          </Select>
-          <label htmlFor="case-date">Start date</label>
-          <Input id="case-date" type="date" value={form.injury_date} onChange={(event) => onChange({ ...form, injury_date: event.target.value })} />
-          {field('injury_date') ? <span>{field('injury_date')}</span> : null}
-          <label htmlFor="case-type">Injury type</label>
-          <Input id="case-type" value={form.injury_type} onChange={(event) => onChange({ ...form, injury_type: event.target.value })} />
-          <label htmlFor="case-cause">Cause</label>
-          <Input id="case-cause" value={form.cause} onChange={(event) => onChange({ ...form, cause: event.target.value })} />
-          <label htmlFor="case-diagnose">Diagnosis</label>
-          <Textarea id="case-diagnose" value={form.diagnose} onChange={(event) => onChange({ ...form, diagnose: event.target.value })} />
-          <label htmlFor="case-notes">Notes</label>
-          <Textarea id="case-notes" value={form.notes} onChange={(event) => onChange({ ...form, notes: event.target.value })} />
-          {editing ? (
-            <>
-              <label htmlFor="case-status">Status</label>
-              <Select id="case-status" value={form.status} onChange={(event) => onChange({ ...form, status: event.target.value })}>
-                <option value="active">Active</option>
-                <option value="on_hold">On hold</option>
-                <option value="closed">Closed</option>
-              </Select>
-              {form.status === 'closed' ? (
+        <fieldset disabled={busy} className="contents">
+          <Stack gap="4">
+            <Grid>
+              <Field id="case-title" label="Title" error={field('title')} full>
+                <Input id="case-title" value={form.title} onChange={(event) => onChange({ ...form, title: event.target.value })} />
+              </Field>
+              <Field id="case-area" label="Body area" error={field('body_area')}>
+                <Select id="case-area" value={form.body_area} onChange={(event) => onChange({ ...form, body_area: event.target.value })}>
+                  <option value="">Select</option>
+                  {areas.map((area) => <option key={area} value={area}>{area}</option>)}
+                </Select>
+              </Field>
+              <Field id="case-severity" label="Severity">
+                <Select id="case-severity" value={form.severity} onChange={(event) => onChange({ ...form, severity: event.target.value })}>
+                  <option value="">Select</option>
+                  <option value="mild">Mild</option>
+                  <option value="moderate">Moderate</option>
+                  <option value="severe">Severe</option>
+                </Select>
+              </Field>
+              <Field id="case-date" label="Start date" error={field('injury_date')}>
+                <Input id="case-date" type="date" value={form.injury_date} onChange={(event) => onChange({ ...form, injury_date: event.target.value })} />
+              </Field>
+              <Field id="case-type" label="Injury type">
+                <Input id="case-type" value={form.injury_type} onChange={(event) => onChange({ ...form, injury_type: event.target.value })} />
+              </Field>
+              <Field id="case-cause" label="Cause">
+                <Input id="case-cause" value={form.cause} onChange={(event) => onChange({ ...form, cause: event.target.value })} />
+              </Field>
+              <Field id="case-diagnose" label="Diagnosis" full>
+                <Textarea id="case-diagnose" value={form.diagnose} onChange={(event) => onChange({ ...form, diagnose: event.target.value })} />
+              </Field>
+              <Field id="case-notes" label="Notes" full>
+                <Textarea id="case-notes" value={form.notes} onChange={(event) => onChange({ ...form, notes: event.target.value })} />
+              </Field>
+              {editing ? (
                 <>
-                  <label htmlFor="case-end">End date</label>
-                  <Input id="case-end" type="date" value={form.end_date} onChange={(event) => onChange({ ...form, end_date: event.target.value })} />
+                  <Field id="case-status" label="Status">
+                    <Select id="case-status" value={form.status} onChange={(event) => onChange({ ...form, status: event.target.value })}>
+                      <option value="active">Active</option>
+                      <option value="on_hold">On hold</option>
+                      <option value="closed">Closed</option>
+                    </Select>
+                  </Field>
+                  {form.status === 'closed' ? (
+                    <Field id="case-end" label="End date">
+                      <Input id="case-end" type="date" value={form.end_date} onChange={(event) => onChange({ ...form, end_date: event.target.value })} />
+                    </Field>
+                  ) : null}
                 </>
               ) : null}
-            </>
-          ) : null}
-          <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel="Saving…">Save changes</Button>
+            </Grid>
+            <Cluster>
+              <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel="Saving…">Save changes</Button>
+            </Cluster>
+          </Stack>
         </fieldset>
       </form>
     </FormModal>
-  
   );
 }
 
@@ -627,33 +620,74 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
   });
 
   return (
-    <FormModal title="Global documents" dialogId="global-documents" open={open} locked={upload.isPending} onClose={onClose}>
-      <div>
-        <label htmlFor="doc-group">Group</label>
-        <Select id="doc-group" value={group} onChange={(event) => setGroup(event.target.value)}>
-          {(docs.data ?? [{ key: 'general', title: 'General', open: true, files: [] }]).map((item) => (
-            <option key={item.key} value={item.key} disabled={!item.open && item.key !== 'general'}>{item.title}</option>
+    <FormModal title="Global documents" dialogId="global-documents" open={open} locked={upload.isPending} onClose={onClose} size="wide">
+      <Stack gap="4">
+        <Grid>
+          <Field id="doc-group" label="Upload group">
+            <Select id="doc-group" value={group} onChange={(event) => setGroup(event.target.value)}>
+              {(docs.data ?? [{ key: 'general', title: 'General', open: true, files: [] }]).map((item) => (
+                <option key={item.key} value={item.key} disabled={!item.open && item.key !== 'general'}>{item.title}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field id="doc-upload" label="Add file" hint="PDF or image, up to 20 MB">
+            <Input
+              id="doc-upload"
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png,.webp"
+              disabled={upload.isPending}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) upload.mutate(file);
+                event.target.value = '';
+              }}
+            />
+          </Field>
+        </Grid>
+
+        {docs.isPending ? <p className="text-control text-muted">Loading documents…</p> : null}
+        {docs.isError ? <Alert tone="danger">Could not load documents.</Alert> : null}
+
+        <Stack gap="4">
+          {(docs.data ?? []).map((item) => (
+            <Stack key={item.key} gap="2">
+              <Cluster>
+                <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
+                <span className="text-control text-muted">{item.files.length} {item.files.length === 1 ? 'file' : 'files'}</span>
+              </Cluster>
+              {item.files.length === 0 ? (
+                <p className="text-control text-muted">No files in this group.</p>
+              ) : (
+                <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+                  {item.files.map((file) => (
+                    <li key={file.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                      <div className="grid min-w-0 flex-1 gap-0.5">
+                        <button
+                          type="button"
+                          className="truncate text-start font-medium text-primary underline-offset-2 hover:underline"
+                          onClick={async () => {
+                            const response = await api.get<{ data: { url: string } }>(`/physio/patients/${encodeURIComponent(patientId)}/documents/${file.kind}/${encodeURIComponent(file.id)}/url`);
+                            window.open(response.data.data.url, '_blank', 'noopener');
+                          }}
+                        >
+                          {file.name}
+                        </button>
+                        <p className="text-sm text-muted">{file.size}</p>
+                      </div>
+                      {file.can_delete ? (
+                        <Button variant="secondary" type="button" disabled={remove.isPending} onClick={() => remove.mutate(file)}>
+                          Delete
+                        </Button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Stack>
           ))}
-        </Select>
-        <Input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" aria-label="Upload a document" onChange={(event) => { const file = event.target.files?.[0]; if (file) upload.mutate(file); }} />
-        {(docs.data ?? []).map((item) => (
-          <div key={item.key}>
-            <p>{item.title}</p>
-            {item.files.length === 0 ? <p>No files</p> : item.files.map((file) => (
-              <p key={file.id}>
-                <Button variant="secondary" type="button" onClick={async () => {
-                  const response = await api.get<{ data: { url: string } }>(`/physio/patients/${encodeURIComponent(patientId)}/documents/${file.kind}/${encodeURIComponent(file.id)}/url`);
-                  window.open(response.data.data.url, '_blank', 'noopener');
-                }}>{file.name}</Button>
-                <span> {file.size}</span>
-                {file.can_delete ? <Button variant="secondary" type="button" onClick={() => remove.mutate(file)}>Delete</Button> : null}
-              </p>
-            ))}
-          </div>
-        ))}
-      </div>
+        </Stack>
+      </Stack>
     </FormModal>
-  
   );
 }
 
@@ -686,14 +720,19 @@ function ExportModal({ patientId, name, fileNo, open, scope, onScope, onClose }:
           setBusy(false);
         }
       }}>
-        <div role="group" aria-label="Export scope">
-          <Button variant="secondary" type="button" onClick={() => onScope('full')}>Full record</Button>
-          <Button variant="secondary" type="button" onClick={() => onScope('cases')}>Cases only</Button>
-        </div>
-        <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel="Generating…">Generate PDF</Button>
+        <Stack gap="4">
+          <Field id="export-scope" label="Scope" hint={scope === 'full' ? 'Includes personal info, history, cases, and notes.' : 'Includes cases and notes only.'}>
+            <div id="export-scope" role="group" aria-label="Export scope" className="flex flex-wrap gap-2">
+              <Button variant={scope === 'full' ? 'primary' : 'secondary'} type="button" onClick={() => onScope('full')}>Full record</Button>
+              <Button variant={scope === 'cases' ? 'primary' : 'secondary'} type="button" onClick={() => onScope('cases')}>Cases only</Button>
+            </div>
+          </Field>
+          <Cluster>
+            <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel="Generating…">Generate PDF</Button>
+          </Cluster>
+        </Stack>
       </form>
     </FormModal>
-  
   );
 }
 
@@ -717,66 +756,60 @@ function BookingModal({ patientId, open, onClose, onBooked }: { patientId: strin
   const data = options.data;
 
   return (
-    <FormModal title="Schedule" dialogId="booking" open={open} locked={save.isPending} onClose={onClose}>
+    <FormModal title="Schedule" dialogId="booking" open={open} locked={save.isPending} onClose={onClose} size="wide">
       <form onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
-        <fieldset disabled={save.isPending}>
-          <div>
-            <div>
-              <label htmlFor="booking-date">Date</label>
-              <Input id="booking-date" type="date" required value={form.bookingDate} onChange={(event) => setForm({ ...form, bookingDate: event.target.value })} />
-            </div>
-            <div>
-              <label htmlFor="booking-hour">Hour</label>
-              <Input id="booking-hour" value={form.bookingTimeHour} onChange={(event) => setForm({ ...form, bookingTimeHour: event.target.value })} />
-            </div>
-            <div>
-              <label htmlFor="booking-minute">Minute</label>
-              <Input id="booking-minute" value={form.bookingTimeMinute} onChange={(event) => setForm({ ...form, bookingTimeMinute: event.target.value })} />
-            </div>
-            <div>
-              <label htmlFor="booking-period">AM or PM</label>
-              <Select id="booking-period" value={form.bookingTimePeriod} onChange={(event) => setForm({ ...form, bookingTimePeriod: event.target.value })}>
-                <option value="AM">AM</option>
-                <option value="PM">PM</option>
-              </Select>
-            </div>
-            <div>
-              <label htmlFor="booking-duration">Duration</label>
-              <Select id="booking-duration" value={form.bookingDuration} onChange={(event) => setForm({ ...form, bookingDuration: event.target.value })}>
-                {Object.entries(data?.durations ?? { '45': '45 min' }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </Select>
-            </div>
-            <div>
-              <label htmlFor="booking-type">Type</label>
-              <Select id="booking-type" value={form.bookingType} onChange={(event) => setForm({ ...form, bookingType: event.target.value })}>
-                {Object.entries(data?.types ?? { followup: 'Follow-up' }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </Select>
-            </div>
-            <div>
-              <label htmlFor="booking-location">Location</label>
-              <Select id="booking-location" value={form.bookingLocationType} onChange={(event) => setForm({ ...form, bookingLocationType: event.target.value })}>
-                <option value="clinic">Clinic</option>
-                <option value="private">Private</option>
-              </Select>
-            </div>
-            {form.bookingLocationType === 'clinic' ? (
-              <div>
-                <label htmlFor="booking-clinic">Clinic location</label>
-                <Select id="booking-clinic" value={form.bookingTherapistLocationId || data?.default_location_id || ''} onChange={(event) => setForm({ ...form, bookingTherapistLocationId: event.target.value })}>
-                  {(data?.locations ?? []).map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
+        <fieldset disabled={save.isPending} className="contents">
+          <Stack gap="4">
+            <Grid>
+              <Field id="booking-date" label="Date" required>
+                <Input id="booking-date" type="date" required value={form.bookingDate} onChange={(event) => setForm({ ...form, bookingDate: event.target.value })} />
+              </Field>
+              <Field id="booking-hour" label="Hour">
+                <Input id="booking-hour" value={form.bookingTimeHour} onChange={(event) => setForm({ ...form, bookingTimeHour: event.target.value })} />
+              </Field>
+              <Field id="booking-minute" label="Minute">
+                <Input id="booking-minute" value={form.bookingTimeMinute} onChange={(event) => setForm({ ...form, bookingTimeMinute: event.target.value })} />
+              </Field>
+              <Field id="booking-period" label="AM or PM">
+                <Select id="booking-period" value={form.bookingTimePeriod} onChange={(event) => setForm({ ...form, bookingTimePeriod: event.target.value })}>
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
                 </Select>
-              </div>
-            ) : null}
-            <div>
-              <label htmlFor="booking-notes">Notes</label>
-              <Textarea id="booking-notes" value={form.bookingNotes} onChange={(event) => setForm({ ...form, bookingNotes: event.target.value })} />
-            </div>
-          </div>
-          {!data?.reminders_enabled && data ? <p>Reminders are off for this patient.</p> : null}
-          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Booking…">Book appointment</Button>
+              </Field>
+              <Field id="booking-duration" label="Duration">
+                <Select id="booking-duration" value={form.bookingDuration} onChange={(event) => setForm({ ...form, bookingDuration: event.target.value })}>
+                  {Object.entries(data?.durations ?? { '45': '45 min' }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </Select>
+              </Field>
+              <Field id="booking-type" label="Type">
+                <Select id="booking-type" value={form.bookingType} onChange={(event) => setForm({ ...form, bookingType: event.target.value })}>
+                  {Object.entries(data?.types ?? { followup: 'Follow-up' }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </Select>
+              </Field>
+              <Field id="booking-location" label="Location">
+                <Select id="booking-location" value={form.bookingLocationType} onChange={(event) => setForm({ ...form, bookingLocationType: event.target.value })}>
+                  <option value="clinic">Clinic</option>
+                  <option value="private">Private</option>
+                </Select>
+              </Field>
+              {form.bookingLocationType === 'clinic' ? (
+                <Field id="booking-clinic" label="Clinic location">
+                  <Select id="booking-clinic" value={form.bookingTherapistLocationId || data?.default_location_id || ''} onChange={(event) => setForm({ ...form, bookingTherapistLocationId: event.target.value })}>
+                    {(data?.locations ?? []).map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
+                  </Select>
+                </Field>
+              ) : null}
+              <Field id="booking-notes" label="Notes" full>
+                <Textarea id="booking-notes" value={form.bookingNotes} onChange={(event) => setForm({ ...form, bookingNotes: event.target.value })} />
+              </Field>
+            </Grid>
+            {!data?.reminders_enabled && data ? <Alert tone="warning">Reminders are off for this patient.</Alert> : null}
+            <Cluster>
+              <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Booking…">Book appointment</Button>
+            </Cluster>
+          </Stack>
         </fieldset>
       </form>
     </FormModal>
-  
   );
 }

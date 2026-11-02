@@ -10,10 +10,11 @@ import { ArrowDownTrayIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/ou
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { api } from '../../../lib/api/client';
 import { queryKeys } from '../../../lib/api/queryKeys';
-import { PanelLink } from '../../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { Page } from '../../../components/ui/Page';
 import { PageHeader } from '../../../components/ui/PageHeader';
+import { Stack } from '../../../components/ui/layout';
+import { PatientRecordNav } from './PatientRecordNav';
 
 type Named = { id: string; name: string; since: string | null; since_label: string | null; notes: string | null };
 type Rehab = { id: string; condition: string; treatment_type: string | null; duration: string | null; clinic: string | null; notes: string | null };
@@ -84,19 +85,10 @@ export function MedicalHistoryPage() {
 
   return (
     <Page>
-      <PageHeader title="Medical history" />
-
-    <div>
-      <div>
-        <p>{data?.name}</p>
-        <nav aria-label="Patient record sections">
-          <PanelLink to={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`}>Overview</PanelLink>
-          <PanelLink to={`/physio-dashboard/patients/medical-history?patient_id=${encodeURIComponent(patientId)}`} aria-current="page">History</PanelLink>
-          <PanelLink to={`/physio-dashboard/patients/subjective-info?patient_id=${encodeURIComponent(patientId)}`}>Intake</PanelLink>
-          <PanelLink to={`/physio-dashboard/patients/appointments?patient_id=${encodeURIComponent(patientId)}`}>Visits</PanelLink>
-        </nav>
-      </div>
-      <p>Health Profile</p>
+      <Stack gap="6">
+        <PatientRecordNav patientId={patientId} current="history" />
+        <PageHeader title="Health Profile" subtitle={data?.name || 'Medical history'} />
+        <div className="flex flex-col gap-4">
       <nav role="tablist" aria-label="Medical history sections">
         {TABS.map((item) => (
           <Button variant="secondary"
@@ -148,9 +140,8 @@ export function MedicalHistoryPage() {
       {tab === 'surgical' && <SurgicalSection rows={data?.surgical ?? []} patientId={patientId} onSaved={refresh} />}
       {tab === 'medications' && <MedicationSection rows={data?.medications ?? []} patientId={patientId} onSaved={refresh} />}
       {tab === 'documents' && <DocumentsSection rows={data?.documents ?? []} categories={data?.categories ?? []} patientId={patientId} onSaved={refresh} />}
-    </div>
-  
-  
+        </div>
+      </Stack>
     </Page>
   );
 }

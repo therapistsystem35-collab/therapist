@@ -1,0 +1,114 @@
+/*
+ * Temporary kit baseline for Physio pages still mid-migration (bare markup after CSS deletion).
+ * Prefer Tailwind + kit components when touching a page; remove reliance here over time.
+ *
+ * Do NOT style kit Card (`section.rounded-card > div`) — that fights Grid/Field layouts.
+ * Modal bodies teleport outside `.tl-shell-content`, so they use `[data-modal-body]`.
+ */
+
+[data-portal="physio"] .tl-shell-content {
+    color: var(--color-foreground, #0f172a);
+}
+
+/* Bare mid-migration pages only: timeline cards / list rows without kit Card. */
+[data-portal="physio"] .tl-shell-content article:not([class]),
+[data-portal="physio"] .tl-shell-content [role="listitem"]:not([class]) {
+    border: 1px solid var(--color-border, #e5e7eb);
+    border-radius: var(--radius-card, 0.75rem);
+    background: var(--color-surface, #fff);
+    padding: 1rem;
+}
+
+[data-portal="physio"] .tl-shell-content nav[aria-label="Patient record sections"],
+[data-portal="physio"] .tl-shell-content nav[aria-label="Patient record"] {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--color-border, #e5e7eb);
+}
+
+[data-portal="physio"] .tl-shell-content nav[aria-label="Patient record sections"] a,
+[data-portal="physio"] .tl-shell-content nav[aria-label="Patient record"] a {
+    flex-shrink: 0;
+    border-bottom: 2px solid transparent;
+    padding: 0.5rem 0.75rem;
+    font-size: var(--text-control, 0.875rem);
+    color: var(--color-muted, #6b7280);
+    text-decoration: none;
+}
+
+[data-portal="physio"] .tl-shell-content nav[aria-label="Patient record sections"] a[aria-current="page"],
+[data-portal="physio"] .tl-shell-content nav[aria-label="Patient record"] a[aria-current="page"] {
+    border-bottom-color: var(--color-primary, #1a6b9e);
+    font-weight: 600;
+    color: var(--color-primary, #1a6b9e);
+}
+
+/* Shared modal body structure (teleported to document.body). */
+[data-modal-body] {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    color: var(--color-foreground, #0f172a);
+}
+
+[data-modal-body] form,
+[data-modal-body] fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+[data-modal-body] fieldset.contents {
+    display: contents;
+}
+
+[data-modal-body] label:not([class]) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: var(--text-label, 0.78rem);
+    font-weight: 500;
+}
+
+[data-modal-body] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([class]),
+[data-modal-body] select:not([class]),
+[data-modal-body] textarea:not([class]) {
+    width: 100%;
+    min-height: 2.5rem;
+    border: 1px solid var(--color-border, #e5e7eb);
+    border-radius: var(--radius-control, 0.6rem);
+    background: var(--color-surface, #fff);
+    padding: 0.5rem 0.75rem;
+    font-size: var(--text-control, 0.875rem);
+    color: var(--color-foreground, #0f172a);
+}
+
+[data-modal-body] textarea:not([class]) {
+    min-height: 5rem;
+}
+
+[data-modal-body] table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-control, 0.875rem);
+}
+
+[data-modal-body] th,
+[data-modal-body] td {
+    border-bottom: 1px solid var(--color-border, #e5e7eb);
+    padding: 0.75rem 0;
+    text-align: start;
+    vertical-align: top;
+}
+
+[data-modal-body] th {
+    width: 8rem;
+    font-size: var(--text-label, 0.78rem);
+    font-weight: 500;
+    color: var(--color-muted, #6b7280);
+}

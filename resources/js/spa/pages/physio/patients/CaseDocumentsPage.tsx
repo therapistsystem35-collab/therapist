@@ -1,15 +1,22 @@
 import { Select } from '../../../components/form/Select';
 import { Input } from '../../../components/form/Input';
+import { Field } from '../../../components/form/Field';
 import { Button } from '../../../components/ui/Button';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowDownTrayIcon, ArrowUpTrayIcon, LockClosedIcon, PaperClipIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { Alert } from '../../../components/ui/Alert';
+import { Card } from '../../../components/ui/Card';
+import { Cluster, Grid, Stack } from '../../../components/ui/layout';
+import { DataTable, type DataTableColumn } from '../../../components/ui/DataTable';
 import { EmptyState } from '../../../components/ui/EmptyState';
-import { api } from '../../../lib/api/client';
-import { queryKeys } from '../../../lib/api/queryKeys';
 import { Page } from '../../../components/ui/Page';
 import { PageHeader } from '../../../components/ui/PageHeader';
+import { api } from '../../../lib/api/client';
+import { queryKeys } from '../../../lib/api/queryKeys';
+import { usePageMeta } from '../../../lib/shell/pageMeta';
+import { PatientRecordNav } from './PatientRecordNav';
 
 type CaseDocument = {
   id: string;
@@ -65,6 +72,16 @@ export function CaseDocumentsPage(): ReactNode {
   const [error, setError] = useState('');
   const openedUpload = useRef(false);
 
+  usePageMeta({
+    title: query.data?.title ? `${query.data.title} · Documents` : 'Documents',
+    breadcrumbs: [
+      { url: '/physio-dashboard/patients', label: 'Patients' },
+      { url: patientId === '' ? null : `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`, label: 'Patient' },
+      { url: patientId === '' || caseId === '' ? null : `/physio-dashboard/patients/case?patient_id=${encodeURIComponent(patientId)}&case_id=${encodeURIComponent(caseId)}`, label: query.data?.title || 'Case' },
+      { url: null, label: 'Documents' },
+    ],
+  });
+
   useEffect(() => {
     if (!query.data || openedUpload.current) return;
     if (params.get('action') === 'upload' && !query.data.closed) {
@@ -116,188 +133,148 @@ export function CaseDocumentsPage(): ReactNode {
   });
 
   if (patientId === '' || caseId === '') {
-    return <h1>Documents</h1>;
+    return <Page><EmptyState title="Documents" description="Open documents from a case." icon={PaperClipIcon} /></Page>;
   }
 
   if (query.isPending || !query.data) {
-    return <h1>Documents</h1>;
+    return <Page><p className="text-control text-muted">Loading documents…</p></Page>;
   }
 
   const data = query.data;
+  const caseUrl = `/physio-dashboard/patients/case?patient_id=${encodeURIComponent(patientId)}&case_id=${encodeURIComponent(caseId)}`;
+  const documentsUrl = `/physio-dashboard/patients/case-documents?patient_id=${encodeURIComponent(patientId)}&case_id=${encodeURIComponent(caseId)}`;
+
+  const columns: DataTableColumn<CaseDocument>[] = [
+    {
+      key: 'file',
+      header: 'File',
+      render: (document) => (
+        <span className="font-medium text-foreground" title={document.file_name_truncated ? document.file_name : undefined}>
+          {document.file_name_preview}
+        </span>
+      ),
+    },
+    {
+      key: 'category',
+      header: 'Category',
+      hideBelow: 'lg',
+      render: (document) => (
+        <span title={document.category_truncated ? document.category ?? undefined : undefined}>
+          {document.category_preview ?? '—'}
+        </span>
+      ),
+    },
+    { key: 'file_type', header: 'Type', hideBelow: 'lg' },
+    { key: 'size', header: 'Size', hideBelow: 'xl' },
+    { key: 'date', header: 'Date', hideBelow: 'lg' },
+    {
+      key: 'actions',
+      header: '',
+      align: 'end',
+      render: (document) => (
+        deletingId === document.id ? (
+          <Cluster>
+            <Button variant="danger" size="sm" type="button" disabled={remove.isPending} onClick={() => remove.mutate(document.id)} busy={remove.isPending} busyLabel="Deleting…">
+              Delete
+            </Button>
+            <Button variant="ghost" size="sm" type="button" onClick={() => setDeletingId(null)}>
+              Cancel
+            </Button>
+          </Cluster>
+        ) : (
+          <Cluster>
+            <Button
+              variant="secondary"
+              size="sm"
+              iconOnly
+              type="button"
+              aria-label={`Download ${document.file_name}`}
+              title="Download"
+              onClick={() => download.mutate(document.id)}
+              icon={<ArrowDownTrayIcon className="size-4" aria-hidden="true" />}
+            >
+              Download
+            </Button>
+            {!data.closed ? (
+              <Button
+                variant="danger"
+                size="sm"
+                iconOnly
+                type="button"
+                aria-label={`Delete ${document.file_name}`}
+                title="Delete"
+                onClick={() => setDeletingId(document.id)}
+                icon={<TrashIcon className="size-4" aria-hidden="true" />}
+              >
+                Delete
+              </Button>
+            ) : null}
+          </Cluster>
+        )
+      ),
+    },
+  ];
 
   return (
     <Page>
-      <PageHeader title="Documents" />
+      <Stack gap="6">
+        <PatientRecordNav patientId={patientId} current="files" caseUrl={caseUrl} documentsUrl={documentsUrl} />
 
-    <div>
-      {data.closed ? (
-        <div role="status">
-          <LockClosedIcon aria-hidden="true" />
-          <p>
-            This case is closed. Data is read-only. Use <strong>Reopen Case</strong> to make changes.
-          </p>
-        </div>
-      ) : null}
+        <PageHeader
+          title="Documents"
+          subtitle={`Files attached to ${data.title || 'this case'}`}
+          actions={
+            !data.closed && !uploadOpen ? (
+              <Button variant="secondary" type="button" onClick={() => { setError(''); setUploadOpen(true); }} icon={<ArrowUpTrayIcon className="size-4" aria-hidden="true" />}>
+                Upload doc
+              </Button>
+            ) : undefined
+          }
+        />
 
-      <header>
-        <div>
-          <h1>Documents</h1>
-          <p>Files attached to {data.title || 'this case'}</p>
-        </div>
-        {!data.closed && !uploadOpen ? (
-          <div>
-            <Button variant="secondary" type="button" onClick={() => { setError(''); setUploadOpen(true); }}>
-              <ArrowUpTrayIcon aria-hidden="true" />
-              <span>Upload doc</span>
-            </Button>
-          </div>
+        {data.closed ? (
+          <Alert tone="warning" title="Case closed">
+            Data is read-only. Use Reopen Case to make changes.
+            <LockClosedIcon className="ms-2 inline size-4" aria-hidden="true" />
+          </Alert>
         ) : null}
-      </header>
 
-      {error !== '' ? <p>{error}</p> : null}
+        {error !== '' ? <Alert tone="danger">{error}</Alert> : null}
 
-      <div aria-labelledby="case-documents-heading">
-        <div>
-          {uploadOpen ? (
-            <div>
-              <div>
-                <div>
-                  <label htmlFor="case-upload-file">
-                    File <span>*</span>
-                  </label>
+        {uploadOpen ? (
+          <Card title="Upload document">
+            <Stack gap="4">
+              <Grid>
+                <Field id="case-upload-file" label="File" required hint="PDF, JPG, PNG — max 20MB">
                   <Input
                     id="case-upload-file"
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png,.webp"
-
                     onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                   />
-                  <p>PDF, JPG, PNG — max 20MB</p>
-                </div>
-                <div>
-                  <label htmlFor="case-upload-category">Category</label>
+                </Field>
+                <Field id="case-upload-category" label="Category">
                   <Select id="case-upload-category" value={category} onChange={(event) => setCategory(event.target.value)}>
                     <option value="">— Select —</option>
                     {CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
                   </Select>
-                </div>
-              </div>
-              <div>
+                </Field>
+              </Grid>
+              <Cluster>
                 <Button variant="ghost" type="button" onClick={() => { setUploadOpen(false); setError(''); }}>Cancel</Button>
                 <Button variant="primary" type="button" disabled={upload.isPending} onClick={() => upload.mutate()} busy={upload.isPending} busyLabel="Uploading…">Upload</Button>
-              </div>
-            </div>
-          ) : null}
+              </Cluster>
+            </Stack>
+          </Card>
+        ) : null}
 
-          {data.documents.length === 0 && !uploadOpen ? (
-            <EmptyState title="No documents yet" description="Upload X-rays, referrals, or other case files." icon={PaperClipIcon} />
-          ) : null}
-
-          {data.documents.length > 0 ? (
-            <>
-              <table className="hidden">
-                <thead>
-                  <tr>
-                    <th>File</th>
-                    <th>Category</th>
-                    <th>Type</th>
-                    <th>Size</th>
-                    <th>Date</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.documents.map((document) => (
-                    deletingId === document.id ? (
-                      <tr key={document.id}>
-                        <td colSpan={5}>
-                          <p>Delete <strong>{document.file_name}</strong>?</p>
-                        </td>
-                        <td>
-                          <div>
-                            <Button variant="danger" type="button" disabled={remove.isPending} onClick={() => remove.mutate(document.id)} busy={remove.isPending} busyLabel="Deleting…">Delete</Button>
-                            <Button variant="ghost" type="button" onClick={() => setDeletingId(null)}>Cancel</Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ) : (
-                      <tr key={document.id}>
-                        <td>
-                          <span title={document.file_name_truncated ? document.file_name : undefined}>
-                            {document.file_name_preview}
-                          </span>
-                        </td>
-                        <td>
-                          <span title={document.category_truncated ? document.category ?? undefined : undefined}>
-                            {document.category_preview ?? '—'}
-                          </span>
-                        </td>
-                        <td>{document.file_type}</td>
-                        <td>{document.size}</td>
-                        <td>{document.date}</td>
-                        <td>
-                          <div>
-                            <Button variant="secondary" type="button" aria-label={`Download ${document.file_name}`} title="Download" onClick={() => download.mutate(document.id)}>
-                              <ArrowDownTrayIcon aria-hidden="true" />
-                            </Button>
-                            {!data.closed ? (
-                              <Button variant="danger" type="button" aria-label={`Delete ${document.file_name}`} title="Delete" onClick={() => setDeletingId(document.id)}>
-                                <TrashIcon aria-hidden="true" />
-                              </Button>
-                            ) : null}
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  ))}
-                </tbody>
-              </table>
-
-              <div className="md:hidden">
-                {data.documents.map((document) => (
-                  deletingId === document.id ? (
-                    <div key={document.id}>
-                      <p>Delete <strong>{document.file_name}</strong>?</p>
-                      <div>
-                        <Button variant="danger" type="button" disabled={remove.isPending} onClick={() => remove.mutate(document.id)} busy={remove.isPending} busyLabel="Deleting…">Delete</Button>
-                        <Button variant="ghost" type="button" onClick={() => setDeletingId(null)}>Cancel</Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div key={document.id}>
-                      <div>
-                        <PaperClipIcon aria-hidden="true" />
-                        <div className="min-w-0">
-                          <p title={document.file_name_truncated ? document.file_name : undefined}>{document.file_name_preview}</p>
-                          <div>
-                            {document.category_preview ? <span>{document.category_preview}</span> : null}
-                            <span>{document.file_type}</span>
-                            <span>{document.size}</span>
-                            <span>{document.date}</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div>
-                        <Button variant="secondary" type="button" aria-label={`Download ${document.file_name}`} title="Download" onClick={() => download.mutate(document.id)}>
-                          <ArrowDownTrayIcon aria-hidden="true" />
-                        </Button>
-                        {!data.closed ? (
-                          <Button variant="danger" type="button" aria-label={`Delete ${document.file_name}`} title="Delete" onClick={() => setDeletingId(document.id)}>
-                            <TrashIcon aria-hidden="true" />
-                          </Button>
-                        ) : null}
-                      </div>
-                    </div>
-                  )
-                ))}
-              </div>
-            </>
-          ) : null}
-        </div>
-      </div>
-    </div>
-  
-  
+        <DataTable
+          columns={columns}
+          rows={data.documents}
+          rowKey={(row) => row.id}
+          empty={<EmptyState title="No documents yet" description="Upload X-rays, referrals, or other case files." icon={PaperClipIcon} size="compact" />}
+        />
+      </Stack>
     </Page>
   );
 }

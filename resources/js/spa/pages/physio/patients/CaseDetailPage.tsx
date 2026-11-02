@@ -1,6 +1,7 @@
 import { Textarea } from '../../../components/form/Textarea';
 import { Select } from '../../../components/form/Select';
 import { Input } from '../../../components/form/Input';
+import { Field } from '../../../components/form/Field';
 import { Button } from '../../../components/ui/Button';
 import { useState, type CSSProperties } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,7 +14,7 @@ import { Card } from '../../../components/ui/Card';
 import { DescriptionList } from '../../../components/ui/DescriptionList';
 import { DetailHeader } from '../../../components/ui/DetailHeader';
 import { EmptyState } from '../../../components/ui/EmptyState';
-import { Cluster, Stack } from '../../../components/ui/layout';
+import { Cluster, Grid, Stack } from '../../../components/ui/layout';
 import { Page } from '../../../components/ui/Page';
 import { Tabs } from '../../../components/ui/Tabs';
 import { PainMapStyles } from '../../../components/pain-map/PainMapStyles';
@@ -618,48 +619,98 @@ export function CaseDetailPage() {
       </Stack>
 
       <FormModal title="Add session" open={modal === 'session'} dialogId="add-session" locked={mutate.isPending} onClose={() => setModal(null)}>
-        <label htmlFor="session-date">Date</label>
-        <Input id="session-date" type="date" value={sessionForm.date} onChange={(event) => setSessionForm({ ...sessionForm, date: event.target.value })} />
-        {errors.sessionForm_date ? <p role="alert">{errors.sessionForm_date}</p> : null}
-        <label htmlFor="session-duration">Duration (minutes)</label>
-        <Input id="session-duration" value={sessionForm.duration} onChange={(event) => setSessionForm({ ...sessionForm, duration: event.target.value })} />
-        <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions`, body: { sessionForm_date: sessionForm.date, sessionForm_duration: sessionForm.duration === '' ? null : Number(sessionForm.duration), sessionForm_pain_before: Number(sessionForm.pain_before), sessionForm_pain_after: Number(sessionForm.pain_after), sessionForm_notes: sessionForm.notes } })} busy={mutate.isPending} busyLabel="Saving…">Save session</Button>
+        <Stack gap="4">
+          <Grid>
+            <Field id="session-date" label="Date" error={errors.sessionForm_date}>
+              <Input id="session-date" type="date" value={sessionForm.date} onChange={(event) => setSessionForm({ ...sessionForm, date: event.target.value })} />
+            </Field>
+            <Field id="session-duration" label="Duration (minutes)">
+              <Input id="session-duration" value={sessionForm.duration} onChange={(event) => setSessionForm({ ...sessionForm, duration: event.target.value })} />
+            </Field>
+          </Grid>
+          <Cluster>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions`, body: { sessionForm_date: sessionForm.date, sessionForm_duration: sessionForm.duration === '' ? null : Number(sessionForm.duration), sessionForm_pain_before: Number(sessionForm.pain_before), sessionForm_pain_after: Number(sessionForm.pain_after), sessionForm_notes: sessionForm.notes } })} busy={mutate.isPending} busyLabel="Saving…">Save session</Button>
+          </Cluster>
+        </Stack>
       </FormModal>
 
-      <FormModal title="Case info" open={modal === 'info'} dialogId="edit-case" locked={mutate.isPending} onClose={() => setModal(null)}>
-        <Input aria-label="Diagnosis" value={info.diagnose} onChange={(event) => setInfo({ ...info, diagnose: event.target.value })} />
-        <Input aria-label="Case type" value={info.injury_type} onChange={(event) => setInfo({ ...info, injury_type: event.target.value })} />
-        <Input aria-label="Cause" value={info.cause} onChange={(event) => setInfo({ ...info, cause: event.target.value })} />
-        <Select aria-label="Status" value={info.status} onChange={(event) => setInfo({ ...info, status: event.target.value })}>
-          <option value="active">Active</option>
-          <option value="on_hold">On hold</option>
-        </Select>
-        <Select aria-label="Severity" value={info.severity} onChange={(event) => setInfo({ ...info, severity: event.target.value })}>
-          <option value="">—</option>
-          <option value="mild">Mild</option>
-          <option value="moderate">Moderate</option>
-          <option value="severe">Severe</option>
-        </Select>
-        <Select aria-label="Body area" value={info.body_area} onChange={(event) => setInfo({ ...info, body_area: event.target.value })}>
-          {data.body_areas.map((area) => <option key={area} value={area}>{area}</option>)}
-        </Select>
-        {errors.caseEdit_body_area ? <p role="alert">{errors.caseEdit_body_area}</p> : null}
-        <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/info`, body: { caseEdit_diagnose: info.diagnose, caseEdit_injury_type: info.injury_type, caseEdit_cause: info.cause, caseEdit_status: info.status, caseEdit_severity: info.severity || null, caseEdit_body_area: info.body_area, caseEdit_notes: data.notes, caseEdit_discharge_summary: data.discharge_summary } })} busy={mutate.isPending} busyLabel="Saving…">Save changes</Button>
+      <FormModal title="Case info" open={modal === 'info'} dialogId="edit-case" locked={mutate.isPending} onClose={() => setModal(null)} size="wide">
+        <Stack gap="4">
+          <Grid>
+            <Field id="case-diagnose" label="Diagnosis" full>
+              <Input id="case-diagnose" value={info.diagnose} onChange={(event) => setInfo({ ...info, diagnose: event.target.value })} />
+            </Field>
+            <Field id="case-type" label="Case type">
+              <Input id="case-type" value={info.injury_type} onChange={(event) => setInfo({ ...info, injury_type: event.target.value })} />
+            </Field>
+            <Field id="case-cause" label="Cause">
+              <Input id="case-cause" value={info.cause} onChange={(event) => setInfo({ ...info, cause: event.target.value })} />
+            </Field>
+            <Field id="case-status" label="Status">
+              <Select id="case-status" value={info.status} onChange={(event) => setInfo({ ...info, status: event.target.value })}>
+                <option value="active">Active</option>
+                <option value="on_hold">On hold</option>
+              </Select>
+            </Field>
+            <Field id="case-severity" label="Severity">
+              <Select id="case-severity" value={info.severity} onChange={(event) => setInfo({ ...info, severity: event.target.value })}>
+                <option value="">—</option>
+                <option value="mild">Mild</option>
+                <option value="moderate">Moderate</option>
+                <option value="severe">Severe</option>
+              </Select>
+            </Field>
+            <Field id="case-body-area" label="Body area" error={errors.caseEdit_body_area} full>
+              <Select id="case-body-area" value={info.body_area} onChange={(event) => setInfo({ ...info, body_area: event.target.value })}>
+                {data.body_areas.map((area) => <option key={area} value={area}>{area}</option>)}
+              </Select>
+            </Field>
+          </Grid>
+          <Cluster>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/info`, body: { caseEdit_diagnose: info.diagnose, caseEdit_injury_type: info.injury_type, caseEdit_cause: info.cause, caseEdit_status: info.status, caseEdit_severity: info.severity || null, caseEdit_body_area: info.body_area, caseEdit_notes: data.notes, caseEdit_discharge_summary: data.discharge_summary } })} busy={mutate.isPending} busyLabel="Saving…">Save changes</Button>
+          </Cluster>
+        </Stack>
       </FormModal>
 
       <TextModal title="Notes" open={modal === 'notes'} value={notes} error={errors.caseFieldEdit_notes} busy={mutate.isPending} onChange={setNotes} onClose={() => setModal(null)} onSave={() => mutate.mutate({ method: 'put', path: `${base()}/notes`, body: { caseFieldEdit_notes: notes } })} />
-      <FormModal title="Referral" open={modal === 'referral'} dialogId="referral" locked={mutate.isPending} onClose={() => setModal(null)}>
-        <Input aria-label="Referred by" value={referral.reffered_by} onChange={(event) => setReferral({ ...referral, reffered_by: event.target.value })} />
-        <Input type="date" aria-label="Date of referral" value={referral.referred_date} onChange={(event) => setReferral({ ...referral, referred_date: event.target.value })} />
-        <Textarea aria-label="Chief complaint" value={referral.note} onChange={(event) => setReferral({ ...referral, note: event.target.value })} />
-        <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/referral`, body: { caseReferralEdit_reffered_by: referral.reffered_by, caseReferralEdit_referred_date: referral.referred_date, caseReferralEdit_note: referral.note, caseReferralEdit_pmh: referral.pmh, caseReferralEdit_family_history: referral.family_history, caseReferralEdit_general_health_status: referral.general_health_status, caseReferralEdit_referral_medication: referral.referral_medication, caseReferralEdit_diagnosis: referral.diagnosis } })} busy={mutate.isPending} busyLabel="Saving…">Save changes</Button>
+      <FormModal title="Referral" open={modal === 'referral'} dialogId="referral" locked={mutate.isPending} onClose={() => setModal(null)} size="wide">
+        <Stack gap="4">
+          <Grid>
+            <Field id="referral-by" label="Referred by">
+              <Input id="referral-by" value={referral.reffered_by} onChange={(event) => setReferral({ ...referral, reffered_by: event.target.value })} />
+            </Field>
+            <Field id="referral-date" label="Date of referral">
+              <Input id="referral-date" type="date" value={referral.referred_date} onChange={(event) => setReferral({ ...referral, referred_date: event.target.value })} />
+            </Field>
+            <Field id="referral-note" label="Chief complaint" full>
+              <Textarea id="referral-note" value={referral.note} onChange={(event) => setReferral({ ...referral, note: event.target.value })} />
+            </Field>
+          </Grid>
+          <Cluster>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/referral`, body: { caseReferralEdit_reffered_by: referral.reffered_by, caseReferralEdit_referred_date: referral.referred_date, caseReferralEdit_note: referral.note, caseReferralEdit_pmh: referral.pmh, caseReferralEdit_family_history: referral.family_history, caseReferralEdit_general_health_status: referral.general_health_status, caseReferralEdit_referral_medication: referral.referral_medication, caseReferralEdit_diagnosis: referral.diagnosis } })} busy={mutate.isPending} busyLabel="Saving…">Save changes</Button>
+          </Cluster>
+        </Stack>
       </FormModal>
-      <FormModal title="Activities" open={modal === 'activities'} dialogId="activities" locked={mutate.isPending} onClose={() => setModal(null)}>
-        <Textarea aria-label="Personal activities" value={activities.personal} onChange={(event) => setActivities({ ...activities, personal: event.target.value })} />
-        <Textarea aria-label="Work activities" value={activities.work} onChange={(event) => setActivities({ ...activities, work: event.target.value })} />
-        <Textarea aria-label="Leisure activities" value={activities.leisure} onChange={(event) => setActivities({ ...activities, leisure: event.target.value })} />
-        <Textarea aria-label="Devices" value={activities.devices} onChange={(event) => setActivities({ ...activities, devices: event.target.value })} />
-        <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/activities`, body: { caseActivitiesEdit_activities_personal: activities.personal, caseActivitiesEdit_activities_work: activities.work, caseActivitiesEdit_activities_leisure: activities.leisure, caseActivitiesEdit_activities_devices: activities.devices } })} busy={mutate.isPending} busyLabel="Saving…">Save changes</Button>
+      <FormModal title="Activities" open={modal === 'activities'} dialogId="activities" locked={mutate.isPending} onClose={() => setModal(null)} size="wide">
+        <Stack gap="4">
+          <Grid>
+            <Field id="act-personal" label="Personal activities" full>
+              <Textarea id="act-personal" value={activities.personal} onChange={(event) => setActivities({ ...activities, personal: event.target.value })} />
+            </Field>
+            <Field id="act-work" label="Work activities" full>
+              <Textarea id="act-work" value={activities.work} onChange={(event) => setActivities({ ...activities, work: event.target.value })} />
+            </Field>
+            <Field id="act-leisure" label="Leisure activities" full>
+              <Textarea id="act-leisure" value={activities.leisure} onChange={(event) => setActivities({ ...activities, leisure: event.target.value })} />
+            </Field>
+            <Field id="act-devices" label="Devices" full>
+              <Textarea id="act-devices" value={activities.devices} onChange={(event) => setActivities({ ...activities, devices: event.target.value })} />
+            </Field>
+          </Grid>
+          <Cluster>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/activities`, body: { caseActivitiesEdit_activities_personal: activities.personal, caseActivitiesEdit_activities_work: activities.work, caseActivitiesEdit_activities_leisure: activities.leisure, caseActivitiesEdit_activities_devices: activities.devices } })} busy={mutate.isPending} busyLabel="Saving…">Save changes</Button>
+          </Cluster>
+        </Stack>
       </FormModal>
       <TextModal title="Discharge summary" open={modal === 'discharge'} value={discharge} error={errors.caseFieldEdit_discharge_summary} busy={mutate.isPending} onChange={setDischarge} onClose={() => setModal(null)} onSave={() => mutate.mutate({ method: 'put', path: `${base()}/discharge`, body: { caseFieldEdit_discharge_summary: discharge } })} />
 
@@ -694,41 +745,71 @@ export function CaseDetailPage() {
       </FormModal>
 
       <FormModal title="Treatment" open={modal === 'treatment'} dialogId="treatment" locked={mutate.isPending} onClose={() => setModal(null)}>
-        <Textarea value={treatment} onChange={(event) => setTreatment(event.target.value)} />
-        {errors.sessionTreatmentDraft ? <p role="alert">{errors.sessionTreatmentDraft}</p> : null}
-        <Button variant="primary" type="button" disabled={mutate.isPending || sessionId === ''} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/treatment`, body: { sessionTreatmentDraft: treatment } })} busy={mutate.isPending} busyLabel="Saving…">Save treatment</Button>
+        <Stack gap="4">
+          <Field id="session-treatment" label="Treatment notes" error={errors.sessionTreatmentDraft}>
+            <Textarea id="session-treatment" value={treatment} onChange={(event) => setTreatment(event.target.value)} />
+          </Field>
+          <Cluster>
+            <Button variant="primary" type="button" disabled={mutate.isPending || sessionId === ''} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/treatment`, body: { sessionTreatmentDraft: treatment } })} busy={mutate.isPending} busyLabel="Saving…">Save treatment</Button>
+          </Cluster>
+        </Stack>
       </FormModal>
 
       <FormModal title="Add exercise" open={modal === 'exercise'} dialogId="add-exercise" locked={mutate.isPending} onClose={() => setModal(null)}>
-        {exercises.data?.data.length ? (
-          <Select aria-label="Exercise" value={exerciseId} onChange={(event) => setExerciseId(event.target.value)}>
-            <option value="">Select an exercise</option>
-            {exercises.data.data.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
-          </Select>
-        ) : <p>No active exercises.</p>}
-        {errors.exerciseForm_exercise_id ? <p role="alert">{errors.exerciseForm_exercise_id}</p> : null}
-        <Button variant="primary" type="button" disabled={mutate.isPending || exerciseId === ''} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/exercises`, body: { exerciseForm_exercise_id: exerciseId } })} busy={mutate.isPending} busyLabel="Adding…">Add exercise</Button>
+        <Stack gap="4">
+          {exercises.data?.data.length ? (
+            <Field id="exercise-id" label="Exercise" error={errors.exerciseForm_exercise_id}>
+              <Select id="exercise-id" value={exerciseId} onChange={(event) => setExerciseId(event.target.value)}>
+                <option value="">Select an exercise</option>
+                {exercises.data.data.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+              </Select>
+            </Field>
+          ) : <p className="text-control text-muted">No active exercises.</p>}
+          <Cluster>
+            <Button variant="primary" type="button" disabled={mutate.isPending || exerciseId === ''} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/exercises`, body: { exerciseForm_exercise_id: exerciseId } })} busy={mutate.isPending} busyLabel="Adding…">Add exercise</Button>
+          </Cluster>
+        </Stack>
       </FormModal>
 
       <FormModal title="Record payment" open={modal === 'payment'} dialogId="session-payment" locked={mutate.isPending} onClose={() => setModal(null)}>
-        <Input aria-label="Amount" value={amount} onChange={(event) => setAmount(event.target.value)} />
-        {errors['paymentForm.amount'] ? <p role="alert">{errors['paymentForm.amount']}</p> : null}
-        <Input type="date" aria-label="Payment date" value={payDate} onChange={(event) => setPayDate(event.target.value)} />
-        <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/payment`, body: { paymentForm: { amount, transactionDate: payDate } } })} busy={mutate.isPending} busyLabel="Recording…">Record payment</Button>
+        <Stack gap="4">
+          <Grid>
+            <Field id="payment-amount" label="Amount" error={errors['paymentForm.amount']}>
+              <Input id="payment-amount" value={amount} onChange={(event) => setAmount(event.target.value)} />
+            </Field>
+            <Field id="payment-date" label="Payment date">
+              <Input id="payment-date" type="date" value={payDate} onChange={(event) => setPayDate(event.target.value)} />
+            </Field>
+          </Grid>
+          <Cluster>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/payment`, body: { paymentForm: { amount, transactionDate: payDate } } })} busy={mutate.isPending} busyLabel="Recording…">Record payment</Button>
+          </Cluster>
+        </Stack>
       </FormModal>
 
       <FormModal title="Assign template" open={modal === 'template' || modal === 'case-template'} dialogId="assign-template" locked={mutate.isPending} onClose={() => setModal(null)}>
-        <Select aria-label="Template" value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
-          <option value="">Select a template</option>
-          {data.assignable_templates.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
-        </Select>
-        <Button variant="primary" type="button" disabled={mutate.isPending || templateId === ''} onClick={() => mutate.mutate({ method: 'post', path: modal === 'template' ? `${base()}/sessions/${encodeURIComponent(sessionId)}/templates` : `${base()}/templates`, body: { template_id: templateId } })} busy={mutate.isPending} busyLabel="Assigning…">Assign</Button>
+        <Stack gap="4">
+          <Field id="template-id" label="Template">
+            <Select id="template-id" value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
+              <option value="">Select a template</option>
+              {data.assignable_templates.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+            </Select>
+          </Field>
+          <Cluster>
+            <Button variant="primary" type="button" disabled={mutate.isPending || templateId === ''} onClick={() => mutate.mutate({ method: 'post', path: modal === 'template' ? `${base()}/sessions/${encodeURIComponent(sessionId)}/templates` : `${base()}/templates`, body: { template_id: templateId } })} busy={mutate.isPending} busyLabel="Assigning…">Assign</Button>
+          </Cluster>
+        </Stack>
       </FormModal>
 
       <FormModal title="Close case" open={modal === 'close'} dialogId="close-case" locked={mutate.isPending} onClose={() => setModal(null)}>
-        <Input type="date" aria-label="End date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
-        {errors.closeCaseForm_end_date ? <p role="alert">{errors.closeCaseForm_end_date}</p> : null}
-        <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/close`, body: { closeCaseForm_end_date: endDate } })} busy={mutate.isPending} busyLabel="Closing…">Close case</Button>
+        <Stack gap="4">
+          <Field id="close-end-date" label="End date" error={errors.closeCaseForm_end_date}>
+            <Input id="close-end-date" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+          </Field>
+          <Cluster>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/close`, body: { closeCaseForm_end_date: endDate } })} busy={mutate.isPending} busyLabel="Closing…">Close case</Button>
+          </Cluster>
+        </Stack>
       </FormModal>
 
       <ConfirmModal title="Delete case?" open={modal === 'delete'} dialogId="delete-case" locked={mutate.isPending} onClose={() => setModal(null)}  onConfirm={() => mutate.mutate({ method: 'delete', path: base(), body: { confirm: deleteText } })} confirmDisabled={deleteText !== 'DELETE' || mutate.isPending} variant="danger">
