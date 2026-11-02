@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ConfirmModal } from '../../components/modal/ConfirmModal';
-import { FormModal } from '../../components/modal/FormModal';
+import { Field } from '../../components/form/Field';
 import { Input } from '../../components/form/Input';
 import { RadioGroup } from '../../components/form/RadioGroup';
 import { Select } from '../../components/form/Select';
 import { Textarea } from '../../components/form/Textarea';
+import { ConfirmModal } from '../../components/modal/ConfirmModal';
+import { FormModal } from '../../components/modal/FormModal';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
+import { SettingsSection } from '../../components/ui/SettingsSection';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -171,213 +174,151 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
       <FormModal
         title="Broadcast notification"
         subtitle="Send an in-app notification to the selected audience."
-        dialogId="admin-broadcast"
+        dialogId="spa-broadcast"
         open={open}
         locked={locked}
+        busy={send.isPending && audience === 'specific_user'}
+        busyLabel="Sending…"
+        submitLabel={audience === 'specific_user' ? 'Send notification' : 'Review & send'}
         onClose={closeAll}
+        onSubmit={submit}
       >
-        <form
-          id="admin-broadcast-form"
-          className="tm-form-body"
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-        >
-          <fieldset className="tm-form-body" disabled={locked}>
-            <div className="tm-section">
-              <p className="tm-section__title">Audience</p>
-              <div className="notif-broadcast-audience" aria-label="Broadcast audience">
-                <RadioGroup
-                  name="broadcast_audience"
-                  value={audience}
-                  options={AUDIENCES.map((option) => ({
-                    value: option.value,
-                    label: <span className="notif-broadcast-audience__text">{option.label}</span>,
-                  }))}
-                  onChange={(value) => changeAudience(value as Audience)}
-                />
-              </div>
-              {errors.audience !== undefined && <span className="tm-error">{errors.audience}</span>}
+        <fieldset className="flex flex-col gap-4" disabled={locked}>
+          <SettingsSection title="Audience">
+            <div className="flex flex-col gap-3" aria-label="Broadcast audience">
+              <RadioGroup
+                name="broadcast_audience"
+                value={audience}
+                options={AUDIENCES.map((option) => ({ value: option.value, label: option.label }))}
+                onChange={(value) => changeAudience(value as Audience)}
+              />
+              {errors.audience !== undefined ? <p>{errors.audience}</p> : null}
 
-              {audience === 'therapists_by_plan' && (
-                <div className="tm-field tm-field--full notif-broadcast-plan-picker">
-                  <label htmlFor="admin-broadcast-plan" className="tm-label">
-                    Subscription plan <span className="tm-required">*</span>
-                  </label>
-                  <Select
-                    id="admin-broadcast-plan"
-                    invalid={errors.plan_id !== undefined}
-                    value={planId}
-                    onChange={(event) => setPlanId(event.target.value)}
-                  >
+              {audience === 'therapists_by_plan' ? (
+                <Field id="spa-broadcast-plan" label="Subscription plan" required hint="Targets active therapists whose current subscription matches the selected plan." error={errors.plan_id}>
+                  <Select id="spa-broadcast-plan" invalid={errors.plan_id !== undefined} value={planId} onChange={(event) => setPlanId(event.target.value)}>
                     <option value="">Select a plan</option>
                     {(plans.data ?? []).map((plan) => (
                       <option key={plan.id} value={plan.id}>{plan.name}</option>
                     ))}
                   </Select>
-                  {errors.plan_id !== undefined && <span className="tm-error">{errors.plan_id}</span>}
-                  <p className="tm-hint notif-broadcast-plan-picker__hint">
-                    Targets active therapists whose current subscription matches the selected plan.
-                  </p>
-                </div>
-              )}
+                </Field>
+              ) : null}
 
-              {audience === 'all_patients' && (
-                <p className="tm-hint notif-broadcast-guardian-hint">
-                  Guardians who also have a patient role may see this notification twice
-                  (once as their own account, once via a linked ward). This is expected.
-                </p>
-              )}
+              {audience === 'all_patients' ? (
+                <p>Guardians who also have a patient role may see this notification twice (once as their own account, once via a linked ward). This is expected.</p>
+              ) : null}
             </div>
+          </SettingsSection>
 
-            {audience === 'specific_user' && (
-              <>
-                <div className="tm-divider" />
-                <div className="tm-section">
-                  <p className="tm-section__title">Specific users</p>
-                  {selected.length > 0 && (
-                    <ul className="notif-broadcast-chips" aria-label="Selected users">
-                      {selected.map((user) => (
-                        <li key={user.id} className="notif-broadcast-chip">
-                          <span className="notif-broadcast-chip__label">{user.name} · {user.role}</span>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            aria-label={`Remove ${user.name}`}
-                            icon={<Icon size="sm" name="x-mark" />}
-                            onClick={() => setSelected((current) => current.filter((item) => item.id !== user.id))}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <div className="tm-field tm-field--full">
-                    <label htmlFor="admin-broadcast-user-search" className="tm-label">
-                      Search by name or phone
-                      {selected.length === 0 && <span className="tm-required">*</span>}
-                    </label>
-                    <Input
-                      id="admin-broadcast-user-search"
-                      type="text"
-                      invalid={errors.user_ids !== undefined}
-                      placeholder="Name, phone, or email"
-                      autoComplete="off"
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                    />
-                    {errors.user_ids !== undefined && <span className="tm-error">{errors.user_ids}</span>}
-                  </div>
-                  {(suggestions.data ?? []).length > 0 && (
-                    <ul className="notif-broadcast-suggestions" role="listbox">
-                      {(suggestions.data ?? []).map((suggestion) => (
-                        <li key={suggestion.id}>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() => {
-                              setSelected((current) =>
-                                current.some((item) => item.id === suggestion.id)
-                                  ? current
-                                  : [...current, { id: suggestion.id, name: suggestion.name, role: suggestion.role }],
-                              );
-                              setSearch('');
-                              setDebouncedSearch('');
-                            }}
-                          >
-                            <span className="notif-broadcast-suggestions__name">{suggestion.name}</span>
-                            <span className="notif-broadcast-suggestions__meta">
-                              {suggestion.role}
-                              {suggestion.phone_display !== '' ? ` · ${suggestion.phone_display}` : suggestion.email ? ` · ${suggestion.email}` : ''}
-                            </span>
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </>
-            )}
-
-            <div className="tm-divider" />
-            <div className="tm-section">
-              <p className="tm-section__title">Message</p>
-              <div className="tm-field tm-field--full">
-                <label htmlFor="admin-broadcast-title" className="tm-label">
-                  Title <span className="tm-required">*</span>
-                </label>
-                <Input
-                  id="admin-broadcast-title"
-                  type="text"
-                  maxLength={200}
-                  invalid={errors.title !== undefined}
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                />
-                {errors.title !== undefined && <span className="tm-error">{errors.title}</span>}
+          {audience === 'specific_user' ? (
+            <SettingsSection title="Specific users">
+              <div className="flex flex-col gap-3">
+                {selected.length > 0 ? (
+                  <ul className="flex flex-wrap gap-2" aria-label="Selected users">
+                    {selected.map((user) => (
+                      <li key={user.id} className="flex items-center gap-2">
+                        <Badge tone="neutral">{user.name} · {user.role}</Badge>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          aria-label={`Remove ${user.name}`}
+                          icon={<Icon size="sm" name="x-mark" />}
+                          onClick={() => setSelected((current) => current.filter((item) => item.id !== user.id))}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <Field id="spa-broadcast-user-search" label="Search by name or phone" required={selected.length === 0} error={errors.user_ids}>
+                  <Input
+                    id="spa-broadcast-user-search"
+                    type="text"
+                    invalid={errors.user_ids !== undefined}
+                    placeholder="Name, phone, or email"
+                    autoComplete="off"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                  />
+                </Field>
+                {(suggestions.data ?? []).length > 0 ? (
+                  <ul className="flex flex-col gap-1" role="listbox">
+                    {(suggestions.data ?? []).map((suggestion) => (
+                      <li key={suggestion.id}>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => {
+                            setSelected((current) =>
+                              current.some((item) => item.id === suggestion.id)
+                                ? current
+                                : [...current, { id: suggestion.id, name: suggestion.name, role: suggestion.role }],
+                            );
+                            setSearch('');
+                            setDebouncedSearch('');
+                          }}
+                        >
+                          {suggestion.name} · {suggestion.role}
+                          {suggestion.phone_display !== '' ? ` · ${suggestion.phone_display}` : suggestion.email ? ` · ${suggestion.email}` : ''}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
-              <div className="tm-field tm-field--full">
-                <label htmlFor="admin-broadcast-message" className="tm-label">
-                  Message <span className="tm-required">*</span>
-                </label>
-                <Textarea
-                  id="admin-broadcast-message"
-                  rows={6}
-                  maxLength={5000}
-                  invalid={errors.message !== undefined}
-                  value={message}
-                  onChange={(event) => setMessage(event.target.value)}
-                />
-                {errors.message !== undefined && <span className="tm-error">{errors.message}</span>}
-              </div>
-            </div>
+            </SettingsSection>
+          ) : null}
 
-            <div className="notif-broadcast-preview" aria-live="polite">
-              <span className="notif-broadcast-preview__label">Recipients</span>
-              <span className="notif-broadcast-preview__count">
-                {audience === 'specific_user' && selected.length === 0
-                  ? 'Select at least one user to preview'
-                  : audience === 'therapists_by_plan' && planId === ''
-                    ? 'Select a plan to preview'
-                    : count === 1
-                      ? '1 recipient'
-                      : `${count} recipients`}
-              </span>
+          <SettingsSection title="Message">
+            <div className="flex flex-col gap-3">
+              <Field id="spa-broadcast-title" label="Title" required error={errors.title}>
+                <Input id="spa-broadcast-title" type="text" maxLength={200} invalid={errors.title !== undefined} value={title} onChange={(event) => setTitle(event.target.value)} />
+              </Field>
+              <Field id="spa-broadcast-message" label="Message" required error={errors.message}>
+                <Textarea id="spa-broadcast-message" rows={6} maxLength={5000} invalid={errors.message !== undefined} value={message} onChange={(event) => setMessage(event.target.value)} />
+              </Field>
             </div>
-          </fieldset>
+          </SettingsSection>
 
-          <div className="tm-footer">
-            <Button type="button" variant="secondary" disabled={locked} onClick={closeAll}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" disabled={locked}>
-              {audience === 'specific_user' ? 'Send notification' : 'Review & send'}
-            </Button>
-          </div>
-        </form>
+          <p aria-live="polite">
+            Recipients:{' '}
+            {audience === 'specific_user' && selected.length === 0
+              ? 'Select at least one user to preview'
+              : audience === 'therapists_by_plan' && planId === ''
+                ? 'Select a plan to preview'
+                : count === 1
+                  ? '1 recipient'
+                  : `${count} recipients`}
+          </p>
+        </fieldset>
       </FormModal>
 
       <ConfirmModal
         title="Send broadcast?"
         subtitle="This cannot be undone. Recipients will see this in their in-app inbox."
-        dialogId="admin-broadcast-confirm"
+        dialogId="spa-broadcast-confirm"
         open={confirmOpen}
         locked={send.isPending}
         onClose={() => {
           if (!send.isPending) setConfirmOpen(false);
         }}
-         onConfirm={() => send.mutate()} confirmLabel="Send broadcast" busy={send.isPending} busyLabel="Sending…" confirmDisabled={send.isPending}
+        onConfirm={() => send.mutate()}
+        confirmLabel="Send broadcast"
+        busy={send.isPending}
+        busyLabel="Sending…"
+        confirmDisabled={send.isPending}
       >
-        <p className="tm-confirm-text">
-          Send <strong className="tm-confirm-name">{title.trim() !== '' ? title.trim() : 'this notification'}</strong> to{' '}
+        <p>
+          Send <strong>{title.trim() !== '' ? title.trim() : 'this notification'}</strong> to{' '}
           {audience === 'therapists_by_plan' && planName !== null ? (
             <>
-              <strong className="tm-confirm-name">{count}</strong> {count === 1 ? 'therapist' : 'therapists'} on the{' '}
-              <strong className="tm-confirm-name">{planName}</strong> plan
+              <strong>{count}</strong> {count === 1 ? 'therapist' : 'therapists'} on the <strong>{planName}</strong> plan
             </>
           ) : (
             <>
-              <strong className="tm-confirm-name">{count}</strong> {count === 1 ? 'recipient' : 'recipients'}
+              <strong>{count}</strong> {count === 1 ? 'recipient' : 'recipients'}
             </>
           )}
           ?
