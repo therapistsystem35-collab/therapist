@@ -289,13 +289,25 @@ The most common classes are `text-control` (49), `size-*` (44, handled in 10A), 
 
 **10B result (2026-11-03):** all 8 pages are on the kit, and the visit list in AppointmentsChain renders through `Timeline`. `DesignSystemContractGuardTest` 15/15, Architecture 57/57, `tests/Feature/Api` + `tests/Feature/Ui` 237/237, `tsc`, `npm run build`, and `npm run budget` are green (`main` about 1,522 KB after Chart.js moved out of the main bundle in `09273e10`).
 
-#### Stage 10C — Land the working tree
+#### Stage 10C — Land the working tree ✅
 
 On 2026-11-03 there were about 91 uncommitted changes, including the staged deletions of `components/ui/Icon.tsx`, `components/ui/iconPaths.ts`, and `shells/shared/RawSvg.tsx`, the new `components/icons/`, `shells/shared/NavIcon.tsx`, and `components/pain-map/PainMapImage.tsx`.
 
-- [ ] One agent at a time owns the tree. No parallel agent edits during 10C.
-- [ ] Commit in slices, one concern each: icons kit + `NavIcon`; pain-map component + strict `ComponentKitGuardTest` (escape list empty; `BrandMark` / `LogoLoader` / `SurveyForm` lost their `className` prop); backend middleware and booking repository changes; each 10B page; test env changes (`phpunit.xml`, `phpunit.concurrency.xml`, `tests/Pest.php`: `TURNSTILE_ENABLED=true`, rate-limit envs).
-- [ ] `git status` is clean before Stage 10D.
+- [ ] One agent at a time owns the tree. No parallel agent edits during 10C. (Not held; see the result below.)
+- [x] Commit in slices, one concern each: icons kit + `NavIcon`; pain-map component + strict `ComponentKitGuardTest` (escape list empty; `BrandMark` / `LogoLoader` / `SurveyForm` lost their `className` prop); backend middleware and booking repository changes; each 10B page; test env changes (`phpunit.xml`, `phpunit.concurrency.xml`, `tests/Pest.php`: `TURNSTILE_ENABLED=true`, rate-limit envs).
+- [x] `git status` is clean before Stage 10D.
+
+**10C result (2026-11-03):** the tree is clean. Where each slice landed:
+
+| Slice | Commits |
+|---|---|
+| Icons kit + `NavIcon` | `20e504e9`, `172be386`, `de3512b1` (last page and shell icons, plus the `pages size icons through the kit` guard) |
+| Pain map + strict `ComponentKitGuardTest` | `f50b0b5f`, `20e504e9` |
+| Backend middleware and booking repositories | `73726929`, `7ee42994` |
+| 10B pages | `825a373f`, `6006f301`, `5fa58c46`, `32bf3f5b`, `3eac47d3`, `4fa6fb70` |
+| Test env (`phpunit.xml`, `phpunit.concurrency.xml`, `tests/Pest.php`) | `7ee42994`, together with the removal of the old JSON routes. It was not split out. History was left as it is because other sessions were committing at the same time. |
+
+Several agent sessions committed in parallel during 10C, so the one-owner rule did not hold. Two stale stashes from 2026-11-02 (`wip-appointments`, `wip-physio-parallel`) were superseded by later page rewrites. They are kept until someone confirms they can be dropped.
 
 #### Stage 10D — Clean test environment and the last real Pest failures
 
