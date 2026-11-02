@@ -5,7 +5,6 @@
  */
 @import '../../../css/theralink-theme.css' layer(legacy);
 @import './app.css';
-@import '../../../../public/css/filament/Admin/Pages/admin-exercise-details.css' layer(legacy);
 @import '../../../../public/css/filament/shared/notifications.css' layer(legacy);
 @import '../../../../public/css/filament/shared/nationality-select.css' layer(legacy);
 @import '../../../../public/css/filament/shared/animated-cover.css' layer(legacy);
