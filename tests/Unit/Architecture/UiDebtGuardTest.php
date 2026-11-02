@@ -32,12 +32,12 @@ declare(strict_types=1);
 function uiDebtCeilings(): array
 {
     return [
-        'css_lines' => 30061,
-        'tm' => 415,
+        'css_lines' => 28569,
+        'tm' => 398,
         'fi' => 21,
         'laralcn' => 0,
-        'page_prefixes' => 871,
-        'filament_imports' => 39,
+        'page_prefixes' => 751,
+        'filament_imports' => 37,
     ];
 }
 

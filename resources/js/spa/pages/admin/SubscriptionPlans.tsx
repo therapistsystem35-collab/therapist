@@ -1,17 +1,21 @@
-import { Button } from '../../components/ui/Button';
-import { Checkbox } from '../../components/form/Checkbox';
-import { Input } from '../../components/form/Input';
-import { Select } from '../../components/form/Select';
-import { Textarea } from '../../components/form/Textarea';
 import { useEffect, useState } from 'react';
 import { FunnelIcon, RectangleStackIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
+import { Checkbox } from '../../components/form/Checkbox';
+import { Field } from '../../components/form/Field';
+import { FilterSelect } from '../../components/form/FilterSelect';
+import { Input } from '../../components/form/Input';
+import { Textarea } from '../../components/form/Textarea';
 import { FormModal } from '../../components/modal/FormModal';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
 import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PricingCard } from '../../components/ui/PricingCard';
+import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -69,103 +73,120 @@ export function SubscriptionPlansPage() {
 
   return (
     <Page>
-      <div className="subscription-plans-page">
-        <PageHeader title="Subscription Plans - react" subtitle="Configure plans, limits, and pricing tiers for subscribers." actions={
-          <div className="subscription-plans-page__header-actions admin-page-actions">
+      <PageHeader
+        title="Subscription Plans"
+        subtitle="Configure plans, limits, and pricing tiers for subscribers."
+        actions={
+          <span className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="primary" icon={<Icon size="sm" name="plus" />} onClick={() => setCreating(true)}>Add plan</Button>
-            <PanelLink to="/admin-dashboard/subscription-plans/view-mode" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"><Icon size="sm" name="eye" /><span className="pcd-btn__label">View mode</span></PanelLink>
+            <PanelLink to="/admin-dashboard/subscription-plans/view-mode">
+              <Button type="button" variant="secondary" icon={<Icon size="sm" name="eye" />}>View mode</Button>
+            </PanelLink>
+          </span>
+        }
+      />
+
+      {hasAny ? (
+        <Toolbar
+          filters={
+            <>
+              <FilterSelect
+                label="Status"
+                value={status}
+                options={[
+                  { value: 'all', label: 'All statuses' },
+                  { value: 'active', label: 'Active' },
+                  { value: 'inactive', label: 'Inactive' },
+                ]}
+                onChange={setStatus}
+              />
+              <FilterSelect
+                label="Billing period"
+                value={billing}
+                options={[
+                  { value: 'all', label: 'All billing periods' },
+                  { value: '1', label: '1 month' },
+                  { value: '12', label: '12 months' },
+                ]}
+                onChange={setBilling}
+              />
+            </>
+          }
+        />
+      ) : null}
+
+      {!hasAny && !list.isLoading ? <EmptyState icon={RectangleStackIcon} title="No subscription plans yet" description="Click Add plan to create the first tier." /> : null}
+      {hasAny && rows.length === 0 && !list.isLoading ? <EmptyState icon={FunnelIcon} title="No plans match this filter" description="Adjust the filters to see matching plans." /> : null}
+
+      {rows.length > 0 ? (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {rows.map((plan) => (
+            <PricingCard
+              key={plan.id}
+              current={plan.is_active}
+              name={(
+                <span className="flex flex-wrap items-center gap-2">
+                  <span>{plan.name}</span>
+                  <Badge tone={plan.is_active ? 'success' : 'neutral'}>{plan.is_active ? 'Active' : 'Inactive'}</Badge>
+                </span>
+              )}
+              price={plan.price_label}
+              features={[
+                plan.desc || 'Subscription tier',
+                `Storage limit: ${plan.storage_label}`,
+                `Up to ${plan.max_patients.toLocaleString()} patients`,
+                `1 month: ${plan.has_1_month ? 'Offered' : 'Not offered'}`,
+                `12 months: ${plan.has_12_month ? 'Offered' : 'Not offered'}`,
+              ]}
+              action={
+                <span className="flex flex-wrap items-center gap-2">
+                  <PanelLink to={`/admin-dashboard/plan-details?plan_id=${encodeURIComponent(plan.id)}`}>
+                    <Button type="button" variant="secondary" size="sm" icon={<Icon size="sm" name="eye" />}>View</Button>
+                  </PanelLink>
+                  <Button type="button" variant="secondary" size="sm" icon={<Icon size="sm" name="pencil" />} onClick={() => setEditing(plan)}>Edit</Button>
+                </span>
+              }
+            />
+          ))}
+        </div>
+      ) : null}
+
+      <div className="flex flex-col gap-4">
+        <div>
+          <h2>Add-ons</h2>
+          <p>Optional products billed separately from subscription plans.</p>
+        </div>
+        {(list.data?.addons.length ?? 0) === 0 && !list.isLoading ? (
+          <EmptyState icon={SparklesIcon} title="No add-ons configured" description="Seed the add-on catalog to manage pricing here." />
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {(list.data?.addons ?? []).map((item) => (
+              <PricingCard
+                key={item.id}
+                current={item.is_active}
+                name={(
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span>{item.name}</span>
+                    <Badge tone={item.is_active ? 'success' : 'neutral'}>{item.is_active ? 'Active' : 'Inactive'}</Badge>
+                  </span>
+                )}
+                price={`${item.price_label} / month`}
+                features={[
+                  'Monthly add-on for the physio AI chat widget.',
+                  `Catalog key: ${item.addon_key}`,
+                ]}
+                action={<Button type="button" variant="secondary" icon={<Icon size="sm" name="pencil" />} onClick={() => setAddon(item)}>Edit pricing</Button>}
+              />
+            ))}
           </div>
-        } />
-
-        <section className="subscription-plans-page__grid-section" aria-label="Subscription plan cards">
-          {hasAny && (
-            <div className="subscription-plans-page__section-head subscription-plans-page__section-head--filters">
-              <div className="subscription-plans-page__filters-bar">
-                <Select id="plan-status-filter" aria-label="Filter plans by status" value={status} onChange={(event) => setStatus(event.target.value)}>
-                  <option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
-                </Select>
-                <Select id="plan-billing-filter" aria-label="Filter plans by billing period" value={billing} onChange={(event) => setBilling(event.target.value)}>
-                  <option value="all">All billing periods</option><option value="1">1 month</option><option value="12">12 months</option>
-                </Select>
-              </div>
-            </div>
-          )}
-          {!hasAny && !list.isLoading && <EmptyState icon={RectangleStackIcon} title="No subscription plans yet" description="Click Add plan to create the first tier." />}
-          {hasAny && rows.length === 0 && !list.isLoading && <EmptyState icon={FunnelIcon} title="No plans match this filter" description="Adjust the filters to see matching plans." />}
-          {rows.length > 0 && (
-            <div className="subscription-plans-page__grid">
-              {rows.map((plan) => (
-                <article key={plan.id} className={`subscription-plans-page__plan subscription-plans-page__plan--${plan.is_active ? 'active' : 'inactive'}`} aria-label={`${plan.name} plan card`}>
-                  <div className="subscription-plans-page__plan-top">
-                    <div>
-                      <h3 className="subscription-plans-page__plan-name">{plan.name}</h3>
-                      <div className="subscription-plans-page__plan-subtle">{plan.desc}</div>
-                    </div>
-                    <span className={`admin-dashboard__badge admin-dashboard__badge--${plan.is_active ? 'success' : 'neutral'}`}>{plan.is_active ? 'Active' : 'Inactive'}</span>
-                  </div>
-                  <div className="subscription-plans-page__pricing" aria-label="Price"><span className="subscription-plans-page__price-amount">{plan.price_label}</span></div>
-                  <div className="subscription-plans-page__meta-grid" aria-label="Plan limits">
-                    <div className="subscription-plans-page__meta"><div className="subscription-plans-page__meta-label">Storage limit</div><div className="subscription-plans-page__meta-value">{plan.storage_label}</div></div>
-                    <div className="subscription-plans-page__meta"><div className="subscription-plans-page__meta-label">Max patients</div><div className="subscription-plans-page__meta-value">Up to {plan.max_patients.toLocaleString()}</div></div>
-                  </div>
-                  <div className="subscription-plans-page__billing-periods" aria-label="Billing periods">
-                    <div className="subscription-plans-page__features-head">Billing periods</div>
-                    <div className="subscription-plans-page__period-grid">
-                      <Period on={plan.has_1_month} label="1 month" />
-                      <Period on={plan.has_12_month} label="12 months" />
-                    </div>
-                  </div>
-                  <div className="subscription-plans-page__features" aria-label="Included limits">
-                    <div className="subscription-plans-page__features-head">Included limits</div>
-                    <ul className="subscription-plans-page__feature-list">
-                      <li className="subscription-plans-page__feature"><span className="subscription-plans-page__feature-text">Up to {plan.max_patients.toLocaleString()} patients</span></li>
-                      <li className="subscription-plans-page__feature"><span className="subscription-plans-page__feature-text">{plan.storage_label} total storage</span></li>
-                    </ul>
-                  </div>
-                  <div className="subscription-plans-page__plan-actions">
-                    <PanelLink to={`/admin-dashboard/plan-details?plan_id=${encodeURIComponent(plan.id)}`} className="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"><Icon size="sm" name="eye" /><span className="pcd-btn__label">View</span></PanelLink>
-                    <Button type="button" variant="secondary" icon={<Icon size="sm" name="pencil" />} onClick={() => setEditing(plan)}>Edit</Button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="subscription-plans-page__grid-section subscription-plans-page__addons-section" aria-labelledby="subscription-plans-addons-heading">
-          <div className="subscription-plans-page__section-head">
-            <div className="subscription-plans-page__section-copy">
-              <h2 id="subscription-plans-addons-heading" className="subscription-plans-page__section-title">Add-ons</h2>
-              <p className="subscription-plans-page__section-subtitle">Optional products billed separately from subscription plans.</p>
-            </div>
-          </div>
-          {(list.data?.addons.length ?? 0) === 0 && !list.isLoading ? <EmptyState icon={SparklesIcon} title="No add-ons configured" description="Seed the add-on catalog to manage pricing here." /> : (
-            <div className="subscription-plans-page__grid subscription-plans-page__addons-grid">
-              {(list.data?.addons ?? []).map((item) => (
-                <article key={item.id} className={`subscription-plans-page__plan subscription-plans-page__plan--addon subscription-plans-page__plan--${item.is_active ? 'active' : 'inactive'}`} aria-label={`${item.name} add-on card`}>
-                  <div className="subscription-plans-page__plan-top">
-                    <div><h3 className="subscription-plans-page__plan-name">{item.name}</h3><p className="subscription-plans-page__plan-subtle">Monthly add-on for the physio AI chat widget.</p></div>
-                    <span className={`admin-dashboard__badge admin-dashboard__badge--${item.is_active ? 'success' : 'neutral'}`}>{item.is_active ? 'Active' : 'Inactive'}</span>
-                  </div>
-                  <div className="subscription-plans-page__pricing subscription-plans-page__pricing--addon"><span className="subscription-plans-page__price-amount">{item.price_label}</span><span className="subscription-plans-page__price-period">/ month</span></div>
-                  <div className="subscription-plans-page__addon-meta"><span className="subscription-plans-page__meta-label">Catalog key</span><span className="subscription-plans-page__meta-value">{item.addon_key}</span></div>
-                  <div className="subscription-plans-page__plan-actions"><Button type="button" variant="secondary" icon={<Icon size="sm" name="pencil" />} onClick={() => setAddon(item)}>Edit pricing</Button></div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <PlanModal open={creating} title="Add plan" initial={blankPlan()} onClose={() => setCreating(false)} onSaved={() => { setCreating(false); refresh(); }} />
-        <PlanModal open={editing !== null} title="Edit plan" planId={editing?.id} initial={editing?.edit ?? blankPlan()} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); }} />
-        <AddonModal addon={addon} onClose={() => setAddon(null)} onSaved={refresh} />
+        )}
       </div>
+
+      <PlanModal open={creating} title="Add plan" initial={blankPlan()} onClose={() => setCreating(false)} onSaved={() => { setCreating(false); refresh(); }} />
+      <PlanModal open={editing !== null} title="Edit plan" planId={editing?.id} initial={editing?.edit ?? blankPlan()} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); }} />
+      <AddonModal addon={addon} onClose={() => setAddon(null)} onSaved={refresh} />
     </Page>
   );
-}
-
-function Period({ on, label }: { on: boolean; label: string }) {
-  return <span className={`subscription-plans-page__period-pill ${on ? 'subscription-plans-page__period-pill--on' : 'subscription-plans-page__period-pill--off'}`} title={on ? 'Offered' : 'Not offered'}><span className="subscription-plans-page__period-label">{label}</span></span>;
 }
 
 function PlanModal({ open, title, planId, initial, onClose, onSaved }: { open: boolean; title: string; planId?: string; initial: PlanEdit; onClose: () => void; onSaved: () => void }) {
@@ -174,7 +195,6 @@ function PlanModal({ open, title, planId, initial, onClose, onSaved }: { open: b
   const prefix = planId ? 'edit' : 'add';
   useEffect(() => {
     if (open) { setFields(initial); setErrors({}); }
-    // Reset only when the dialog opens or the edited row changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, planId]);
   const save = useMutation({
@@ -185,31 +205,41 @@ function PlanModal({ open, title, planId, initial, onClose, onSaved }: { open: b
   const set = (patch: Partial<PlanEdit>) => setFields((current) => ({ ...current, ...patch }));
 
   return (
-    <FormModal title={title} dialogId={`${prefix}-plan`} open={open} locked={save.isPending} onClose={onClose}>
-      <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; save.mutate(); }}>
-        <label className="tm-label" htmlFor={`${prefix}-plan-name`}>Plan name <span className="tm-required">*</span></label>
-        <Input id={`${prefix}-plan-name`} required value={fields.name} onChange={(event) => set({ name: event.target.value })} />
-        {errors.name && <span className="tm-error">{errors.name}</span>}
-        <label className="tm-label" htmlFor={`${prefix}-plan-price`}>Price <span className="tm-required">*</span></label>
-        <Input id={`${prefix}-plan-price`} required inputMode="decimal" value={fields.price} onChange={(event) => set({ price: event.target.value })} />
-        {errors.price && <span className="tm-error">{errors.price}</span>}
-        <label className="tm-label" htmlFor={`${prefix}-plan-patients`}>Max patients</label>
-        <Input id={`${prefix}-plan-patients`} type="number" min={0} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} />
-        <label className="tm-label" htmlFor={`${prefix}-plan-storage`}>Max storage (GB)</label>
-        <Input id={`${prefix}-plan-storage`} type="number" min={0} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} />
-        <label className="tm-label" htmlFor={`${prefix}-plan-desc`}>Description</label>
-        <Textarea id={`${prefix}-plan-desc`} rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
+    <FormModal
+      title={title}
+      dialogId={`${prefix}-plan`}
+      open={open}
+      locked={save.isPending}
+      busy={save.isPending}
+      busyLabel="Saving…"
+      submitLabel="Save changes"
+      onClose={onClose}
+      onSubmit={() => save.mutate()}
+    >
+      <div className="grid gap-3 md:grid-cols-2">
+        <Field id={`${prefix}-plan-name`} label="Plan name" required error={errors.name}>
+          <Input id={`${prefix}-plan-name`} required value={fields.name} onChange={(event) => set({ name: event.target.value })} />
+        </Field>
+        <Field id={`${prefix}-plan-price`} label="Price" required error={errors.price}>
+          <Input id={`${prefix}-plan-price`} required inputMode="decimal" value={fields.price} onChange={(event) => set({ price: event.target.value })} />
+        </Field>
+        <Field id={`${prefix}-plan-patients`} label="Max patients">
+          <Input id={`${prefix}-plan-patients`} type="number" min={0} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} />
+        </Field>
+        <Field id={`${prefix}-plan-storage`} label="Max storage (GB)">
+          <Input id={`${prefix}-plan-storage`} type="number" min={0} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} />
+        </Field>
+        <Field id={`${prefix}-plan-desc`} label="Description">
+          <Textarea id={`${prefix}-plan-desc`} rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
+        </Field>
+        <Field id={`${prefix}-plan-days`} label="Duration in days">
+          <Input id={`${prefix}-plan-days`} type="number" min={1} value={fields.duration_days ?? ''} onChange={(event) => set({ duration_days: event.target.value === '' ? null : Number(event.target.value) })} />
+        </Field>
         <Checkbox checked={fields.is_active} label="Active" onChange={(event) => set({ is_active: event.target.checked })} />
         <Checkbox checked={fields.has_1_month} label="1 month" onChange={(event) => set({ has_1_month: event.target.checked })} />
         <Checkbox checked={fields.has_12_month} label="12 months" onChange={(event) => set({ has_12_month: event.target.checked })} />
-        {errors.has_12_month && <span className="tm-error">{errors.has_12_month}</span>}
-        <label className="tm-label" htmlFor={`${prefix}-plan-days`}>Duration in days</label>
-        <Input id={`${prefix}-plan-days`} type="number" min={1} value={fields.duration_days ?? ''} onChange={(event) => set({ duration_days: event.target.value === '' ? null : Number(event.target.value) })} />
-        <div className="tm-footer">
-          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
-        </div>
-      </form>
+        {errors.has_12_month ? <p>{errors.has_12_month}</p> : null}
+      </div>
     </FormModal>
   );
 }
@@ -224,17 +254,24 @@ function AddonModal({ addon, onClose, onSaved }: { addon: Addon | null; onClose:
     onError: (error) => toast({ title: 'Could not update the add-on', body: axiosMessage(error), status: 'danger' }),
   });
   return (
-    <FormModal title="Edit add-on pricing" dialogId="edit-addon" open={addon !== null} locked={save.isPending} onClose={onClose}>
-      <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; save.mutate(); }}>
-        <p className="tm-hint">{addon?.name}</p>
-        <label className="tm-label" htmlFor="addon-price">Price</label>
-        <Input id="addon-price" required inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} />
+    <FormModal
+      title="Edit add-on pricing"
+      dialogId="edit-addon"
+      open={addon !== null}
+      locked={save.isPending}
+      busy={save.isPending}
+      busyLabel="Saving…"
+      submitLabel="Save changes"
+      onClose={onClose}
+      onSubmit={() => save.mutate()}
+    >
+      <div className="flex flex-col gap-3">
+        <p>{addon?.name}</p>
+        <Field id="addon-price" label="Price">
+          <Input id="addon-price" required inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} />
+        </Field>
         <Checkbox checked={active} label="Active" onChange={(event) => setActive(event.target.checked)} />
-        <div className="tm-footer">
-          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={save.isPending}>Save changes</Button>
-        </div>
-      </form>
+      </div>
     </FormModal>
   );
 }

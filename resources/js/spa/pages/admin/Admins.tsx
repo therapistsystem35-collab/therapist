@@ -285,7 +285,7 @@ export function AdminsPage() {
       <FormModal
         title="Create admin"
         subtitle="Add a new administrator account. They can sign in immediately with this password."
-        dialogId="create-admin-modal"
+        dialogId="create-staff-modal"
         open={createOpen}
         locked={createAdmin.isPending}
         busy={createAdmin.isPending}
@@ -313,7 +313,7 @@ export function AdminsPage() {
       <FormModal
         title="Edit admin"
         subtitle="Update this administrator’s name and contact details."
-        dialogId="edit-admin-modal"
+        dialogId="edit-staff-modal"
         open={editOpen}
         locked={updateAdmin.isPending}
         busy={updateAdmin.isPending}
