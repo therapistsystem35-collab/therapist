@@ -1,19 +1,26 @@
-import { Checkbox } from '../../components/form/Checkbox';
-import { Select } from '../../components/form/Select';
-import { Button } from '../../components/ui/Button';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Checkbox } from '../../components/form/Checkbox';
+import { Field } from '../../components/form/Field';
+import { Select } from '../../components/form/Select';
+import { ConfirmModal } from '../../components/modal/ConfirmModal';
+import { Alert } from '../../components/ui/Alert';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { List, ListRow } from '../../components/ui/List';
 import { Page } from '../../components/ui/Page';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
-import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 
 /**
  * Patient book appointment — resources/views/filament/patient/pages/book-appointment.blade.php.
- * Styles come from the patient panel stylesheet. Labels come from the API (booking_portal lang).
+ * Kit components own the look. Labels come from the API (booking_portal lang).
  */
 
 type Copy = {
@@ -70,6 +77,7 @@ function fill(template: string, values: Record<string, string | number>): string
 }
 
 export function BookAppointmentPage() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const optionsQuery = useQuery({
     queryKey: queryKeys.patient.bookingOptions,
@@ -95,6 +103,8 @@ export function BookAppointmentPage() {
   const [idempotencyKey, setIdempotencyKey] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [booking, setBooking] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState<{ row: BookingRow; appointment: boolean } | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     if (!options || options.therapists.length === 0 || therapistId !== null) {
@@ -179,48 +189,45 @@ export function BookAppointmentPage() {
     }
   };
 
-  const cancel = async (row: BookingRow, appointment: boolean) => {
-    if (!copy) {
+  const runCancel = async () => {
+    if (!cancelTarget) {
       return;
     }
-    const question = appointment ? copy.cancelAppointmentConfirm : copy.cancelRequestConfirm;
-    if (!window.confirm(question)) {
-      return;
+    setCancelling(true);
+    try {
+      const path = cancelTarget.appointment ? 'cancel-appointment' : 'cancel';
+      const { data } = await api.post<{ data: { title: string; status: 'success' | 'warning' } }>(
+        `/patient/booking/requests/${encodeURIComponent(cancelTarget.row.requestId)}/${path}`,
+      );
+      toast({ title: data.data.title, status: data.data.status === 'success' ? 'success' : 'warning' });
+      setCancelTarget(null);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.patient.bookingMine });
+    } finally {
+      setCancelling(false);
     }
-    const path = appointment ? 'cancel-appointment' : 'cancel';
-    const { data } = await api.post<{ data: { title: string; status: 'success' | 'warning' } }>(
-      `/patient/booking/requests/${encodeURIComponent(row.requestId)}/${path}`,
-    );
-    toast({ title: data.data.title, status: data.data.status === 'success' ? 'success' : 'warning' });
-    await queryClient.invalidateQueries({ queryKey: queryKeys.patient.bookingMine });
   };
 
   const rows = mineQuery.data ?? [];
+  const outcomeTone = outcome?.status === 'ok' ? 'success' : outcome?.status === 'warn' ? 'warning' : 'danger';
 
   return (
     <Page>
+      <Button variant="ghost" type="button" onClick={() => navigate('/patient-dashboard')}>
+        ← {copy?.back ?? 'Back to your treatment'}
+      </Button>
       <PageHeader title="Book an appointment" subtitle={copy?.back ?? 'Choose a time with your therapist.'} />
-      <div className="ba-page">
-        <PanelLink className="pt-back-link" to="/patient-dashboard">
-          ← {copy?.back ?? 'Back to your treatment'}
-        </PanelLink>
 
-        {options && options.therapists.length === 0 && (
-          <div className="ba-card">
-            <p className="ba-title">{copy?.noneTitle}</p>
-            <p className="ba-muted">{copy?.noneLead}</p>
-          </div>
-        )}
+      {options && options.therapists.length === 0 ? (
+        <Card title={copy?.noneTitle}>
+          <p>{copy?.noneLead}</p>
+        </Card>
+      ) : null}
 
-        {options && selected && copy && (
-          <div className="ba-card">
-            <h2 className="ba-title">{copy.heading}</h2>
-
+      {options && selected && copy ? (
+        <Card title={copy.heading}>
+          <div className="flex flex-col gap-4">
             {options.therapists.length > 1 ? (
-              <>
-                <label className="ba-label" htmlFor="ba-therapist">
-                  {copy.therapist}
-                </label>
+              <Field id="ba-therapist" label={copy.therapist}>
                 <Select id="ba-therapist" value={therapistId ?? ''} onChange={(event) => chooseTherapist(event.target.value)}>
                   {options.therapists.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -228,16 +235,13 @@ export function BookAppointmentPage() {
                     </option>
                   ))}
                 </Select>
-              </>
+              </Field>
             ) : (
-              <p className="ba-muted">{fill(copy.with, { name: options.therapists[0].name })}</p>
+              <p>{fill(copy.with, { name: options.therapists[0].name })}</p>
             )}
 
-            {selected.patients.length > 1 && (
-              <>
-                <label className="ba-label" htmlFor="ba-patient">
-                  {copy.who}
-                </label>
+            {selected.patients.length > 1 ? (
+              <Field id="ba-patient" label={copy.who}>
                 <Select id="ba-patient" value={patientId ?? ''} onChange={(event) => setPatientId(event.target.value)}>
                   {selected.patients.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -245,23 +249,19 @@ export function BookAppointmentPage() {
                     </option>
                   ))}
                 </Select>
-              </>
-            )}
+              </Field>
+            ) : null}
 
-            {chosenPatient && chosenPatient.fileNo !== '' && (
-              <p className="ba-muted" data-file-no>
+            {chosenPatient && chosenPatient.fileNo !== '' ? (
+              <p data-file-no>
                 {copy.fileNumber} <span dir="ltr">{chosenPatient.fileNo}</span>
               </p>
-            )}
+            ) : null}
 
             {selected.locations.length > 1 ? (
-              <>
-                <label className="ba-label" htmlFor="ba-location">
-                  {copy.location}
-                </label>
+              <Field id="ba-location" label={copy.location}>
                 <Select
                   id="ba-location"
-
                   value={locationId ?? ''}
                   onChange={(event) => {
                     setLocationId(event.target.value);
@@ -276,109 +276,122 @@ export function BookAppointmentPage() {
                     </option>
                   ))}
                 </Select>
-              </>
-            ) : (
-              selected.locations[0] && <p className="ba-muted">{fill(copy.at, { name: selected.locations[0].name })}</p>
-            )}
+              </Field>
+            ) : selected.locations[0] ? (
+              <p>{fill(copy.at, { name: selected.locations[0].name })}</p>
+            ) : null}
 
-            <label className="ba-label" htmlFor="ba-date">
-              {copy.day}
-            </label>
-            {days.length === 0 ? (
-              <p className="ba-muted">{copy.noDays}</p>
-            ) : (
-              <Select
-                id="ba-date"
-
-                value={date}
-                onChange={(event) => {
-                  setDate(event.target.value);
-                  setTime(null);
-                  setOutcome(null);
-                }}
-              >
-                <option value="">{copy.pickDay}</option>
-                {days.map((day) => (
-                  <option key={day.date} value={day.date}>
-                    {day.label}
-                  </option>
-                ))}
-              </Select>
-            )}
-
-            {date !== '' && slots && slots.slots.length > 0 && (
-              <>
-                <p className="ba-muted">{fill(copy.lengthZone, { minutes: slots.duration, zone: slots.zone })}</p>
-                <div className="ba-slots">
-                  {slots.slots.map((slot) => (
-                    <Button variant="secondary"
-                      key={slot.start}
-                      type="button"
-
-                      onClick={() => {
-                        setTime(slot.start);
-                        setIdempotencyKey(crypto.randomUUID());
-                        setOutcome(null);
-                      }}
-                    >
-                      {slot.label}
-                    </Button>
+            <Field id="ba-date" label={copy.day}>
+              {days.length === 0 ? (
+                <p>{copy.noDays}</p>
+              ) : (
+                <Select
+                  id="ba-date"
+                  value={date}
+                  onChange={(event) => {
+                    setDate(event.target.value);
+                    setTime(null);
+                    setOutcome(null);
+                  }}
+                >
+                  <option value="">{copy.pickDay}</option>
+                  {days.map((day) => (
+                    <option key={day.date} value={day.date}>
+                      {day.label}
+                    </option>
                   ))}
-                </div>
-              </>
-            )}
+                </Select>
+              )}
+            </Field>
 
-            {time && (
-              <>
-                <label className="ba-check">
+            {date !== '' && slots && slots.slots.length > 0 ? (
+              <div className="flex flex-col gap-2">
+                <p>{fill(copy.lengthZone, { minutes: slots.duration, zone: slots.zone })}</p>
+                <SegmentedControl
+                  label="Available times"
+                  value={time ?? ''}
+                  options={slots.slots.map((slot) => ({ value: slot.start, label: slot.label }))}
+                  onChange={(value) => {
+                    setTime(value);
+                    setIdempotencyKey(crypto.randomUUID());
+                    setOutcome(null);
+                  }}
+                />
+              </div>
+            ) : null}
+
+            {time ? (
+              <div className="flex flex-col gap-3">
+                <label className="flex items-center gap-2">
                   <Checkbox checked={consent} onChange={(event) => setConsent(event.target.checked)} />
                   <span>{copy.consent}</span>
                 </label>
-                <Button variant="secondary" type="button" disabled={booking} onClick={() => void confirm()}>
+                <Button variant="primary" type="button" busy={booking} onClick={() => void confirm()}>
                   {copy.confirm}
                 </Button>
-              </>
-            )}
-
-            {outcome && (
-              <div className={`ba-alert ba-alert--${outcome.status}`} role="status">
-                {outcome.message}
               </div>
-            )}
-          </div>
-        )}
+            ) : null}
 
-        {copy && rows.length > 0 && (
-          <div className="ba-card">
-            <h2 className="ba-title">{copy.bookingsTitle}</h2>
-            <ul className="ba-list">
-              {rows.map((row) => (
-                <li key={row.requestId} className="ba-row">
-                  <div>
-                    {row.when && <strong>{row.when}</strong>}
-                    {row.forName && <span className="ba-muted">{fill(copy.forName, { name: row.forName })}</span>}
-                    <span className="ba-muted">{row.meta}</span>
-                    <div className={`ba-status ba-status--${row.state}`}>{row.statusText}</div>
-                    {row.insideCutoff && <div className="ba-muted">{copy.startsSoon}</div>}
-                  </div>
-                  <div>
-                    {row.canCancelRequest && (
-                      <Button variant="secondary" type="button" onClick={() => void cancel(row, false)}>
+            {outcome ? (
+              <Alert tone={outcomeTone}>{outcome.message}</Alert>
+            ) : null}
+          </div>
+        </Card>
+      ) : null}
+
+      {copy && rows.length > 0 ? (
+        <Card title={copy.bookingsTitle}>
+          <List label={copy.bookingsTitle}>
+            {rows.map((row) => (
+              <ListRow
+                key={row.requestId}
+                title={row.when ?? row.statusText}
+                meta={
+                  <>
+                    {row.forName ? `${fill(copy.forName, { name: row.forName })} · ` : null}
+                    {row.meta}
+                    {row.insideCutoff ? ` · ${copy.startsSoon}` : null}
+                  </>
+                }
+                trailing={
+                  <div className="flex flex-col items-end gap-2">
+                    <Badge tone={row.state === 'confirmed' ? 'success' : row.state === 'pending' ? 'warning' : 'neutral'}>{row.statusText}</Badge>
+                    {row.canCancelRequest ? (
+                      <Button variant="secondary" size="sm" type="button" onClick={() => setCancelTarget({ row, appointment: false })}>
                         {copy.cancelRequest}
                       </Button>
-                    )}
-                    {row.canCancelAppointment && (
-                      <Button variant="secondary" type="button" onClick={() => void cancel(row, true)}>
+                    ) : null}
+                    {row.canCancelAppointment ? (
+                      <Button variant="secondary" size="sm" type="button" onClick={() => setCancelTarget({ row, appointment: true })}>
                         {copy.cancelAppointment}
                       </Button>
-                    )}
+                    ) : null}
                   </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+                }
+              />
+            ))}
+          </List>
+        </Card>
+      ) : null}
+
+      <ConfirmModal
+        title={cancelTarget?.appointment ? copy?.cancelAppointment ?? 'Cancel appointment' : copy?.cancelRequest ?? 'Cancel request'}
+        dialogId="patient-booking-cancel"
+        open={cancelTarget !== null}
+        locked={cancelling}
+        onClose={() => {
+          if (!cancelling) {
+            setCancelTarget(null);
+          }
+        }}
+        onConfirm={() => void runCancel()}
+        confirmLabel={cancelTarget?.appointment ? copy?.cancelAppointment ?? 'Cancel appointment' : copy?.cancelRequest ?? 'Cancel request'}
+        busy={cancelling}
+        busyLabel="Cancelling…"
+        variant="danger"
+      >
+        <p>{cancelTarget?.appointment ? copy?.cancelAppointmentConfirm : copy?.cancelRequestConfirm}</p>
+      </ConfirmModal>
     </Page>
   );
 }

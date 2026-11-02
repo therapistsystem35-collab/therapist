@@ -105,4 +105,29 @@ describe('patient booking API', function (): void {
             ->assertOk()
             ->assertJsonPath('data.status', 'warning');
     });
+
+    it('cancels a pending booking request for the owning patient', function (): void {
+        require_once __DIR__.'/../Domains/Booking/Support/AcceptTestHelpers.php';
+
+        [$therapist, $locations] = createRequestSetUp();
+        $patient = createRequestPatient($therapist, '71 555 001');
+        $viewer = User::query()->findOrFail($patient->user_id);
+        $pending = acceptPending($therapist, $locations[0], '71 555 001', 'Ahmad Nasser', [
+            'date' => '2026-11-05',
+            'startTime' => '11:00',
+        ]);
+
+        $mine = $this->actingAs($viewer)
+            ->getJson('/api/patient/booking/mine')
+            ->assertOk()
+            ->assertJsonPath('data.rows.0.canCancelRequest', true);
+
+        expect(EncryptedId::decode($mine->json('data.rows.0.requestId')))->toBe((int) $pending->id);
+
+        $this->actingAs($viewer)
+            ->postJson('/api/patient/booking/requests/'.rawurlencode((string) $mine->json('data.rows.0.requestId')).'/cancel')
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Cancelled')
+            ->assertJsonPath('data.status', 'success');
+    });
 });
