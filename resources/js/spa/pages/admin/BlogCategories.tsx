@@ -1,19 +1,22 @@
-import { Button } from '../../components/ui/Button';
 import { useEffect, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { TagIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Checkbox } from '../../components/form/Checkbox';
+import { Field } from '../../components/form/Field';
 import { Input } from '../../components/form/Input';
+import { SearchInput } from '../../components/form/SearchInput';
 import { Switch } from '../../components/form/Switch';
 import { Textarea } from '../../components/form/Textarea';
-import { Page } from '../../components/ui/Page';
-import { PageHeader } from '../../components/ui/PageHeader';
-import { EmptyState } from '../../components/ui/EmptyState';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
-import { TableOverlay } from '../../components/loading/TableOverlay';
+import { Button } from '../../components/ui/Button';
+import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
@@ -54,12 +57,12 @@ export function BlogCategoriesPage() {
 
   const toggle = useMutation({
     mutationFn: async (category: Category) => api.patch(`/admin/blog-categories/${encodeURIComponent(category.id)}/active`, { is_active: !category.is_active }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'blog-categories'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.blogCategories('').slice(0, 2) }),
   });
 
   const reorder = useMutation({
     mutationFn: async (ids: string[]) => api.post('/admin/blog-categories/reorder', { ids }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'blog-categories'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.blogCategories('').slice(0, 2) }),
   });
 
   const remove = useMutation({
@@ -67,7 +70,7 @@ export function BlogCategoriesPage() {
     onSuccess: async (payload) => {
       setPendingDelete(null);
       toast({ title: payload.title, status: 'success' });
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'blog-categories'] });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.admin.blogCategories('').slice(0, 2) });
     },
     onError: (error) => {
       setPendingDelete(null);
@@ -78,7 +81,6 @@ export function BlogCategoriesPage() {
 
   const rows = list.data?.data ?? [];
   const arabic = list.data?.meta.arabic_enabled ?? false;
-  const loading = list.isPending;
   const filtered = debounced !== '';
 
   const move = (index: number, direction: -1 | 1) => {
@@ -92,61 +94,70 @@ export function BlogCategoriesPage() {
     reorder.mutate(next.map((row) => row.id));
   };
 
+  const columns: DataTableColumn<Category>[] = [
+    { key: 'name_en', header: 'Name (English)' },
+    ...(arabic ? [{ key: 'name_ar', header: 'Name (Arabic)', render: (row: Category) => <span dir="rtl">{row.name_ar}</span> }] as DataTableColumn<Category>[] : []),
+    { key: 'slug', header: 'Slug' },
+    { key: 'posts', header: 'Posts', render: (row) => String(row.posts_count) },
+    {
+      key: 'active',
+      header: 'Active',
+      render: (row) => <Checkbox aria-label={`Active ${row.name_en}`} checked={row.is_active} onChange={() => toggle.mutate(row)} />,
+    },
+    {
+      key: 'order',
+      header: 'Order',
+      render: (row) => {
+        const index = rows.findIndex((item) => item.id === row.id);
+        return (
+          <span className="flex items-center gap-2">
+            <span>{row.sort_order}</span>
+            {!filtered ? (
+              <>
+                <Button type="button" variant="secondary" size="sm" disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)}>Up</Button>
+                <Button type="button" variant="secondary" size="sm" disabled={index === rows.length - 1 || reorder.isPending} onClick={() => move(index, 1)}>Down</Button>
+              </>
+            ) : null}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (row) => (
+        <span className="flex items-center gap-2">
+          <PanelLink to={`/admin-dashboard/blog-categories/${encodeURIComponent(row.id)}/edit`}>Edit</PanelLink>
+          <Button type="button" variant="danger" size="sm" onClick={() => setPendingDelete(row)}>Delete</Button>
+        </span>
+      ),
+    },
+  ];
+
   return (
     <Page>
-      <PageHeader title="Blog Categories" subtitle="Categories group posts on the blog and appear as filters at the top of it." />
-      <div className="tm-settings-card__actions">
-        <Input type="search" placeholder="Search" aria-label="Search categories" value={search} onChange={(event) => setSearch(event.target.value)} />
-        <PanelLink to="/admin-dashboard/blog-categories/create" className="pcd-btn pcd-btn--primary pcd-btn--section-edit"><span className="pcd-btn__label">Create category</span></PanelLink>
-      </div>
-      {loading ? <SectionOverlay show message="Loading categories…" /> : rows.length === 0 ? (
-        <EmptyState icon={TagIcon} title={filtered ? 'No matching categories' : 'No categories yet'} description={filtered ? 'Try a different search.' : 'Categories group your posts on the blog, so readers can find related articles.'} actions={filtered ? undefined : <PanelLink to="/admin-dashboard/blog-categories/create" className="pcd-btn pcd-btn--primary"><span className="pcd-btn__label">Create category</span></PanelLink>} />
-      ) : (
-        <div className={`system-errors-page__table-wrap${list.isFetching ? ' is-loading' : ''}`} role="region" aria-label="Blog categories" tabIndex={0}>
-          <TableOverlay show={list.isFetching && !list.isPending} />
-          <table className="system-errors-page__table">
-            <thead>
-              <tr>
-                <th scope="col">Name (English)</th>
-                {arabic && <th scope="col">Name (Arabic)</th>}
-                <th scope="col">Slug</th>
-                <th scope="col">Posts</th>
-                <th scope="col">Active</th>
-                <th scope="col">Order</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={row.id}>
-                  <td>{row.name_en}</td>
-                  {arabic && <td dir="rtl">{row.name_ar}</td>}
-                  <td>{row.slug}</td>
-                  <td>{row.posts_count}</td>
-                  <td>
-                    <Checkbox aria-label={`Active ${row.name_en}`} checked={row.is_active} onChange={() => toggle.mutate(row)} />
-                  </td>
-                  <td>
-                    {row.sort_order}
-                    {!filtered && (
-                      <>
-                        <Button type="button" variant="secondary" disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)}>Up</Button>
-                        <Button type="button" variant="secondary" disabled={index === rows.length - 1 || reorder.isPending} onClick={() => move(index, 1)}>Down</Button>
-                      </>
-                    )}
-                  </td>
-                  <td>
-                    <PanelLink to={`/admin-dashboard/blog-categories/${encodeURIComponent(row.id)}/edit`}>Edit</PanelLink>
-                    <Button type="button" variant="danger" onClick={() => setPendingDelete(row)}>Delete</Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <ConfirmModal title="Permanently delete category?" dialogId="blog-category-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null}>
-        <p className="tm-confirm-text">{pendingDelete ? (pendingDelete.posts_count > 0 ? `This category is used by ${pendingDelete.posts_count} ${pendingDelete.posts_count === 1 ? 'post' : 'posts'}, so it cannot be deleted.` : 'This cannot be undone.') : ''}</p>
+      <PageHeader
+        title="Blog Categories"
+        subtitle="Categories group posts on the blog and appear as filters at the top of it."
+        actions={<PanelLink to="/admin-dashboard/blog-categories/create"><Button type="button" variant="primary">Create category</Button></PanelLink>}
+      />
+      <Toolbar search={<SearchInput value={search} placeholder="Search" onChange={setSearch} />} />
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={list.isPending || list.isFetching}
+        empty={
+          <EmptyState
+            icon={TagIcon}
+            title={filtered ? 'No matching categories' : 'No categories yet'}
+            description={filtered ? 'Try a different search.' : 'Categories group your posts on the blog, so readers can find related articles.'}
+            actions={filtered ? undefined : <PanelLink to="/admin-dashboard/blog-categories/create"><Button type="button" variant="primary">Create category</Button></PanelLink>}
+          />
+        }
+      />
+      <ConfirmModal title="Permanently delete category?" dialogId="category-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null}>
+        <p>{pendingDelete ? (pendingDelete.posts_count > 0 ? `This category is used by ${pendingDelete.posts_count} ${pendingDelete.posts_count === 1 ? 'post' : 'posts'}, so it cannot be deleted.` : 'This cannot be undone.') : ''}</p>
       </ConfirmModal>
     </Page>
   );
@@ -235,46 +246,35 @@ export function BlogCategoryFormPage() {
   return (
     <Page>
       <PageHeader title={editing ? 'Edit category' : 'Create category'} subtitle="Categories group posts on the blog and appear as filters at the top of it." />
-      <form className="tm-settings-card" onSubmit={submit}>
-        <div className="tm-grid">
-          <div className="tm-field">
-            <label className="tm-label" htmlFor="category-name-en">Name (English) <span className="tm-required">*</span></label>
+      <form className="flex flex-col gap-4" onSubmit={submit}>
+        <div className="grid gap-3 md:grid-cols-2">
+          <Field id="category-name-en" label="Name (English)" required error={errors.name_en}>
             <Input id="category-name-en" invalid={Boolean(errors.name_en)} required maxLength={120} value={nameEn} onChange={(event) => setNameEn(event.target.value)} />
-            {errors.name_en && <span className="tm-error">{errors.name_en}</span>}
-          </div>
-          <div className="tm-field">
-            <label className="tm-label" htmlFor="category-name-ar">Name (Arabic){arabic && <span className="tm-required"> *</span>}</label>
+          </Field>
+          <Field id="category-name-ar" label="Name (Arabic)" required={arabic} error={errors.name_ar}>
             <Input id="category-name-ar" dir="rtl" required={arabic} maxLength={120} value={nameAr} onChange={(event) => setNameAr(event.target.value)} />
-            {errors.name_ar && <span className="tm-error">{errors.name_ar}</span>}
-          </div>
-          <div className="tm-field">
-            <span className="tm-label">Active</span>
+          </Field>
+          <Field id="category-active" label="Active" hint="Inactive categories are hidden from the blog.">
             <Switch id="category-active" checked={active} label={active ? 'On' : 'Off'} onChange={setActive} />
-            <p className="tm-confirm-hint">Inactive categories are hidden from the blog.</p>
-          </div>
+          </Field>
         </div>
         <details>
           <summary>More options</summary>
-          <div className="tm-grid">
-            <div className="tm-field">
-              <label className="tm-label" htmlFor="category-description-en">Description (English)</label>
+          <div className="grid gap-3 md:grid-cols-2">
+            <Field id="category-description-en" label="Description (English)" hint="Shown under the category title on the blog.">
               <Textarea id="category-description-en" rows={3} value={descriptionEn} onChange={(event) => setDescriptionEn(event.target.value)} />
-              <p className="tm-confirm-hint">Shown under the category title on the blog.</p>
-            </div>
-            <div className="tm-field">
-              <label className="tm-label" htmlFor="category-description-ar">Description (Arabic)</label>
+            </Field>
+            <Field id="category-description-ar" label="Description (Arabic)">
               <Textarea id="category-description-ar" dir="rtl" rows={3} value={descriptionAr} onChange={(event) => setDescriptionAr(event.target.value)} />
-            </div>
-            <div className="tm-field">
-              <label className="tm-label" htmlFor="category-order">Order</label>
+            </Field>
+            <Field id="category-order" label="Order" hint="Lower numbers come first. You can also move rows in the list.">
               <Input id="category-order" type="number" min={0} value={order} onChange={(event) => setOrder(Number(event.target.value))} />
-              <p className="tm-confirm-hint">Lower numbers come first. You can also move rows in the list.</p>
-            </div>
+            </Field>
           </div>
         </details>
-        <div className="tm-settings-card__actions">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{editing ? 'Save changes' : 'Create'}</Button>
-          <PanelLink to="/admin-dashboard/blog-categories" className="pcd-btn pcd-btn--secondary">Cancel</PanelLink>
+          <PanelLink to="/admin-dashboard/blog-categories"><Button type="button" variant="secondary">Cancel</Button></PanelLink>
         </div>
       </form>
     </Page>
