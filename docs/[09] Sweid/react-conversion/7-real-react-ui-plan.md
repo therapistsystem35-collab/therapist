@@ -1,7 +1,7 @@
 # Real React UI — the full plan
 
 **Date:** 2026-11-01
-**Status:** Stage 3.1–3.8 shells are on Tailwind. 2b and the standard check are still open (see section 8).
+**Status:** Stages 0–3 done (kit + shells). Next: Stage 4 — Physio Patients pilot.
 **Comes after:** `6-design-system-plan.md` (Phases 0–8 done). This file replaces Phase 9 of that plan and adds the work that plan did not cover.
 **Verification:** automated only. No screenshots and no manual walkthroughs. Every step ends with the standard check (section 3.1).
 
@@ -79,8 +79,8 @@ The existing Pest API and feature tests stay. They prove behavior did not break 
 |---|---|---|
 | 0 ✅ | Debt script and guard tests | ½ day |
 | 1 ✅ | Foundation: tokens in Tailwind, cascade layers, remove the `!important` lock | 1 day |
-| 2 | Rebuild the component kit on Tailwind (no `tm-*` inside components). 2a ✅ | 4–6 days |
-| 3 | Rebuild the shells and drop `fi-*` from the DOM. 3.1–3.8 ✅ | 2–3 days |
+| 2 ✅ | Rebuild the component kit on Tailwind (no `tm-*` inside components) | 4–6 days |
+| 3 ✅ | Rebuild the shells and drop `fi-*` from the DOM | 2–3 days |
 | 4 | Pilot page: Physio → Patients | 1 day |
 | 5 | Patient portal pages | 3–4 days |
 | 6 | Physio portal pages | 8–12 days |
@@ -108,7 +108,7 @@ Work in this order. Do not start a portal before the component kit (Stage 2) and
   - `@import` lines in `resources/js/spa/styles/*.css` that point at `public/css/filament`
 - [x] **0.3** Add `UiDebtGuardTest`. It computes the same counts in PHP and compares them with the numbers stored in the test. It fails if any count goes up. Store today's numbers (section 8).
 - [x] **0.4** Add `SpaDocumentTest`, `PortalTokenGuardTest`, and `ComponentKitGuardTest` (section 3.2) in **report mode**: they record today's state and fail only if it gets worse. Each becomes strict at the stage that finishes its area.
-- [ ] **0.5** Standard check.
+- [x] **0.5** Standard check.
 
 ### Stage 1 — Foundation ✅
 
@@ -125,7 +125,7 @@ Work in this order. Do not start a portal before the component kit (Stage 2) and
 - [x] **1.3** Remove the `!important` “lock” rules at the bottom of `tokens.css`. Under layers, an `!important` in `legacy` *beats* the new components, so search the legacy files for `!important` on `height`, `padding`, `border-radius`, `font-size`, and `box-shadow` on controls and delete those declarations. Update `DesignSystemTokenGuardTest` to match.
 - [x] **1.4** Each portal sets only `--color-primary`: Patient `#0EA5E9`, Physio `#1A6B9E` (dark `#5BA4E0`), Admin `#3E6AB3`. Physio's colored, white, and dark themes swap surface tokens on `[data-theme]`, nothing else.
 - [x] **1.5** Add `data-portal="patient|physio|admin"` and `data-theme` on `<html>` in `spa.blade.php`, next to the old `fi-*` classes. Add the `data-portal` assertion to `SpaDocumentTest`.
-- [ ] **1.6** Standard check.
+- [x] **1.6** Standard check.
 
 ### Stage 2 — Rebuild the component kit on Tailwind
 
@@ -169,7 +169,7 @@ Rule for every component: **no `tm-`, `fi-`, `laralcn-`, or page prefix inside i
 - [x] Build all of 2b.
 - [x] Make `ComponentKitGuardTest` strict: every component above exists, and none accepts `className` or `style`.
 - [x] Make `DesignSystemContractGuardTest` fail on `tm-`, `fi-`, and `laralcn-` inside `components/**`. `laralcn/Sidebar.tsx` is the one file still allowed: the shell CSS selects those names, and Stage 3 removes them.
-- [ ] Standard check.
+- [x] Standard check.
 
 ### Stage 3 — Rebuild the shells
 
@@ -181,7 +181,7 @@ Rule for every component: **no `tm-`, `fi-`, `laralcn-`, or page prefix inside i
 - [x] **3.6** Move the `fi-body fi-panel-*` classes from `<body>` in `spa.blade.php`, `spa-auth.blade.php`, `spa-booking.blade.php`, and `spa-public.blade.php` onto an inner wrapper, so unmigrated pages still match their legacy selectors. Stage 9 removes the wrapper.
 - [x] **3.7** Delete the old shell CSS once nothing uses it: `Patient/laralcn-sidebar.css` (673), `Physio/laralcn-sidebar.css` (1,315), `Admin/laralcn-sidebar.css` (298), `shared/laralcn-sidebar-account.css`, `shared/dashboard-brand-logo.css`, `shared/breadcrumb.css`, `shared/panel-page-search.css`, `shared/scrollbar.css`, `Patient/patient-panel.css`, `Physio/physio-panel.css`, `Admin/admin-panel.css`, `resources/css/laralcn-*.css`.
 - [x] **3.8** Make the `shells/**` part of `DesignSystemContractGuardTest` strict. `SpaDocumentTest`: `<body>` has no `fi-` class.
-- [ ] Standard check.
+- [x] Standard check.
 
 ### Stage 4 — Pilot page: Physio → Patients
 
