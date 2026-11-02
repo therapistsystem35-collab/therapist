@@ -11,37 +11,14 @@ use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
-use Illuminate\Support\Facades\DB;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
 // ─── Gating ────────────────────────────────────────────────────────────────
 
-
-
-
-
-
-
 // ─── Rows ──────────────────────────────────────────────────────────────────
 
-
-
-
-
-
-
-
-
 // ─── Conflicts (edges 3, 8, 9) ─────────────────────────────────────────────
-
-
-
-
-
-
-
-
 
 it('does not call a request a conflict just because the notice window passed', function (): void {
     [$therapist, [$location]] = acceptSetUp(['response_window_hours' => 72]);
@@ -52,30 +29,6 @@ it('does not call a request a conflict just because the notice window passed', f
 });
 
 // ─── Actions ───────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // ─── Calendar: placeholders and the Online booked badge ────────────────────
 
@@ -103,8 +56,6 @@ it('shows pending requests as faded, non draggable placeholders that are not app
         ->and($events[0]['extendedProps']['pending_request'])->toBeTrue()
         ->and(AppointmentSchedule::query()->count())->toBe(0);
 });
-
-
 
 it('drops the placeholder once the request is accepted and shows a normal appointment with the badge flag (edge 41)', function (): void {
     [$therapist, [$location]] = acceptSetUp();
@@ -136,37 +87,3 @@ it('marks a directly confirmed appointment online booked and a manual one not', 
         ->and($events['2026-11-05T14:00:00']['extendedProps']['online_booked'])->toBeFalse()
         ->and($events['2026-11-05T14:00:00']['extendedProps']['detail']['isOnlineBooked'])->toBeFalse();
 });
-
-
-
-
-
-// ─── Block with waiting requests: reject all (spec 5.4.2) ──────────────────
-
-
-
-
-
-it('takes the therapist lock before it reads the waiting requests for "Reject all"', function (): void {
-    [$therapist, [$location]] = acceptSetUp(capacities: [3]);
-    acceptPending($therapist, $location, '71 100 001');
-    $order = [];
-
-    DB::listen(function ($query) use (&$order): void {
-        if (str_contains($query->sql, 'pg_advisory_xact_lock')) {
-            $order[] = 'lock';
-        } elseif (str_contains($query->sql, 'from "booking_requests"') && str_contains($query->sql, '"status" = ?')) {
-            $order[] = 'requests';
-        }
-    });
-
-    app(App\Domains\Booking\Actions\CreateBlockAndRejectRequestsAction::class)->execute(new App\Domains\Booking\DTO\CreateBookingBlockData(
-        kind: 'full_day', startDate: '2026-11-04', endDate: '2026-11-04', startTime: null, endTime: null, locationId: null, label: null,
-    ));
-
-    expect($order[0] ?? null)->toBe('lock')->and($order)->toContain('requests');
-});
-
-
-
-

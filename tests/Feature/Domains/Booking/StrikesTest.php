@@ -8,7 +8,6 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Events\AppointmentStatusChanged;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentService;
-use App\Domains\Booking\Actions\ResetStrikesAction;
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Models\BookingRequest;
@@ -351,55 +350,3 @@ it('never affects manual booking by the therapist (spec 14.6)', function (): voi
 });
 
 // ─── Reset ─────────────────────────────────────────────────────────────────
-
-it('resets the strikes of one phone, so it can book again, and audits it', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 1]);
-    $hash = app(BookingPhoneService::class)->parse('71 123 456')->hash;
-    $otherHash = app(BookingPhoneService::class)->parse('71 999 999')->hash;
-    $a = availabilityAppointment($therapist, $location, '2026-10-01', '10:00');
-    $b = availabilityAppointment($therapist, $location, '2026-10-02', '10:00');
-    BookingStrike::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $hash, 'appointment_schedule_id' => $a->id, 'created_at' => now()]);
-    BookingStrike::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $otherHash, 'appointment_schedule_id' => $b->id, 'created_at' => now()]);
-
-    createRequestPhone($therapist, '71 123 456');
-    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::BLOCKED);
-
-    $patient = createRequestPatient($therapist, '71 123 456');
-    $removed = app(ResetStrikesAction::class)->execute(patientId: $patient->id);
-
-    createRequestPhone($therapist, '71 123 456');
-    expect($removed)->toBe(1)
-        ->and(BookingStrike::query()->count())->toBe(1)
-        ->and(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
-
-    $log = AuditLog::query()->where('action', 'booking_strike.reset')->sole();
-    expect($log->actor_type)->toBe(AuditActorType::Therapist)->and($log->user_id)->toBe($therapist->id)
-        ->and($log->entity_type)->toBe('patient')->and($log->entity_id)->toBe($patient->id)
-        ->and($log->new_values)->toBe(['removed' => 1]);
-
-    app(ResetStrikesAction::class)->execute(patientId: $patient->id);
-    expect(AuditLog::query()->where('action', 'booking_strike.reset')->count())->toBe(1);
-});
-
-it('resets only the signed in therapist strikes', function (): void {
-    [$therapist, [$location]] = acceptSetUp();
-    [$other, , [$otherLocation]] = availabilityScenario();
-    $hash = app(BookingPhoneService::class)->parse('71 123 456')->hash;
-    $appointment = availabilityAppointment($other, $otherLocation, '2026-10-01', '10:00');
-    BookingStrike::query()->create(['therapist_id' => $other->id, 'phone_hash' => $hash, 'appointment_schedule_id' => $appointment->id, 'created_at' => now()]);
-    $mine = createRequestPatient($therapist, '71 123 456');
-    $theirs = App\Domains\Patients\Models\Patient::factory()->create(['user_id' => $mine->user_id, 'therapist_id' => $other->id]);
-
-    // Their patient with the same number, or my own patient: neither touches the other therapist's strike.
-    expect(app(ResetStrikesAction::class)->execute(patientId: $theirs->id))->toBe(0)
-        ->and(app(ResetStrikesAction::class)->execute(patientId: $mine->id))->toBe(0)
-        ->and(BookingStrike::query()->count())->toBe(1)
-        ->and(AuditLog::query()->where('action', 'booking_strike.reset')->count())->toBe(0);
-});
-
-it('needs a signed in physiotherapist to reset strikes', function (): void {
-    acceptSetUp();
-    auth()->logout();
-
-    expect(fn () => app(ResetStrikesAction::class)->execute(patientId: 1))->toThrow(Illuminate\Auth\Access\AuthorizationException::class);
-});

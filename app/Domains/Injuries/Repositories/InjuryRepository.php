@@ -195,22 +195,6 @@ class InjuryRepository
         ]);
     }
 
-    public function closeCase(Injury $injury): Injury
-    {
-        $injury->update($this->withReportAvailabilityFlag($injury, [
-            'status' => 'closed',
-            'end_date' => now(),
-        ]));
-
-        return $injury->fresh([
-            'workoutSessions.therapist',
-            'documents.uploader',
-            'lifestyles',
-            'psychologicalRecords',
-            'painPoints',
-        ]);
-    }
-
     /**
      * @param  array<string, mixed>  $attributes
      * @return array<string, mixed>

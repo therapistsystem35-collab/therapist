@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingWorkingHours;
-use App\Domains\Booking\Services\BookingPageStatusService;
 
 require_once __DIR__.'/Support/BookingSetupTestHelpers.php';
 
@@ -24,18 +23,6 @@ function bookingPageSaved(App\Domains\Users\Models\User $user, App\Domains\Thera
 // ─── Part 1: the booking page opens when it is set up and saved ────────────
 
 // ─── Part 1: the status line, therapist only ───────────────────────────────
-
-it('shows the status service result for each saved state', function (): void {
-    config()->set('booking.enabled', true);
-    [$user, , $locations] = bookingSetupTherapist();
-    $service = app(BookingPageStatusService::class);
-
-    bookingPageSaved($user, $locations[0], true, true, true);
-    expect($service->statusFor($user))->toBe(BookingPageStatusService::LIVE);
-
-    config()->set('booking.enabled', false);
-    expect($service->statusFor($user))->toBe(BookingPageStatusService::FLAG_OFF);
-});
 
 it('never tells a patient the reason the page is closed', function (): void {
     config()->set('booking.enabled', true);

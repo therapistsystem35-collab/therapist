@@ -4,17 +4,12 @@ declare(strict_types=1);
 
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
-use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Actions\CreateBookingBlockAction;
 use App\Domains\Booking\Actions\DeleteBookingBlockAction;
 use App\Domains\Booking\Actions\SaveWorkingHoursAction;
 use App\Domains\Booking\DTO\CreateBookingBlockData;
 use App\Domains\Booking\Models\BookingBlock;
-use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingWorkingHours;
-use App\Domains\Booking\Services\BookingBlockImpactService;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistLocation;
 
 require_once __DIR__.'/Support/BookingSetupTestHelpers.php';
@@ -248,68 +243,3 @@ it('deletes a block and audits it, and refuses another therapist\'s block', func
     $log = AuditLog::query()->where('action', 'booking_block.deleted')->firstOrFail();
     expect($log->actor_type)->toBe(AuditActorType::Therapist)->and($log->user_id)->toBe($user->id);
 });
-
-it('lists scheduled appointments and pending requests in the block range and changes none of them', function (): void {
-    [$user, $profile, $locations] = bookingSetupTherapist(2);
-    $date = now()->addDays(6)->toDateString();
-    $patient = Patient::factory()->create(['therapist_id' => $user->id]);
-
-    $inRange = AppointmentSchedule::factory()->create([
-        'therapist_id' => $user->id, 'patient_id' => $patient->id, 'date' => $date, 'time' => '10:00:00', 'duration' => 60,
-        'status' => AppointmentStatus::Scheduled->value, 'therapist_location_id' => $locations[0]->id,
-    ]);
-    $otherLocation = AppointmentSchedule::factory()->create([
-        'therapist_id' => $user->id, 'patient_id' => $patient->id, 'date' => $date, 'time' => '11:00:00', 'duration' => 60,
-        'status' => AppointmentStatus::Scheduled->value, 'therapist_location_id' => $locations[1]->id,
-    ]);
-    $cancelled = AppointmentSchedule::factory()->create([
-        'therapist_id' => $user->id, 'patient_id' => $patient->id, 'date' => $date, 'time' => '12:00:00',
-        'status' => AppointmentStatus::Cancelled->value, 'therapist_location_id' => $locations[0]->id,
-    ]);
-    $outOfRange = AppointmentSchedule::factory()->create([
-        'therapist_id' => $user->id, 'patient_id' => $patient->id, 'date' => now()->addDays(30)->toDateString(), 'time' => '10:00:00',
-        'status' => AppointmentStatus::Scheduled->value, 'therapist_location_id' => $locations[0]->id,
-    ]);
-    $pending = BookingRequest::factory()->create([
-        'therapist_id' => $user->id, 'therapist_location_id' => $locations[0]->id, 'date' => $date, 'start_time' => '14:00:00',
-    ]);
-
-    $appointmentsBefore = AppointmentSchedule::query()->orderBy('id')->get()->toArray();
-    $requestsBefore = BookingRequest::query()->orderBy('id')->get()->map->getAttributes()->all();
-
-    $preview = app(BookingBlockImpactService::class)->preview($user, bookingBlockData([
-        'startDate' => $date, 'locationId' => $locations[0]->id,
-    ]));
-    app(CreateBookingBlockAction::class)->execute(bookingBlockData(['startDate' => $date, 'locationId' => $locations[0]->id]));
-
-    expect($preview['appointments'])->toHaveCount(1)
-        ->and($preview['appointments'][0]['time'])->toBe('10:00')
-        ->and($preview['appointments'][0]['patient'])->toBe($patient->fullName())
-        ->and($preview['requests'])->toHaveCount(1)
-        ->and($preview['requests'][0]['time'])->toBe('14:00');
-
-    $allLocations = app(BookingBlockImpactService::class)->preview($user, bookingBlockData(['startDate' => $date]));
-    expect($allLocations['appointments'])->toHaveCount(2);
-
-    expect(AppointmentSchedule::query()->orderBy('id')->get()->toArray())->toBe($appointmentsBefore)
-        ->and(BookingRequest::query()->orderBy('id')->get()->map->getAttributes()->all())->toBe($requestsBefore);
-});
-
-it('only lists appointments that overlap a partial day block', function (): void {
-    [$user, , $locations] = bookingSetupTherapist();
-    $date = now()->addDays(6)->toDateString();
-    $patient = Patient::factory()->create(['therapist_id' => $user->id]);
-    foreach (['09:00:00', '13:30:00', '16:00:00'] as $time) {
-        AppointmentSchedule::factory()->create([
-            'therapist_id' => $user->id, 'patient_id' => $patient->id, 'date' => $date, 'time' => $time, 'duration' => 60,
-            'status' => AppointmentStatus::Scheduled->value, 'therapist_location_id' => $locations[0]->id,
-        ]);
-    }
-
-    $preview = app(BookingBlockImpactService::class)->preview($user, bookingBlockData([
-        'kind' => 'partial', 'startDate' => $date, 'startTime' => '13:00', 'endTime' => '15:00',
-    ]));
-
-    expect(array_column($preview['appointments'], 'time'))->toBe(['13:30']);
-});
-

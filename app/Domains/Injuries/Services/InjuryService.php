@@ -254,35 +254,6 @@ class InjuryService
         return $updated;
     }
 
-    public function closeCase(Injury $injury): Injury
-    {
-        if ($injury->status === 'closed') {
-            throw new InvalidCaseStateException('Case is already closed.');
-        }
-
-        $endDate = now()->format('Y-m-d');
-
-        $this->assertStatus('closed');
-        $this->assertCaseDateOrder($injury->injury_date?->format('Y-m-d'), $endDate);
-
-        $hadReport = $injury->hasReport();
-        $closed = $this->injuryRepository->closeCase($injury);
-        $this->forgetFindForPatientMemo($closed);
-
-        $this->forgetPatientStatusCountCache($closed);
-
-        $this->notifyCaseClosed($closed);
-
-        if (! $hadReport && $closed->hasReport()) {
-            event(new CaseClosedWithReport(
-                injuryId: (int) $closed->id,
-                trigger: 'first_close',
-            ));
-        }
-
-        return $closed;
-    }
-
     private function assertBodyArea(?string $bodyArea, bool $required): void
     {
         if ($bodyArea === null || trim($bodyArea) === '') {

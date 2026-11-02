@@ -13,9 +13,4 @@ interface IBookingLinkVisitRepository
      * Adds one visit to the therapist's counter for that practice local date (Y-m-d).
      */
     public function increment(int $therapistId, string $date): void;
-
-    /**
-     * Visits on the dates within [$fromDate, $toDate], both inclusive.
-     */
-    public function visitsBetween(int $therapistId, string $fromDate, string $toDate): int;
 }

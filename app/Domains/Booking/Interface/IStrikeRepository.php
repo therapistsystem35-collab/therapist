@@ -22,9 +22,4 @@ interface IStrikeRepository
     public function add(int $therapistId, string $phoneHash, int $appointmentId, CarbonImmutable $at): BookingStrike;
 
     public function remove(BookingStrike $strike): void;
-
-    /**
-     * Deletes every strike of one phone with one therapist. Returns how many were removed.
-     */
-    public function deleteFor(int $therapistId, string $phoneHash): int;
 }
