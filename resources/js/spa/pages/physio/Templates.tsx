@@ -117,7 +117,7 @@ export function TemplatesPage() {
       <Stack gap="6">
         <PageHeader
           title="Templates"
-          description="Build reusable patient intake and assessment forms."
+          subtitle="Build reusable patient intake and assessment forms."
           actions={(
             <PanelLink
               to="/physio-dashboard/templates/create"
