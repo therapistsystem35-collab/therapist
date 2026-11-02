@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PencilIcon, PhoneArrowUpRightIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { PencilIcon, PhoneArrowUpRightIcon, PlusIcon, TrashIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Checkbox } from '../../components/form/Checkbox';

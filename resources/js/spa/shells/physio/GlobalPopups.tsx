@@ -2,7 +2,7 @@ import { Button } from '../../components/ui/Button';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
+import { CalendarIcon, CheckCircleIcon } from '../../components/icons';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { Card } from '../../components/ui/Card';
 import { Drawer } from '../../components/ui/Drawer';

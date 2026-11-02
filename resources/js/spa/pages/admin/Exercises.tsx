@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { QueueListIcon } from '@heroicons/react/24/outline';
+import { PencilSquareIcon, PlusIcon, QueueListIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { FilterSelect } from '../../components/form/FilterSelect';
@@ -8,7 +8,6 @@ import { FormModal } from '../../components/modal/FormModal';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { Icon } from '../../components/ui/Icon';
 import { MediaCard } from '../../components/ui/MediaCard';
 import { Page } from '../../components/ui/Page';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -94,7 +93,7 @@ export function ExercisesPage() {
       <PageHeader
         title="Exercises"
         subtitle="Platform-wide exercise library. Filters and load-more fetch pages from the server."
-        actions={<Button variant="primary" type="button" icon={<Icon size="sm" name="plus" />} onClick={() => setCreateOpen(true)}>Add exercise</Button>}
+        actions={<Button variant="primary" type="button" icon={<PlusIcon className="size-4 shrink-0" />} onClick={() => setCreateOpen(true)}>Add exercise</Button>}
       />
 
       <StatGrid>
@@ -167,7 +166,7 @@ export function ExercisesPage() {
                 />
                 <span className="flex items-center gap-2">
                   <PanelLink to={`/admin-dashboard/exercise-details?exercise=${encodeURIComponent(row.id)}`}>View</PanelLink>
-                  <Button variant="secondary" type="button" size="sm" icon={<Icon size="sm" name="pencil" />} onClick={() => setEditId(row.id)}>Edit</Button>
+                  <Button variant="secondary" type="button" size="sm" icon={<PencilSquareIcon className="size-4 shrink-0" />} onClick={() => setEditId(row.id)}>Edit</Button>
                 </span>
               </div>
             ))}

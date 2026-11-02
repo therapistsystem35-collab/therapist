@@ -5,8 +5,8 @@ export type ShellNavItem = {
   label: string;
   /** null only for the ghost "Upgrading" item. */
   url: string | null;
-  /** Inline SVG markup for the nav icon. */
-  icon_svg: string | null;
+  /** Heroicon name (`heroicon-o-*`), resolved by `components/icons`. */
+  icon: string | null;
   new_tab: boolean;
   ghost: boolean;
   badge: 'notifications' | 'contact-submissions' | null;

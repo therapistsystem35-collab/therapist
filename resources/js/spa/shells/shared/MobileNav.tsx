@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ArrowRightOnRectangleIcon, EllipsisHorizontalIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { ArrowRightOnRectangleIcon, EllipsisHorizontalIcon, XMarkIcon } from '../../components/icons';
 import { Button } from '../../components/ui/Button';
 import { filamentPath, isActivePath, pathMatches } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { LogoutForm } from './LogoutForm';
 import { NotificationBadge } from './NavBadges';
-import { RawSvg } from './RawSvg';
+import { NavIcon } from './NavIcon';
 import { ShellLink } from './ShellLink';
 
 type Item = ShellNavItem & { url: string };
@@ -59,7 +59,7 @@ export function MobileNav({
         {pinned.map((item) => (
           <ShellLink key={item.url} href={item.url} className={linkClass(isActive(item))} aria-current={isActive(item) ? 'page' : undefined}>
             <span className="relative">
-              <RawSvg svg={item.icon_svg} className="size-5" />
+              <NavIcon name={item.icon} className="size-5" />
               {item.badge === 'notifications' ? (
                 <span className="absolute -right-3 -top-2">
                   <NotificationBadge panel={shell.panel} initial={shell.badges.notifications} />
@@ -98,7 +98,7 @@ export function MobileNav({
                   target={item.new_tab ? '_blank' : undefined}
                   rel={item.new_tab ? 'noopener noreferrer' : undefined}
                 >
-                  <RawSvg svg={item.icon_svg} className="size-5 shrink-0" />
+                  <NavIcon name={item.icon} className="size-5 shrink-0" />
                   <span>{item.label}</span>
                 </ShellLink>
               ))}

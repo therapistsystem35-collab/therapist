@@ -11,7 +11,7 @@ import {
   PencilSquareIcon,
   ShieldCheckIcon,
   UserPlusIcon,
-} from '@heroicons/react/24/outline';
+} from '../../components/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Field } from '../../components/form/Field';
 import { FilterSelect } from '../../components/form/FilterSelect';

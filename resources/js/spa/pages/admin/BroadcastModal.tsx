@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { XMarkIcon } from '../../components/icons';
 import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Field } from '../../components/form/Field';
@@ -10,7 +11,6 @@ import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Icon } from '../../components/ui/Icon';
 import { SettingsSection } from '../../components/ui/SettingsSection';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors } from '../../lib/api/errors';
@@ -225,7 +225,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                           size="sm"
                           iconOnly
                           aria-label={`Remove ${user.name}`}
-                          icon={<Icon size="sm" name="x-mark" />}
+                          icon={<XMarkIcon className="size-4 shrink-0" />}
                           onClick={() => setSelected((current) => current.filter((item) => item.id !== user.id))}
                         />
                       </li>

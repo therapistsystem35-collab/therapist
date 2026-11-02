@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
-import { PencilIcon, PlusIcon, TrashIcon, UsersIcon } from '@heroicons/react/24/outline';
+import { PencilIcon, PlusIcon, TrashIcon, UsersIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Field } from '../../components/form/Field';
 import { Input } from '../../components/form/Input';

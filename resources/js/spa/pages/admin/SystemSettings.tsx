@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
-import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
+import { EyeIcon, EyeSlashIcon } from '../../components/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Field } from '../../components/form/Field';
 import { Input } from '../../components/form/Input';

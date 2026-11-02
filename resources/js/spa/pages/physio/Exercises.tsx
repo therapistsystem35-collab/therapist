@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { EllipsisVerticalIcon, PlusIcon, QueueListIcon } from '@heroicons/react/24/outline';
+import { EllipsisVerticalIcon, PlusIcon, QueueListIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '../../components/form/Checkbox';
 import { FilterSelect } from '../../components/form/FilterSelect';

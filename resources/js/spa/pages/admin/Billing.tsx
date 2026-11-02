@@ -1,6 +1,6 @@
 import { Button } from '../../components/ui/Button';
 import { useEffect, useState } from 'react';
-import { BanknotesIcon, PencilIcon } from '@heroicons/react/24/outline';
+import { BanknotesIcon, PencilIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Field } from '../../components/form/Field';

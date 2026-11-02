@@ -1,4 +1,4 @@
-import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { MagnifyingGlassIcon } from '../icons';
 import type { KeyboardEvent } from 'react';
 
 /** Search field. Props: value, placeholder, onChange, onSubmit. */

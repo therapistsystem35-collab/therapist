@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MapPinIcon } from '@heroicons/react/24/outline';
+import { MapPinIcon } from '../../../components/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '../../../components/form/Checkbox';
 import { Input } from '../../../components/form/Input';

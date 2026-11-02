@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios, { isAxiosError } from 'axios';
-import { ArrowDownTrayIcon, InboxIcon } from '@heroicons/react/24/outline';
+import { ArrowDownTrayIcon, InboxIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FilterSelect } from '../../components/form/FilterSelect';
 import { Input } from '../../components/form/Input';

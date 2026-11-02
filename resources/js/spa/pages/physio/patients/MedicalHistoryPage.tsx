@@ -6,7 +6,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowDownTrayIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { ArrowDownTrayIcon, PencilIcon, TrashIcon } from '../../../components/icons';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { api } from '../../../lib/api/client';
 import { queryKeys } from '../../../lib/api/queryKeys';

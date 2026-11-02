@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ServerStackIcon } from '@heroicons/react/24/outline';
+import { ServerStackIcon } from '../../components/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Field } from '../../components/form/Field';
 import { Input } from '../../components/form/Input';

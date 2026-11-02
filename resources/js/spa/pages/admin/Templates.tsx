@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { DocumentTextIcon } from '@heroicons/react/24/outline';
+import { DocumentTextIcon, PencilSquareIcon, PlusIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Checkbox } from '../../components/form/Checkbox';
@@ -14,7 +14,6 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { DescriptionList } from '../../components/ui/DescriptionList';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { Icon } from '../../components/ui/Icon';
 import { Page } from '../../components/ui/Page';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { SettingsSection } from '../../components/ui/SettingsSection';
@@ -60,7 +59,7 @@ export function TemplatesPage() {
       <PageHeader
         title="Templates"
         subtitle="Manage form templates for admin and therapist workflows."
-        actions={<Button type="button" variant="primary" icon={<Icon size="sm" name="plus" />} onClick={() => setOpen(true)}>Create template</Button>}
+        actions={<Button type="button" variant="primary" icon={<PlusIcon className="size-4 shrink-0" />} onClick={() => setOpen(true)}>Create template</Button>}
       />
       {rows.length === 0 && !list.isLoading ? (
         <EmptyState icon={DocumentTextIcon} title="No templates yet" description="Click Create template to add the first form template." />
@@ -76,7 +75,7 @@ export function TemplatesPage() {
                 </span>
               )}
               subtitle={row.desc}
-              actions={<Button type="button" variant="secondary" icon={<Icon size="sm" name="pencil" />} onClick={() => setEditing(row)}>Edit template</Button>}
+              actions={<Button type="button" variant="secondary" icon={<PencilSquareIcon className="size-4 shrink-0" />} onClick={() => setEditing(row)}>Edit template</Button>}
             >
               <DescriptionList
                 columns={2}

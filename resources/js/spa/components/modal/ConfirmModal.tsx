@@ -1,6 +1,6 @@
 import { useCallback, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { NoSymbolIcon } from '@heroicons/react/24/outline';
+import { NoSymbolIcon } from '../icons';
 import { Button } from '../ui/Button';
 import { useBodyScrollLock, useEscapeKey, useFocusTrap } from '../../lib/overlay';
 

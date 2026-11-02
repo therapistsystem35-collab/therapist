@@ -1,4 +1,4 @@
-import { DocumentIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { DocumentIcon, XMarkIcon } from '../icons';
 import type { ReactNode } from 'react';
 
 export interface FileListItem {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RectangleStackIcon, TagIcon } from '@heroicons/react/24/outline';
+import { RectangleStackIcon, TagIcon } from '../../components/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';

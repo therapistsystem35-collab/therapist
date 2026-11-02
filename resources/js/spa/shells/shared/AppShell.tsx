@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
+import { ContentLoader } from '../../components/loading/ContentLoader';
 import { Button } from '../../components/ui/Button';
 import { Separator } from '../../components/ui/Separator';
 import { headerCrumbs, useCurrentPageMeta } from '../../lib/shell/pageMeta';
@@ -146,10 +147,13 @@ function AppShellLayout(props: {
             </header>
           )}
 
-          <div data-shell-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface pb-16 md:pb-0 ${width === 'wide' ? '' : 'mx-auto w-full max-w-7xl'}`}>
-            <div className={contentClassName}>
-              <Outlet />
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <div data-shell-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface pb-16 md:pb-0 ${width === 'wide' ? '' : 'mx-auto w-full max-w-7xl'}`}>
+              <div className={contentClassName}>
+                <Outlet />
+              </div>
             </div>
+            <ContentLoader />
           </div>
 
           {mobile ? <MobileNav shell={shell} mode={mobile} primaryUrls={mobilePrimary} homeLabel={homeLabel} /> : null}

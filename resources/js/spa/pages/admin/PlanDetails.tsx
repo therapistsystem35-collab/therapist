@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ClipboardDocumentListIcon, TagIcon } from '@heroicons/react/24/outline';
+import { ClipboardDocumentListIcon, EyeIcon, PencilSquareIcon, PlusIcon, TagIcon, TrashIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -17,7 +17,6 @@ import { Card } from '../../components/ui/Card';
 import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
 import { DescriptionList } from '../../components/ui/DescriptionList';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { Icon } from '../../components/ui/Icon';
 import { Page } from '../../components/ui/Page';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
@@ -153,7 +152,7 @@ export function PlanDetailsPage() {
       key: 'actions',
       header: 'Details',
       render: (row) => (
-        <Button variant="ghost" type="button" size="sm" iconOnly icon={<Icon name="eye" />} title="View full subscription details" aria-label="View full subscription details" onClick={() => setSubscription(row)} />
+        <Button variant="ghost" type="button" size="sm" iconOnly icon={<EyeIcon className="size-5 shrink-0" />} title="View full subscription details" aria-label="View full subscription details" onClick={() => setSubscription(row)} />
       ),
     },
   ];
@@ -171,7 +170,7 @@ export function PlanDetailsPage() {
       key: 'actions',
       header: 'Details',
       render: (row) => (
-        <Button variant="ghost" type="button" size="sm" iconOnly icon={<Icon name="eye" />} title="View full discount details" aria-label="View full discount details" onClick={() => setDiscount(row)} />
+        <Button variant="ghost" type="button" size="sm" iconOnly icon={<EyeIcon className="size-5 shrink-0" />} title="View full discount details" aria-label="View full discount details" onClick={() => setDiscount(row)} />
       ),
     },
   ];
@@ -183,8 +182,8 @@ export function PlanDetailsPage() {
         subtitle="Review limits, pricing, subscriptions, and discounts for this plan."
         actions={plan ? (
           <span className="flex flex-wrap items-center gap-2" aria-label="Plan actions">
-            <Button variant="secondary" type="button" icon={<Icon size="sm" name="pencil" />} onClick={() => setEditing(true)}>Edit</Button>
-            <Button variant="secondary" type="button" icon={<Icon size="sm" name="trash" />} disabled={!plan.can_delete} title={plan.can_delete ? 'Delete this subscription plan' : 'Remove or reassign all subscriptions before deleting this plan.'} onClick={() => plan.can_delete && setDeleting(true)}>Delete</Button>
+            <Button variant="secondary" type="button" icon={<PencilSquareIcon className="size-4 shrink-0" />} onClick={() => setEditing(true)}>Edit</Button>
+            <Button variant="secondary" type="button" icon={<TrashIcon className="size-4 shrink-0" />} disabled={!plan.can_delete} title={plan.can_delete ? 'Delete this subscription plan' : 'Remove or reassign all subscriptions before deleting this plan.'} onClick={() => plan.can_delete && setDeleting(true)}>Delete</Button>
           </span>
         ) : undefined}
       />
@@ -231,7 +230,7 @@ export function PlanDetailsPage() {
           <Card
             title="Discounts"
             actions={
-              <Button variant="primary" type="button" icon={<Icon size="sm" name="plus" />} disabled={plan.meta.has_active_discount} title={plan.meta.has_active_discount ? 'This plan already has an active discount. Deactivate it before creating a new one.' : undefined} onClick={() => setAdding(true)}>
+              <Button variant="primary" type="button" icon={<PlusIcon className="size-4 shrink-0" />} disabled={plan.meta.has_active_discount} title={plan.meta.has_active_discount ? 'This plan already has an active discount. Deactivate it before creating a new one.' : undefined} onClick={() => setAdding(true)}>
                 Add discount
               </Button>
             }

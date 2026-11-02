@@ -8,7 +8,7 @@ import {
   ExclamationCircleIcon,
   UserPlusIcon,
   UsersIcon,
-} from '@heroicons/react/24/outline';
+} from '../../components/icons';
 import { Avatar } from '../../components/ui/Avatar';
 import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';

@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { CheckIcon, ClipboardIcon, UsersIcon } from '@heroicons/react/24/outline';
-import { CheckCircleIcon, ClockIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, CheckIcon, ClipboardIcon, ClockIcon, EyeIcon, PlusIcon, TrashIcon, UsersIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
@@ -12,7 +11,6 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { Icon } from '../../components/ui/Icon';
 import { Page } from '../../components/ui/Page';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
@@ -169,9 +167,9 @@ export function TherapistsPage() {
         return (
           <span className="flex items-center gap-2">
             <PanelLink to={href} aria-label="View">
-              <Icon name="eye" />
+              <EyeIcon className="size-5 shrink-0" />
             </PanelLink>
-            <Button type="button" variant="danger" size="sm" iconOnly aria-label="Delete" icon={<Icon name="trash" />} onClick={() => setPendingDelete({ id: row.id, name: row.name })} />
+            <Button type="button" variant="danger" size="sm" iconOnly aria-label="Delete" icon={<TrashIcon className="size-5 shrink-0" />} onClick={() => setPendingDelete({ id: row.id, name: row.name })} />
           </span>
         );
       },
@@ -239,7 +237,7 @@ export function TherapistsPage() {
           </>
         }
         actions={
-          <Button type="button" variant="primary" icon={<Icon size="sm" name="plus" />} onClick={() => setCreateOpen(true)}>
+          <Button type="button" variant="primary" icon={<PlusIcon className="size-4 shrink-0" />} onClick={() => setCreateOpen(true)}>
             Add therapist
           </Button>
         }

@@ -6,7 +6,7 @@ import {
   QuestionMarkCircleIcon,
   ServerStackIcon,
   WrenchScrewdriverIcon,
-} from '@heroicons/react/24/outline';
+} from '../../components/icons';
 import { Input } from '../../components/form/Input';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';

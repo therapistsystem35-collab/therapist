@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NewspaperIcon } from '@heroicons/react/24/outline';
+import { NewspaperIcon } from '../../components/icons';
 import { useQuery } from '@tanstack/react-query';
 import { FilterSelect } from '../../components/form/FilterSelect';
 import { SearchInput } from '../../components/form/SearchInput';

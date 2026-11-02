@@ -15,7 +15,7 @@ import {
   DocumentTextIcon,
   HomeIcon,
   InformationCircleIcon,
-} from '@heroicons/react/24/outline';
+} from '../../../components/icons';
 import { ConfirmModal } from '../../../components/modal/ConfirmModal';
 import { FormModal } from '../../../components/modal/FormModal';
 import { Alert } from '../../../components/ui/Alert';

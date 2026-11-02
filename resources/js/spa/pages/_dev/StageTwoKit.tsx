@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { UsersIcon } from '@heroicons/react/24/outline';
+import { UsersIcon } from '../../components/icons';
 import type { ChartConfiguration } from 'chart.js';
 
 import { ChartJs } from '../../components/charts/ChartJs';

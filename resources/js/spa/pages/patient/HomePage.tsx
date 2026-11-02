@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DocumentTextIcon, EnvelopeIcon, PhoneIcon, UserGroupIcon } from '@heroicons/react/24/outline';
+import { DocumentTextIcon, EnvelopeIcon, PhoneIcon, UserGroupIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Alert } from '../../components/ui/Alert';

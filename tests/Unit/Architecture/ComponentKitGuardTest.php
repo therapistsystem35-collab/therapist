@@ -4,22 +4,17 @@ declare(strict_types=1);
 
 /*
 |--------------------------------------------------------------------------
-| Component kit guard (Stage 0, report mode)
+| Component kit guard
 |--------------------------------------------------------------------------
 |
 | Source: docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md (section 3.2, Stage 2)
 |
-| Stage 2b is strict: every component in that table exists, and none of those
-| files accepts a className or style prop.
-|
-| The rest of Stage 2 stays in report mode until 2a lands. Report mode records
-| components that are still missing, and files that still accept a className
-| or style prop. It fails when a new component goes missing or a new file
-| accepts one of those props.
+| Strict since Stage 11: every Stage 2 component exists, and no file under
+| components/ accepts a className or style prop.
 |
 */
 
-const COMPONENT_KIT_REPORT_MODE = true;
+const COMPONENT_KIT_REPORT_MODE = false;
 
 /**
  * Stage 2b. These exist, and the file that exports each one accepts no
@@ -93,7 +88,8 @@ function componentKitRequiredNames(): array
         'Tooltip',
         'InfoTip',
         'Popover',
-        'Icon',
+        'UiIcon',
+        'PhysioIcon',
         'Stack',
         'Grid',
         'Cluster',
@@ -146,32 +142,13 @@ function componentKitMissingCeiling(): array
 }
 
 /**
- * Files that accept className or style on 2026-11-01.
+ * Files that may still accept className or style. Empty since Stage 11.
  *
  * @return list<string>
  */
 function componentKitEscapeCeiling(): array
 {
-    return [
-        'resources/js/spa/components/form/DatePicker.tsx',
-        'resources/js/spa/components/form/FormFieldError.tsx',
-        'resources/js/spa/components/form/Label.tsx',
-        'resources/js/spa/components/loading/BrandMark.tsx',
-        'resources/js/spa/components/loading/HeartbeatLoader.tsx',
-        'resources/js/spa/components/loading/LogoLoader.tsx',
-        'resources/js/spa/components/loading/SectionOverlay.tsx',
-        'resources/js/spa/components/loading/StatCardSkeleton.tsx',
-        'resources/js/spa/components/loading/StatGridSkeleton.tsx',
-        'resources/js/spa/components/loading/UploadProgress.tsx',
-        'resources/js/spa/components/modal/DraftRestoredNote.tsx',
-        'resources/js/spa/components/survey/SurveyForm.tsx',
-        'resources/js/spa/components/ui/AnimatedCover.tsx',
-        'resources/js/spa/components/ui/Breadcrumb.tsx',
-        'resources/js/spa/components/ui/CharLimitHint.tsx',
-        'resources/js/spa/components/ui/PageFrame.tsx',
-        'resources/js/spa/components/ui/PaginationFooter.tsx',
-        'resources/js/spa/components/ui/Popover.tsx',
-    ];
+    return [];
 }
 
 /**

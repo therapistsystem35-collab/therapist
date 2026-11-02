@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { UsersIcon, XCircleIcon } from '@heroicons/react/24/outline';
+import { EyeIcon, PencilSquareIcon, PlusIcon, TrashIcon, UsersIcon, XCircleIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '../../components/form/Checkbox';
 import { Field } from '../../components/form/Field';
@@ -15,7 +15,6 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { Icon } from '../../components/ui/Icon';
 import { Page } from '../../components/ui/Page';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
@@ -170,9 +169,9 @@ export function PatientsPage() {
         if (!href) return null;
         return (
           <span className="flex items-center gap-2">
-            <PanelLink to={href} aria-label="View details"><Icon name="eye" /></PanelLink>
-            <PanelLink to={`${href}&edit=identity`} aria-label="Edit"><Icon name="pencil" /></PanelLink>
-            <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon name="trash" />} aria-label="Unlink from therapist" onClick={() => { setUnlink(row); setUnlinkText(''); }} />
+            <PanelLink to={href} aria-label="View details"><EyeIcon className="size-5 shrink-0" /></PanelLink>
+            <PanelLink to={`${href}&edit=identity`} aria-label="Edit"><PencilSquareIcon className="size-5 shrink-0" /></PanelLink>
+            <Button variant="danger" type="button" size="sm" iconOnly icon={<TrashIcon className="size-5 shrink-0" />} aria-label="Unlink from therapist" onClick={() => { setUnlink(row); setUnlinkText(''); }} />
             <Button variant="danger" type="button" size="sm" iconOnly icon={<XCircleIcon width={16} height={16} />} aria-label="Permanently delete patient account" title="Permanently delete patient account" onClick={() => { setHard(row); setHardText(''); setGuardianAck(false); }} />
           </span>
         );
@@ -196,7 +195,7 @@ export function PatientsPage() {
               <Button variant="secondary" type="submit">Export Excel</Button>
               {filtered ? <span>Exporting filtered results</span> : null}
             </form>
-            <Button variant="primary" type="button" icon={<Icon size="sm" name="plus" />} onClick={() => setAddOpen(true)}>Add patient</Button>
+            <Button variant="primary" type="button" icon={<PlusIcon className="size-4 shrink-0" />} onClick={() => setAddOpen(true)}>Add patient</Button>
           </span>
         }
       />

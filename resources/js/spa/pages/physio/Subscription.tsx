@@ -1,8 +1,7 @@
 import { Select } from '../../components/form/Select';
 import { Button } from '../../components/ui/Button';
 import { useMemo, useState } from 'react';
-import { CheckCircleIcon, ChevronDownIcon, CircleStackIcon, UsersIcon } from '@heroicons/react/24/outline';
-import { RectangleStackIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, ChevronDownIcon, CircleStackIcon, MagnifyingGlassIcon, RectangleStackIcon, UsersIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';

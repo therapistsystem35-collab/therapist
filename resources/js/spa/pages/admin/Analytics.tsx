@@ -17,7 +17,7 @@ import {
   TableCellsIcon,
   TrophyIcon,
   UsersIcon,
-} from '@heroicons/react/24/outline';
+} from '../../components/icons';
 import axios, { isAxiosError } from 'axios';
 import { Checkbox } from '../../components/form/Checkbox';
 import { Field } from '../../components/form/Field';

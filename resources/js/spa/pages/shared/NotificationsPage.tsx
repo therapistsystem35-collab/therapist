@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AdjustmentsHorizontalIcon } from '@heroicons/react/24/outline';
+import { AdjustmentsHorizontalIcon, ArrowDownTrayIcon, BellIcon, ExclamationTriangleIcon, MegaphoneIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '../../components/form/Checkbox';
 import { Input } from '../../components/form/Input';
@@ -12,7 +12,6 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { Icon } from '../../components/ui/Icon';
 import { List, ListRow } from '../../components/ui/List';
 import { Page } from '../../components/ui/Page';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -270,7 +269,7 @@ export function NotificationsPage() {
         actions={
           panel === 'admin' ? (
             <Button variant="secondary" type="button" data-panel-broadcast onClick={() => setBroadcastOpen(true)}>
-              <Icon size="sm" name="megaphone" />
+              <MegaphoneIcon className="size-4 shrink-0" />
               Broadcast
             </Button>
           ) : undefined
@@ -397,7 +396,7 @@ export function NotificationsPage() {
         ))}
 
         {showEmpty ? (
-          <EmptyState title="No notifications yet" description="Notifications will appear here when there is activity on your account." iconSlot={<Icon name="bell" />} />
+          <EmptyState title="No notifications yet" description="Notifications will appear here when there is activity on your account." iconSlot={<BellIcon className="size-5 shrink-0" />} />
         ) : null}
       </div>
 
@@ -519,7 +518,7 @@ function NotificationRow({
       }
       title={
         <>
-          {(row.exportReady || row.exportFailed) && <Icon name={row.exportReady ? 'download' : 'exclamation-triangle'} />} {row.from}: {row.title}
+          {(row.exportReady || row.exportFailed) && (row.exportReady ? <ArrowDownTrayIcon className="size-5 shrink-0" /> : <ExclamationTriangleIcon className="size-5 shrink-0" />)} {row.from}: {row.title}
         </>
       }
       meta={row.preview}

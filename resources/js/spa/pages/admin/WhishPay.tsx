@@ -1,5 +1,5 @@
 import { Button } from '../../components/ui/Button';
-import { BanknotesIcon, InboxIcon } from '@heroicons/react/24/outline';
+import { BanknotesIcon, InboxIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useSearchParams } from 'react-router-dom';

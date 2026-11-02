@@ -5,7 +5,7 @@ import { Tooltip } from '../../components/ui/Tooltip';
 import { filamentPath, isActivePath } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { ContactSubmissionBadge, NotificationBadge } from './NavBadges';
-import { RawSvg } from './RawSvg';
+import { NavIcon } from './NavIcon';
 import { ShellLink } from './ShellLink';
 import { useShellChrome } from './shellChrome';
 
@@ -65,7 +65,7 @@ function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell
 
   const body = (
     <>
-      <RawSvg svg={item.icon_svg} className="size-4 shrink-0" />
+      <NavIcon name={item.icon} className="size-4 shrink-0" />
       {collapsed ? null : <span className="truncate">{item.label}</span>}
       {collapsed ? null : item.badge === 'notifications' ? <NotificationBadge panel={shell.panel} initial={shell.badges.notifications} /> : null}
       {collapsed ? null : item.badge === 'contact-submissions' ? <ContactSubmissionBadge initial={shell.badges.contact_submissions} /> : null}

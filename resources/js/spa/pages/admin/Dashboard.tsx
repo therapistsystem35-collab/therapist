@@ -14,7 +14,7 @@ import {
   UserGroupIcon,
   UsersIcon,
   ClipboardDocumentListIcon,
-} from '@heroicons/react/24/outline';
+} from '../../components/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Page } from '../../components/ui/Page';
 import { Button } from '../../components/ui/Button';

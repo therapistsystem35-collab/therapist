@@ -1,5 +1,5 @@
 import { Component, useMemo, useState, type ErrorInfo, type ReactNode } from 'react';
-import { InboxIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { ICON_NAMES, InboxIcon, MagnifyingGlassIcon, UiIcon } from '../../components/icons';
 import type { ChartConfiguration } from 'chart.js';
 
 import { FormModal } from '../../components/modal/FormModal';
@@ -19,8 +19,6 @@ import { LogoLoader } from '../../components/loading/LogoLoader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Breadcrumb } from '../../components/ui/Breadcrumb';
-import { Icon } from '../../components/ui/Icon';
-import { UI_ICON_PATHS } from '../../components/ui/iconPaths';
 import { Pagination } from '../../components/ui/Pagination';
 import { InfoTip } from '../../components/ui/InfoTip';
 import { CharLimitHint } from '../../components/ui/CharLimitHint';
@@ -554,9 +552,9 @@ export function ComponentsShowcase() {
           <TruncatedNotes text={'Long clinical note. '.repeat(30)} />
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 20 }}>
-          {Object.keys(UI_ICON_PATHS).map((name) => (
+          {ICON_NAMES.map((name) => (
             <span key={name} title={name}>
-              <Icon name={name} />
+              <UiIcon name={name} />
             </span>
           ))}
         </div>

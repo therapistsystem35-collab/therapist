@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useTurnstile } from '../auth/AuthScreen';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { CalendarDaysIcon, MapPinIcon, UserCircleIcon, UserPlusIcon } from '@heroicons/react/24/outline';
+import { CalendarDaysIcon, MapPinIcon, UserCircleIcon, UserPlusIcon } from '../../components/icons';
 import { Field } from '../../components/form/Field';
 import { Input } from '../../components/form/Input';
 import { Button } from '../../components/ui/Button';

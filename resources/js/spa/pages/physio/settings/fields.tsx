@@ -1,4 +1,4 @@
-import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
+import { EyeIcon, EyeSlashIcon } from '../../../components/icons';
 import type { ReactNode } from 'react';
 import { Field as KitField } from '../../../components/form/Field';
 import { Input } from '../../../components/form/Input';

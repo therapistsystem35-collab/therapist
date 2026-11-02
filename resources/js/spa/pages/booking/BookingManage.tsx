@@ -11,7 +11,7 @@ import {
   PhoneIcon,
   ShareIcon,
   XCircleIcon,
-} from '@heroicons/react/24/outline';
+} from '../../components/icons';
 import { Input } from '../../components/form/Input';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';

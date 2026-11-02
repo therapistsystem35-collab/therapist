@@ -7,7 +7,7 @@ import {
   ShieldCheckIcon,
   TagIcon,
   UserCircleIcon,
-} from '@heroicons/react/24/outline';
+} from '../../../components/icons';
 import type { PhoneCountryOption } from '../../../lib/phone';
 
 export type Tab = { key: string; label: string; hint: string };

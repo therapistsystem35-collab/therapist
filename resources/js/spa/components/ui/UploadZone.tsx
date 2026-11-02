@@ -1,4 +1,4 @@
-import { ArrowUpTrayIcon } from '@heroicons/react/24/outline';
+import { ArrowUpTrayIcon } from '../icons';
 import { useId, useState } from 'react';
 
 /**

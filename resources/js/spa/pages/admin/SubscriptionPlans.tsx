@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FunnelIcon, RectangleStackIcon, SparklesIcon } from '@heroicons/react/24/outline';
+import { EyeIcon, FunnelIcon, PencilSquareIcon, PlusIcon, RectangleStackIcon, SparklesIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Checkbox } from '../../components/form/Checkbox';
@@ -11,7 +11,6 @@ import { FormModal } from '../../components/modal/FormModal';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { Icon } from '../../components/ui/Icon';
 import { Page } from '../../components/ui/Page';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { PricingCard } from '../../components/ui/PricingCard';
@@ -78,9 +77,9 @@ export function SubscriptionPlansPage() {
         subtitle="Configure plans, limits, and pricing tiers for subscribers."
         actions={
           <span className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="primary" icon={<Icon size="sm" name="plus" />} onClick={() => setCreating(true)}>Add plan</Button>
+            <Button type="button" variant="primary" icon={<PlusIcon className="size-4 shrink-0" />} onClick={() => setCreating(true)}>Add plan</Button>
             <PanelLink to="/admin-dashboard/subscription-plans/view-mode">
-              <Button type="button" variant="secondary" icon={<Icon size="sm" name="eye" />}>View mode</Button>
+              <Button type="button" variant="secondary" icon={<EyeIcon className="size-4 shrink-0" />}>View mode</Button>
             </PanelLink>
           </span>
         }
@@ -141,9 +140,9 @@ export function SubscriptionPlansPage() {
               action={
                 <span className="flex flex-wrap items-center gap-2">
                   <PanelLink to={`/admin-dashboard/plan-details?plan_id=${encodeURIComponent(plan.id)}`}>
-                    <Button type="button" variant="secondary" size="sm" icon={<Icon size="sm" name="eye" />}>View</Button>
+                    <Button type="button" variant="secondary" size="sm" icon={<EyeIcon className="size-4 shrink-0" />}>View</Button>
                   </PanelLink>
-                  <Button type="button" variant="secondary" size="sm" icon={<Icon size="sm" name="pencil" />} onClick={() => setEditing(plan)}>Edit</Button>
+                  <Button type="button" variant="secondary" size="sm" icon={<PencilSquareIcon className="size-4 shrink-0" />} onClick={() => setEditing(plan)}>Edit</Button>
                 </span>
               }
             />
@@ -175,7 +174,7 @@ export function SubscriptionPlansPage() {
                   'Monthly add-on for the physio AI chat widget.',
                   `Catalog key: ${item.addon_key}`,
                 ]}
-                action={<Button type="button" variant="secondary" icon={<Icon size="sm" name="pencil" />} onClick={() => setAddon(item)}>Edit pricing</Button>}
+                action={<Button type="button" variant="secondary" icon={<PencilSquareIcon className="size-4 shrink-0" />} onClick={() => setAddon(item)}>Edit pricing</Button>}
               />
             ))}
           </div>

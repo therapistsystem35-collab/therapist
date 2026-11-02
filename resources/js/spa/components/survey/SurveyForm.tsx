@@ -92,11 +92,10 @@ export interface SurveyFormProps {
   errors?: Record<string, string>;
   readOnly?: boolean;
   onChange?: (data: Record<string, unknown>) => void;
-  className?: string;
   id?: string;
 }
 
-export function SurveyForm({ schema, data, errors, readOnly = false, onChange, className, id }: SurveyFormProps) {
+export function SurveyForm({ schema, data, errors, readOnly = false, onChange, id }: SurveyFormProps) {
   const hostRef = useRef<HTMLDivElement>(null);
 
   const model = useMemo(() => {
@@ -154,7 +153,7 @@ export function SurveyForm({ schema, data, errors, readOnly = false, onChange, c
   useEffect(() => () => model.dispose(), [model]);
 
   return (
-    <div ref={hostRef} id={id} className={className}>
+    <div ref={hostRef} id={id}>
       <Survey model={model} />
     </div>
   );

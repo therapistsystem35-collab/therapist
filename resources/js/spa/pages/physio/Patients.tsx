@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
-import { MapPinIcon, PlusIcon, UsersIcon } from '@heroicons/react/24/outline';
-import { MapPinIcon as MapPinSolidIcon } from '@heroicons/react/24/solid';
+import { MapPinIcon, MapPinSolidIcon, PlusIcon, UsersIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Checkbox } from '../../components/form/Checkbox';

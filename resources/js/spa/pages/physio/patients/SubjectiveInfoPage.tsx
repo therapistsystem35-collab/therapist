@@ -5,7 +5,7 @@ import { Field } from '../../../components/form/Field';
 import { Button } from '../../../components/ui/Button';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { DocumentTextIcon, LockClosedIcon } from '@heroicons/react/24/outline';
+import { DocumentTextIcon, LockClosedIcon } from '../../../components/icons';
 import { useSearchParams } from 'react-router-dom';
 import { PhoneCountryInput } from '../../../components/form/PhoneCountryInput';
 import { NationalitySelect } from '../../../components/form/NationalitySelect';

@@ -9,7 +9,7 @@ import {
   MagnifyingGlassIcon,
   PlusIcon,
   TrashIcon,
-} from '@heroicons/react/24/outline';
+} from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SearchInput } from '../../components/form/SearchInput';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';

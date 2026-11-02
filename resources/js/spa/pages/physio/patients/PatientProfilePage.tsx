@@ -21,7 +21,7 @@ import {
   PaperAirplaneIcon,
   PencilIcon,
   PlusIcon,
-} from '@heroicons/react/24/outline';
+} from '../../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { useNavigate, useSearchParams } from 'react-router-dom';

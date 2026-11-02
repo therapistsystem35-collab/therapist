@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChartBarIcon, ChartPieIcon, CpuChipIcon } from '@heroicons/react/24/outline';
+import { ChartBarIcon, ChartPieIcon, CpuChipIcon } from '../../components/icons';
 import { useQuery } from '@tanstack/react-query';
 import type { ChartConfiguration } from 'chart.js';
 import { ChartJs } from '../../components/charts/ChartJs';

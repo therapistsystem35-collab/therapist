@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import axios from 'axios';
-import { CalendarDaysIcon, LockClosedIcon } from '@heroicons/react/24/outline';
+import { CalendarDaysIcon, LockClosedIcon } from '../../components/icons';
 import { ChartJs } from '../../components/charts/ChartJs';
 import { Input } from '../../components/form/Input';
 import { PeriodPicker } from '../../components/form/PeriodPicker';
