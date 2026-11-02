@@ -5,7 +5,7 @@
     $surveyCssPath = config('vendor-assets.survey_js_css');
     $surveyCorePath = config('vendor-assets.survey_js_core');
     $surveyUiPath = config('vendor-assets.survey_js_ui');
-    $surveyPhysioCssPath = 'css/filament/Physio/Pages/surveyjs-physio.css';
+    $surveyPhysioCssPath = 'css/site/surveyjs-physio.css';
     $surveyBuilderJsPath = public_path('js/filament/physio/template-survey-preview.js');
 
     $surveyCssUrl = asset($surveyCssPath).'?v='.filemtime(public_path($surveyCssPath));

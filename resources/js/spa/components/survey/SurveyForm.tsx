@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Model, settings } from 'survey-core';
 import { Survey } from 'survey-react-ui';
 import 'survey-core/survey-core.min.css';
-import '../../../../../public/css/filament/Physio/Pages/surveyjs-physio.css';
+import './surveyjs-physio.css';
 import './survey-font.css';
 
 /**

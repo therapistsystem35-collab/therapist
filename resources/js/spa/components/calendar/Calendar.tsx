@@ -4,6 +4,7 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import type { CalendarOptions } from '@fullcalendar/core';
+import './fullcalendar.css';
 
 /**
  * Calendar — FullCalendar 6 wrapper with the defaults of resources/js/filament/appointments-calendar.js
@@ -12,7 +13,7 @@ import type { CalendarOptions } from '@fullcalendar/core';
  *
  * Important default: timeZone 'UTC' is a wall-clock coercion — the server sends offset-less stored wall
  * clocks, so the grid shows exactly what the detail modal shows whatever the browser's zone is.
- * Styling comes from css/filament/Physio/Pages/appointments-fullcalendar.css (+ appointments.css).
+ * Styling comes from ./fullcalendar.css.
  */
 const phone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
 const narrow = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 480px)').matches;

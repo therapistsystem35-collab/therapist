@@ -16,6 +16,7 @@ import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { toast } from '../../../lib/toast/toast';
 import { Page } from '../../../components/ui/Page';
 import { PageHeader } from '../../../components/ui/PageHeader';
+import { PainMapStyles } from '../../../components/pain-map/PainMapStyles';
 
 type Point = { x: number; y: number; severity: string };
 type SessionCard = { id: string; date: string | null; date_label: string; duration: number | null; pain_before: number | null; pain_after: number | null };
@@ -361,6 +362,7 @@ export function CaseDetailPage() {
       </FormModal>
       <TextModal title="Discharge summary" open={modal === 'discharge'} value={discharge} error={errors.caseFieldEdit_discharge_summary} busy={mutate.isPending} onChange={setDischarge} onClose={() => setModal(null)} onSave={() => mutate.mutate({ method: 'put', path: `${base()}/discharge`, body: { caseFieldEdit_discharge_summary: discharge } })} />
 
+      <PainMapStyles />
       <FormModal title="Pain Map" subtitle="Case Info" open={modal === 'pain'} dialogId="pain-map" size="wide" locked={mutate.isPending} onClose={() => setModal(null)}>
         {data.closed ? <p>This case is closed — the pain map is read-only.</p> : (
           <div>
