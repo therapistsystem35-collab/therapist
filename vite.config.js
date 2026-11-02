@@ -13,7 +13,6 @@ export default defineConfig({
     plugins: [
         laravel({
             input: [
-                'resources/css/filament-panel.css',
                 'resources/css/public-exercise-share.css',
                 'resources/css/booking-public.css',
                 'resources/js/booking-public.js',
@@ -24,9 +23,6 @@ export default defineConfig({
                 'resources/js/spa/main.tsx',
                 // SPA panel CSS (Phase 1.3): base = Filament layers, then the panel list.
                 // Linked separately by the host view so page CSS can sit between them.
-                'resources/js/spa/styles/base/admin.css',
-                'resources/js/spa/styles/base/physio.css',
-                'resources/js/spa/styles/base/patient.css',
                 'resources/js/spa/styles/admin.css',
                 'resources/js/spa/styles/physio.css',
                 'resources/js/spa/styles/patient.css',
