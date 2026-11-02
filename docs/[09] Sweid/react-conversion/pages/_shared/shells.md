@@ -27,7 +27,7 @@ Shared settings in every panel:
 - **Logo** `Images/Logo-dashboards.webp`, **favicon** `/favicon.ico`.
 - Filament's own topbar, navigation and dark mode are **switched off** (`topbar(false)`, `navigation(false)`, `darkMode(false)`). All chrome is our own laralcn shell, injected through render hooks. Physio and Patient themes are custom, not Filament dark mode.
 - **SPA mode:** `->spa()` (Livewire `wire:navigate`). React Router replaces this.
-- Middleware on every request: cookies, session, `AssignCspNonce`, `AuthenticateSession`, CSRF, `ApplyContentSecurityPolicy`, `PreventSensitiveResponseCaching`; then `FilamentRedirectToLogin` → role check → `RecordUserLastSeen`.
+- Middleware on every request: cookies, session, `AssignCspNonce`, `AuthenticateSession`, CSRF, `ApplyContentSecurityPolicy`, `PreventSensitiveResponseCaching`; then `PanelRedirectToLogin` → role check → `RecordUserLastSeen`.
 - **Default avatar:** `App\Core\Filament\TheraLinkUiAvatarsProvider`.
 
 ### 1.2 `<head>` and `<body>` order (overridden layout `resources/views/vendor/filament-panels/components/layout/base.blade.php`)

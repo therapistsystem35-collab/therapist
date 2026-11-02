@@ -171,7 +171,7 @@ class User extends Authenticatable
         };
     }
 
-    public function getFilamentName(): string
+    public function getDisplayName(): string
     {
         return $this->fullName();
     }

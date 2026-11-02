@@ -319,7 +319,7 @@ final class PhysioSettingsController
     public function updateLibrary(Request $request, SetDefaultLibraryModeAction $action): JsonResponse
     {
         $user = $this->therapist();
-        abort_unless(ExerciseRateLimiter::attemptLivewire('setDefaultLibraryMode', 20), 429);
+        abort_unless(ExerciseRateLimiter::attemptApi('setDefaultLibraryMode', 20), 429);
 
         $enabled = $request->boolean('enabled');
         $action->execute(new SetDefaultLibraryModeData((int) $user->id, $enabled));

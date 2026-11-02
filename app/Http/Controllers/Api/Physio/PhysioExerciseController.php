@@ -567,7 +567,7 @@ final class PhysioExerciseController
 
     private function guardRate(string $method, int $max): void
     {
-        if (! ExerciseRateLimiter::attemptLivewire($method, $max, 60)) {
+        if (! ExerciseRateLimiter::attemptApi($method, $max, 60)) {
             abort(429, 'Too many requests. Please wait a moment and try again.');
         }
     }

@@ -56,7 +56,7 @@
                 @if ($post->category)<a class="tl-article__category" href="{{ route('blog.category', ['locale' => $locale, 'slug' => $post->category->slug]) }}">{{ $post->category->{'name_'.$locale} }}</a>@endif
                 <h1>{{ $post->title }}</h1>
                 <div class="tl-article__byline">
-                    <span>{{ __('public/blog.by', ['name' => $post->author->getFilamentName()]) }}</span>
+                    <span>{{ __('public/blog.by', ['name' => $post->author->getDisplayName()]) }}</span>
                     @if ($post->reviewer_name)
                         <span>{{ __('public/blog.reviewed_by', ['name' => trim($post->reviewer_name.' '.$post->reviewer_credentials)]) }}</span>
                     @endif
@@ -102,7 +102,7 @@
 
                     <section class="tl-article__author" aria-labelledby="author-heading">
                         <h2 id="author-heading">{{ __('public/blog.about_author') }}</h2>
-                        <p>{{ $post->author->getFilamentName() }}</p>
+                        <p>{{ $post->author->getDisplayName() }}</p>
                         <p>{{ __('public/blog.platform_sentence') }}</p>
                     </section>
 

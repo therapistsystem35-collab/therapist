@@ -152,7 +152,7 @@ final class AdminExerciseLibraryImportController
         abort_if($exercise === null, 404);
         Gate::authorize('delete', $exercise);
 
-        if (! ExerciseRateLimiter::attemptLivewire('deleteExerciseByName', 30, 60)) {
+        if (! ExerciseRateLimiter::attemptApi('deleteExerciseByName', 30, 60)) {
             abort(429, 'Too many delete requests. Please wait a moment and try again.');
         }
 

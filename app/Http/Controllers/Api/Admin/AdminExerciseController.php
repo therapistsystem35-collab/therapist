@@ -405,7 +405,7 @@ final class AdminExerciseController
 
     private function guardRate(string $method): void
     {
-        if (! ExerciseRateLimiter::attemptLivewire($method, 30, 60)) {
+        if (! ExerciseRateLimiter::attemptApi($method, 30, 60)) {
             abort(429, 'Too many requests. Please wait a moment and try again.');
         }
     }

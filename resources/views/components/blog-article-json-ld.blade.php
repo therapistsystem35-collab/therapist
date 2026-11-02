@@ -16,7 +16,7 @@
             'image' => $imageUrl ? ['@type' => 'ImageObject', 'url' => $imageUrl, 'width' => $imageWidth, 'height' => $imageHeight] : null,
             'datePublished' => $post->published_at?->toAtomString(),
             'dateModified' => ($post->content_updated_at ?: $post->published_at)?->toAtomString(),
-            'author' => ['@type' => 'Person', 'name' => $post->author->getFilamentName()],
+            'author' => ['@type' => 'Person', 'name' => $post->author->getDisplayName()],
             'publisher' => [
                 '@type' => 'Organization', '@id' => $baseUrl.'/#organization',
                 'name' => __('public/seo.organization_name'), 'url' => $baseUrl,

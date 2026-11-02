@@ -37,7 +37,7 @@ $testEnv = [
     // 10 is low enough to cut fill loops vs prod 60, high enough for multi-search Feature cases.
     'THERALINK_ADMIN_PATIENT_SEARCH_RATE_LIMIT' => '10',
     'THERALINK_EXERCISE_API_RATE_LIMIT' => '10',
-    'THERALINK_LIVEWIRE_RATE_LIMIT_CAP' => '10',
+    'THERALINK_API_RATE_LIMIT_CAP' => '10',
 ];
 
 // Local Docker Compose: force host, database, and credentials that match the

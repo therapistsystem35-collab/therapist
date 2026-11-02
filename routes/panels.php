@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Core\Auth\Middleware\EnsureUserIsPatient;
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
-use App\Core\Auth\Middleware\FilamentRedirectToLogin;
+use App\Core\Auth\Middleware\PanelRedirectToLogin;
 use App\Core\Support\EncryptedId;
 use App\Domains\PatientPortal\Services\PatientReportViewService;
 use App\Http\Controllers\Exports\AdminExportController;
@@ -25,7 +25,7 @@ use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
  */
 
 $panel = static function (string $id, string $roleMiddleware, callable $routes): void {
-    Route::middleware([FilamentRedirectToLogin::class.':'.$id, $roleMiddleware])
+    Route::middleware([PanelRedirectToLogin::class.':'.$id, $roleMiddleware])
         ->prefix($id.'-dashboard')
         ->group($routes);
 };

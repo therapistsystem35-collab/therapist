@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Panel auth: guests go to the central /login, and a suspended account that
  * belongs to this panel is sent back to /login with a message instead of 403.
  */
-class FilamentRedirectToLogin
+class PanelRedirectToLogin
 {
     private const IDLE_EXPIRY_MESSAGE = 'Your session expired due to inactivity. Please log in again.';
 

@@ -12,7 +12,7 @@ use Livewire\Livewire;
 
 function exerciseRateLimitKey(int $userId, string $method): string
 {
-    return "exercise-livewire:{$userId}:{$method}";
+    return "exercise-api:{$userId}:{$method}";
 }
 
 function exerciseApiRateLimit(): int

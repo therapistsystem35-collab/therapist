@@ -11,11 +11,11 @@ final class ExerciseRateLimiter
     public const string LIBRARY_IMPORT_OPS_METHOD = 'libraryImportOps';
 
     /**
-     * Apply optional testing/prod cap from `theralink.rate_limits.livewire_per_minute_cap`.
+     * Apply optional testing/prod cap from `theralink.rate_limits.api_per_minute_cap`.
      */
     public static function resolveMaxAttempts(int $requested): int
     {
-        $cap = config('theralink.rate_limits.livewire_per_minute_cap');
+        $cap = config('theralink.rate_limits.api_per_minute_cap');
 
         if ($cap === null || $cap === '') {
             return max(1, $requested);
@@ -24,7 +24,7 @@ final class ExerciseRateLimiter
         return max(1, min($requested, (int) $cap));
     }
 
-    public static function attemptLivewire(string $method, int $maxAttempts = 60, int $decaySeconds = 60): bool
+    public static function attemptApi(string $method, int $maxAttempts = 60, int $decaySeconds = 60): bool
     {
         $userId = auth()->id();
 
@@ -33,7 +33,7 @@ final class ExerciseRateLimiter
         }
 
         return RateLimiter::attempt(
-            "exercise-livewire:{$userId}:{$method}",
+            "exercise-api:{$userId}:{$method}",
             self::resolveMaxAttempts($maxAttempts),
             fn (): bool => true,
             $decaySeconds,
@@ -41,15 +41,15 @@ final class ExerciseRateLimiter
     }
 
     /**
-     * Shared anti-spam window for admin library import / range / backfill Livewire entry points.
+     * Shared anti-spam window for admin library import / range / backfill API entry points.
      */
     public static function attemptLibraryImportOps(int $maxAttempts = 1, int $decaySeconds = 60): bool
     {
-        return self::attemptLivewire(self::LIBRARY_IMPORT_OPS_METHOD, $maxAttempts, $decaySeconds);
+        return self::attemptApi(self::LIBRARY_IMPORT_OPS_METHOD, $maxAttempts, $decaySeconds);
     }
 
-    public static function clearLivewire(int $userId, string $method): void
+    public static function clearApi(int $userId, string $method): void
     {
-        RateLimiter::clear("exercise-livewire:{$userId}:{$method}");
+        RateLimiter::clear("exercise-api:{$userId}:{$method}");
     }
 }
