@@ -5,6 +5,17 @@
 **Read with:** `react-conversion/6-design-system-plan.md` (the component contract) and `react-conversion/7-real-react-ui-plan.md` (the Tailwind kit rebuild, stages 0–10 done).
 **Read from:** branch `work/from-play`, working tree as of today. That includes the uncommitted icon work (`components/icons/` added, `ui/Icon.tsx` + `ui/iconPaths.ts` + `shells/shared/RawSvg.tsx` deleted).
 
+## Decisions (2026-11-03)
+
+| # | Question | Decision |
+|---|---|---|
+| Q1 | Control height | **shadcn default.** Controls and buttons use `h-9` (36px). `--spacing-control` / `h-control` are removed, not ported. |
+| Q2 | Icon stroke | **Lucide default (2).** No `strokeWidth` override in `Icon`. |
+| Q3 | Select | **shadcn `native-select`.** The 31 call sites keep `onChange(event)`. |
+| Q8 | Visual verification | **No screenshots.** Verification is the automated standard check only, as in plan 7. The "Must keep" lists in each phase are what a reviewer reads in the diff. |
+
+Q4–Q7 and Q9–Q12 are still open.
+
 ---
 
 ## Summary
@@ -229,7 +240,6 @@ Follow the Tailwind v4 shadcn layout: raw variables on `:root` / `[data-portal]`
 | Token | Why it stays |
 |---|---|
 | `--success` (#639922), `--warning` (#d97706), plus new `-foreground`s | shadcn has no success or warning. Add `success` / `warning` variants to `ui/badge.tsx` and `ui/alert.tsx`. |
-| `--spacing-control` 2.5rem | The 40px control height. shadcn uses `h-9` (36px) (open question Q1). |
 | `--text-label` 0.78rem, `--text-error` 0.73rem | Not standard Tailwind steps. `--text-control` = `text-sm`, so drop it. |
 | `--shadow-card`, `--shadow-overlay` | shadcn uses `shadow-sm` / `shadow-md` / `shadow-lg`. Keep or map them; the values are close. |
 | `--tl-panel-frame-gradient`, `--tl-panel-sidebar-bg` | The Physio colored theme gradient |
@@ -243,7 +253,7 @@ Effort: **L** = less than half a day, pages unchanged. **M** = about 1 day, or a
 
 | Current (`common/` name) | Files | Built on (shadcn) | Effort | Notes |
 |---|---|---|---|---|
-| Button | 79 | `button` + `spinner` | L | primary→`default`, secondary→`outline`, danger→`destructive`, ghost→`ghost`; `iconOnly`→`size="icon"`. Set the `md` height to 40px in `ui/button.tsx` if Q1 = keep. |
+| Button | 79 | `button` + `spinner` | L | primary→`default`, secondary→`outline`, danger→`destructive`, ghost→`ghost`; `iconOnly`→`size="icon"`. Keep shadcn's `h-9` (Q1). `size="sm"` → shadcn `sm`. |
 | Input | 55 | `input` | L | `invalid` → `aria-invalid` (shadcn already styles it) |
 | Textarea | 20 | `textarea` | L | Keep `rows` 3/6 |
 | Field, Label, FormFieldError, CharLimitHint | 37 / 2 / 7 / 1 | `field` (`Field`, `FieldLabel`, `FieldDescription`, `FieldError`) + `label` | L | Same props; `aria-describedby` wiring stays in `Field` |
@@ -256,7 +266,7 @@ Effort: **L** = less than half a day, pages unchanged. **M** = about 1 day, or a
 | Switch | 9 | `switch` | L | Already `onChange(bool)` → `onCheckedChange` |
 | RadioGroup | 5 | `radio-group` | L | |
 | Checkbox | 20 | `checkbox` | M | Radix is a `<button>`, not an `<input>`, so `onChange(event)` becomes `onCheckedChange(bool)`. Check the 20 call sites. Only 1 `register(` call in pages. |
-| Select | 31 | **`native-select`** (recommended) or `select` (Radix) | L / H | Native keeps the `onChange(event)` signature and the mobile pickers. Radix Select would change all 31 call sites (open question Q3). |
+| Select | 31 | **`native-select`** (decided, Q3) | L | Keeps the `onChange(event)` signature and the native mobile pickers. No call-site change. |
 | FilterSelect / FilterChips | 21 | `native-select` / `toggle-group` | L | |
 | SegmentedControl, PeriodPicker | 7 / 9 | `toggle-group` (type single) | L | |
 | SearchInput | 21 | `input-group` + `Search` icon | L | |
@@ -301,8 +311,7 @@ type IconProps = Omit<LucideProps, 'className' | 'style' | 'size' | 'ref'> & {
 
 export function Icon({ icon: Glyph, size = 'md', label, ...rest }: IconProps) {
   return (
-    <Glyph
-      strokeWidth={1.5}       // Q2: 1.5 matches Heroicons; Lucide default is 2
+    <Glyph                    // Lucide default stroke (2), decided in Q2
       aria-hidden={label ? undefined : true}
       aria-label={label}
       role={label ? 'img' : undefined}
@@ -372,13 +381,13 @@ Color always comes from `currentColor` (Lucide's default), so an icon takes the 
 
 **Inline SVGs → Lucide:** modal ✕ → `X`; nav and breadcrumb chevrons → `ChevronRight`; InfoTip → `Info`; Subscription feature check/✕ → `Check` / `X`; `SidebarTabIcon` → `PanelLeft` (identical shape); 🎉 → `PartyPopper`.
 
-**Custom icons:** none need drawing for this migration. If a brand or domain glyph is needed later (logo mark, body region, pushpin variant), it goes in `common/icons/custom/<Name>.tsx` as a React SVG on a **24×24 viewBox**, `fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"`, typed as `LucideIcon`-compatible (`forwardRef<SVGSVGElement, LucideProps>`). Then it goes through `<Icon icon={…}>` like any library icon. `HeartbeatLoader` and the logo images stay components and images, not icons.
+**Custom icons:** none need drawing for this migration. If a brand or domain glyph is needed later (logo mark, body region, pushpin variant), it goes in `common/icons/custom/<Name>.tsx` as a React SVG on a **24×24 viewBox**, `fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"`, typed as `LucideIcon`-compatible (`forwardRef<SVGSVGElement, LucideProps>`). Then it goes through `<Icon icon={…}>` like any library icon. `HeartbeatLoader` and the logo images stay components and images, not icons.
 
 **Backend:** after the swap, delete `app/Core/Spa/HeroiconSvg.php` and the unused `icon_svg` field in `SpaShellBuilder.php:173`. Before deleting, move its 2 Blade users (`resources/views/components/ui/system-activity-*.blade.php`) to inline SVG or check whether they are dead.
 
 ### 2.5 Phased rollout
 
-Every phase ends with the **standard check** from plan 7 (`npx tsc --noEmit`, `npm run build`, `npm run budget`, `php artisan test --compact tests/Unit/Architecture`, full Pest). Each phase also has the **visual check** listed below: Playwright screenshots of `/_components` plus one page per portal, before and after, in Admin, Patient, and Physio colored/white/dark, at desktop and 390px width (open question Q8). One phase per PR. One component per commit inside a phase.
+Every phase ends with the **standard check** from plan 7 (`npx tsc --noEmit`, `npm run build`, `npm run budget`, `php artisan test --compact tests/Unit/Architecture`, full Pest). That is the only verification: no screenshots, no manual walkthroughs (Q8). Where a phase lists **Must keep**, those are the behaviors the reviewer checks in the diff, and where Pest can cover them (API side, guards), add the test before the change. One phase per PR. One component per commit inside a phase.
 
 #### Phase 0 — Setup, zero visual change
 
@@ -387,9 +396,9 @@ Every phase ends with the **standard check** from plan 7 (`npx tsc --noEmit`, `n
 | 0.1 Commit the uncommitted icon work first (the tree has `components/icons/` untracked and `ui/Icon.tsx` staged-deleted). | working tree | Moving files on a dirty tree mixes two changes | `git status` clean |
 | 0.2 Bundle baseline: add `rollup-plugin-visualizer` (dev) to `vite.config.js` behind `ANALYZE=1` (writes `public/build/stats.html`, not served). Record the numbers in section 2.6. | `vite.config.js`, `package.json` | None | `ANALYZE=1 npm run build` |
 | 0.3 Alias: `tsconfig.json` `"paths": { "@/*": ["./resources/js/spa/*"] }` (no `baseUrl`; TS 7 removed it). `vite.config.js` `resolve.alias: { '@': path.resolve(__dirname, 'resources/js/spa') }`, which overrides laravel-vite-plugin's default `@`. | 2 configs | Wrong alias silently resolves to `resources/js` (C13) | `tsc` + build. A test import `@/lib/cn` resolves. |
-| 0.4 **Move the kit:** `components/{ui,form}/*` → `components/common/`, `modal/` → `common/modal/`, `loading/` → `common/loading/`, `icons/` → `common/icons/`, `toast/` → `common/`, `calendar|charts|survey|pain-map` → `common/canvas/*`. Rewrite imports to `@/components/common/...`. Pure move, no code change. | ~80 components + ~140 importing files + the 7 guard tests (C8) + `docs/.../components.md` | Big diff, merge conflicts with open branches | `tsc`, build, and the screenshots are byte-identical |
-| 0.5 **Tokens:** add the shadcn raw variables and `@theme inline` (section 2.2). Keep `--color-surface`, `--color-danger`, `--radius-control`, … as aliases. Rename `text-muted` → `text-muted-foreground` (104) in the same commit as `--muted` is added. Update the Physio sidebar remap (C6). Rebind `dark:` to `[data-theme=dark]` (C5). | `styles/tokens.css`, `app.css`, `physio.css`, ~60 `.tsx` | C1 and C6: a missed rename shows as wrong colors | Screenshots identical in every portal and theme. `PortalTokenGuardTest` green. |
-| 0.6 `npx shadcn@latest init` with `components.json` (`style: new-york`, `tsx: true`, `rsc: false`, `tailwind.css: resources/js/spa/styles/app.css`, `tailwind.config: ""`, `iconLibrary: lucide`, aliases `components: @/components`, `ui: @/components/ui`, `utils: @/lib/cn`, `lib: @/lib`, `hooks: @/lib/hooks`). Adds `radix-ui`, `class-variance-authority`, `tw-animate-css`, `lucide-react`. **Review the CSS diff the CLI writes into `app.css` and keep only what section 2.2 says.** | `components.json`, `package.json`, `app.css` | The CLI overwrites the token block with its defaults | The diff only adds; screenshots identical |
+| 0.4 **Move the kit:** `components/{ui,form}/*` → `components/common/`, `modal/` → `common/modal/`, `loading/` → `common/loading/`, `icons/` → `common/icons/`, `toast/` → `common/`, `calendar|charts|survey|pain-map` → `common/canvas/*`. Rewrite imports to `@/components/common/...`. Pure move, no code change. | ~80 components + ~140 importing files + the 7 guard tests (C8) + `docs/.../components.md` | Big diff, merge conflicts with open branches | `tsc`, build, Pest. `git diff -M --stat` shows renames plus import lines only. |
+| 0.5 **Tokens:** add the shadcn raw variables and `@theme inline` (section 2.2). Keep `--color-surface`, `--color-danger`, `--radius-control`, … as aliases. Rename `text-muted` → `text-muted-foreground` (104) in the same commit as `--muted` is added. Update the Physio sidebar remap (C6). Rebind `dark:` to `[data-theme=dark]` (C5). | `styles/tokens.css`, `app.css`, `physio.css`, ~60 `.tsx` | C1 and C6: a missed rename shows as wrong colors | `PortalTokenGuardTest` green. `grep -rn "text-muted\b" resources/js/spa` returns nothing. Every dark block defines every new token (add this check to `PortalTokenGuardTest`). |
+| 0.6 `npx shadcn@latest init` with `components.json` (`style: new-york`, `tsx: true`, `rsc: false`, `tailwind.css: resources/js/spa/styles/app.css`, `tailwind.config: ""`, `iconLibrary: lucide`, aliases `components: @/components`, `ui: @/components/ui`, `utils: @/lib/cn`, `lib: @/lib`, `hooks: @/lib/hooks`). Adds `radix-ui`, `class-variance-authority`, `tw-animate-css`, `lucide-react`. **Review the CSS diff the CLI writes into `app.css` and keep only what section 2.2 says.** | `components.json`, `package.json`, `app.css` | The CLI overwrites the token block with its defaults | The `app.css` diff only adds lines; build green |
 | 0.7 Guards: add `UiLayerImportGuardTest` (pages and shells must not import `components/ui/**` or `lucide-react`). Scope `ComponentKitGuardTest`'s no-`className` rule to `common/**` (C7). Retarget `SpaIconImportGuardTest` paths. | `tests/Unit/Architecture/*` | — | Architecture suite green |
 
 #### Phase 1 — Route code-splitting (performance, independent of shadcn)
@@ -402,43 +411,46 @@ Every phase ends with the **standard check** from plan 7 (`npx tsc --noEmit`, `n
 
 | Step | Files | Risk | Verify |
 |---|---|---|---|
-| Build `Icon`, the curated `index.ts`, and the Lucide `registry.ts` (section 2.4). Replace Heroicons in the 63 importing files (`PlusIcon` → `Plus` …). Replace the 8 inline SVGs. Update `NavIcon` and `EmptyState`'s `icon` prop type to `LucideIcon`. Remove `@heroicons/react` and delete `PhysioIcon`. | `common/icons/*`, 63 files, `shells/shared/*`, `package.json` | Stroke weight and size shift everywhere (Q2). ⚠ rows in the mapping may read differently. | Screenshot diff: icons only. Every sidebar nav item shows an icon, not the `CircleHelp` fallback (dev console warns). `SpaIconImportGuardTest` green. |
+| Build `Icon`, the curated `index.ts`, and the Lucide `registry.ts` (section 2.4). Replace Heroicons in the 63 importing files (`PlusIcon` → `Plus` …). Replace the 8 inline SVGs. Update `NavIcon` and `EmptyState`'s `icon` prop type to `LucideIcon`. Remove `@heroicons/react` and delete `PhysioIcon`. | `common/icons/*`, 63 files, `shells/shared/*`, `package.json` | Icons get heavier (stroke 2, accepted in Q2). ⚠ rows in the mapping may read differently. | `SpaIconImportGuardTest` green. A new Pest check reads every `heroicon-o-*` name in `SpaShellBuilder.php` and fails if one is missing from `registry.ts`, so no nav item falls back to `CircleHelp`. |
 
 #### Phase 3 — Batch A: most used, simplest (L effort)
 
 Button, Input, Textarea, Field/Label/FormFieldError, Badge, Alert, Card, EmptyState, Avatar, Separator, Skeleton (+ stat skeletons), Spinner inside Button. Files: `common/*.tsx` plus the new `ui/*.tsx`; pages unchanged.
-**Risk:** height, radius, padding, and focus ring drift (C9).
-**Verify:** `/_components` screenshot diff within tolerance. Tab through a form: one focus ring style, `aria-invalid` red border, error text linked by `aria-describedby`. Button `busy` disables and shows the spinner.
+Controls move to shadcn's 36px (Q1): replace `h-control` / `size-control` (7 uses) with `h-9` / `size-9` and delete `--spacing-control` and `common/control.ts`.
+**Risk:** height, radius, padding, and focus ring change (C9; the height change is intended).
+**Must keep:** one focus ring style; `aria-invalid` gives the red border; error text linked by `aria-describedby`; Button `busy` disables and shows the spinner. Extend `ComponentKitGuardTest` to fail if `h-control` reappears.
 
 #### Phase 4 — Batch B: form controls with a behavior change
 
 Checkbox (20 call sites change to `onCheckedChange`), Switch, RadioGroup, Select → `native-select`, FilterSelect / FilterChips, SegmentedControl / PeriodPicker → `toggle-group`, SearchInput → `input-group`.
 **Risk:** Radix Checkbox is not a native input, so form submit, `name`, and `required` behave differently. Arrow-key behavior changes in RadioGroup and ToggleGroup.
-**Verify:** Pest API tests for every form touched. Keyboard check: Space toggles, arrows move within groups. Filters still update the URL query and the table.
+**Verify:** Pest API tests for every form touched (add any missing one first).
+**Must keep:** Space toggles, arrows move within groups (Radix gives this). Filters still update the URL query and the table.
 
 #### Phase 5 — Overlays (highest risk)
 
 Order: Tooltip (+ `TooltipProvider` in each shell) → Popover / InfoTip → DropdownMenu (5 call sites) → Drawer → `sheet` → ConfirmModal → `alert-dialog` → FormModal → `dialog` → Toaster → `sonner` (keep the `toast()` facade). Delete `lib/overlay.ts` focus-trap and click-outside helpers once nothing uses them.
 **Risk:** unsaved-changes guard (`dirtyKey`), `locked` while saving, nested dialogs (a confirm opened from a form modal), Radix `pointer-events: none` on `<body>` when a dropdown closes into a dialog, z-index (C12), focus return.
-**Verify:** for each modal type: Esc, overlay click, and × all close, and are blocked when `locked`. A dirty form asks before closing. Focus returns to the trigger. A screen reader announces the title. Toast shows above an open dialog. Mobile: the dialog fits at 390px and the keyboard does not cover the inputs.
+**Must keep:** for each modal type: Esc, overlay click, and × all close, and are blocked when `locked`. A dirty form asks before closing. Focus returns to the trigger. A screen reader announces the title. Toast shows above an open dialog. Mobile: the dialog fits at 390px and the keyboard does not cover the inputs.
 
 #### Phase 6 — Data display
 
 Table / DataTable, Pagination (both variants), Tabs, Collapsible (`persistKey`), Breadcrumb (+ shell `HeaderBreadcrumb`), List → `item`, UploadProgress → `progress`.
 **Risk:** DataTable `hideBelow` responsive columns; the Pagination cursor variant.
-**Verify:** one list page per portal (Physio Patients, Admin Therapists, Patient Notifications): sort/filter/page, row click, empty state, loading overlay, phone width.
+**Must keep:** on the list pages (Physio Patients, Admin Therapists, Patient Notifications as the reference): filter/page, row click, empty state, loading overlay, `hideBelow` columns on phones. Pest list endpoint tests stay green.
 
 #### Phase 7 — Comboboxes
 
 One `common/Combobox` on `popover` + `command` (adds `cmdk`). Then SearchableSelect, NationalitySelect, FlagSearchableSelect, TimezoneSelect, PracticeTimezoneInput, and PhoneCountryInput (12 files).
 **Risk:** search across ~250 countries and ~400 timezones, pinned items, flag images, E.164 output.
-**Verify:** Pest phone validation tests. Type to search, arrow keys and Enter select, the saved value is unchanged.
+**Verify:** Pest phone validation tests.
+**Must keep:** type to search, arrow keys and Enter select, the saved value format (E.164, timezone id, ISO code) is unchanged.
 
 #### Phase 8 — Shell (optional, Q7)
 
 `SidebarNavGroups`, `SidebarAccountFooter`, `Collapsible` groups → shadcn `sidebar`. `MobileNav` → `sheet`.
 **Risk:** the Physio colored gradient, `!important` bootstrap rules (C10), collapsed-rail tooltips, active state on the colored rail.
-**Verify:** 3 portals × Physio 3 themes, collapsed and expanded, mobile menu, keyboard navigation.
+**Must keep:** 3 portals × Physio 3 themes, collapsed and expanded, mobile menu, keyboard navigation. `SpaDocumentTest` stays green.
 
 #### Phase 9 — Cleanup
 
@@ -472,8 +484,8 @@ Expected effect of shadcn itself: small. Radix parts are per-component (`radix-u
 1. **Pages and shells import only `@/components/common/**`** (and `lib/**`). Never `@/components/ui/**`, never `lucide-react`, never `@radix-ui`/`radix-ui`. This is enforced by a guard test.
 2. **`common/` components take no `className` or `style`.** If a page needs a look the component doesn't offer, add a prop or variant to the component. `ui/` files may take `className`; only `common/` passes it.
 3. **Colors only from tokens.** No hex, `rgb()`, `hsl()`, or Tailwind palette colors (`text-white`, `bg-slate-50`, `text-red-600`) in `.tsx`. Use `bg-primary text-primary-foreground`, `text-muted-foreground`, `bg-destructive`, … `PortalTokenGuardTest` already blocks literals; extend it to palette classes.
-4. **One icon set:** Lucide through `common/icons` and `<Icon icon={X} size="sm|md|lg" />`. Runtime names go through the `registry.ts` map. Custom glyphs follow the 24×24, `currentColor`, 1.5-stroke rule.
-5. **Regenerate, don't fork, `ui/`.** Edits to `ui/*.tsx` are allowed only for app-wide defaults (control height, radius, ring opacity, success/warning variants), and each edit carries a one-line `// app:` comment so a re-`add` can be merged.
+4. **One icon set:** Lucide through `common/icons` and `<Icon icon={X} size="sm|md|lg" />`. Runtime names go through the `registry.ts` map. Custom glyphs follow the 24×24, `currentColor`, 2-stroke rule.
+5. **Regenerate, don't fork, `ui/`.** Edits to `ui/*.tsx` are allowed only for app-wide defaults (radius, success/warning variants), and each edit carries a one-line `// app:` comment so a re-`add` can be merged.
 6. **Breakpoints:** Tailwind defaults, mobile first. Layout uses `md:` (768px) and `lg:` (1024px) only. `sm:` (640px) only inside `common/` for small tweaks. No custom media queries in `.tsx`. The page layout allowlist from plan 7 §3 stays.
 7. **Portals differ only by `--primary`** (plus Physio's sidebar and surface theme tokens). Each new token is defined for light and for every dark block.
 8. **Heavy things are lazy:** any page that imports a canvas or `command` is a lazy route.
@@ -487,23 +499,23 @@ Expected effect of shadcn itself: small. Radix parts are per-component (`radix-u
 |---|---|
 | Token rename misses (C1/C2) give wrong text colors in one theme | Do the rename and the new token in one commit; screenshot every portal × theme in Phase 0 |
 | FormModal behavior regressions (unsaved guard, lock, nested confirm) | Phase 5 alone, with a written checklist per behavior; FormModal is the last component in that phase |
-| Size drift (40→36px, stroke 1.5→2) seen as "the app changed" | Decide Q1 and Q2 before Phase 3. Set the defaults once in `ui/button.tsx`, `ui/input.tsx`, and `Icon.tsx`. |
+| Size change (40→36px controls, stroke 1.5→2) is visible everywhere | Accepted (Q1, Q2). It lands in Phase 2 (icons) and Phase 3 (controls), so users see it twice, not on every component commit. |
 | The Phase 0 move collides with open branches | Land it on a quiet day; it is a mechanical commit easy to replay with a codemod |
 | shadcn component availability: `field`, `empty`, `item`, `spinner`, `input-group`, `native-select` are the newer registry items | Confirm in Phase 0.6 with the installed CLI; if one is missing, build the same parts in `common/` on plain Tailwind |
-| Existing plan 7 says "automated checks only, no screenshots", but this migration is visual by nature | Q8 |
+| No screenshots (Q8): a visual regression can only be caught by people using the app | Small commits (one component each), the "Must keep" lists in review, and the guard tests that block raw colors and `className` on pages |
 | Patient dark/system theme: stored and applied by the bootstrap script, but the SPA has no Patient dark tokens | Q5 |
 | Contrast: white text on Patient `#0ea5e9` (2.8:1) and Physio dark `#5ba4e0` (2.7:1) fails WCAG AA; `--primary-foreground` makes this explicit | Q6 |
 
 ## Open questions (answer before Phase 0)
 
-1. **Control height:** keep 40px (`h-control`, set it in `ui/button.tsx` / `ui/input.tsx`) or adopt shadcn's 36px?
-2. **Icon stroke:** keep 1.5 (matches today's Heroicons) or take Lucide's default 2?
-3. **Select:** `native-select` (recommended; no call-site change, native mobile pickers) or Radix `select` (custom look; 31 call sites change)?
+1. ✅ **Control height:** shadcn's 36px.
+2. ✅ **Icon stroke:** Lucide default 2.
+3. ✅ **Select:** shadcn `native-select`.
 4. **Date picker:** keep the native `type=date`, or adopt shadcn `calendar` + `popover` (adds `react-day-picker` + `date-fns`)?
 5. **Patient dark mode:** the stored `dark` / `system` themes have no SPA tokens today. Define Patient dark now (same values as Physio dark?) or drop the option?
 6. **Primary text contrast:** may `--primary-foreground` be dark on Patient sky and Physio dark, or should the Patient primary darken (for example #0284c7 gives 4.1:1 and #0369a1 gives 5.9:1 with white)?
 7. **Shell:** move the sidebar to shadcn `sidebar` (Phase 8), or keep the current shell and only swap its icons and inner parts?
-8. **Visual verification:** can we add a Playwright screenshot baseline (Playwright is already a devDependency) for `/_components` and one page per portal and theme? Plan 7 currently says automated non-visual checks only.
+8. ✅ **Visual verification:** no screenshots. Automated standard check only.
 9. **Nav icon names:** keep the backend sending `heroicon-o-*` and map them on the front (no backend change), or switch `SpaShellBuilder` to app keys like `nav.patients`?
 10. **Uncommitted icon work** on `work/from-play`: commit it as is before Phase 0, or fold it into Phase 2?
 11. **Mobile modals:** keep the centered `dialog` on phones, or use a bottom `drawer` (vaul) below `md`?

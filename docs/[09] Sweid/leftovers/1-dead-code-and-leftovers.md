@@ -132,12 +132,12 @@ Everything below is either referenced by nothing, or referenced only by a dead v
 
 | ✓ | Path | Note |
 |---|---|---|
-| [ ] | `public/js/filament/` **except** `public/` (`about-connection-map.js`, `contact.js`, `public-nav.js`) and `web-vitals-rum.js` | 47 files: Filament vendor bundles (forms, tables, schemas, widgets, notifications, actions, support), panel scripts (`filament/filament/*`, `admin/*`, `Therapist/*`, `physio/*`, `shared/*`), `form-modal-validation.js`, `loading-actions.js`, `physio-ui-prefs.js`, `public/home-connected.js`, `home-interactions.js`, `policies.js` |
-| [ ] | `public/js/awcodes/` | Curator plugin for Filament |
-| [ ] | `public/js/auth-submit.js` | Only used by the dead `auth/*` views |
-| [ ] | `public/js/login.js` | Only used by the dead `auth/login`. `LoginPage.tsx` mentions it in a comment only. |
-| [ ] | `public/js/shared/geolocate.js`, `public/js/shared/name-capitalize.js` | 0 references |
-| [ ] | `public/js/vendor/` (chart.js 4.4.1 + survey-js 3.0.2, about 3 MB) | React imports `chart.js` and `survey-core` from npm. Only dead views and one unused line in `csp-bootstrap` point here. |
+| [x] | `public/js/filament/` **except** `public/` (`about-connection-map.js`, `contact.js`, `public-nav.js`) and `web-vitals-rum.js` | 47 files: Filament vendor bundles (forms, tables, schemas, widgets, notifications, actions, support), panel scripts (`filament/filament/*`, `admin/*`, `Therapist/*`, `physio/*`, `shared/*`), `form-modal-validation.js`, `loading-actions.js`, `physio-ui-prefs.js`, `public/home-connected.js`, `home-interactions.js`, `policies.js` |
+| [x] | `public/js/awcodes/` | Curator plugin for Filament |
+| [x] | `public/js/auth-submit.js` | Only used by the dead `auth/*` views |
+| [x] | `public/js/login.js` | Only used by the dead `auth/login`. `LoginPage.tsx` mentions it in a comment only. |
+| [x] | `public/js/shared/geolocate.js`, `public/js/shared/name-capitalize.js` | 0 references |
+| [x] | `public/js/vendor/` (chart.js 4.4.1 + survey-js 3.0.2, about 3 MB) | React imports `chart.js` and `survey-core` from npm. Only dead views and one unused line in `csp-bootstrap` point here. |
 
 **Keep:** `public/js/filament/public/{about-connection-map,contact,public-nav}.js`, `public/js/filament/web-vitals-rum.js`, `public/js/blog.js`, `public/js/public-home.js`, `public/js/shared/flag-searchable-select.js`. The marketing, blog, and booking Blade pages still use them (they go in plan 8).
 
