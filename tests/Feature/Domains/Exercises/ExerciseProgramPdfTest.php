@@ -572,7 +572,7 @@ describe('ExportExerciseProgramAction', function (): void {
         $html = programHtml($context);
 
         expect(programText($html))->toContain('Prepared for Rana Saleh · Jul 20, 2026')
-            ->toContain('Questions? Contact Maya Haddad · +961 71 555 555')
+            ->toContain('Questions? Contact Dr. Maya Haddad · +961 71 555 555')
             ->toContain('Equipment: Resistance band');
 
         expect($html)->toContain('Your home exercise program')

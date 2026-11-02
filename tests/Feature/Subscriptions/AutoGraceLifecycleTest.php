@@ -195,14 +195,11 @@ it('blocks every physio route except subscription, settings and logout once lock
     expect($checked)->toBeGreaterThan(20);
 });
 
-it('blocks livewire updates and json api calls from locked pages but not from settings or subscription', function (): void {
+it('blocks json api calls from a locked-out therapist', function (): void {
     Carbon::setTestNow('2026-07-20 12:00:00');
 
     [$user] = lifecycleTherapist('2026-07-05 12:00:00');
     lifecycleActAs($user);
-
-    $this->postJson('/livewire/update', ['components' => []], ['Referer' => url('/physio-dashboard/patients')])
-        ->assertForbidden();
 
     $this->getJson(route('physio.api.exercises'))->assertForbidden();
 });

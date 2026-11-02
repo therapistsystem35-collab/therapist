@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Automation\Channels\WhatsAppChannel;
+use App\Domains\Automation\Channels\TwilioWhatsAppChannel;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
@@ -47,7 +47,7 @@ function fakeTwilio(?Closure $create = null): object
 
 it('stores a row with the Twilio sid and template key after a successful send', function (): void {
     $client = fakeTwilio();
-    (new WhatsAppChannel($client))->send(new MessageData(
+    (new TwilioWhatsAppChannel($client))->send(new MessageData(
         to: '+96171123456', body: '', variables: ['1' => 'x'], contentSid: 'HXreminderclinic', therapistId: null,
     ));
 
@@ -64,7 +64,7 @@ it('passes the status callback url only when enabled', function (): void {
     config(['services.twilio.status_callback_enabled' => true]);
     $client = fakeTwilio();
 
-    (new WhatsAppChannel($client))->send(new MessageData(to: '+96171123456', body: '', variables: ['1' => 'x'], contentSid: 'HXreminderclinic'));
+    (new TwilioWhatsAppChannel($client))->send(new MessageData(to: '+96171123456', body: '', variables: ['1' => 'x'], contentSid: 'HXreminderclinic'));
 
     expect($client->calls[0][1]['statusCallback'])->toBe(route('webhooks.twilio.status'));
 });
@@ -89,7 +89,7 @@ it('never blocks or fails a send when the outbound log breaks', function (): voi
     };
     $client = fakeTwilio();
 
-    (new WhatsAppChannel($client, $broken))->send(new MessageData(to: '+96171123456', body: '', variables: ['1' => 'x'], contentSid: 'HXreminderclinic'));
+    (new TwilioWhatsAppChannel($client, $broken))->send(new MessageData(to: '+96171123456', body: '', variables: ['1' => 'x'], contentSid: 'HXreminderclinic'));
 
     expect($client->calls)->toHaveCount(1);
 });
@@ -97,7 +97,7 @@ it('never blocks or fails a send when the outbound log breaks', function (): voi
 it('records a failed row when Twilio rejects the message and still raises the delivery error', function (): void {
     $client = fakeTwilio(fn () => throw new TwilioException('rejected', 63016));
 
-    expect(fn () => (new WhatsAppChannel($client))->send(new MessageData(to: '+96171123456', body: '', variables: ['1' => 'x'], contentSid: 'HXreminderclinic')))
+    expect(fn () => (new TwilioWhatsAppChannel($client))->send(new MessageData(to: '+96171123456', body: '', variables: ['1' => 'x'], contentSid: 'HXreminderclinic')))
         ->toThrow(MessageDeliveryException::class);
 
     $row = OutboundMessage::query()->firstOrFail();

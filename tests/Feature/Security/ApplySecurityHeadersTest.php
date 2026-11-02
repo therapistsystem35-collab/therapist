@@ -112,5 +112,10 @@ it('is the only code in the application that sets a Referrer-Policy before this 
     }
 
     sort($setters);
-    expect($setters)->toBe(['app/Http/Middleware/ApplySecurityHeaders.php', 'app/Http/Middleware/PrivatePageHeaders.php']);
+    expect($setters)->toBe([
+        'app/Http/Middleware/ApplySecurityHeaders.php',
+        'app/Http/Middleware/MarkExerciseShareResponse.php',
+        'app/Http/Middleware/PrivatePageHeaders.php',
+        'app/Providers/ExercisesServiceProvider.php',
+    ]);
 });
