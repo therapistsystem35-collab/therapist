@@ -1,3 +1,4 @@
+import './page-loader.css';
 import { cn } from '../../lib/cn';
 import { BrandMark } from './BrandMark';
 

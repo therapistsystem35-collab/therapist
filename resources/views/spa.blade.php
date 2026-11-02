@@ -2,7 +2,7 @@
     React SPA host page. Served at /{admin|physio|patient}-dashboard/… by SpaController.
 
     Keeps what the Filament layout gives every panel page today (resources/views/vendor/filament-panels/components/layout/base.blade.php):
-    html.fi, an inner .fi-body.fi-panel-{panel} wrapper (Stage 9 removes it), the HEAD_START hooks in the same order as the PanelProviders
+    data-portal / data-theme, the HEAD_START hooks in the same order as the PanelProviders
     (csp-bootstrap, then theme-bootstrap [physio, patient] → css-gate-critical inside spa.partials.head-styles),
     csrf meta (Echo's /broadcasting/auth reads it) and the per-request CSP nonce (Vite tags get it from AssignCspNonce).
     Alpine-only head scripts (physio sidebar-store-script, ui-prefs-script) are replaced by React hooks and not loaded.
@@ -22,7 +22,6 @@
 <html
     lang="{{ str_replace('_', '-', app()->getLocale()) }}"
     dir="ltr"
-    class="fi"
     data-portal="{{ $panel }}"
     data-theme="{{ $portalTheme }}"
 >
@@ -45,9 +44,6 @@
     @vite(['resources/js/spa/main.tsx'])
 </head>
 <body>
-    {{-- Stage 9 removes this wrapper. It keeps unmigrated page CSS matching .fi-body and .fi-panel-*. --}}
-    <div class="fi-body fi-panel-{{ $panel }}">
-        <div id="root"></div>
-    </div>
+    <div id="root"></div>
 </body>
 </html>

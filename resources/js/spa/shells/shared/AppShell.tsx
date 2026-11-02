@@ -108,6 +108,7 @@ function AppShellLayout(props: {
         {isMobile && openMobile ? <div className="fixed inset-0 z-30 bg-[color-mix(in_srgb,black_45%,transparent)] md:hidden" onClick={() => setOpenMobile(false)} /> : null}
 
         <aside
+          data-shell-sidebar
           className={`flex shrink-0 flex-col border-r border-border bg-surface ${
             isMobile ? `fixed inset-y-0 left-0 z-40 w-72 ${openMobile ? 'translate-x-0' : '-translate-x-full'}` : collapsed ? 'relative w-12' : 'relative w-64'
           }`}
