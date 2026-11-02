@@ -1,8 +1,9 @@
-import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import type { DragEvent, HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { Pagination } from './Pagination';
 
 /**
- * List table. Props: columns, rows, loading, empty, onRowClick, pagination.
+ * List table. Props: columns, rows, loading, empty, onRowClick, pagination,
+ * rowKey, rowProps, emphasized.
  * A column reads `row[key]` unless it supplies `render`.
  */
 export interface DataTableColumn<Row> {
@@ -10,6 +11,7 @@ export interface DataTableColumn<Row> {
   header: ReactNode;
   render?: (row: Row) => ReactNode;
   align?: 'start' | 'end';
+  hideBelow?: 'lg' | 'xl';
 }
 
 export interface DataTablePagination {
@@ -17,6 +19,15 @@ export interface DataTablePagination {
   lastPage: number;
   onPage: (page: number) => void;
 }
+
+/** Drag / a11y handlers only — no className or style. */
+export type DataTableRowProps = Omit<
+  Pick<
+    HTMLAttributes<HTMLTableRowElement>,
+    'draggable' | 'onDragStart' | 'onDragOver' | 'onDrop' | 'aria-label' | 'role'
+  >,
+  never
+>;
 
 export interface DataTableProps<Row> {
   columns: DataTableColumn<Row>[];
@@ -26,6 +37,8 @@ export interface DataTableProps<Row> {
   onRowClick?: (row: Row) => void;
   pagination?: DataTablePagination;
   rowKey?: (row: Row, index: number) => string | number;
+  rowProps?: (row: Row) => DataTableRowProps | undefined;
+  emphasized?: (row: Row) => boolean;
 }
 
 function cellValue<Row>(column: DataTableColumn<Row>, row: Row): ReactNode {
@@ -51,6 +64,16 @@ function interactiveTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest('a, button, input, select, textarea, label') !== null;
 }
 
+function hideBelowClass(hideBelow: 'lg' | 'xl' | undefined): string {
+  if (hideBelow === 'lg') {
+    return 'hidden lg:table-cell';
+  }
+  if (hideBelow === 'xl') {
+    return 'hidden xl:table-cell';
+  }
+  return '';
+}
+
 export function DataTable<Row>({
   columns,
   rows,
@@ -59,6 +82,8 @@ export function DataTable<Row>({
   onRowClick,
   pagination,
   rowKey,
+  rowProps,
+  emphasized,
 }: DataTableProps<Row>) {
   const alignClass = (align: 'start' | 'end' | undefined) => (align === 'end' ? 'text-end' : 'text-start');
   const showSkeleton = loading && rows.length === 0;
@@ -88,7 +113,11 @@ export function DataTable<Row>({
               <thead>
                 <tr className="border-b border-border">
                   {columns.map((column) => (
-                    <th key={column.key} scope="col" className={`px-4 py-3 text-label font-medium text-muted ${alignClass(column.align)}`}>
+                    <th
+                      key={column.key}
+                      scope="col"
+                      className={`px-4 py-3 text-label font-medium text-muted ${alignClass(column.align)} ${hideBelowClass(column.hideBelow)}`.trim()}
+                    >
                       {column.header}
                     </th>
                   ))}
@@ -98,32 +127,46 @@ export function DataTable<Row>({
                 {showSkeleton
                   ? Array.from({ length: 4 }, (_, rowIndex) => (
                       <tr key={rowIndex} className="border-b border-border last:border-b-0">
-                        {(columns.length > 0 ? columns : [{ key: 'loading' }]).map((column) => (
-                          <td key={column.key} className="px-4 py-3">
+                        {(columns.length > 0 ? columns : [{ key: 'loading' } as DataTableColumn<Row>]).map((column) => (
+                          <td key={column.key} className={`px-4 py-3 ${hideBelowClass(column.hideBelow)}`.trim()}>
                             <span className="block h-3 animate-pulse rounded bg-border" />
                           </td>
                         ))}
                       </tr>
                     ))
-                  : rows.map((row, index) => (
-                      <tr
-                        key={rowKey ? rowKey(row, index) : index}
-                        className={
-                          onRowClick
-                            ? 'cursor-pointer border-b border-border last:border-b-0 hover:bg-primary/5 focus-visible:bg-primary/10'
-                            : 'border-b border-border last:border-b-0'
-                        }
-                        onClick={onRowClick ? onClick(row) : undefined}
-                        onKeyDown={onRowClick ? onKeyDown(row) : undefined}
-                        tabIndex={onRowClick ? 0 : undefined}
-                      >
-                        {columns.map((column) => (
-                          <td key={column.key} className={`px-4 py-3 align-middle ${alignClass(column.align)}`}>
-                            {cellValue(column, row)}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
+                  : rows.map((row, index) => {
+                      const extra = rowProps?.(row);
+                      const isEmphasized = emphasized?.(row) === true;
+                      const baseClass = onRowClick
+                        ? 'cursor-pointer border-b border-border last:border-b-0 hover:bg-primary/5 focus-visible:bg-primary/10'
+                        : 'border-b border-border last:border-b-0';
+                      const emphasizeClass = isEmphasized ? 'border-s-2 border-s-primary bg-primary/5' : '';
+
+                      return (
+                        <tr
+                          key={rowKey ? rowKey(row, index) : index}
+                          className={`${baseClass} ${emphasizeClass}`.trim()}
+                          onClick={onRowClick ? onClick(row) : undefined}
+                          onKeyDown={onRowClick ? onKeyDown(row) : undefined}
+                          tabIndex={onRowClick ? 0 : undefined}
+                          role={extra?.role ?? (onRowClick ? 'link' : undefined)}
+                          aria-label={extra?.['aria-label']}
+                          draggable={extra?.draggable}
+                          onDragStart={extra?.onDragStart as ((event: DragEvent<HTMLTableRowElement>) => void) | undefined}
+                          onDragOver={extra?.onDragOver as ((event: DragEvent<HTMLTableRowElement>) => void) | undefined}
+                          onDrop={extra?.onDrop as ((event: DragEvent<HTMLTableRowElement>) => void) | undefined}
+                        >
+                          {columns.map((column) => (
+                            <td
+                              key={column.key}
+                              className={`px-4 py-3 align-middle ${alignClass(column.align)} ${hideBelowClass(column.hideBelow)}`.trim()}
+                            >
+                              {cellValue(column, row)}
+                            </td>
+                          ))}
+                        </tr>
+                      );
+                    })}
               </tbody>
             </table>
           </div>

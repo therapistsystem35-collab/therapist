@@ -33,8 +33,8 @@ const STATUS = [
 ];
 
 const ROWS = [
-  { id: '1', name: 'Nour Haddad', status: 'Active' },
-  { id: '2', name: 'Elias Saad', status: 'On hold' },
+  { id: '1', name: 'Nour Haddad', email: 'nour@example.com', status: 'Active' },
+  { id: '2', name: 'Elias Saad', email: 'elias@example.com', status: 'On hold' },
 ];
 
 /**
@@ -78,7 +78,7 @@ export function StageTwoKit() {
       </StatGrid>
 
       <Toolbar
-        search={<SearchInput value={query} placeholder="Search patients" onChange={setQuery} />}
+        search={<SearchInput value={query} placeholder="Search patients" onChange={setQuery} onSubmit={() => undefined} />}
         filters={
           <>
             <FilterSelect label="Status" value={status} options={STATUS} onChange={setStatus} />
@@ -98,11 +98,13 @@ export function StageTwoKit() {
       <DataTable
         columns={[
           { key: 'name', header: 'Patient' },
+          { key: 'email', header: 'Email', hideBelow: 'xl' },
           { key: 'status', header: 'Status' },
         ]}
         rows={ROWS.filter((row) => query === '' || row.name.toLowerCase().includes(query.toLowerCase()))}
         rowKey={(row) => row.id}
         onRowClick={(row) => setPicked(row.name)}
+        emphasized={(row) => row.id === '1'}
         empty="No patients match that search."
         pagination={{ page, lastPage: 3, onPage: setPage }}
       />

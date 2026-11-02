@@ -27,8 +27,7 @@ export function PatientCasesPage(): ReactNode {
   return (
     <Page>
       <PageHeader title="Cases" />
-      <p className="si-title">{patientId === '' ? 'Choose a patient.' : 'Opening cases…'}</p>
-  
+      <p>{patientId === '' ? 'Choose a patient.' : 'Opening cases…'}</p>
     </Page>
   );
 }

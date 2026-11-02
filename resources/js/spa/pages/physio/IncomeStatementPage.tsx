@@ -1,18 +1,21 @@
-import { Select } from '../../components/form/Select';
-import { Input } from '../../components/form/Input';
-import { Button } from '../../components/ui/Button';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
-import { FunnelIcon } from '@heroicons/react/24/outline';
 import { ChartJs } from '../../components/charts/ChartJs';
+import { Input } from '../../components/form/Input';
+import { PeriodPicker } from '../../components/form/PeriodPicker';
+import { Button } from '../../components/ui/Button';
+import { ChartCard } from '../../components/ui/ChartCard';
+import { DataTable } from '../../components/ui/DataTable';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { StatCard, StatGrid } from '../../components/ui/StatCard';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { toast } from '../../lib/toast/toast';
 import { incomeBreakdownChart, incomeSeriesChart } from './analysisCharts';
-import { Page } from '../../components/ui/Page';
-import { PageHeader } from '../../components/ui/PageHeader';
 
 type Statement = {
   totalRevenue: number;
@@ -26,34 +29,18 @@ type Statement = {
   profit: string;
 };
 
+type Transaction = { id: string; type: string; description: string; category: string | null; date: string; amount: string };
 type IncomePayload = {
   period: string;
-  date_from: string;
-  date_to: string;
   period_label: string;
   currency: string;
-  symbol: string;
   statement: Statement;
-  transactions: {
-    total: number;
-    next_cursor: string | null;
-    prev_cursor: string | null;
-    rows: { id: string; type: string; description: string; category: string | null; date: string; amount: string }[];
-  };
+  transactions: { total: number; next_cursor: string | null; prev_cursor: string | null; rows: Transaction[] };
 };
-
-const PERIODS = [
-  ['weekly', 'Weekly'],
-  ['monthly', 'Monthly'],
-  ['yearly', 'This year'],
-] as const;
-
-const PALETTE = ['#1a6b9e', '#155a7f', '#f59e0b', '#e07b54', '#8b5cf6', '#ec4899', '#14b8a6', '#6366f1', '#f97316', '#84cc16'];
 
 export function IncomeStatementPage() {
   const queryClient = useQueryClient();
-  const [view, setView] = useState<'sessions' | 'accounting' | 'analytics'>('sessions');
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [view, setView] = useState('sessions');
   const [period, setPeriod] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -61,42 +48,28 @@ export function IncomeStatementPage() {
   const [appliedTo, setAppliedTo] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
-
-  const filters = { period, dateFrom: appliedFrom, dateTo: appliedTo, cursor: cursor ?? '' };
   const income = useQuery({
-    queryKey: queryKeys.physio.income(filters),
+    queryKey: queryKeys.physio.income({ period, dateFrom: appliedFrom, dateTo: appliedTo, cursor: cursor ?? '' }),
     queryFn: async () => (await api.get<IncomePayload>('/physio/income-statement', {
-      params: {
-        period: period || undefined,
-        dateFrom: appliedFrom || undefined,
-        dateTo: appliedTo || undefined,
-        cursor: cursor || undefined,
-      },
+      params: { period: period || undefined, dateFrom: appliedFrom || undefined, dateTo: appliedTo || undefined, cursor: cursor || undefined },
     })).data,
   });
   const data = income.data;
   const activePeriod = data?.period ?? 'monthly';
   const custom = appliedFrom !== '' && appliedTo !== '';
-  const summary = custom ? 'Custom range' : (PERIODS.find(([key]) => key === activePeriod)?.[1] ?? 'Monthly');
-  const profitable = (data?.statement.netProfit ?? 0) >= 0;
-  const hasSeries = (data?.statement.series ?? []).some((row) => row.income + row.expense > 0);
-  const seriesConfig = useMemo(
-    () => (data && hasSeries ? incomeSeriesChart(data.statement.series) : null),
-    [data, hasSeries],
-  );
-  const breakdown = data?.statement.expenseBreakdown ?? [];
-  const donutConfig = useMemo(
-    () => (breakdown.length > 0 ? incomeBreakdownChart(breakdown) : null),
-    [breakdown],
-  );
-
-  const remember = useMutation({
-    mutationFn: async (next: string) => api.post('/physio/ui-prefs/period', { period: next }),
-  });
+  const remember = useMutation({ mutationFn: async (next: string) => api.post('/physio/ui-prefs/period', { period: next }) });
   const saveCurrency = useMutation({
     mutationFn: async (currency: string) => api.put('/physio/income-statement/currency', { currency }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['physio', 'income'] }),
   });
+  const seriesConfig = useMemo(
+    () => data && data.statement.series.some((row) => row.income + row.expense > 0) ? incomeSeriesChart(data.statement.series) : null,
+    [data],
+  );
+  const breakdownConfig = useMemo(
+    () => data?.statement.expenseBreakdown.length ? incomeBreakdownChart(data.statement.expenseBreakdown) : null,
+    [data],
+  );
 
   const choosePeriod = (next: string) => {
     setPeriod(next);
@@ -106,13 +79,6 @@ export function IncomeStatementPage() {
     setAppliedTo('');
     setCursor(null);
     remember.mutate(next);
-  };
-
-  const applyDates = () => {
-    setAppliedFrom(dateFrom);
-    setAppliedTo(dateTo);
-    setCursor(null);
-    setFiltersOpen(false);
   };
 
   const exportPdf = async () => {
@@ -138,198 +104,73 @@ export function IncomeStatementPage() {
 
   return (
     <Page>
-      <PageHeader title="Income" />
-
-    <div className="is-page">
-      <header className="is-page__header">
-        <div>
-          <h1 className="is-page__title">Income Statement</h1>
-          <p className="is-page__subtitle">Track income, expenses, and profitability over time.</p>
-        </div>
-        <div className="is-page__header-actions">
-          <Button variant="secondary" type="button" disabled={exporting} onClick={() => void exportPdf()} busy={exporting} busyLabel="Queuing…">Export PDF</Button>
-        </div>
-      </header>
-
-      <div className="is-view-bar">
-        <nav className="is-view-tabs" role="tablist" aria-label="Income statement sections">
-          {(['sessions', 'accounting', 'analytics'] as const).map((tab) => (
-            <Button variant="secondary"
-              key={tab}
-              type="button"
-              role="tab"
-
-              aria-selected={view === tab}
-              onClick={() => setView(tab)}
-            >
-              {tab === 'sessions' ? 'Sessions' : tab === 'accounting' ? 'Accounting' : 'Analytics'}
-            </Button>
-          ))}
-        </nav>
-        <div className="is-view-bar__filters" role="group" aria-label="Statement filters">
-          <div className="is-filter-dropdown">
-            <Button variant="secondary"
-              type="button"
-
-              aria-label="Period, date range, and currency"
-              aria-expanded={filtersOpen}
-              onClick={() => setFiltersOpen((open) => !open)}
-            >
-              <FunnelIcon className="is-filter-btn__icon" aria-hidden="true" />
-              <span className="is-filter-btn__label">{summary}</span>
-            </Button>
-            {filtersOpen && (
-              <div className="is-filters-popover">
-                <label className="is-filters-popover__label" htmlFor="is-period-filter">Period</label>
-                <Select
-                  id="is-period-filter"
-
-                  aria-label="Filter by period"
-                  value={custom ? '' : activePeriod}
-                  onChange={(event) => choosePeriod(event.target.value)}
-                >
-                  {PERIODS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-                </Select>
-                <label className="is-filters-popover__label" htmlFor="is-date-from">Date range</label>
-                <div className="is-filters-popover__dates">
-                  <Input id="is-date-from" type="date" aria-label="From date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
-                  <span className="is-filters-popover__sep">to</span>
-                  <Input id="is-date-to" type="date" aria-label="To date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
-                </div>
-                <span className="is-filters-popover__label" id="is-currency-label">Currency</span>
-                <div className="is-currency-pills is-currency-pills--popover" role="group" aria-labelledby="is-currency-label">
-                  <Button variant="secondary" type="button" onClick={() => saveCurrency.mutate('USD')}>USD ($)</Button>
-                  <Button variant="secondary" type="button" onClick={() => saveCurrency.mutate('LBP')}>LBP (L.L.)</Button>
-                </div>
-                <div className="is-filters-popover__actions">
-                  <Button variant="primary" type="button" disabled={dateFrom === '' || dateTo === ''} onClick={applyDates} busy={income.isFetching} busyLabel="Applying…">Apply</Button>
-                  {custom && (
-                    <Button variant="ghost" type="button" aria-label="Clear date range" onClick={() => { setDateFrom(''); setDateTo(''); setAppliedFrom(''); setAppliedTo(''); setCursor(null); }}>
-                      <span className="pcd-btn__label">Clear</span>
-                    </Button>
-                  )}
-                </div>
-              </div>
-            )}
+      <PageHeader
+        title="Income statement"
+        subtitle="Track income, expenses, and profitability over time."
+        actions={<Button variant="secondary" onClick={() => void exportPdf()} busy={exporting} busyLabel="Queuing…">Export PDF</Button>}
+      />
+      <SegmentedControl
+        label="Income statement sections"
+        value={view}
+        options={[{ value: 'sessions', label: 'Sessions' }, { value: 'accounting', label: 'Accounting' }, { value: 'analytics', label: 'Analytics' }]}
+        onChange={setView}
+      />
+      <PeriodPicker
+        value={custom ? 'custom' : activePeriod}
+        onChange={(next) => next === 'custom' ? setPeriod('custom') : choosePeriod(next)}
+        custom={(
+          <div className="flex flex-wrap items-center gap-2">
+            <Input type="date" aria-label="From date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+            <Input type="date" aria-label="To date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+            <Button disabled={!dateFrom || !dateTo} busy={income.isFetching} onClick={() => { setAppliedFrom(dateFrom); setAppliedTo(dateTo); setCursor(null); }}>Apply</Button>
           </div>
-        </div>
+        )}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <span>Currency:</span>
+        <Button variant="secondary" onClick={() => saveCurrency.mutate('USD')}>USD ($)</Button>
+        <Button variant="secondary" onClick={() => saveCurrency.mutate('LBP')}>LBP (L.L.)</Button>
       </div>
-
-      {view === 'analytics' && (
-        <section className="is-view-panel" role="tabpanel" aria-label="Analytics">
-          <div className="is-stat-grid">
-            <div className="is-stat-card is-stat-card--revenue">
-              <div><p className="is-stat-label">Total Revenue</p><p className="is-stat-value">{data?.statement.revenue ?? '—'}</p></div>
-            </div>
-            <div className="is-stat-card is-stat-card--expense">
-              <div><p className="is-stat-label">Total Expenses</p><p className="is-stat-value">{data?.statement.expenses ?? '—'}</p></div>
-            </div>
-            <div className={`is-stat-card ${profitable ? 'is-stat-card--profit' : 'is-stat-card--loss'}`}>
-              <div>
-                <p className="is-stat-label">Net Profit</p>
-                <p className={`is-stat-value ${profitable ? 'is-stat-value--positive' : 'is-stat-value--negative'}`}>{data?.statement.profit ?? '—'}</p>
-              </div>
-            </div>
+      {view === 'analytics' ? (
+        <>
+          <StatGrid>
+            <StatCard label="Total revenue" value={data?.statement.revenue ?? '—'} tone="success" />
+            <StatCard label="Total expenses" value={data?.statement.expenses ?? '—'} tone="warning" />
+            <StatCard label="Net profit" value={data?.statement.profit ?? '—'} delta={`${data?.statement.marginPercent ?? 0}% margin`} tone={(data?.statement.netProfit ?? 0) >= 0 ? 'success' : 'danger'} />
+          </StatGrid>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <ChartCard title="Revenue vs expenses">
+              {seriesConfig ? <ChartJs config={seriesConfig} /> : <EmptyState title="No transactions in this period" description="Add income or expense entries to see the trend." size="compact" />}
+            </ChartCard>
+            <ChartCard title="Expense breakdown">
+              {breakdownConfig ? <ChartJs config={breakdownConfig} /> : <EmptyState title="No expenses in this period" description="Expense categories appear here." size="compact" />}
+            </ChartCard>
           </div>
-          <div className="is-two-col">
-            <div className="is-card">
-              <span className="is-card-eyebrow">Trend</span>
-              <h2 className="is-card-title">Revenue vs Expenses</h2>
-              <div className="is-legend">
-                <span className="is-legend-swatch bg-[#155a7f]" /> Revenue
-                &nbsp;·&nbsp;
-                <span className="is-legend-swatch bg-[#e07b54]" /> Expenses
-              </div>
-              {seriesConfig ? (
-                <div className="is-chart-series-wrap"><ChartJs config={seriesConfig} /></div>
-              ) : (
-                <div className="is-chart-empty is-chart-series-wrap">
-                  <EmptyState title="No transactions in this period" description="Add income or expense entries to see the trend." size="compact" />
-                </div>
-              )}
-            </div>
-            <div className="is-card">
-              <h2 className="is-card-title">Expense breakdown</h2>
-              {donutConfig ? (
-                <div className="is-chart-donut-wrap">
-                  <div className="is-chart-donut-canvas"><ChartJs config={donutConfig} /></div>
-                  <div className="is-donut-legend">
-                    {breakdown.map((row, index) => (
-                      <div className="is-donut-legend-item" key={row.category}>
-                        <span className="is-donut-legend-swatch" style={{ background: PALETTE[index % PALETTE.length] }} />
-                        <span className="is-donut-legend-name">{row.category}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <EmptyState title="No expenses in this period" description="Expense categories appear here." size="compact" />
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {view === 'sessions' && (
-        <section className="is-view-panel" role="tabpanel" aria-label="Sessions">
-          <div className="is-card is-table-card">
-            <div className="is-table-header">
-              <div>
-                <h2 className="is-card-title">Transactions</h2>
-                <p className="sub mt-1">{data?.period_label}</p>
-              </div>
-            </div>
-            {data && data.transactions.rows.length === 0 ? (
-              <EmptyState title="No transactions in this period." description="Add a transaction from the Manage tab or change the period filter." />
-            ) : (
-              <>
-                <p className="is-table-scroll-hint">Swipe horizontally to see all columns</p>
-                <div className="is-table-scroll">
-                  <table className="is-table" aria-label="Transactions">
-                    <thead>
-                      <tr>
-                        <th>Date</th>
-                        <th>Description</th>
-                        <th>Credit (Income)</th>
-                        <th>Debit (Expense)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data?.transactions.rows.map((row) => (
-                        <tr key={row.id}>
-                          <td data-label="Date">{row.date}</td>
-                          <td data-label="Description">
-                            <span>{row.description}</span>
-                            {row.category && <><br /><span className="is-table-category-sub">{row.category}</span></>}
-                          </td>
-                          <td data-label="Credit">{row.type === 'income' ? <span className="is-amount-credit">+{row.amount}</span> : <span className="is-amount-null">—</span>}</td>
-                          <td data-label="Debit">{row.type === 'expense' ? <span className="is-amount-debit">-{row.amount}</span> : <span className="is-amount-null">—</span>}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="is-pagination-wrap">
-                  <Button variant="ghost" type="button" disabled={!data?.transactions.prev_cursor} onClick={() => setCursor(data?.transactions.prev_cursor ?? null)}>Previous</Button>
-                  <Button variant="ghost" type="button" disabled={!data?.transactions.next_cursor} onClick={() => setCursor(data?.transactions.next_cursor ?? null)}>Next</Button>
-                </div>
-              </>
-            )}
-          </div>
-        </section>
-      )}
-
-      {view === 'accounting' && (
-        <section className="is-view-panel" role="tabpanel" aria-label="Accounting">
-          <EmptyState
-            title="Quick entry stays on the current income page"
-            description="Create, edit, and delete transactions from the Filament income statement while this preview is in use."
-          />
-        </section>
-      )}
-    </div>
-  
-  
+        </>
+      ) : null}
+      {view === 'sessions' ? (
+        <DataTable
+          columns={[
+            { key: 'date', header: 'Date' },
+            { key: 'description', header: 'Description', render: (row) => row.category ? `${row.description} · ${row.category}` : row.description },
+            { key: 'credit', header: 'Credit (income)', align: 'end', render: (row) => row.type === 'income' ? `+${row.amount}` : '—' },
+            { key: 'debit', header: 'Debit (expense)', align: 'end', render: (row) => row.type === 'expense' ? `-${row.amount}` : '—' },
+          ]}
+          rows={data?.transactions.rows ?? []}
+          rowKey={(row) => row.id}
+          loading={income.isLoading}
+          empty={<EmptyState title="No transactions in this period" description="Change the period filter or add a transaction." />}
+          pagination={data ? {
+            page: data.transactions.prev_cursor ? 2 : 1,
+            lastPage: data.transactions.next_cursor ? (data.transactions.prev_cursor ? 3 : 2) : (data.transactions.prev_cursor ? 2 : 1),
+            onPage: (page) => {
+              if (page === 1) setCursor(data.transactions.prev_cursor);
+              else setCursor(data.transactions.next_cursor);
+            },
+          } : undefined}
+        />
+      ) : null}
+      {view === 'accounting' ? <EmptyState title="Quick entry stays on the current income page" description="Create, edit, and delete transactions from the Filament income statement while this preview is in use." /> : null}
     </Page>
   );
 }
