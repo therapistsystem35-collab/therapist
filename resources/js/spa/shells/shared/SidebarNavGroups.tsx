@@ -29,7 +29,7 @@ export function SidebarNavGroups({ shell }: { shell: ShellData }) {
         if (collapsed || !group.collapsible) {
           return (
             <div key={group.label ?? `group-${index}`}>
-              {!collapsed && group.label ? <p className="truncate px-2 py-1 text-label font-medium text-muted">{group.label}</p> : null}
+              {!collapsed && group.label ? <p className="truncate px-2 py-1 text-label font-medium text-foreground/80">{group.label}</p> : null}
               {menu}
             </div>
           );

@@ -1,6 +1,4 @@
-import { Bars3Icon } from '@heroicons/react/24/outline';
 import { useEffect, useState } from 'react';
-import { Button } from '../../components/ui/Button';
 import type { ShellData } from '../../lib/shell/types';
 import { ShellLink } from './ShellLink';
 import { useShellChrome } from './shellChrome';
@@ -23,7 +21,7 @@ function useDocumentTheme(): string {
 }
 
 export function SidebarBrandHeader({ shell }: { shell: ShellData }) {
-  const { collapsed, toggleSidebar } = useShellChrome();
+  const { collapsed } = useShellChrome();
   const theme = useDocumentTheme();
   const { brand } = shell;
   const light = theme === 'white';
@@ -39,9 +37,6 @@ export function SidebarBrandHeader({ shell }: { shell: ShellData }) {
           <img src={logo} alt="TheraLink" className="h-8 w-auto max-w-full object-contain" width={LOGO_WIDTH} height={LOGO_HEIGHT} />
         )}
       </ShellLink>
-      <Button variant="ghost" size="sm" iconOnly aria-label="Toggle sidebar" onClick={toggleSidebar} icon={<Bars3Icon className="size-4" />}>
-        Toggle sidebar
-      </Button>
     </div>
   );
 }

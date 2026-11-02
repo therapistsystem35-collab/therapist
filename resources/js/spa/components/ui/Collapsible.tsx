@@ -72,7 +72,7 @@ function CollapsibleTrigger({ children }: { children?: ReactNode }) {
     <button
       type="button"
       aria-expanded={open ? 'true' : 'false'}
-      className="flex h-8 w-full shrink-0 items-center gap-2 rounded-md px-2 text-left text-label font-medium text-muted outline-none hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,transparent)] focus-visible:shadow-focus group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0"
+      className="flex h-8 w-full shrink-0 items-center gap-2 rounded-md px-2 text-left text-label font-medium text-foreground outline-none hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,transparent)] focus-visible:shadow-focus group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0"
       onClick={() => setOpen((value) => !value)}
     >
       {children}

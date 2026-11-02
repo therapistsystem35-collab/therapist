@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Bars3Icon } from '@heroicons/react/24/outline';
 import { Button } from '../../components/ui/Button';
 import { Separator } from '../../components/ui/Separator';
 import { headerCrumbs, useCurrentPageMeta } from '../../lib/shell/pageMeta';
@@ -14,6 +13,7 @@ import { ShellChrome, useShellChrome } from './shellChrome';
 import { SidebarAccountFooter } from './SidebarAccountFooter';
 import { SidebarBrandHeader } from './SidebarBrandHeader';
 import { SidebarNavGroups } from './SidebarNavGroups';
+import { SidebarTabIcon } from './SidebarTabIcon';
 
 const COOKIE: Record<Panel, string> = {
   admin: 'admin_sidebar_state',
@@ -104,41 +104,49 @@ function AppShellLayout(props: {
   const crumbs = headerCrumbs(useCurrentPageMeta(), shell.panel_label);
 
   return (
-    <div className="flex min-h-svh w-full bg-surface text-foreground" data-shell data-theme={theme}>
+    <div className="flex h-svh w-full overflow-hidden bg-surface text-foreground" data-shell data-theme={theme}>
         {isMobile && openMobile ? <div className="fixed inset-0 z-30 bg-[color-mix(in_srgb,black_45%,transparent)] md:hidden" onClick={() => setOpenMobile(false)} /> : null}
 
         <aside
           data-shell-sidebar
-          className={`flex shrink-0 flex-col border-r border-border bg-surface ${
-            isMobile ? `fixed inset-y-0 left-0 z-40 w-72 ${openMobile ? 'translate-x-0' : '-translate-x-full'}` : collapsed ? 'relative w-12' : 'relative w-64'
+          className={`flex h-full shrink-0 flex-col border-r border-[color:var(--sidebar-border,var(--color-border))] bg-[var(--sidebar,var(--color-surface))] text-[var(--sidebar-foreground,inherit)] ${
+            isMobile ? `fixed inset-y-0 left-0 z-40 w-72 ${openMobile ? 'translate-x-0' : '-translate-x-full'}` : collapsed ? 'w-12' : 'w-64'
           }`}
         >
           <SidebarBrandHeader shell={shell} />
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <SidebarNavGroups shell={shell} />
           </div>
-          {!collapsed && sidebarExtra ? <div className="px-2">{sidebarExtra}</div> : null}
-          <SidebarAccountFooter shell={shell} />
+          {!collapsed && sidebarExtra ? <div className="shrink-0 px-2">{sidebarExtra}</div> : null}
+          <div className="shrink-0">
+            <SidebarAccountFooter shell={shell} />
+          </div>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col" {...(patientFlow ? { 'data-physio-patient-flow': '' } : {})}>
+        <div
+          data-shell-main
+          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface"
+          {...(patientFlow ? { 'data-physio-patient-flow': '' } : {})}
+        >
           {showHeader && (
-            <header className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-3 md:px-6">
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <Button variant="ghost" size="sm" iconOnly aria-label="Toggle sidebar" onClick={toggleSidebar} icon={<Bars3Icon className="size-4" />}>
+            <header data-shell-header className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-4 py-3 md:px-6">
+              <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+                <Button variant="ghost" size="sm" iconOnly aria-label="Toggle sidebar" onClick={toggleSidebar} icon={<SidebarTabIcon />}>
                   Toggle sidebar
                 </Button>
                 <Separator orientation="vertical" />
                 {headerStart}
                 <HeaderBreadcrumb crumbs={crumbs} relabel={relabel} />
               </div>
-              {showSearch ? <PanelPageSearch shell={shell} /> : null}
-              {headerEnd}
-              <AccountMenu name={shell.user.name} avatarUrl={shell.user.avatar_url} logoutUrl={shell.urls.logout} before={accountBefore} />
+              <div className="flex shrink-0 items-center gap-2">
+                {showSearch ? <PanelPageSearch shell={shell} /> : null}
+                {headerEnd}
+                <AccountMenu name={shell.user.name} avatarUrl={shell.user.avatar_url} logoutUrl={shell.urls.logout} before={accountBefore} />
+              </div>
             </header>
           )}
 
-          <div data-shell-body className={`flex min-h-0 flex-1 flex-col pb-16 md:pb-0 ${width === 'wide' ? '' : 'mx-auto w-full max-w-7xl'}`}>
+          <div data-shell-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface pb-16 md:pb-0 ${width === 'wide' ? '' : 'mx-auto w-full max-w-7xl'}`}>
             <div className={contentClassName}>
               <Outlet />
             </div>
