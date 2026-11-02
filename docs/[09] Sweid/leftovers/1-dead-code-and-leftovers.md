@@ -100,11 +100,13 @@ resources/views/components/timezone-searchable-select.blade.php
 
 | ✓ | Test | What it tests |
 |---|---|---|
-| [ ] | `tests/Feature/Components/PhoneCountryInputSyncTest.php` | `<x-phone-country-input>`, which is Livewire-era |
-| [ ] | `tests/Unit/Views/SystemActivityPresentationTest.php` | `<x-ui.system-activity-event>` |
-| [ ] | `tests/Feature/Components/FlagCdnAndNationalitySelectTest.php` | Only the Blade-component part. Keep the CSP `flagcdn` assertions and move them into a CSP test. |
-| [ ] | `tests/Unit/Architecture/EmptyStateComponentGuardTest.php` | Guards `components/ui/empty-state.blade.php` |
-| [ ] | `tests/Unit/Architecture/InlineStylesGuardTest.php` | Remove `welcome.blade.php` and the deleted components from its lists |
+| [x] | `tests/Feature/Components/PhoneCountryInputSyncTest.php` | `<x-phone-country-input>`, which is Livewire-era |
+| [x] | `tests/Unit/Views/SystemActivityPresentationTest.php` | `<x-ui.system-activity-event>` |
+| [x] | `tests/Feature/Components/FlagCdnAndNationalitySelectTest.php` | Only the Blade-component part. Keep the CSP `flagcdn` assertions and move them into a CSP test. |
+| [x] | `tests/Unit/Architecture/EmptyStateComponentGuardTest.php` | Guards `components/ui/empty-state.blade.php` |
+| [x] | `tests/Unit/Architecture/InlineStylesGuardTest.php` | Remove `welcome.blade.php` and the deleted components from its lists |
+
+Done. The CSP `img_src` check moved into `tests/Feature/Security/ContentSecurityPolicyTest.php`. The checks for code that is still live (the `<x-phone-country-input-static>` render, the static script's E164 sync, and the flag-image fallback in `public/js/shared/flag-searchable-select.js`, used by the contact and waiting-list pages) moved into `tests/Feature/Components/PhoneCountryInputStaticTest.php`.
 
 ```bash
 git rm -r resources/views/components/laralcn resources/views/auth resources/views/login \
