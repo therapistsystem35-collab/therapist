@@ -8,16 +8,13 @@
 @import '../../../../public/css/filament/Admin/Pages/storage.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/subscription-plans.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/plan-details.css' layer(legacy);
-@import '../../../../public/css/filament/Admin/Pages/admin-analytics.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/contact-submissions.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/system-activity.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/ai-usage.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/company-expenses.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/leads.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/ai-brief-limits.css' layer(legacy);
-@import '../../../../public/css/filament/Admin/Pages/whish-pay.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/system-errors.css' layer(legacy);
-@import '../../../../public/css/filament/Admin/Pages/billing.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/templates.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/therapist-details.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/patients.css' layer(legacy);

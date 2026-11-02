@@ -6,17 +6,24 @@ export function installAdminAnalytics() {
     var A = window.__adminAnalytics = window.__adminAnalytics || { charts: {}, switches: { whatsapp: 'all', top: 'sessions' }, filter: null, expanded: false, bound: false };
     var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    function root() { return document.querySelector('.admin-analytics'); }
+    function root() { return document.querySelector('[data-spa-metrics]'); }
+
+    var THEME_DEFAULTS = {
+        teal: '#2a9d8f', 'teal-soft': '#8fd3c8', 'teal-deep': '#1b6f66',
+        slate: '#64748b', 'slate-soft': '#cbd5e1', amber: '#d99a22', 'amber-soft': '#f1cf8a',
+        red: '#c0392b', muted: '#64748b', grid: '#e8edf3', text: '#0f172a', bg: '#ffffff',
+    };
 
     function token(name) {
         var el = root();
-        return el ? getComputedStyle(el).getPropertyValue('--aa-' + name).trim() : '';
+        var value = el ? getComputedStyle(el).getPropertyValue('--aa-' + name).trim() : '';
+        return value || THEME_DEFAULTS[name] || '#888888';
     }
 
     function theme() {
         var names = ['teal', 'teal-soft', 'teal-deep', 'slate', 'slate-soft', 'amber', 'amber-soft', 'red', 'muted', 'grid', 'text', 'bg'];
         var out = {};
-        names.forEach(function (n) { out[n] = token(n) || '#888888'; });
+        names.forEach(function (n) { out[n] = token(n); });
         return out;
     }
 
@@ -30,13 +37,13 @@ export function installAdminAnalytics() {
     function num(v) { return Number(v).toLocaleString(); }
 
     function data(section) {
-        var node = document.getElementById('admin-analytics-data-' + section);
+        var node = document.getElementById('spa-metrics-data-' + section);
         if (!node || !node.textContent) { return null; }
         try { return JSON.parse(node.textContent); } catch (e) { return null; }
     }
 
     function urls() {
-        var node = document.getElementById('admin-analytics-urls');
+        var node = document.getElementById('spa-metrics-urls');
         try { return node ? JSON.parse(node.textContent) : {}; } catch (e) { return {}; }
     }
 
@@ -102,10 +109,10 @@ export function installAdminAnalytics() {
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillStyle = t.text;
-                ctx.font = '700 22px Manrope, system-ui, sans-serif';
+                ctx.font = '700 22px Manrope, sans-serif';
                 ctx.fillText(num(total), arc.x, arc.y - 6);
                 ctx.fillStyle = t.muted;
-                ctx.font = '500 11px Manrope, system-ui, sans-serif';
+                ctx.font = '500 11px Manrope, sans-serif';
                 ctx.fillText(caption, arc.x, arc.y + 14);
                 ctx.restore();
             }
@@ -120,7 +127,7 @@ export function installAdminAnalytics() {
                 var ctx = chart.ctx;
                 ctx.save();
                 ctx.fillStyle = t.text;
-                ctx.font = '600 11px Manrope, system-ui, sans-serif';
+                ctx.font = '600 11px Manrope, sans-serif';
                 ctx.textBaseline = 'middle';
                 meta.data.forEach(function (bar, i) {
                     if (texts[i] !== undefined && texts[i] !== '') { ctx.fillText(texts[i], bar.x + 8, bar.y); }
@@ -303,7 +310,7 @@ export function installAdminAnalytics() {
                     ctx.save();
                     ctx.setLineDash([5, 4]); ctx.strokeStyle = t.muted; ctx.lineWidth = 1;
                     ctx.beginPath(); ctx.moveTo(x, area.top); ctx.lineTo(x, area.bottom); ctx.stroke();
-                    ctx.setLineDash([]); ctx.fillStyle = t.muted; ctx.font = '600 10px Manrope, system-ui, sans-serif';
+                    ctx.setLineDash([]); ctx.fillStyle = t.muted; ctx.font = '600 10px Manrope, sans-serif';
                     ctx.textAlign = x > area.right - 110 ? 'right' : 'left';
                     ctx.fillText(d.marker.label, x + (ctx.textAlign === 'right' ? -4 : 4), area.top + 10);
                     ctx.restore();
@@ -397,7 +404,7 @@ export function installAdminAnalytics() {
                 data: { labels: d.hour_labels, datasets: [{ label: 'Therapist-hours', data: d.by_hour, backgroundColor: d.by_hour.map(function (v, i) { return i === d.peak_hour ? t['teal-deep'] : t.teal; }), borderRadius: 2, maxBarThickness: 14 }] },
                 options: {
                     layout: { padding: { bottom: 6 } },
-                    plugins: { legend: { display: false }, tooltip: { callbacks: { title: function (items) { return items[0].label + ':00'; }, label: function (c) { return num(c.parsed.y) + (c.parsed.y === 1 ? ' therapist-hour' : ' therapist-hours'); } } } },
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { title: function (items) { return items[0].label + ':00'; }, label: function (c) { return num(c.parsed.y) + (c.parsed.y === 1 ? ' hour' : ' hours'); } } } },
                     scales: baseScales(t, { __max: maxOf(d.by_hour), x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12, color: t.muted } } })
                 }
             });
@@ -419,7 +426,7 @@ export function installAdminAnalytics() {
     function configureChartJs() {
         var t = theme();
         Chart.defaults.color = t.muted;
-        Chart.defaults.font.family = 'Manrope, system-ui, sans-serif';
+        Chart.defaults.font.family = 'Manrope, sans-serif';
         Chart.defaults.font.size = 12;
         Chart.defaults.plugins.tooltip.backgroundColor = t.text;
         Chart.defaults.plugins.tooltip.titleColor = t.bg;
@@ -470,30 +477,26 @@ export function installAdminAnalytics() {
 
     /** Sticks the section nav under the panel top bar and marks the section in view. */
     function trackSections() {
-        var nav = document.querySelector('.admin-analytics__nav');
-        if (!nav) { return; }
-        var bar = document.querySelector('.fi-topbar, header.sticky, [data-sidebar-header]');
+        var nav = document.querySelector('[data-aa-nav]');
+        if (!nav || !root()) { return; }
+        var bar = document.querySelector('header.sticky, [data-sidebar-header]');
         var top = bar ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0;
-        root().style.setProperty('--aa-sticky-top', top + 'px');
         if (A.sectionObserver) { A.sectionObserver.disconnect(); }
         if (!window.IntersectionObserver) { return; }
         A.sectionObserver = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
                 if (!entry.isIntersecting) { return; }
-                nav.querySelectorAll('a').forEach(function (a) { a.classList.toggle('is-current', a.dataset.aaNav === entry.target.id); });
+                nav.querySelectorAll('[data-aa-nav-link]').forEach(function (a) {
+                    a.setAttribute('aria-current', a.dataset.aaNav === entry.target.id ? 'true' : 'false');
+                });
             });
         }, { rootMargin: '-' + (top + 60) + 'px 0px -60% 0px' });
-        root().querySelectorAll('.admin-analytics__section[id]').forEach(function (section) { A.sectionObserver.observe(section); });
+        root().querySelectorAll('[data-aa-section][id]').forEach(function (section) { A.sectionObserver.observe(section); });
     }
 
     function setSwitch(name, key) {
         A.switches[name] = key;
         document.querySelectorAll('[data-aa-switch="' + name + '"]').forEach(function (box) {
-            box.querySelectorAll('.admin-analytics__switch-button').forEach(function (b) {
-                var on = b.dataset.key === key;
-                b.classList.toggle('is-active', on);
-                b.setAttribute('aria-pressed', on ? 'true' : 'false');
-            });
             var select = box.querySelector('select');
             if (select) { select.value = key; }
         });
@@ -541,7 +544,7 @@ export function installAdminAnalytics() {
 
     function ensureChartJs(cb) {
         if (typeof Chart !== 'undefined') { cb(); return; }
-        var script = document.querySelector('script[data-admin-analytics-chartjs="1"]');
+        var script = document.querySelector('script[data-spa-metrics-chartjs="1"]');
         if (!script) { return; }
         script.addEventListener('load', cb, { once: true });
     }
@@ -558,9 +561,6 @@ export function installAdminAnalytics() {
         A.bound = true;
 
         document.addEventListener('click', function (event) {
-            var button = event.target.closest('.admin-analytics__switch-button');
-            if (button) { var box = button.closest('[data-aa-switch]'); window.__adminAnalytics.setSwitch(box.dataset.aaSwitch, button.dataset.key); return; }
-
             var slice = event.target.closest('[data-aa-slice]');
             if (slice) { window.__adminAnalytics.setFilter(slice.dataset.aaSlice); return; }
 
@@ -569,7 +569,7 @@ export function installAdminAnalytics() {
         });
 
         document.addEventListener('change', function (event) {
-            var select = event.target.closest('.admin-analytics__switch-select');
+            var select = event.target.closest('[data-aa-switch-select]');
             if (select) { window.__adminAnalytics.setSwitch(select.closest('[data-aa-switch]').dataset.aaSwitch, select.value); }
         });
 
