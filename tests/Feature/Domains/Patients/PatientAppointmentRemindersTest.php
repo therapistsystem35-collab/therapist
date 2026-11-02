@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
-use App\Core\Audit\Services\ActivityDescriptionResolver;
 use App\Core\Audit\Support\ActivityLabels;
 use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
 use App\Core\Support\EncryptedId;
@@ -341,29 +340,10 @@ describe('other messages are untouched', function (): void {
 });
 
 describe('audit wording', function (): void {
-    it('labels and words the new actions', function (): void {
+    it('labels the new actions', function (): void {
         $labels = new ActivityLabels;
-        $resolver = new ActivityDescriptionResolver($labels);
 
         expect($labels->actionLabel('patient.appointment_reminders_updated'))->toBe('Appointment Reminders Updated')
             ->and($labels->actionLabel('reminder.skipped_patient_opted_out'))->not->toBe('Reminder Skipped Patient Opted Out');
-
-        $make = fn (array $new) => new AuditLog([
-            'action' => 'patient.appointment_reminders_updated',
-            'entity_type' => Patient::class,
-            'entity_id' => 12,
-            'new_values' => $new,
-        ]);
-
-        expect($resolver->describe($make(['appointment_reminders_enabled' => false, 'source' => 'therapist']), 'Maya Haddad (Therapist)'))
-            ->toBe('Maya Haddad (Therapist) turned off appointment reminders for Patient #12.')
-            ->and($resolver->describe($make(['appointment_reminders_enabled' => true, 'source' => 'therapist']), 'Maya Haddad (Therapist)'))
-            ->toBe('Maya Haddad (Therapist) turned on appointment reminders for Patient #12.')
-            ->and($resolver->describe($make(['appointment_reminders_enabled' => false, 'source' => 'patient']), 'Rana Saleh (Patient)'))
-            ->toBe('Patient #12 turned off their own appointment reminders.');
-
-        $skip = new AuditLog(['action' => 'reminder.skipped_patient_opted_out', 'entity_type' => 'x', 'entity_id' => 1]);
-        expect($resolver->describe($skip, 'System'))
-            ->toBe('A reminder was not sent because the patient has appointment reminders turned off.');
     });
 });

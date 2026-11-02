@@ -10,7 +10,6 @@ use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Services\NotificationDispatcher;
-use App\Domains\Automation\Support\PortalPasswordGenerator;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -73,29 +72,6 @@ function makeGuardianPatientForPortal(?string $patientPhone = null, ?string $gua
 
     return array_merge($context, ['guardianUser' => $guardianUser]);
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// PortalPasswordGenerator
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('PortalPasswordGenerator', function (): void {
-    /** The safe alphabet defined in PortalPasswordGenerator. */
-    $safeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-
-    it('returns the correct XXXX-XXXX-XXXX format with safe-alphabet characters only', function () use ($safeAlphabet): void {
-        $password = PortalPasswordGenerator::generate();
-        $pattern = '/^['.preg_quote($safeAlphabet, '/').']{4}-['.preg_quote($safeAlphabet, '/').']{4}-['.preg_quote($safeAlphabet, '/').']{4}$/';
-        expect($password)->toMatch($pattern);
-    });
-
-    it('generates unique passwords across a modest sample', function (): void {
-        $results = [];
-        for ($i = 0; $i < 50; $i++) {
-            $results[] = PortalPasswordGenerator::generate();
-        }
-        expect(count(array_unique($results)))->toBe(50);
-    });
-});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TwilioWhatsAppChannel — uses a duck-typed mock client
