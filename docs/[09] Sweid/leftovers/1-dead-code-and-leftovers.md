@@ -145,9 +145,10 @@ Everything below is either referenced by nothing, or referenced only by a dead v
 
 | ✓ | Path |
 |---|---|
-| [ ] | `public/css/site/surveyjs-physio.css` (only the dead `survey-js-assets` uses it; React has `components/survey/surveyjs-physio.css`) |
-| [ ] | `public/css/site/manrope.css` (0 refs) |
-| [ ] | `public/css/site/appointments-day-print.css`, `appointments-week-print.css` (section 1) |
+| [x] | `public/css/site/surveyjs-physio.css` (only the dead `survey-js-assets` uses it; React has `components/survey/surveyjs-physio.css`) |
+| [x] | `public/css/site/appointments-day-print.css`, `appointments-week-print.css` (section 1) |
+
+**Keep:** `public/css/site/manrope.css`. `public/css/errors.css` imports it for the error pages.
 
 ### 3.3 `public/fonts/` and `public/Images/` (sure)
 
@@ -165,7 +166,7 @@ cd public/js/filament && git rm -r Therapist actions admin filament forms notifi
   form-modal-validation.js loading-actions.js physio-ui-prefs.js public/home-connected.js public/home-interactions.js public/policies.js && cd -
 git rm -r public/js/awcodes public/js/vendor public/fonts/filament public/fonts/literata
 git rm public/js/auth-submit.js public/js/login.js public/js/shared/geolocate.js public/js/shared/name-capitalize.js
-git rm public/css/site/surveyjs-physio.css public/css/site/manrope.css public/css/site/appointments-{day,week}-print.css
+git rm public/css/site/surveyjs-physio.css public/css/site/appointments-{day,week}-print.css
 git rm "public/Images/black%20icon.png" "public/Images/white%20icon.png" public/Images/{black-logo.png,icon-png-preview.png,icon-svg-preview.png,icon.svg,start-today-fill.svg}
 ```
 
@@ -202,13 +203,13 @@ git rm -r resources/js/filament resources/css/public-exercise-share.css
 
 | ✓ | File | Note |
 |---|---|---|
-| [ ] | `resources/js/spa/components/form/Form.tsx` | The only user of `react-hook-form` |
-| [ ] | `resources/js/spa/components/survey/SurveyCreator.tsx` | 11-line stub, never imported |
-| [ ] | `resources/js/spa/components/ui/AnimatedCover.tsx` | Never imported |
-| [ ] | `resources/js/spa/lib/i18n/index.ts` | Never imported (`isRtl`, `Locale`) |
-| [ ] | `resources/js/spa/lib/styles/usePageStyles.ts` | Never imported. It was the old per-page CSS loader. |
-| [ ] | `resources/js/spa/lib/uiPrefs/uiPrefs.ts` | Never imported. Only its sibling `firstLetterCapitalize.ts` is used. |
-| [ ] | 7 × `.gitkeep` in `pages/{admin,auth,booking,patient,physio,physio/patients,public}/` | The folders have files now |
+| [x] | `resources/js/spa/components/form/Form.tsx` | The only user of `react-hook-form` |
+| [x] | `resources/js/spa/components/survey/SurveyCreator.tsx` | 11-line stub, never imported |
+| [x] | `resources/js/spa/components/ui/AnimatedCover.tsx` | Never imported |
+| [x] | `resources/js/spa/lib/i18n/index.ts` | Never imported (`isRtl`, `Locale`) |
+| [x] | `resources/js/spa/lib/styles/usePageStyles.ts` | Never imported. It was the old per-page CSS loader. |
+| [x] | `resources/js/spa/lib/uiPrefs/uiPrefs.ts` | Never imported. Only its sibling `firstLetterCapitalize.ts` is used. |
+| [x] | 7 × `.gitkeep` in `pages/{admin,auth,booking,patient,physio,physio/patients,public}/` | The folders have files now |
 
 ### 5.2 Exports nothing uses (sure, remove the function)
 
@@ -301,11 +302,11 @@ After this section, remove the deleted names from `tests/Unit/Architecture/Suppo
 
 | ✓ | What |
 |---|---|
-| [ ] | The `physio-api/*` and `admin-api/*` route groups (`routes/web.php:164-192`, 4 routes) |
-| [ ] | `app/Http/Controllers/Exercises/ExerciseLibraryJsonController.php`, `ExerciseSessionUsageJsonController.php`, the `ExerciseApiPanel` enum (keep the `exercises-api` rate limiter: `AdminPatientSearchRateLimiter` shares it) |
-| [ ] | `POST api/physio/exercises/active/filter` → `PhysioExerciseController@activeFiltered` |
-| [ ] | `POST physio-dashboard/exports/case-report` and `/exports/unbooked-patients` → `PhysioExportController@caseReport/@unbookedPatients` (React never posts to them) |
-| [ ] | The `/next/{panel}-dashboard/{path?}` redirect loop (`routes/web.php:~194`). It was for the preview cut-over. **check** whether old bookmarks still matter. |
+| [x] | The `physio-api/*` and `admin-api/*` route groups (`routes/web.php:164-192`, 4 routes) |
+| [x] | `app/Http/Controllers/Exercises/ExerciseLibraryJsonController.php`, `ExerciseSessionUsageJsonController.php`, and the `exercises-api` rate limiter. The `ExerciseApiPanel` enum stays: the React exercise controllers and Actions use it. `ExerciseRateLimitTest` now covers the `api` throttle on `/api/{physio,admin}/exercises`. |
+| [x] | `POST api/physio/exercises/active/filter` → `PhysioExerciseController@activeFiltered` |
+| kept | `POST physio-dashboard/exports/case-report` and `/exports/unbooked-patients` → `PhysioExportController@caseReport/@unbookedPatients`. React does not post to them yet, but plan 8 keeps the case-report PDF, so the endpoints stay until the React buttons are decided. |
+| [x] | The `/next/{panel}-dashboard/{path?}` and `/next/{path?}` redirects (`routes/web.php`) and their tests. Old `/next` bookmarks now 404. |
 
 ### 6.4 One-off artisan commands (check)
 
