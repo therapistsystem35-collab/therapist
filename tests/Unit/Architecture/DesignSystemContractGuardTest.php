@@ -339,6 +339,104 @@ test('patient pages contain no raw controls', function (): void {
     expect($violations)->toBe([]);
 });
 
+/**
+ * @return list<string> absolute paths under pages/patient
+ */
+function designSystemPatientPageFiles(): array
+{
+    $directory = dirname(__DIR__, 3).'/resources/js/spa/pages/patient';
+    if (! is_dir($directory)) {
+        return [];
+    }
+
+    $files = [];
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+    );
+
+    foreach ($iterator as $file) {
+        if (! $file->isFile() || ! in_array($file->getExtension(), ['tsx', 'ts'], true)) {
+            continue;
+        }
+
+        $files[] = $file->getPathname();
+    }
+
+    sort($files);
+
+    return $files;
+}
+
+/**
+ * Layout utilities a migrated page may still write on a plain element.
+ *
+ * @see docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md §3
+ */
+function designSystemPageLayoutClassAllowed(string $token): bool
+{
+    return (bool) preg_match(
+        '/^(?:flex|flex-col|flex-wrap|grid|grid-cols-\S+|md:grid-cols-\S+|lg:grid-cols-\S+|col-span-\S+|gap-\S+|items-\S+|justify-\S+|min-w-0|w-full|hidden|md:block|md:hidden|sr-only)$/',
+        $token,
+    );
+}
+
+test('patient pages do not use tm-, fi-, laralcn-, or patient page prefixes', function (): void {
+    $pattern = '/\b(?:tm|fi|laralcn|pt|cd|td|ba|notif)-[A-Za-z0-9_-]+/';
+    $hits = [];
+
+    foreach (designSystemPatientPageFiles() as $path) {
+        $source = (string) file_get_contents($path);
+        $lines = preg_split("/\r\n|\n|\r/", $source) ?: [];
+        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
+
+        foreach ($lines as $index => $line) {
+            if (preg_match_all($pattern, $line, $matches) < 1) {
+                continue;
+            }
+
+            foreach (array_unique($matches[0]) as $token) {
+                if (preg_match('/^pt-(?:[0-9]+(?:\.[0-9]+)?|px)$/', $token) === 1) {
+                    continue;
+                }
+
+                $hits[] = $relative.':'.($index + 1).' '.$token;
+            }
+        }
+    }
+
+    sort($hits);
+
+    expect($hits)->toBe([]);
+});
+
+test('patient pages only use layout allowlist classNames', function (): void {
+    $hits = [];
+
+    foreach (designSystemPatientPageFiles() as $path) {
+        $source = (string) file_get_contents($path);
+        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
+
+        if (preg_match_all('/className\s*=\s*(?:\{`([^`]*)`\}|"([^"]*)"|\'([^\']*)\'|\{"([^"]*)"\})/', $source, $matches, PREG_SET_ORDER) < 1) {
+            continue;
+        }
+
+        foreach ($matches as $match) {
+            $value = $match[1] !== '' ? $match[1] : ($match[2] !== '' ? $match[2] : ($match[3] !== '' ? $match[3] : $match[4]));
+            foreach (preg_split('/\s+/', trim($value)) ?: [] as $token) {
+                if ($token === '' || designSystemPageLayoutClassAllowed($token)) {
+                    continue;
+                }
+
+                $hits[] = $relative.' '.$token;
+            }
+        }
+    }
+
+    sort($hits);
+
+    expect($hits)->toBe([]);
+});
+
 test('physio pages and shells contain no raw controls', function (): void {
     $violations = array_values(array_filter(
         designSystemViolations(),

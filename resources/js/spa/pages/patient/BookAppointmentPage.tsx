@@ -227,8 +227,8 @@ export function BookAppointmentPage() {
         <Card title={copy.heading}>
           <div className="flex flex-col gap-4">
             {options.therapists.length > 1 ? (
-              <Field id="ba-therapist" label={copy.therapist}>
-                <Select id="ba-therapist" value={therapistId ?? ''} onChange={(event) => chooseTherapist(event.target.value)}>
+              <Field id="booking-therapist" label={copy.therapist}>
+                <Select id="booking-therapist" value={therapistId ?? ''} onChange={(event) => chooseTherapist(event.target.value)}>
                   {options.therapists.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.name}
@@ -241,8 +241,8 @@ export function BookAppointmentPage() {
             )}
 
             {selected.patients.length > 1 ? (
-              <Field id="ba-patient" label={copy.who}>
-                <Select id="ba-patient" value={patientId ?? ''} onChange={(event) => setPatientId(event.target.value)}>
+              <Field id="booking-patient" label={copy.who}>
+                <Select id="booking-patient" value={patientId ?? ''} onChange={(event) => setPatientId(event.target.value)}>
                   {selected.patients.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.label}
@@ -259,9 +259,9 @@ export function BookAppointmentPage() {
             ) : null}
 
             {selected.locations.length > 1 ? (
-              <Field id="ba-location" label={copy.location}>
+              <Field id="booking-location" label={copy.location}>
                 <Select
-                  id="ba-location"
+                  id="booking-location"
                   value={locationId ?? ''}
                   onChange={(event) => {
                     setLocationId(event.target.value);
@@ -281,12 +281,12 @@ export function BookAppointmentPage() {
               <p>{fill(copy.at, { name: selected.locations[0].name })}</p>
             ) : null}
 
-            <Field id="ba-date" label={copy.day}>
+            <Field id="booking-date" label={copy.day}>
               {days.length === 0 ? (
                 <p>{copy.noDays}</p>
               ) : (
                 <Select
-                  id="ba-date"
+                  id="booking-date"
                   value={date}
                   onChange={(event) => {
                     setDate(event.target.value);

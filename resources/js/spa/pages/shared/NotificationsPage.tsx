@@ -289,14 +289,14 @@ export function NotificationsPage() {
                 iconOnly
                 icon={<AdjustmentsHorizontalIcon aria-hidden="true" />}
                 aria-expanded={filtersOpen}
-                aria-controls="notif-filters-panel"
+                aria-controls="notifications-filters-panel"
                 aria-label="Open notification filters"
                 onClick={() => setFiltersOpen((open) => !open)}
               >
                 Filters
               </Button>
               {filtersOpen ? (
-                <div id="notif-filters-panel" className="flex w-full flex-col gap-4" role="region" aria-label="Notification filters">
+                <div id="notifications-filters-panel" className="flex w-full flex-col gap-4" role="region" aria-label="Notification filters">
                   <Tabs
                     label="Type"
                     value={filters.tab}
@@ -322,12 +322,12 @@ export function NotificationsPage() {
                         <label className="flex flex-col gap-1">
                           <span className="sr-only">From</span>
                           From
-                          <Input type="date" id="notif-custom-from" aria-label="From date" value={filters.from} onChange={(event) => changeFilters({ range: 'custom', from: event.target.value })} />
+                          <Input type="date" id="notifications-custom-from" aria-label="From date" value={filters.from} onChange={(event) => changeFilters({ range: 'custom', from: event.target.value })} />
                         </label>
                         <label className="flex flex-col gap-1">
                           <span className="sr-only">To</span>
                           To
-                          <Input type="date" id="notif-custom-to" aria-label="To date" value={filters.to} onChange={(event) => changeFilters({ range: 'custom', to: event.target.value })} />
+                          <Input type="date" id="notifications-custom-to" aria-label="To date" value={filters.to} onChange={(event) => changeFilters({ range: 'custom', to: event.target.value })} />
                         </label>
                         <Button variant="secondary" type="button" onClick={() => changeFilters({ range: 'all_time', from: '', to: '' })}>
                           Clear range
@@ -384,7 +384,7 @@ export function NotificationsPage() {
             <h2>{group.label}</h2>
             {index === 0 && rows.length > 0 ? (
               <label className="flex items-center gap-2">
-                <Checkbox id="notif-select-all" aria-label="Select all notifications" checked={selectAll} onChange={toggleSelectAll} />
+                <Checkbox id="notifications-select-all" aria-label="Select all notifications" checked={selectAll} onChange={toggleSelectAll} />
                 {selectAll ? `All ${inbox?.total ?? 0} selected` : `Select all ${inbox?.total ?? 0} notifications`}
               </label>
             ) : null}
@@ -418,7 +418,7 @@ export function NotificationsPage() {
       <ConfirmModal
         title="Mark all as read?"
         subtitle={`All ${inbox?.globalUnread ?? 0} unread notifications will be marked as read.`}
-        dialogId="notif-mark-all-read"
+        dialogId="notifications-mark-all-read"
         open={markAllOpen}
         locked={markAll.isPending}
         onClose={() => setMarkAllOpen(false)}
@@ -436,7 +436,7 @@ export function NotificationsPage() {
       <ConfirmModal
         title="Delete notifications?"
         subtitle="This action cannot be undone."
-        dialogId="notif-bulk-delete"
+        dialogId="notifications-bulk-delete"
         open={deleteOpen}
         locked={remove.isPending}
         onClose={() => setDeleteOpen(false)}
@@ -456,7 +456,7 @@ export function NotificationsPage() {
       <FormModal
         title={detail?.title ?? 'Notification'}
         subtitle={detail?.subtitle}
-        dialogId="notif-detail"
+        dialogId="notifications-detail"
         size="wide"
         open={detail !== null}
         onClose={() => {

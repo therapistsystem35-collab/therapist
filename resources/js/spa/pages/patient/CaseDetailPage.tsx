@@ -121,17 +121,17 @@ function readChartTheme(root: Element): ChartTheme {
     return read !== '' ? read : fallback;
   };
   return {
-    before: value('--cd-chart-before-color', CHART_FALLBACK.before),
-    after: value('--cd-chart-after-color', CHART_FALLBACK.after),
-    beforeSoft: value('--cd-chart-before-soft', CHART_FALLBACK.beforeSoft),
-    afterSoft: value('--cd-chart-after-soft', CHART_FALLBACK.afterSoft),
-    grid: value('--cd-chart-grid', CHART_FALLBACK.grid),
-    tick: value('--cd-chart-tick', CHART_FALLBACK.tick),
-    tickSoft: value('--cd-chart-tick-soft', CHART_FALLBACK.tickSoft),
-    textMuted: value('--cd-chart-text-muted', CHART_FALLBACK.textMuted),
-    tooltipBg: value('--cd-chart-tooltip-bg', CHART_FALLBACK.tooltipBg),
-    tooltipText: value('--cd-chart-tooltip-text', CHART_FALLBACK.tooltipText),
-    tooltipBorder: value('--cd-chart-tooltip-border', CHART_FALLBACK.tooltipBorder),
+    before: value('--pain-chart-before-color', CHART_FALLBACK.before),
+    after: value('--pain-chart-after-color', CHART_FALLBACK.after),
+    beforeSoft: value('--pain-chart-before-soft', CHART_FALLBACK.beforeSoft),
+    afterSoft: value('--pain-chart-after-soft', CHART_FALLBACK.afterSoft),
+    grid: value('--pain-chart-grid', CHART_FALLBACK.grid),
+    tick: value('--pain-chart-tick', CHART_FALLBACK.tick),
+    tickSoft: value('--pain-chart-tick-soft', CHART_FALLBACK.tickSoft),
+    textMuted: value('--pain-chart-text-muted', CHART_FALLBACK.textMuted),
+    tooltipBg: value('--pain-chart-tooltip-bg', CHART_FALLBACK.tooltipBg),
+    tooltipText: value('--pain-chart-tooltip-text', CHART_FALLBACK.tooltipText),
+    tooltipBorder: value('--pain-chart-tooltip-border', CHART_FALLBACK.tooltipBorder),
   };
 }
 

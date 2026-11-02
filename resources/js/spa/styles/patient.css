@@ -5,7 +5,6 @@
  */
 @import '../../../css/theralink-theme.css' layer(legacy);
 @import './app.css';
-@import '../../../../public/css/filament/Patient/Pages/dark-overrides.css' layer(legacy);
 @import '../../../../public/css/filament/shared/nationality-select.css' layer(legacy);
 @import '../../../../public/css/filament/form-modal.css' layer(legacy);
 @import '../../../../public/css/filament/shared/pagination-footer.css' layer(legacy);
