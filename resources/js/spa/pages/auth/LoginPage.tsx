@@ -1,24 +1,16 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { Field } from '../../components/form/Field';
 import { Input } from '../../components/form/Input';
-import { CssGate } from '../../components/loading/CssGate';
 import { Button } from '../../components/ui/Button';
 import { submitLogin, type LoginLockoutBody } from '../../lib/auth/login';
 import { spaConfig } from '../../lib/spaConfig';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
+import { AuthScreen } from './AuthScreen';
 
 /**
  * Login — React port of resources/views/auth/login.blade.php + public/js/login.js.
  * Served at /login. Posts to the existing Fortify POST /login.
  */
-
-const LOGIN_CSS = [
-  'css/filament/form-modal.css',
-  'css/login.css',
-  'css/filament/page-loader.css',
-  'css/filament/loading.css',
-  'css/heartbeat-loader.css',
-];
 
 const TURNSTILE_TEXT = {
   checking: 'Checking that you are a person…',
@@ -90,8 +82,7 @@ function sessionRemove(key: string): void {
   }
 }
 
-export function LoginPage() {
-  const stylesReady = usePageStyles({ page: LOGIN_CSS });
+export function LoginPage(): ReactNode {
   const boot = spaConfig().login;
   const siteKey = spaConfig().turnstileSiteKey ?? '';
   const locale = publicLocale();
@@ -288,138 +279,90 @@ export function LoginPage() {
     }
   }
 
-  const dummyKey = /^[123]x00000000000000000000/.test(siteKey);
-
   return (
-    <>
-      <CssGate state={stylesReady ? 'hidden' : 'active'} />
-      <div className="login-page login-page--fit-viewport">
-        <a href={`/${locale}/home`} className="login-page-home-btn">
-          <svg className="login-page-home-btn__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 10.5 12 3l9 7.5" />
-            <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-5h4v5h4a1 1 0 0 0 1-1V9.5" />
-          </svg>
-          <span>Back to home</span>
-        </a>
-        <div className="login-card">
-          <header className="login-card__header">
-            <div className="login-card__logo-wrap">
-              <img src="/Images/Logo-dashboards.webp" alt="TheraLink Logo" className="login-card__logo" width={703} height={497} />
-            </div>
-            <p className="login-card__tagline">Therapist Management System</p>
-            <p className="login-card__context">Secure access for therapists and patients</p>
-          </header>
-
-          {bannerError !== '' ? <div className="login-error">{bannerError}</div> : null}
-          {bannerStatus !== '' ? <div className="login-success">{bannerStatus}</div> : null}
-
-          <form className="login-form" id="loginForm" data-turnstile-state={turnstileState} onSubmit={onSubmit}>
-            <div className="form-group">
-              <label className="form-label" htmlFor="email">
-                Email or Phone Number
-              </label>
-              <div className="form-input-wrap form-input-wrap--icon">
-                <svg className="form-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
-                </svg>
-                <Input
-                  type="text"
-                  id="email"
-                  name="email"
-                  value={email}
-                  placeholder="Email or phone number (+961...)"
-                  autoComplete="username"
-                  required
-                  maxLength={255}
-                  invalid={emailError !== ''}
-                  onChange={(event) => {
-                    setEmail(event.target.value);
-                    setEmailError('');
-                  }}
-                />
-              </div>
-              <span className="form-error" id="emailError" aria-live="polite">
-                {emailError}
-              </span>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label" htmlFor="password">
-                Password
-              </label>
-              <div className="form-input-wrap form-input-wrap--password form-input-wrap--icon">
-                <svg className="form-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
-                </svg>
-                <Input
-                  type={passwordVisible ? 'text' : 'password'}
-                  id="password"
-                  name="password"
-                  value={password}
-                  placeholder="••••••••"
-                  autoComplete="current-password"
-                  required
-                  maxLength={255}
-                  invalid={passwordError !== ''}
-                  onChange={(event) => {
-                    setPassword(event.target.value);
-                    setPasswordError('');
-                  }}
-                />
-                <Button
-                  variant="ghost"
-                  type="button"
-                  id="passwordToggle"
-                  aria-label={passwordVisible ? 'Hide password' : 'Show password'}
-                  title={passwordVisible ? 'Hide password' : 'Show password'}
-                  onClick={() => setPasswordVisible((visible) => !visible)}
-                  icon={passwordVisible ? (
-                    <svg className="form-input-toggle__icon form-input-toggle__icon--hide" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                      <line x1="1" y1="1" x2="23" y2="23" />
-                    </svg>
-                  ) : (
-                  <svg className="form-input-toggle__icon form-input-toggle__icon--show" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                  )}
-                />
-              </div>
-              <div className="form-row form-row--forgot">
-                <span className="form-error" id="passwordError" aria-live="polite">
-                  {passwordError}
-                </span>
-                <Link to="/forgot-password" className="forgot-link">
-                  Forgot password?
-                </Link>
-              </div>
-            </div>
-
-            <div className={dummyKey ? 'turnstile-field turnstile-field--dummy-key' : 'turnstile-field'}>
-              <div ref={widgetRef} className="cf-turnstile" data-sitekey={siteKey} />
-              <span id="turnstile-status" className="turnstile-status-text" aria-live="polite" role="status">
-                {turnstileStatus}
-              </span>
-            </div>
-
-            <Button
-              variant="primary"
-              type="submit"
-              id="loginBtn"
-              disabled={buttonDisabled}
-              busy={submitting}
-              busyLabel="Signing in…"
-            >
-              {buttonLabel()}
-            </Button>
-          </form>
-
-          <p className="login-footer">
-            Accounts are created by clinic administrators. <a href={`/${locale}/contact`} className="login-footer__link">Contact</a> your administrator for access.
-          </p>
+    <AuthScreen
+      title="Therapist Management System"
+      context="Secure access for therapists and patients"
+      status={bannerStatus !== '' ? bannerStatus : null}
+      error={bannerError !== '' ? bannerError : null}
+      beforeCard={
+        <div className="flex w-full justify-start">
+          <Button variant="ghost" type="button" size="sm" onClick={() => { window.location.assign(`/${locale}/home`); }}>
+            Back to home
+          </Button>
         </div>
-      </div>
-    </>
+      }
+      footer={
+        <>
+          Accounts are created by clinic administrators.{' '}
+          <a href={`/${locale}/contact`}>Contact</a> your administrator for access.
+        </>
+      }
+    >
+      <form id="loginForm" className="flex flex-col gap-3" data-turnstile-state={turnstileState} onSubmit={(event) => void onSubmit(event)}>
+        <Field id="email" label="Email or Phone Number" required error={emailError !== '' ? emailError : null}>
+          <Input
+            type="text"
+            name="email"
+            value={email}
+            placeholder="Email or phone number (+961...)"
+            autoComplete="username"
+            required
+            maxLength={255}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setEmailError('');
+            }}
+          />
+        </Field>
+
+        <Field id="password" label="Password" required error={passwordError !== '' ? passwordError : null}>
+          <div className="flex w-full items-center gap-2">
+            <Input
+              type={passwordVisible ? 'text' : 'password'}
+              name="password"
+              value={password}
+              placeholder="••••••••"
+              autoComplete="current-password"
+              required
+              maxLength={255}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setPasswordError('');
+              }}
+            />
+            <Button
+              variant="ghost"
+              type="button"
+              iconOnly
+              size="sm"
+              id="passwordToggle"
+              aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+              title={passwordVisible ? 'Hide password' : 'Show password'}
+              onClick={() => setPasswordVisible((visible) => !visible)}
+            >
+              {passwordVisible ? 'Hide' : 'Show'}
+            </Button>
+          </div>
+        </Field>
+
+        <div className="flex w-full justify-end">
+          <Link to="/forgot-password">Forgot password?</Link>
+        </div>
+
+        <div className="flex w-full flex-col gap-2">
+          <div ref={widgetRef} data-sitekey={siteKey} />
+          {turnstileStatus !== '' ? (
+            <p id="turnstile-status" role="status" aria-live="polite">
+              {turnstileStatus}
+            </p>
+          ) : null}
+        </div>
+
+        <Button variant="primary" type="submit" id="loginBtn" disabled={buttonDisabled} busy={submitting} busyLabel="Signing in…">
+          {buttonLabel()}
+        </Button>
+      </form>
+    </AuthScreen>
   );
 }
