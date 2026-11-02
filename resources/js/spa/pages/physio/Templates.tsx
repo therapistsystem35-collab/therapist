@@ -1,5 +1,3 @@
-import { Input } from '../../components/form/Input';
-import { Button } from '../../components/ui/Button';
 import { useMemo, useState } from 'react';
 import {
   ArchiveBoxIcon,
@@ -13,16 +11,23 @@ import {
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { SearchInput } from '../../components/form/SearchInput';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { DropdownMenu } from '../../components/ui/DropdownMenu';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { Cluster, Stack } from '../../components/ui/layout';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
-import { Page } from '../../components/ui/Page';
-import { PageHeader } from '../../components/ui/PageHeader';
 
 type TemplateCard = {
   id: string;
@@ -73,7 +78,6 @@ export function TemplatesPage() {
   usePageMeta({ title: 'Templates', breadcrumbs: [{ url: null, label: 'Templates' }] });
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
-  const [menuId, setMenuId] = useState<string | null>(null);
   const [pending, setPending] = useState<TemplateCard | null>(null);
 
   const list = useQuery({
@@ -110,133 +114,97 @@ export function TemplatesPage() {
 
   return (
     <Page>
-      <PageHeader title="Templates" />
-
-    <div>
-      <header>
-        <div>
-          <h1>Templates</h1>
-          <p>Build reusable patient intake and assessment forms.</p>
-        </div>
-      </header>
-
-      <div>
-        <div>
-          <MagnifyingGlassIcon aria-hidden="true" />
-          <Input
-            type="search"
-            name="templates_search"
-            placeholder="Search templates…"
-            autoComplete="off"
-            aria-label="Search templates"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
-        <div>
-          <PanelLink to="/physio-dashboard/templates/create">
-            <PlusIcon aria-hidden="true" />
-            <span>Create template</span>
-          </PanelLink>
-        </div>
-      </div>
-
-      <div role="list">
-        {list.isSuccess && templates.length === 0 ? (
-          <EmptyState
-            title="No templates yet"
-            description="Create a reusable intake or assessment form to get started."
-            icon={DocumentTextIcon}
-          />
-        ) : null}
-        {visible.map((template) => (
-          <article
-            key={template.id}
-            role="listitem"
-          >
-            <div aria-hidden="true" />
-            <Button variant="danger"
-              type="button"
-
-              title={template.action}
-              aria-label={template.action}
-              onClick={() => setPending(template)}
+      <Stack gap="6">
+        <PageHeader
+          title="Templates"
+          description="Build reusable patient intake and assessment forms."
+          actions={(
+            <PanelLink
+              to="/physio-dashboard/templates/create"
+              className="inline-flex h-control items-center gap-2 rounded-control border border-primary bg-primary px-[0.85rem] text-control font-medium text-white hover:bg-[color-mix(in_srgb,var(--color-primary)_82%,black)]"
             >
-              {template.action === 'Delete' ? <TrashIcon aria-hidden="true" /> : null}
-              {template.action === 'Activate' ? <ArrowPathIcon aria-hidden="true" /> : null}
-              {template.action === 'Deactivate' ? <ArchiveBoxIcon aria-hidden="true" /> : null}
-            </Button>
-            <div>
-              <div aria-hidden="true">
-                {template.icon === 'chart-bar'
-                  ? <ChartBarIcon />
-                  : <DocumentTextIcon />}
-              </div>
-              <div>
-                <div aria-label="Template type and status">
-                  <span>
-                    {template.is_system ? 'System' : 'Custom'}
-                  </span>
-                  <span>
-                    {template.is_active ? 'Active' : 'Inactive'}
-                  </span>
-                  {!template.is_system && template.publication_label ? (
-                    <span>
-                      {template.publication_label}
-                    </span>
-                  ) : null}
-                </div>
-                <h2 title={template.name}>{template.name}</h2>
-                <p title={template.description || 'No description provided.'}>
-                  {template.description || 'No description provided.'}
-                </p>
-              </div>
-            </div>
-            <div>
-              <PanelLink
-                to={`/physio-dashboard/templates/create?template_id=${encodeURIComponent(template.id)}`}
-              >
-                <EyeIcon aria-hidden="true" />
-                <span>View</span>
-              </PanelLink>
-            </div>
-            <div>
-              <Button variant="secondary"
-                type="button"
+              <PlusIcon className="size-4" aria-hidden="true" />
+              Create template
+            </PanelLink>
+          )}
+        />
 
-                aria-expanded={menuId === template.id}
-                aria-haspopup="menu"
-                onClick={() => setMenuId(menuId === template.id ? null : template.id)}
-              >
-                <EllipsisHorizontalIcon aria-hidden="true" />
-                <span>More actions</span>
-              </Button>
-              {menuId === template.id ? (
-                <div role="menu">
-                  <Button variant="danger"
-                    type="button"
+        <Toolbar search={<SearchInput value={search} placeholder="Search templates…" onChange={setSearch} />} />
 
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuId(null);
-                      setPending(template);
-                    }}
-                  >
-                    {template.action}
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-          </article>
-        ))}
-        {templates.length > 0 && query !== '' && visible.length === 0 ? (
-          <EmptyState
-            title="No templates match your search"
-            description="Try a different name or clear the search field."
-            icon={MagnifyingGlassIcon}
-          />
+        {list.isSuccess && templates.length === 0 ? (
+          <EmptyState title="No templates yet" description="Create a reusable intake or assessment form to get started." icon={DocumentTextIcon} />
         ) : null}
-      </div>
+
+        {templates.length > 0 && query !== '' && visible.length === 0 ? (
+          <EmptyState title="No templates match your search" description="Try a different name or clear the search field." icon={MagnifyingGlassIcon} />
+        ) : null}
+
+        {visible.length > 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {visible.map((template) => (
+              <Card key={template.id}>
+                <Stack gap="3">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-[color-mix(in_srgb,var(--color-primary)_12%,var(--color-surface))] text-primary">
+                      {template.icon === 'chart-bar' ? <ChartBarIcon className="size-5" aria-hidden="true" /> : <DocumentTextIcon className="size-5" aria-hidden="true" />}
+                    </span>
+                    <Cluster>
+                      <PanelLink
+                        to={`/physio-dashboard/templates/create?template_id=${encodeURIComponent(template.id)}`}
+                        className="inline-flex size-8 items-center justify-center rounded-control border border-border text-foreground hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,transparent)]"
+                        aria-label="View template"
+                        title="View"
+                      >
+                        <EyeIcon className="size-4" aria-hidden="true" />
+                      </PanelLink>
+                      <DropdownMenu
+                        align="end"
+                        trigger={(
+                          <Button variant="secondary" size="sm" iconOnly type="button" aria-label="More actions" icon={<EllipsisHorizontalIcon className="size-4" aria-hidden="true" />}>
+                            More actions
+                          </Button>
+                        )}
+                      >
+                        {(close) => (
+                          <Button
+                            variant={template.action === 'Delete' ? 'danger' : 'ghost'}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              close();
+                              setPending(template);
+                            }}
+                            icon={
+                              template.action === 'Delete' ? <TrashIcon className="size-4" aria-hidden="true" />
+                                : template.action === 'Activate' ? <ArrowPathIcon className="size-4" aria-hidden="true" />
+                                  : <ArchiveBoxIcon className="size-4" aria-hidden="true" />
+                            }
+                          >
+                            {template.action}
+                          </Button>
+                        )}
+                      </DropdownMenu>
+                    </Cluster>
+                  </div>
+
+                  <Cluster>
+                    <Badge>{template.is_system ? 'System' : 'Custom'}</Badge>
+                    <Badge tone={template.is_active ? 'success' : 'neutral'}>{template.is_active ? 'Active' : 'Inactive'}</Badge>
+                    {!template.is_system && template.publication_label ? <Badge>{template.publication_label}</Badge> : null}
+                  </Cluster>
+
+                  <div className="min-w-0">
+                    <h2 className="truncate text-base font-semibold text-foreground" title={template.name}>{template.name}</h2>
+                    <p className="mt-1 line-clamp-3 text-control text-muted" title={template.description || 'No description provided.'}>
+                      {template.description || 'No description provided.'}
+                    </p>
+                  </div>
+                </Stack>
+              </Card>
+            ))}
+          </div>
+        ) : null}
+      </Stack>
 
       <ConfirmModal
         title={copy?.heading ?? 'Template action'}
@@ -247,20 +215,19 @@ export function TemplatesPage() {
         onClose={() => {
           if (!action.isPending) setPending(null);
         }}
-        onConfirm={() => { if (pending) action.mutate(pending); }} confirmLabel={copy?.confirm ?? 'Confirm'} busy={action.isPending} busyLabel="Processing…" confirmDisabled={action.isPending}
+        onConfirm={() => { if (pending) action.mutate(pending); }}
+        confirmLabel={copy?.confirm ?? 'Confirm'}
+        busy={action.isPending}
+        busyLabel="Processing…"
+        confirmDisabled={action.isPending}
       >
         {pending ? (
-          <>
-            {pending.name.trim() !== '' ? (
-              <p title={pending.name}>{pending.name}</p>
-            ) : null}
-            <p>{copy?.body}</p>
-          </>
+          <Stack gap="2">
+            {pending.name.trim() !== '' ? <p className="font-medium text-foreground" title={pending.name}>{pending.name}</p> : null}
+            <p className="text-control text-muted">{copy?.body}</p>
+          </Stack>
         ) : null}
       </ConfirmModal>
-    </div>
-  
-  
     </Page>
   );
 }
