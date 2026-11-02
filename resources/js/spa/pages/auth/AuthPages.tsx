@@ -1,6 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { Field } from '../../components/form/Field';
 import { Input } from '../../components/form/Input';
+import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { followAuth, postAuth, type AuthResult } from '../../lib/auth/postAuth';
 import { spaConfig } from '../../lib/spaConfig';
@@ -38,18 +40,14 @@ export function ForgotPasswordPage(): ReactNode {
 
   return (
     <AuthScreen title="Forgot Password" context="Enter your phone number or email address" status={result.status ?? flash.status} error={error}>
-      <form onSubmit={(event) => void submit(event)}>
-        <label className="login-label" htmlFor="input">
-          Phone or email
-        </label>
-        <Input id="input" name="input" value={input} onChange={(event) => setInput(event.target.value)} autoComplete="username" required invalid={fieldError !== ''} />
-        {fieldError ? <p className="form-error">{fieldError}</p> : null}
-        <div id="forgot-turnstile" className="cf-turnstile" />
-        {failed ? <p className="form-error">Unable to verify request. Please try again.</p> : null}
+      <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
+        <Field id="input" label="Phone or email" required error={fieldError !== '' ? fieldError : null}>
+          <Input name="input" value={input} onChange={(event) => setInput(event.target.value)} autoComplete="username" required />
+        </Field>
+        <div id="forgot-turnstile" />
+        {failed ? <Alert tone="danger">Unable to verify request. Please try again.</Alert> : null}
         <AuthButton pending={pending}>Send Code</AuthButton>
-        <p className="login-card__context">
-          <Link to="/login">Back to login</Link>
-        </p>
+        <Link to="/login">Back to login</Link>
       </form>
     </AuthScreen>
   );
@@ -78,14 +76,14 @@ export function VerifyResetOtpPage(): ReactNode {
     followAuth(next);
   };
 
+  const otpError = firstError(result.errors, 'otp');
+
   return (
     <AuthScreen title="Enter the code" context="We sent a code if an account exists." status={result.status ?? flash.status} error={result.error ?? flash.error}>
-      <form onSubmit={(event) => void submit(event)}>
-        <label className="login-label" htmlFor="otp">
-          Code
-        </label>
-        <Input id="otp" name="otp" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value)} required invalid={firstError(result.errors, 'otp') !== ''} />
-        {firstError(result.errors, 'otp') ? <p className="form-error">{firstError(result.errors, 'otp')}</p> : null}
+      <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
+        <Field id="otp" label="Code" required error={otpError !== '' ? otpError : null}>
+          <Input name="otp" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value)} required />
+        </Field>
         <AuthButton pending={pending}>Verify</AuthButton>
       </form>
       <Button variant="ghost" type="button" disabled={pending} onClick={() => void resend()}>
@@ -117,23 +115,21 @@ export function ResetPasswordPage(): ReactNode {
     followAuth(next);
   };
 
+  const emailError = firstError(result.errors, 'email');
+  const passwordError = firstError(result.errors, 'password');
+
   return (
     <AuthScreen title="Choose a new password" error={result.error} status={result.status}>
-      <form onSubmit={(event) => void submit(event)}>
-        <label className="login-label" htmlFor="email">
-          Email
-        </label>
-        <Input id="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required invalid={firstError(result.errors, 'email') !== ''} />
-        {firstError(result.errors, 'email') ? <p className="form-error">{firstError(result.errors, 'email')}</p> : null}
-        <label className="login-label" htmlFor="password">
-          New password
-        </label>
-        <Input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required invalid={firstError(result.errors, 'password') !== ''} />
-        {firstError(result.errors, 'password') ? <p className="form-error">{firstError(result.errors, 'password')}</p> : null}
-        <label className="login-label" htmlFor="password_confirmation">
-          Confirm password
-        </label>
-        <Input id="password_confirmation" type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" required />
+      <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
+        <Field id="email" label="Email" required error={emailError !== '' ? emailError : null}>
+          <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+        </Field>
+        <Field id="password" label="New password" required error={passwordError !== '' ? passwordError : null}>
+          <Input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required />
+        </Field>
+        <Field id="password_confirmation" label="Confirm password" required>
+          <Input type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" required />
+        </Field>
         <AuthButton pending={pending}>Save password</AuthButton>
       </form>
     </AuthScreen>
@@ -155,16 +151,25 @@ export function TwoFactorChallengePage(): ReactNode {
     followAuth(next);
   };
 
+  const field = recovery ? 'recovery_code' : 'code';
+  const fieldError = firstError(result.errors, field);
+
   return (
-    <AuthScreen title="Two-factor authentication" context={recovery ? 'Enter a recovery code' : 'Enter the code from your authenticator app'} error={result.error ?? firstError(result.errors, recovery ? 'recovery_code' : 'code')}>
-      <form onSubmit={(event) => void submit(event)}>
-        <label className="login-label" htmlFor="code">
-          {recovery ? 'Recovery code' : 'Code'}
-        </label>
-        <Input id="code" value={code} onChange={(event) => setCode(event.target.value)} autoComplete="one-time-code" required invalid={firstError(result.errors, recovery ? 'recovery_code' : 'code') !== ''} />
+    <AuthScreen title="Two-factor authentication" context={recovery ? 'Enter a recovery code' : 'Enter the code from your authenticator app'} error={result.error ?? fieldError}>
+      <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
+        <Field id="code" label={recovery ? 'Recovery code' : 'Code'} required error={fieldError !== '' ? fieldError : null}>
+          <Input value={code} onChange={(event) => setCode(event.target.value)} autoComplete="one-time-code" required />
+        </Field>
         <AuthButton pending={pending}>Continue</AuthButton>
       </form>
-      <Button variant="ghost" type="button" onClick={() => { setRecovery((value) => !value); setCode(''); }}>
+      <Button
+        variant="ghost"
+        type="button"
+        onClick={() => {
+          setRecovery((value) => !value);
+          setCode('');
+        }}
+      >
         {recovery ? 'Use an authentication code' : 'Use a recovery code'}
       </Button>
     </AuthScreen>
@@ -188,13 +193,14 @@ export function ConfirmPasswordPage(): ReactNode {
     }
   };
 
+  const passwordError = firstError(result.errors, 'password');
+
   return (
-    <AuthScreen title="Confirm password" context="Please confirm your password to continue." error={firstError(result.errors, 'password')}>
-      <form onSubmit={(event) => void submit(event)}>
-        <label className="login-label" htmlFor="password">
-          Password
-        </label>
-        <Input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required invalid={firstError(result.errors, 'password') !== ''} />
+    <AuthScreen title="Confirm password" context="Please confirm your password to continue." error={passwordError !== '' ? passwordError : null}>
+      <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
+        <Field id="password" label="Password" required error={passwordError !== '' ? passwordError : null}>
+          <Input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
+        </Field>
         <AuthButton pending={pending}>Confirm</AuthButton>
       </form>
     </AuthScreen>
@@ -221,7 +227,7 @@ export function VerifyEmailPage(): ReactNode {
 
   return (
     <AuthScreen title="Verify your email" context="Check your inbox for the verification link." status={result.status ?? result.message ?? flash.status}>
-      <form onSubmit={(event) => void resend(event)}>
+      <form className="flex flex-col gap-3" onSubmit={(event) => void resend(event)}>
         <AuthButton pending={pending}>Resend email</AuthButton>
       </form>
       <Button variant="ghost" type="button" onClick={() => void logout()}>
@@ -247,9 +253,7 @@ export function ActivatePage(): ReactNode {
   if (state === 'consumed' || result.activate === 'consumed') {
     return (
       <AuthScreen title="This link was already used" context="Your account is already set up.">
-        <p className="login-card__context">
-          <Link to="/login">Log in</Link>
-        </p>
+        <Link to="/login">Log in</Link>
       </AuthScreen>
     );
   }
@@ -267,19 +271,19 @@ export function ActivatePage(): ReactNode {
     followAuth(next);
   };
 
+  const passwordError = firstError(result.errors, 'password');
+
   return (
-    <AuthScreen title="Set up your account" context="Choose a password to finish activating your account." error={firstError(result.errors, 'password')}>
-      <form onSubmit={(event) => void submit(event)}>
-        <label className="login-label" htmlFor="password">
-          Password
-        </label>
-        <Input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required invalid={firstError(result.errors, 'password') !== ''} />
-        <label className="login-label" htmlFor="password_confirmation">
-          Confirm password
-        </label>
-        <Input id="password_confirmation" type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" required />
-        <div id="activate-turnstile" className="cf-turnstile" />
-        {failed ? <p className="form-error">Unable to verify request. Please try again.</p> : null}
+    <AuthScreen title="Set up your account" context="Choose a password to finish activating your account." error={passwordError !== '' ? passwordError : null}>
+      <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
+        <Field id="password" label="Password" required error={passwordError !== '' ? passwordError : null}>
+          <Input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required />
+        </Field>
+        <Field id="password_confirmation" label="Confirm password" required>
+          <Input type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" required />
+        </Field>
+        <div id="activate-turnstile" />
+        {failed ? <Alert tone="danger">Unable to verify request. Please try again.</Alert> : null}
         <AuthButton pending={pending}>Activate account</AuthButton>
       </form>
     </AuthScreen>

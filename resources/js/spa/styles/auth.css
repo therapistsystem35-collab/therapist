@@ -1,0 +1,10 @@
+/*
+ * Auth host stylesheet (Stage 8). Kit components need Tailwind + tokens.
+ * Accent matches the former public/css/login.css primary.
+ */
+@import './app.css';
+
+:root,
+[data-portal='auth'] {
+    --color-primary: #1a6b9e;
+}

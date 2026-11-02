@@ -174,7 +174,7 @@ it('serves the auth host to a guest without a panel shell', function (): void {
     $this->get('/login')
         ->assertOk()
         ->assertSee('<div id="root"></div>', false)
-        ->assertSee('class="auth-theme-gradient"', false)
+        ->assertSee('data-portal="auth"', false)
         ->assertSee('Login — TheraLink', false)
         ->assertSee('noindex, nofollow', false)
         ->assertSee('1x00000000000000000000AA', false)

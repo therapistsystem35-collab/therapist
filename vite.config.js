@@ -30,6 +30,7 @@ export default defineConfig({
                 'resources/js/spa/styles/admin.css',
                 'resources/js/spa/styles/physio.css',
                 'resources/js/spa/styles/patient.css',
+                'resources/js/spa/styles/auth.css',
             ],
 
 

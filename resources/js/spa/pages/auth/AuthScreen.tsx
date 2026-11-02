@@ -2,23 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CssGate } from '../../components/loading/CssGate';
 import { Button } from '../../components/ui/Button';
 import { spaConfig } from '../../lib/spaConfig';
-import { usePageStyles } from '../../lib/styles/usePageStyles';
 import { AuthFrame } from '../../shells/AuthLayout';
 
 function cspNonce(): string | undefined {
   return document.querySelector('meta[name="csp-nonce"]')?.getAttribute('content') ?? undefined;
-}
-
-const AUTH_CSS = [
-  'css/filament/form-modal.css',
-  'css/login.css',
-  'css/filament/page-loader.css',
-  'css/filament/loading.css',
-  'css/heartbeat-loader.css',
-];
-
-export function useAuthStyles(): boolean {
-  return usePageStyles({ page: AUTH_CSS });
 }
 
 export function AuthScreen({
@@ -38,11 +25,9 @@ export function AuthScreen({
   footer?: ReactNode;
   children?: ReactNode;
 }): ReactNode {
-  const stylesReady = useAuthStyles();
-
   return (
     <>
-      <CssGate state={stylesReady ? 'hidden' : 'active'} />
+      <CssGate state="hidden" />
       <AuthFrame title={title} context={context} status={status} error={error} beforeCard={beforeCard} footer={footer}>
         {children}
       </AuthFrame>
