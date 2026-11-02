@@ -1,6 +1,9 @@
 /*
- * Outside the panels (auth, booking, exercise share, errors, marketing, blog).
- * There is no shared list today: each area loads its own files
- * (pages/_shared/css-load-order.md §6), so each Phase 6 layout imports its own set.
- * Marketing + blog stay Blade unless the Phase 6 SEO decision says otherwise.
+ * Public SPA host (appointment links, exercise share, errors). Stage 8.
  */
+@import './app.css';
+
+:root,
+[data-portal='public'] {
+    --color-primary: #1a6b9e;
+}

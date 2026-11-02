@@ -299,7 +299,7 @@ describe('play page', function (): void {
             ->assertJsonPath('found', false);
 
         $this->get('/e/'.$token)->assertOk()->assertSee('__theralinkSpa', false);
-        $this->get('/e/'.str_repeat('b', 64))->assertNotFound()->assertSee('css/errors.css', false);
+        $this->get('/e/'.str_repeat('b', 64))->assertNotFound()->assertSee('data-portal="public"', false);
         $this->get('/next/e/'.$token)->assertRedirect('/e/'.$token);
     });
 

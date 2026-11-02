@@ -79,7 +79,7 @@ function spaDocumentOwnStylesheets(string $document): array
         'patient' => ['styles/base/patient.css', 'styles/patient.css'],
         'auth' => ['styles/auth.css'],
         'booking' => ['styles/booking.css'],
-        'public' => ['css/errors.css'],
+        'public' => ['styles/public.css'],
         default => [],
     };
 }

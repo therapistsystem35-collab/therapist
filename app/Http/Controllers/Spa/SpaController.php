@@ -210,7 +210,7 @@ final class SpaController
             'title' => 'TheraLink',
             'bodyClass' => 'flex flex-col font-sans text-base leading-relaxed text-tl-text antialiased',
             'themeColor' => null,
-            'vite' => ['resources/js/spa/styles/booking.css', 'resources/js/spa/main.tsx'],
+            'vite' => ['resources/js/spa/styles/public.css', 'resources/js/spa/main.tsx'],
             'stylesheets' => [],
             'spaConfig' => $this->spaConfig(null),
         ]);
@@ -228,9 +228,9 @@ final class SpaController
 
         return response()->view('spa-public', [
             'title' => (string) config('app.name', 'TheraLink'),
-            'bodyClass' => 'min-h-screen bg-tl-page font-sans text-tl-text antialiased',
-            'themeColor' => '#EBF5EE',
-            'vite' => ['resources/css/public-exercise-share.css', 'resources/js/spa/main.tsx'],
+            'bodyClass' => '',
+            'themeColor' => null,
+            'vite' => ['resources/js/spa/styles/public.css', 'resources/js/spa/main.tsx'],
             'stylesheets' => [],
             'spaConfig' => $this->spaConfig(null, [
                 'appName' => (string) config('app.name', 'TheraLink'),
@@ -253,10 +253,10 @@ final class SpaController
 
         return [
             'title' => (string) config('app.name', 'TheraLink'),
-            'bodyClass' => 'theralink-error-body',
+            'bodyClass' => '',
             'themeColor' => null,
-            'vite' => ['resources/js/spa/main.tsx'],
-            'stylesheets' => ['css/errors.css'],
+            'vite' => ['resources/js/spa/styles/public.css', 'resources/js/spa/main.tsx'],
+            'stylesheets' => [],
             'spaConfig' => $this->spaConfig(null, [
                 'appName' => (string) config('app.name', 'TheraLink'),
                 'error' => [

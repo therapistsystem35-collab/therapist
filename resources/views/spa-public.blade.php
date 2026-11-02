@@ -1,9 +1,9 @@
 {{--
-    React host for the public pages outside the panels (X4 appointment links, X5 exercise share, X6 errors).
-    Each page passes the same stylesheet the Blade page uses. The markup is the React app.
+    React host for public pages outside the panels (X4 appointment links, X5 exercise share, X6 errors).
+    Kit styles via styles/public.css.
 --}}
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr" data-portal="public">
 <head>
     <x-csp-bootstrap />
     <meta charset="utf-8">

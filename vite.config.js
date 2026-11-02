@@ -32,6 +32,7 @@ export default defineConfig({
                 'resources/js/spa/styles/patient.css',
                 'resources/js/spa/styles/auth.css',
                 'resources/js/spa/styles/booking.css',
+                'resources/js/spa/styles/public.css',
             ],
 
 
