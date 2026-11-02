@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 use App\Core\Spa\AppointmentDetailPayload;
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Exceptions\InvalidAppointmentTimezoneException;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\AppointmentService;
-use App\Domains\Appointments\Support\TherapistTimezone;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 
 /*
@@ -247,6 +244,4 @@ describe('Beirut DST change on 25 Oct 2026', function (): void {
     });
 });
 
-describe('an unusable stored zone', function (): void {
-    
-});
+describe('an unusable stored zone', function (): void {});

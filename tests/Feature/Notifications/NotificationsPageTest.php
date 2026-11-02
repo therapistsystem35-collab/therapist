@@ -3,14 +3,11 @@
 declare(strict_types=1);
 
 use App\Domains\Notifications\DTO\NotificationFilterData;
-use App\Domains\Notifications\Enums\Clinical\ClinicalNotificationType;
-use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use Illuminate\Auth\Access\AuthorizationException;
 
 function sharedNotifCreate(int $toUserId, int $fromUserId, array $overrides = []): Notification
 {

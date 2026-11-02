@@ -7,7 +7,6 @@ use App\Domains\Exercises\DTO\WipeExercisesData;
 use App\Domains\Exercises\Exceptions\ExerciseLibraryBatchAlreadyRunning;
 use App\Domains\Exercises\Jobs\WipeExercisesChunkJob;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;

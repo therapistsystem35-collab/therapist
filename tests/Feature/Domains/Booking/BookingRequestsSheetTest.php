@@ -4,13 +4,6 @@ declare(strict_types=1);
 
 use App\Core\Spa\AppointmentCalendarFeed;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Booking\Enums\BookingRequestStatus;
-use App\Domains\Booking\Models\BookingBlock;
-use App\Domains\Booking\Models\BookingLocationSettings;
-use App\Domains\Booking\Models\BookingRequest;
-use App\Domains\Booking\Models\BookingSettings;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Users\Models\User;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 

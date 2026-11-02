@@ -8,22 +8,20 @@ use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\PatientPortal\Services\PatientPortalService;
+use App\Domains\Patients\Actions\Patient\SavePatientPortalIdentityWithHandoffAction;
 use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
 use App\Domains\Patients\Actions\TransferGuardianPortalAccessAction;
-use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
-use App\Domains\Patients\DTO\TransferGuardianPortalAccessData;
-use App\Domains\Patients\Models\GuardianPatient;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Services\PatientIdentityService;
-use App\Domains\Patients\Services\PatientService;
-use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Patients\Actions\Patient\SavePatientPortalIdentityWithHandoffAction;
 use App\Domains\Patients\DTO\Patient\SavePatientPortalIdentityWithHandoffData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
+use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
+use App\Domains\Patients\DTO\TransferGuardianPortalAccessData;
 use App\Domains\Patients\Enums\PortalIdentitySaveMode;
+use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\PatientService;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 
 function phaseETransfer(User $guardian, Patient $patient, string $phone = '+96171234567'): void
@@ -121,11 +119,6 @@ function phaseEHandoffPhoneViaSubjectiveInfo(User $therapistUser, $patient, stri
 }
 
 describe('Phase E — therapist phone handoff confirmation', function (): void {
-    
-
-    
-
-    
 
     it('on confirm saves phone, sends WhatsApp message, and keeps guardian relationship intact', function (): void {
         $messageCapture = phaseECaptureMessage();
@@ -142,7 +135,6 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
             ->and(AccountActivationToken::query()->where('user_id', $patient->user_id)->exists())->toBeTrue();
     });
 
-    
 });
 
 describe('Phase E — guardian removal on child claim', function (): void {
@@ -185,7 +177,6 @@ describe('Phase E — guardian removal on child claim', function (): void {
         expect($visibleIds)->not->toContain($patient->id);
     });
 
-    
 });
 
 describe('Phase E — standalone guardian removal', function (): void {
@@ -295,8 +286,6 @@ describe('Phase E — standalone guardian removal', function (): void {
 
         expect($visibleIds)->not->toContain($patient->id);
     });
-
-    
 
     it('forbids a guardian from removing another guardian relationship', function (): void {
         ['patient' => $patient, 'guardianLink' => $guardianLink] = phaseECreateGuardianManagedChild();

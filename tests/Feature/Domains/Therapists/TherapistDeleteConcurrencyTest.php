@@ -81,5 +81,4 @@ describe('therapist delete concurrency', function (): void {
             )->toBeFalse();
     });
 
-    
 });

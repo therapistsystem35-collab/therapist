@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
@@ -16,7 +15,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
-use Mockery\MockInterface;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 function batch4MakeTherapist(): array
@@ -186,9 +184,6 @@ describe('Batch 4 - calendar walk-in trim and guest name', function (): void {
         Carbon::setTestNow();
     });
 
-    
-
-    
 });
 
 describe('Batch 4 - create with past dates allowed', function (): void {
@@ -200,11 +195,6 @@ describe('Batch 4 - create with past dates allowed', function (): void {
         Carbon::setTestNow();
     });
 
-    
-
-    
-
-    
 });
 
 describe('Batch 4 - PatientProfile saveBooking rules', function (): void {
@@ -216,11 +206,6 @@ describe('Batch 4 - PatientProfile saveBooking rules', function (): void {
         Carbon::setTestNow();
     });
 
-    
-
-    
-
-    
 });
 
 describe('Batch 4 - shared duration constants', function (): void {

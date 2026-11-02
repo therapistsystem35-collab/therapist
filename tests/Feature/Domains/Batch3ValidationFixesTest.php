@@ -57,15 +57,9 @@ function validTherapistCreatePayload(int $planId, array $overrides = []): array
     ], $overrides);
 }
 
-describe('Batch 3 - therapist edit phone uniqueness', function (): void {
-    
-});
+describe('Batch 3 - therapist edit phone uniqueness', function (): void {});
 
-describe('Batch 3 - therapist phone normalization', function (): void {
-    
-
-    
-});
+describe('Batch 3 - therapist phone normalization', function (): void {});
 
 describe('Batch 3 - therapist domain guards', function (): void {
     it('rejects invalid email via TherapistService create guard', function (): void {
@@ -159,15 +153,11 @@ describe('Batch 3 - storage quota', function (): void {
         )))->toThrow(QuotaBelowCurrentUsageException::class, 'below current usage');
     });
 
-    
 });
 
-describe('Batch 3 - therapist create plan guard', function (): void {
-    
-});
+describe('Batch 3 - therapist create plan guard', function (): void {});
 
 describe('Batch 3 - subscription plan billing periods', function (): void {
-    
 
     it('rejects create when all billing period flags are false via domain guard', function (): void {
         expect(fn () => app(SubscriptionPlanService::class)->createPlan(new CreateSubscriptionPlanDTO(
@@ -200,15 +190,9 @@ describe('Batch 3 - subscription plan billing periods', function (): void {
     });
 });
 
-describe('Batch 3 - Admin therapist profile updateTherapistData validation', function (): void {
-    
-});
+describe('Batch 3 - Admin therapist profile updateTherapistData validation', function (): void {});
 
-describe('Batch 3 - license and name server-side patterns', function (): void {
-    
-
-    
-});
+describe('Batch 3 - license and name server-side patterns', function (): void {});
 
 describe('Batch 3 - phone normalizer parity', function (): void {
     it('formats therapist phone inputs consistently via PhoneE164Normalizer', function (): void {

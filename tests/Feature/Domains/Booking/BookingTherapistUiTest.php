@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingRequestSheetService;
-use App\Domains\Users\Models\User;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
@@ -123,4 +121,3 @@ it('writes the WhatsApp text with the Arabic title and cleans every value like a
         ->and($text)->not->toContain("\t")
         ->and($text)->not->toContain("\n");
 });
-

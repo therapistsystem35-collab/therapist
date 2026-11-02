@@ -72,4 +72,3 @@ it('does not re-show plan grace popup after acknowledgement', function (): void 
 
     Carbon::setTestNow();
 });
-

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Physio;
 
+use App\Core\Spa\DocumentFileUsageGuard;
+use App\Core\Spa\DocumentTablePreview;
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
 use App\Domains\Injuries\Actions\UploadInjuryDocumentFileAction;
@@ -17,8 +19,6 @@ use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Storage\Models\FileUsage;
-use App\Core\Spa\DocumentFileUsageGuard;
-use App\Core\Spa\DocumentTablePreview;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;

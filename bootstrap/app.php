@@ -4,10 +4,10 @@ use App\Core\Auth\Responses\LoginResponse;
 use App\Core\ExceptionHandling\UncaughtExceptionReporter;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
 use Illuminate\Foundation\Application;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))

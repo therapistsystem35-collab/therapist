@@ -116,7 +116,6 @@ describe('shared notifications API', function (): void {
             ->assertJsonPath('data.total', 0);
     });
 
-
     it('filters by tab, period, search, and paginates', function (): void {
         $user = User::factory()->patient()->create(['is_active' => true]);
         notificationFor($user, ['title' => 'Unread system', 'type' => 'storage_80']);

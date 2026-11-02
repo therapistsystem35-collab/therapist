@@ -48,4 +48,3 @@ it('hits the online presence auth endpoint as a guest without a session user', f
         'socket_id' => '1234.5678',
     ])->assertOk();
 });
-

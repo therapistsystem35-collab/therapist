@@ -243,11 +243,13 @@ function designSystemTokenViolationsIn(string $css, string $relative): array
             if (str_starts_with(substr($text, $i), '/*')) {
                 $end = strpos($text, '*/', $i + 2);
                 $i = $end === false ? $length : $end + 2;
+
                 continue;
             }
 
             if (ctype_space($text[$i])) {
                 $i++;
+
                 continue;
             }
 

@@ -77,12 +77,6 @@ describe('arabic disabled', function (): void {
         }
     });
 
-    
-
-    
-
-    
-
     it('ignores the language key when importing', function (): void {
         $result = (new BlogArticleImporter)->parse("---\ntitle: Imported\nlanguage: ar\n---\nBody");
         expect($result['values'])->not->toHaveKey('locale')->and($result['values']['title'])->toBe('Imported');
@@ -91,7 +85,6 @@ describe('arabic disabled', function (): void {
         expect($bad['values'])->not->toHaveKey('locale');
     });
 
-    
 });
 
 describe('arabic enabled', function (): void {
@@ -124,12 +117,9 @@ describe('arabic enabled', function (): void {
         expect($index)->toContain('rel="alternate" hreflang="ar"');
     });
 
-    
-
     it('imports the language key', function (): void {
         $result = (new BlogArticleImporter)->parse("---\ntitle: Imported\nlanguage: ar\n---\nBody");
         expect($result['values']['locale'])->toBe('ar');
     });
 
-    
 });

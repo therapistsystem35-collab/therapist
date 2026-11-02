@@ -2,29 +2,18 @@
 
 declare(strict_types=1);
 
-use App\Core\Support\EncryptedId;
 use App\Domains\Patients\DTO\MedicalHistory\CreateMedicalHistoryData;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
 use App\Domains\Patients\Exceptions\MedicationEndDateBeforeStartDateException;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Patients\Services\MedicalHistoryService;
 use App\Domains\Patients\Services\MedicationService;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use Illuminate\Support\Facades\Validator;
 
-describe('Batch 1 — Quick Add validation', function (): void {
-    
-
-    
-
-    
-
-    
-});
+describe('Batch 1 — Quick Add validation', function (): void {});
 
 describe('Batch 1 — phone normalization', function (): void {
     it('formats spaced and digit-only phone inputs to the same E.164 value', function (): void {
@@ -35,15 +24,11 @@ describe('Batch 1 — phone normalization', function (): void {
             ->and($normalizer->format('+96103720545'))->toBe('+9613720545');
     });
 
-    
 });
 
-describe('Batch 1 — portal identity email validation', function (): void {
-    
-});
+describe('Batch 1 — portal identity email validation', function (): void {});
 
 describe('Batch 1 — medication date ordering', function (): void {
-    
 
     it('rejects end_date before start_date via direct MedicationService call', function (): void {
         $user = User::factory()->create();
@@ -60,7 +45,6 @@ describe('Batch 1 — medication date ordering', function (): void {
 });
 
 describe('Batch 1 — referral and profile field rules', function (): void {
-    
 
     it('rejects invalid educational_level values', function (): void {
         $rules = UpdatePhysioPatientProfileRules::patientInfoRules($patientId = 1);

@@ -8,14 +8,10 @@ use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Models\BookingRequest;
-use App\Domains\Booking\Services\BookingRequestSheetService;
 use App\Domains\Booking\Support\BookingRateLimits;
-use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -195,4 +191,3 @@ it('adds no failed file match for a file phone and leaves the returning path alo
 });
 
 // ─── Part 2: privacy on the therapist side ─────────────────────────────────
-

@@ -228,5 +228,3 @@ it('still rejects a request one minute before its expiry', function (): void {
     expect(reject([$request->id])->rejectedIds)->toBe([$request->id])
         ->and($request->refresh()->status)->toBe(BookingRequestStatus::Rejected);
 });
-
-

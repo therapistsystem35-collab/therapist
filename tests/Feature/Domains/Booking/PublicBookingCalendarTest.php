@@ -246,8 +246,6 @@ it('never doubles the title when the name already starts with Dr', function (): 
         ->and(TherapistTitledName::for(''))->toBe('');
 });
 
-
-
 it('adds and drops the title column with the migration', function (): void {
     $migration = require database_path('migrations/2026_10_04_000004_add_title_to_therapist_profiles_table.php');
 

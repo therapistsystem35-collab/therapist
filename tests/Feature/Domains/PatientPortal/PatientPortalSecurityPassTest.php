@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
-use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -213,11 +212,7 @@ describe('§2 Profile savePassword operates only on auth user', function (): voi
     });
 });
 
-describe('§2 admin portal activation send rejects non-admin callers', function (): void {
-    
-
-    
-});
+describe('§2 admin portal activation send rejects non-admin callers', function (): void {});
 
 describe('§2 GuardianService is not exposed via patient-portal HTTP', function (): void {
     it('has no patient-portal page method that invokes GuardianService', function (): void {

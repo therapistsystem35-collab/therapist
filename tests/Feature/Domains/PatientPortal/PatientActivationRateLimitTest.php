@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Core\Support\EncryptedId;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
@@ -217,8 +216,4 @@ describe('AccountActivationService — rate limit', function (): void {
     });
 });
 
-describe('Activation resend UI — rate limit surfacing', function (): void {
-    
-
-    
-});
+describe('Activation resend UI — rate limit surfacing', function (): void {});

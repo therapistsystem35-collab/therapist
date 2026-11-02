@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Support\ActivityLabels;
 use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
-use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
@@ -283,9 +282,6 @@ describe('who can change it', function (): void {
 });
 
 describe('pages', function (): void {
-    
-
-    
 
     it('saves the preference from the Patient panel profile', function (): void {
         [$therapist] = reminderTherapist();

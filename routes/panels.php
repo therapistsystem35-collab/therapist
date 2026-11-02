@@ -23,7 +23,6 @@ use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
  * Names stay filament.* so export jobs, booking mail, and security headers keep working.
  * GET pages render the React app. PDF and export routes stay on their controllers.
  */
-
 $panel = static function (string $id, string $roleMiddleware, callable $routes): void {
     Route::middleware([PanelRedirectToLogin::class.':'.$id, $roleMiddleware])
         ->prefix($id.'-dashboard')

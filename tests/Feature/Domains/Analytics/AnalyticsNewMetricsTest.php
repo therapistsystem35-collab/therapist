@@ -11,10 +11,6 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 

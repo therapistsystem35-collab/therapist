@@ -285,11 +285,7 @@ it('with codes on, still confirms a returning patient by file number, without a 
 
 // ─── The therapist reaches the patient from the pending sheet (spec 10.7) ──
 
-
-
 // ─── Where the patient finds the file number (spec 7.5) ────────────────────
-
-
 
 it('shows the file number in the patient portal booking page', function (): void {
     [$therapist] = createRequestSetUp();

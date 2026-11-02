@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Services\BookingCapacityProbeService;
@@ -65,4 +64,3 @@ it('ignores cancelled appointments and expired holds', function (): void {
 
     expect(app(BookingCapacityProbeService::class)->probe($therapist->id, $location->id, '2026-11-04', '10:00', 45))->toBeNull();
 });
-

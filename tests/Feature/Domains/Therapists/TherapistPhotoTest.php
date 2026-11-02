@@ -2,14 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Core\Audit\Models\AuditLog;
 use App\Core\Spa\TheraLinkUiAvatarsProvider;
-use App\Domains\Therapists\Models\TherapistPhoto;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\TherapistPhotoService;
 use App\Domains\Therapists\Support\TherapistPhotoProcessor;
 use App\Domains\Users\Models\User;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -142,4 +139,3 @@ it('uses the photo as the panel avatar and in the booking page header, and initi
     $html = view('booking.inactive', ['therapist' => $therapist])->render();
     expect($html)->toContain('data-therapist-photo')->toContain("/avatars/{$therapist->id}/512.webp?v=");
 });
-

@@ -409,8 +409,6 @@ it('writes the Arabic therapist email with Levantine dates and times, in the sub
         ->and($html)->not->toContain('Nov')->not->toContain('PM');
 });
 
-
-
 // ─── Part C: pending request nudges (C2) ───────────────────────────────────
 
 function nudgeSweep(): void

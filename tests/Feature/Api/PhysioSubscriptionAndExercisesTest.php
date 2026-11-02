@@ -130,7 +130,6 @@ it('lists only the therapist library and hides raw ids', function (): void {
     expect($mine->refresh()->name)->toBe('Own Bridge');
 });
 
-
 it('creates updates and deletes an owned exercise', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->for($user)->create();

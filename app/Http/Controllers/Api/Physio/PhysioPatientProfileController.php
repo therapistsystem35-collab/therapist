@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Physio;
 
+use App\Core\Spa\DocumentFileUsageGuard;
+use App\Core\Spa\PatientGlobalDocumentTree;
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Support\TherapistTimezone;
@@ -45,10 +47,7 @@ use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
-use App\Domains\Users\Models\User;
 use App\Domains\Users\Services\UserAccountStatusService;
-use App\Core\Spa\DocumentFileUsageGuard;
-use App\Core\Spa\PatientGlobalDocumentTree;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;

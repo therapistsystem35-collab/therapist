@@ -145,4 +145,3 @@ it('grants reminders_sent on the seeded Basic plan and not on Starter', function
         ->and(SubscriptionPlanFeatureCatalog::starterFeatures()['analytics_metrics'])->not->toContain('reminders_sent')
         ->and(SubscriptionPlanFeatureCatalog::analyticsMetricKeys())->toContain('reminders_sent');
 });
-

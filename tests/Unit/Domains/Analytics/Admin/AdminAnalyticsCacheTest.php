@@ -278,4 +278,3 @@ it('builds a key without any user in it, shared by every admin', function (): vo
     expect($keyFirst)->toBe($keySecond)
         ->and($keyFirst)->toMatch('/^admin-analytics:v'.$version.':kpi_primary:[0-9a-f]{64}$/');
 });
-

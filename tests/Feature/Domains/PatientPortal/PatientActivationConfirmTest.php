@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
-use App\Core\Support\EncryptedId;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
@@ -226,18 +225,6 @@ describe('B2 — profile activation section context', function (): void {
     });
 });
 
-describe('B2 — admin PatientDetail activation section', function (): void {
-    
+describe('B2 — admin PatientDetail activation section', function (): void {});
 
-    
-});
-
-describe('B2 — physio PatientProfile manual send', function (): void {
-    
-
-    
-
-    
-
-    
-});
+describe('B2 — physio PatientProfile manual send', function (): void {});

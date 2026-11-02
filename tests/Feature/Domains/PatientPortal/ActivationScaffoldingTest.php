@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Auth\Responses\LoginResponse;
-use App\Core\Support\EncryptedId;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
@@ -279,21 +278,13 @@ describe('AccountActivationService — manual send', function (): void {
 // Admin UI — PatientDetail page
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('Admin PatientDetail — portal activation section (B2)', function (): void {
-    
-
-});
+describe('Admin PatientDetail — portal activation section (B2)', function (): void {});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Therapist UI — read-only portal badge
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('Physio PatientProfile — read-only portal badge', function (): void {
-    
-
-    
-
-});
+describe('Physio PatientProfile — read-only portal badge', function (): void {});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Patient first login — account_claimed_at stamp

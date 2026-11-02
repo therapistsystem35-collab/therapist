@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\Exceptions\InvalidExerciseDataException;
-use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Injuries\Actions\CreateCaseAction;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
@@ -273,7 +272,6 @@ describe('Batch 2 — Session exercise validation', function (): void {
 });
 
 describe('Batch 2 — Exercise validation', function (): void {
-    
 
     it('rejects direct exercise create with blank name via domain guard', function (): void {
         expect(fn () => app(CreateExerciseAction::class)->execute(new CreateExerciseData(

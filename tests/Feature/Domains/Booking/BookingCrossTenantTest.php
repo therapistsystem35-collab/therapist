@@ -9,12 +9,8 @@ use App\Domains\Booking\Actions\CancelBookingRequestByPatientAction;
 use App\Domains\Booking\Actions\CreateBookingRequestAction;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
-use App\Domains\Booking\Models\BookingBlock;
-use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Models\BookingRequest;
-use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingStrike;
-use App\Domains\Booking\Models\BookingWorkingHours;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
@@ -65,25 +61,9 @@ function crossTenantUnchanged(array $s): void
 
 // ─── Pending sheet ─────────────────────────────────────────────────────────
 
-
-
-
-
-
-
-
-
-
-
 // ─── Patient profile strikes ───────────────────────────────────────────────
 
-
-
 // ─── Calendar drag and resize, Save anyway ─────────────────────────────────
-
-
-
-
 
 // ─── Patient portal ────────────────────────────────────────────────────────
 

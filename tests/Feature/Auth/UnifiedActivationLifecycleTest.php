@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
@@ -252,5 +251,4 @@ describe('Unified activation lifecycle', function (): void {
         expect(AccountActivationToken::query()->where('user_id', $user->id)->exists())->toBeFalse();
     });
 
-    
 });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Core\Spa\MapsExerciseDocumentRows;
 use App\Core\Support\EncryptedId;
 use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\Actions\DeleteExerciseAction;
@@ -33,7 +34,6 @@ use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Sessions\DTO\ListExerciseSessionUsageData;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
-use App\Core\Spa\MapsExerciseDocumentRows;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

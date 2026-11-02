@@ -7,10 +7,6 @@ use App\Domains\Analytics\Physio\Services\AnalyticsService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 
@@ -278,4 +274,3 @@ it('reads pain returning between visits when the two figures are close', functio
         ->and($pain['lasting'])->toBe(3.0)
         ->and($pain['reading'])->toContain('return between visits');
 });
-
