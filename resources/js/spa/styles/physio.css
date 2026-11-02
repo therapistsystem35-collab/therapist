@@ -20,7 +20,6 @@
 @import '../../../../public/css/filament/Physio/Pages/booking-settings.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Pages/appointments-fullcalendar.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Pages/booking-requests.css' layer(legacy);
-@import '../../../../public/css/filament/Physio/Pages/exercise-details.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Pages/subscription.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Patient/patientAppointmentsChain.css' layer(legacy);
 @import '../../../../public/css/filament/shared/notifications.css' layer(legacy);

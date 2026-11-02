@@ -1,22 +1,32 @@
-import { Select } from '../../components/form/Select';
-import { Input } from '../../components/form/Input';
-import { Button } from '../../components/ui/Button';
-import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpTrayIcon, BoltIcon, ChevronDownIcon, MapPinIcon, SignalIcon, WrenchScrewdriverIcon } from '@heroicons/react/24/outline';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Field } from '../../components/form/Field';
+import { FilterSelect } from '../../components/form/FilterSelect';
+import { Input } from '../../components/form/Input';
+import { SearchInput } from '../../components/form/SearchInput';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
+import { Badge } from '../../components/ui/Badge';
 import { Breadcrumb } from '../../components/ui/Breadcrumb';
-import { Icon } from '../../components/ui/Icon';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { DataTable } from '../../components/ui/DataTable';
+import { DescriptionList } from '../../components/ui/DescriptionList';
+import { DetailHeader } from '../../components/ui/DetailHeader';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { FileList } from '../../components/ui/FileList';
+import { Stack } from '../../components/ui/layout';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Pagination } from '../../components/ui/Pagination';
+import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { ExerciseFormModal, type ExerciseFields } from './ExerciseForm';
-import { Page } from '../../components/ui/Page';
-import { PageHeader } from '../../components/ui/PageHeader';
 
 type DocumentRow = { id: string; url: string; file_name: string; file_size: string; category: string; is_image: boolean; is_pdf: boolean };
 type Details = {
@@ -38,8 +48,20 @@ type Details = {
   catalog: { body_areas: { value: string; label: string }[]; target_muscles: { value: string; label: string }[]; difficulties: { value: string; label: string }[] };
   edit: ExerciseFields;
 };
+type UsageRow = {
+  id: string;
+  patient_name: string;
+  date: string | null;
+  injury_title: string | null;
+  injury_body_area: string | null;
+  sets: number | null;
+  reps: number | null;
+  weight_label: string;
+  duration_label: string;
+  notes: string | null;
+};
 type Usage = {
-  rows: { id: string; patient_name: string; date: string | null; injury_title: string | null; injury_body_area: string | null; sets: number | null; reps: number | null; weight_label: string; duration_label: string; notes: string | null }[];
+  rows: UsageRow[];
   pagination: { current_page: number; last_page: number; from: number; to: number; total: number };
   stats: { total: number };
   patient_filter_options: { id: string; label: string }[];
@@ -53,9 +75,6 @@ export function ExerciseDetailsPage() {
   const id = params.get('exercise') ?? '';
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [overviewOpen, setOverviewOpen] = useState(true);
-  const [galleryOpen, setGalleryOpen] = useState(true);
-  const [usageOpen, setUsageOpen] = useState(true);
   const [editing, setEditing] = useState(false);
   const [fields, setFields] = useState<ExerciseFields | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -85,12 +104,22 @@ export function ExerciseDetailsPage() {
   });
   const usage = useQuery({
     queryKey: queryKeys.physio.exerciseUsage(id, page, debounced, patientId, injuryId, preset, from, to),
-    queryFn: async () => (await api.get<{ data: Usage }>(`/physio/exercises/${encodeURIComponent(id)}/usage`, { params: { page, search: debounced, patient_id: patientId, injury_id: injuryId, date_preset: preset, date_from: from, date_to: to } })).data.data,
+    queryFn: async () => (await api.get<{ data: Usage }>(`/physio/exercises/${encodeURIComponent(id)}/usage`, {
+      params: { page, search: debounced, patient_id: patientId, injury_id: injuryId, date_preset: preset, date_from: from, date_to: to },
+    })).data.data,
     enabled: id !== '',
   });
   const data = detail.data;
-  usePageMeta({ title: data?.name || 'Exercise', breadcrumbs: [{ url: '/physio-dashboard/exercises', label: 'Exercises' }, { url: null, label: data?.name || 'Exercise details' }] });
-  useEffect(() => { if (data) setFields(data.edit); }, [data]);
+  usePageMeta({
+    title: data?.name || 'Exercise',
+    breadcrumbs: [
+      { url: '/physio-dashboard/exercises', label: 'Exercises' },
+      { url: null, label: data?.name || 'Exercise details' },
+    ],
+  });
+  useEffect(() => {
+    if (data) setFields(data.edit);
+  }, [data]);
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.physio.exercise(id) });
   const save = useMutation({
@@ -102,7 +131,10 @@ export function ExerciseDetailsPage() {
       setErrors({});
       refresh();
     },
-    onError: (error) => { setErrors(axiosFieldErrors(error)); toast({ title: axiosMessage(error), status: 'danger' }); },
+    onError: (error) => {
+      setErrors(axiosFieldErrors(error));
+      toast({ title: axiosMessage(error), status: 'danger' });
+    },
   });
   const remove = useMutation({
     mutationFn: async () => api.delete(`/physio/exercises/${encodeURIComponent(id)}`),
@@ -119,188 +151,329 @@ export function ExerciseDetailsPage() {
       if (file) body.append('file', file);
       return api.post(`/physio/exercises/${encodeURIComponent(id)}/documents`, body);
     },
-    onSuccess: () => { setUploadOpen(false); setFile(null); toast({ title: 'Attachment uploaded', status: 'success' }); refresh(); },
+    onSuccess: () => {
+      setUploadOpen(false);
+      setFile(null);
+      toast({ title: 'Attachment uploaded', status: 'success' });
+      refresh();
+    },
     onError: (error) => toast({ title: axiosMessage(error), status: 'danger' }),
   });
   const dropDocument = useMutation({
     mutationFn: async (documentId: string) => api.delete(`/physio/exercises/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}`),
-    onSuccess: () => { setRemoveDoc(null); refresh(); },
+    onSuccess: () => {
+      setRemoveDoc(null);
+      refresh();
+    },
     onError: (error) => toast({ title: axiosMessage(error), status: 'danger' }),
   });
 
   if (!id || detail.isError) {
-    return <p className="exercise-details-block__empty">Exercise not found.</p>;
+    return (
+      <Page>
+        <PageHeader title="Exercise" />
+        <EmptyState title="Exercise not found." />
+      </Page>
+    );
   }
   if (!data || !fields) return null;
 
   const filtersActive = debounced !== '' || patientId !== '' || injuryId !== '' || preset !== 'all';
-  const pages = usage.data ? Array.from({ length: usage.data.pagination.last_page }, (_, index) => index + 1).filter((number) => Math.abs(number - usage.data.pagination.current_page) <= 2) : [];
 
   return (
     <Page>
-      <PageHeader title="Exercise" />
-
-    <div className="exercise-details-page exercise-details-page--with-usage exercises-page">
-      <Breadcrumb truncate items={[{ url: '/physio-dashboard/exercises', label: 'Exercises' }, { url: null, label: data.name || 'Exercise details' }]} />
-      <header className="exercise-details-header">
-        <div className="exercise-details-header-top">
-          <p className="exercise-details-eyebrow">Exercise library</p>
-          {(data.can_edit || data.can_delete) && (
-            <div className="exercise-details-header-actions">
-              {data.can_edit && <Button variant="secondary" type="button" onClick={() => { setErrors({}); setFields(data.edit); setEditing(true); }}><Icon size="sm" name="pencil" /><span className="pcd-btn__label">Edit</span></Button>}
-              {data.can_delete && <Button variant="secondary" type="button" onClick={() => setDeleting(true)}><Icon size="sm" name="trash" /><span className="pcd-btn__label">Delete</span></Button>}
+      <Stack gap="6">
+        <Breadcrumb
+          truncate
+          items={[
+            { url: '/physio-dashboard/exercises', label: 'Exercises' },
+            { url: null, label: data.name || 'Exercise details' },
+          ]}
+        />
+        <DetailHeader
+          title={data.name || dash}
+          meta="Exercise library"
+          badges={(
+            <>
+              {data.is_default ? <Badge>Default library</Badge> : null}
+              {!data.is_default && !data.is_active ? <Badge tone="warning">Inactive</Badge> : null}
+            </>
+          )}
+          actions={(
+            <div className="flex flex-wrap items-center gap-2">
+              {data.can_edit ? (
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={() => {
+                    setErrors({});
+                    setFields(data.edit);
+                    setEditing(true);
+                  }}
+                >
+                  Edit
+                </Button>
+              ) : null}
+              {data.can_delete ? (
+                <Button variant="danger" type="button" onClick={() => setDeleting(true)}>Delete</Button>
+              ) : null}
             </div>
           )}
-        </div>
-        <div className="exercise-details-title-row">
-          <h1 className="exercise-details-title">{data.name || dash}</h1>
-          {data.is_default && <span className="exercise-details-library-badge exercise-details-library-badge--default">Default library</span>}
-          {!data.is_default && !data.is_active && <span className="exercise-details-library-badge exercise-details-library-badge--inactive">Inactive</span>}
-        </div>
-      </header>
+        />
 
-      <section className="exercise-details-overview" aria-labelledby="exercise-overview-heading">
-        <SectionHead id="exercise-overview-heading" title="Exercise overview" lead="Key attributes, purpose, and how to perform this movement." open={overviewOpen} onToggle={() => setOverviewOpen((open) => !open)} controls="exercise-overview-body" label="Toggle exercise overview" />
-        <div id="exercise-overview-body" className={`ed-section-collapse${overviewOpen ? ' ed-section-collapse--open' : ''}`} inert={!overviewOpen} role="region" aria-labelledby="exercise-overview-heading">
-          <div className="ed-section-collapse__inner">
-            <div className="exercise-details-section__body">
-              <ul className="exercise-details-meta" aria-label="Exercise attributes">
-                <Meta icon={<MapPinIcon className="size-4" />} label="Body area" value={data.body_area_label || dash} />
-                <Meta icon={<SignalIcon className="size-4" />} label="Difficulty" value={data.difficulty_label || dash} />
-                <Meta icon={<BoltIcon className="size-4" />} label="Target muscle" value={data.target_muscle_label || dash} />
-                <Meta icon={<WrenchScrewdriverIcon className="size-4" />} label="Equipment" value={data.equipment_needed.trim() || dash} />
-              </ul>
-              <div className="exercise-details-overview__body">
-                {data.video_url && <article className="exercise-details-block"><h3 className="exercise-details-block__title">Video</h3><a href={data.video_url} target="_blank" rel="noopener noreferrer" className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue">Watch exercise video</a></article>}
-                <article className="exercise-details-block"><h3 className="exercise-details-block__title">Description</h3>{data.desc.trim() ? <p className="exercise-details-block__text">{data.desc}</p> : <p className="exercise-details-block__empty">No description provided.</p>}</article>
-                <article className="exercise-details-block exercise-details-block--flow">
-                  <h3 className="exercise-details-block__title">Exercise flow</h3>
-                  {data.instruction_steps.length > 1 ? <ol className="exercise-details-flow">{data.instruction_steps.map((step, index) => <li key={`${index}-${step}`} className="exercise-details-flow__step"><span className="exercise-details-flow__index" aria-hidden="true">{index + 1}</span><p className="exercise-details-flow__text">{step}</p></li>)}</ol> : data.instruction_steps.length === 1 ? <p className="exercise-details-block__text exercise-details-block__text--pre">{data.instruction_steps[0]}</p> : <p className="exercise-details-block__empty">No instructions provided.</p>}
-                </article>
-              </div>
+        <Card title="Exercise overview" subtitle="Key attributes, purpose, and how to perform this movement.">
+          <Stack gap="4">
+            <DescriptionList
+              columns={2}
+              items={[
+                { label: 'Body area', value: data.body_area_label || dash },
+                { label: 'Difficulty', value: data.difficulty_label || dash },
+                { label: 'Target muscle', value: data.target_muscle_label || dash },
+                { label: 'Equipment', value: data.equipment_needed.trim() || dash },
+              ]}
+            />
+            {data.video_url ? (
+              <p>
+                <a href={data.video_url} target="_blank" rel="noopener noreferrer">Watch exercise video</a>
+              </p>
+            ) : null}
+            <div>
+              <p>Description</p>
+              {data.desc.trim() ? <p>{data.desc}</p> : <p>No description provided.</p>}
             </div>
-          </div>
-        </div>
-      </section>
+            <div>
+              <p>Exercise flow</p>
+              {data.instruction_steps.length > 1 ? (
+                <ol>
+                  {data.instruction_steps.map((step, index) => (
+                    <li key={`${index}-${step}`}>{step}</li>
+                  ))}
+                </ol>
+              ) : data.instruction_steps.length === 1 ? (
+                <p>{data.instruction_steps[0]}</p>
+              ) : (
+                <p>No instructions provided.</p>
+              )}
+            </div>
+          </Stack>
+        </Card>
 
-      <section className="exercise-details-gallery" aria-labelledby="exercise-gallery-heading">
-        <div className="exercise-details-section__head">
-          <Button variant="secondary" type="button" aria-expanded={galleryOpen} aria-controls="exercise-gallery-body" onClick={() => setGalleryOpen((open) => !open)}>
-            <div className="exercise-details-gallery__intro"><h2 id="exercise-gallery-heading" className="exercise-details-gallery__title">Attachments</h2><p className="exercise-details-gallery__lead">Images, PDFs, and supporting documents (up to 5).</p></div>
-          </Button>
-          <div className="exercise-details-section__actions">
-            {data.can_edit && <Button variant="secondary" type="button" onClick={() => { setGalleryOpen(true); setUploadOpen(true); }}><ArrowUpTrayIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" /><span className="pcd-btn__label">Upload attachment</span></Button>}
-            <Button variant="secondary" type="button" aria-expanded={galleryOpen} aria-controls="exercise-gallery-body" aria-label="Toggle attachments" onClick={() => setGalleryOpen((open) => !open)}><ChevronDownIcon className="pcd-icon pcd-icon--sm" /></Button>
-          </div>
-        </div>
-        <div id="exercise-gallery-body" className={`ed-section-collapse${galleryOpen ? ' ed-section-collapse--open' : ''}`} inert={!galleryOpen}>
-          <div className="ed-section-collapse__inner"><div className="exercise-details-section__body"><div className="exercise-details-gallery__body">
-            {data.documents.length === 0 ? <p className="exercise-details-block__empty">No attachments yet.</p> : (
-              <div className="exercise-details-gallery__grid">
-                {data.documents.map((document) => {
-                  const category = document.category.toUpperCase();
-                  const meta = document.file_size ? `${category} · ${document.file_size}` : category;
-                  return (
-                    <article key={document.id} className={`exercise-details-gallery__frame${document.is_image ? ' exercise-details-gallery__frame--image' : ''}${document.is_pdf ? ' exercise-details-gallery__frame--pdf' : ''}${!document.is_image && !document.is_pdf ? ' exercise-details-gallery__frame--document' : ''}`}>
-                      <Button variant="secondary" type="button" onClick={() => setPreview(document)}>{document.is_image ? <img src={document.url} alt={`${data.name} demonstration image`} /> : <span>{document.file_name}</span>}</Button>
-                      <p className="exercise-details-gallery__meta">{meta}</p>
-                      {data.can_edit && <Button variant="secondary" type="button" onClick={() => setRemoveDoc(document)}>Remove</Button>}
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </div></div></div>
-        </div>
-      </section>
+        <Card
+          title="Attachments"
+          subtitle="Images, PDFs, and supporting documents (up to 5)."
+          actions={data.can_edit ? (
+            <Button variant="secondary" type="button" onClick={() => setUploadOpen(true)}>Upload attachment</Button>
+          ) : undefined}
+        >
+          {data.documents.length === 0 ? (
+            <EmptyState title="No attachments yet." size="compact" />
+          ) : (
+            <FileList
+              files={data.documents.map((document) => ({
+                id: document.id,
+                name: document.file_name,
+                meta: document.file_size ? `${document.category.toUpperCase()} · ${document.file_size}` : document.category.toUpperCase(),
+                href: document.url,
+                onRemove: data.can_edit ? () => setRemoveDoc(document) : undefined,
+              }))}
+            />
+          )}
+        </Card>
 
-      <section className="exercise-details-session-usage" aria-labelledby="physio-session-usage-heading">
-        <SectionHead id="physio-session-usage-heading" title="Session usage" lead="Workout session records for this exercise across your patients (injury therapist matches your account)." open={usageOpen} onToggle={() => setUsageOpen((open) => !open)} controls="exercise-session-usage-body" label="Toggle session usage" flush />
-        <div id="exercise-session-usage-body" className={`ed-section-collapse${usageOpen ? ' ed-section-collapse--open' : ''}`} inert={!usageOpen}>
-          <div className="ed-section-collapse__inner"><div className="exercise-details-section__body">
-            <section className="exercises-filters physio-exercise-details__usage-filters" aria-label="Filter session usage">
-              <div className="physio-exercise-details__usage-filters-row">
-                <div className="filter-search physio-exercise-details__usage-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13Zm0-2a8.5 8.5 0 1 0 5.33 15.13l4.02 4.02l1.41-1.41l-4.02-4.02A8.5 8.5 0 0 0 10.5 2Z" /></svg><Input type="search" placeholder="Search patient or case name…" value={search} autoComplete="off" onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></div>
-                <label className="exercises-filters__field"><span className="exercises-filters__label">Patient</span><Select value={patientId} onChange={(event) => { setPatientId(event.target.value); setPage(1); }}><option value="">All patients</option>{usage.data?.patient_filter_options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</Select></label>
-                <label className="exercises-filters__field"><span className="exercises-filters__label">Case</span><Select value={injuryId} onChange={(event) => { setInjuryId(event.target.value); setPage(1); }}><option value="">All cases</option>{usage.data?.injury_filter_options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</Select></label>
-                <label className="exercises-filters__field"><span className="exercises-filters__label">Date</span><Select value={preset} onChange={(event) => { setPreset(event.target.value); setPage(1); }}><option value="all">All time</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option><option value="90d">Last 90 days</option><option value="custom">Custom range</option></Select></label>
+        <Card title="Session usage" subtitle="Workout session records for this exercise across your patients.">
+          <Stack gap="4">
+            <Toolbar
+              search={(
+                <SearchInput
+                  value={search}
+                  placeholder="Search patient or case name…"
+                  onChange={(value) => {
+                    setSearch(value);
+                    setPage(1);
+                  }}
+                />
+              )}
+              filters={(
+                <>
+                  <FilterSelect
+                    label="Patient"
+                    value={patientId}
+                    onChange={(value) => { setPatientId(value); setPage(1); }}
+                    options={[
+                      { value: '', label: 'All patients' },
+                      ...(usage.data?.patient_filter_options.map((option) => ({ value: option.id, label: option.label })) ?? []),
+                    ]}
+                  />
+                  <FilterSelect
+                    label="Case"
+                    value={injuryId}
+                    onChange={(value) => { setInjuryId(value); setPage(1); }}
+                    options={[
+                      { value: '', label: 'All cases' },
+                      ...(usage.data?.injury_filter_options.map((option) => ({ value: option.id, label: option.label })) ?? []),
+                    ]}
+                  />
+                  <FilterSelect
+                    label="Date"
+                    value={preset}
+                    onChange={(value) => { setPreset(value); setPage(1); }}
+                    options={[
+                      { value: 'all', label: 'All time' },
+                      { value: '7d', label: 'Last 7 days' },
+                      { value: '30d', label: 'Last 30 days' },
+                      { value: '90d', label: 'Last 90 days' },
+                      { value: 'custom', label: 'Custom range' },
+                    ]}
+                  />
+                </>
+              )}
+              actions={filtersActive ? (
+                <Button
+                  variant="ghost"
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setPatientId('');
+                    setInjuryId('');
+                    setPreset('all');
+                    setFrom('');
+                    setTo('');
+                    setPage(1);
+                  }}
+                >
+                  Reset filters
+                </Button>
+              ) : undefined}
+            />
+            {preset === 'custom' ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <Field id="usage-from" label="From">
+                  <Input id="usage-from" type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} />
+                </Field>
+                <Field id="usage-to" label="To">
+                  <Input id="usage-to" type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} />
+                </Field>
               </div>
-              {preset === 'custom' && <div className="exercises-filters__grid physio-exercise-details__usage-custom-dates"><label className="exercises-filters__field"><span className="exercises-filters__label">From</span><Input type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} /></label><label className="exercises-filters__field"><span className="exercises-filters__label">To</span><Input type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} /></label></div>}
-              {filtersActive && <div className="exercises-filters__foot"><Button variant="ghost" type="button" onClick={() => { setSearch(''); setPatientId(''); setInjuryId(''); setPreset('all'); setFrom(''); setTo(''); setPage(1); }}><span className="pcd-btn__label">Reset filters</span></Button><p className="exercises-filters__summary">Filters active — page <strong>{usage.data?.pagination.current_page ?? 1}</strong> of <strong>{usage.data?.pagination.last_page ?? 1}</strong></p></div>}
-            </section>
-            {usage.isLoading && <p className="physio-exercise-details__usage-empty">Loading session usage…</p>}
-            {!usage.isLoading && usage.data && usage.data.stats.total === 0 && !filtersActive && <p className="physio-exercise-details__usage-empty">This exercise is not used in any of your patients&apos; workout sessions yet.</p>}
-            {!usage.isLoading && usage.data && usage.data.stats.total === 0 && filtersActive && <p className="physio-exercise-details__usage-empty">No rows match the current filters.</p>}
-            {(usage.data?.rows.length ?? 0) > 0 && (
-              <div className="physio-exercise-details__table-wrap">
-                <table className="physio-exercise-details__table">
-                  <thead><tr><th scope="col">Patient</th><th scope="col">Session date</th><th scope="col">Case</th><th scope="col">Sets</th><th scope="col">Reps</th><th scope="col">Weight</th><th scope="col">Duration</th><th scope="col">Notes</th></tr></thead>
-                  <tbody>
-                    {usage.data?.rows.map((row) => (
-                      <tr key={row.id}>
-                        <td data-label="Patient"><span className="physio-exercise-details__patient-name">{row.patient_name}</span></td>
-                        <td data-label="Session date">{row.date || dash}</td>
-                        <td data-label="Case"><span className="physio-exercise-details__case-title">{row.injury_title || dash}</span>{row.injury_body_area && <span className="physio-exercise-details__case-area">{row.injury_body_area}</span>}</td>
-                        <td data-label="Sets">{row.sets ?? dash}</td>
-                        <td data-label="Reps">{row.reps ?? dash}</td>
-                        <td data-label="Weight">{row.weight_label}</td>
-                        <td data-label="Duration">{row.duration_label}</td>
-                        <td data-label="Notes" className="physio-exercise-details__notes-cell">{row.notes || dash}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {(usage.data?.pagination.last_page ?? 1) > 1 && (
-              <section className="physio-exercise-details__pagination" aria-label="Session usage pagination">
-                <div className="physio-exercise-details__pagination-wrap">
-                  <p className="physio-exercise-details__pagination-info">Showing <strong>{usage.data?.pagination.from}</strong>–<strong>{usage.data?.pagination.to}</strong> of <strong>{usage.data?.pagination.total.toLocaleString()}</strong></p>
-                  <div className="physio-exercise-details__pagination-controls" role="navigation" aria-label="Page navigation">
-                    <Button variant="secondary" type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}><ChevronDownIcon className="rotate-90" /></Button>
-                    {pages.map((number) => <Button variant="secondary" key={number} type="button" aria-current={number === page ? 'page' : undefined} onClick={() => setPage(number)}>{number}</Button>)}
-                    <Button variant="secondary" type="button" aria-label="Next page" disabled={page >= (usage.data?.pagination.last_page ?? 1)} onClick={() => setPage((current) => current + 1)}><ChevronDownIcon className="-rotate-90" /></Button>
-                  </div>
-                </div>
-              </section>
-            )}
-          </div></div>
-        </div>
-      </section>
+            ) : null}
 
-      <ExerciseFormModal idPrefix="physio-details-edit" fields={fields} onChange={setFields} options={data.catalog} legacy={data.legacy} errors={errors} busy={save.isPending} title="Edit exercise" subtitle="Update this exercise." dialogId="physio-exercise-details-edit" open={editing} onClose={() => setEditing(false)} submitLabel="Save changes" busyLabel="Saving…" onSubmit={() => save.mutate()} />
-      <ConfirmModal title="Delete exercise?" subtitle={`Remove ${data.name} from your library.`} dialogId="physio-delete-exercise" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)}  onConfirm={() => remove.mutate()} confirmLabel="Delete exercise" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="danger">
-        <p className="tm-confirm-text">This cannot be undone. Exercises already used in a session stay on those sessions and cannot be deleted.</p>
+            {!usage.isLoading && usage.data && usage.data.stats.total === 0 ? (
+              <EmptyState
+                size="compact"
+                title={filtersActive ? 'No rows match the current filters.' : "This exercise is not used in any of your patients' workout sessions yet."}
+              />
+            ) : (
+              <DataTable
+                columns={[
+                  { key: 'patient_name', header: 'Patient' },
+                  { key: 'date', header: 'Session date', render: (row) => row.date || dash },
+                  {
+                    key: 'case',
+                    header: 'Case',
+                    render: (row) => [row.injury_title || dash, row.injury_body_area].filter(Boolean).join(' · '),
+                  },
+                  { key: 'sets', header: 'Sets', render: (row) => row.sets ?? dash },
+                  { key: 'reps', header: 'Reps', render: (row) => row.reps ?? dash },
+                  { key: 'weight_label', header: 'Weight' },
+                  { key: 'duration_label', header: 'Duration' },
+                  { key: 'notes', header: 'Notes', render: (row) => row.notes || dash },
+                ]}
+                rows={usage.data?.rows ?? []}
+                loading={usage.isLoading}
+                rowKey={(row) => row.id}
+              />
+            )}
+
+            {(usage.data?.pagination.last_page ?? 1) > 1 ? (
+              <Pagination
+                page={page}
+                lastPage={usage.data?.pagination.last_page ?? 1}
+                onPage={setPage}
+                total={usage.data?.pagination.total}
+                perPage={Math.max(1, (usage.data?.pagination.to ?? 1) - (usage.data?.pagination.from ?? 1) + 1)}
+                label="sessions"
+                showSummary
+              />
+            ) : null}
+          </Stack>
+        </Card>
+      </Stack>
+
+      <ExerciseFormModal
+        idPrefix="physio-details-edit"
+        fields={fields}
+        onChange={setFields}
+        options={data.catalog}
+        legacy={data.legacy}
+        errors={errors}
+        busy={save.isPending}
+        title="Edit exercise"
+        subtitle="Update this exercise."
+        dialogId="physio-exercise-details-edit"
+        open={editing}
+        onClose={() => setEditing(false)}
+        submitLabel="Save changes"
+        busyLabel="Saving…"
+        onSubmit={() => save.mutate()}
+      />
+      <ConfirmModal
+        title="Delete exercise?"
+        subtitle={`Remove ${data.name} from your library.`}
+        dialogId="physio-delete-exercise"
+        open={deleting}
+        locked={remove.isPending}
+        onClose={() => setDeleting(false)}
+        onConfirm={() => remove.mutate()}
+        confirmLabel="Delete exercise"
+        busy={remove.isPending}
+        busyLabel="Deleting…"
+        confirmDisabled={remove.isPending}
+        variant="danger"
+      >
+        <p>This cannot be undone. Exercises already used in a session stay on those sessions and cannot be deleted.</p>
       </ConfirmModal>
-      <FormModal title="Upload attachment" subtitle="PDF, JPEG, PNG, or WebP up to 20 MB." dialogId="physio-upload-exercise-document" open={uploadOpen} locked={upload.isPending} onClose={() => { if (!upload.isPending) setUploadOpen(false); }}>
-        <form onSubmit={(event) => { event.preventDefault(); if (!upload.isPending && event.currentTarget.reportValidity()) upload.mutate(); }}>
-          <div className="tm-form-body"><div className="tm-field tm-field--full"><label htmlFor="physio-upload-file" className="tm-label">File <span className="tm-required">*</span></label><Input id="physio-upload-file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></div></div>
-          <div className="tm-footer"><Button variant="secondary" type="button" disabled={upload.isPending} onClick={() => setUploadOpen(false)}>Cancel</Button><Button variant="primary" type="submit" disabled={upload.isPending} busy={upload.isPending} busyLabel="Uploading…">Upload</Button></div>
-        </form>
+      <FormModal
+        title="Upload attachment"
+        subtitle="PDF, JPEG, PNG, or WebP up to 20 MB."
+        dialogId="physio-upload-exercise-document"
+        open={uploadOpen}
+        locked={upload.isPending}
+        onClose={() => {
+          if (!upload.isPending) setUploadOpen(false);
+        }}
+        submitLabel="Upload"
+        busyLabel="Uploading…"
+        busy={upload.isPending}
+        onSubmit={() => {
+          if (!upload.isPending && file) upload.mutate();
+        }}
+      >
+        <Field id="physio-upload-file" label="File" required>
+          <Input
+            id="physio-upload-file"
+            type="file"
+            required
+            accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+          />
+        </Field>
       </FormModal>
-      <ConfirmModal title="Remove attachment?" subtitle={removeDoc?.file_name ?? ''} dialogId="physio-delete-exercise-document" open={removeDoc !== null} locked={dropDocument.isPending} onClose={() => setRemoveDoc(null)}  onConfirm={() => removeDoc && dropDocument.mutate(removeDoc.id)} confirmLabel="Remove" busy={dropDocument.isPending} busyLabel="Removing…" confirmDisabled={dropDocument.isPending} variant="danger" />
+      <ConfirmModal
+        title="Remove attachment?"
+        subtitle={removeDoc?.file_name ?? ''}
+        dialogId="physio-delete-exercise-document"
+        open={removeDoc !== null}
+        locked={dropDocument.isPending}
+        onClose={() => setRemoveDoc(null)}
+        onConfirm={() => removeDoc && dropDocument.mutate(removeDoc.id)}
+        confirmLabel="Remove"
+        busy={dropDocument.isPending}
+        busyLabel="Removing…"
+        confirmDisabled={dropDocument.isPending}
+        variant="danger"
+      />
       <FormModal title={preview?.file_name ?? 'Attachment'} dialogId="physio-exercise-attachment" open={preview !== null} onClose={() => setPreview(null)}>
         {preview?.is_image ? <img src={preview.url} alt={preview.file_name} /> : <a href={preview?.url} target="_blank" rel="noopener noreferrer">{preview?.file_name}</a>}
       </FormModal>
-    </div>
-  
-  
     </Page>
-  );
-}
-
-function Meta({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  return <li className="exercise-details-meta__item"><span className="exercise-details-meta__icon" aria-hidden="true">{icon}</span><span className="exercise-details-meta__copy"><span className="exercise-details-meta__label">{label}</span><span className="exercise-details-meta__value">{value}</span></span></li>;
-}
-
-function SectionHead({ id, title, lead, open, onToggle, controls, label, flush = false }: { id: string; title: string; lead: string; open: boolean; onToggle: () => void; controls: string; label: string; flush?: boolean }) {
-  return (
-    <div className={`exercise-details-section__head${flush ? ' exercise-details-section__head--flush' : ''}`}>
-      <Button variant="secondary" type="button" aria-expanded={open} aria-controls={controls} onClick={onToggle}>
-        <div className="exercise-details-overview__intro"><h2 id={id} className={flush ? 'exercise-details-session-usage__title' : 'exercise-details-overview__title'}>{title}</h2><p className={flush ? 'exercise-details-session-usage__lead' : 'exercise-details-overview__lead'}>{lead}</p></div>
-      </Button>
-      <Button variant="secondary" type="button" aria-expanded={open} aria-controls={controls} aria-label={label} onClick={onToggle}><ChevronDownIcon className="pcd-icon pcd-icon--sm" /></Button>
-    </div>
-  
   );
 }
