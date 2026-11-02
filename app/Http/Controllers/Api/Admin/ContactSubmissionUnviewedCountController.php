@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * GET /api/admin/contact-submissions/unviewed-count — the Contact Submissions sidebar badge
- * (today: App\Livewire\ContactSubmissionBadge, polled every 45 s).
+ * (today: the SPA contact-submission badge poll, every 45 s).
  */
 final class ContactSubmissionUnviewedCountController
 {

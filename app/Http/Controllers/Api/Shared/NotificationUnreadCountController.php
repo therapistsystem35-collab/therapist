@@ -11,7 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * GET /api/{admin|physio|patient}/notifications/unread-count — the sidebar Notifications badge
- * (today: App\Livewire\NotificationBadge). Realtime updates arrive over Echo; this is the initial
+ * (today: the SPA notification unread badge). Realtime updates arrive over Echo; this is the initial
  * load and the fallback refetch.
  */
 final class NotificationUnreadCountController

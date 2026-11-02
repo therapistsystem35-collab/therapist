@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * PUT /api/physio/panel-theme — the header theme selector (today: App\Livewire\PhysioThemeSelector::setTheme).
+ * PUT /api/physio/panel-theme — the header theme selector (SPA panel theme).
  */
 final class PanelThemeController
 {

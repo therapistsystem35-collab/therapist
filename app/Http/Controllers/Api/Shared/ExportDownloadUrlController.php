@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 /**
  * POST /api/{panel}/notifications/{notification}/export-download — the download URL of an `export_ready`
- * inbox notification, for the realtime auto-download (today: App\Livewire\ExportAutoDownload).
+ * inbox notification, for the realtime SPA auto-download.
  *
  * The id arrives in the Echo inbox payload (NotificationInboxUpdated), so it is the raw notification id;
  * it is only ever resolved inside the signed-in user's own inbox (findForUser), never across users.
