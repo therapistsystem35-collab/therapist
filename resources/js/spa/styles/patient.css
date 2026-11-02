@@ -8,7 +8,6 @@
 @import '../../../../public/css/filament/Patient/Pages/reports.css' layer(legacy);
 @import '../../../../public/css/filament/Patient/Pages/therapist-detail.css' layer(legacy);
 @import '../../../../public/css/filament/Patient/Pages/case-detail.css' layer(legacy);
-@import '../../../../public/css/filament/Patient/Pages/profile.css' layer(legacy);
 @import '../../../../public/css/filament/Patient/Pages/book-appointment.css' layer(legacy);
 @import '../../../../public/css/filament/shared/notifications.css' layer(legacy);
 @import '../../../../public/css/filament/Patient/Pages/dark-overrides.css' layer(legacy);
