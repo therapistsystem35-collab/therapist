@@ -1,20 +1,12 @@
+import { Text } from '../../components/ui/Text';
 import { useMemo, useState } from 'react';
-import {
-  ArchiveBoxIcon,
-  ArrowPathIcon,
-  ChartBarIcon,
-  DocumentTextIcon,
-  EllipsisHorizontalIcon,
-  EyeIcon,
-  MagnifyingGlassIcon,
-  PlusIcon,
-  TrashIcon,
-} from '../../components/icons';
+import { ArchiveBoxIcon, ArrowPathIcon, ChartBarIcon, DocumentTextIcon, EllipsisHorizontalIcon, EyeIcon, Icon, MagnifyingGlassIcon, PlusIcon, TrashIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SearchInput } from '../../components/form/SearchInput';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { Badge } from '../../components/ui/Badge';
-import { Button } from '../../components/ui/Button';
+import { Button, ButtonLink } from '../../components/ui/Button';
+import { IconTile } from '../../components/ui/IconTile';
 import { Card } from '../../components/ui/Card';
 import { DropdownMenu } from '../../components/ui/DropdownMenu';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -25,7 +17,6 @@ import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
-import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 
@@ -119,13 +110,9 @@ export function TemplatesPage() {
           title="Templates"
           subtitle="Build reusable patient intake and assessment forms."
           actions={(
-            <PanelLink
-              to="/physio-dashboard/templates/create"
-              className="inline-flex h-control items-center gap-2 rounded-control border border-primary bg-primary px-[0.85rem] text-control font-medium text-white hover:bg-[color-mix(in_srgb,var(--color-primary)_82%,black)]"
-            >
-              <PlusIcon className="size-4" aria-hidden="true" />
+            <ButtonLink to="/physio-dashboard/templates/create" icon={<Icon icon={PlusIcon} />}>
               Create template
-            </PanelLink>
+            </ButtonLink>
           )}
         />
 
@@ -140,27 +127,30 @@ export function TemplatesPage() {
         ) : null}
 
         {visible.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {visible.map((template) => (
               <Card key={template.id}>
                 <Stack gap="3">
                   <div className="flex items-start justify-between gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-[color-mix(in_srgb,var(--color-primary)_12%,var(--color-surface))] text-primary">
-                      {template.icon === 'chart-bar' ? <ChartBarIcon className="size-5" aria-hidden="true" /> : <DocumentTextIcon className="size-5" aria-hidden="true" />}
-                    </span>
+                    <IconTile>
+                      {template.icon === 'chart-bar' ? <Icon icon={ChartBarIcon} size="md" /> : <Icon icon={DocumentTextIcon} size="md" />}
+                    </IconTile>
                     <Cluster>
-                      <PanelLink
+                      <ButtonLink
                         to={`/physio-dashboard/templates/create?template_id=${encodeURIComponent(template.id)}`}
-                        className="inline-flex size-8 items-center justify-center rounded-control border border-border text-foreground hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,transparent)]"
+                        variant="secondary"
+                        size="sm"
+                        iconOnly
                         aria-label="View template"
                         title="View"
+                        icon={<Icon icon={EyeIcon} />}
                       >
-                        <EyeIcon className="size-4" aria-hidden="true" />
-                      </PanelLink>
+                        View template
+                      </ButtonLink>
                       <DropdownMenu
                         align="end"
                         trigger={(
-                          <Button variant="secondary" size="sm" iconOnly type="button" aria-label="More actions" icon={<EllipsisHorizontalIcon className="size-4" aria-hidden="true" />}>
+                          <Button variant="secondary" size="sm" iconOnly type="button" aria-label="More actions" icon={<Icon icon={EllipsisHorizontalIcon} />}>
                             More actions
                           </Button>
                         )}
@@ -175,9 +165,9 @@ export function TemplatesPage() {
                               setPending(template);
                             }}
                             icon={
-                              template.action === 'Delete' ? <TrashIcon className="size-4" aria-hidden="true" />
-                                : template.action === 'Activate' ? <ArrowPathIcon className="size-4" aria-hidden="true" />
-                                  : <ArchiveBoxIcon className="size-4" aria-hidden="true" />
+                              template.action === 'Delete' ? <Icon icon={TrashIcon} />
+                                : template.action === 'Activate' ? <Icon icon={ArrowPathIcon} />
+                                  : <Icon icon={ArchiveBoxIcon} />
                             }
                           >
                             {template.action}
@@ -193,11 +183,11 @@ export function TemplatesPage() {
                     {!template.is_system && template.publication_label ? <Badge>{template.publication_label}</Badge> : null}
                   </Cluster>
 
-                  <div className="min-w-0">
-                    <h2 className="truncate text-base font-semibold text-foreground" title={template.name}>{template.name}</h2>
-                    <p className="mt-1 line-clamp-3 text-control text-muted" title={template.description || 'No description provided.'}>
+                  <div className="grid min-w-0 gap-1">
+                    <Text as="h2" size="base" weight="semibold" truncate title={template.name}>{template.name}</Text>
+                    <Text tone="muted" clamp title={template.description || 'No description provided.'}>
                       {template.description || 'No description provided.'}
-                    </p>
+                    </Text>
                   </div>
                 </Stack>
               </Card>
@@ -223,8 +213,8 @@ export function TemplatesPage() {
       >
         {pending ? (
           <Stack gap="2">
-            {pending.name.trim() !== '' ? <p className="font-medium text-foreground" title={pending.name}>{pending.name}</p> : null}
-            <p className="text-control text-muted">{copy?.body}</p>
+            {pending.name.trim() !== '' ? <Text weight="medium" title={pending.name}>{pending.name}</Text> : null}
+            <Text tone="muted">{copy?.body}</Text>
           </Stack>
         ) : null}
       </ConfirmModal>

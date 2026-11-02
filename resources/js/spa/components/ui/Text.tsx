@@ -29,21 +29,24 @@ export function Text({
   weight = 'normal',
   truncate = false,
   preWrap = false,
+  clamp = false,
   title,
   id,
   children,
 }: {
-  as?: 'p' | 'span' | 'div' | 'strong';
+  as?: 'p' | 'span' | 'div' | 'strong' | 'h2' | 'h3';
   tone?: keyof typeof TONE;
   size?: keyof typeof SIZE;
   weight?: keyof typeof WEIGHT;
   truncate?: boolean;
   preWrap?: boolean;
+  /** Cut to three lines. */
+  clamp?: boolean;
   title?: string;
   id?: string;
   children?: ReactNode;
 }) {
-  const className = [SIZE[size], TONE[tone], WEIGHT[weight], truncate ? 'truncate' : '', preWrap ? 'whitespace-pre-wrap' : '']
+  const className = [SIZE[size], TONE[tone], WEIGHT[weight], truncate ? 'truncate' : '', preWrap ? 'whitespace-pre-wrap' : '', clamp ? 'line-clamp-3' : '']
     .filter(Boolean)
     .join(' ');
 

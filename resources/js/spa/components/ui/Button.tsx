@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
+import { PanelLink } from '../../lib/navigation/PanelLink';
 
 /**
  * The one button. Height, padding, radius, and focus come from the theme tokens.
@@ -23,6 +24,18 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | '
   icon?: ReactNode;
 };
 
+function buttonClass(variant: ButtonVariant, size: ButtonSize, iconOnly: boolean): string {
+  const sizeClass = iconOnly
+    ? size === 'sm'
+      ? 'size-8 p-0'
+      : 'size-control p-0'
+    : size === 'sm'
+      ? 'h-8 px-3 text-label'
+      : 'h-control px-[0.85rem] text-control';
+
+  return `inline-flex items-center justify-center gap-2 rounded-control border font-medium outline-none focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-60 ${sizeClass} ${VARIANT_CLASS[variant]}`;
+}
+
 export function Button({
   variant = 'primary',
   size = 'md',
@@ -35,18 +48,10 @@ export function Button({
   children,
   ...rest
 }: ButtonProps) {
-  const sizeClass = iconOnly
-    ? size === 'sm'
-      ? 'size-8 p-0'
-      : 'size-control p-0'
-    : size === 'sm'
-      ? 'h-8 px-3 text-label'
-      : 'h-control px-[0.85rem] text-control';
-
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-control border font-medium outline-none focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-60 ${sizeClass} ${VARIANT_CLASS[variant]}`}
+      className={buttonClass(variant, size, iconOnly)}
       disabled={disabled || busy}
       aria-busy={busy ? 'true' : undefined}
       {...rest}
@@ -54,5 +59,23 @@ export function Button({
       {busy ? <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" /> : icon}
       {iconOnly ? <span className="sr-only">{busy ? busyLabel : children}</span> : busy ? busyLabel : children}
     </button>
+  );
+}
+
+type ButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'style' | 'href'> & {
+  to: string;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  iconOnly?: boolean;
+  icon?: ReactNode;
+};
+
+/** A panel link that looks like Button (create, view). */
+export function ButtonLink({ to, variant = 'primary', size = 'md', iconOnly = false, icon, children, ...rest }: ButtonLinkProps) {
+  return (
+    <PanelLink to={to} className={buttonClass(variant, size, iconOnly)} {...rest}>
+      {icon}
+      {iconOnly ? <span className="sr-only">{children}</span> : children}
+    </PanelLink>
   );
 }
