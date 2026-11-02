@@ -7,7 +7,7 @@ declare(strict_types=1);
 | Empty State Component Architecture Guard (Phase 5)
 |--------------------------------------------------------------------------
 |
-| Ensures the shared <x-ui.empty-state> remains the canonical empty UI and
+| Ensures the shared React <EmptyState> remains the canonical empty UI and
 | that migrated weak/legacy BEM empty classes do not return in Blade views.
 |
 | Source: docs/[01] Checkpoints/empty-states/
@@ -16,12 +16,11 @@ declare(strict_types=1);
 
 $projectRoot = dirname(__DIR__, 3);
 
-it('keeps the shared empty-state component non-empty', function () use ($projectRoot): void {
+it('keeps the React empty-state component as the only one', function () use ($projectRoot): void {
     $blade = $projectRoot.'/resources/views/components/ui/empty-state.blade.php';
     $react = $projectRoot.'/resources/js/spa/components/ui/EmptyState.tsx';
 
-    expect(is_file($blade))->toBeTrue();
-    expect(filesize($blade))->toBeGreaterThan(0);
+    expect(is_file($blade))->toBeFalse();
     expect(is_file($react))->toBeTrue();
     expect(filesize($react))->toBeGreaterThan(0);
 });

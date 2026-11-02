@@ -213,5 +213,5 @@ test('dompdf exports, transactional emails, and appointment print views are expl
     expect(isExemptInlineStylePath('filament/admin/pages/storage.blade.php'))->toBeFalse();
     expect(isExemptInlineStylePath('filament/physio/patients/folders/medical-history.blade.php'))->toBeFalse();
     expect(isExemptInlineStylePath('filament/shared/pages/notifications.blade.php'))->toBeFalse();
-    expect(isExemptInlineStylePath('welcome.blade.php'))->toBeFalse();
+    expect(isExemptInlineStylePath('public/contact.blade.php'))->toBeFalse();
 });

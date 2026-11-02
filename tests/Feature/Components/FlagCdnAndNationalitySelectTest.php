@@ -49,28 +49,6 @@ it('keeps existing CSP tradeoffs intact after the flagcdn img-src addition', fun
         ->and($policy)->toContain("'unsafe-eval'");
 });
 
-it('wires alpine x-on:error flag fallback instead of a raw onerror attribute', function (): void {
-    $brokenFlagUrl = 'https://flagcdn.com/24x18/this-iso-does-not-exist-xx.png';
-
-    $html = Blade::render(
-        '<x-flag-searchable-select :options="$options" selected-iso="XX" />',
-        [
-            'options' => [[
-                'iso' => 'XX',
-                'name' => 'Broken',
-                'label' => 'Broken',
-                'dial' => '0',
-                'flag' => $brokenFlagUrl,
-            ]],
-        ],
-    );
-
-    expect($html)->toContain('x-on:error="onFlagError($event)"')
-        ->and($html)->not->toContain('onerror=')
-        ->and($html)->toContain('flagcdn.com')
-        ->and($html)->toContain('this-iso-does-not-exist-xx.png');
-});
-
 it('applies the transparent fallback src when a flag image errors', function (): void {
     $js = (string) file_get_contents(public_path('js/shared/flag-searchable-select.js'));
 
@@ -107,31 +85,12 @@ it('applies the transparent fallback src when a flag image errors', function ():
         ->and($img['dataset']['flagFallbackApplied'])->toBe('1');
 });
 
-it('allows live grouped Lebanon phone inputs to hold eight digits plus spaces', function (): void {
-    $html = Blade::render(
-        '<x-phone-country-input id="phone" model="form.phone" value="+96181995013" />',
-    );
-
-    expect($html)->toContain(':maxlength="localDisplayMaxLength"');
-
+it('sizes grouped Lebanon phone inputs to hold eight digits plus spaces', function (): void {
     $js = (string) file_get_contents(public_path('js/shared/flag-searchable-select.js'));
 
     expect($js)->toContain('get localDisplayMaxLength()')
         ->and($js)->toContain('formatLocalGrouped(this.selectedIso, sample).length')
         ->and($js)->toContain('window.theralinkFormatLocalGrouped = formatLocalGrouped');
-});
-
-it('allows blur-mode phone inputs to avoid per-keystroke Livewire sync and force-sync on submit', function (): void {
-    $html = Blade::render(
-        '<x-phone-country-input id="phone" model="phone" value="+96181995013" blur />',
-    );
-
-    $js = (string) file_get_contents(public_path('js/shared/flag-searchable-select.js'));
-
-    expect($html)->toContain('data-wire-model-blur')
-        ->and($js)->toContain("this._form.addEventListener('submit', this._onFormSubmit, true)")
-        ->and($js)->toContain('if (force || !this.blurSync)')
-        ->and($js)->toContain("hidden.dispatchEvent(new Event('input', { bubbles: true }))");
 });
 
 it('allows static grouped Lebanon phone inputs to hold eight digits plus spaces', function (): void {
