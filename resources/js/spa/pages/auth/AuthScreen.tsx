@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button } from '../../components/ui/Button';
 import { CssGate } from '../../components/loading/CssGate';
+import { Button } from '../../components/ui/Button';
 import { spaConfig } from '../../lib/spaConfig';
 import { usePageStyles } from '../../lib/styles/usePageStyles';
+import { AuthFrame } from '../../shells/AuthLayout';
 
 function cspNonce(): string | undefined {
   return document.querySelector('meta[name="csp-nonce"]')?.getAttribute('content') ?? undefined;
@@ -25,12 +26,16 @@ export function AuthScreen({
   context,
   status,
   error,
+  beforeCard,
+  footer,
   children,
 }: {
   title: string;
   context?: string;
   status?: string | null;
   error?: string | null;
+  beforeCard?: ReactNode;
+  footer?: ReactNode;
   children?: ReactNode;
 }): ReactNode {
   const stylesReady = useAuthStyles();
@@ -38,26 +43,9 @@ export function AuthScreen({
   return (
     <>
       <CssGate state={stylesReady ? 'hidden' : 'active'} />
-      <div className="login-page">
-        <div className="login-card">
-          <header className="login-card__header">
-            <div className="login-card__logo-wrap">
-              <img
-                src="/Images/Logo-dashboards.webp"
-                alt="TheraLink Logo"
-                className="login-card__logo"
-                width={703}
-                height={497}
-              />
-            </div>
-            <h1 className="login-card__title">{title}</h1>
-            {context ? <p className="login-card__context">{context}</p> : null}
-          </header>
-          {status ? <div className="login-success">{status}</div> : null}
-          {error ? <div className="login-error">{error}</div> : null}
-          {children}
-        </div>
-      </div>
+      <AuthFrame title={title} context={context} status={status} error={error} beforeCard={beforeCard} footer={footer}>
+        {children}
+      </AuthFrame>
     </>
   );
 }

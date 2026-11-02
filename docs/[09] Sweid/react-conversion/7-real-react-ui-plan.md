@@ -349,7 +349,7 @@ These use their own Blade documents (`spa-auth`, `spa-booking`, `spa-public`) an
 
 | ✓ | Page | Size | Build with | Notes |
 |---|---|---|---|---|
-| [ ] | `auth/AuthScreen.tsx` (the frame) | 145 / 9 | `AuthLayout` with `Card` | One frame for every auth page. `login-*`. |
+| [x] | `auth/AuthScreen.tsx` (the frame) | 145 / 9 | `AuthLayout` with `Card` | One frame for every auth page. `login-*`. |
 | [ ] | `auth/LoginPage.tsx` | 425 / 31 | `Field`, `Input`, `Button`, `Checkbox`, `Alert` | The Turnstile widget stays as it is. `tests/Feature/Auth` must stay green. |
 | [ ] | `auth/AuthPages.tsx` (2FA, forgot, OTP, reset, confirm, verify, activate) | 291 / 19 | `Field`, `Input`, `Button`, `Alert` | All use `AuthScreen`. |
 | [ ] | `booking/BookingFlow.tsx` | 336 / 54 | `Card`, `SegmentedControl` (slots), `DatePicker`, `Field`, `Button` | `tlb-*`. Public; sets the clinic's `--color-primary`. |
