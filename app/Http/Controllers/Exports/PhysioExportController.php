@@ -120,41 +120,6 @@ final class PhysioExportController extends Controller
         ]);
     }
 
-    public function appointmentsDay(Request $request): RedirectResponse|JsonResponse
-    {
-        $this->authorizeTherapistProfile();
-        $this->authorizeDocumentExports();
-
-        return $this->queueExport(PhysioExportType::AppointmentsDayPdf, [
-            'year' => (int) $request->input('year', now()->year),
-            'month' => (int) $request->input('month', now()->month),
-            'day' => (int) $request->input('day', now()->day),
-        ]);
-    }
-
-    public function appointmentsWeek(Request $request): RedirectResponse|JsonResponse
-    {
-        $this->authorizeTherapistProfile();
-        $this->authorizeDocumentExports();
-
-        return $this->queueExport(PhysioExportType::AppointmentsWeekPdf, [
-            'year' => (int) $request->input('year', now()->year),
-            'month' => (int) $request->input('month', now()->month),
-            'day' => (int) $request->input('day', now()->day),
-        ]);
-    }
-
-    public function appointmentsMonth(Request $request): RedirectResponse|JsonResponse
-    {
-        $this->authorizeTherapistProfile();
-        $this->authorizeDocumentExports();
-
-        return $this->queueExport(PhysioExportType::AppointmentsMonthPdf, [
-            'year' => (int) $request->input('year', now()->year),
-            'month' => (int) $request->input('month', now()->month),
-        ]);
-    }
-
     /**
      * @return array<string, mixed>
      */
@@ -244,7 +209,7 @@ final class PhysioExportController extends Controller
     }
 
     /**
-     * The six non-analytics exports. Granted to every tier in this release;
+     * The non-analytics exports. Granted to every tier in this release;
      * the check exists so a plan can switch them off later.
      */
     private function authorizeDocumentExports(): void

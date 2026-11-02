@@ -80,9 +80,6 @@ $panel('physio', EnsureUserIsPhysioTherapist::class, function () use ($spa): voi
     Route::post('/exports/patient-record', [PhysioExportController::class, 'patientRecord'])->name('filament.physio.exports.patient-record');
     Route::post('/exports/case-report', [PhysioExportController::class, 'caseReport'])->name('filament.physio.exports.case-report');
     Route::post('/exports/income-statement', [PhysioExportController::class, 'incomeStatement'])->name('filament.physio.exports.income-statement');
-    Route::post('/exports/appointments/day', [PhysioExportController::class, 'appointmentsDay'])->name('filament.physio.exports.appointments.day');
-    Route::post('/exports/appointments/week', [PhysioExportController::class, 'appointmentsWeek'])->name('filament.physio.exports.appointments.week');
-    Route::post('/exports/appointments/month', [PhysioExportController::class, 'appointmentsMonth'])->name('filament.physio.exports.appointments.month');
     Route::get('/physio-exports/{exportRequest}/download', PhysioExportDownloadController::class)->name('filament.physio.exports.download');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('filament.physio.auth.logout');
 

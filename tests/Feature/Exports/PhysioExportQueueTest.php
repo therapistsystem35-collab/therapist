@@ -56,18 +56,6 @@ function physioExportPostRequestFor(User $therapist, PhysioExportType $type): ar
             'path' => '/physio-dashboard/exports/income-statement',
             'payload' => ['period' => 'monthly', 'currency' => 'USD'],
         ],
-        PhysioExportType::AppointmentsDayPdf => [
-            'path' => '/physio-dashboard/exports/appointments/day',
-            'payload' => ['year' => 2026, 'month' => 9, 'day' => 27],
-        ],
-        PhysioExportType::AppointmentsWeekPdf => [
-            'path' => '/physio-dashboard/exports/appointments/week',
-            'payload' => ['year' => 2026, 'month' => 9, 'day' => 27],
-        ],
-        PhysioExportType::AppointmentsMonthPdf => [
-            'path' => '/physio-dashboard/exports/appointments/month',
-            'payload' => ['year' => 2026, 'month' => 9],
-        ],
         PhysioExportType::PatientRecordPdf,
         PhysioExportType::CaseReportPdf => physioExportPatientRequestFor($therapist, $type),
     };
@@ -162,9 +150,6 @@ it('uses type-aware queued toast copy for physio exports', function (PhysioExpor
     'patient record pdf' => [PhysioExportType::PatientRecordPdf],
     'case report pdf' => [PhysioExportType::CaseReportPdf],
     'income statement pdf' => [PhysioExportType::IncomeStatementPdf],
-    'daily appointments pdf' => [PhysioExportType::AppointmentsDayPdf],
-    'weekly appointments pdf' => [PhysioExportType::AppointmentsWeekPdf],
-    'monthly appointments pdf' => [PhysioExportType::AppointmentsMonthPdf],
 ]);
 
 it('rejects a second concurrent physio export for the same therapist', function (): void {
