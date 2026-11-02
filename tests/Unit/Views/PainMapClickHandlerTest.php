@@ -8,14 +8,16 @@ uses(Tests\TestCase::class);
 
 it('places pain-map clicks on the canvas and serves the body chart through a picture element', function (): void {
     $page = File::get(base_path('resources/js/spa/pages/physio/patients/CaseDetailPage.tsx'));
+    $component = File::get(base_path('resources/js/spa/components/pain-map/PainMapImage.tsx'));
 
     expect($page)
-        ->toContain('PainImage')
+        ->toContain('PainMapImage')
+        ->toContain('getBoundingClientRect')
+        ->and($component)
         ->toContain('<picture')
         ->toContain('type="image/avif"')
         ->toContain('type="image/webp"')
-        ->toContain('/Images/pain_image.png')
-        ->toContain('getBoundingClientRect');
+        ->toContain('/Images/pain_image.png');
 });
 
 it('ships compressed avif and webp artwork with a png fallback', function (): void {
@@ -33,9 +35,10 @@ it('ships compressed avif and webp artwork with a png fallback', function (): vo
 });
 
 it('serves the body chart through a picture element with modern sources', function (): void {
-    $page = File::get(base_path('resources/js/spa/pages/physio/patients/CaseDetailPage.tsx'));
+    $component = File::get(base_path('resources/js/spa/components/pain-map/PainMapImage.tsx'));
 
-    expect($page)
+    expect($component)
+        ->toContain('pcd-pain-map-picture')
         ->toContain('<picture')
         ->toContain('type="image/avif"')
         ->toContain('type="image/webp"')

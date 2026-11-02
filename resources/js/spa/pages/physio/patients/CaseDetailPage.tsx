@@ -3,7 +3,7 @@ import { Select } from '../../../components/form/Select';
 import { Input } from '../../../components/form/Input';
 import { Field } from '../../../components/form/Field';
 import { Button } from '../../../components/ui/Button';
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConfirmModal } from '../../../components/modal/ConfirmModal';
@@ -17,7 +17,7 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { Cluster, Grid, Stack } from '../../../components/ui/layout';
 import { Page } from '../../../components/ui/Page';
 import { Tabs } from '../../../components/ui/Tabs';
-import { PainMapStyles } from '../../../components/pain-map/PainMapStyles';
+import { PainMapImage, type PainMapPoint } from '../../../components/pain-map/PainMapImage';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';
@@ -25,7 +25,7 @@ import { PanelLink } from '../../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { toast } from '../../../lib/toast/toast';
 
-type Point = { x: number; y: number; severity: string };
+type Point = PainMapPoint;
 type SessionCard = { id: string; date: string | null; date_label: string; duration: number | null; pain_before: number | null; pain_after: number | null };
 type Entry = { id: string; name: string; filled: boolean };
 type CasePayload = {
@@ -88,10 +88,6 @@ type BriefPayload = {
   history: { id: string; when: string; preview: string }[];
 };
 type ExerciseCard = { id: string; name: string };
-
-function markerStyle(point: Point): CSSProperties {
-  return { '--pm-left': `${point.x * 100}%`, '--pm-top': `${point.y * 100}%` } as CSSProperties;
-}
 
 export function CaseDetailPage() {
   const [params, setParams] = useSearchParams();
@@ -332,7 +328,7 @@ export function CaseDetailPage() {
                     setModal('pain');
                   }}
                 >
-                  <PainImage variant="thumb" points={data.pain_points} alt="Pain map thumbnail" />
+                  <PainMapImage variant="thumb" points={data.pain_points} alt="Pain map thumbnail" />
                   <span className="text-control text-foreground">
                     {data.pain_points.length} point{data.pain_points.length === 1 ? '' : 's'}
                   </span>
@@ -714,7 +710,6 @@ export function CaseDetailPage() {
       </FormModal>
       <TextModal title="Discharge summary" open={modal === 'discharge'} value={discharge} error={errors.caseFieldEdit_discharge_summary} busy={mutate.isPending} onChange={setDischarge} onClose={() => setModal(null)} onSave={() => mutate.mutate({ method: 'put', path: `${base()}/discharge`, body: { caseFieldEdit_discharge_summary: discharge } })} />
 
-      <PainMapStyles />
       <FormModal title="Pain Map" subtitle="Case Info" open={modal === 'pain'} dialogId="pain-map" size="wide" locked={mutate.isPending} onClose={() => setModal(null)}>
         {data.closed ? <p>This case is closed — the pain map is read-only.</p> : (
           <div>
@@ -729,7 +724,7 @@ export function CaseDetailPage() {
             const rect = event.currentTarget.getBoundingClientRect();
             setPoints((current) => [...current, { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height, severity }]);
           }}>
-            <PainImage variant="full" points={points} alt="Pain map body chart" />
+            <PainMapImage variant="full" points={points} alt="Pain map body chart" />
           </div>
           <div>
             <span>{points.length} points</span>
@@ -758,8 +753,8 @@ export function CaseDetailPage() {
       <FormModal title="Add exercise" open={modal === 'exercise'} dialogId="add-exercise" locked={mutate.isPending} onClose={() => setModal(null)}>
         <Stack gap="4">
           {exercises.data?.data.length ? (
-            <Field id="exercise-id" label="Exercise" error={errors.exerciseForm_exercise_id}>
-              <Select id="exercise-id" value={exerciseId} onChange={(event) => setExerciseId(event.target.value)}>
+            <Field id="select-exercise" label="Exercise" error={errors.exerciseForm_exercise_id}>
+              <Select id="select-exercise" value={exerciseId} onChange={(event) => setExerciseId(event.target.value)}>
                 <option value="">Select an exercise</option>
                 {exercises.data.data.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
               </Select>
@@ -789,8 +784,8 @@ export function CaseDetailPage() {
 
       <FormModal title="Assign template" open={modal === 'template' || modal === 'case-template'} dialogId="assign-template" locked={mutate.isPending} onClose={() => setModal(null)}>
         <Stack gap="4">
-          <Field id="template-id" label="Template">
-            <Select id="template-id" value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
+          <Field id="select-template" label="Template">
+            <Select id="select-template" value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
               <option value="">Select a template</option>
               {data.assignable_templates.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
             </Select>
@@ -851,34 +846,6 @@ function BlockCard({ title, text, empty, onEdit }: { title: string; text: string
     >
       {text ? <p className="whitespace-pre-wrap text-control text-foreground">{text}</p> : <p className="text-control text-muted">{empty}</p>}
     </Card>
-  );
-}
-
-function PainImage({ variant, points, alt }: { variant: 'thumb' | 'full'; points: Point[]; alt: string }) {
-  const base = variant === 'thumb' ? '/Images/pain_image-thumb' : '/Images/pain_image';
-  return (
-    <div className={variant === 'thumb' ? 'pcd-pain-map-thumb__canvas' : 'pcd-pain-map-editor__canvas'}>
-      <picture className="pcd-pain-map-picture">
-        <source srcSet={`${base}.avif`} type="image/avif" />
-        <source srcSet={`${base}.webp`} type="image/webp" />
-        <img
-          className={variant === 'thumb' ? 'pcd-pain-map-thumb__image' : 'pcd-pain-map-editor__image'}
-          src={variant === 'thumb' ? `${base}.webp` : '/Images/pain_image.png'}
-          alt={alt}
-          width={variant === 'thumb' ? 220 : 1103}
-          height={variant === 'thumb' ? 195 : 976}
-        />
-      </picture>
-      <div className={variant === 'thumb' ? 'pcd-pain-map-thumb__markers' : 'pcd-pain-map-editor__markers'} aria-hidden="true">
-        {points.map((point, index) => (
-          <span
-            key={`${point.x}-${point.y}-${index}`}
-            className={`pcd-pain-map-marker pcd-pain-map-marker--${point.severity}`}
-            style={markerStyle(point)}
-          />
-        ))}
-      </div>
-    </div>
   );
 }
 

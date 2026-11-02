@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { CalendarDaysIcon, HeartIcon } from '@heroicons/react/24/outline';
+import { CalendarDaysIcon, HeartIcon } from '../../components/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ChartConfiguration } from 'chart.js';
 import axios from 'axios';
