@@ -286,7 +286,7 @@ final class AdminCompanyExpenseController extends Controller
             );
         } catch (CustomDateRangeException $exception) {
             throw ValidationException::withMessages([
-                $exception->field => $exception->getMessage(),
+                'date_from' => $exception->getMessage(),
             ]);
         }
     }
