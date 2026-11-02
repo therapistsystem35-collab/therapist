@@ -1,12 +1,15 @@
-import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/form/Input';
-import { Select } from '../../components/form/Select';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Field } from '../../components/form/Field';
+import { FilterSelect } from '../../components/form/FilterSelect';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { Button } from '../../components/ui/Button';
 import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { SettingsSection } from '../../components/ui/SettingsSection';
 import { api } from '../../lib/api/client';
 import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -45,7 +48,7 @@ export function ExerciseLibraryImportPage() {
   });
   const progress = meta.data?.progress;
   const busy = progress?.active === true;
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['admin', 'exercise-import'] });
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.admin.exerciseImport('').slice(0, 2) });
 
   const run = useMutation({
     mutationFn: async (job: { url: string; body?: object }) => (await api.post<{ data: { message: string } }>(job.url, job.body ?? {})).data.data,
@@ -64,93 +67,120 @@ export function ExerciseLibraryImportPage() {
 
   return (
     <Page>
-      <div className="tm-settings-page">
-        <PageHeader title="Exercise library import - react" subtitle="Queue Excel library imports, attach missing covers, or wipe library rows. Progress updates while this page is open." />
+      <PageHeader title="Exercise library import" subtitle="Queue Excel library imports, attach missing covers, or wipe library rows. Progress updates while this page is open." />
 
-        {progress?.active && (
-          <div className="tm-exercise-import-queue-progress" role="status" aria-live="polite" aria-label={`${progress.label} progress`}>
-            <div className="tm-exercise-import-queue-progress__meta">
-              <span className="tm-exercise-import-queue-progress__label">{progress.label}</span>
-              <span className="tm-exercise-import-queue-progress__stats"><strong className="tm-exercise-import-queue-progress__percent">{progress.percent}%</strong>{progress.total > 0 ? ` — ${progress.processed}/${progress.total} jobs` : ''}</span>
-            </div>
-            <div className="tm-exercise-import-queue-progress__track">
-              <div className="tm-exercise-import-queue-progress__fill tm-exercise-import-queue-progress__fill--active" style={{ width: `${progress.percent}%` }} />
-            </div>
+      {progress?.active ? (
+        <div role="status" aria-live="polite" aria-label={`${progress.label} progress`} className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{progress.label}</span>
+            <span>
+              <strong>{progress.percent}%</strong>
+              {progress.total > 0 ? ` — ${progress.processed}/${progress.total} jobs` : ''}
+            </span>
           </div>
-        )}
+        </div>
+      ) : null}
 
-        <section className="tm-settings-grid" aria-label="Exercise library import">
-          <div className="tm-settings-column">
-            <article className="tm-settings-card">
-              <header className="tm-settings-card__head"><h2 className="tm-settings-card__title">Import actions</h2></header>
-              <div className="tm-settings-card__body">
-                <p className="tm-settings-card__subtitle">Import Admin Library exercises from <code>public/data/exercises/exercises.xlsx</code> and attach matching animated WebP covers. Already imported Excel ids are skipped. Use Attach missing images if covers failed during a prior import.</p>
-                <div className="tm-settings-card__actions">
-                  <Button variant="primary" type="button" disabled={busy || run.isPending} onClick={() => run.mutate({ url: '/admin/exercise-library-import' })} busy={run.isPending} busyLabel="Queuing…">Import all</Button>
-                  <Button type="button" variant="secondary" disabled={busy || run.isPending} onClick={() => setRangeOpen(true)}>Import range</Button>
-                  <Button variant="secondary" type="button" disabled={busy || run.isPending} onClick={() => run.mutate({ url: '/admin/exercise-library-import/backfill' })} busy={run.isPending} busyLabel="Queuing…">Attach missing images</Button>
-                </div>
-              </div>
-            </article>
+      <SettingsSection
+        title="Import actions"
+        description="Import Admin Library exercises from public/data/exercises/exercises.xlsx and attach matching animated WebP covers. Already imported Excel ids are skipped. Use Attach missing images if covers failed during a prior import."
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="primary" type="button" disabled={busy || run.isPending} onClick={() => run.mutate({ url: '/admin/exercise-library-import' })} busy={run.isPending} busyLabel="Queuing…">Import all</Button>
+          <Button type="button" variant="secondary" disabled={busy || run.isPending} onClick={() => setRangeOpen(true)}>Import range</Button>
+          <Button variant="secondary" type="button" disabled={busy || run.isPending} onClick={() => run.mutate({ url: '/admin/exercise-library-import/backfill' })} busy={run.isPending} busyLabel="Queuing…">Attach missing images</Button>
+        </div>
+      </SettingsSection>
 
-            <article className="tm-settings-card">
-              <header className="tm-settings-card__head"><h2 className="tm-settings-card__title">Delete library</h2></header>
-              <div className="tm-settings-card__body">
-                <p className="tm-settings-card__subtitle">Remove exercises and their attachments from the database and object storage. Exercises linked to workout sessions are always skipped.</p>
-                <div className="tm-grid">
-                  <div className="tm-field"><label className="tm-label" htmlFor="wipe-active-status">Status</label>
-                    <Select id="wipe-active-status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="">Any</option><option value="active">Active</option><option value="inactive">Inactive</option></Select>
-                  </div>
-                  <div className="tm-field"><label className="tm-label" htmlFor="wipe-body-area">Body area</label>
-                    <Select id="wipe-body-area" value={bodyArea} onChange={(event) => setBodyArea(event.target.value)}><option value="">Any</option>{(meta.data?.body_areas ?? []).map((area) => <option key={area} value={area}>{area}</option>)}</Select>
-                  </div>
-                  <div className="tm-field"><label className="tm-label" htmlFor="wipe-target-muscle">Target muscle</label>
-                    <Select id="wipe-target-muscle" value={muscle} onChange={(event) => setMuscle(event.target.value)}><option value="">Any</option>{(meta.data?.target_muscles ?? []).map((item) => <option key={item} value={item}>{item}</option>)}</Select>
-                  </div>
-                </div>
-                <div className="tm-settings-card__actions">
-                  <Button type="button" variant="danger" disabled={busy} onClick={() => preview.mutate(true)}>Wipe all</Button>
-                  <Button type="button" variant="danger" disabled={busy} onClick={() => preview.mutate(false)}>Wipe matching filters</Button>
-                  <Button type="button" variant="secondary" disabled={busy} onClick={() => setDeleteOpen(true)}>Delete by name</Button>
-                </div>
-              </div>
-            </article>
+      <SettingsSection
+        title="Delete library"
+        description="Remove exercises and their attachments from the database and object storage. Exercises linked to workout sessions are always skipped."
+      >
+        <div className="flex flex-col gap-3">
+          <div className="grid gap-3 md:grid-cols-3">
+            <FilterSelect
+              label="Status"
+              value={status}
+              options={[
+                { value: '', label: 'Any' },
+                { value: 'active', label: 'Active' },
+                { value: 'inactive', label: 'Inactive' },
+              ]}
+              onChange={setStatus}
+            />
+            <FilterSelect
+              label="Body area"
+              value={bodyArea}
+              options={[{ value: '', label: 'Any' }, ...(meta.data?.body_areas ?? []).map((area) => ({ value: area, label: area }))]}
+              onChange={setBodyArea}
+            />
+            <FilterSelect
+              label="Target muscle"
+              value={muscle}
+              options={[{ value: '', label: 'Any' }, ...(meta.data?.target_muscles ?? []).map((item) => ({ value: item, label: item }))]}
+              onChange={setMuscle}
+            />
           </div>
-        </section>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="danger" disabled={busy} onClick={() => preview.mutate(true)}>Wipe all</Button>
+            <Button type="button" variant="danger" disabled={busy} onClick={() => preview.mutate(false)}>Wipe matching filters</Button>
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => setDeleteOpen(true)}>Delete by name</Button>
+          </div>
+        </div>
+      </SettingsSection>
 
-        <FormModal title="Import exercise range" subtitle="Use Excel exerciseId values (not backend ids). Matching WebP covers are attached automatically." dialogId="admin-exercise-import-range" open={rangeOpen} locked={run.isPending} onClose={() => setRangeOpen(false)}>
-          <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; run.mutate({ url: '/admin/exercise-library-import', body: { from_source_id: Number(fromId), to_source_id: Number(toId) } }); }}>
-            <div className="tm-grid">
-              <div className="tm-field"><label className="tm-label" htmlFor="admin-import-from-source-id">From exercise id <span className="tm-required">*</span></label><Input id="admin-import-from-source-id" type="number" min={1} required value={fromId} onChange={(event) => setFromId(event.target.value)} /></div>
-              <div className="tm-field"><label className="tm-label" htmlFor="admin-import-to-source-id">To exercise id <span className="tm-required">*</span></label><Input id="admin-import-to-source-id" type="number" min={1} required value={toId} onChange={(event) => setToId(event.target.value)} /></div>
-            </div>
-            <div className="tm-footer">
-              <Button type="button" variant="secondary" onClick={() => setRangeOpen(false)}>Cancel</Button>
-              <Button variant="primary" type="submit" disabled={run.isPending} busy={run.isPending} busyLabel="Queuing…">Queue import</Button>
-            </div>
-          </form>
-        </FormModal>
+      <FormModal
+        title="Import exercise range"
+        subtitle="Use Excel exerciseId values (not backend ids). Matching WebP covers are attached automatically."
+        dialogId="library-import-range"
+        open={rangeOpen}
+        locked={run.isPending}
+        busy={run.isPending}
+        busyLabel="Queuing…"
+        submitLabel="Queue import"
+        onClose={() => setRangeOpen(false)}
+        onSubmit={() => run.mutate({ url: '/admin/exercise-library-import', body: { from_source_id: Number(fromId), to_source_id: Number(toId) } })}
+      >
+        <div className="grid gap-3 md:grid-cols-2">
+          <Field id="library-import-from" label="From exercise id" required>
+            <Input id="library-import-from" type="number" min={1} required value={fromId} onChange={(event) => setFromId(event.target.value)} />
+          </Field>
+          <Field id="library-import-to" label="To exercise id" required>
+            <Input id="library-import-to" type="number" min={1} required value={toId} onChange={(event) => setToId(event.target.value)} />
+          </Field>
+        </div>
+      </FormModal>
 
-        <ConfirmModal title="Wipe all exercises?" subtitle={`${wipeCount.toLocaleString()} exercises can be deleted. Session-linked rows are kept.`} dialogId="wipe-all" open={wipeAllOpen} locked={run.isPending} onClose={() => setWipeAllOpen(false)}  onConfirm={() => run.mutate({ url: '/admin/exercise-library-import/wipe', body: { wipe_all: true } })} confirmLabel="Wipe all" busy={run.isPending} busyLabel="Queuing…" confirmDisabled={run.isPending} variant="danger"><p className="tm-confirm-text">This queues a delete of every exercise that is not used in a workout session.</p></ConfirmModal>
+      <ConfirmModal title="Wipe all exercises?" subtitle={`${wipeCount.toLocaleString()} exercises can be deleted. Session-linked rows are kept.`} dialogId="wipe-all-library" open={wipeAllOpen} locked={run.isPending} onClose={() => setWipeAllOpen(false)} onConfirm={() => run.mutate({ url: '/admin/exercise-library-import/wipe', body: { wipe_all: true } })} confirmLabel="Wipe all" busy={run.isPending} busyLabel="Queuing…" confirmDisabled={run.isPending} variant="alert">
+        <p>This queues a delete of every exercise that is not used in a workout session.</p>
+      </ConfirmModal>
 
-        <ConfirmModal title="Wipe matching exercises?" subtitle={`${wipeCount.toLocaleString()} exercises match these filters.`} dialogId="wipe-filtered" open={wipeFilteredOpen} locked={run.isPending} onClose={() => setWipeFilteredOpen(false)}  onConfirm={() => run.mutate({ url: '/admin/exercise-library-import/wipe', body: { wipe_all: false, active_status: status, body_area: bodyArea, target_muscle: muscle } })} confirmLabel="Wipe matching" busy={run.isPending} busyLabel="Queuing…" confirmDisabled={run.isPending} variant="danger"><p className="tm-confirm-text">Session-linked rows are kept.</p></ConfirmModal>
+      <ConfirmModal title="Wipe matching exercises?" subtitle={`${wipeCount.toLocaleString()} exercises match these filters.`} dialogId="wipe-filtered-library" open={wipeFilteredOpen} locked={run.isPending} onClose={() => setWipeFilteredOpen(false)} onConfirm={() => run.mutate({ url: '/admin/exercise-library-import/wipe', body: { wipe_all: false, active_status: status, body_area: bodyArea, target_muscle: muscle } })} confirmLabel="Wipe matching" busy={run.isPending} busyLabel="Queuing…" confirmDisabled={run.isPending} variant="alert">
+        <p>Session-linked rows are kept.</p>
+      </ConfirmModal>
 
-        <FormModal title="Delete by name" dialogId="delete-exercise-by-name" open={deleteOpen} locked={remove.isPending} onClose={() => setDeleteOpen(false)}>
-          <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; remove.mutate(); }}>
-            <label className="tm-label" htmlFor="delete-by-name-search">Search</label>
+      <FormModal
+        title="Delete by name"
+        dialogId="delete-movement-by-name"
+        open={deleteOpen}
+        locked={remove.isPending}
+        busy={remove.isPending}
+        submitLabel="Delete"
+        onClose={() => setDeleteOpen(false)}
+        onSubmit={() => remove.mutate()}
+      >
+        <div className="flex flex-col gap-3">
+          <Field id="delete-by-name-search" label="Search">
             <Input id="delete-by-name-search" value={search} onChange={(event) => setSearch(event.target.value)} />
-            <label className="tm-label" htmlFor="delete-by-name-exercise">Exercise</label>
-            <Select id="delete-by-name-exercise" required value={deleteId} onChange={(event) => setDeleteId(event.target.value)}>
+          </Field>
+          <Field id="delete-by-name-movement" label="Exercise" required>
+            <Select id="delete-by-name-movement" required value={deleteId} onChange={(event) => setDeleteId(event.target.value)}>
               <option value="">Select an exercise…</option>
               {(meta.data?.exercises ?? []).map((exercise) => <option key={exercise.id} value={exercise.id}>{exercise.name}</option>)}
             </Select>
-            <div className="tm-footer">
-              <Button type="button" variant="secondary" onClick={() => setDeleteOpen(false)}>Cancel</Button>
-              <Button type="submit" variant="danger" disabled={remove.isPending}>Delete</Button>
-            </div>
-          </form>
-        </FormModal>
-      </div>
+          </Field>
+        </div>
+      </FormModal>
     </Page>
   );
 }
