@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Core\Spa\AppointmentDetailPayload;
-use App\Domains\Appointments\Actions\ExportAppointmentsDayPdfAction;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentTimezoneException;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;

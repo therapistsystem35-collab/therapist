@@ -98,15 +98,14 @@ it('names the period and marks the mid-treatment count as of today', function ()
 
 // ── 4 document exports lever ──
 
-it('refuses the six document exports when a plan switches them off', function (string $path): void {
+it('refuses the document exports when a plan switches them off', function (string $path): void {
     Queue::fake();
     $therapist = blockETherapist([...SubscriptionPlanFeatureCatalog::starterFeatures(), 'document_exports_enabled' => false]);
 
     $this->actingAs($therapist)->post($path)->assertForbidden();
 })->with([
-    'appointments day' => '/physio-dashboard/exports/appointments/day',
-    'appointments week' => '/physio-dashboard/exports/appointments/week',
-    'appointments month' => '/physio-dashboard/exports/appointments/month',
+    'patient record' => '/physio-dashboard/exports/patient-record',
+    'case report' => '/physio-dashboard/exports/case-report',
     'income statement' => '/physio-dashboard/exports/income-statement',
 ]);
 
@@ -115,7 +114,7 @@ it('keeps document exports open for every seeded tier', function (string $tier):
     $therapist = blockETherapist(SubscriptionPlanFeatureCatalog::seededPlanFeaturesByName()[$tier]);
 
     $this->actingAs($therapist)
-        ->post('/physio-dashboard/exports/appointments/day')
+        ->post('/physio-dashboard/exports/income-statement')
         ->assertRedirect();
 })->with(['Free Trial', 'Starter', 'Basic']);
 
