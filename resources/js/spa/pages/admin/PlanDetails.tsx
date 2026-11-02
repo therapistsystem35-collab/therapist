@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ClipboardDocumentListIcon, EyeIcon, PencilSquareIcon, PlusIcon, TagIcon, TrashIcon } from '../../components/icons';
+import { ClipboardDocumentListIcon, EyeIcon, Icon, PencilSquareIcon, PlusIcon, TagIcon, TrashIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -152,7 +152,7 @@ export function PlanDetailsPage() {
       key: 'actions',
       header: 'Details',
       render: (row) => (
-        <Button variant="ghost" type="button" size="sm" iconOnly icon={<EyeIcon className="size-5 shrink-0" />} title="View full subscription details" aria-label="View full subscription details" onClick={() => setSubscription(row)} />
+        <Button variant="ghost" type="button" size="sm" iconOnly icon={<Icon icon={EyeIcon} size="md" />} title="View full subscription details" aria-label="View full subscription details" onClick={() => setSubscription(row)} />
       ),
     },
   ];
@@ -170,7 +170,7 @@ export function PlanDetailsPage() {
       key: 'actions',
       header: 'Details',
       render: (row) => (
-        <Button variant="ghost" type="button" size="sm" iconOnly icon={<EyeIcon className="size-5 shrink-0" />} title="View full discount details" aria-label="View full discount details" onClick={() => setDiscount(row)} />
+        <Button variant="ghost" type="button" size="sm" iconOnly icon={<Icon icon={EyeIcon} size="md" />} title="View full discount details" aria-label="View full discount details" onClick={() => setDiscount(row)} />
       ),
     },
   ];
@@ -182,8 +182,8 @@ export function PlanDetailsPage() {
         subtitle="Review limits, pricing, subscriptions, and discounts for this plan."
         actions={plan ? (
           <span className="flex flex-wrap items-center gap-2" aria-label="Plan actions">
-            <Button variant="secondary" type="button" icon={<PencilSquareIcon className="size-4 shrink-0" />} onClick={() => setEditing(true)}>Edit</Button>
-            <Button variant="secondary" type="button" icon={<TrashIcon className="size-4 shrink-0" />} disabled={!plan.can_delete} title={plan.can_delete ? 'Delete this subscription plan' : 'Remove or reassign all subscriptions before deleting this plan.'} onClick={() => plan.can_delete && setDeleting(true)}>Delete</Button>
+            <Button variant="secondary" type="button" icon={<Icon icon={PencilSquareIcon} />} onClick={() => setEditing(true)}>Edit</Button>
+            <Button variant="secondary" type="button" icon={<Icon icon={TrashIcon} />} disabled={!plan.can_delete} title={plan.can_delete ? 'Delete this subscription plan' : 'Remove or reassign all subscriptions before deleting this plan.'} onClick={() => plan.can_delete && setDeleting(true)}>Delete</Button>
           </span>
         ) : undefined}
       />
@@ -230,7 +230,7 @@ export function PlanDetailsPage() {
           <Card
             title="Discounts"
             actions={
-              <Button variant="primary" type="button" icon={<PlusIcon className="size-4 shrink-0" />} disabled={plan.meta.has_active_discount} title={plan.meta.has_active_discount ? 'This plan already has an active discount. Deactivate it before creating a new one.' : undefined} onClick={() => setAdding(true)}>
+              <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} disabled={plan.meta.has_active_discount} title={plan.meta.has_active_discount ? 'This plan already has an active discount. Deactivate it before creating a new one.' : undefined} onClick={() => setAdding(true)}>
                 Add discount
               </Button>
             }

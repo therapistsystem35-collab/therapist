@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { HeartIcon, MagnifyingGlassIcon, PencilSquareIcon, TrashIcon } from '../../components/icons';
+import { HeartIcon, Icon, MagnifyingGlassIcon, PencilSquareIcon, TrashIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Field } from '../../components/form/Field';
 import { FilterSelect } from '../../components/form/FilterSelect';
@@ -117,8 +117,8 @@ export function ExerciseDetailsPage() {
         ) : null}
         actions={row ? (
           <span className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="secondary" icon={<PencilSquareIcon className="size-4 shrink-0" />} onClick={() => setEditing(true)}>Edit</Button>
-            <Button type="button" variant="danger" icon={<TrashIcon className="size-4 shrink-0" />} disabled={!row.can_delete} title={row.can_delete ? 'Delete this exercise' : 'Cannot delete: this exercise is used in one or more workout sessions'} onClick={() => row.can_delete && setDeleting(true)}>Delete</Button>
+            <Button type="button" variant="secondary" icon={<Icon icon={PencilSquareIcon} />} onClick={() => setEditing(true)}>Edit</Button>
+            <Button type="button" variant="danger" icon={<Icon icon={TrashIcon} />} disabled={!row.can_delete} title={row.can_delete ? 'Delete this exercise' : 'Cannot delete: this exercise is used in one or more workout sessions'} onClick={() => row.can_delete && setDeleting(true)}>Delete</Button>
           </span>
         ) : null}
       />

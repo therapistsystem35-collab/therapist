@@ -1,5 +1,4 @@
 import { resolveIcon } from '../../components/icons';
-import { cn } from '../../lib/cn';
 
 /** Nav item icon from the shell payload name (`heroicon-o-*`). */
 export function NavIcon({ name, className }: { name: string | null; className: string }) {
@@ -7,5 +6,5 @@ export function NavIcon({ name, className }: { name: string | null; className: s
   if (!Icon) {
     return null;
   }
-  return <Icon className={cn('fi-icon fi-size-md', className)} />;
+  return <Icon className={className} />;
 }

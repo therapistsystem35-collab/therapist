@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircleIcon, CheckIcon, ClipboardIcon, ClockIcon, EyeIcon, PlusIcon, TrashIcon, UsersIcon } from '../../components/icons';
+import { CheckCircleIcon, CheckIcon, ClipboardIcon, ClockIcon, EyeIcon, Icon, PlusIcon, TrashIcon, UsersIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
@@ -167,9 +167,9 @@ export function TherapistsPage() {
         return (
           <span className="flex items-center gap-2">
             <PanelLink to={href} aria-label="View">
-              <EyeIcon className="size-5 shrink-0" />
+              <Icon icon={EyeIcon} size="md" />
             </PanelLink>
-            <Button type="button" variant="danger" size="sm" iconOnly aria-label="Delete" icon={<TrashIcon className="size-5 shrink-0" />} onClick={() => setPendingDelete({ id: row.id, name: row.name })} />
+            <Button type="button" variant="danger" size="sm" iconOnly aria-label="Delete" icon={<Icon icon={TrashIcon} size="md" />} onClick={() => setPendingDelete({ id: row.id, name: row.name })} />
           </span>
         );
       },
@@ -237,7 +237,7 @@ export function TherapistsPage() {
           </>
         }
         actions={
-          <Button type="button" variant="primary" icon={<PlusIcon className="size-4 shrink-0" />} onClick={() => setCreateOpen(true)}>
+          <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => setCreateOpen(true)}>
             Add therapist
           </Button>
         }

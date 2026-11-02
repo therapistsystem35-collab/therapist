@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowDownTrayIcon, PencilSquareIcon, TrashIcon } from '../../components/icons';
+import { ArrowDownTrayIcon, Icon, PencilSquareIcon, TrashIcon } from '../../components/icons';
 import { useSearchParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -185,13 +185,13 @@ export function TherapistDetailsPage() {
         ) : null}
         actions={row ? (
           <span className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="secondary" icon={<PencilSquareIcon className="size-4 shrink-0" />} onClick={() => setEditOpen(true)}>Edit therapist</Button>
+            <Button type="button" variant="secondary" icon={<Icon icon={PencilSquareIcon} />} onClick={() => setEditOpen(true)}>Edit therapist</Button>
             {row.can_resend_activation ? (
               <Button variant="secondary" disabled={resend.isPending} busy={resend.isPending} busyLabel="Sending…" onClick={() => resend.mutate()}>
                 Resend activation link
               </Button>
             ) : null}
-            <Button type="button" variant="secondary" disabled={exportBusy} icon={<ArrowDownTrayIcon className="size-4 shrink-0" />} onClick={() => setExportOpen(true)}>
+            <Button type="button" variant="secondary" disabled={exportBusy} icon={<Icon icon={ArrowDownTrayIcon} />} onClick={() => setExportOpen(true)}>
               {exportBusy ? 'Export in progress…' : 'Export data'}
             </Button>
             <Switch checked={row.is_active} disabled={toggle.isPending} label={row.is_active ? 'Active' : 'Inactive'} onChange={(checked) => toggle.mutate(checked)} />
@@ -404,7 +404,7 @@ function QuotaPanel({ id, row }: { id: string; row: Detail }) {
       key: 'actions',
       header: 'Actions',
       render: (limit) => (
-        <Button type="button" variant="danger" size="sm" aria-label="Remove" icon={<TrashIcon className="size-5 shrink-0" />} onClick={() => setPending({ id: limit.id, label: limit.amount })} />
+        <Button type="button" variant="danger" size="sm" aria-label="Remove" icon={<Icon icon={TrashIcon} size="md" />} onClick={() => setPending({ id: limit.id, label: limit.amount })} />
       ),
     },
   ];
