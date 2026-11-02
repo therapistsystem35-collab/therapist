@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -147,4 +148,85 @@ it('shows the profile to the owner and saves a case', function (): void {
         ->assertJsonPath('data.message', 'Appointment reminders are off. Scheduled reminders were cancelled.');
 
     expect($patient->fresh()->appointment_reminders_enabled)->toBeFalse();
+});
+
+it('creates a patient for the acting therapist and rejects an incomplete payload', function (): void {
+    $owner = physioTherapist();
+    $phone = '+96170'.fake()->unique()->numerify('######');
+
+    $this->actingAs($owner)
+        ->postJson('/api/physio/patients', [
+            'addForm_firstName' => 'Maya',
+            'addForm_isClinicPatient' => true,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['addForm_lastName', 'addForm_phone']);
+
+    $created = $this->actingAs($owner)
+        ->postJson('/api/physio/patients', [
+            'addForm_firstName' => 'Maya',
+            'addForm_lastName' => 'Haddad',
+            'addForm_phone' => $phone,
+            'addForm_isClinicPatient' => true,
+            'addForm_isPrivatePatient' => false,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.message', 'Patient created')
+        ->assertJsonStructure(['data' => ['id', 'message']]);
+
+    $patientId = EncryptedId::decode((string) $created->json('data.id'));
+    expect(Patient::query()->whereKey($patientId)->where('therapist_id', $owner->id)->exists())->toBeTrue();
+
+    $this->actingAs($owner)
+        ->getJson('/api/physio/patients')
+        ->assertOk()
+        ->assertJsonFragment(['name' => 'Maya Haddad']);
+});
+
+it('searches patients and links an existing user onto the caseload', function (): void {
+    $owner = physioTherapist();
+    $other = physioTherapist();
+    $existing = makePatient((int) $other->id);
+    $user = $existing->user;
+    expect($user)->toBeInstanceOf(User::class);
+
+    $phone = '+96170'.fake()->unique()->numerify('######');
+    $user->forceFill(['phone' => $phone])->save();
+
+    $this->actingAs($owner)
+        ->postJson('/api/physio/patients/search', [
+            'addForm_phone' => $phone,
+            'addForm_isClinicPatient' => true,
+        ])
+        ->assertOk()
+        ->assertJsonPath('state', 'results')
+        ->assertJsonFragment(['full_name' => $existing->fullName()]);
+
+    $this->actingAs($owner)
+        ->postJson('/api/physio/patients/search', [
+            'addForm_phone' => '+96171'.fake()->unique()->numerify('######'),
+            'addForm_firstName' => 'Nobody',
+            'addForm_lastName' => 'Here',
+            'addForm_isClinicPatient' => true,
+        ])
+        ->assertOk()
+        ->assertJsonPath('state', 'notfound');
+
+    $linked = $this->actingAs($owner)
+        ->postJson('/api/physio/patients/link', [
+            'encrypted_user_id' => EncryptedId::encode((int) $user->id),
+            'addForm_phone' => $phone,
+            'addForm_isClinicPatient' => true,
+            'addForm_isPrivatePatient' => false,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.message', 'Patient added to your list');
+
+    $linkedId = EncryptedId::decode((string) $linked->json('data.id'));
+    expect(Patient::query()->whereKey($linkedId)->where('therapist_id', $owner->id)->exists())->toBeTrue();
+
+    $this->actingAs($owner)
+        ->getJson('/api/physio/patients')
+        ->assertOk()
+        ->assertJsonFragment(['name' => $existing->fullName()]);
 });
