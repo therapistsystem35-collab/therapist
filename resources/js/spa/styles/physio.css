@@ -17,7 +17,6 @@
 @import '../../../../public/css/filament/shared/notifications.css' layer(legacy);
 @import '../../../../public/css/filament/shared/empty-state.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/daily-briefing.css' layer(legacy);
-@import '../../../../public/css/filament/Physio/physio-pcd-components.css' layer(legacy);
 @import '../../../../public/css/filament/form-modal.css' layer(legacy);
 
 /*

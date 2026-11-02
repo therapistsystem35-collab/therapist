@@ -60,14 +60,12 @@ export function BookingPanel() {
   if (!form) return null;
 
   return (
-    <div>
-      <header>
-        <h2 id="bkset-heading">Online appointments</h2>
-        <span>
-          <label id="bkset-enabled-label" htmlFor="bkset-enabled">Accept bookings</label>
-          <Checkbox id="bkset-enabled" role="switch" checked={form.form.enabled} onChange={(event) => setForm({ ...form, form: { ...form.form, enabled: event.target.checked } })} />
-        </span>
-      </header>
+    <SettingsSection title="Online appointments">
+      <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between gap-4">
+        <label id="bkset-enabled-label" htmlFor="bkset-enabled">Accept bookings</label>
+        <Checkbox id="bkset-enabled" role="switch" checked={form.form.enabled} onChange={(event) => setForm({ ...form, form: { ...form.form, enabled: event.target.checked } })} />
+      </div>
       <div>
         <div>
           <span dir="ltr"><span>{form.link.display}</span></span>
@@ -149,7 +147,7 @@ export function BookingPanel() {
         </form>
       </FormModal>
     </div>
-  
+    </SettingsSection>
   );
 
   function updateHours(locationId: string, day: string, ranges: { start: string; end: string }[]) {

@@ -52,11 +52,7 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
   }
 
   return (
-    <section aria-labelledby="settings-profile-heading">
-      <header>
-        <h2 id="settings-profile-heading">Profile</h2>
-        <p>Name and contact details used on patient records and reminders.</p>
-      </header>
+    <SettingsSection title="Profile" description="Name and contact details used on patient records and reminders.">
       <div>
         <div>
           <span><span>Photo</span></span>
@@ -118,7 +114,6 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
           <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
         </div>
       </form>
-    </section>
-  
+    </SettingsSection>
   );
 }

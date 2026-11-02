@@ -37,11 +37,7 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
 
   return (
     <>
-      <section aria-labelledby="settings-currency-heading">
-        <header>
-          <h2 id="settings-currency-heading">Currency</h2>
-          <p>Used to convert USD amounts to Lebanese pounds.</p>
-        </header>
+      <SettingsSection title="Currency" description="Used to convert USD amounts to Lebanese pounds.">
         <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveRate.mutate(); }}>
           <div>
             <label htmlFor="settings-lbp-rate">LBP rate <span>*</span></label>
@@ -56,12 +52,8 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
             {rateError && <span role="alert">{rateError}</span>}
           </div>
         </form>
-      </section>
-      <section aria-labelledby="settings-timezone-heading">
-        <header>
-          <h2 id="settings-timezone-heading">Time zone</h2>
-          <p>Sets when reminders are sent.</p>
-        </header>
+      </SettingsSection>
+      <SettingsSection title="Time zone" description="Sets when reminders are sent.">
         <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveZone.mutate(); }}>
           <div>
             <label htmlFor="settings-timezone">Practice time zone <span>*</span></label>
@@ -77,13 +69,9 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
             <p>Appointments and reminders are scheduled in this zone. Changing it never moves existing appointments.</p>
           </div>
         </form>
-      </section>
+      </SettingsSection>
       {payload.storage && (
-        <section aria-labelledby="settings-storage-heading">
-          <header>
-            <h2 id="settings-storage-heading">Storage</h2>
-            <p>Patient files and documents uploaded to your account.</p>
-          </header>
+        <SettingsSection title="Storage" description="Patient files and documents uploaded to your account.">
           <div>
             <div>
               <div>
@@ -105,9 +93,8 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
             {payload.storage.status === 'warning' && <div>You are approaching your storage limit. Contact your administrator to increase your quota.</div>}
             {payload.storage.status === 'full' && <div>Your storage is full. New file uploads are blocked. Contact your administrator to increase your quota.</div>}
           </div>
-        </section>
+        </SettingsSection>
       )}
     </>
-  
   );
 }

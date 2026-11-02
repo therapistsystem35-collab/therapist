@@ -422,7 +422,7 @@ export function ExercisesPage() {
         )}
       />
 
-      <div className="relative min-w-0 w-full">
+      <div className="min-w-0 w-full">
         <SectionOverlay show={list.isLoading} message="Loading exercises…" />
         {view === 'grid' && rows.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

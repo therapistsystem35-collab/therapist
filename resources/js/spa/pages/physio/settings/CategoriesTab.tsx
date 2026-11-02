@@ -52,24 +52,17 @@ export function CategoriesPanel() {
   });
 
   return (
-    <div>
-      <div>
-        <div>
-          <div>
-            <div>
-              <h2>Categories</h2>
-              <p>Manage income and expense categories used in transactions.</p>
-            </div>
-            <div>
-              <Select aria-label="Filter categories by type" value={type} onChange={(event) => { setType(event.target.value === 'expense' ? 'expense' : 'income'); setShowLocked(false); }}>
-                <option value="income">Income</option>
-                <option value="expense">Expense</option>
-              </Select>
-              <Button variant="secondary" type="button" onClick={() => { setError(''); setDraft({ id: '', name: '' }); }}>
-                <span>Add category</span>
-              </Button>
-            </div>
-          </div>
+    <SettingsSection title="Categories" description="Manage income and expense categories used in transactions.">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap gap-2">
+          <Select aria-label="Filter categories by type" value={type} onChange={(event) => { setType(event.target.value === 'expense' ? 'expense' : 'income'); setShowLocked(false); }}>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </Select>
+          <Button variant="secondary" type="button" onClick={() => { setError(''); setDraft({ id: '', name: '' }); }}>
+            <span>Add category</span>
+          </Button>
+        </div>
           <p>Swipe horizontally to see all columns</p>
           <div>
             <table>
@@ -82,8 +75,6 @@ export function CategoriesPanel() {
             </table>
           </div>
           {overflow.length > 0 && <Button variant="secondary" type="button" onClick={() => setShowLocked((current) => !current)}><span>{showLocked ? 'Show fewer' : `Show ${overflow.length} more`}</span></Button>}
-        </div>
-      </div>
       <FormModal title={draft?.id ? 'Edit category' : 'Add category'} dialogId="physio-category-form" open={draft !== null} locked={save.isPending} onClose={() => { if (!save.isPending) setDraft(null); }}>
         <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
           <Field id="category-name" label="Name" required error={error}>
@@ -96,7 +87,7 @@ export function CategoriesPanel() {
         <p>Delete <strong>{pendingDelete?.name}</strong>?</p>
       </ConfirmModal>
     </div>
-  
+    </SettingsSection>
   );
 }
 

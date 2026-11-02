@@ -55,17 +55,13 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
   });
 
   return (
-    <div>
-      <header>
+    <SettingsSection title="Clinic locations" description={reminders ? "The default location's address, phone and map link are included in patient reminders." : undefined}>
+      <div className="flex flex-col gap-4">
         <div>
-          <h2>Clinic locations</h2>
-          {reminders && <p>The default location&apos;s address, phone and map link are included in patient reminders.</p>}
+          <Button variant="primary" type="button" onClick={() => { setDraft(empty); setErrors({}); setOpen(true); }}>
+            <span>Add location</span>
+          </Button>
         </div>
-        <Button variant="primary" type="button" onClick={() => { setDraft(empty); setErrors({}); setOpen(true); }}>
-          <span>Add location</span>
-        </Button>
-      </header>
-      <div>
         {locations.length === 0 ? (
           <EmptyState title="No clinic locations yet" icon={MapPinIcon} actions={<Button variant="secondary" type="button" onClick={() => { setDraft(empty); setOpen(true); }}><span>Add location</span></Button>} />
         ) : (
@@ -92,7 +88,6 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
             ))}
           </ul>
         )}
-      </div>
       <FormModal title={draft.id ? 'Edit location' : 'Add location'} subtitle="Used for clinic appointments." dialogId="physio-location-form" open={open} locked={save.isPending} onClose={() => { if (!save.isPending) setOpen(false); }}>
         <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
           <Field id="location-name" label="Location name" required error={fieldError(errors, 'name')}>
@@ -122,6 +117,6 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
         <p>Delete <strong>{pendingDelete?.name}</strong>? Existing guard rails will block deletion if it is the last, default, or has future appointments.</p>
       </ConfirmModal>
     </div>
-  
+    </SettingsSection>
   );
 }

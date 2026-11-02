@@ -23,8 +23,7 @@ export function RemindersForm({ reminders }: { reminders: NonNullable<SettingsPa
   });
 
   return (
-    <section aria-labelledby="reminder-settings-heading">
-      <header><h2 id="reminder-settings-heading">WhatsApp reminders</h2></header>
+    <SettingsSection title="WhatsApp reminders">
       <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
         <div>
           <span id="reminder-timing-heading">When to send</span>
@@ -49,7 +48,6 @@ export function RemindersForm({ reminders }: { reminders: NonNullable<SettingsPa
           <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save</Button>
         </div>
       </form>
-    </section>
-  
+    </SettingsSection>
   );
 }

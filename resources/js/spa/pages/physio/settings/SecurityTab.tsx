@@ -30,28 +30,19 @@ export function PasswordForm() {
   const match = password.length > 0 && confirmation.length > 0;
 
   return (
-    <div>
-      <div>
-        <article>
-          <header>
-            <h2>Change password</h2>
-            <p>Update your password to keep your account secure.</p>
-          </header>
-          <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
-            <div>
+    <SettingsSection title="Change password" description="Update your password to keep your account secure.">
+      <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
+        <div className="flex flex-col gap-4">
               <PasswordField id="current-password" label="Current password" autoComplete="current-password" value={current} shown={show.current} error={fieldError(errors, 'current_password')} onChange={setCurrent} onToggle={() => setShow({ ...show, current: !show.current })} />
               <PasswordField id="new-password" label="New password" autoComplete="new-password" value={password} shown={show.next} minLength={8} hint="At least 8 characters" error={fieldError(errors, 'password')} onChange={setPassword} onToggle={() => setShow({ ...show, next: !show.next })} />
               <PasswordField id="confirm-password" label="Confirm password" autoComplete="new-password" value={confirmation} shown={show.confirm} error={fieldError(errors, 'password_confirmation')} onChange={setConfirmation} onToggle={() => setShow({ ...show, confirm: !show.confirm })} />
               {match && <span aria-live="polite">{password === confirmation ? 'Passwords match' : 'Passwords do not match'}</span>}
             </div>
-            <div>
-              <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Change password</Button>
-            </div>
-          </form>
-        </article>
-      </div>
-    </div>
-  
+        <div>
+          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Change password</Button>
+        </div>
+      </form>
+    </SettingsSection>
   );
 }
 
@@ -69,11 +60,7 @@ export function DevicesPanel({ devices }: { devices: Device[] }) {
   });
 
   return (
-    <section aria-labelledby="settings-devices-heading">
-      <header>
-        <h2 id="settings-devices-heading">Devices</h2>
-        <p>{devices.length > 0 ? `${devices.length} active ${devices.length === 1 ? 'device' : 'devices'} — sign out devices you no longer use.` : 'Browsers and devices currently signed in to your account.'}</p>
-      </header>
+    <SettingsSection title="Devices" description={devices.length > 0 ? `${devices.length} active ${devices.length === 1 ? 'device' : 'devices'} — sign out devices you no longer use.` : 'Browsers and devices currently signed in to your account.'}>
       {devices.length === 0 ? <p>No active devices.</p> : (
         <ul>
           {devices.map((device) => (
@@ -94,7 +81,6 @@ export function DevicesPanel({ devices }: { devices: Device[] }) {
         </ul>
       )}
       <ConfirmModal title="Sign out device?" subtitle={pending?.label} variant="alert" dialogId="physio-device-revoke" open={pending !== null} onClose={() => { if (!revoke.isPending) setPending(null); }}  onConfirm={() => pending && revoke.mutate(pending)} confirmLabel="Log out" busy={revoke.isPending} busyLabel="Signing out…" confirmDisabled={revoke.isPending} />
-    </section>
-  
+    </SettingsSection>
   );
 }
