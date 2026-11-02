@@ -41,7 +41,7 @@ export function ConfirmModal({
   locked = false,
   busy = false,
   variant = 'confirm',
-  teleport = false,
+  teleport = true,
   children,
 }: ConfirmModalProps) {
   const overlayRef = useRef<HTMLDivElement>(null);

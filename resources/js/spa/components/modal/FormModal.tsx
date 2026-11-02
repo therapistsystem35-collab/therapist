@@ -46,7 +46,7 @@ export function FormModal({
   onSubmit,
   beforeClose,
   size = 'md',
-  teleport = false,
+  teleport = true,
   dirtyKey,
   headerTrailing,
   children,
