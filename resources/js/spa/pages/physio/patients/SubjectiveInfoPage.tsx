@@ -2,10 +2,12 @@ import { Textarea } from '../../../components/form/Textarea';
 import { Select } from '../../../components/form/Select';
 import { Input } from '../../../components/form/Input';
 import { Field } from '../../../components/form/Field';
+import { Fieldset } from '../../../components/form/Fieldset';
+import { LockedValue } from '../../../components/form/LockedValue';
 import { Button } from '../../../components/ui/Button';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { DocumentTextIcon, LockClosedIcon } from '../../../components/icons';
+import { DocumentTextIcon } from '../../../components/icons';
 import { useSearchParams } from 'react-router-dom';
 import { PhoneCountryInput } from '../../../components/form/PhoneCountryInput';
 import { NationalitySelect } from '../../../components/form/NationalitySelect';
@@ -17,6 +19,7 @@ import { Cluster, Grid, Stack } from '../../../components/ui/layout';
 import { Page } from '../../../components/ui/Page';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { Tabs } from '../../../components/ui/Tabs';
+import { Text } from '../../../components/ui/Text';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';
@@ -175,7 +178,7 @@ export function SubjectiveInfoPage(): ReactNode {
   }
 
   if (query.isPending) {
-    return <Page><p className="text-control text-muted">Loading subjective info…</p></Page>;
+    return <Page><Text tone="muted">Loading subjective info…</Text></Page>;
   }
 
   if (!data) {
@@ -198,10 +201,10 @@ export function SubjectiveInfoPage(): ReactNode {
           title="Subjective Info"
           subtitle={[data.age, data.gender, data.nationality].filter(Boolean).join(' · ') || data.name}
           meta={(
-            <span className="text-control text-muted">
+            <Text as="span" tone="muted">
               {data.active_cases} active of {data.total_cases} cases
               {data.next_appointment?.date ? ` · Next ${data.next_appointment.date} ${data.next_appointment.time ?? ''}` : ''}
-            </span>
+            </Text>
           )}
         />
 
@@ -217,7 +220,7 @@ export function SubjectiveInfoPage(): ReactNode {
 
         <form onSubmit={submit}>
           <Stack gap="4">
-            <fieldset disabled={save.isPending} className="contents">
+            <Fieldset disabled={save.isPending}>
               {tab === 'overview' ? (
                 <Stack gap="4">
                   <Card title="Identity & contact" subtitle="Edit fields directly — save when something changes">
@@ -337,17 +340,19 @@ export function SubjectiveInfoPage(): ReactNode {
                   </Card>
                 </Stack>
               )}
-            </fieldset>
+            </Fieldset>
 
             {error ? <Alert tone="danger">{error}</Alert> : null}
             {data.warning ? <Alert tone="warning">{data.warning}</Alert> : null}
 
             <Card>
-              <Cluster>
-                <p className="me-auto text-control text-muted">{dirty ? 'Unsaved changes' : 'No unsaved changes'}</p>
-                {dirty ? <Button variant="secondary" type="button" disabled={save.isPending} onClick={discard}>Discard</Button> : null}
-                <Button variant="primary" type="submit" disabled={!dirty || save.isPending} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
-              </Cluster>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Text tone="muted">{dirty ? 'Unsaved changes' : 'No unsaved changes'}</Text>
+                <Cluster>
+                  {dirty ? <Button variant="secondary" type="button" disabled={save.isPending} onClick={discard}>Discard</Button> : null}
+                  <Button variant="primary" type="submit" disabled={!dirty || save.isPending} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
+                </Cluster>
+              </div>
             </Card>
           </Stack>
         </form>
@@ -365,29 +370,14 @@ export function SubjectiveInfoPage(): ReactNode {
         >
           {handoff ? (
             <Stack gap="2">
-              <p className="text-control text-foreground">Guardian <strong>{handoff.guardian_name}</strong> ({handoff.relationship}) will lose portal access to this patient.</p>
-              <p className="text-control text-foreground"><strong>{handoff.patient_name}</strong> will sign in with their own phone number instead.</p>
-              <p className="text-control text-muted">The guardian relationship stays on file. Only portal login changes until the patient claims their account.</p>
+              <Text>Guardian <strong>{handoff.guardian_name}</strong> ({handoff.relationship}) will lose portal access to this patient.</Text>
+              <Text><strong>{handoff.patient_name}</strong> will sign in with their own phone number instead.</Text>
+              <Text tone="muted">The guardian relationship stays on file. Only portal login changes until the patient claims their account.</Text>
             </Stack>
           ) : null}
         </ConfirmModal>
       </Stack>
     </Page>
-  );
-}
-
-function LockedValue({ id, value, multiline = false }: { id: string; value: string; multiline?: boolean }): ReactNode {
-  return (
-    <div className="relative">
-      {multiline ? (
-        <Textarea id={id} rows={3} readOnly tabIndex={-1} aria-readonly="true" placeholder="—" value={value} />
-      ) : (
-        <Input id={id} type="text" value={value} placeholder="—" readOnly tabIndex={-1} aria-readonly="true" />
-      )}
-      <span className="pointer-events-none absolute end-3 top-2.5 text-muted" title="Locked" aria-hidden="true">
-        <LockClosedIcon className="size-4" />
-      </span>
-    </div>
   );
 }
 

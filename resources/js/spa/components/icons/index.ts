@@ -7,7 +7,7 @@ export { BookmarkIcon as BookmarkSolidIcon, MapPinIcon as MapPinSolidIcon } from
 
 export { ICON_NAMES, OUTLINE_ICONS, SOLID_ICONS, resolveIcon } from './registry';
 export type { HeroIcon, IconName, SolidIconName } from './registry';
-export { ICON_SIZE_CLASS, UiIcon } from './UiIcon';
+export { ICON_SIZE_CLASS, Icon, UiIcon } from './UiIcon';
 export type { IconSize } from './UiIcon';
 export { PhysioIcon } from './PhysioIcon';
 export type { PhysioIconName } from './PhysioIcon';

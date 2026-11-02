@@ -1,3 +1,4 @@
+import { Text } from '../../../components/ui/Text';
 import { Select } from '../../../components/form/Select';
 import { Input } from '../../../components/form/Input';
 import { Field } from '../../../components/form/Field';
@@ -5,7 +6,7 @@ import { Button } from '../../../components/ui/Button';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowDownTrayIcon, ArrowUpTrayIcon, LockClosedIcon, PaperClipIcon, TrashIcon } from '../../../components/icons';
+import { ArrowDownTrayIcon, ArrowUpTrayIcon, Icon, PaperClipIcon, TrashIcon } from '../../../components/icons';
 import { Alert } from '../../../components/ui/Alert';
 import { Card } from '../../../components/ui/Card';
 import { Cluster, Grid, Stack } from '../../../components/ui/layout';
@@ -137,7 +138,7 @@ export function CaseDocumentsPage(): ReactNode {
   }
 
   if (query.isPending || !query.data) {
-    return <Page><p className="text-control text-muted">Loading documents…</p></Page>;
+    return <Page><Text tone="muted">Loading documents…</Text></Page>;
   }
 
   const data = query.data;
@@ -149,9 +150,9 @@ export function CaseDocumentsPage(): ReactNode {
       key: 'file',
       header: 'File',
       render: (document) => (
-        <span className="font-medium text-foreground" title={document.file_name_truncated ? document.file_name : undefined}>
+        <Text as="span" weight="medium" title={document.file_name_truncated ? document.file_name : undefined}>
           {document.file_name_preview}
-        </span>
+        </Text>
       ),
     },
     {
@@ -191,7 +192,7 @@ export function CaseDocumentsPage(): ReactNode {
               aria-label={`Download ${document.file_name}`}
               title="Download"
               onClick={() => download.mutate(document.id)}
-              icon={<ArrowDownTrayIcon className="size-4" aria-hidden="true" />}
+              icon={<Icon icon={ArrowDownTrayIcon} />}
             >
               Download
             </Button>
@@ -204,7 +205,7 @@ export function CaseDocumentsPage(): ReactNode {
                 aria-label={`Delete ${document.file_name}`}
                 title="Delete"
                 onClick={() => setDeletingId(document.id)}
-                icon={<TrashIcon className="size-4" aria-hidden="true" />}
+                icon={<Icon icon={TrashIcon} />}
               >
                 Delete
               </Button>
@@ -225,7 +226,7 @@ export function CaseDocumentsPage(): ReactNode {
           subtitle={`Files attached to ${data.title || 'this case'}`}
           actions={
             !data.closed && !uploadOpen ? (
-              <Button variant="secondary" type="button" onClick={() => { setError(''); setUploadOpen(true); }} icon={<ArrowUpTrayIcon className="size-4" aria-hidden="true" />}>
+              <Button variant="secondary" type="button" onClick={() => { setError(''); setUploadOpen(true); }} icon={<Icon icon={ArrowUpTrayIcon} />}>
                 Upload doc
               </Button>
             ) : undefined
@@ -235,7 +236,6 @@ export function CaseDocumentsPage(): ReactNode {
         {data.closed ? (
           <Alert tone="warning" title="Case closed">
             Data is read-only. Use Reopen Case to make changes.
-            <LockClosedIcon className="ms-2 inline size-4" aria-hidden="true" />
           </Alert>
         ) : null}
 

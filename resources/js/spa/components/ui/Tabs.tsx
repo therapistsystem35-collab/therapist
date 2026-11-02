@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { PanelLink } from '../../lib/navigation/PanelLink';
 
 export interface TabItem {
   id: string;
@@ -40,6 +41,33 @@ export function Tabs({
               {tab.hint !== undefined && <span className="text-label text-muted">{tab.hint}</span>}
             </span>
           </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+export interface TabLinkItem {
+  id: string;
+  label: ReactNode;
+  to: string;
+}
+
+/** Same row as Tabs, but each tab is a page link (record sections). */
+export function TabLinks({ tabs, current, label = 'Sections' }: { tabs: TabLinkItem[]; current: string; label?: string }) {
+  return (
+    <nav className="flex gap-1 overflow-x-auto border-b border-border" aria-label={label}>
+      {tabs.map((tab) => {
+        const active = tab.id === current;
+        return (
+          <PanelLink
+            key={tab.id}
+            to={tab.to}
+            className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-control ${active ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted hover:text-foreground'}`}
+            {...(active ? { 'aria-current': 'page' as const } : {})}
+          >
+            {tab.label}
+          </PanelLink>
         );
       })}
     </nav>

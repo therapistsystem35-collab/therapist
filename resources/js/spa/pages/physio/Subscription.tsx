@@ -1,3 +1,4 @@
+import { Text } from '../../components/ui/Text';
 import { Select } from '../../components/form/Select';
 import { Button } from '../../components/ui/Button';
 import { useMemo, useState } from 'react';
@@ -197,7 +198,7 @@ export function SubscriptionPage() {
             data?.plans_purchase_enabled ? (
               <Button variant="secondary" type="button" onClick={() => setPlansOpen(true)}>Change plan</Button>
             ) : (
-              <p className="text-control text-muted">Plan changes are unavailable right now.</p>
+              <Text tone="muted">Plan changes are unavailable right now.</Text>
             )
           }
         />

@@ -1,0 +1,55 @@
+import type { ReactNode } from 'react';
+
+const TONE = {
+  default: 'text-foreground',
+  muted: 'text-muted',
+  primary: 'text-primary',
+  danger: 'text-danger',
+  inherit: '',
+} as const;
+
+const SIZE = {
+  label: 'text-label',
+  control: 'text-control',
+  sm: 'text-sm',
+  base: 'text-base',
+} as const;
+
+const WEIGHT = {
+  normal: '',
+  medium: 'font-medium',
+  semibold: 'font-semibold',
+} as const;
+
+/** Body copy from the type tokens. Tone, size, and weight are token steps; pages never set them by class. */
+export function Text({
+  as: Tag = 'p',
+  tone = 'default',
+  size = 'control',
+  weight = 'normal',
+  truncate = false,
+  preWrap = false,
+  title,
+  id,
+  children,
+}: {
+  as?: 'p' | 'span' | 'div' | 'strong';
+  tone?: keyof typeof TONE;
+  size?: keyof typeof SIZE;
+  weight?: keyof typeof WEIGHT;
+  truncate?: boolean;
+  preWrap?: boolean;
+  title?: string;
+  id?: string;
+  children?: ReactNode;
+}) {
+  const className = [SIZE[size], TONE[tone], WEIGHT[weight], truncate ? 'truncate' : '', preWrap ? 'whitespace-pre-wrap' : '']
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <Tag className={className} title={title} id={id}>
+      {children}
+    </Tag>
+  );
+}
