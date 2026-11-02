@@ -1,8 +1,12 @@
 /node_modules
 /tmp
 /vendor
-/.claude
-/.cursor
+/.claude/*
+!/.claude/settings.json
+/.cursor/*
+!/.cursor/rules/
+!/.cursor/mcp.json
+!/.cursor/settings.json
 
 .env
 .env.production

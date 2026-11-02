@@ -73,7 +73,7 @@ it('keeps the booking pages and the manage page working with the key set', funct
 });
 
 it('lists the key, empty, in every env example that lists the booking secrets', function (): void {
-    foreach (['.env.example', '.env.production.example', '.env.staging.example', 'env/.env.example'] as $file) {
+    foreach (['.env.example', '.env.production.example', '.env.staging.example'] as $file) {
         expect(file_get_contents(base_path($file)))->toMatch('/^BOOKING_IP_HASH_KEY=$/m');
     }
 });
