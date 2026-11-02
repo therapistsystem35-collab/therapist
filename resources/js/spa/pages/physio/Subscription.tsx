@@ -15,6 +15,8 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { Page } from '../../components/ui/Page';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { Alert } from '../../components/ui/Alert';
+import { Stack } from '../../components/ui/layout';
 
 type Period = {
   available?: boolean;
@@ -188,24 +190,22 @@ export function SubscriptionPage() {
 
   return (
     <Page>
-      <PageHeader title="Subscription" />
-
-    <div>
-      {data?.whish_flash && (
-        <div role={data.whish_flash.type === 'error' ? 'alert' : 'status'}>{data.whish_flash.message}</div>
-      )}
-      <header>
-        <div>
-          <h1>Subscription</h1>
-          <p>Manage your plan, usage, and billing history.</p>
-        </div>
-        {data?.plans_purchase_enabled ? (
-          <Button variant="secondary" type="button" onClick={() => setPlansOpen(true)}>Change plan</Button>
-        ) : (
-          <p>Plan changes are unavailable right now.</p>
-        )}
-      </header>
-      <main>
+      <Stack gap="6">
+        <PageHeader
+          title="Subscription"
+          subtitle="Manage your plan, usage, and billing history."
+          actions={
+            data?.plans_purchase_enabled ? (
+              <Button variant="secondary" type="button" onClick={() => setPlansOpen(true)}>Change plan</Button>
+            ) : (
+              <p className="text-control text-muted">Plan changes are unavailable right now.</p>
+            )
+          }
+        />
+        {data?.whish_flash ? (
+          <Alert tone={data.whish_flash.type === 'error' ? 'danger' : 'success'}>{data.whish_flash.message}</Alert>
+        ) : null}
+        <div className="flex flex-col gap-4">
         <div role="tablist" aria-label="Subscription sections">
           <Button variant="secondary" type="button" id="billing-tab-plan" role="tab" aria-selected={tab === 'plan'} onClick={() => setTab('plan')}>Plan</Button>
           <span aria-hidden="true" />
@@ -362,7 +362,7 @@ export function SubscriptionPage() {
             </div>
           </section>
         )}
-      </main>
+        </div>
 
       <FormModal title="Change plan" subtitle="Choose a billing period, then select a plan." dialogId="change-plan" size="wide" open={plansOpen} onClose={() => setPlansOpen(false)}>
         <div>
@@ -508,9 +508,7 @@ export function SubscriptionPage() {
       <ConfirmModal title="Bonus days note" subtitle="Details for these bonus days." dialogId="validity-note" open={note !== null} onClose={() => setNote(null)}  onConfirm={() => setNote(null)}>
         <p>{note}</p>
       </ConfirmModal>
-    </div>
-  
-  
+      </Stack>
     </Page>
   );
 }
