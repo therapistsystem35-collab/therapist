@@ -2,15 +2,17 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Page } from '../../components/ui/Page';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { Field } from '../../components/form/Field';
+import { Input } from '../../components/form/Input';
+import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
+import { Switch } from '../../components/form/Switch';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { SettingsSaveConfirmModal } from '../../components/modal/SettingsSaveConfirmModal';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
-import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
-import { Input } from '../../components/form/Input';
-import { Switch } from '../../components/form/Switch';
 import { Button } from '../../components/ui/Button';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { SettingsSection } from '../../components/ui/SettingsSection';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -192,183 +194,145 @@ export function SystemSettingsPage() {
 
   return (
     <Page>
-      <div className="tm-settings-page">
-        <PageHeader title="Settings" subtitle="System-level configuration, notifications, and account security for your admin profile." />
+      <PageHeader title="Settings" subtitle="System-level configuration, notifications, and account security for your admin profile." />
 
-        {loading ? (
-          <SectionOverlay show message="Loading settings…" />
-        ) : (
-          <section className="tm-settings-grid" aria-label="Settings sections">
-            <div className="tm-settings-column">
-              <article className="tm-settings-card">
-                <header className="tm-settings-card__head">
-                  <h2 className="tm-settings-card__title">General Settings</h2>
-                </header>
-                <form className="tm-settings-card__body" onSubmit={(event) => requestSave(event, 'general')}>
-                  <div className="tm-grid">
-                    <Toggle id="maintenance-mode" label="Maintenance mode" text={general.maintenance_mode ? 'On' : 'Off'} checked={general.maintenance_mode} onChange={(checked) => setGeneral({ ...general, maintenance_mode: checked })} />
-                    <Toggle id="plans-purchase-enabled" label="Plans purchasing" text={general.plans_purchase_enabled ? 'On' : 'Off'} checked={general.plans_purchase_enabled} onChange={(checked) => setGeneral({ ...general, plans_purchase_enabled: checked })} />
-                    <Toggle id="waiting-list-enabled" label="Show waiting list on homepage" text={general.waiting_list_enabled ? 'On' : 'Off'} checked={general.waiting_list_enabled} onChange={(checked) => setGeneral({ ...general, waiting_list_enabled: checked })} />
-                    <Toggle id="whatsapp-reminders-enabled" label="WhatsApp Reminders & Activation Messages" text={general.whatsapp_reminders_enabled ? 'On' : 'Off'} checked={general.whatsapp_reminders_enabled} onChange={(checked) => setGeneral({ ...general, whatsapp_reminders_enabled: checked })} />
-                  </div>
-                  <div className="tm-settings-card__actions">
-                    <Button type="submit" variant="primary">Save</Button>
-                  </div>
-                </form>
-              </article>
-
-              <article className="tm-settings-card">
-                <header className="tm-settings-card__head">
-                  <h2 className="tm-settings-card__title">Profile</h2>
-                </header>
-                <form className="tm-settings-card__body" onSubmit={(event) => requestSave(event, 'profile')}>
-                  <div className="tm-grid">
-                    <div className="tm-field">
-                      <label htmlFor="admin-profile-email" className="tm-label">Email <span className="tm-required">*</span></label>
-                      <Input id="admin-profile-email" type="email" required maxLength={255} autoComplete="email" invalid={Boolean(errors['formProfile.email'])} value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
-                      {errors['formProfile.email'] && <span className="tm-error">{errors['formProfile.email']}</span>}
-                    </div>
-                    <div className="tm-field">
-                      <label htmlFor="admin-profile-phone" className="tm-label">Phone Number <span className="tm-required">*</span></label>
-                      <PhoneCountryInput id="admin-profile-phone" name="phone" options={countries} value={profile.phone} blurSync errorKey="formProfile.phone" error={errors['formProfile.phone']} onChange={(phone) => setProfile((current) => ({ ...current, phone }))} />
-                      {errors['formProfile.phone'] && <span className="tm-error">{errors['formProfile.phone']}</span>}
-                    </div>
-                  </div>
-                  <div className="tm-settings-card__actions">
-                    <Button type="submit" variant="primary">Save</Button>
-                  </div>
-                </form>
-
-                <form className="tm-settings-card__body" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) setPasswordOpen(true); }}>
-                  <div className="tm-grid">
-                    <PasswordField id="admin-new-password" label="New password" value={password} shown={showPassword} error={errors['formPassword.password']} onChange={setPassword} onToggle={() => setShowPassword((current) => !current)} />
-                    <PasswordField id="admin-confirm-password" label="Confirm password" value={confirmPassword} shown={showConfirm} error={errors['formPassword.confirm_password']} onChange={setConfirmPassword} onToggle={() => setShowConfirm((current) => !current)} />
-                  </div>
-                  <div className="tm-settings-card__actions">
-                    <Button type="submit" variant="primary">Change password</Button>
-                  </div>
-                </form>
-              </article>
-
-              <article className="tm-settings-card">
-                <header className="tm-settings-card__head">
-                  <h2 className="tm-settings-card__title">Data export</h2>
-                </header>
-                <div className="tm-settings-card__body">
-                  <p className="tm-settings-card__subtitle">
-                    Download an encrypted PostgreSQL backup to your computer. The file is generated on demand and is not stored on the server or uploaded to R2. You will need the backup encryption passphrase to decrypt it.
-                  </p>
-                  <div className="tm-settings-card__actions">
-                    <Button type="button" variant="primary" disabled={backup.isPending} onClick={() => setBackupOpen(true)}>Download database backup</Button>
-                  </div>
+      {loading ? (
+        <SectionOverlay show message="Loading settings…" />
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="flex flex-col gap-4">
+            <SettingsSection title="General Settings">
+              <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'general')}>
+                <div className="grid gap-3">
+                  <Toggle id="maintenance-mode" label="Maintenance mode" text={general.maintenance_mode ? 'On' : 'Off'} checked={general.maintenance_mode} onChange={(checked) => setGeneral({ ...general, maintenance_mode: checked })} />
+                  <Toggle id="tier-purchase-enabled" label="Plans purchasing" text={general.plans_purchase_enabled ? 'On' : 'Off'} checked={general.plans_purchase_enabled} onChange={(checked) => setGeneral({ ...general, plans_purchase_enabled: checked })} />
+                  <Toggle id="waiting-list-enabled" label="Show waiting list on homepage" text={general.waiting_list_enabled ? 'On' : 'Off'} checked={general.waiting_list_enabled} onChange={(checked) => setGeneral({ ...general, waiting_list_enabled: checked })} />
+                  <Toggle id="whatsapp-reminders-enabled" label="WhatsApp Reminders & Activation Messages" text={general.whatsapp_reminders_enabled ? 'On' : 'Off'} checked={general.whatsapp_reminders_enabled} onChange={(checked) => setGeneral({ ...general, whatsapp_reminders_enabled: checked })} />
                 </div>
-              </article>
-            </div>
+                <Button type="submit" variant="primary">Save</Button>
+              </form>
+            </SettingsSection>
 
-            <div className="tm-settings-column">
-              <article className="tm-settings-card">
-                <header className="tm-settings-card__head">
-                  <h2 className="tm-settings-card__title">Notifications</h2>
-                </header>
-                <form className="tm-settings-card__body" onSubmit={(event) => event.preventDefault()}>
-                  <div className="tm-grid">
-                    <Toggle id="notif-payment" label="Payment reminders" text="Coming soon" checked={notifications?.payment_reminder ?? true} disabled onChange={() => undefined} />
-                    <Toggle id="notif-expiry" label="Expiry reminders" text="Coming soon" checked={notifications?.expiry_reminders ?? true} disabled onChange={() => undefined} />
-                    <div className="tm-field tm-field--full">
-                      <span className="tm-label">Verification updates</span>
-                      <Switch id="notif-verification" checked={false} disabled label="Coming soon" onChange={() => undefined} />
-                    </div>
-                  </div>
-                  <div className="tm-settings-card__actions">
-                    <Button type="button" variant="primary" disabled>Save</Button>
-                  </div>
-                </form>
-              </article>
+            <SettingsSection title="Profile">
+              <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'profile')}>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <Field id="ops-profile-email" label="Email" required error={errors['formProfile.email']}>
+                    <Input id="ops-profile-email" type="email" required maxLength={255} autoComplete="email" invalid={Boolean(errors['formProfile.email'])} value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
+                  </Field>
+                  <Field id="ops-profile-phone" label="Phone Number" required error={errors['formProfile.phone']}>
+                    <PhoneCountryInput id="ops-profile-phone" name="phone" options={countries} value={profile.phone} blurSync errorKey="formProfile.phone" error={errors['formProfile.phone']} onChange={(phone) => setProfile((current) => ({ ...current, phone }))} />
+                  </Field>
+                </div>
+                <Button type="submit" variant="primary">Save</Button>
+              </form>
 
-              <article className="tm-settings-card">
-                <header className="tm-settings-card__head">
-                  <h2 className="tm-settings-card__title">Activation limits</h2>
-                </header>
-                <form className="tm-settings-card__body" onSubmit={(event) => requestSave(event, 'activation')}>
-                  <div className="tm-grid">
-                    <div className="tm-field">
-                      <label htmlFor="activation-sender-limit" className="tm-label">Per therapist per hour <span className="tm-required">*</span></label>
-                      <Input id="activation-sender-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_therapist_per_hour'])} value={limits.activation_sends_per_therapist_per_hour} onChange={(event) => setLimits({ ...limits, activation_sends_per_therapist_per_hour: Number(event.target.value) })} />
-                      {errors['formActivationLimits.activation_sends_per_therapist_per_hour'] && <span className="tm-error">{errors['formActivationLimits.activation_sends_per_therapist_per_hour']}</span>}
-                    </div>
-                    <div className="tm-field">
-                      <label htmlFor="activation-patient-limit" className="tm-label">Per patient per 15 minutes <span className="tm-required">*</span></label>
-                      <Input id="activation-patient-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_patient_per_15min'])} value={limits.activation_sends_per_patient_per_15min} onChange={(event) => setLimits({ ...limits, activation_sends_per_patient_per_15min: Number(event.target.value) })} />
-                      {errors['formActivationLimits.activation_sends_per_patient_per_15min'] && <span className="tm-error">{errors['formActivationLimits.activation_sends_per_patient_per_15min']}</span>}
-                    </div>
-                  </div>
-                  <div className="tm-settings-card__actions">
-                    <Button type="submit" variant="primary">Save</Button>
-                  </div>
-                </form>
-              </article>
-            </div>
-          </section>
-        )}
+              <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) setPasswordOpen(true); }}>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <PasswordField id="ops-new-password" label="New password" value={password} shown={showPassword} error={errors['formPassword.password']} onChange={setPassword} onToggle={() => setShowPassword((current) => !current)} />
+                  <PasswordField id="ops-confirm-password" label="Confirm password" value={confirmPassword} shown={showConfirm} error={errors['formPassword.confirm_password']} onChange={setConfirmPassword} onToggle={() => setShowConfirm((current) => !current)} />
+                </div>
+                <Button type="submit" variant="primary">Change password</Button>
+              </form>
+            </SettingsSection>
 
-        <SettingsSaveConfirmModal
-          dialogId="admin-settings-save-confirm"
-          hint="These values will be persisted to the admin settings record. You can change them again at any time."
-          open={pending !== null}
-          submitting={saving}
-          pendingSectionLabel={pending ? SECTION_LABEL[pending] : null}
-          onCancel={() => { if (!saving) setPending(null); }}
-          onConfirm={confirmSave}
-        />
+            <SettingsSection title="Data export" description="Download an encrypted PostgreSQL backup to your computer. The file is generated on demand and is not stored on the server or uploaded to R2. You will need the backup encryption passphrase to decrypt it.">
+              <Button type="button" variant="primary" disabled={backup.isPending} onClick={() => setBackupOpen(true)}>Download database backup</Button>
+            </SettingsSection>
+          </div>
 
-        <ConfirmModal
-          title="Change password?"
-          subtitle="Confirm before updating your account password."
-          dialogId="admin-settings-password-confirm"
-          open={passwordOpen}
-          locked={savePassword.isPending}
-          onClose={() => { if (!savePassword.isPending) setPasswordOpen(false); }}
-           onConfirm={() => savePassword.mutate()} confirmLabel="Confirm change" busy={savePassword.isPending} busyLabel="Changing…" confirmDisabled={savePassword.isPending}
-        >
-          <p className="tm-confirm-text">Your new password will replace the current one for this account.</p>
-          <p className="tm-confirm-hint">You will need to use the new password the next time you sign in.</p>
-        </ConfirmModal>
+          <div className="flex flex-col gap-4">
+            <SettingsSection title="Notifications">
+              <form className="flex flex-col gap-4" onSubmit={(event) => event.preventDefault()}>
+                <div className="grid gap-3">
+                  <Toggle id="notice-payment" label="Payment reminders" text="Coming soon" checked={notifications?.payment_reminder ?? true} disabled onChange={() => undefined} />
+                  <Toggle id="notice-expiry" label="Expiry reminders" text="Coming soon" checked={notifications?.expiry_reminders ?? true} disabled onChange={() => undefined} />
+                  <Field id="notice-verification" label="Verification updates">
+                    <Switch id="notice-verification" checked={false} disabled label="Coming soon" onChange={() => undefined} />
+                  </Field>
+                </div>
+                <Button type="button" variant="primary" disabled>Save</Button>
+              </form>
+            </SettingsSection>
 
-        <ConfirmModal
-          title="Download database backup?"
-          dialogId="admin-settings-backup-confirm"
-          open={backupOpen}
-          locked={backup.isPending}
-          onClose={() => { if (!backup.isPending) setBackupOpen(false); }}
-           onConfirm={() => backup.mutate()} confirmLabel="Download backup" busy={backup.isPending} busyLabel="Preparing…" confirmDisabled={backup.isPending}
-        >
-          <p className="tm-confirm-text">Generate an encrypted database backup and download it to your computer?</p>
-          <p className="tm-confirm-hint">The file is not stored on the server or uploaded to R2. You will need the backup encryption passphrase to open it.</p>
-        </ConfirmModal>
-      </div>
+            <SettingsSection title="Activation limits">
+              <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'activation')}>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <Field id="activation-sender-limit" label="Per therapist per hour" required error={errors['formActivationLimits.activation_sends_per_therapist_per_hour']}>
+                    <Input id="activation-sender-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_therapist_per_hour'])} value={limits.activation_sends_per_therapist_per_hour} onChange={(event) => setLimits({ ...limits, activation_sends_per_therapist_per_hour: Number(event.target.value) })} />
+                  </Field>
+                  <Field id="activation-patient-limit" label="Per patient per 15 minutes" required error={errors['formActivationLimits.activation_sends_per_patient_per_15min']}>
+                    <Input id="activation-patient-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_patient_per_15min'])} value={limits.activation_sends_per_patient_per_15min} onChange={(event) => setLimits({ ...limits, activation_sends_per_patient_per_15min: Number(event.target.value) })} />
+                  </Field>
+                </div>
+                <Button type="submit" variant="primary">Save</Button>
+              </form>
+            </SettingsSection>
+          </div>
+        </div>
+      )}
+
+      <SettingsSaveConfirmModal
+        dialogId="ops-settings-save-confirm"
+        hint="These values will be persisted to the admin settings record. You can change them again at any time."
+        open={pending !== null}
+        submitting={saving}
+        pendingSectionLabel={pending ? SECTION_LABEL[pending] : null}
+        onCancel={() => { if (!saving) setPending(null); }}
+        onConfirm={confirmSave}
+      />
+
+      <ConfirmModal
+        title="Change password?"
+        subtitle="Confirm before updating your account password."
+        dialogId="ops-settings-password-confirm"
+        open={passwordOpen}
+        locked={savePassword.isPending}
+        onClose={() => { if (!savePassword.isPending) setPasswordOpen(false); }}
+        onConfirm={() => savePassword.mutate()}
+        confirmLabel="Confirm change"
+        busy={savePassword.isPending}
+        busyLabel="Changing…"
+        confirmDisabled={savePassword.isPending}
+      >
+        <p>Your new password will replace the current one for this account.</p>
+        <p>You will need to use the new password the next time you sign in.</p>
+      </ConfirmModal>
+
+      <ConfirmModal
+        title="Download database backup?"
+        dialogId="ops-settings-backup-confirm"
+        open={backupOpen}
+        locked={backup.isPending}
+        onClose={() => { if (!backup.isPending) setBackupOpen(false); }}
+        onConfirm={() => backup.mutate()}
+        confirmLabel="Download backup"
+        busy={backup.isPending}
+        busyLabel="Preparing…"
+        confirmDisabled={backup.isPending}
+      >
+        <p>Generate an encrypted database backup and download it to your computer?</p>
+        <p>The file is not stored on the server or uploaded to R2. You will need the backup encryption passphrase to open it.</p>
+      </ConfirmModal>
     </Page>
   );
 }
 
 function Toggle({ id, label, text, checked, disabled = false, onChange }: { id: string; label: string; text: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <div className="tm-field">
-      <span className="tm-label">{label}</span>
+    <Field id={id} label={label}>
       <Switch id={id} checked={checked} disabled={disabled} label={text} onChange={onChange} />
-    </div>
+    </Field>
   );
 }
 
 function PasswordField({ id, label, value, shown, error, onChange, onToggle }: { id: string; label: string; value: string; shown: boolean; error?: string; onChange: (value: string) => void; onToggle: () => void }) {
   return (
-    <div className="tm-field">
-      <label htmlFor={id} className="tm-label">{label} <span className="tm-required">*</span></label>
-      <div className="tm-input-wrap">
+    <Field id={id} label={label} required error={error}>
+      <span className="flex items-center gap-2">
         <Input id={id} type={shown ? 'text' : 'password'} required minLength={8} autoComplete="new-password" invalid={Boolean(error)} value={value} onChange={(event) => onChange(event.target.value)} />
         <Button type="button" variant="ghost" tabIndex={-1} aria-pressed={shown} aria-label={shown ? 'Hide password' : 'Show password'} icon={shown ? <EyeSlashIcon width={18} height={18} aria-hidden /> : <EyeIcon width={18} height={18} aria-hidden />} onClick={onToggle} />
-      </div>
-      {error && <span className="tm-error">{error}</span>}
-    </div>
+      </span>
+    </Field>
   );
 }
 

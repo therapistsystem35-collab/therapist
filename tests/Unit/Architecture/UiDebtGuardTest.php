@@ -33,10 +33,10 @@ function uiDebtCeilings(): array
 {
     return [
         'css_lines' => 23940,
-        'tm' => 230,
+        'tm' => 163,
         'fi' => 20,
         'laralcn' => 0,
-        'page_prefixes' => 414,
+        'page_prefixes' => 401,
         'filament_imports' => 29,
     ];
 }
