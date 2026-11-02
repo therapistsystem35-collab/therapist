@@ -27,7 +27,7 @@ So: **same Docker shape**. React is another Vite app (or the same Vite entry) in
 2. `vite.config.js` — React plugin; SPA entry(ies) under `resources/js`.
 3. `Dockerfile.prod` frontend stage — still `npm ci` + `npm run build`.
    - May need to `COPY` extra paths (e.g. `frontend/` if you don’t use `resources/js`).
-   - Drop later: Filament/Livewire presence checks in Composer stage (`test -d vendor/filament/...`) once removed.
+   - [x] Filament/Livewire presence checks removed from the Composer stage (packages gone; `FilamentRemovedGuardTest` forbids stale `vendor/filament` and `vendor/livewire`).
 4. CI (`tests.yml`) — keep `npm run build`; add React lint/typecheck when you adopt them; revisit `npm run budget` thresholds (React bundle ≠ Filament CSS budget).
 
 ### What does **not** change
@@ -56,7 +56,7 @@ Optional later: a `node` service in compose for Vite — nice-to-have, not requi
 3. **Nginx / Traefik**
    - API: `/api/*` → Laravel.
    - SPA: fallback `try_files` / index for React routes (`/app/*` or `/`) so client routing works.
-   - During strangler: Filament paths and React paths can coexist until cutover.
+   - [x] Strangler complete for Filament UI paths; nginx falls back with Laravel `try_files` → `index.php` for the SPA.
 4. **Env**
    - Sanctum / session domain, `SESSION_DOMAIN`, `SANCTUM_STATEFUL_DOMAINS`, `APP_URL`, CORS only if frontend origin differs (same-domain SPA usually avoids CORS pain).
    - No need for a second frontend hosting product (Vercel/Netlify) while one-repo + same origin.
@@ -66,11 +66,11 @@ Optional later: a `node` service in compose for Vite — nice-to-have, not requi
 - Ship React behind `/app` (or feature flag) **without** removing Filament from the image until a panel is done.
 - Rollback = point traffic back to Filament URL; image still contains both UIs for a while.
 
-### When Filament is gone
+### When Filament is gone (done)
 
-- Smaller image (no Filament/Livewire vendor weight).
-- Simpler Vite entries; update budget + Dockerfile vendor asserts.
-- Nginx can drop Filament-only location rules.
+- [x] Smaller image (no Filament/Livewire vendor weight).
+- [x] Dockerfile vendor asserts dropped; `FilamentRemovedGuardTest` covers stale vendor dirs.
+- [x] Nginx has no Filament-only location rules (Laravel `try_files` → `index.php`).
 
 ---
 
@@ -93,7 +93,7 @@ Optional later: a `node` service in compose for Vite — nice-to-have, not requi
 - [ ] Staging env: Sanctum/session domains correct
 - [ ] Staging smoke: login + one API list + hard-refresh on a deep React URL
 - [ ] CI: `npm run build` green; budget updated
-- [ ] (Later) remove Filament from image + compose docs
+- [x] Filament/Livewire removed from image + compose docs (Stage 10)
 
 ---
 

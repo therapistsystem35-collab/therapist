@@ -1,7 +1,7 @@
 # Real React UI — the full plan
 
 **Date:** 2026-11-01
-**Status:** Stages 0–3, 5, 8, and 9 done. Parallel Physio/Admin (Stages 4/6/7) continue if any pages remain. Next: Stage 10 (remove Filament/Livewire backend).
+**Status:** Stages 0–3, 5, 8, 9, and 10 done. Parallel Physio/Admin (Stages 4/6/7) continue if any pages remain. Next: Stage 11 (final counts / mark Done).
 **Comes after:** `6-design-system-plan.md` (Phases 0–8 done). This file replaces Phase 9 of that plan and adds the work that plan did not cover.
 **Verification:** automated only. No screenshots and no manual walkthroughs. Every step ends with the standard check (section 3.1).
 
@@ -224,22 +224,17 @@ After the last page in a portal, make `DesignSystemContractGuardTest` strict for
 
 ### Stage 10 — Remove Filament and Livewire from the backend
 
-**API controllers still import code from `app/Filament`.** Move that code first.
+Done against the tree after `a1032d92` (packages/apps already gone). Residuals finished in follow-up commits: `Core/Filament` → `Core/Spa`, Livewire lockout/tmp scrub, branded helper renames, Pest cleanup, `FilamentRemovedGuardTest`, stale `vendor/filament`+`vendor/livewire` wipe.
 
-- [ ] **10.1** Move the shared code out of `app/Filament` into `app/Domains/*` or `app/Support/*`. These files outside `app/Filament` use it today:
-  - `app/Http/Controllers/Api/Physio/`: `PhysioCalendarController`, `DailyBriefingController`, `PhysioCaseDocumentsController`, `PhysioTemplateController`, `PhysioTemplateEditorController`, `PhysioExerciseController`, `PhysioAppointmentsChainController`, `PhysioAnalysisController`, `PhysioPatientProfileController`
-  - `app/Http/Controllers/Api/Admin/AdminExerciseController`
-  - `app/Core/Filament/SpaShellBuilder.php` (rename to `app/Core/Spa/`)
-  - `app/Domains/Therapists/Audit/TherapistActivityEntityResolver.php`, `app/Domains/Patients/Audit/PatientActivityEntityResolver.php`, `app/Domains/Subscriptions/Services/TherapistSubscriptionPopupService.php`
-  - Likely candidates: `app/Filament/Concerns/*` (for example `MapsExerciseFormPayload`, `HasAnalyticsPeriod`, `ManagesPatientPortalActivation`) and `app/Filament/Support/*` (for example `AddPatientFormPayloadMapper`, `DocumentFileUsageGuard`). Move one class at a time, update the namespace, and run Pest after each move.
-- [ ] **10.2** Livewire users outside `app/Livewire`: `Api/Shared/ExportDownloadUrlController`, `Api/Physio/PanelThemeController`, `Api/Shared/NotificationUnreadCountController`, `Api/Admin/ContactSubmissionUnviewedCountController`. Replace each Livewire dependency with plain Laravel.
-- [ ] **10.3** Move the remaining routes out of `app/Providers/Filament/*PanelProvider.php` (dashboards, PDF and export routes, panel middleware, auth guards) into `routes/web.php` and normal middleware. The `tests/Feature/Exports` tests must still pass.
-- [ ] **10.4** Delete `app/Filament`, `app/Livewire`, `app/Providers/Filament`, `app/Providers/FilamentLivewireServiceProvider.php` (and its line in `bootstrap/providers.php`), `resources/views/filament`, `resources/views/livewire`, `config/filament.php`, and `config/livewire.php`.
-- [ ] **10.5** In `composer.json`, remove `filament/filament`, Livewire, the `filament` entry on line 8, and the `filament:upgrade` script. Run `composer update`.
-- [ ] **10.6** Delete the Filament-only tests (`tests/Feature/Filament` and the Filament guard and Browser tests). Keep the Pest API tests.
-- [ ] **10.7** Add `FilamentRemovedGuardTest` (section 3.2).
-- [ ] **10.8** Update `Dockerfile.prod` (remove the Filament vendor checks), the nginx SPA fallback, and the build budget (`4-docker-build-deploy.md`).
-- [ ] Standard check.
+- [x] **10.1** Shared Filament code moved; APIs use Domains + `app/Core/Spa/*` (`SpaShellBuilder`, `HeroiconSvg`, `TheraLinkUiAvatarsProvider`).
+- [x] **10.2** Badge/theme/export Livewire APIs are plain JSON controllers; subscription guard no longer allowlists `livewire/*`; Livewire tmp cleanup job removed.
+- [x] **10.3** Panel routes live in [`routes/panels.php`](../../../routes/panels.php) (not `web.php`); `PanelRedirectToLogin` + role middleware. Export Pest routes still use legacy `filament.*` **route names**.
+- [x] **10.4** `app/Filament`, `app/Livewire`, Filament providers/configs/views deleted.
+- [x] **10.5** `composer.json` no longer requires `filament/filament` or `livewire/livewire`; wipe stale vendor trees (`composer show filament/filament` fails).
+- [x] **10.6** Filament/Livewire Pest imports stripped; patient export tests moved to `tests/Feature/Exports/`.
+- [x] **10.7** `FilamentRemovedGuardTest` (section 3.2 / F6).
+- [x] **10.8** `Dockerfile.prod` Filament vendor checks removed; nginx uses Laravel `try_files` → `index.php` (see `4-docker-build-deploy.md`).
+- [x] Standard check (Architecture + Exports + F6; full Pest / tsc / build as in Stage 10 finish).
 
 ### Stage 11 — Final
 
@@ -389,3 +384,4 @@ Fill this in at the end of each stage with the output of `scripts/ui-debt.sh`. T
 | 2026-11-02 | 5 | 51594 | 930 | 22 | 0 | 2202 | 50 | Patient portal (section 6.1) on the kit. `Patient/*` CSS imports gone from patient.css. Shared Notifications rebuilt; notifications.css kept for Admin BroadcastModal. DesignSystemContractGuard is strict for pages/patient/** (layout allowlist + no pt/cd/td/ba/notif/tm/fi/laralcn). Later Stage 4 finish lowered `tm`/`page_prefixes` ceilings further (see Stage 4 row). |
 | 2026-11-02 | 8 | 20369 | 0 | 15 | 0 | 0 | 21 | Auth, booking, and public SPA pages on the kit (section 6.4). Host CSS: `styles/auth.css`, `styles/booking.css`, `styles/public.css`. `login.css` deleted; Blade still owns `booking-public.css` / `errors.css` / `public-exercise-share.css`. DesignSystemContractGuard is strict for pages/auth|booking|public|_dev (layout allowlist + no login/tlb/error/pt/tm/fi/laralcn in classNames). Violations report count 0. |
 | 2026-11-02 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | Deleted `public/css/filament`. Portal CSS is token-only (~82 KB each). Canvas CSS lives under `components/{calendar,survey,pain-map}`; marketing/print under `public/css/site/`. No `html.fi` / `fi-body` wrapper. UiDebt + PortalToken + SpaDocument strict at 0. `tsc`, Vite build, budget OK. Architecture suite green. Full Pest still has unrelated pre-existing failures (WhatsApp channel, exports, some auth/subscription Errors). |
+| 2026-11-02 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | Filament/Livewire backend removed. `Core/Spa` owns shell helpers; `FilamentRemovedGuardTest` enforces F6; stale vendor trees wiped; patient export Pest under `tests/Feature/Exports`. Panel host routes stay in `routes/panels.php`. |
