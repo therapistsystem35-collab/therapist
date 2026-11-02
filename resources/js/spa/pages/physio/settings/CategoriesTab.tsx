@@ -75,7 +75,7 @@ export function CategoriesPanel() {
             </table>
           </div>
           {overflow.length > 0 && <Button variant="secondary" type="button" onClick={() => setShowLocked((current) => !current)}><span>{showLocked ? 'Show fewer' : `Show ${overflow.length} more`}</span></Button>}
-      <FormModal title={draft?.id ? 'Edit category' : 'Add category'} dialogId="physio-category-form" open={draft !== null} locked={save.isPending} onClose={() => { if (!save.isPending) setDraft(null); }}>
+      <FormModal title={draft?.id ? 'Edit category' : 'Add category'} dialogId="category-form" open={draft !== null} locked={save.isPending} onClose={() => { if (!save.isPending) setDraft(null); }}>
         <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
           <Field id="category-name" label="Name" required error={error}>
             <Input id="category-name" required maxLength={100} value={draft?.name ?? ''} onChange={(event) => setDraft((current) => current ? { ...current, name: event.target.value } : current)} />
@@ -83,7 +83,7 @@ export function CategoriesPanel() {
           <div><Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save category</Button></div>
         </form>
       </FormModal>
-      <ConfirmModal title="Delete category?" variant="alert" dialogId="physio-category-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending}>
+      <ConfirmModal title="Delete category?" variant="alert" dialogId="category-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending}>
         <p>Delete <strong>{pendingDelete?.name}</strong>?</p>
       </ConfirmModal>
     </div>

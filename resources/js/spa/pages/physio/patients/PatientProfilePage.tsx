@@ -340,11 +340,11 @@ export function PatientProfilePage() {
         </div>
       </div>
 
-      <section aria-labelledby="pp-patient-info-heading">
+      <section aria-labelledby="patient-info-heading">
         <div>
-          <Button variant="secondary" type="button" aria-expanded={infoOpen} aria-controls="pp-patient-info-body" aria-label={`Patient information, ${active ? 'Active patient' : 'Inactive patient'}`} onClick={() => setInfoOpen((open) => !open)}>
+          <Button variant="secondary" type="button" aria-expanded={infoOpen} aria-controls="patient-info-body" aria-label={`Patient information, ${active ? 'Active patient' : 'Inactive patient'}`} onClick={() => setInfoOpen((open) => !open)}>
             <div>
-              <h2 id="pp-patient-info-heading">Patient information</h2>
+              <h2 id="patient-info-heading">Patient information</h2>
               <p>{infoOpen ? 'Demographics and contact' : 'Show details'}</p>
             </div>
             <div>
@@ -353,7 +353,7 @@ export function PatientProfilePage() {
             </div>
           </Button>
         </div>
-        <div id="pp-patient-info-body">
+        <div id="patient-info-body">
           <div>
             <p>{data.gender ?? '—'}{data.age ? ` · ${data.age}` : ''}</p>
             <p>{data.phone ?? '—'}</p>
@@ -384,12 +384,12 @@ export function PatientProfilePage() {
             <Button variant="primary" type="button" onClick={() => { setCaseForm(blankCase(new Date().toISOString().slice(0, 10))); setCaseErrors({}); setCreateOpen(true); }}>
               <PlusIcon aria-hidden="true" /> New case
             </Button>
-            <Button variant="secondary" type="button" aria-expanded={casesOpen} aria-controls="pp-cases-body" aria-label="Toggle cases list" onClick={() => setCasesOpen((open) => !open)}>
+            <Button variant="secondary" type="button" aria-expanded={casesOpen} aria-controls="patient-cases-body" aria-label="Toggle cases list" onClick={() => setCasesOpen((open) => !open)}>
               <ChevronDownIcon />
             </Button>
           </div>
         </div>
-        <div id="pp-cases-body" role="region" aria-label="Cases list">
+        <div id="patient-cases-body" role="region" aria-label="Cases list">
           <div>
           {(data.cases.length === 0) ? (
             <EmptyState title="No cases yet" description="Open a new case to start tracking this patient's injury or rehabilitation episode." icon={FolderIcon} size="compact" />
@@ -698,54 +698,54 @@ function BookingModal({ patientId, open, onClose, onBooked }: { patientId: strin
         <fieldset disabled={save.isPending}>
           <div>
             <div>
-              <label htmlFor="pp-booking-date">Date</label>
-              <Input id="pp-booking-date" type="date" required value={form.bookingDate} onChange={(event) => setForm({ ...form, bookingDate: event.target.value })} />
+              <label htmlFor="booking-date">Date</label>
+              <Input id="booking-date" type="date" required value={form.bookingDate} onChange={(event) => setForm({ ...form, bookingDate: event.target.value })} />
             </div>
             <div>
-              <label htmlFor="pp-booking-hour">Hour</label>
-              <Input id="pp-booking-hour" value={form.bookingTimeHour} onChange={(event) => setForm({ ...form, bookingTimeHour: event.target.value })} />
+              <label htmlFor="booking-hour">Hour</label>
+              <Input id="booking-hour" value={form.bookingTimeHour} onChange={(event) => setForm({ ...form, bookingTimeHour: event.target.value })} />
             </div>
             <div>
-              <label htmlFor="pp-booking-minute">Minute</label>
-              <Input id="pp-booking-minute" value={form.bookingTimeMinute} onChange={(event) => setForm({ ...form, bookingTimeMinute: event.target.value })} />
+              <label htmlFor="booking-minute">Minute</label>
+              <Input id="booking-minute" value={form.bookingTimeMinute} onChange={(event) => setForm({ ...form, bookingTimeMinute: event.target.value })} />
             </div>
             <div>
-              <label htmlFor="pp-booking-period">AM or PM</label>
-              <Select id="pp-booking-period" value={form.bookingTimePeriod} onChange={(event) => setForm({ ...form, bookingTimePeriod: event.target.value })}>
+              <label htmlFor="booking-period">AM or PM</label>
+              <Select id="booking-period" value={form.bookingTimePeriod} onChange={(event) => setForm({ ...form, bookingTimePeriod: event.target.value })}>
                 <option value="AM">AM</option>
                 <option value="PM">PM</option>
               </Select>
             </div>
             <div>
-              <label htmlFor="pp-booking-duration">Duration</label>
-              <Select id="pp-booking-duration" value={form.bookingDuration} onChange={(event) => setForm({ ...form, bookingDuration: event.target.value })}>
+              <label htmlFor="booking-duration">Duration</label>
+              <Select id="booking-duration" value={form.bookingDuration} onChange={(event) => setForm({ ...form, bookingDuration: event.target.value })}>
                 {Object.entries(data?.durations ?? { '45': '45 min' }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </Select>
             </div>
             <div>
-              <label htmlFor="pp-booking-type">Type</label>
-              <Select id="pp-booking-type" value={form.bookingType} onChange={(event) => setForm({ ...form, bookingType: event.target.value })}>
+              <label htmlFor="booking-type">Type</label>
+              <Select id="booking-type" value={form.bookingType} onChange={(event) => setForm({ ...form, bookingType: event.target.value })}>
                 {Object.entries(data?.types ?? { followup: 'Follow-up' }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </Select>
             </div>
             <div>
-              <label htmlFor="pp-booking-location">Location</label>
-              <Select id="pp-booking-location" value={form.bookingLocationType} onChange={(event) => setForm({ ...form, bookingLocationType: event.target.value })}>
+              <label htmlFor="booking-location">Location</label>
+              <Select id="booking-location" value={form.bookingLocationType} onChange={(event) => setForm({ ...form, bookingLocationType: event.target.value })}>
                 <option value="clinic">Clinic</option>
                 <option value="private">Private</option>
               </Select>
             </div>
             {form.bookingLocationType === 'clinic' ? (
               <div>
-                <label htmlFor="pp-booking-clinic">Clinic location</label>
-                <Select id="pp-booking-clinic" value={form.bookingTherapistLocationId || data?.default_location_id || ''} onChange={(event) => setForm({ ...form, bookingTherapistLocationId: event.target.value })}>
+                <label htmlFor="booking-clinic">Clinic location</label>
+                <Select id="booking-clinic" value={form.bookingTherapistLocationId || data?.default_location_id || ''} onChange={(event) => setForm({ ...form, bookingTherapistLocationId: event.target.value })}>
                   {(data?.locations ?? []).map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
                 </Select>
               </div>
             ) : null}
             <div>
-              <label htmlFor="pp-booking-notes">Notes</label>
-              <Textarea id="pp-booking-notes" value={form.bookingNotes} onChange={(event) => setForm({ ...form, bookingNotes: event.target.value })} />
+              <label htmlFor="booking-notes">Notes</label>
+              <Textarea id="booking-notes" value={form.bookingNotes} onChange={(event) => setForm({ ...form, bookingNotes: event.target.value })} />
             </div>
           </div>
           {!data?.reminders_enabled && data ? <p>Reminders are off for this patient.</p> : null}

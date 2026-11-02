@@ -383,24 +383,24 @@ export function AppointmentsPage(): ReactNode {
 
       {filtersOpen ? (
         <div>
-          <label htmlFor="appt-status-filter">Status</label>
-          <Select id="appt-status-filter" aria-label="Filter by status" value={filter.status} onChange={(event) => setFilter({ ...filter, status: event.target.value })}>
+          <label htmlFor="appointment-status-filter">Status</label>
+          <Select id="appointment-status-filter" aria-label="Filter by status" value={filter.status} onChange={(event) => setFilter({ ...filter, status: event.target.value })}>
             <option value="all">All Statuses</option>
             <option value="scheduled">Scheduled</option>
             <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
             <option value="missed">Missed</option>
           </Select>
-          <label htmlFor="appt-location-filter">Location</label>
-          <Select id="appt-location-filter" aria-label="Filter by location" value={filter.location} onChange={(event) => setFilter({ ...filter, location: event.target.value })}>
+          <label htmlFor="appointment-location-filter">Location</label>
+          <Select id="appointment-location-filter" aria-label="Filter by location" value={filter.location} onChange={(event) => setFilter({ ...filter, location: event.target.value })}>
             <option value="all">All Locations</option>
             <option value="clinic">Clinic</option>
             <option value="private">Private</option>
           </Select>
           {meta?.booking_enabled ? (
             <>
-              <label htmlFor="appt-source-filter">Source</label>
-              <Select id="appt-source-filter" value={filter.source} onChange={(event) => setFilter({ ...filter, source: event.target.value })}>
+              <label htmlFor="appointment-source-filter">Source</label>
+              <Select id="appointment-source-filter" value={filter.source} onChange={(event) => setFilter({ ...filter, source: event.target.value })}>
                 <option value="all">All sources</option>
                 <option value="online">Online booked</option>
               </Select>
@@ -411,7 +411,7 @@ export function AppointmentsPage(): ReactNode {
 
       {error !== '' ? <Alert tone="danger">{error}</Alert> : null}
 
-      <div id="appt-fullcalendar">
+      <div id="appointments-calendar">
         <Calendar
           ref={calendarRef}
           initialView={VIEWS[view]}
@@ -513,7 +513,7 @@ export function AppointmentsPage(): ReactNode {
       <FormModal
         title={detail?.patientName || 'Appointment'}
         subtitle={detail ? `${detail.dateLabel} — ${detail.timeLabel} · ${detail.durationMinutes} min` : ''}
-        dialogId="appt-detail" size="wide"
+        dialogId="appointment-detail" size="wide"
         open={detail !== null}
         onClose={() => setDetail(null)}
         teleport
@@ -579,9 +579,9 @@ export function AppointmentsPage(): ReactNode {
         {reason === 'other' ? <Textarea maxLength={200} value={reasonText} onChange={(event) => setReasonText(event.target.value)} /> : null}
       </ConfirmModal>
 
-      <ConfirmModal title="Save this time?" subtitle={capacity?.message} dialogId="appt-capacity" open={capacity !== null} onClose={() => setCapacity(null)}  onConfirm={() => { void capacity?.retry(); }} />
+      <ConfirmModal title="Save this time?" subtitle={capacity?.message} dialogId="appointment-capacity" open={capacity !== null} onClose={() => setCapacity(null)}  onConfirm={() => { void capacity?.retry(); }} />
 
-      <ConfirmModal title="Delete appointment" subtitle="This action cannot be undone." dialogId="appt-delete" open={pendingDelete !== null} locked={remove.isPending} onClose={() => setPendingDelete(null)}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null} variant="danger">
+      <ConfirmModal title="Delete appointment" subtitle="This action cannot be undone." dialogId="appointment-delete" open={pendingDelete !== null} locked={remove.isPending} onClose={() => setPendingDelete(null)}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null} variant="danger">
         <p>Delete the appointment for <strong>{pendingDelete?.patientName || 'this patient'}</strong>?</p>
       </ConfirmModal>
     </Page>

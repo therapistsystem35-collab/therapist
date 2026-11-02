@@ -248,7 +248,7 @@ export function AppointmentsChainPage(): ReactNode {
                   type="button"
 
                   aria-expanded={filterOpen}
-                  aria-controls="pac-filter-calendar"
+                  aria-controls="chain-filter-calendar"
                   onClick={() => { setLegendOpen(false); setFilterOpen((open) => !open); }}
                 >
                   <CalendarDaysIcon aria-hidden="true" />
@@ -260,7 +260,7 @@ export function AppointmentsChainPage(): ReactNode {
                 ) : null}
               </div>
               {filterOpen ? (
-                <div id="pac-filter-calendar">
+                <div id="chain-filter-calendar">
                   <div role="dialog" aria-label="Filter appointments by date">
                     <div>
                       <Button variant="secondary" type="button" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
@@ -298,11 +298,11 @@ export function AppointmentsChainPage(): ReactNode {
           ) : null}
 
           <div ref={legendRef}>
-            <Button variant="secondary" type="button" aria-expanded={legendOpen} aria-controls="pac-legend-panel" aria-label="Appointment legends" onClick={() => { setFilterOpen(false); setLegendOpen((open) => !open); }}>
+            <Button variant="secondary" type="button" aria-expanded={legendOpen} aria-controls="chain-legend-panel" aria-label="Appointment legends" onClick={() => { setFilterOpen(false); setLegendOpen((open) => !open); }}>
               <InformationCircleIcon aria-hidden="true" />
             </Button>
             {legendOpen ? (
-              <div id="pac-legend-panel" role="dialog" aria-label="Appointment legends">
+              <div id="chain-legend-panel" role="dialog" aria-label="Appointment legends">
                 <p>Status</p>
                 <ul>
                   <li><span aria-hidden="true" /> Scheduled</li>
@@ -358,12 +358,6 @@ export function AppointmentsChainPage(): ReactNode {
           {visible.map((appointment) => (
             <li
               key={appointment.id}
-              className={[
-                `pac-node pac-node--${appointment.status_value}`,
-                appointment.is_today ? 'pac-node--today' : '',
-                appointment.is_upcoming ? 'pac-node--upcoming' : '',
-                appointment.is_past ? 'pac-node--past' : '',
-              ].filter(Boolean).join(' ')}
               data-date={appointment.date}
             >
               <div aria-hidden="true">
@@ -511,7 +505,7 @@ export function AppointmentsChainPage(): ReactNode {
       <FormModal
         title={detail?.detail.patient_name || 'Appointment'}
         subtitle={detail ? `${detail.detail.date_label} — ${detail.detail.time_label} · ${detail.detail.duration_minutes} min` : ''}
-        dialogId="appt-detail" size="wide"
+        dialogId="appointment-detail" size="wide"
         open={detail !== null}
         onClose={() => setDetail(null)}
         teleport

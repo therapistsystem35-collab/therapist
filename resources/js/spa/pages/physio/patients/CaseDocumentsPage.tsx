@@ -156,7 +156,7 @@ export function CaseDocumentsPage(): ReactNode {
 
       {error !== '' ? <p>{error}</p> : null}
 
-      <div aria-labelledby="pcd-documents-heading">
+      <div aria-labelledby="case-documents-heading">
         <div>
           {uploadOpen ? (
             <div>

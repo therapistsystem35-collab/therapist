@@ -23,11 +23,11 @@ export function LibraryPanel({ enabled }: { enabled: boolean }) {
       <SettingsSection title="Exercise library" description="Choose which exercises appear when you assign them to patients.">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p id="stg-default-library-label">Use the default exercise library</p>
-            <p id="stg-default-library-help">Show the built-in exercises alongside your own.</p>
+            <p id="default-library-label">Use the default exercise library</p>
+            <p id="default-library-help">Show the built-in exercises alongside your own.</p>
           </div>
           <label>
-            <Checkbox role="switch" aria-labelledby="stg-default-library-label" aria-describedby="stg-default-library-help" checked={enabled} disabled={toggle.isPending} onChange={(event) => toggle.mutate(event.target.checked)} />
+            <Checkbox role="switch" aria-labelledby="default-library-label" aria-describedby="default-library-help" checked={enabled} disabled={toggle.isPending} onChange={(event) => toggle.mutate(event.target.checked)} />
           </label>
         </div>
       </SettingsSection>

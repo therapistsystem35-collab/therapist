@@ -501,7 +501,7 @@ export function ExercisesPage() {
       ) : null}
 
       <ExerciseFormModal
-        idPrefix="physio-exercise"
+        idPrefix="exercise-form"
         fields={createFields}
         onChange={setCreateFields}
         options={catalog}
@@ -509,7 +509,7 @@ export function ExercisesPage() {
         busy={save.isPending}
         title="Create exercise"
         subtitle="Create and organize exercises for your therapist library."
-        dialogId="create-physio-exercise"
+        dialogId="create-exercise-form"
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         withFiles
@@ -518,7 +518,7 @@ export function ExercisesPage() {
         onSubmit={(files) => save.mutate({ id: null, fields: createFields, files })}
       />
       <ExerciseFormModal
-        idPrefix="physio-edit-exercise"
+        idPrefix="edit-exercise"
         fields={editFields}
         onChange={setEditFields}
         options={catalog}
@@ -527,7 +527,7 @@ export function ExercisesPage() {
         busy={save.isPending}
         title="Edit exercise"
         subtitle="Update this exercise in your library."
-        dialogId="physio-edit-exercise-library"
+        dialogId="edit-exercise-library"
         open={editId !== null}
         onClose={() => setEditId(null)}
         submitLabel="Save changes"

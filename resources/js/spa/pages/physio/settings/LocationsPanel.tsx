@@ -88,7 +88,7 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
             ))}
           </ul>
         )}
-      <FormModal title={draft.id ? 'Edit location' : 'Add location'} subtitle="Used for clinic appointments." dialogId="physio-location-form" open={open} locked={save.isPending} onClose={() => { if (!save.isPending) setOpen(false); }}>
+      <FormModal title={draft.id ? 'Edit location' : 'Add location'} subtitle="Used for clinic appointments." dialogId="location-form" open={open} locked={save.isPending} onClose={() => { if (!save.isPending) setOpen(false); }}>
         <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
           <Field id="location-name" label="Location name" required error={fieldError(errors, 'name')}>
             <Input id="location-name" required minLength={2} maxLength={120} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
@@ -113,7 +113,7 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
           </div>
         </form>
       </FormModal>
-      <ConfirmModal title="Delete location?" subtitle="This only works when the location is safe to remove." variant="alert" dialogId="physio-location-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel="Delete location" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending}>
+      <ConfirmModal title="Delete location?" subtitle="This only works when the location is safe to remove." variant="alert" dialogId="location-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel="Delete location" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending}>
         <p>Delete <strong>{pendingDelete?.name}</strong>? Existing guard rails will block deletion if it is the last, default, or has future appointments.</p>
       </ConfirmModal>
     </div>

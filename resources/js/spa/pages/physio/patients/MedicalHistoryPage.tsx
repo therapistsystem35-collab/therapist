@@ -96,10 +96,10 @@ export function MedicalHistoryPage() {
             key={item.id}
             type="button"
             role="tab"
-            id={`mh-tab-${item.id}`}
+            id={`history-tab-${item.id}`}
 
             aria-selected={tab === item.id}
-            aria-controls={`mh-panel-${item.id}`}
+            aria-controls={`history-panel-${item.id}`}
             onClick={() => setTab(item.id)}
           >
             {item.label}
@@ -195,7 +195,7 @@ function NamedSection({
   });
 
   return (
-    <div id={`mh-panel-${panelId}`} role="tabpanel" aria-labelledby={`mh-tab-${panelId}`}>
+    <div id={`history-panel-${panelId}`} role="tabpanel" aria-labelledby={`history-tab-${panelId}`}>
       <div>
         <div>
           <p>{heading}</p>
@@ -502,7 +502,7 @@ function DocumentsSection({ rows, categories, patientId, onSaved }: { rows: Docu
   };
 
   return (
-    <div id="mh-panel-documents" role="tabpanel">
+    <div id="history-panel-documents" role="tabpanel">
       <div>
         <div>
           <p>Documents</p>
@@ -563,7 +563,7 @@ function DocumentsSection({ rows, categories, patientId, onSaved }: { rows: Docu
 
 function SectionShell({ id, heading, addLabel, onAdd, children }: { id: string; heading: string; addLabel: string; onAdd: () => void; children: ReactNode }) {
   return (
-    <div id={`mh-panel-${id}`} role="tabpanel" aria-labelledby={`mh-tab-${id}`}>
+    <div id={`history-panel-${id}`} role="tabpanel" aria-labelledby={`history-tab-${id}`}>
       <div>
         <div>
           <p>{heading}</p>

@@ -96,13 +96,6 @@ function lockedDob(value: string, age: string | null): string {
   return age ? `${label} · ${age}` : label;
 }
 
-function cellClass(editable: boolean, hasValue: boolean, extra = ''): string {
-  const base = editable
-    ? 'pp-field-cell pp-field-cell--editable'
-    : `pp-field-cell pp-field-cell--locked${hasValue ? '' : ' pp-field-cell--empty'}`;
-
-  return extra === '' ? base : `${base} ${extra}`;
-}
 
 export function SubjectiveInfoPage(): ReactNode {
   const [params] = useSearchParams();
@@ -259,7 +252,7 @@ export function SubjectiveInfoPage(): ReactNode {
         <Button variant="secondary" type="button" role="tab" aria-selected={tab === 'clinical'} onClick={() => setTab('clinical')}>Demographic</Button>
       </nav>
       <div>
-          <form className={tab === 'overview' ? 'si-overview-form' : 'si-clinical-form'} onSubmit={submit}>
+          <form onSubmit={submit}>
             <fieldset disabled={save.isPending}>
               {tab === 'overview' ? (
                 <div id="section-patient-info">
@@ -274,7 +267,7 @@ export function SubjectiveInfoPage(): ReactNode {
                       <IdentityField id="pi-first-name" label="First name" field="first_name" value={text('first_name')} placeholder="First name" autoComplete="given-name" capitalize editable={editable.has('first_name')} error={fieldErrors['profileForm.first_name']} onChange={change} />
                       <IdentityField id="pi-last-name" label="Last name" field="last_name" value={text('last_name')} placeholder="Last name" autoComplete="family-name" capitalize editable={editable.has('last_name')} error={fieldErrors['profileForm.last_name']} onChange={change} />
                       <IdentityField id="pi-middle-name" label="Middle name" field="middle_name" value={text('middle_name')} placeholder="Middle name" autoComplete="additional-name" capitalize editable={editable.has('middle_name')} error={fieldErrors['profileForm.middle_name']} onChange={change} />
-                      <div className={cellClass(editable.has('nationality'), text('nationality') !== '')}>
+                      <div>
                         <label htmlFor="pi-nationality">Nationality</label>
                         {editable.has('nationality') ? (
                           <NationalitySelect id="pi-nationality" options={nationalities} value={text('nationality')} onChange={(value) => change('nationality', value)} />
@@ -283,7 +276,7 @@ export function SubjectiveInfoPage(): ReactNode {
                         )}
                         <FieldError message={fieldErrors['profileForm.nationality']} />
                       </div>
-                      <div className={cellClass(editable.has('gender'), text('gender') !== '')}>
+                      <div>
                         <label htmlFor="pi-gender">Gender</label>
                         {editable.has('gender') ? (
                           <Select id="pi-gender" value={text('gender')} onChange={(event) => change('gender', event.target.value)}>
@@ -296,7 +289,7 @@ export function SubjectiveInfoPage(): ReactNode {
                         )}
                         <FieldError message={fieldErrors['profileForm.gender']} />
                       </div>
-                      <div className={cellClass(editable.has('blood_type'), bloodType !== '')}>
+                      <div>
                         <label htmlFor="pi-blood-type">Blood type</label>
                         {editable.has('blood_type') ? (
                           <Select id="pi-blood-type" value={bloodType} onChange={(event) => { setBlood(event.target.value); setDirty(true); setFieldErrors((current) => { const next = { ...current }; delete next.form_blood_type; return next; }); }}>
@@ -308,7 +301,7 @@ export function SubjectiveInfoPage(): ReactNode {
                         )}
                         <FieldError message={fieldErrors.form_blood_type} />
                       </div>
-                      <div className={cellClass(editable.has('date_of_birth'), text('date_of_birth') !== '')}>
+                      <div>
                         <label htmlFor="pi-dob">Date of birth</label>
                         {editable.has('date_of_birth') ? (
                           <Input id="pi-dob" type="date" max={todayIso()} value={text('date_of_birth')} onChange={(event) => change('date_of_birth', event.target.value)} />
@@ -318,7 +311,7 @@ export function SubjectiveInfoPage(): ReactNode {
                         <FieldError message={fieldErrors['profileForm.date_of_birth']} />
                       </div>
                       <IdentityField id="pi-email" label="Email" field="email" type="email" value={text('email')} placeholder="email@example.com" autoComplete="email" editable={editable.has('email')} error={fieldErrors['profileForm.email']} onChange={change} />
-                      <div className={cellClass(editable.has('phone'), text('phone') !== '')}>
+                      <div>
                         <label htmlFor="pi-phone">Tel.</label>
                         {editable.has('phone') ? (
                           <PhoneCountryInput id="pi-phone" options={countries} value={text('phone')} errorKey="profileForm.phone" error={fieldErrors['profileForm.phone']} onChange={(value) => change('phone', value)} />
@@ -326,7 +319,7 @@ export function SubjectiveInfoPage(): ReactNode {
                           <LockedValue id="pi-phone" value={formatTelInputDisplay(text('phone'))} />
                         )}
                       </div>
-                      <div className={cellClass(editable.has('address'), text('address') !== '', 'si-overview-grid__full')}>
+                      <div>
                         <label htmlFor="pi-address">
                           Address
                           <span>(Town · District / Caza · Street · Building · Floor)</span>
@@ -418,8 +411,8 @@ export function SubjectiveInfoPage(): ReactNode {
             </fieldset>
             {error ? <p>{error}</p> : null}
             {data.warning ? <p>{data.warning}</p> : null}
-            <div className={dirty ? 'pp-form-actions si-overview-form__actions is-active' : 'pp-form-actions si-overview-form__actions'}>
-              <p className={dirty ? 'si-overview-form__hint si-overview-form__hint--dirty' : 'si-overview-form__hint'}>{dirty ? 'Unsaved changes' : 'No unsaved changes'}</p>
+            <div>
+              <p>{dirty ? 'Unsaved changes' : 'No unsaved changes'}</p>
               {dirty ? (
                 <Button variant="secondary" type="button" disabled={save.isPending} onClick={discard}>Discard</Button>
               ) : null}
@@ -455,7 +448,7 @@ function FieldError({ message }: { message?: string }): ReactNode {
 
 function LockedValue({ id, value, multiline = false }: { id: string; value: string; multiline?: boolean }): ReactNode {
   return (
-    <div className={multiline ? 'si-locked-input si-locked-input--textarea' : 'si-locked-input'}>
+    <div>
       {multiline ? (
         <Textarea id={id} rows={3} readOnly tabIndex={-1} aria-readonly="true" placeholder="—" value={value} />
       ) : (
@@ -483,7 +476,7 @@ function IdentityField({ id, label, field, value, placeholder, editable, error, 
   capitalize?: boolean;
 }): ReactNode {
   return (
-    <div className={cellClass(editable, value !== '')}>
+    <div>
       <label htmlFor={id}>{label}</label>
       {editable ? (
         <Input

@@ -344,7 +344,23 @@ test('patient pages contain no raw controls', function (): void {
  */
 function designSystemPatientPageFiles(): array
 {
-    $directory = dirname(__DIR__, 3).'/resources/js/spa/pages/patient';
+    return designSystemPageFilesUnder('resources/js/spa/pages/patient');
+}
+
+/**
+ * @return list<string> absolute paths under pages/physio
+ */
+function designSystemPhysioPageFiles(): array
+{
+    return designSystemPageFilesUnder('resources/js/spa/pages/physio');
+}
+
+/**
+ * @return list<string> absolute paths under a repo-relative directory
+ */
+function designSystemPageFilesUnder(string $relativeDirectory): array
+{
+    $directory = dirname(__DIR__, 3).'/'.$relativeDirectory;
     if (! is_dir($directory)) {
         return [];
     }
@@ -445,6 +461,63 @@ test('physio pages and shells contain no raw controls', function (): void {
     ));
 
     expect($violations)->toBe([]);
+});
+
+test('physio pages do not use tm-, fi-, laralcn-, or physio page prefixes', function (): void {
+    $pattern = '/\b(?:tm|fi|laralcn|physio|pcd|pp|si|mh|pac|stg|plans|appt|bkset|leg)-[A-Za-z0-9_-]+/';
+    $hits = [];
+
+    foreach (designSystemPhysioPageFiles() as $path) {
+        $source = (string) file_get_contents($path);
+        $lines = preg_split("/\r\n|\n|\r/", $source) ?: [];
+        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
+
+        foreach ($lines as $index => $line) {
+            if (preg_match_all($pattern, $line, $matches) < 1) {
+                continue;
+            }
+
+            foreach (array_unique($matches[0]) as $token) {
+                if (str_starts_with($token, 'physio-dashboard')) {
+                    continue;
+                }
+
+                $hits[] = $relative.':'.($index + 1).' '.$token;
+            }
+        }
+    }
+
+    sort($hits);
+
+    expect($hits)->toBe([]);
+});
+
+test('physio pages only use layout allowlist classNames', function (): void {
+    $hits = [];
+
+    foreach (designSystemPhysioPageFiles() as $path) {
+        $source = (string) file_get_contents($path);
+        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
+
+        if (preg_match_all('/className\s*=\s*(?:\{`([^`]*)`\}|"([^"]*)"|\'([^\']*)\'|\{"([^"]*)"\})/', $source, $matches, PREG_SET_ORDER) < 1) {
+            continue;
+        }
+
+        foreach ($matches as $match) {
+            $value = $match[1] !== '' ? $match[1] : ($match[2] !== '' ? $match[2] : ($match[3] !== '' ? $match[3] : $match[4]));
+            foreach (preg_split('/\s+/', trim($value)) ?: [] as $token) {
+                if ($token === '' || designSystemPageLayoutClassAllowed($token)) {
+                    continue;
+                }
+
+                $hits[] = $relative.' '.$token;
+            }
+        }
+    }
+
+    sort($hits);
+
+    expect($hits)->toBe([]);
 });
 
 test('design system warning list matches the current pages and shells', function (): void {

@@ -207,19 +207,19 @@ export function SubscriptionPage() {
       </header>
       <main>
         <div role="tablist" aria-label="Subscription sections">
-          <Button variant="secondary" type="button" id="subscription-tab-plan" role="tab" aria-selected={tab === 'plan'} onClick={() => setTab('plan')}>Plan</Button>
+          <Button variant="secondary" type="button" id="billing-tab-plan" role="tab" aria-selected={tab === 'plan'} onClick={() => setTab('plan')}>Plan</Button>
           <span aria-hidden="true" />
-          <Button variant="secondary" type="button" id="subscription-tab-history" role="tab" aria-selected={tab === 'history'} onClick={() => setTab('history')}>Subscription history</Button>
+          <Button variant="secondary" type="button" id="billing-tab-history" role="tab" aria-selected={tab === 'history'} onClick={() => setTab('history')}>Subscription history</Button>
         </div>
         {tab === 'plan' && data && (
-          <div id="subscription-panel-plan" role="tabpanel" aria-labelledby="subscription-tab-plan">
+          <div id="billing-panel-plan" role="tabpanel" aria-labelledby="billing-tab-plan">
             <div aria-label="Subscription overview">
               {current ? (
-                <section aria-labelledby="physio-current-plan-heading">
+                <section aria-labelledby="current-plan-heading">
                   <div>
                     <div>
                       <div>
-                        <h2 id="physio-current-plan-heading">{current.plan_name}</h2>
+                        <h2 id="current-plan-heading">{current.plan_name}</h2>
                         <span>
                           {data.account.is_cancelled_grace_period ? 'Cancelled' : data.account.has_active_subscription ? 'Current plan' : 'Expired'}
                         </span>
@@ -229,12 +229,12 @@ export function SubscriptionPage() {
                     </div>
                     {data.account.can_cancel_subscription && (
                       <div>
-                        <Button variant="secondary" type="button" aria-expanded={manageOpen} aria-controls="physio-subscription-manage-menu" onClick={() => setManageOpen((open) => !open)}>
+                        <Button variant="secondary" type="button" aria-expanded={manageOpen} aria-controls="billing-manage-menu" onClick={() => setManageOpen((open) => !open)}>
                           <span>Manage</span>
                           <ChevronDownIcon aria-hidden="true" />
                         </Button>
                         {manageOpen && (
-                          <div id="physio-subscription-manage-menu">
+                          <div id="billing-manage-menu">
                             <Button variant="danger" type="button" onClick={() => { setManageOpen(false); setCancelOpen(true); }}>Cancel subscription</Button>
                           </div>
                         )}
@@ -256,15 +256,15 @@ export function SubscriptionPage() {
                   {data.account.is_cancelled_grace_period && <p>Your plan was cancelled. Access continues through the date above.</p>}
                 </section>
               ) : (
-                <section aria-labelledby="physio-current-plan-heading">
-                  <h2 id="physio-current-plan-heading">No active plan</h2>
+                <section aria-labelledby="current-plan-heading">
+                  <h2 id="current-plan-heading">No active plan</h2>
                   <p>{data.plans_purchase_enabled ? 'Choose a plan to unlock full account access.' : 'Plan changes are unavailable right now. Please check back soon.'}</p>
                 </section>
               )}
-              <section aria-labelledby="physio-subscription-usage-heading">
+              <section aria-labelledby="billing-usage-heading">
                 <div>
                   <div>
-                    <h2 id="physio-subscription-usage-heading">Usage</h2>
+                    <h2 id="billing-usage-heading">Usage</h2>
                     <p>Your current plan capacity at a glance.</p>
                   </div>
                 </div>
@@ -306,9 +306,9 @@ export function SubscriptionPage() {
           </div>
         )}
         {tab === 'history' && (
-          <section id="subscription-panel-history" role="tabpanel" aria-labelledby="subscription-tab-history">
+          <section id="billing-panel-history" role="tabpanel" aria-labelledby="billing-tab-history">
             <div>
-              <h2 id="physio-subscription-history-heading">Subscription history</h2>
+              <h2 id="billing-history-heading">Subscription history</h2>
               <p>Past subscriptions and bonus days recorded on your account.</p>
             </div>
             <div>
@@ -364,7 +364,7 @@ export function SubscriptionPage() {
         )}
       </main>
 
-      <FormModal title="Change plan" subtitle="Choose a billing period, then select a plan." dialogId="physio-change-plan" size="wide" open={plansOpen} onClose={() => setPlansOpen(false)}>
+      <FormModal title="Change plan" subtitle="Choose a billing period, then select a plan." dialogId="change-plan" size="wide" open={plansOpen} onClose={() => setPlansOpen(false)}>
         <div>
           {data?.subscribe_locked && (
             <div role="status">
@@ -418,7 +418,7 @@ export function SubscriptionPage() {
                     <div aria-hidden="true" />
                     <ul aria-label={`${plan.name} plan features`}>
                       {plan.features.map((feature) => (
-                        <li key={feature.text} className={feature.tone === 'unavailable' ? 'plans-view-mode__feature--unavailable' : feature.tone === 'highlight' ? 'plans-view-mode__feature--highlight' : undefined}>
+                        <li key={feature.text}>
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">{feature.tone === 'unavailable' ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="m5 12 4 4L19 6" />}</svg>
                           <span>{feature.text}</span>
                         </li>
@@ -433,7 +433,7 @@ export function SubscriptionPage() {
         </div>
       </FormModal>
 
-      <FormModal title="Confirm subscription" subtitle="Review your plan before continuing." dialogId="physio-subscribe" open={pending !== null} locked={subscribe.isPending} onClose={() => { if (!subscribe.isPending) setPending(null); }}>
+      <FormModal title="Confirm subscription" subtitle="Review your plan before continuing." dialogId="subscribe" open={pending !== null} locked={subscribe.isPending} onClose={() => { if (!subscribe.isPending) setPending(null); }}>
         {pending && data && (
           <>
             <div>
@@ -470,7 +470,7 @@ export function SubscriptionPage() {
         )}
       </FormModal>
 
-      <FormModal title="Cancel subscription" subtitle="Please review before confirming." dialogId="physio-cancel-subscription" open={cancelOpen} locked={cancel.isPending} onClose={() => { if (!cancel.isPending) setCancelOpen(false); }}>
+      <FormModal title="Cancel subscription" subtitle="Please review before confirming." dialogId="cancel-subscription" open={cancelOpen} locked={cancel.isPending} onClose={() => { if (!cancel.isPending) setCancelOpen(false); }}>
         <div>
           <div>
             <div role="alert">
@@ -489,7 +489,7 @@ export function SubscriptionPage() {
         </div>
       </FormModal>
 
-      <ConfirmModal title="Thank you!" subtitle="Your subscription is active." dialogId="physio-subscribe-thank-you" variant="celebration" open={thankYou !== null} onClose={() => setThankYou(null)}  onConfirm={() => setThankYou(null)}>
+      <ConfirmModal title="Thank you!" subtitle="Your subscription is active." dialogId="subscribe-thank-you" variant="celebration" open={thankYou !== null} onClose={() => setThankYou(null)}  onConfirm={() => setThankYou(null)}>
         {thankYou && (
           <div>
             <div aria-hidden="true"><CheckCircleIcon /></div>
@@ -505,7 +505,7 @@ export function SubscriptionPage() {
         )}
       </ConfirmModal>
 
-      <ConfirmModal title="Bonus days note" subtitle="Details for these bonus days." dialogId="physio-validity-note" open={note !== null} onClose={() => setNote(null)}  onConfirm={() => setNote(null)}>
+      <ConfirmModal title="Bonus days note" subtitle="Details for these bonus days." dialogId="validity-note" open={note !== null} onClose={() => setNote(null)}  onConfirm={() => setNote(null)}>
         <p>{note}</p>
       </ConfirmModal>
     </div>

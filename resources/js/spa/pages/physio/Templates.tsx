@@ -240,7 +240,7 @@ export function TemplatesPage() {
 
       <ConfirmModal
         title={copy?.heading ?? 'Template action'}
-        dialogId="template-action"
+        dialogId="template-action-dialog"
         open={pending !== null}
         locked={action.isPending}
         variant={copy?.danger ? 'alert' : 'confirm'}

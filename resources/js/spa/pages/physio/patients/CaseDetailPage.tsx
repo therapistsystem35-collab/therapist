@@ -217,14 +217,14 @@ export function CaseDetailPage() {
       </nav>
       <nav role="tablist" aria-label="Case detail sections">
         {(['main', 'sessions', 'assessments'] as const).map((key) => (
-          <Button variant="secondary" key={key} type="button" role="tab" id={`pcd-tab-${key}`} aria-selected={tab === key} onClick={() => setTab(key)}>
+          <Button variant="secondary" key={key} type="button" role="tab" id={`case-tab-${key}`} aria-selected={tab === key} onClick={() => setTab(key)}>
             {key === 'main' ? 'Main' : key === 'sessions' ? 'Sessions' : 'Assessments'}
           </Button>
         ))}
       </nav>
 
       {tab === 'main' ? (
-        <div id="pcd-tab-panel-main" role="tabpanel">
+        <div id="case-tab-panel-main" role="tabpanel">
           <section id="case-info-section" aria-label="Case info">
             <div role="list">
               <Fact label="Case type" value={data.injury_type} />
@@ -262,7 +262,7 @@ export function CaseDetailPage() {
       ) : null}
 
       {tab === 'sessions' ? (
-        <div id="pcd-tab-panel-sessions" role="tabpanel">
+        <div id="case-tab-panel-sessions" role="tabpanel">
           {data.sessions.length === 0 ? <EmptyState title="No sessions yet" description="Add a session to record treatment, exercises, and payment." /> : (
             <div>
               {data.sessions.map((card) => (
@@ -307,7 +307,7 @@ export function CaseDetailPage() {
       ) : null}
 
       {tab === 'assessments' ? (
-        <div id="pcd-tab-panel-assessments" role="tabpanel">
+        <div id="case-tab-panel-assessments" role="tabpanel">
           {data.assessments.length === 0 ? <EmptyState title="No assessments yet" description="Assign a case template to start an assessment." /> : (
             <ul>{data.assessments.map((row) => <li key={row.id}>{row.name} · {row.filled ? 'Done' : 'Pending'}</li>)}</ul>
           )}

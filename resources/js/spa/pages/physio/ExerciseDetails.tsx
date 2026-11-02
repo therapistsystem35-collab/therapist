@@ -399,7 +399,7 @@ export function ExerciseDetailsPage() {
       </Stack>
 
       <ExerciseFormModal
-        idPrefix="physio-details-edit"
+        idPrefix="details-edit"
         fields={fields}
         onChange={setFields}
         options={data.catalog}
@@ -408,7 +408,7 @@ export function ExerciseDetailsPage() {
         busy={save.isPending}
         title="Edit exercise"
         subtitle="Update this exercise."
-        dialogId="physio-exercise-details-edit"
+        dialogId="exercise-details-edit-dialog"
         open={editing}
         onClose={() => setEditing(false)}
         submitLabel="Save changes"
@@ -418,7 +418,7 @@ export function ExerciseDetailsPage() {
       <ConfirmModal
         title="Delete exercise?"
         subtitle={`Remove ${data.name} from your library.`}
-        dialogId="physio-delete-exercise"
+        dialogId="delete-exercise"
         open={deleting}
         locked={remove.isPending}
         onClose={() => setDeleting(false)}
@@ -434,7 +434,7 @@ export function ExerciseDetailsPage() {
       <FormModal
         title="Upload attachment"
         subtitle="PDF, JPEG, PNG, or WebP up to 20 MB."
-        dialogId="physio-upload-exercise-document"
+        dialogId="upload-exercise-document"
         open={uploadOpen}
         locked={upload.isPending}
         onClose={() => {
@@ -447,9 +447,9 @@ export function ExerciseDetailsPage() {
           if (!upload.isPending && file) upload.mutate();
         }}
       >
-        <Field id="physio-upload-file" label="File" required>
+        <Field id="upload-file" label="File" required>
           <Input
-            id="physio-upload-file"
+            id="upload-file"
             type="file"
             required
             accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
@@ -460,7 +460,7 @@ export function ExerciseDetailsPage() {
       <ConfirmModal
         title="Remove attachment?"
         subtitle={removeDoc?.file_name ?? ''}
-        dialogId="physio-delete-exercise-document"
+        dialogId="delete-exercise-document"
         open={removeDoc !== null}
         locked={dropDocument.isPending}
         onClose={() => setRemoveDoc(null)}
@@ -471,7 +471,7 @@ export function ExerciseDetailsPage() {
         confirmDisabled={dropDocument.isPending}
         variant="danger"
       />
-      <FormModal title={preview?.file_name ?? 'Attachment'} dialogId="physio-exercise-attachment" open={preview !== null} onClose={() => setPreview(null)}>
+      <FormModal title={preview?.file_name ?? 'Attachment'} dialogId="exercise-attachment-dialog" open={preview !== null} onClose={() => setPreview(null)}>
         {preview?.is_image ? <img src={preview.url} alt={preview.file_name} /> : <a href={preview?.url} target="_blank" rel="noopener noreferrer">{preview?.file_name}</a>}
       </FormModal>
     </Page>

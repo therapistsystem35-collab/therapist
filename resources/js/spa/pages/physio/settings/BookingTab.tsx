@@ -63,8 +63,8 @@ export function BookingPanel() {
     <SettingsSection title="Online appointments">
       <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
-        <label id="bkset-enabled-label" htmlFor="bkset-enabled">Accept bookings</label>
-        <Checkbox id="bkset-enabled" role="switch" checked={form.form.enabled} onChange={(event) => setForm({ ...form, form: { ...form.form, enabled: event.target.checked } })} />
+        <label id="booking-enabled-label" htmlFor="booking-enabled">Accept bookings</label>
+        <Checkbox id="booking-enabled" role="switch" checked={form.form.enabled} onChange={(event) => setForm({ ...form, form: { ...form.form, enabled: event.target.checked } })} />
       </div>
       <div>
         <div>
@@ -129,11 +129,11 @@ export function BookingPanel() {
           ))}
         </ul>
       </div>
-      <div id="bkset-savebar">
+      <div id="booking-savebar">
         <Button variant="primary" type="button" disabled={save.isPending} onClick={() => save.mutate()} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
       </div>
-      <ConfirmModal title="Reset booking link?" subtitle="The current link will stop working." variant="alert" dialogId="physio-booking-reset" open={resetOpen} onClose={() => setResetOpen(false)}  onConfirm={() => reset.mutate()} confirmLabel="Reset link" busy={reset.isPending} busyLabel="Resetting…" confirmDisabled={reset.isPending} />
-      <FormModal title="Add time off" dialogId="physio-booking-block" open={blockOpen} locked={addBlock.isPending} onClose={() => { if (!addBlock.isPending) setBlockOpen(false); }}>
+      <ConfirmModal title="Reset booking link?" subtitle="The current link will stop working." variant="alert" dialogId="booking-reset" open={resetOpen} onClose={() => setResetOpen(false)}  onConfirm={() => reset.mutate()} confirmLabel="Reset link" busy={reset.isPending} busyLabel="Resetting…" confirmDisabled={reset.isPending} />
+      <FormModal title="Add time off" dialogId="booking-block" open={blockOpen} locked={addBlock.isPending} onClose={() => { if (!addBlock.isPending) setBlockOpen(false); }}>
         <form onSubmit={(event) => {
           event.preventDefault();
           if (!event.currentTarget.reportValidity()) return;
