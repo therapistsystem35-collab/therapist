@@ -55,7 +55,7 @@ function firstLetterIsLowercase(value: string): boolean {
 }
 
 function handleFocusOut(event: FocusEvent): void {
-  if (!document.body.classList.contains('fi-panel-physio')) {
+  if (document.documentElement.getAttribute('data-portal') !== 'physio') {
     return;
   }
 

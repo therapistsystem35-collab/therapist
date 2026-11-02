@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Chart, registerables } from 'chart.js';
+import { cssVar } from '../../lib/theme/cssVar';
 import {
   ArrowsUpDownIcon,
   BanknotesIcon,
@@ -87,16 +88,9 @@ const NAV = [
   ['aa-therapists', 'Therapists'],
 ] as const;
 
-const HEAT = ['#f1f5f9', '#ccfbf1', '#5eead4', '#14b8a6', '#0f766e', '#134e4a'];
-const COHORT = ['#f1f5f9', '#dcfce7', '#86efac', '#22c55e', '#15803d', '#14532d'];
-const SWATCH: Record<string, string> = {
-  teal: '#2a9d8f',
-  'teal-soft': '#8fd3c8',
-  slate: '#64748b',
-  'slate-soft': '#cbd5e1',
-  amber: '#d99a22',
-  'amber-soft': '#f1cf8a',
-};
+function swatch(color: string): string {
+  return cssVar(`--chart-${color}`) || cssVar('--chart-slate');
+}
 
 type Filters = { period: string; dateFrom: string; dateTo: string; compare: boolean; plan: string; therapist: string };
 type Plan = { id: string; name: string };
@@ -507,8 +501,8 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
                       <span>{row.plan} · {row.billing}</span>
                       <span>{formatCount(row.therapists)} · {formatMoney(row.mrr, currency)}</span>
                     </div>
-                    <div className="w-full" style={{ height: 8, background: '#e2e8f0', borderRadius: 999 }}>
-                      <div style={{ width: `${Math.max(2, row.share)}%`, height: '100%', background: '#2a9d8f', borderRadius: 999 }} />
+                    <div className="w-full" style={{ height: 8, background: 'var(--chart-track)', borderRadius: 999 }}>
+                      <div style={{ width: `${Math.max(2, row.share)}%`, height: '100%', background: 'var(--chart-teal)', borderRadius: 999 }} />
                     </div>
                     <span>{formatCount(row.share, 1)}% of MRR</span>
                   </div>
@@ -543,7 +537,7 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
                         const cell = row.cells[index] ?? null;
                         if (cell === null) return <td key={index} aria-label="Not reached yet" />;
                         const level = Math.min(5, Math.ceil(cell.percent / 20));
-                        return <td key={index} title={`${cell.count} of ${row.size} still paying`} style={{ background: COHORT[level] }}>{formatCount(cell.percent, 0)}%</td>;
+                        return <td key={index} title={`${cell.count} of ${row.size} still paying`} style={{ background: `var(--chart-cohort-${level})` }}>{formatCount(cell.percent, 0)}%</td>;
                       })}
                     </tr>
                   ))}
@@ -581,7 +575,7 @@ const GrowthSection = memo(function GrowthSection({ data, chartsReady }: { data:
                     <span data-aa-slice={slice.key} data-filters={(slice.filters ?? []).join(',')}>
                       <Button type="button" variant="secondary">
                         <span className="flex items-center gap-2">
-                          <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 2, background: SWATCH[slice.color] ?? '#64748b' }} />
+                          <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 2, background: swatch(slice.color) }} />
                           <span>{slice.label}</span>
                           <span>{formatCount(slice.value)} · {formatCount(slice.percent, 1)}%</span>
                         </span>
@@ -623,7 +617,7 @@ const EngagementSection = memo(function EngagementSection({ data, usage, distrib
                   {data.segments.slices.map((slice: any) => (
                     <li key={slice.key} className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-2">
-                        <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 2, background: SWATCH[slice.color] ?? '#64748b' }} />
+                          <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 2, background: swatch(slice.color) }} />
                         <span>{slice.label}</span>
                       </span>
                       <span>{formatCount(slice.value)} · {formatCount(slice.percent, 1)}%</span>
@@ -760,8 +754,8 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
                           </span>
                           <span>{formatCount(Number(row.value), Number.isInteger(Number(row.value)) ? 0 : 1)}</span>
                         </div>
-                        <div className="w-full" style={{ height: 8, background: '#e2e8f0', borderRadius: 999 }}>
-                          <div style={{ width: `${Math.max(2, Math.round((row.value / max) * 1000) / 10)}%`, height: '100%', background: '#2a9d8f', borderRadius: 999 }} />
+                        <div className="w-full" style={{ height: 8, background: 'var(--chart-track)', borderRadius: 999 }}>
+                          <div style={{ width: `${Math.max(2, Math.round((row.value / max) * 1000) / 10)}%`, height: '100%', background: 'var(--chart-teal)', borderRadius: 999 }} />
                         </div>
                       </div>
                     ))}
@@ -832,13 +826,13 @@ function Heatmap({ rows, hours, caption, noun = 'sessions', singular = 'session'
                 <span
                   key={cell.hour}
                   title={`${row.day} ${String(cell.hour).padStart(2, '0')}:00, ${formatCount(cell.value)} ${cell.value === 1 ? singular : noun}`}
-                  style={{ width: 18, height: 18, borderRadius: 3, background: HEAT[cell.level] ?? HEAT[0] }}
+                  style={{ width: 18, height: 18, borderRadius: 3, background: `var(--chart-heat-${cell.level})` }}
                 />
               ))}
               {hasOther ? (
                 <span
                   title={`${row.day} other hours, ${formatCount(row.other.value)} ${noun}`}
-                  style={{ width: 18, height: 18, borderRadius: 3, background: HEAT[row.other.level] ?? HEAT[0] }}
+                  style={{ width: 18, height: 18, borderRadius: 3, background: `var(--chart-heat-${row.other.level})` }}
                 />
               ) : null}
             </div>

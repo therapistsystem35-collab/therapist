@@ -4,6 +4,6 @@
  */
 :root {
     --font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
-    --tl-font-sans: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --font-sans: "Manrope", "Segoe UI", system-ui, sans-serif;
     --default-font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
 }

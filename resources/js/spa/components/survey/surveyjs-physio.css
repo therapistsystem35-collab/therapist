@@ -51,7 +51,7 @@ html[data-theme='dark'] .tpl-designer {
     --sjs-border-default: var(--physio-border, rgba(148, 163, 184, 0.15));
 }
 
-.tm-modal.tpl-survey-preview-modal {
+.tpl-survey-preview-modal {
     max-width: 52rem;
     width: min(52rem, calc(100vw - 2rem));
 }
@@ -773,17 +773,17 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
     box-sizing: border-box;
 }
 
-html[data-theme='dark'] .fi-panel-physio .tpl-designer-card__widget {
+html[data-theme='dark'][data-portal='physio'] .tpl-designer-card__widget {
     background: transparent;
 }
 
-html[data-theme='dark'] .fi-panel-physio .tpl-designer-native :is(.tpl-fillout-input, select.tpl-fillout-input, .tpl-fillout-scale-btn, .tpl-fillout-grid-input) {
+html[data-theme='dark'][data-portal='physio'] .tpl-designer-native :is(.tpl-fillout-input, select.tpl-fillout-input, .tpl-fillout-scale-btn, .tpl-fillout-grid-input) {
     background: var(--physio-surface, #0f172a);
     border-color: rgba(148, 163, 184, 0.32);
     color: var(--physio-text, #f1f5f9);
 }
 
-html[data-theme='dark'] .fi-panel-physio .tpl-designer-native :is(.tpl-designer-underline, textarea.tpl-designer-underline) {
+html[data-theme='dark'][data-portal='physio'] .tpl-designer-native :is(.tpl-designer-underline, textarea.tpl-designer-underline) {
     background-color: transparent;
     background-image: linear-gradient(rgba(148, 163, 184, 0.28), rgba(148, 163, 184, 0.28));
     background-position: left bottom;
@@ -795,7 +795,7 @@ html[data-theme='dark'] .fi-panel-physio .tpl-designer-native :is(.tpl-designer-
     color: var(--physio-text, #f1f5f9);
 }
 
-html[data-theme='dark'] .fi-panel-physio .tpl-designer-native :is(.tpl-designer-underline, textarea.tpl-designer-underline)::placeholder {
+html[data-theme='dark'][data-portal='physio'] .tpl-designer-native :is(.tpl-designer-underline, textarea.tpl-designer-underline)::placeholder {
     color: #64748b;
 }
 

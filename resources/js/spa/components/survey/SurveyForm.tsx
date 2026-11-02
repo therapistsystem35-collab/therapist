@@ -51,32 +51,35 @@ function themeFrom(host: HTMLElement | null) {
     document.querySelector<HTMLElement>('[data-portal="physio"], [data-portal="admin"]') ??
     document.documentElement;
   const styles = getComputedStyle(root);
-  const token = (name: string, fallback: string) => {
+  const token = (name: string, fallback = '') => {
     const value = styles.getPropertyValue(name).trim();
-    return value !== '' ? value : fallback;
+    if (value !== '') {
+      return value;
+    }
+    return fallback !== '' ? styles.getPropertyValue(fallback).trim() : '';
   };
-  const accent = token('--sjs-form-accent', '#1a6b9e');
-  const accentHover = token('--sjs-form-accent-hover', '#155a7f');
-  const accentSoft = token('--sjs-form-accent-soft', 'rgba(26, 107, 158, 0.12)');
-  const onAccent = token('--sjs-primary-forecolor', '#ffffff');
+  const accent = token('--sjs-form-accent', '--color-primary');
+  const accentHover = token('--sjs-form-accent-hover');
+  const accentSoft = token('--sjs-form-accent-soft');
+  const onAccent = token('--sjs-primary-forecolor', '--color-surface');
 
   return {
     cssVariables: {
       '--sjs2-color-project-brand-600': accent,
-      '--sjs2-color-utility-surface-survey': token('--sjs-form-surface', '#e8f2f8'),
+      '--sjs2-color-utility-surface-survey': token('--sjs-form-surface'),
       '--sjs-primary-backcolor': accent,
-      '--sjs-primary-backcolor-dark': accentHover,
-      '--sjs-primary-backcolor-light': accentSoft,
+      '--sjs-primary-backcolor-dark': accentHover || accent,
+      '--sjs-primary-backcolor-light': accentSoft || accent,
       '--sjs-primary-forecolor': onAccent,
       '--sjs-primary-forecolor-light': accent,
       '--sjs-secondary-backcolor': accent,
-      '--sjs-general-backcolor': token('--sjs-general-backcolor', token('--physio-surface', '#ffffff')),
-      '--sjs-general-backcolor-dim': token('--sjs-form-surface', '#e8f2f8'),
-      '--sjs-questionpanel-backcolor': token('--sjs-questionpanel-backcolor', '#ffffff'),
-      '--sjs-general-forecolor': token('--sjs-general-forecolor', token('--physio-text', '#0f172a')),
-      '--sjs-general-forecolor-light': token('--sjs-general-forecolor-light', token('--physio-muted', '#6b7280')),
-      '--sjs-border-default': token('--sjs-border-default', token('--physio-border', '#e5e7eb')),
-      '--sjs-special-red': token('--physio-danger', '#dc2626'),
+      '--sjs-general-backcolor': token('--sjs-general-backcolor', '--color-surface'),
+      '--sjs-general-backcolor-dim': token('--sjs-form-surface'),
+      '--sjs-questionpanel-backcolor': token('--sjs-questionpanel-backcolor', '--color-surface'),
+      '--sjs-general-forecolor': token('--sjs-general-forecolor'),
+      '--sjs-general-forecolor-light': token('--sjs-general-forecolor-light', '--color-muted'),
+      '--sjs-border-default': token('--sjs-border-default', '--color-border'),
+      '--sjs-special-red': token('--physio-danger', '--color-danger'),
     },
   };
 }

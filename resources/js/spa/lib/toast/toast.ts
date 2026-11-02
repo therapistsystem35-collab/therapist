@@ -1,9 +1,8 @@
 /**
  * Toasts — the two kinds the panels show today:
  *
- * 1. toast({ title, body, status })  — Filament flash notifications (Notification::make()->…->send(), ≈252 call
- *    sites): `div.fi-no.fi-align-right.fi-vertical-align-start > div.fi-no-notification.fi-status-{status}`,
- *    restyled by shared/filament-toast.css. Default duration 6 s (Filament's default).
+ * 1. toast({ title, body, status })  — panel flash notifications (Notification::make()->…->send(), ≈252 call
+ *    sites). Default duration 6 s.
  * 2. clientToast(title, body, variant) — the inbox / export toast of resources/js/filament/filament-realtime.js
  *    (`#tl-inbox-toast-host > .tl-inbox-toast.tl-inbox-toast--{success|pending}`), 8 s, same-text dedupe 2 s.
  *

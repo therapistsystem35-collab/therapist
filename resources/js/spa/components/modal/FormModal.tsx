@@ -149,7 +149,7 @@ export function FormModal({
           </div>
         </div>
 
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
+        <div data-modal-body className="overflow-y-auto px-5 py-4">{children}</div>
         {submitLabel !== undefined && (
           <div className="flex justify-end gap-2 border-t border-border px-5 py-4">
             <Button variant="secondary" disabled={pending} onClick={requestClose}>

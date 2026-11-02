@@ -99,8 +99,16 @@ export function StoragePage() {
       render: (row) => (
         <span className="flex flex-col gap-1 min-w-0 w-full">
           <span>{row.used_percent_label}%</span>
-          <span className="w-full" style={{ height: 8, background: '#e2e8f0', borderRadius: 999 }}>
-            <span style={{ display: 'block', width: `${Math.min(100, row.used_percent)}%`, height: '100%', background: row.status === 'full' ? '#c0392b' : row.status === 'warning' ? '#d99a22' : '#2a9d8f', borderRadius: 999 }} />
+          <span className="w-full" style={{ height: 8, background: 'var(--chart-track)', borderRadius: 999 }}>
+            <span
+              style={{
+                display: 'block',
+                width: `${Math.min(100, row.used_percent)}%`,
+                height: '100%',
+                background: row.status === 'full' ? 'var(--chart-danger)' : row.status === 'warning' ? 'var(--chart-amber)' : 'var(--chart-teal)',
+                borderRadius: 999,
+              }}
+            />
           </span>
         </span>
       ),

@@ -31,7 +31,7 @@ export function SearchInput({
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={onKeyDown}
-        className="h-control w-full rounded-control border border-[var(--tl-control-border-color)] bg-surface ps-9 pe-3 text-control outline-none placeholder:text-muted focus:border-primary focus:shadow-focus"
+        className="h-control w-full rounded-control border border-border bg-surface ps-9 pe-3 text-control outline-none placeholder:text-muted focus:border-primary focus:shadow-focus"
       />
     </label>
   );

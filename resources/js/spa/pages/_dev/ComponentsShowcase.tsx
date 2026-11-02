@@ -141,8 +141,8 @@ function ContractRow({ name, allowed, live, children }: { name: string; allowed:
   return (
     <div style={{ width: '100%', maxWidth: 720 }}>
       <h3 style={{ font: '600 0.95rem/1.3 Manrope, sans-serif', margin: '0 0 0.15rem' }}>{name}</h3>
-      <p style={{ margin: '0 0 0.35rem', fontSize: 13, color: '#334155' }}>Allowed: {allowed}</p>
-      {live !== undefined && <p style={{ margin: '0 0 0.5rem', fontSize: 12, color: '#64748b' }}>Live today: {live}</p>}
+      <p style={{ margin: '0 0 0.35rem', fontSize: 13, color: 'var(--chart-ink)' }}>Allowed: {allowed}</p>
+      {live !== undefined && <p style={{ margin: '0 0 0.5rem', fontSize: 12, color: 'var(--chart-slate)' }}>Live today: {live}</p>}
       {children}
     </div>
   );
@@ -164,7 +164,7 @@ function DesignContract() {
   return (
     <section style={{ margin: '0 0 2.5rem' }}>
       <h2 style={{ font: '600 1rem/1.4 Manrope, sans-serif', margin: '0 0 0.35rem' }}>Contract</h2>
-      <p style={{ margin: '0 0 1rem', maxWidth: 720, color: '#334155' }}>
+      <p style={{ margin: '0 0 1rem', maxWidth: 720, color: 'var(--chart-ink)' }}>
         These names and allowed props are the design-system plan. The control under each list is the live component. A page passes only the allowed props.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -372,8 +372,8 @@ export function ComponentsShowcase() {
       data: {
         labels: ['#1', '#2', '#3', '#4', '#5'],
         datasets: [
-          { label: 'Pain before', data: [8, 7, 6, 5, 4], borderColor: '#d4846a', backgroundColor: 'rgba(212,132,106,0.10)', tension: 0.3 },
-          { label: 'Pain after', data: [6, 5, 4, 3, 2], borderColor: '#4cae93', backgroundColor: 'rgba(76,174,147,0.10)', tension: 0.3 },
+          { label: 'Pain before', data: [8, 7, 6, 5, 4], borderColor: 'var(--chart-pain-before)', backgroundColor: 'var(--chart-pain-before-soft)', tension: 0.3 },
+          { label: 'Pain after', data: [6, 5, 4, 3, 2], borderColor: 'var(--chart-pain-after)', backgroundColor: 'var(--chart-pain-after-soft)', tension: 0.3 },
         ],
       },
       options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 10 } } },
@@ -502,7 +502,7 @@ export function ComponentsShowcase() {
         <Button type="button" variant="secondary" onClick={() => setTableBusy((v) => !v)}>
           Toggle table overlay
         </Button>
-        <div style={{ position: 'relative', width: 280, height: 120, border: '1px solid #e5e7eb', borderRadius: 12 }}>
+        <div style={{ position: 'relative', width: 280, height: 120, border: '1px solid var(--chart-border)', borderRadius: 12 }}>
           <SectionOverlay show={section} message="Loading section…" />
           <TableOverlay show={tableBusy} />
         </div>

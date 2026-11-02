@@ -46,7 +46,7 @@
        remain as CSS hooks for the icon masks below. ── */
 }
 
-html[data-theme='dark'] .fi-panel-physio .appointments-page {
+html[data-theme='dark'][data-portal='physio'] .appointments-page {
     --appt-fc-border: rgba(148, 163, 184, 0.15);
     --appt-fc-border-soft: rgba(148, 163, 184, 0.08);
     --appt-fc-muted: #94a3b8;
@@ -384,20 +384,20 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
     font-size: var(--physio-font-2xs);
 }
 
-html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-fc-root .fc-theme-standard td,
-html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-fc-root .fc-theme-standard th,
-html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-fc-root .fc-theme-standard .fc-scrollgrid {
+html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root .fc-theme-standard td,
+html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root .fc-theme-standard th,
+html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root .fc-theme-standard .fc-scrollgrid {
     border-color: var(--appt-fc-border);
 }
 
-html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-fc-root .fc-col-header-cell,
-html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-fc-root .fc-timegrid-axis,
-html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-fc-root .fc-timegrid-divider {
+html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root .fc-col-header-cell,
+html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root .fc-timegrid-axis,
+html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root .fc-timegrid-divider {
     background-color: var(--appt-fc-header-bg);
 }
 
-html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-fc-root .fc-timegrid-slot,
-html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-fc-root .fc-timegrid-slot-lane {
+html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root .fc-timegrid-slot,
+html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root .fc-timegrid-slot-lane {
     background-color: transparent;
 }
 
@@ -461,7 +461,7 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-fc-root .fc-ti
     }
 }
 
-html[data-theme='dark'] .fi-panel-physio .appointments-page :is(.appt-fc-root, .fc-theme-standard .fc-scrollgrid, .fc .fc-popover) {
+html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-root, .fc-theme-standard .fc-scrollgrid, .fc .fc-popover) {
     background: var(--tl-panel-card-bg);
     border-color: var(--tl-panel-border);
 }

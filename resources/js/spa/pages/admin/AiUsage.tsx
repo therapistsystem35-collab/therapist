@@ -22,6 +22,7 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { cssVar, withHexAlpha } from '../../lib/theme/cssVar';
 import { toast } from '../../lib/toast/toast';
 
 type Summary = {
@@ -74,18 +75,13 @@ function trendTone(up: boolean, label: string): 'success' | 'danger' | 'neutral'
   return 'neutral';
 }
 
-function withAlpha(color: string, alpha: number): string {
-  const match = /^#([0-9a-f]{6})$/i.exec(color);
-  if (!match) return color;
-  const value = Number.parseInt(match[1], 16);
-  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
+function chartTheme() {
+  return {
+    primary: cssVar('--chart-panel-primary'),
+    success: cssVar('--chart-panel-success'),
+    border: cssVar('--chart-border'),
+  };
 }
-
-const THEME = {
-  primary: '#3e6ab3',
-  success: '#4caf93',
-  border: '#e5e7eb',
-};
 
 export function AiUsagePage() {
   usePageMeta({ title: 'AI Usage', breadcrumbs: [{ url: null, label: 'AI Usage' }] });
@@ -115,13 +111,14 @@ export function AiUsagePage() {
 
   const tokenChart = useMemo((): ChartConfiguration | null => {
     if (!charts?.daily_tokens.has_data) return null;
+    const theme = chartTheme();
     return {
       type: 'line',
       data: {
         labels: charts.daily_tokens.labels,
         datasets: [
-          { label: 'Input tokens', data: charts.daily_tokens.prompt, borderColor: THEME.primary, backgroundColor: withAlpha(THEME.primary, 0.12), fill: true, tension: 0.3, pointRadius: 3 },
-          { label: 'Output tokens', data: charts.daily_tokens.completion, borderColor: THEME.success, backgroundColor: withAlpha(THEME.success, 0.1), fill: true, tension: 0.3, pointRadius: 3 },
+          { label: 'Input tokens', data: charts.daily_tokens.prompt, borderColor: theme.primary, backgroundColor: withHexAlpha(theme.primary, 0.12), fill: true, tension: 0.3, pointRadius: 3 },
+          { label: 'Output tokens', data: charts.daily_tokens.completion, borderColor: theme.success, backgroundColor: withHexAlpha(theme.success, 0.1), fill: true, tension: 0.3, pointRadius: 3 },
         ],
       },
       options: {
@@ -129,25 +126,26 @@ export function AiUsagePage() {
         maintainAspectRatio: false,
         animation: reducedMotion ? false : undefined,
         plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11 } } } },
-        scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: THEME.border } } },
+        scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: theme.border } } },
       },
     };
   }, [charts, reducedMotion]);
 
   const requestChart = useMemo((): ChartConfiguration | null => {
     if (!charts?.daily_tokens.has_data) return null;
+    const theme = chartTheme();
     return {
       type: 'bar',
       data: {
         labels: charts.daily_tokens.labels,
-        datasets: [{ label: 'Requests', data: charts.daily_tokens.requests, backgroundColor: withAlpha(THEME.primary, 0.72), hoverBackgroundColor: THEME.primary, borderRadius: 6, maxBarThickness: 36 }],
+        datasets: [{ label: 'Requests', data: charts.daily_tokens.requests, backgroundColor: withHexAlpha(theme.primary, 0.72), hoverBackgroundColor: theme.primary, borderRadius: 6, maxBarThickness: 36 }],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         animation: reducedMotion ? false : undefined,
         plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11 } } } },
-        scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: THEME.border } } },
+        scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: theme.border } } },
       },
     };
   }, [charts, reducedMotion]);

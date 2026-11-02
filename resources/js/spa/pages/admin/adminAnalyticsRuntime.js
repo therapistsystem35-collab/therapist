@@ -591,7 +591,7 @@ export function installAdminAnalytics() {
         }
         window.addEventListener('resize', resizeCharts);
         if (window.ResizeObserver && root()) { new ResizeObserver(resizeCharts).observe(root()); }
-        document.addEventListener('transitionend', function (event) { if (event.target.closest && event.target.closest('.fi-sidebar')) { resizeCharts(); } });
+        document.addEventListener('transitionend', function (event) { if (event.target.closest && event.target.closest('[data-shell-sidebar]')) { resizeCharts(); } });
 
         new MutationObserver(function () { window.clearTimeout(window.__adminAnalyticsTheme); window.__adminAnalyticsTheme = window.setTimeout(function () { window.__adminAnalytics.render(); }, 60); })
             .observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });

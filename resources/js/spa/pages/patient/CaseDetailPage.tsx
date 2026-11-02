@@ -100,38 +100,27 @@ type ChartTheme = {
   tooltipBorder: string;
 };
 
-const CHART_FALLBACK: ChartTheme = {
-  before: '#d4846a',
-  after: '#4cae93',
-  beforeSoft: 'rgba(212,132,106,0.10)',
-  afterSoft: 'rgba(76,174,147,0.10)',
-  grid: 'rgba(0,0,0,0.05)',
-  tick: '#64748b',
-  tickSoft: '#94a3b8',
-  textMuted: '#6b7280',
-  tooltipBg: '#ffffff',
-  tooltipText: '#0f172a',
-  tooltipBorder: '#e5e7eb',
-};
-
 function readChartTheme(root: Element): ChartTheme {
   const styles = getComputedStyle(root);
   const value = (prop: string, fallback: string) => {
     const read = styles.getPropertyValue(prop).trim();
-    return read !== '' ? read : fallback;
+    if (read !== '') {
+      return read;
+    }
+    return styles.getPropertyValue(fallback).trim();
   };
   return {
-    before: value('--pain-chart-before-color', CHART_FALLBACK.before),
-    after: value('--pain-chart-after-color', CHART_FALLBACK.after),
-    beforeSoft: value('--pain-chart-before-soft', CHART_FALLBACK.beforeSoft),
-    afterSoft: value('--pain-chart-after-soft', CHART_FALLBACK.afterSoft),
-    grid: value('--pain-chart-grid', CHART_FALLBACK.grid),
-    tick: value('--pain-chart-tick', CHART_FALLBACK.tick),
-    tickSoft: value('--pain-chart-tick-soft', CHART_FALLBACK.tickSoft),
-    textMuted: value('--pain-chart-text-muted', CHART_FALLBACK.textMuted),
-    tooltipBg: value('--pain-chart-tooltip-bg', CHART_FALLBACK.tooltipBg),
-    tooltipText: value('--pain-chart-tooltip-text', CHART_FALLBACK.tooltipText),
-    tooltipBorder: value('--pain-chart-tooltip-border', CHART_FALLBACK.tooltipBorder),
+    before: value('--pain-chart-before-color', '--chart-pain-before'),
+    after: value('--pain-chart-after-color', '--chart-pain-after'),
+    beforeSoft: value('--pain-chart-before-soft', '--chart-pain-before-soft'),
+    afterSoft: value('--pain-chart-after-soft', '--chart-pain-after-soft'),
+    grid: value('--pain-chart-grid', '--chart-grid'),
+    tick: value('--pain-chart-tick', '--chart-tick'),
+    tickSoft: value('--pain-chart-tick-soft', '--chart-tick-soft'),
+    textMuted: value('--pain-chart-text-muted', '--chart-text-muted'),
+    tooltipBg: value('--pain-chart-tooltip-bg', '--chart-tooltip-bg'),
+    tooltipText: value('--pain-chart-tooltip-text', '--chart-tooltip-text'),
+    tooltipBorder: value('--pain-chart-tooltip-border', '--chart-tooltip-border'),
   };
 }
 
@@ -293,7 +282,21 @@ export function CaseDetailPage() {
   });
 
   const chartCardRef = useRef<HTMLDivElement>(null);
-  const [theme, setTheme] = useState<ChartTheme>(CHART_FALLBACK);
+  const [theme, setTheme] = useState<ChartTheme>(() =>
+    typeof document !== 'undefined' ? readChartTheme(document.documentElement) : {
+      before: '',
+      after: '',
+      beforeSoft: '',
+      afterSoft: '',
+      grid: '',
+      tick: '',
+      tickSoft: '',
+      textMuted: '',
+      tooltipBg: '',
+      tooltipText: '',
+      tooltipBorder: '',
+    },
+  );
   const points = detail?.pain.points ?? [];
   const chartConfig = useMemo(() => painChartConfig(points, theme), [points, theme]);
   const hasChart = detail?.pain.hasChart === true;

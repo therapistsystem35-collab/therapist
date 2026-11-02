@@ -5,7 +5,7 @@ export type ShellNavItem = {
   label: string;
   /** null only for the ghost "Upgrading" item. */
   url: string | null;
-  /** <x-filament::icon> output (svg.fi-icon.fi-size-md). */
+  /** Inline SVG markup for the nav icon. */
   icon_svg: string | null;
   new_tab: boolean;
   ghost: boolean;
