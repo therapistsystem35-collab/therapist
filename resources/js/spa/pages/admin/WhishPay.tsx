@@ -3,9 +3,13 @@ import { BanknotesIcon, InboxIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useSearchParams } from 'react-router-dom';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { Alert } from '../../components/ui/Alert';
+import { Card } from '../../components/ui/Card';
+import { DescriptionList } from '../../components/ui/DescriptionList';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { List, ListRow } from '../../components/ui/List';
 import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -90,87 +94,103 @@ export function WhishPayPage() {
 
   return (
     <Page>
-      <div className="whish-pay-page">
-        <PageHeader title="Whish Pay - react" subtitle="Live $1 test checkout and failure follow-up for Whish integration." />
-        {flash && (
-          <div className={`whish-pay-page__flash whish-pay-page__flash--${flash.type}`} role={flash.type === 'error' ? 'alert' : 'status'}>
-            {flash.message}
-          </div>
-        )}
-        {pay.isError && <div className="whish-pay-page__flash whish-pay-page__flash--error" role="alert">{messageOf(pay.error)}</div>}
-        {refresh.isError && <div className="whish-pay-page__flash whish-pay-page__flash--error" role="alert">{messageOf(refresh.error)}</div>}
+      <PageHeader title="Whish Pay" subtitle="Live $1 test checkout and failure follow-up for Whish integration." />
+      {flash ? <Alert tone={flash.type === 'error' ? 'danger' : 'neutral'}>{flash.message}</Alert> : null}
+      {pay.isError ? <Alert tone="danger">{messageOf(pay.error)}</Alert> : null}
+      {refresh.isError ? <Alert tone="danger">{messageOf(refresh.error)}</Alert> : null}
 
-        <section className="whish-pay-page__config" aria-label="Whish configuration">
-          <h2 className="whish-pay-page__section-title">Configuration</h2>
-          <dl className="whish-pay-page__dl">
-            <div><dt>Enabled</dt><dd>{data ? (data.config.enabled ? 'yes' : 'no') : '—'}</dd></div>
-            <div><dt>Credentials ready</dt><dd>{data ? (data.config.configured ? 'yes' : 'no') : '—'}</dd></div>
-            <div><dt>API base</dt><dd><code>{data?.config.base_url}</code></dd></div>
-            <div><dt>websiteUrl</dt><dd><code>{data?.config.website_url}</code></dd></div>
-            <div><dt>Public callback base</dt><dd><code>{data?.config.public_base_url}</code></dd></div>
-            <div><dt>Currency</dt><dd>{data?.config.currency}</dd></div>
-            <div className="whish-pay-page__dl-full"><dt>Example success callback</dt><dd><code>{data?.config.success_callback_example}</code></dd></div>
-          </dl>
-          <p className="whish-pay-page__hint">Secret is never shown here. For local tests, set <code>WHISH_PUBLIC_BASE_URL</code> to a public HTTPS tunnel — Whish rejects localhost callbacks.</p>
-        </section>
+      <Card title="Configuration">
+        <DescriptionList
+          items={[
+            { label: 'Enabled', value: data ? (data.config.enabled ? 'yes' : 'no') : '—' },
+            { label: 'Credentials ready', value: data ? (data.config.configured ? 'yes' : 'no') : '—' },
+            { label: 'API base', value: <code>{data?.config.base_url}</code> },
+            { label: 'websiteUrl', value: <code>{data?.config.website_url}</code> },
+            { label: 'Public callback base', value: <code>{data?.config.public_base_url}</code> },
+            { label: 'Currency', value: data?.config.currency ?? '—' },
+            { label: 'Example success callback', value: <code>{data?.config.success_callback_example}</code> },
+          ]}
+        />
+        <p>
+          Secret is never shown here. For local tests, set <code>WHISH_PUBLIC_BASE_URL</code> to a public HTTPS tunnel — Whish rejects localhost callbacks.
+        </p>
+      </Card>
 
-        <section className="whish-pay-page__actions" aria-label="Test payment">
-          <Button variant="primary" type="button" disabled={pay.isPending} onClick={() => pay.mutate()} busy={pay.isPending} busyLabel="Starting Whish…">Pay $1 (test)</Button>
-          <Button variant="secondary" type="button" disabled={selected === null || refresh.isPending} onClick={() => refresh.mutate()} busy={refresh.isPending} busyLabel="Checking…">Check status</Button>
-        </section>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="primary" type="button" disabled={pay.isPending} onClick={() => pay.mutate()} busy={pay.isPending} busyLabel="Starting Whish…">
+          Pay $1 (test)
+        </Button>
+        <Button variant="secondary" type="button" disabled={selected === null || refresh.isPending} onClick={() => refresh.mutate()} busy={refresh.isPending} busyLabel="Checking…">
+          Check status
+        </Button>
+      </div>
 
-        <div className="whish-pay-page__grid">
-          <section className="whish-pay-page__list" aria-label="Recent Whish intents">
-            <h2 className="whish-pay-page__section-title">Recent intents</h2>
-            {(data?.intents.length ?? 0) === 0 && !page.isLoading ? (
-              <EmptyState icon={BanknotesIcon} size="compact" title="No Whish intents yet" description="Start with Pay $1 to create the first intent." />
-            ) : (data?.intents ?? []).map((intent) => (
-              <Button key={intent.external_id} type="button" variant={selected?.external_id === intent.external_id ? 'primary' : 'secondary'} aria-pressed={selected?.external_id === intent.external_id} onClick={() => select(intent.external_id)}>
-                <span className="whish-pay-page__intent-id">{intent.external_id}</span>
-                <span className="whish-pay-page__intent-meta">{intent.summary}</span>
-                {intent.last_error !== '' && <span className="whish-pay-page__intent-error">{intent.last_error}</span>}
-              </Button>
-            ))}
-          </section>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Recent intents">
+          {(data?.intents.length ?? 0) === 0 && !page.isLoading ? (
+            <EmptyState icon={BanknotesIcon} size="compact" title="No Whish intents yet" description="Start with Pay $1 to create the first intent." />
+          ) : (
+            <List label="Recent Whish intents">
+              {(data?.intents ?? []).map((intent) => (
+                <ListRow
+                  key={intent.external_id}
+                  title={intent.external_id}
+                  meta={intent.last_error !== '' ? `${intent.summary} — ${intent.last_error}` : intent.summary}
+                  onClick={() => select(intent.external_id)}
+                  unread={selected?.external_id === intent.external_id}
+                />
+              ))}
+            </List>
+          )}
+        </Card>
 
-          <section className="whish-pay-page__detail" aria-label="Intent detail">
-            <h2 className="whish-pay-page__section-title">Follow-up detail</h2>
-            {selected === null && !page.isLoading ? (
-              <EmptyState icon={InboxIcon} size="compact" title="Select an intent" description="Choose an intent to inspect errors and the event log." />
-            ) : selected && (
-              <>
-                <dl className="whish-pay-page__dl">
-                  <div><dt>externalId</dt><dd><code>{selected.external_id}</code></dd></div>
-                  <div><dt>Status</dt><dd>{selected.status}</dd></div>
-                  <div><dt>Purpose</dt><dd>{selected.purpose}</dd></div>
-                  <div><dt>Amount</dt><dd>{selected.amount_label}</dd></div>
-                  <div className="whish-pay-page__dl-full">
-                    <dt>Collect URL</dt>
-                    <dd>{selected.collect_url !== '' ? <a href={selected.collect_url} target="_blank" rel="noopener noreferrer">Open payment link</a> : '—'}</dd>
-                  </div>
-                  <div className="whish-pay-page__dl-full">
-                    <dt>Last error</dt>
-                    <dd className={selected.last_error !== '' ? 'whish-pay-page__error-text' : ''}>{selected.last_error !== '' ? selected.last_error : '—'}</dd>
-                  </div>
-                  <div><dt>Payer phone</dt><dd>{selected.payer_phone !== '' ? selected.payer_phone : '—'}</dd></div>
-                  <div><dt>Payment / Subscription</dt><dd>{selected.linked_records}</dd></div>
-                </dl>
-                <h3 className="whish-pay-page__subheading">Event log</h3>
-                <ol className="whish-pay-page__events">
-                  {selected.events.length === 0 ? <li>No events recorded.</li> : selected.events.map((event, index) => (
-                    <li key={`${event.at}-${event.type}-${index}`}>
-                      <span className="whish-pay-page__event-at">{event.at}</span>
-                      <strong>{event.type}</strong>
-                      {event.payload_json !== '' && <pre>{event.payload_json}</pre>}
-                    </li>
+        <Card title="Follow-up detail">
+          {selected === null && !page.isLoading ? (
+            <EmptyState icon={InboxIcon} size="compact" title="Select an intent" description="Choose an intent to inspect errors and the event log." />
+          ) : selected ? (
+            <div className="flex flex-col gap-4">
+              <DescriptionList
+                items={[
+                  { label: 'externalId', value: <code>{selected.external_id}</code> },
+                  { label: 'Status', value: selected.status },
+                  { label: 'Purpose', value: selected.purpose },
+                  { label: 'Amount', value: selected.amount_label },
+                  {
+                    label: 'Collect URL',
+                    value:
+                      selected.collect_url !== '' ? (
+                        <a href={selected.collect_url} target="_blank" rel="noopener noreferrer">
+                          Open payment link
+                        </a>
+                      ) : (
+                        '—'
+                      ),
+                  },
+                  { label: 'Last error', value: selected.last_error !== '' ? selected.last_error : '—' },
+                  { label: 'Payer phone', value: selected.payer_phone !== '' ? selected.payer_phone : '—' },
+                  { label: 'Payment / Subscription', value: selected.linked_records },
+                ]}
+              />
+              <h3>Event log</h3>
+              {selected.events.length === 0 ? (
+                <p>No events recorded.</p>
+              ) : (
+                <List label="Event log">
+                  {selected.events.map((event, index) => (
+                    <ListRow
+                      key={`${event.at}-${event.type}-${index}`}
+                      title={event.type}
+                      meta={event.at}
+                      trailing={event.payload_json !== '' ? <pre>{event.payload_json}</pre> : null}
+                    />
                   ))}
-                </ol>
-                <h3 className="whish-pay-page__subheading">Last provider response</h3>
-                <pre className="whish-pay-page__raw">{selected.provider_response_json}</pre>
-              </>
-            )}
-          </section>
-        </div>
+                </List>
+              )}
+              <h3>Last provider response</h3>
+              <pre>{selected.provider_response_json}</pre>
+            </div>
+          ) : null}
+        </Card>
       </div>
     </Page>
   );
