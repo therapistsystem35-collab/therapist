@@ -12,13 +12,11 @@
 @import '../../../../public/css/filament/Physio/Patient/painMap.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Patient/template-fillout.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Pages/surveyjs-physio.css' layer(legacy);
-@import '../../../../public/css/filament/Physio/Pages/templates.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Patient/patientMedicalHistory.css' layer(legacy);
 @import '../../../../public/css/filament/modal-overlay.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Pages/settings.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Pages/booking-settings.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Pages/appointments-fullcalendar.css' layer(legacy);
-@import '../../../../public/css/filament/Physio/Pages/subscription.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Patient/patientAppointmentsChain.css' layer(legacy);
 @import '../../../../public/css/filament/shared/nationality-select.css' layer(legacy);
 @import '../../../../public/css/filament/shared/animated-cover.css' layer(legacy);
