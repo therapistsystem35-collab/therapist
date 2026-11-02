@@ -1,27 +1,17 @@
+import { Text } from '../../../components/ui/Text';
 import { Textarea } from '../../../components/form/Textarea';
 import { Select } from '../../../components/form/Select';
 import { Input } from '../../../components/form/Input';
 import { SearchInput } from '../../../components/form/SearchInput';
 import { Field } from '../../../components/form/Field';
-import { Button } from '../../../components/ui/Button';
+import { Button, ButtonLink, TextButton } from '../../../components/ui/Button';
+import { BulletList } from '../../../components/ui/BulletList';
+import { LinkCard } from '../../../components/ui/LinkCard';
+import { List, ListRow } from '../../../components/ui/List';
+import { Fieldset } from '../../../components/form/Fieldset';
 import { Alert } from '../../../components/ui/Alert';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  BellIcon,
-  BellSlashIcon,
-  CalendarDaysIcon,
-  CheckIcon,
-  ClipboardDocumentIcon,
-  EllipsisVerticalIcon,
-  EyeIcon,
-  FolderIcon,
-  ArrowDownTrayIcon,
-  LinkSlashIcon,
-  MagnifyingGlassIcon,
-  PaperAirplaneIcon,
-  PencilIcon,
-  PlusIcon,
-} from '../../../components/icons';
+import { ArrowDownTrayIcon, BellIcon, BellSlashIcon, CalendarDaysIcon, CheckIcon, ClipboardDocumentIcon, EllipsisVerticalIcon, EyeIcon, FolderIcon, Icon, LinkSlashIcon, MagnifyingGlassIcon, PaperAirplaneIcon, PencilIcon, PlusIcon } from '../../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -40,7 +30,6 @@ import { Toolbar } from '../../../components/ui/Toolbar';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';
-import { PanelLink } from '../../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { toast } from '../../../lib/toast/toast';
 import { Page } from '../../../components/ui/Page';
@@ -254,8 +243,8 @@ export function PatientProfilePage() {
       header: 'Case title',
       render: (row) => (
         <div className="min-w-0">
-          <p className="font-medium text-foreground">{row.title || '—'}</p>
-          {row.cause ? <p className="text-label text-muted">{row.cause}</p> : null}
+          <Text weight="medium">{row.title || '—'}</Text>
+          {row.cause ? <Text tone="muted" size="label">{row.cause}</Text> : null}
         </div>
       ),
     },
@@ -284,19 +273,22 @@ export function PatientProfilePage() {
               aria-label="Edit case"
               title="Edit case"
               onClick={() => beginEdit(row)}
-              icon={<PencilIcon className="size-4" aria-hidden="true" />}
+              icon={<Icon icon={PencilIcon} />}
             >
               Edit case
             </Button>
           ) : null}
-          <PanelLink
+          <ButtonLink
             to={row.href}
+            variant="secondary"
+            size="sm"
+            iconOnly
             aria-label="View case details"
             title="View case details"
-            className="inline-flex size-8 items-center justify-center rounded-control border border-border text-foreground hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,transparent)]"
+            icon={<Icon icon={EyeIcon} />}
           >
-            <EyeIcon className="size-4" aria-hidden="true" />
-          </PanelLink>
+            View case details
+          </ButtonLink>
         </Cluster>
       ),
     },
@@ -327,7 +319,7 @@ export function PatientProfilePage() {
                       window.setTimeout(() => setCopied(false), 1500);
                     });
                   }}
-                  icon={copied ? <CheckIcon className="size-4" aria-hidden="true" /> : <ClipboardDocumentIcon className="size-4" aria-hidden="true" />}
+                  icon={copied ? <Icon icon={CheckIcon} /> : <Icon icon={ClipboardDocumentIcon} />}
                 >
                   {copied ? 'Copied' : 'Copy'}
                 </Button>
@@ -342,52 +334,49 @@ export function PatientProfilePage() {
           )}
           actions={(
             <Cluster>
-              <Button variant="secondary" type="button" onClick={() => setBookingOpen(true)} icon={<CalendarDaysIcon className="size-4" aria-hidden="true" />}>
+              <Button variant="secondary" type="button" onClick={() => setBookingOpen(true)} icon={<Icon icon={CalendarDaysIcon} />}>
                 Schedule
               </Button>
               <DropdownMenu
                 align="end"
                 trigger={(
-                  <Button variant="secondary" size="sm" iconOnly type="button" aria-label="More actions" icon={<EllipsisVerticalIcon className="size-4" aria-hidden="true" />}>
+                  <Button variant="secondary" size="sm" iconOnly type="button" aria-label="More actions" icon={<Icon icon={EllipsisVerticalIcon} />}>
                     More actions
                   </Button>
                 )}
               >
                 {(close) => (
                   <Stack gap="2">
-                    <PanelLink
-                      to={data.links.appointments}
-                      className="flex items-center gap-2 rounded-control px-2 py-2 text-control text-foreground hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,transparent)]"
-                      onClick={close}
-                    >
-                      <CalendarDaysIcon className="size-4 shrink-0" aria-hidden="true" /> Appointment chain
-                    </PanelLink>
-                    <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setDocsOpen(true); }} icon={<FolderIcon className="size-4" aria-hidden="true" />}>
+                    <ButtonLink to={data.links.appointments} variant="ghost" role="menuitem" onClick={close} icon={<Icon icon={CalendarDaysIcon} />}>
+                      Appointment chain
+                    </ButtonLink>
+                    <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setDocsOpen(true); }} icon={<Icon icon={FolderIcon} />}>
                       Global documents
                     </Button>
-                    <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setExportOpen(true); }} icon={<ArrowDownTrayIcon className="size-4" aria-hidden="true" />}>
+                    <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setExportOpen(true); }} icon={<Icon icon={ArrowDownTrayIcon} />}>
                       Export record
                     </Button>
                     {data.reminders_enabled ? (
-                      <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setRemindersNext(false); setRemindersOpen(true); }} icon={<BellSlashIcon className="size-4" aria-hidden="true" />}>
+                      <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setRemindersNext(false); setRemindersOpen(true); }} icon={<Icon icon={BellSlashIcon} />}>
                         Turn off appointment reminders
                       </Button>
                     ) : data.reminders_locked_by ? (
-                      <p className="px-2 py-2 text-label text-muted">
-                        <BellSlashIcon className="mr-1 inline size-4" aria-hidden="true" /> Turned off by {data.reminders_locked_by}
-                      </p>
+                      <div className="flex items-center gap-2">
+                        <Icon icon={BellSlashIcon} />
+                        <Text as="span" tone="muted" size="label">Turned off by {data.reminders_locked_by}</Text>
+                      </div>
                     ) : (
-                      <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setRemindersNext(true); setRemindersOpen(true); }} icon={<BellIcon className="size-4" aria-hidden="true" />}>
+                      <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setRemindersNext(true); setRemindersOpen(true); }} icon={<Icon icon={BellIcon} />}>
                         Turn on appointment reminders
                       </Button>
                     )}
                     {data.activation.can_send || data.activation.can_resend ? (
-                      <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setActivationOpen(true); }} icon={<PaperAirplaneIcon className="size-4" aria-hidden="true" />}>
+                      <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setActivationOpen(true); }} icon={<Icon icon={PaperAirplaneIcon} />}>
                         {data.activation.can_resend ? 'Resend activation link' : 'Send activation link'}
                       </Button>
                     ) : null}
                     {data.can_remove ? (
-                      <Button variant="danger" type="button" role="menuitem" onClick={() => { close(); setDeleteText(''); setDeleteOpen(true); }} icon={<LinkSlashIcon className="size-4" aria-hidden="true" />}>
+                      <Button variant="danger" type="button" role="menuitem" onClick={() => { close(); setDeleteText(''); setDeleteOpen(true); }} icon={<Icon icon={LinkSlashIcon} />}>
                         Remove from list
                       </Button>
                     ) : null}
@@ -416,19 +405,9 @@ export function PatientProfilePage() {
               ]}
             />
             {data.folders.length > 0 ? (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
                 {data.folders.map((folder) => (
-                  <PanelLink
-                    key={folder.key}
-                    to={folder.href}
-                    className="flex flex-col gap-1 rounded-card border border-border bg-surface p-3 hover:border-primary"
-                  >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-foreground">{folder.title}</span>
-                      <Badge>{folder.count}</Badge>
-                    </span>
-                    <span className="text-label text-muted">{folder.desc}</span>
-                  </PanelLink>
+                  <LinkCard key={folder.key} to={folder.href} title={folder.title} badge={<Badge>{folder.count}</Badge>} description={folder.desc} />
                 ))}
               </div>
             ) : null}
@@ -451,7 +430,7 @@ export function PatientProfilePage() {
                     variant="primary"
                     type="button"
                     onClick={() => { setCaseForm(blankCase(new Date().toISOString().slice(0, 10))); setCaseErrors({}); setCreateOpen(true); }}
-                    icon={<PlusIcon className="size-4" aria-hidden="true" />}
+                    icon={<Icon icon={PlusIcon} />}
                   >
                     New case
                   </Button>
@@ -500,7 +479,7 @@ export function PatientProfilePage() {
       </ConfirmModal>
 
       <ConfirmModal title="Cannot remove this patient" dialogId="unlink-blocked" variant="alert" open={blocked.length > 0} onClose={() => setBlocked([])}>
-        <ul className="list-disc ps-5">{blocked.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+        <BulletList items={blocked} />
       </ConfirmModal>
 
       <ConfirmModal title={data.activation.can_resend ? 'Resend activation link?' : 'Send activation link?'} dialogId="activation" open={activationOpen} locked={activation.isPending} onClose={() => setActivationOpen(false)} onConfirm={() => activation.mutate()} confirmLabel="Send" busy={activation.isPending} busyLabel="Sending…" confirmDisabled={activation.isPending}>
@@ -530,7 +509,7 @@ function CaseFormModal({ title, open, busy, form, errors, areas, editing, onChan
   return (
     <FormModal title={title} dialogId={editing ? 'edit-case' : 'create-case'} open={open} locked={busy} onClose={onClose}>
       <form onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-        <fieldset disabled={busy} className="contents">
+        <Fieldset disabled={busy}>
           <Stack gap="4">
             <Grid>
               <Field id="case-title" label="Title" error={field('title')} full>
@@ -586,7 +565,7 @@ function CaseFormModal({ title, open, busy, form, errors, areas, editing, onChan
               <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel="Saving…">Save changes</Button>
             </Cluster>
           </Stack>
-        </fieldset>
+        </Fieldset>
       </form>
     </FormModal>
   );
@@ -645,43 +624,42 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
           </Field>
         </Grid>
 
-        {docs.isPending ? <p className="text-control text-muted">Loading documents…</p> : null}
+        {docs.isPending ? <Text tone="muted">Loading documents…</Text> : null}
         {docs.isError ? <Alert tone="danger">Could not load documents.</Alert> : null}
 
         <Stack gap="4">
           {(docs.data ?? []).map((item) => (
             <Stack key={item.key} gap="2">
               <Cluster>
-                <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
-                <span className="text-control text-muted">{item.files.length} {item.files.length === 1 ? 'file' : 'files'}</span>
+                <Text as="h3" size="base" weight="semibold">{item.title}</Text>
+                <Text as="span" tone="muted">{item.files.length} {item.files.length === 1 ? 'file' : 'files'}</Text>
               </Cluster>
               {item.files.length === 0 ? (
-                <p className="text-control text-muted">No files in this group.</p>
+                <Text tone="muted">No files in this group.</Text>
               ) : (
-                <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+                <List>
                   {item.files.map((file) => (
-                    <li key={file.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                      <div className="grid min-w-0 flex-1 gap-0.5">
-                        <button
-                          type="button"
-                          className="truncate text-start font-medium text-primary underline-offset-2 hover:underline"
+                    <ListRow
+                      key={file.id}
+                      title={(
+                        <TextButton
                           onClick={async () => {
                             const response = await api.get<{ data: { url: string } }>(`/physio/patients/${encodeURIComponent(patientId)}/documents/${file.kind}/${encodeURIComponent(file.id)}/url`);
                             window.open(response.data.data.url, '_blank', 'noopener');
                           }}
                         >
                           {file.name}
-                        </button>
-                        <p className="text-sm text-muted">{file.size}</p>
-                      </div>
-                      {file.can_delete ? (
+                        </TextButton>
+                      )}
+                      meta={file.size}
+                      trailing={file.can_delete ? (
                         <Button variant="secondary" type="button" disabled={remove.isPending} onClick={() => remove.mutate(file)}>
                           Delete
                         </Button>
-                      ) : null}
-                    </li>
+                      ) : undefined}
+                    />
                   ))}
-                </ul>
+                </List>
               )}
             </Stack>
           ))}
@@ -758,7 +736,7 @@ function BookingModal({ patientId, open, onClose, onBooked }: { patientId: strin
   return (
     <FormModal title="Schedule" dialogId="booking" open={open} locked={save.isPending} onClose={onClose} size="wide">
       <form onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
-        <fieldset disabled={save.isPending} className="contents">
+        <Fieldset disabled={save.isPending}>
           <Stack gap="4">
             <Grid>
               <Field id="booking-date" label="Date" required>
@@ -808,7 +786,7 @@ function BookingModal({ patientId, open, onClose, onBooked }: { patientId: strin
               <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Booking…">Book appointment</Button>
             </Cluster>
           </Stack>
-        </fieldset>
+        </Fieldset>
       </form>
     </FormModal>
   );
