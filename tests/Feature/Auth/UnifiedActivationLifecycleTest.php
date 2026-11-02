@@ -14,10 +14,8 @@ use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Livewire\AdminTherapistProfileTab;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
-use Livewire\Livewire;
 
 function unifiedActivationTherapistDto(?string $password = null): CreateTherapistDTO
 {

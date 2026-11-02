@@ -10,10 +10,7 @@ use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Notifications as AdminNotifications;
-use App\Filament\Physio\Pages\Notifications as PhysioNotifications;
 use Illuminate\Auth\Access\AuthorizationException;
-use Livewire\Livewire;
 
 function sharedNotifCreate(int $toUserId, int $fromUserId, array $overrides = []): Notification
 {
@@ -67,8 +64,6 @@ it('allows physio to access physio-dashboard notifications', function (): void {
     $response->assertOk();
 });
 
-
-
 it('allows patient to access patient-dashboard notifications', function (): void {
     ['patientUser' => $patientUser] = sharedNotifPatientContext();
 
@@ -106,21 +101,3 @@ it('scopes notifications list to the authenticated user', function (): void {
 
     expect($titles)->toContain('Visible notice')->not->toContain('Hidden notice');
 });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

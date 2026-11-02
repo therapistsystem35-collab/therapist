@@ -6,8 +6,6 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Services\BookingCapacityProbeService;
-use App\Filament\Physio\Livewire\AppointmentBookingModal;
-use Livewire\Livewire;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
@@ -20,20 +18,6 @@ function manualDraft(int $locationId, string $date = '2026-11-04', string $hour 
         'newPatient' => $guest, 'selectedPatientId' => 0, 'selectedPatientLabel' => '',
     ];
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 it('does not count the appointment being edited against itself', function (): void {
     [$therapist, [$location]] = acceptSetUp();
@@ -81,5 +65,4 @@ it('ignores cancelled appointments and expired holds', function (): void {
 
     expect(app(BookingCapacityProbeService::class)->probe($therapist->id, $location->id, '2026-11-04', '10:00', 45))->toBeNull();
 });
-
 

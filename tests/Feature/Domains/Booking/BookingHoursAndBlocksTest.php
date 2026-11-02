@@ -16,8 +16,6 @@ use App\Domains\Booking\Models\BookingWorkingHours;
 use App\Domains\Booking\Services\BookingBlockImpactService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistLocation;
-use App\Filament\Physio\Livewire\PhysioSettingsBookingTab;
-use Livewire\Livewire;
 
 require_once __DIR__.'/Support/BookingSetupTestHelpers.php';
 
@@ -146,12 +144,6 @@ it('rejects another therapist\'s location and a soft deleted location when savin
     expect(BookingWorkingHours::query()->count())->toBe(0);
 });
 
-
-
-
-
-
-
 // ─── Blocks ────────────────────────────────────────────────────────────────
 
 it('creates a full day block for all locations and audits it', function (): void {
@@ -257,8 +249,6 @@ it('deletes a block and audits it, and refuses another therapist\'s block', func
     expect($log->actor_type)->toBe(AuditActorType::Therapist)->and($log->user_id)->toBe($user->id);
 });
 
-
-
 it('lists scheduled appointments and pending requests in the block range and changes none of them', function (): void {
     [$user, $profile, $locations] = bookingSetupTherapist(2);
     $date = now()->addDays(6)->toDateString();
@@ -322,7 +312,4 @@ it('only lists appointments that overlap a partial day block', function (): void
 
     expect(array_column($preview['appointments'], 'time'))->toBe(['13:30']);
 });
-
-
-
 

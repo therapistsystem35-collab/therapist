@@ -14,12 +14,10 @@ use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Analytics;
 use Carbon\Carbon;
 use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 require_once __DIR__.'/../../../../Support/admin-analytics-fixtures.php';
 
@@ -280,5 +278,4 @@ it('builds a key without any user in it, shared by every admin', function (): vo
     expect($keyFirst)->toBe($keySecond)
         ->and($keyFirst)->toMatch('/^admin-analytics:v'.$version.':kpi_primary:[0-9a-f]{64}$/');
 });
-
 

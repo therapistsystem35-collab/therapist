@@ -5,13 +5,8 @@ use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Support\BlogArticleImporter;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Resources\BlogCategoryResource\Pages\CreateBlogCategory;
-use App\Filament\Admin\Resources\BlogPostResource\Pages\CreateBlogPost;
-use App\Filament\Admin\Resources\BlogPostResource\Pages\EditBlogPost;
-use App\Filament\Admin\Resources\BlogPostResource\Pages\ListBlogPosts;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 function toggleBlogPost(User $author, BlogCategory $category, string $locale, string $slug, ?string $group = null): BlogPost
 {

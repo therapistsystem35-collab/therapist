@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Spa\AppointmentDetailPayload;
 use App\Domains\Appointments\Actions\ExportAppointmentsDayPdfAction;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentTimezoneException;
@@ -11,12 +12,9 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Support\TherapistTimezone;
-use App\Filament\Physio\Pages\Appointments;
-use App\Filament\Physio\Support\AppointmentDetailPayload;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
-use Livewire\Livewire;
 
 /*
 | F1: every engine reads date + time in the practice zone. These scenarios

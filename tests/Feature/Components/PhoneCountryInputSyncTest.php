@@ -5,9 +5,7 @@ declare(strict_types=1);
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Livewire\AdminTherapistCreateModal;
 use Illuminate\Support\Facades\Blade;
-use Livewire\Livewire;
 
 it('shows a leading 0 in the local field for a 7-digit lebanon number', function (): void {
     $html = Blade::render(
@@ -40,5 +38,4 @@ it('dispatches a DOM input event after syncing the computed E164 value', functio
         ->and($js)->toContain('hidden.dataset.lebanonPhoneE164 = value;')
         ->and($js)->toContain("hidden.dispatchEvent(new Event('input', { bubbles: true }));");
 });
-
 

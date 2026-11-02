@@ -6,11 +6,8 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\PatientDetail;
-use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Vite;
-use Livewire\Livewire;
 
 it('includes flagcdn.com in the CSP img-src directive', function (): void {
     config(['csp.report_only' => true]);
@@ -109,10 +106,6 @@ it('applies the transparent fallback src when a flag image errors', function ():
         ->and($img['alt'])->toBe('')
         ->and($img['dataset']['flagFallbackApplied'])->toBe('1');
 });
-
-
-
-
 
 it('allows live grouped Lebanon phone inputs to hold eight digits plus spaces', function (): void {
     $html = Blade::render(

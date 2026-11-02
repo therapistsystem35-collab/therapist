@@ -12,9 +12,7 @@ use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Actions\GetDailyBriefingAction;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Livewire\PhysioDailyBriefing;
 use Carbon\Carbon;
-use Livewire\Livewire;
 
 /**
  * @param  array<string, mixed>  $features
@@ -99,10 +97,6 @@ it('keeps the weekly insight on the starter plan, which grants both dependencies
 
     expect($briefing->insightMessage)->not->toBe('');
 });
-
-
-
-
 
 it('keeps the weekly insight in the daily briefing on the basic plan', function (): void {
     $user = analyticsPlanGatingTherapist(SubscriptionPlanFeatureCatalog::basicFeatures());

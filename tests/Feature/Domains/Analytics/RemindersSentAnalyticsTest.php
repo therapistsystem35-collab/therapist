@@ -11,10 +11,8 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Analysis;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 /**
  * An appointment on $appointmentDate with a `reminder.sent` audit row written
@@ -147,5 +145,4 @@ it('grants reminders_sent on the seeded Basic plan and not on Starter', function
         ->and(SubscriptionPlanFeatureCatalog::starterFeatures()['analytics_metrics'])->not->toContain('reminders_sent')
         ->and(SubscriptionPlanFeatureCatalog::analyticsMetricKeys())->toContain('reminders_sent');
 });
-
 

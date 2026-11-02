@@ -16,10 +16,7 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\PatientDetail;
-use App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection;
 use Illuminate\Support\Facades\Cache;
-use Livewire\Livewire;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Local helpers

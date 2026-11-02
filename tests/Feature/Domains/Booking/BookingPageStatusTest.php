@@ -6,8 +6,6 @@ use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingWorkingHours;
 use App\Domains\Booking\Services\BookingPageStatusService;
-use App\Filament\Physio\Livewire\PhysioSettingsBookingTab;
-use Livewire\Livewire;
 
 require_once __DIR__.'/Support/BookingSetupTestHelpers.php';
 
@@ -25,15 +23,7 @@ function bookingPageSaved(App\Domains\Users\Models\User $user, App\Domains\Thera
 
 // ─── Part 1: the booking page opens when it is set up and saved ────────────
 
-
-
-
-
 // ─── Part 1: the status line, therapist only ───────────────────────────────
-
-
-
-
 
 it('shows the status service result for each saved state', function (): void {
     config()->set('booking.enabled', true);
@@ -63,16 +53,6 @@ it('never tells a patient the reason the page is closed', function (): void {
 });
 
 // ─── Part 3: descriptions live in (i) icons ────────────────────────────────
-
-
-
-
-
-
-
-
-
-
 
 it('serves booking settings from the kit SPA without the deleted page stylesheet', function (): void {
     expect(file_exists(public_path('css/filament/Physio/Pages/booking-settings.css')))->toBeFalse();

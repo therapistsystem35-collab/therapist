@@ -24,13 +24,11 @@ use App\Domains\Therapists\Actions\UpdateTherapistReminderTimingAction;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderTimingData;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Livewire\PhysioSettingsRemindersTab;
 use Carbon\Carbon;
 use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 require_once __DIR__.'/Support/AppointmentReminderTestHelpers.php';
 
@@ -732,8 +730,6 @@ it('arms an immediate fixed-time fallback for a same-day future slot after the c
         ->and(AuditLog::query()->where('action', 'reminder.armed')->count())->toBe(0)
         ->and(AuditLog::query()->where('action', 'reminder.skipped_less_than_24h')->count())->toBe(0);
 })->with('engine zones');
-
-
 
 it('rearms only this therapists future unsent non-walk-in scheduled appointments on timing save', function (string $zone): void {
     reminderUseZone($zone);

@@ -106,10 +106,20 @@ function physioExportPatientRequestFor(User $therapist, PhysioExportType $type):
     ];
 }
 
+/**
+ * @return array{title: ?string, body: ?string}
+ */
 function physioExportNotificationPayload(): array
 {
-    return collect(session('filament.notifications', []))
-        ->last() ?? [];
+    $status = (string) session('status', '');
+
+    if ($status === '' || ! str_contains($status, ': ')) {
+        return ['title' => null, 'body' => null];
+    }
+
+    [$title, $body] = explode(': ', $status, 2);
+
+    return ['title' => $title, 'body' => $body];
 }
 
 it('queues a physio analytics pdf export on POST', function (): void {

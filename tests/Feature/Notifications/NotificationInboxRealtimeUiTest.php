@@ -7,9 +7,6 @@ use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Notifications as PhysioNotifications;
-use App\Livewire\NotificationBadge;
-use Livewire\Livewire;
 
 function inboxRealtimeUiTherapist(): User
 {
@@ -30,10 +27,6 @@ function inboxRealtimeUiNotification(int $toUserId, array $overrides = []): void
         metadata: ['source' => 'test'],
     ));
 }
-
-
-
-
 
 it('registers private user channel ownership rules and exposes broadcasting auth', function (): void {
     $owner = inboxRealtimeUiTherapist();

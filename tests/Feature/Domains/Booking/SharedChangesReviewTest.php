@@ -19,7 +19,6 @@ use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Booking\Listeners\SyncBookingStrikeListener;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Livewire\AppointmentBookingModal;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -245,10 +244,6 @@ function reviewManualDraft(int $locationId): array
         'newPatient' => 'Walk In Person', 'selectedPatientId' => 0, 'selectedPatientLabel' => '',
     ];
 }
-
-
-
-
 
 // ─── 8. Notification type enum ──────────────────────────────────────────────
 

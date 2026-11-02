@@ -14,16 +14,12 @@ use App\Domains\Booking\Services\BookingRequestSheetService;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Livewire\BookingRequestsSheet;
 use Illuminate\Support\Facades\Event;
-use Livewire\Livewire;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
 // Gaps the sweep found in the edge case catalogue (spec section 19). The rest are covered where the matrix
 // in docs/najdi/audits/online-booking-edge-case-matrix.md says.
-
-
 
 it('edge 12: a practice time zone change leaves requests and appointments on the same date and time', function (): void {
     [$therapist, [$location]] = acceptSetUp();

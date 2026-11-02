@@ -15,10 +15,7 @@ use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Livewire\AppointmentBookingModal;
-use App\Filament\Physio\Patients\Pages\PatientProfile;
 use Carbon\Carbon;
-use Livewire\Livewire;
 use Mockery\MockInterface;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 

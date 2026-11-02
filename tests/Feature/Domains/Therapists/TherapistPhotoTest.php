@@ -9,11 +9,9 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\TherapistPhotoService;
 use App\Domains\Therapists\Support\TherapistPhotoProcessor;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Livewire\PhysioProfilePhoto;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
-use Livewire\Livewire;
 
 /*
 |--------------------------------------------------------------------------
@@ -116,8 +114,6 @@ it('refuses a file that is not a photo, and one too small', function (string $by
     })(),
 ]);
 
-
-
 it('serves the photo from a versioned URL with a year of caching, and 404 without one', function (): void {
     $therapist = photoTherapist();
     app(TherapistPhotoService::class)->store($therapist->id, photoJpeg());
@@ -146,5 +142,4 @@ it('uses the photo as the panel avatar and in the booking page header, and initi
     $html = view('booking.inactive', ['therapist' => $therapist])->render();
     expect($html)->toContain('data-therapist-photo')->toContain("/avatars/{$therapist->id}/512.webp?v=");
 });
-
 

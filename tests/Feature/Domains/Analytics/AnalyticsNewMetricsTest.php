@@ -16,9 +16,7 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Analysis;
 use Carbon\Carbon;
-use Livewire\Livewire;
 
 function newMetricsFilter(User $therapist, string $from = '2026-06-01', string $to = '2026-06-30'): AnalyticsFilterData
 {
@@ -281,16 +279,11 @@ it('does not flag patients whose only cases are closed', function (): void {
 
 // ── Page wiring ──────────────────────────────────────────────────────────────
 
-
-
 /*
  * Starter now grants the mid-treatment list and busiest days, so the metrics
  * it still does not grant are asserted here. A plan granting nothing is the
  * stronger check for the list itself.
  */
-
-
-
 
 // ── Exercise library usage ───────────────────────────────────────────────────
 

@@ -12,9 +12,7 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Analysis;
 use Carbon\Carbon;
-use Livewire\Livewire;
 
 /*
  * Clinical insights slot: "Pain relief vs lasting change".
@@ -280,7 +278,4 @@ it('reads pain returning between visits when the two figures are close', functio
         ->and($pain['lasting'])->toBe(3.0)
         ->and($pain['reading'])->toContain('return between visits');
 });
-
-
-
 

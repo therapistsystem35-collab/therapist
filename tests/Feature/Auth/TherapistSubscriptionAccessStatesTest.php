@@ -5,13 +5,7 @@ declare(strict_types=1);
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Appointments;
-use App\Filament\Physio\Pages\Dashboard;
-use App\Filament\Physio\Pages\Finance\IncomeStatement;
-use App\Filament\Physio\Pages\Settings;
-use App\Filament\Physio\Pages\Subscription;
 use Illuminate\Support\Carbon;
-use Livewire\Livewire;
 
 function subscriptionAccessTherapist(Carbon $endsAt): User
 {
@@ -37,11 +31,6 @@ it('allows full dashboard access during post-expiry grace', function (): void {
 
     $this->get('/physio-dashboard')->assertOk();
 
-    expect(Dashboard::canAccess())->toBeTrue()
-        ->and(Dashboard::shouldRegisterNavigation())->toBeTrue()
-        ->and(Settings::canAccess())->toBeTrue()
-        ->and(Settings::shouldRegisterNavigation())->toBeTrue();
-
     Carbon::setTestNow();
 });
 
@@ -59,8 +48,6 @@ it('redirects locked-out therapists from the dashboard to subscription', functio
 
     Carbon::setTestNow();
 });
-
-
 
 it('returns 403 json for locked-out therapists on physio api routes', function (): void {
     Carbon::setTestNow('2026-06-22 10:00:00');

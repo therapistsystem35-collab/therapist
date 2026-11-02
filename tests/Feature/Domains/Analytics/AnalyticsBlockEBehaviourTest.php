@@ -14,10 +14,8 @@ use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Analysis;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Queue;
-use Livewire\Livewire;
 
 /**
  * @param  array<string, mixed>  $features
@@ -96,13 +94,7 @@ it('names the period and marks the mid-treatment count as of today', function ()
 
 // ── 2.5.9 lock copy names the cheapest plan that actually grants the panel ──
 
-
-
-
-
 // ── 2.2.2 locked export buttons are reachable ──
-
-
 
 // ── 4 document exports lever ──
 

@@ -22,9 +22,7 @@ use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Services\SessionExerciseService;
 use App\Domains\Sessions\Services\SessionService;
-use App\Filament\Admin\Pages\Exercises as AdminExercises;
 use Illuminate\Support\Facades\Validator;
-use Livewire\Livewire;
 
 describe('Batch 2 — Case validation', function (): void {
     it('rejects a future injury date in StoreCaseRules', function (): void {

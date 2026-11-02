@@ -10,9 +10,7 @@ use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingBlockImpactService;
 use App\Domains\Patients\Models\Patient;
-use App\Filament\Physio\Livewire\PhysioSettingsBookingTab;
 use Carbon\CarbonImmutable;
-use Livewire\Livewire;
 
 require_once __DIR__.'/Support/AvailabilityTestHelpers.php';
 require_once __DIR__.'/Support/BookingSetupTestHelpers.php';
@@ -157,5 +155,4 @@ it('lists what the whole stretch runs into, and nothing outside it', function ()
 });
 
 // ─── Booking tab ───────────────────────────────────────────────────────────
-
 

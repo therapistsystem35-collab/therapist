@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Dashboard;
-use Livewire\Livewire;
 
 it('authorizes authenticated users on the online presence channel with role-only user info', function (): void {
     $user = User::factory()->therapist()->create([
@@ -50,7 +48,4 @@ it('hits the online presence auth endpoint as a guest without a session user', f
         'socket_id' => '1234.5678',
     ])->assertOk();
 });
-
-
-
 

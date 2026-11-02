@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Analysis;
 use Illuminate\Support\Facades\Vite;
-use Livewire\Livewire;
 
 it('computes matching sha384 integrity hashes for pinned CDN resources', function (): void {
     $resources = config('cdn-resources');
@@ -37,10 +35,6 @@ it('vendors Chart.js 4.4.1 locally with a checksum matching the published cdnjs 
 
     expect("sha384-{$digest}")->toBe('sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG');
 });
-
-
-
-
 
 it('does not load Tabler icons-webfont on the physio patients page', function (): void {
     $user = User::factory()->therapist()->create();

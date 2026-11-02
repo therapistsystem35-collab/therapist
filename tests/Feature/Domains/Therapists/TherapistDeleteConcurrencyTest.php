@@ -5,10 +5,7 @@ declare(strict_types=1);
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Therapist\Therapists;
-use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 /**
  * Independent pgsql sessions for delete-lock concurrency proofs.

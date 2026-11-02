@@ -9,11 +9,9 @@ use App\Domains\Exercises\Jobs\WipeExercisesChunkJob;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\ExerciseLibraryImport;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 it('queues a wipe-all batch for deletable exercises', function (): void {
     Bus::fake();
@@ -56,8 +54,6 @@ it('queues a wipe-all batch for deletable exercises', function (): void {
         return $batch->jobs->every(fn ($job) => $job instanceof WipeExercisesChunkJob);
     });
 });
-
-
 
 it('rejects wipe while another library batch is unfinished', function (): void {
     Bus::fake();

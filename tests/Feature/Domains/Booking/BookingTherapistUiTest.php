@@ -5,9 +5,6 @@ declare(strict_types=1);
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingRequestSheetService;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Livewire\BookingRequestsSheet;
-use App\Filament\Physio\Livewire\PhysioSettingsBookingTab;
-use Livewire\Livewire;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
@@ -17,8 +14,6 @@ require_once __DIR__.'/Support/AcceptTestHelpers.php';
 */
 
 // ─── Rows (C6) ─────────────────────────────────────────────────────────────
-
-
 
 it('sorts by slot start, then by the request that runs out first', function (): void {
     [$therapist, [$location]] = acceptSetUp(capacities: [3]);
@@ -31,8 +26,6 @@ it('sorts by slot start, then by the request that runs out first', function (): 
 
     expect($names)->toBe(['Expires Sooner', 'Expires Later', 'Later Slot']);
 });
-
-
 
 it('notes a partial overlap at the same location as Same time, and never a request at another location', function (): void {
     [$therapist, [$hamra, $verdun]] = acceptSetUp(capacities: [3, 3]);
@@ -53,17 +46,7 @@ it('notes a partial overlap at the same location as Same time, and never a reque
         ->and($rows[$elsewhere->id]['sameTimeText'])->toBeNull();
 });
 
-
-
-
-
-
-
 // ─── Accept dialog and accessibility (C5, C9) ──────────────────────────────
-
-
-
-
 
 it('serves booking requests from the kit SPA without the deleted page stylesheet', function (): void {
     expect(file_exists(public_path('css/filament/Physio/Pages/booking-requests.css')))->toBeFalse();
@@ -124,8 +107,6 @@ function therapistUiEnglishPhrases(): array
     return array_values(array_unique($phrases));
 }
 
-
-
 it('writes the WhatsApp text with the Arabic title and cleans every value like a template variable (C10)', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     $therapist->update(['first_name' => 'Rana', 'middle_name' => null, 'last_name' => 'Haddad']);
@@ -142,5 +123,4 @@ it('writes the WhatsApp text with the Arabic title and cleans every value like a
         ->and($text)->not->toContain("\t")
         ->and($text)->not->toContain("\n");
 });
-
 

@@ -14,8 +14,6 @@ use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Services\BookingRequestSheetService;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Livewire\BookingRequestsSheet;
-use Livewire\Livewire;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
@@ -128,8 +126,6 @@ it('applies a buffer added after the submit, as it applies to the therapist\'s t
 });
 
 // ─── A13: daily cap at accept (edge 31) ────────────────────────────────────
-
-
 
 it('applies the daily cap with the request\'s own length on another day as well', function (): void {
     [$therapist, [$location]] = acceptSetUp(['daily_cap' => 1], capacities: [3]);

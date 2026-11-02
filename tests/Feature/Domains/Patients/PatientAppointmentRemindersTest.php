@@ -23,12 +23,10 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Patients\Pages\PatientProfile as PhysioPatientProfilePage;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 require_once __DIR__.'/../Appointments/Support/AppointmentReminderTestHelpers.php';
 

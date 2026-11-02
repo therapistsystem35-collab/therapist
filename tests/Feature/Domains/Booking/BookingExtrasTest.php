@@ -6,10 +6,8 @@ use App\Domains\Booking\Support\BookingCalendarEvent;
 use App\Domains\Booking\Support\BookingContactLinks;
 use App\Domains\Booking\Support\BookingFileNumber;
 use App\Domains\Booking\Support\BookingQrCode;
-use App\Filament\Physio\Livewire\PhysioSettingsBookingTab;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 require_once __DIR__.'/Support/BookingSetupTestHelpers.php';
@@ -31,8 +29,6 @@ it('renders the booking link as a PNG and an SVG QR code', function (): void {
         ->and($svg)->toContain('<svg')->toContain('</svg>');
 });
 
-
-
 // ─── Link visits and the monthly line ──────────────────────────────────────
 
 it('counts one visit per browser session on the landing page, with no personal data', function (): void {
@@ -49,8 +45,6 @@ it('counts one visit per browser session on the landing page, with no personal d
         ->and($row->date)->toBe('2026-11-02')
         ->and(array_keys((array) $row))->toBe(['id', 'therapist_id', 'date', 'visits']);
 });
-
-
 
 // ─── Next available on the landing page ────────────────────────────────────
 

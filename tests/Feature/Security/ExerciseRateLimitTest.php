@@ -6,9 +6,7 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Exercises as PhysioExercises;
 use Illuminate\Support\Facades\RateLimiter;
-use Livewire\Livewire;
 
 function exerciseRateLimitKey(int $userId, string $method): string
 {
@@ -71,12 +69,6 @@ it('allows normal admin exercise json usage within the per-minute limit', functi
         $this->getJson(route('admin.api.exercises', ['page' => $page]))->assertOk();
     }
 });
-
-
-
-
-
-
 
 afterEach(function (): void {
     RateLimiter::clear('127.0.0.1');

@@ -6,9 +6,7 @@ use App\Domains\Subscriptions\Services\TherapistSubscriptionPopupService as Expi
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Livewire\PhysioExpiryNoticeModal;
 use Illuminate\Support\Carbon;
-use Livewire\Livewire;
 
 function expiryNoticeTherapist(Carbon $subscriptionEndsAt): User
 {
@@ -74,7 +72,4 @@ it('does not re-show plan grace popup after acknowledgement', function (): void 
 
     Carbon::setTestNow();
 });
-
-
-
 

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\Support\BookingRateLimits;
-use App\Filament\Physio\Livewire\BookingRequestsSheet;
-use Livewire\Livewire;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -62,8 +60,6 @@ it('stores the HMAC on a pending request and on a direct confirm', function (): 
         ->and($direct->request->ip_hash)->toHaveLength(64)->toBe(BookingRateLimits::ipHash('203.0.113.78'))
         ->and($pending->request->ip_hash)->not->toBe(hash('sha256', '203.0.113.77'));
 });
-
-
 
 it('keeps the booking pages and the manage page working with the key set', function (): void {
     [$therapist, [$location], $slug] = publicFlowSetUp();

@@ -6,13 +6,8 @@ use App\Domains\Booking\Jobs\ExpireBookingRequestsJob;
 use App\Domains\Booking\Jobs\PurgeBookingRequestDataJob;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Livewire\BookingRequestsSheet;
-use App\Filament\Physio\Livewire\PhysioSettingsBookingTab;
-use App\Filament\Physio\Pages\Appointments;
-use App\Filament\Physio\Pages\Settings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Livewire\Livewire;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
@@ -44,12 +39,6 @@ it('answers 404 on every named booking route', function (): void {
     expect($seen)->toBeGreaterThanOrEqual(19);
 });
 
-
-
-
-
-
-
 it('hides the portal page and the link on the patient home', function (): void {
     [$therapist, [$location]] = createRequestSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
@@ -63,8 +52,6 @@ it('hides the portal page and the link on the patient home', function (): void {
     test()->get('/patient-dashboard/book-appointment')->assertNotFound();
     test()->getJson('/api/patient/home')->assertOk()->assertJsonPath('data.canBook', false);
 });
-
-
 
 it('makes both scheduled jobs exit at once, touching no booking table', function (): void {
     [$therapist, [$location]] = acceptSetUp();

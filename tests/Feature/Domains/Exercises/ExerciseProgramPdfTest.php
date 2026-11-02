@@ -35,8 +35,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
-use Livewire\Features\SupportTesting\Testable;
-use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /** Records every text run dompdf paints, for the Arabic spike. */
@@ -1116,7 +1114,6 @@ describe('authorization', function (): void {
         expect(AuditLog::query()->where('action', 'physio.exercise_program_downloaded')->count())->toBe(0);
     });
 });
-
 
 describe('Arabic spike (writes a file for review, asserts only that it renders)', function (): void {
     it('renders Arabic fixtures and records line order and shaping', function (): void {
