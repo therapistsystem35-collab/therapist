@@ -195,8 +195,8 @@ export function SubjectiveInfoPage(): ReactNode {
 
   if (patientId === '') {
     return (
-      <div className="si-page patients-page page-container pp-page">
-        <p className="si-title">Subjective Info</p>
+      <div>
+        <p>Subjective Info</p>
         <EmptyState title="Choose a patient" description="Open subjective info from a patient profile." size="compact" icon={DocumentTextIcon} />
       </div>
     );
@@ -204,16 +204,16 @@ export function SubjectiveInfoPage(): ReactNode {
 
   if (query.isPending) {
     return (
-      <div className="si-page patients-page page-container pp-page">
-        <p className="si-title">Subjective Info</p>
+      <div>
+        <p>Subjective Info</p>
       </div>
     );
   }
 
   if (!data) {
     return (
-      <div className="si-page patients-page page-container pp-page">
-        <p className="si-title">Subjective Info</p>
+      <div>
+        <p>Subjective Info</p>
         <EmptyState title="No record" description="This patient is not on your list." size="compact" icon={DocumentTextIcon} />
       </div>
     );
@@ -227,55 +227,55 @@ export function SubjectiveInfoPage(): ReactNode {
     <Page>
       <PageHeader title="Subjective" />
 
-    <div className="si-page patients-page page-container pp-page">
+    <div>
       <Breadcrumb truncate items={[{ label: 'Patients', url: '/physio-dashboard/patients' }, { label: data.name || 'Patient', url: profileUrl }, { label: 'Subjective Info', url: null }]} />
-      <div className="patient-mobile-context">
-        <p className="patient-mobile-context__name">{data.name}</p>
-        <nav className="patient-mobile-record-nav" aria-label="Patient record sections">
+      <div>
+        <p>{data.name}</p>
+        <nav aria-label="Patient record sections">
           <PanelLink to={profileUrl}>Overview</PanelLink>
           <PanelLink to={`/physio-dashboard/patients/medical-history?patient_id=${encodeURIComponent(patientId)}`}>History</PanelLink>
           <PanelLink to={`/physio-dashboard/patients/subjective-info?patient_id=${encodeURIComponent(patientId)}`} aria-current="page">Intake</PanelLink>
           <PanelLink to={data.links.appointments}>Visits</PanelLink>
         </nav>
       </div>
-      <p className="si-title">Subjective Info</p>
-      <section className="pp-card">
-        <p className="pp-section-label">{data.name || 'Patient'}</p>
-        <p className="pp-section-sub">
+      <p>Subjective Info</p>
+      <section>
+        <p>{data.name || 'Patient'}</p>
+        <p>
           {[data.age, data.gender, data.nationality].filter(Boolean).join(' · ') || 'No extra details'}
         </p>
-        <p className="pp-section-sub">
+        <p>
           {data.active_cases} active of {data.total_cases} cases
           {data.next_appointment?.date ? ` · Next ${data.next_appointment.date} ${data.next_appointment.time ?? ''}` : ''}
         </p>
-        <p className="pp-section-sub">
+        <p>
           <PanelLink to={data.links.profile}>Profile</PanelLink>
           {' · '}
           <PanelLink to={data.links.appointments}>Appointments</PanelLink>
         </p>
       </section>
-      <nav className="pp-tabs" role="tablist" aria-label="Subjective info sections">
+      <nav role="tablist" aria-label="Subjective info sections">
         <Button variant="secondary" type="button" role="tab" aria-selected={tab === 'overview'} onClick={() => setTab('overview')}>Overview</Button>
         <Button variant="secondary" type="button" role="tab" aria-selected={tab === 'clinical'} onClick={() => setTab('clinical')}>Demographic</Button>
       </nav>
-      <div className="pp-tab-panel">
+      <div>
           <form className={tab === 'overview' ? 'si-overview-form' : 'si-clinical-form'} onSubmit={submit}>
-            <fieldset className="si-overview-form__body" disabled={save.isPending}>
+            <fieldset disabled={save.isPending}>
               {tab === 'overview' ? (
-                <div className="pp-card si-overview-card" id="section-patient-info">
-                  <div className="pp-card-head">
+                <div id="section-patient-info">
+                  <div>
                     <div>
-                      <p className="pp-section-label">Identity &amp; Contact</p>
-                      <p className="pp-section-sub">Edit fields directly — save when something changes</p>
+                      <p>Identity &amp; Contact</p>
+                      <p>Edit fields directly — save when something changes</p>
                     </div>
                   </div>
-                  <div id="section-user-identity" className="si-overview-section">
-                    <div className="si-overview-grid">
+                  <div id="section-user-identity">
+                    <div>
                       <IdentityField id="pi-first-name" label="First name" field="first_name" value={text('first_name')} placeholder="First name" autoComplete="given-name" capitalize editable={editable.has('first_name')} error={fieldErrors['profileForm.first_name']} onChange={change} />
                       <IdentityField id="pi-last-name" label="Last name" field="last_name" value={text('last_name')} placeholder="Last name" autoComplete="family-name" capitalize editable={editable.has('last_name')} error={fieldErrors['profileForm.last_name']} onChange={change} />
                       <IdentityField id="pi-middle-name" label="Middle name" field="middle_name" value={text('middle_name')} placeholder="Middle name" autoComplete="additional-name" capitalize editable={editable.has('middle_name')} error={fieldErrors['profileForm.middle_name']} onChange={change} />
                       <div className={cellClass(editable.has('nationality'), text('nationality') !== '')}>
-                        <label className="pp-inp-label" htmlFor="pi-nationality">Nationality</label>
+                        <label htmlFor="pi-nationality">Nationality</label>
                         {editable.has('nationality') ? (
                           <NationalitySelect id="pi-nationality" options={nationalities} value={text('nationality')} onChange={(value) => change('nationality', value)} />
                         ) : (
@@ -284,7 +284,7 @@ export function SubjectiveInfoPage(): ReactNode {
                         <FieldError message={fieldErrors['profileForm.nationality']} />
                       </div>
                       <div className={cellClass(editable.has('gender'), text('gender') !== '')}>
-                        <label className="pp-inp-label" htmlFor="pi-gender">Gender</label>
+                        <label htmlFor="pi-gender">Gender</label>
                         {editable.has('gender') ? (
                           <Select id="pi-gender" value={text('gender')} onChange={(event) => change('gender', event.target.value)}>
                             <option value="">Select…</option>
@@ -297,7 +297,7 @@ export function SubjectiveInfoPage(): ReactNode {
                         <FieldError message={fieldErrors['profileForm.gender']} />
                       </div>
                       <div className={cellClass(editable.has('blood_type'), bloodType !== '')}>
-                        <label className="pp-inp-label" htmlFor="pi-blood-type">Blood type</label>
+                        <label htmlFor="pi-blood-type">Blood type</label>
                         {editable.has('blood_type') ? (
                           <Select id="pi-blood-type" value={bloodType} onChange={(event) => { setBlood(event.target.value); setDirty(true); setFieldErrors((current) => { const next = { ...current }; delete next.form_blood_type; return next; }); }}>
                             <option value="">Select…</option>
@@ -309,7 +309,7 @@ export function SubjectiveInfoPage(): ReactNode {
                         <FieldError message={fieldErrors.form_blood_type} />
                       </div>
                       <div className={cellClass(editable.has('date_of_birth'), text('date_of_birth') !== '')}>
-                        <label className="pp-inp-label" htmlFor="pi-dob">Date of birth</label>
+                        <label htmlFor="pi-dob">Date of birth</label>
                         {editable.has('date_of_birth') ? (
                           <Input id="pi-dob" type="date" max={todayIso()} value={text('date_of_birth')} onChange={(event) => change('date_of_birth', event.target.value)} />
                         ) : (
@@ -319,7 +319,7 @@ export function SubjectiveInfoPage(): ReactNode {
                       </div>
                       <IdentityField id="pi-email" label="Email" field="email" type="email" value={text('email')} placeholder="email@example.com" autoComplete="email" editable={editable.has('email')} error={fieldErrors['profileForm.email']} onChange={change} />
                       <div className={cellClass(editable.has('phone'), text('phone') !== '')}>
-                        <label className="pp-inp-label" htmlFor="pi-phone">Tel.</label>
+                        <label htmlFor="pi-phone">Tel.</label>
                         {editable.has('phone') ? (
                           <PhoneCountryInput id="pi-phone" options={countries} value={text('phone')} errorKey="profileForm.phone" error={fieldErrors['profileForm.phone']} onChange={(value) => change('phone', value)} />
                         ) : (
@@ -327,9 +327,9 @@ export function SubjectiveInfoPage(): ReactNode {
                         )}
                       </div>
                       <div className={cellClass(editable.has('address'), text('address') !== '', 'si-overview-grid__full')}>
-                        <label className="pp-inp-label" htmlFor="pi-address">
+                        <label htmlFor="pi-address">
                           Address
-                          <span className="si-field-hint-inline">(Town · District / Caza · Street · Building · Floor)</span>
+                          <span>(Town · District / Caza · Street · Building · Floor)</span>
                         </label>
                         {editable.has('address') ? (
                           <Textarea id="pi-address" rows={3} placeholder="Town · District · Street · Building · Floor" value={text('address')} onChange={(event) => change('address', event.target.value)} />
@@ -339,30 +339,30 @@ export function SubjectiveInfoPage(): ReactNode {
                         <FieldError message={fieldErrors['profileForm.address']} />
                       </div>
                     </div>
-                    <div id="section-patient-contact" className="si-overview-emergency">
-                      <div className="si-overview-emergency__head">
-                        <p className="pp-subsection-title">Emergency contact</p>
-                        <p className="pp-subsection-desc">Name, relationship, and family telephone for emergencies</p>
+                    <div id="section-patient-contact">
+                      <div>
+                        <p>Emergency contact</p>
+                        <p>Name, relationship, and family telephone for emergencies</p>
                       </div>
-                      <div className="si-overview-grid">
+                      <div>
                         <PlainField id="pi-emer-name" label="Contact name" value={text('emergency_contact_name')} placeholder="Full name" autoComplete="name" capitalize error={fieldErrors['profileForm.emergency_contact_name']} onChange={(value) => change('emergency_contact_name', value)} />
                         <PlainField id="pi-emer-relation" label="Relationship" value={text('emergency_contact_relation')} placeholder="e.g. Father, Sibling" error={fieldErrors['profileForm.emergency_contact_relation']} onChange={(value) => change('emergency_contact_relation', value)} />
                         <div>
-                          <label className="pp-inp-label" htmlFor="pi-fam-tel">Family tel.</label>
+                          <label htmlFor="pi-fam-tel">Family tel.</label>
                           <PhoneCountryInput id="pi-fam-tel" options={countries} value={text('family_tel')} errorKey="profileForm.family_tel" error={fieldErrors['profileForm.family_tel']} onChange={(value) => change('family_tel', value)} />
                         </div>
                       </div>
                     </div>
-                    <div className="si-overview-emergency">
-                      <div className="si-overview-emergency__head">
-                        <p className="pp-subsection-title">Insurance</p>
-                        <p className="pp-subsection-desc">Provider and policy details shared across the patient record</p>
+                    <div>
+                      <div>
+                        <p>Insurance</p>
+                        <p>Provider and policy details shared across the patient record</p>
                       </div>
-                      <div className="si-overview-grid">
+                      <div>
                         <PlainField id="pi-insurance-provider" label="Insurance provider" value={text('insurance_provider')} placeholder="e.g. NSSF, Allianz, AXA" error={fieldErrors['profileForm.insurance_provider']} onChange={(value) => change('insurance_provider', value)} />
                         <PlainField id="pi-insurance-holder" label="Holder name" value={text('insurance_holder_name')} placeholder="Full name on policy" capitalize error={fieldErrors['profileForm.insurance_holder_name']} onChange={(value) => change('insurance_holder_name', value)} />
                         <div>
-                          <label className="pp-inp-label" htmlFor="ins-phone">Insurance tel.</label>
+                          <label htmlFor="ins-phone">Insurance tel.</label>
                           <PhoneCountryInput id="ins-phone" options={countries} value={text('insurance_phone')} errorKey="profileForm.insurance_phone" error={fieldErrors['profileForm.insurance_phone']} onChange={(value) => change('insurance_phone', value)} />
                         </div>
                       </div>
@@ -370,19 +370,19 @@ export function SubjectiveInfoPage(): ReactNode {
                   </div>
                 </div>
               ) : (
-                <div className="pp-card si-clinical-card" id="section-social">
-                  <div className="pp-card-head">
+                <div id="section-social">
+                  <div>
                     <div>
-                      <p className="pp-section-label">Demographic</p>
-                      <p className="pp-section-sub">Edit fields directly — save when something changes</p>
+                      <p>Demographic</p>
+                      <p>Edit fields directly — save when something changes</p>
                     </div>
                   </div>
-                  <div className="si-clinical-block" id="section-social-fields">
-                    <div className="si-clinical-block__head">
-                      <p className="si-clinical-block__title">Social &amp; Background</p>
-                      <p className="si-clinical-block__desc">Fill when clinically relevant</p>
+                  <div id="section-social-fields">
+                    <div>
+                      <p>Social &amp; Background</p>
+                      <p>Fill when clinically relevant</p>
                     </div>
-                    <div className="si-overview-grid">
+                    <div>
                       <PlainField id="so-prof" label="Profession" value={text('profession')} placeholder="e.g. Engineer" error={fieldErrors['profileForm.profession']} onChange={(value) => change('profession', value)} />
                       <SelectField id="so-edu" label="Education level" value={text('educational_level')} options={EDUCATION} error={fieldErrors['profileForm.educational_level']} onChange={(value) => change('educational_level', value)} />
                       <SelectField id="so-marital" label="Social status" value={text('marital_status')} options={MARITAL} error={fieldErrors['profileForm.marital_status']} onChange={(value) => change('marital_status', value)} />
@@ -390,24 +390,24 @@ export function SubjectiveInfoPage(): ReactNode {
                       <PlainField id="so-mother" label="Mother name" value={text('mother_name')} placeholder="Mother's full name" capitalize error={fieldErrors['profileForm.mother_name']} onChange={(value) => change('mother_name', value)} />
                       <PlainField id="so-father" label="Father name" value={text('father_name')} placeholder="Father's full name" capitalize error={fieldErrors['profileForm.father_name']} onChange={(value) => change('father_name', value)} />
                       <div>
-                        <label className="pp-inp-label" htmlFor="so-first-visit">Date of 1st visit</label>
+                        <label htmlFor="so-first-visit">Date of 1st visit</label>
                         <Input id="so-first-visit" type="date" max={todayIso()} value={text('first_visit_date')} onChange={(event) => change('first_visit_date', event.target.value)} />
                         <FieldError message={fieldErrors['profileForm.first_visit_date']} />
                       </div>
                       <PlainField id="so-workplace" label="Workplace / Employer" value={text('workplace')} placeholder="Company or employer name" error={fieldErrors['profileForm.workplace']} onChange={(value) => change('workplace', value)} />
                       <div>
-                        <label className="pp-inp-label" htmlFor="so-work-phone">Work phone</label>
+                        <label htmlFor="so-work-phone">Work phone</label>
                         <PhoneCountryInput id="so-work-phone" options={countries} value={text('work_phone')} errorKey="profileForm.work_phone" error={fieldErrors['profileForm.work_phone']} onChange={(value) => change('work_phone', value)} />
                       </div>
                     </div>
                   </div>
-                  <div className="si-clinical-block" id="section-clinical-note">
-                    <div className="si-clinical-block__head">
-                      <p className="si-clinical-block__title">Note</p>
+                  <div id="section-clinical-note">
+                    <div>
+                      <p>Note</p>
                     </div>
-                    <div className="si-overview-grid">
-                      <div className="si-overview-grid__full">
-                        <label className="pp-inp-label" htmlFor="clinical-note">Clinical note</label>
+                    <div>
+                      <div>
+                        <label htmlFor="clinical-note">Clinical note</label>
                         <Textarea id="clinical-note" rows={3} placeholder="General clinical observations, reminders, or context for this patient…" value={text('clinical_note')} onChange={(event) => change('clinical_note', event.target.value)} />
                         <FieldError message={fieldErrors['profileForm.clinical_note']} />
                       </div>
@@ -416,8 +416,8 @@ export function SubjectiveInfoPage(): ReactNode {
                 </div>
               )}
             </fieldset>
-            {error ? <p className="si-field-error">{error}</p> : null}
-            {data.warning ? <p className="si-overview-form__hint">{data.warning}</p> : null}
+            {error ? <p>{error}</p> : null}
+            {data.warning ? <p>{data.warning}</p> : null}
             <div className={dirty ? 'pp-form-actions si-overview-form__actions is-active' : 'pp-form-actions si-overview-form__actions'}>
               <p className={dirty ? 'si-overview-form__hint si-overview-form__hint--dirty' : 'si-overview-form__hint'}>{dirty ? 'Unsaved changes' : 'No unsaved changes'}</p>
               {dirty ? (
@@ -436,9 +436,9 @@ export function SubjectiveInfoPage(): ReactNode {
       >
         {handoff ? (
           <>
-            <p className="tm-confirm-text">Guardian <strong className="tm-confirm-name">{handoff.guardian_name}</strong> ({handoff.relationship}) will lose portal access to this patient.</p>
-            <p className="tm-confirm-text"><strong className="tm-confirm-name">{handoff.patient_name}</strong> will sign in with their own phone number instead.</p>
-            <p className="tm-confirm-hint">The guardian relationship stays on file. Only portal login changes until the patient claims their account.</p>
+            <p>Guardian <strong>{handoff.guardian_name}</strong> ({handoff.relationship}) will lose portal access to this patient.</p>
+            <p><strong>{handoff.patient_name}</strong> will sign in with their own phone number instead.</p>
+            <p>The guardian relationship stays on file. Only portal login changes until the patient claims their account.</p>
           </>
         ) : null}
       </ConfirmModal>
@@ -450,7 +450,7 @@ export function SubjectiveInfoPage(): ReactNode {
 }
 
 function FieldError({ message }: { message?: string }): ReactNode {
-  return message ? <p className="si-field-error">{message}</p> : null;
+  return message ? <p>{message}</p> : null;
 }
 
 function LockedValue({ id, value, multiline = false }: { id: string; value: string; multiline?: boolean }): ReactNode {
@@ -461,8 +461,8 @@ function LockedValue({ id, value, multiline = false }: { id: string; value: stri
       ) : (
         <Input id={id} type="text" value={value} placeholder="—" readOnly tabIndex={-1} aria-readonly="true" />
       )}
-      <span className="si-locked-input__icon" title="Locked" aria-hidden="true">
-        <LockClosedIcon className="pp-icon pp-icon--lock" />
+      <span title="Locked" aria-hidden="true">
+        <LockClosedIcon />
       </span>
     </div>
   
@@ -484,7 +484,7 @@ function IdentityField({ id, label, field, value, placeholder, editable, error, 
 }): ReactNode {
   return (
     <div className={cellClass(editable, value !== '')}>
-      <label className="pp-inp-label" htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{label}</label>
       {editable ? (
         <Input
           id={id}
@@ -521,7 +521,7 @@ function PlainField({ id, label, value, placeholder, error, onChange, type = 'te
 }): ReactNode {
   return (
     <div>
-      <label className="pp-inp-label" htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{label}</label>
       <Input
         id={id}
         type={type}
@@ -552,7 +552,7 @@ function SelectField({ id, label, value, options, error, onChange }: {
 }): ReactNode {
   return (
     <div>
-      <label className="pp-inp-label" htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{label}</label>
       <Select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
         {options.map(([optionValue, optionLabel]) => <option key={optionValue || 'empty'} value={optionValue}>{optionLabel}</option>)}
       </Select>

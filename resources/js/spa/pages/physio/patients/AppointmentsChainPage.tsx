@@ -195,7 +195,7 @@ export function AppointmentsChainPage(): ReactNode {
   });
 
   if (patientId === '' || query.isPending || !query.data) {
-    return <h1 className="pac-title">Appointment chain</h1>;
+    return <h1>Appointment chain</h1>;
   }
 
   const data = query.data;
@@ -229,21 +229,21 @@ export function AppointmentsChainPage(): ReactNode {
     <Page>
       <PageHeader title="Appointments" />
 
-    <div className="pac-page patients-page page-container pp-page">
-      <div className="pac-header">
-        <div className="pac-header__titles">
-          <p className="pac-eyebrow">Patient</p>
-          <h1 className="pac-title">Appointment chain</h1>
-          <p className="pac-sub">
+    <div>
+      <div>
+        <div>
+          <p>Patient</p>
+          <h1>Appointment chain</h1>
+          <p>
             {data.name}
-            <span className="pac-sub__sep" aria-hidden="true">·</span>
+            <span aria-hidden="true">·</span>
             {data.appointments.length} {data.appointments.length === 1 ? 'visit' : 'visits'}
           </p>
         </div>
-        <div className="pac-header__actions">
+        <div>
           {data.appointments.length > 0 ? (
-            <div className="pac-filter" ref={filterRef}>
-              <div className="pac-filter__bar">
+            <div ref={filterRef}>
+              <div>
                 <Button variant="secondary"
                   type="button"
 
@@ -251,30 +251,30 @@ export function AppointmentsChainPage(): ReactNode {
                   aria-controls="pac-filter-calendar"
                   onClick={() => { setLegendOpen(false); setFilterOpen((open) => !open); }}
                 >
-                  <CalendarDaysIcon className="pp-icon pp-icon--sm" aria-hidden="true" />
+                  <CalendarDaysIcon aria-hidden="true" />
                   <span>{filterLabel}</span>
-                  {filterDate && filteredCount > 0 ? <span className="pac-filter__count">{filteredCount}</span> : null}
+                  {filterDate && filteredCount > 0 ? <span>{filteredCount}</span> : null}
                 </Button>
                 {filterDate ? (
                   <Button variant="secondary" type="button" onClick={() => setFilterDate(null)}>Clear</Button>
                 ) : null}
               </div>
               {filterOpen ? (
-                <div id="pac-filter-calendar" className="pac-cal-wrap">
-                  <div className="pac-cal" role="dialog" aria-label="Filter appointments by date">
-                    <div className="pac-cal__nav">
+                <div id="pac-filter-calendar">
+                  <div role="dialog" aria-label="Filter appointments by date">
+                    <div>
                       <Button variant="secondary" type="button" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
-                        <ChevronLeftIcon className="pp-icon pp-icon--sm" aria-hidden="true" />
+                        <ChevronLeftIcon aria-hidden="true" />
                       </Button>
-                      <p className="pac-cal__title">{MONTHS[month - 1]} {year}</p>
+                      <p>{MONTHS[month - 1]} {year}</p>
                       <Button variant="secondary" type="button" aria-label="Next month" onClick={() => shiftMonth(1)}>
-                        <ChevronRightIcon className="pp-icon pp-icon--sm" aria-hidden="true" />
+                        <ChevronRightIcon aria-hidden="true" />
                       </Button>
                     </div>
-                    <div className="pac-cal__weekdays" aria-hidden="true">
+                    <div aria-hidden="true">
                       {WEEKDAYS.map((label) => <span key={label}>{label}</span>)}
                     </div>
-                    <div className="pac-cal__grid" role="grid" aria-label="Month days">
+                    <div role="grid" aria-label="Month days">
                       {cells.map((cell) => (
                         <Button variant="secondary"
                           key={`${cell.key}-${cell.inMonth ? 'in' : 'out'}`}
@@ -285,55 +285,55 @@ export function AppointmentsChainPage(): ReactNode {
                           aria-label={`${cell.count > 0 ? `${cell.count} appointment${cell.count === 1 ? '' : 's'} on ` : 'No appointments on '}${cell.key}`}
                           onClick={() => { setFilterDate(cell.key); setFilterOpen(false); }}
                         >
-                          <span className="pac-cal__day-num">{cell.day}</span>
-                          {cell.count > 0 ? <span className="pac-cal__day-badge">{cell.count}</span> : null}
+                          <span>{cell.day}</span>
+                          {cell.count > 0 ? <span>{cell.count}</span> : null}
                         </Button>
                       ))}
                     </div>
-                    <p className="pac-cal__hint">Days with visits show a count. Pick a day to filter the timeline.</p>
+                    <p>Days with visits show a count. Pick a day to filter the timeline.</p>
                   </div>
                 </div>
               ) : null}
             </div>
           ) : null}
 
-          <div className="pac-legend" ref={legendRef}>
+          <div ref={legendRef}>
             <Button variant="secondary" type="button" aria-expanded={legendOpen} aria-controls="pac-legend-panel" aria-label="Appointment legends" onClick={() => { setFilterOpen(false); setLegendOpen((open) => !open); }}>
-              <InformationCircleIcon className="pp-icon pp-icon--sm" aria-hidden="true" />
+              <InformationCircleIcon aria-hidden="true" />
             </Button>
             {legendOpen ? (
-              <div id="pac-legend-panel" className="pac-legend__card" role="dialog" aria-label="Appointment legends">
-                <p className="pac-legend__heading">Status</p>
-                <ul className="pac-legend__list">
-                  <li><span className="leg-dot leg-dot--scheduled" aria-hidden="true" /> Scheduled</li>
-                  <li><span className="leg-dot leg-dot--completed" aria-hidden="true" /> Completed</li>
-                  <li><span className="leg-dot leg-dot--missed" aria-hidden="true" /> Missed</li>
-                  <li><span className="leg-dot leg-dot--cancelled" aria-hidden="true" /> Cancelled</li>
+              <div id="pac-legend-panel" role="dialog" aria-label="Appointment legends">
+                <p>Status</p>
+                <ul>
+                  <li><span aria-hidden="true" /> Scheduled</li>
+                  <li><span aria-hidden="true" /> Completed</li>
+                  <li><span aria-hidden="true" /> Missed</li>
+                  <li><span aria-hidden="true" /> Cancelled</li>
                 </ul>
-                <p className="pac-legend__heading">Type</p>
-                <ul className="pac-legend__list">
-                  <li><span className="leg-dot leg-dot--square leg-dot--type-initial" aria-hidden="true" /> Initial</li>
-                  <li><span className="leg-dot leg-dot--square leg-dot--type-followup" aria-hidden="true" /> Follow-up</li>
-                  <li><span className="leg-dot leg-dot--square leg-dot--type-reassessment" aria-hidden="true" /> Re-assessment</li>
-                  <li><span className="leg-dot leg-dot--square leg-dot--type-discharge" aria-hidden="true" /> Discharge</li>
+                <p>Type</p>
+                <ul>
+                  <li><span aria-hidden="true" /> Initial</li>
+                  <li><span aria-hidden="true" /> Follow-up</li>
+                  <li><span aria-hidden="true" /> Re-assessment</li>
+                  <li><span aria-hidden="true" /> Discharge</li>
                 </ul>
-                <p className="pac-legend__heading">Location</p>
-                <ul className="pac-legend__list">
-                  <li><BuildingOffice2Icon className="pp-icon pp-icon--sm pac-legend__loc-icon" aria-hidden="true" /> Clinic</li>
-                  <li><HomeIcon className="pp-icon pp-icon--sm pac-legend__loc-icon" aria-hidden="true" /> Private</li>
+                <p>Location</p>
+                <ul>
+                  <li><BuildingOffice2Icon aria-hidden="true" /> Clinic</li>
+                  <li><HomeIcon aria-hidden="true" /> Private</li>
                 </ul>
               </div>
             ) : null}
           </div>
 
           <Button variant="secondary" type="button" onClick={openBooking}>
-            <CalendarDaysIcon className="pp-icon pp-icon--sm" aria-hidden="true" />
+            <CalendarDaysIcon aria-hidden="true" />
             Schedule
           </Button>
         </div>
       </div>
 
-      {error !== '' && !bookingOpen ? <p className="pcd-field-error">{error}</p> : null}
+      {error !== '' && !bookingOpen ? <p>{error}</p> : null}
 
       {data.appointments.length === 0 ? (
         <EmptyState
@@ -342,7 +342,7 @@ export function AppointmentsChainPage(): ReactNode {
           icon={CalendarDaysIcon}
           actions={(
             <Button variant="secondary" type="button" onClick={openBooking}>
-              <CalendarDaysIcon className="pp-icon pp-icon--sm" aria-hidden="true" />
+              <CalendarDaysIcon aria-hidden="true" />
               Schedule first visit
             </Button>
           )}
@@ -354,7 +354,7 @@ export function AppointmentsChainPage(): ReactNode {
       ) : null}
 
       {visible.length > 0 ? (
-        <ol className="pac-chain" aria-label="Appointment timeline">
+        <ol aria-label="Appointment timeline">
           {visible.map((appointment) => (
             <li
               key={appointment.id}
@@ -366,39 +366,39 @@ export function AppointmentsChainPage(): ReactNode {
               ].filter(Boolean).join(' ')}
               data-date={appointment.date}
             >
-              <div className="pac-node__rail" aria-hidden="true">
-                <span className={`pac-node__dot pac-node__dot--${appointment.status_value}`} />
+              <div aria-hidden="true">
+                <span />
               </div>
-              <article className="pac-card">
-                <div className="pac-card__top">
-                  <div className="pac-card__when">
+              <article>
+                <div>
+                  <div>
                     <time dateTime={appointment.date}>{appointment.date_label}</time>
-                    {appointment.time_label ? <span className="pac-card__time">{appointment.time_label}</span> : null}
-                    {appointment.is_today ? <span className="pac-card__flag">Today</span> : null}
-                    {appointment.is_upcoming ? <span className="pac-card__flag pac-card__flag--upcoming">Upcoming</span> : null}
+                    {appointment.time_label ? <span>{appointment.time_label}</span> : null}
+                    {appointment.is_today ? <span>Today</span> : null}
+                    {appointment.is_upcoming ? <span>Upcoming</span> : null}
                   </div>
-                  <div className="pac-card__badges">
-                    <span className={`d-status-pill ${appointment.status_value}`}>{appointment.status_label}</span>
-                    <span className={`d-type-badge ${appointment.type_class}`}>{appointment.type_label}</span>
+                  <div>
+                    <span>{appointment.status_label}</span>
+                    <span>{appointment.type_label}</span>
                   </div>
                 </div>
-                <div className="pac-card__meta">
-                  <div className="pac-card__meta-items">
+                <div>
+                  <div>
                     {appointment.duration ? (
-                      <span className="pac-card__meta-item">
-                        <ClockIcon className="pp-icon pp-icon--sm" aria-hidden="true" />
+                      <span>
+                        <ClockIcon aria-hidden="true" />
                         {appointment.duration} min
                       </span>
                     ) : null}
-                    <span className="pac-card__meta-item">
+                    <span>
                       {appointment.is_private
-                        ? <HomeIcon className="pp-icon pp-icon--sm" aria-hidden="true" />
-                        : <BuildingOffice2Icon className="pp-icon pp-icon--sm" aria-hidden="true" />}
+                        ? <HomeIcon aria-hidden="true" />
+                        : <BuildingOffice2Icon aria-hidden="true" />}
                       {appointment.location_label}
                     </span>
                     {appointment.injury_title ? (
-                      <span className="pac-card__meta-item pac-card__meta-item--case">
-                        <DocumentTextIcon className="pp-icon pp-icon--sm" aria-hidden="true" />
+                      <span>
+                        <DocumentTextIcon aria-hidden="true" />
                         {appointment.injury_title}
                       </span>
                     ) : null}
@@ -407,7 +407,7 @@ export function AppointmentsChainPage(): ReactNode {
                     Manage
                   </Button>
                 </div>
-                {appointment.notes ? <p className="pac-card__notes">{appointment.notes}</p> : null}
+                {appointment.notes ? <p>{appointment.notes}</p> : null}
               </article>
             </li>
           ))}
@@ -423,51 +423,51 @@ export function AppointmentsChainPage(): ReactNode {
         onClose={() => setBookingOpen(false)}
       >
         <form onSubmit={submitBooking}>
-          <fieldset className="tm-form-body" disabled={save.isPending}>
-            <div className="tm-section">
-              <p className="tm-section__title">Patient</p>
-              <div className="tm-field tm-field--full">
-                <div className="tm-prefill-card">
-                  <div className="tm-prefill-card__avatar" aria-hidden="true">{data.initials}</div>
-                  <div className="tm-prefill-card__body">
-                    <div className="tm-prefill-card__name">{data.name}</div>
-                    {data.file_no ? <div className="tm-prefill-card__meta">{data.file_no}</div> : null}
+          <fieldset disabled={save.isPending}>
+            <div>
+              <p>Patient</p>
+              <div>
+                <div>
+                  <div aria-hidden="true">{data.initials}</div>
+                  <div>
+                    <div>{data.name}</div>
+                    {data.file_no ? <div>{data.file_no}</div> : null}
                   </div>
                 </div>
-                <p className="tm-hint mt-1.5 text-xs">Patient is pre-filled for this visit.</p>
-                {!data.reminders_enabled ? <p className="tm-hint mt-1.5 text-xs">Reminders are off for this patient.</p> : null}
+                <p>Patient is pre-filled for this visit.</p>
+                {!data.reminders_enabled ? <p>Reminders are off for this patient.</p> : null}
               </div>
             </div>
-            <div className="tm-divider" />
-            <div className="tm-section">
-              <p className="tm-section__title">Schedule</p>
-              <div className="tm-grid">
-                <div className="tm-field">
-                  <label htmlFor="booking-date" className="tm-label">Date <span className="tm-required">*</span></label>
+            <div />
+            <div>
+              <p>Schedule</p>
+              <div>
+                <div>
+                  <label htmlFor="booking-date">Date <span>*</span></label>
                   <Input id="booking-date" type="date" required value={form.bookingDate} onChange={(event) => setBooking({ ...form, bookingDate: event.target.value })} />
                 </div>
-                <div className="tm-field">
-                  <span className="tm-label">Time <span className="tm-required">*</span></span>
-                  <div className="tm-time-row">
+                <div>
+                  <span>Time <span>*</span></span>
+                  <div>
                     <Input id="booking-time-hour" type="text" inputMode="numeric" maxLength={2} placeholder="9" required aria-label="Hour" value={form.bookingTimeHour} onChange={(event) => setBooking({ ...form, bookingTimeHour: event.target.value })} />
-                    <span className="tm-time-row__sep" aria-hidden="true">:</span>
+                    <span aria-hidden="true">:</span>
                     <Input id="booking-time-minute" type="text" inputMode="numeric" maxLength={2} placeholder="00" required aria-label="Minute" value={form.bookingTimeMinute} onChange={(event) => setBooking({ ...form, bookingTimeMinute: event.target.value })} />
-                    <div className="tm-type-grid" role="group" aria-label="AM or PM">
+                    <div role="group" aria-label="AM or PM">
                       {(['AM', 'PM'] as const).map((period) => (
                         <Button variant="secondary" key={period} type="button" onClick={() => setBooking({ ...form, bookingTimePeriod: period })}>{period}</Button>
                       ))}
                     </div>
                   </div>
                 </div>
-                <div className="tm-field">
-                  <label htmlFor="booking-dur" className="tm-label">Duration <span className="tm-required">*</span></label>
+                <div>
+                  <label htmlFor="booking-dur">Duration <span>*</span></label>
                   <Select id="booking-dur" required value={form.bookingDuration} onChange={(event) => setBooking({ ...form, bookingDuration: event.target.value })}>
                     {Object.entries(data.durations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </Select>
                 </div>
-                <div className="tm-field tm-field--full">
-                  <span className="tm-label">Location <span className="tm-required">*</span></span>
-                  <div className="tm-type-grid" role="group" aria-label="Location">
+                <div>
+                  <span>Location <span>*</span></span>
+                  <div role="group" aria-label="Location">
                     <Button variant="secondary" type="button" onClick={() => setBooking({ ...form, bookingLocationType: 'clinic' })}>Clinic</Button>
                     <Button variant="secondary" type="button" onClick={() => setBooking({ ...form, bookingLocationType: 'private', bookingTherapistLocationId: '' })}>Private</Button>
                   </div>
@@ -480,28 +480,28 @@ export function AppointmentsChainPage(): ReactNode {
                 </div>
               </div>
             </div>
-            <div className="tm-divider" />
-            <div className="tm-section">
-              <p className="tm-section__title">Appointment type</p>
-              <div className="tm-field tm-field--full">
-                <div className="tm-type-grid tm-type-grid--quad" role="radiogroup" aria-label="Appointment type">
+            <div />
+            <div>
+              <p>Appointment type</p>
+              <div>
+                <div role="radiogroup" aria-label="Appointment type">
                   {Object.entries(data.types).map(([value, label]) => (
                     <Button variant="secondary" key={value} type="button" role="radio" aria-checked={form.bookingType === value} onClick={() => setBooking({ ...form, bookingType: value })}>{label}</Button>
                   ))}
                 </div>
               </div>
             </div>
-            <div className="tm-divider" />
-            <div className="tm-section pb-1">
-              <p className="tm-section__title">Notes</p>
-              <div className="tm-field tm-field--full">
-                <label htmlFor="booking-notes" className="tm-label">Pre-session notes</label>
+            <div />
+            <div>
+              <p>Notes</p>
+              <div>
+                <label htmlFor="booking-notes">Pre-session notes</label>
                 <Textarea id="booking-notes" rows={3} maxLength={5000} placeholder="Pre-session notes or reminders…" value={form.bookingNotes} onChange={(event) => setBooking({ ...form, bookingNotes: event.target.value })} />
               </div>
             </div>
           </fieldset>
-          {error !== '' ? <p className="tm-error">{error}</p> : null}
-          <div className="tm-footer">
+          {error !== '' ? <p>{error}</p> : null}
+          <div>
             <Button variant="secondary" type="button" disabled={save.isPending} onClick={() => setBookingOpen(false)}>Cancel</Button>
             <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save appointment</Button>
           </div>
@@ -518,47 +518,47 @@ export function AppointmentsChainPage(): ReactNode {
       >
         {detail ? (
           <>
-            <div className="dc-body">
-              <table className="dc-kv-table">
+            <div>
+              <table>
                 <tbody>
                   {detail.detail.timezone_name ? (
                     <tr>
                       <th scope="row">Time zone</th>
                       <td>
-                        <span className="dc-kv-table__value">{detail.detail.timezone_name}</span>
-                        {detail.detail.timezone_note ? <p className="dc-time-zone-note">{detail.detail.timezone_note}</p> : null}
+                        <span>{detail.detail.timezone_name}</span>
+                        {detail.detail.timezone_note ? <p>{detail.detail.timezone_note}</p> : null}
                       </td>
                     </tr>
                   ) : null}
                   <tr>
                     <th scope="row">Type</th>
-                    <td><span className={`d-type-badge ${detail.detail.type_class}`}>{detail.detail.type_label}</span></td>
+                    <td><span>{detail.detail.type_label}</span></td>
                   </tr>
                   <tr>
                     <th scope="row">Location</th>
-                    <td><span className="appt-loc-badge">{detail.detail.location_label}</span></td>
+                    <td><span>{detail.detail.location_label}</span></td>
                   </tr>
                   <tr>
                     <th scope="row">Status</th>
-                    <td><span className={`d-status-pill ${detail.detail.status_value}`}>{detail.detail.status_label}</span></td>
+                    <td><span>{detail.detail.status_label}</span></td>
                   </tr>
                   {detail.detail.phone_display ? (
                     <tr>
                       <th scope="row">Phone</th>
-                      <td><a className="dc-row__link" href={`tel:${detail.detail.phone ?? ''}`}>{detail.detail.phone_display}</a></td>
+                      <td><a href={`tel:${detail.detail.phone ?? ''}`}>{detail.detail.phone_display}</a></td>
                     </tr>
                   ) : null}
                   {detail.detail.notes ? (
                     <tr>
                       <th scope="row">Notes</th>
-                      <td><span className="dc-kv-table__value dc-kv-table__value--muted">{detail.detail.notes}</span></td>
+                      <td><span>{detail.detail.notes}</span></td>
                     </tr>
                   ) : null}
                 </tbody>
               </table>
-              {!detail.detail.reminders_enabled ? <p className="dc-time-zone-note">Reminders are off for this patient</p> : null}
+              {!detail.detail.reminders_enabled ? <p>Reminders are off for this patient</p> : null}
             </div>
-            <div className="dc-actions">
+            <div>
               <Button variant="danger" type="button" onClick={() => setPendingDelete(detail)}>Delete</Button>
             </div>
           </>
@@ -574,8 +574,8 @@ export function AppointmentsChainPage(): ReactNode {
         onClose={() => setPendingDelete(null)}
          onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null} variant="danger"
       >
-        <p className="tm-confirm-text">
-          Are you sure you want to delete the appointment for <strong className="tm-confirm-name">{pendingDelete?.detail.patient_name || 'this patient'}</strong>?
+        <p>
+          Are you sure you want to delete the appointment for <strong>{pendingDelete?.detail.patient_name || 'this patient'}</strong>?
         </p>
       </ConfirmModal>
     </div>

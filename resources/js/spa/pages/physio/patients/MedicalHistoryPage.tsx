@@ -54,7 +54,7 @@ function errorsOf(error: unknown): Record<string, string[]> {
 function FieldError({ errors, name }: { errors: Record<string, string[]>; name: string }) {
   const message = errors[name]?.[0];
 
-  return message ? <p className="mh-field-error">{message}</p> : null;
+  return message ? <p>{message}</p> : null;
 }
 
 export function MedicalHistoryPage() {
@@ -71,26 +71,26 @@ export function MedicalHistoryPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.physio.medicalHistory(patientId) });
 
   if (patientId === '') {
-    return <p className="mh-title">Choose a patient.</p>;
+    return <p>Choose a patient.</p>;
   }
 
   return (
     <Page>
       <PageHeader title="Medical history" />
 
-    <div className="mh-page">
+    <div>
       <Breadcrumb truncate items={[{ label: 'Patients', url: '/physio-dashboard/patients' }, { label: data?.name || 'Patient', url: `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}` }, { label: 'Health Profile', url: null }]} />
-      <div className="patient-mobile-context">
-        <p className="patient-mobile-context__name">{data?.name}</p>
-        <nav className="patient-mobile-record-nav" aria-label="Patient record sections">
+      <div>
+        <p>{data?.name}</p>
+        <nav aria-label="Patient record sections">
           <PanelLink to={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`}>Overview</PanelLink>
           <PanelLink to={`/physio-dashboard/patients/medical-history?patient_id=${encodeURIComponent(patientId)}`} aria-current="page">History</PanelLink>
           <PanelLink to={`/physio-dashboard/patients/subjective-info?patient_id=${encodeURIComponent(patientId)}`}>Intake</PanelLink>
           <PanelLink to={`/physio-dashboard/patients/appointments?patient_id=${encodeURIComponent(patientId)}`}>Visits</PanelLink>
         </nav>
       </div>
-      <p className="mh-title">Health Profile</p>
-      <nav className="mh-tabs" role="tablist" aria-label="Medical history sections">
+      <p>Health Profile</p>
+      <nav role="tablist" aria-label="Medical history sections">
         {TABS.map((item) => (
           <Button variant="secondary"
             key={item.id}
@@ -195,21 +195,21 @@ function NamedSection({
   });
 
   return (
-    <div id={`mh-panel-${panelId}`} className="mh-tab-panel" role="tabpanel" aria-labelledby={`mh-tab-${panelId}`}>
-      <div className="mh-card">
-        <div className="mh-card-head">
-          <p className="mh-section-label">{heading}</p>
+    <div id={`mh-panel-${panelId}`} role="tabpanel" aria-labelledby={`mh-tab-${panelId}`}>
+      <div>
+        <div>
+          <p>{heading}</p>
           <Button variant="primary" type="button" onClick={() => { setAdding(true); setEditing(null); setForm({ name: '', since: '', notes: '' }); }}>{addLabel}</Button>
         </div>
-        <div className="mh-table-wrap">
-          <table className="patient-mobile-table mh-table">
+        <div>
+          <table>
             <thead>
               <tr>
-                <th className="w-10">#</th>
-                <th className="w-[180px]">{nameLabel}</th>
-                <th className="w-[140px]">Since</th>
+                <th>#</th>
+                <th>{nameLabel}</th>
+                <th>Since</th>
                 <th>Notes</th>
-                <th className="w-[190px]" />
+                <th />
               </tr>
             </thead>
             <tbody>
@@ -219,10 +219,10 @@ function NamedSection({
               {rows.map((row, index) => editing === row.id ? (
                 <EditNamedRow key={row.id} index={index + 1} form={form} setForm={setForm} errors={errors} names={editFields} busy={save.isPending} onSave={() => save.mutate()} onCancel={() => { setEditing(null); setErrors({}); }} />
               ) : deleting === row.id ? (
-                <tr key={row.id} className="bg-red-50/80 dark:bg-red-950/20">
-                  <td colSpan={4} className="text-red-600 dark:text-red-400 text-[13px]">Delete this record? This cannot be undone.</td>
+                <tr key={row.id}>
+                  <td colSpan={4}>Delete this record? This cannot be undone.</td>
                   <td>
-                    <div className="pcd-row-actions">
+                    <div>
                       <Button variant="danger" type="button" onClick={() => remove.mutate(row.id)} busy={remove.isPending} busyLabel="Deleting…">Delete</Button>
                       <Button variant="ghost" type="button" onClick={() => setDeleting(null)}>Cancel</Button>
                     </div>
@@ -230,20 +230,20 @@ function NamedSection({
                 </tr>
               ) : (
                 <tr key={row.id}>
-                  <td className="text-gray-500 dark:text-gray-400" data-label="#">{index + 1}</td>
+                  <td data-label="#">{index + 1}</td>
                   <td data-label={nameLabel}>{row.name}</td>
                   <td data-label="Since">{row.since_label ?? '—'}</td>
-                  <td data-label="Notes">{row.notes ? <span className="mh-notes-preview" title={row.notes}>{row.notes}</span> : <span className="mh-notes-preview mh-notes-preview--empty">—</span>}</td>
+                  <td data-label="Notes">{row.notes ? <span title={row.notes}>{row.notes}</span> : <span>—</span>}</td>
                   <td data-label="Actions">
-                    <div className="pcd-row-actions">
-                      <Button variant="secondary" type="button" aria-label={`Edit ${row.name}`} onClick={() => { setEditing(row.id); setAdding(false); setForm({ name: row.name, since: row.since ?? '', notes: row.notes ?? '' }); }}><PencilIcon className="pcd-icon" /></Button>
-                      <Button variant="danger" type="button" aria-label={`Delete ${row.name}`} onClick={() => setDeleting(row.id)}><TrashIcon className="pcd-icon" /></Button>
+                    <div>
+                      <Button variant="secondary" type="button" aria-label={`Edit ${row.name}`} onClick={() => { setEditing(row.id); setAdding(false); setForm({ name: row.name, since: row.since ?? '', notes: row.notes ?? '' }); }}><PencilIcon /></Button>
+                      <Button variant="danger" type="button" aria-label={`Delete ${row.name}`} onClick={() => setDeleting(row.id)}><TrashIcon /></Button>
                     </div>
                   </td>
                 </tr>
               ))}
               {rows.length === 0 && !adding && (
-                <tr><td colSpan={5} className="mh-empty-row"><EmptyState title={empty} size="compact" /></td></tr>
+                <tr><td colSpan={5}><EmptyState title={empty} size="compact" /></td></tr>
               )}
             </tbody>
           </table>
@@ -265,10 +265,10 @@ function EditNamedRow({ index, form, setForm, errors, names, busy, onSave, onCan
   onCancel: () => void;
 }) {
   return (
-    <tr className="bg-gray-50/80 dark:bg-white/[0.03]">
-      <td className="text-gray-500 dark:text-gray-400">{index}</td>
+    <tr>
+      <td>{index}</td>
       <td>
-        <div className="mh-field-stack">
+        <div>
           <Input type="text" value={form.name} placeholder="Name" onChange={(event) => setForm({ ...form, name: event.target.value })} />
           <FieldError errors={errors} name={names[0]} />
         </div>
@@ -282,7 +282,7 @@ function EditNamedRow({ index, form, setForm, errors, names, busy, onSave, onCan
         <FieldError errors={errors} name={names[2]} />
       </td>
       <td>
-        <div className="pcd-row-actions">
+        <div>
           <Button variant="primary" type="button" onClick={onSave} busy={busy} busyLabel="Saving…">Save</Button>
           <Button variant="ghost" type="button" onClick={onCancel}>Cancel</Button>
         </div>
@@ -316,7 +316,7 @@ function RehabSection({ rows, patientId, onSaved }: { rows: Rehab[]; patientId: 
 
   return (
     <SectionShell id="rehab" heading="Previous Rehabilitation" addLabel="+ Add record" onAdd={() => { setAdding(true); setEditing(null); setForm({ condition: '', treatment: '', duration: '', clinic: '', notes: '' }); }}>
-      <table className="patient-mobile-table mh-table mh-table--rehab">
+      <table>
         <thead><tr><th>#</th><th>Condition</th><th>Treatment type</th><th>Duration</th><th>Clinic / facility</th><th>Notes</th><th /></tr></thead>
         <tbody>
           {(adding || editing) && (
@@ -341,7 +341,7 @@ function RehabSection({ rows, patientId, onSaved }: { rows: Rehab[]; patientId: 
               <td><RowActions label={row.condition} onEdit={() => { setEditing(row.id); setAdding(false); setForm({ condition: row.condition, treatment: row.treatment_type ?? '', duration: row.duration ?? '', clinic: row.clinic ?? '', notes: row.notes ?? '' }); }} onDelete={() => remove.mutate(row.id)} /></td>
             </tr>
           ))}
-          {rows.length === 0 && !adding && <tr><td colSpan={7} className="mh-empty-row"><EmptyState title="No rehab records yet" size="compact" /></td></tr>}
+          {rows.length === 0 && !adding && <tr><td colSpan={7}><EmptyState title="No rehab records yet" size="compact" /></td></tr>}
         </tbody>
       </table>
     </SectionShell>
@@ -373,7 +373,7 @@ function SurgicalSection({ rows, patientId, onSaved }: { rows: Surgery[]; patien
 
   return (
     <SectionShell id="surgical" heading="Surgical History" addLabel="+ Add record" onAdd={() => { setAdding(true); setEditing(null); setForm({ name: '', date: '', hospital: '', surgeon: '', notes: '' }); }}>
-      <table className="patient-mobile-table mh-table">
+      <table>
         <thead><tr><th>#</th><th>Surgery</th><th>Date</th><th>Hospital</th><th>Surgeon</th><th>Notes</th><th /></tr></thead>
         <tbody>
           {(adding || editing) && (
@@ -398,7 +398,7 @@ function SurgicalSection({ rows, patientId, onSaved }: { rows: Surgery[]; patien
               <td><RowActions label={row.name} onEdit={() => { setEditing(row.id); setAdding(false); setForm({ name: row.name, date: row.date ?? '', hospital: row.hospital ?? '', surgeon: row.surgeon ?? '', notes: row.notes ?? '' }); }} onDelete={() => remove.mutate(row.id)} /></td>
             </tr>
           ))}
-          {rows.length === 0 && !adding && <tr><td colSpan={7} className="mh-empty-row"><EmptyState title="No surgical records yet" size="compact" /></td></tr>}
+          {rows.length === 0 && !adding && <tr><td colSpan={7}><EmptyState title="No surgical records yet" size="compact" /></td></tr>}
         </tbody>
       </table>
     </SectionShell>
@@ -430,7 +430,7 @@ function MedicationSection({ rows, patientId, onSaved }: { rows: Medication[]; p
 
   return (
     <SectionShell id="medications" heading="Chronic medication" addLabel="+ Add medication" onAdd={() => { setAdding(true); setEditing(null); setForm({ name: '', dosage: '', frequency: '', start: '', end: '' }); }}>
-      <table className="patient-mobile-table mh-table">
+      <table>
         <thead><tr><th>#</th><th>Chronic medication</th><th>Dosage</th><th>Frequency</th><th>Start</th><th>End</th><th /></tr></thead>
         <tbody>
           {(adding || editing) && (
@@ -455,7 +455,7 @@ function MedicationSection({ rows, patientId, onSaved }: { rows: Medication[]; p
               <td><RowActions label={row.name} onEdit={() => { setEditing(row.id); setAdding(false); setForm({ name: row.name, dosage: row.dosage ?? '', frequency: row.frequency ?? '', start: row.start_date ?? '', end: row.end_date ?? '' }); }} onDelete={() => remove.mutate(row.id)} /></td>
             </tr>
           ))}
-          {rows.length === 0 && !adding && <tr><td colSpan={7} className="mh-empty-row"><EmptyState title="No medications yet" description="Chronic medication records will appear here." size="compact" /></td></tr>}
+          {rows.length === 0 && !adding && <tr><td colSpan={7}><EmptyState title="No medications yet" description="Chronic medication records will appear here." size="compact" /></td></tr>}
         </tbody>
       </table>
     </SectionShell>
@@ -502,14 +502,14 @@ function DocumentsSection({ rows, categories, patientId, onSaved }: { rows: Docu
   };
 
   return (
-    <div id="mh-panel-documents" className="mh-tab-panel" role="tabpanel">
-      <div className="mh-card">
-        <div className="mh-card-head">
-          <p className="mh-section-label">Documents</p>
+    <div id="mh-panel-documents" role="tabpanel">
+      <div>
+        <div>
+          <p>Documents</p>
           <Button variant="primary" type="button" onClick={() => setOpen(true)}>+ Upload</Button>
         </div>
         {open && (
-          <form className="mh-field-stack" onSubmit={(event) => upload.mutate(event)}>
+          <form onSubmit={(event) => upload.mutate(event)}>
             <Input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
             <FieldError errors={errors} name="uploadFile" />
             <Select value={category} onChange={(event) => setCategory(event.target.value)}>
@@ -517,15 +517,15 @@ function DocumentsSection({ rows, categories, patientId, onSaved }: { rows: Docu
               {categories.map((item) => <option key={item} value={item}>{item}</option>)}
             </Select>
             <FieldError errors={errors} name="uploadCategory" />
-            <div className="pcd-row-actions">
+            <div>
               <Button variant="primary" type="submit" busy={upload.isPending} busyLabel="Uploading…">Upload</Button>
               <Button variant="ghost" type="button" onClick={() => setOpen(false)}>Cancel</Button>
             </div>
           </form>
         )}
         {rows.length === 0 ? <EmptyState title="No documents uploaded yet." /> : (
-          <div className="mh-table-wrap">
-            <table className="patient-mobile-table mh-table">
+          <div>
+            <table>
               <thead><tr><th>File</th><th>Category</th><th>Type</th><th>Size</th><th>Date</th><th /></tr></thead>
               <tbody>
                 {rows.map((row) => (
@@ -537,15 +537,15 @@ function DocumentsSection({ rows, categories, patientId, onSaved }: { rows: Docu
                         {categories.map((item) => <option key={item} value={item}>{item}</option>)}
                       </Select>
                     ) : (row.category ?? '—')}</td>
-                    <td className="uppercase">{row.file_type ?? '—'}</td>
+                    <td>{row.file_type ?? '—'}</td>
                     <td>{row.size}</td>
                     <td>{row.date ?? '—'}</td>
                     <td>
                       {editing?.id === row.id ? <RowSave busy={save.isPending} onSave={() => save.mutate()} onCancel={() => setEditing(null)} /> : (
-                        <div className="pcd-row-actions">
-                          <Button variant="secondary" type="button" aria-label={`Download ${row.file_name}`} onClick={() => void download(row)}><ArrowDownTrayIcon className="pcd-icon" /></Button>
-                          <Button variant="secondary" type="button" aria-label={`Edit ${row.file_name}`} onClick={() => { setEditing(row); setStem(row.stem); setEditCategory(row.category ?? ''); }}><PencilIcon className="pcd-icon" /></Button>
-                          <Button variant="danger" type="button" aria-label={`Delete ${row.file_name}`} onClick={() => remove.mutate(row.id)}><TrashIcon className="pcd-icon" /></Button>
+                        <div>
+                          <Button variant="secondary" type="button" aria-label={`Download ${row.file_name}`} onClick={() => void download(row)}><ArrowDownTrayIcon /></Button>
+                          <Button variant="secondary" type="button" aria-label={`Edit ${row.file_name}`} onClick={() => { setEditing(row); setStem(row.stem); setEditCategory(row.category ?? ''); }}><PencilIcon /></Button>
+                          <Button variant="danger" type="button" aria-label={`Delete ${row.file_name}`} onClick={() => remove.mutate(row.id)}><TrashIcon /></Button>
                         </div>
                       )}
                     </td>
@@ -563,13 +563,13 @@ function DocumentsSection({ rows, categories, patientId, onSaved }: { rows: Docu
 
 function SectionShell({ id, heading, addLabel, onAdd, children }: { id: string; heading: string; addLabel: string; onAdd: () => void; children: ReactNode }) {
   return (
-    <div id={`mh-panel-${id}`} className="mh-tab-panel" role="tabpanel" aria-labelledby={`mh-tab-${id}`}>
-      <div className="mh-card">
-        <div className="mh-card-head">
-          <p className="mh-section-label">{heading}</p>
+    <div id={`mh-panel-${id}`} role="tabpanel" aria-labelledby={`mh-tab-${id}`}>
+      <div>
+        <div>
+          <p>{heading}</p>
           <Button variant="primary" type="button" onClick={onAdd}>{addLabel}</Button>
         </div>
-        <div className="mh-table-wrap">{children}</div>
+        <div>{children}</div>
       </div>
     </div>
   
@@ -578,7 +578,7 @@ function SectionShell({ id, heading, addLabel, onAdd, children }: { id: string; 
 
 function RowSave({ busy, onSave, onCancel }: { busy: boolean; onSave: () => void; onCancel: () => void }) {
   return (
-    <div className="pcd-row-actions">
+    <div>
       <Button variant="primary" type="button" onClick={onSave} busy={busy} busyLabel="Saving…">Save</Button>
       <Button variant="ghost" type="button" onClick={onCancel}>Cancel</Button>
     </div>
@@ -588,9 +588,9 @@ function RowSave({ busy, onSave, onCancel }: { busy: boolean; onSave: () => void
 
 function RowActions({ label, onEdit, onDelete }: { label: string; onEdit: () => void; onDelete: () => void }) {
   return (
-    <div className="pcd-row-actions">
-      <Button variant="secondary" type="button" aria-label={`Edit ${label}`} onClick={onEdit}><PencilIcon className="pcd-icon" /></Button>
-      <Button variant="danger" type="button" aria-label={`Delete ${label}`} onClick={onDelete}><TrashIcon className="pcd-icon" /></Button>
+    <div>
+      <Button variant="secondary" type="button" aria-label={`Edit ${label}`} onClick={onEdit}><PencilIcon /></Button>
+      <Button variant="danger" type="button" aria-label={`Delete ${label}`} onClick={onDelete}><TrashIcon /></Button>
     </div>
   
   );

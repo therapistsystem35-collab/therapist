@@ -190,115 +190,115 @@ export function SubscriptionPage() {
     <Page>
       <PageHeader title="Subscription" />
 
-    <div className="plans-view-mode">
+    <div>
       {data?.whish_flash && (
-        <div className={`plans-view-mode__whish-flash plans-view-mode__whish-flash--${data.whish_flash.type || 'info'}`} role={data.whish_flash.type === 'error' ? 'alert' : 'status'}>{data.whish_flash.message}</div>
+        <div role={data.whish_flash.type === 'error' ? 'alert' : 'status'}>{data.whish_flash.message}</div>
       )}
-      <header className="plans-view-mode__header">
+      <header>
         <div>
-          <h1 className="plans-view-mode__title">Subscription</h1>
-          <p className="plans-view-mode__subtitle">Manage your plan, usage, and billing history.</p>
+          <h1>Subscription</h1>
+          <p>Manage your plan, usage, and billing history.</p>
         </div>
         {data?.plans_purchase_enabled ? (
           <Button variant="secondary" type="button" onClick={() => setPlansOpen(true)}>Change plan</Button>
         ) : (
-          <p className="plans-view-mode__changes-note">Plan changes are unavailable right now.</p>
+          <p>Plan changes are unavailable right now.</p>
         )}
       </header>
-      <main className="plans-view-mode__shell">
-        <div className="plans-view-mode__tabs" role="tablist" aria-label="Subscription sections">
+      <main>
+        <div role="tablist" aria-label="Subscription sections">
           <Button variant="secondary" type="button" id="subscription-tab-plan" role="tab" aria-selected={tab === 'plan'} onClick={() => setTab('plan')}>Plan</Button>
-          <span className="plans-view-mode__tab-sep" aria-hidden="true" />
+          <span aria-hidden="true" />
           <Button variant="secondary" type="button" id="subscription-tab-history" role="tab" aria-selected={tab === 'history'} onClick={() => setTab('history')}>Subscription history</Button>
         </div>
         {tab === 'plan' && data && (
           <div id="subscription-panel-plan" role="tabpanel" aria-labelledby="subscription-tab-plan">
-            <div className="physio-subscription-overview" aria-label="Subscription overview">
+            <div aria-label="Subscription overview">
               {current ? (
-                <section className="physio-subscription-current" aria-labelledby="physio-current-plan-heading">
-                  <div className="physio-subscription-current__head">
-                    <div className="physio-subscription-current__identity">
-                      <div className="physio-subscription-current__title-row">
-                        <h2 id="physio-current-plan-heading" className="physio-subscription-current__title">{current.plan_name}</h2>
-                        <span className={`physio-subscription-current__badge physio-subscription-current__badge--${data.account.is_cancelled_grace_period ? 'cancelled' : data.account.has_active_subscription ? 'current' : 'expired'}`}>
+                <section aria-labelledby="physio-current-plan-heading">
+                  <div>
+                    <div>
+                      <div>
+                        <h2 id="physio-current-plan-heading">{current.plan_name}</h2>
+                        <span>
                           {data.account.is_cancelled_grace_period ? 'Cancelled' : data.account.has_active_subscription ? 'Current plan' : 'Expired'}
                         </span>
                       </div>
-                      <p className="physio-subscription-current__price">{current.display_price_label} <span>/ month</span></p>
-                      {current.duration_months === 12 ? <p className="physio-subscription-current__billing-note">{current.supporting_price_label}</p> : (current.duration_months ?? 0) > 0 && <p className="physio-subscription-current__billing-note">billed monthly</p>}
+                      <p>{current.display_price_label} <span>/ month</span></p>
+                      {current.duration_months === 12 ? <p>{current.supporting_price_label}</p> : (current.duration_months ?? 0) > 0 && <p>billed monthly</p>}
                     </div>
                     {data.account.can_cancel_subscription && (
-                      <div className="physio-subscription-manage">
+                      <div>
                         <Button variant="secondary" type="button" aria-expanded={manageOpen} aria-controls="physio-subscription-manage-menu" onClick={() => setManageOpen((open) => !open)}>
                           <span>Manage</span>
                           <ChevronDownIcon aria-hidden="true" />
                         </Button>
                         {manageOpen && (
-                          <div id="physio-subscription-manage-menu" className="physio-subscription-manage__menu">
+                          <div id="physio-subscription-manage-menu">
                             <Button variant="danger" type="button" onClick={() => { setManageOpen(false); setCancelOpen(true); }}>Cancel subscription</Button>
                           </div>
                         )}
                       </div>
                     )}
                   </div>
-                  <div className="physio-subscription-current__access">
+                  <div>
                     <div>
-                      <p className="physio-subscription-current__access-label">Access until</p>
-                      <p className="physio-subscription-current__access-date">{data.account.subscription_ends_at_label ?? '—'}</p>
+                      <p>Access until</p>
+                      <p>{data.account.subscription_ends_at_label ?? '—'}</p>
                     </div>
-                    {data.account.has_active_subscription && days !== null && <p className="physio-subscription-current__days">{days === 0 ? 'Ends today' : `${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'} left`}</p>}
+                    {data.account.has_active_subscription && days !== null && <p>{days === 0 ? 'Ends today' : `${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'} left`}</p>}
                   </div>
                   {data.account.has_active_subscription && days !== null && (
-                    <div className="physio-subscription-current__term-meter" role="progressbar" aria-label="Subscription term used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={termUsed}>
+                    <div role="progressbar" aria-label="Subscription term used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={termUsed}>
                       <span style={{ width: `${termUsed}%` }} />
                     </div>
                   )}
-                  {data.account.is_cancelled_grace_period && <p className="physio-subscription-current__grace-note">Your plan was cancelled. Access continues through the date above.</p>}
+                  {data.account.is_cancelled_grace_period && <p>Your plan was cancelled. Access continues through the date above.</p>}
                 </section>
               ) : (
-                <section className="physio-subscription-current physio-subscription-current--empty" aria-labelledby="physio-current-plan-heading">
-                  <h2 id="physio-current-plan-heading" className="physio-subscription-current__title">No active plan</h2>
-                  <p className="physio-subscription-current__empty-copy">{data.plans_purchase_enabled ? 'Choose a plan to unlock full account access.' : 'Plan changes are unavailable right now. Please check back soon.'}</p>
+                <section aria-labelledby="physio-current-plan-heading">
+                  <h2 id="physio-current-plan-heading">No active plan</h2>
+                  <p>{data.plans_purchase_enabled ? 'Choose a plan to unlock full account access.' : 'Plan changes are unavailable right now. Please check back soon.'}</p>
                 </section>
               )}
-              <section className="physio-subscription-usage" aria-labelledby="physio-subscription-usage-heading">
-                <div className="physio-subscription-section-heading">
+              <section aria-labelledby="physio-subscription-usage-heading">
+                <div>
                   <div>
-                    <h2 id="physio-subscription-usage-heading" className="physio-subscription-section-heading__title">Usage</h2>
-                    <p className="physio-subscription-section-heading__copy">Your current plan capacity at a glance.</p>
+                    <h2 id="physio-subscription-usage-heading">Usage</h2>
+                    <p>Your current plan capacity at a glance.</p>
                   </div>
                 </div>
-                <div className="physio-subscription-usage__grid">
-                  <article className="physio-subscription-usage__card">
-                    <div className="physio-subscription-usage__card-head">
+                <div>
+                  <article>
+                    <div>
                       <div>
-                        <p className="physio-subscription-usage__label">Patients</p>
-                        <p className="physio-subscription-usage__value">{patients?.summary_label}</p>
+                        <p>Patients</p>
+                        <p>{patients?.summary_label}</p>
                       </div>
-                      <span className="physio-subscription-usage__icon" aria-hidden="true"><UsersIcon /></span>
+                      <span aria-hidden="true"><UsersIcon /></span>
                     </div>
-                    {patients?.is_unlimited ? <p className="physio-subscription-usage__caption">No patient limit on your account.</p> : patients?.percent !== null && patients ? (
+                    {patients?.is_unlimited ? <p>No patient limit on your account.</p> : patients?.percent !== null && patients ? (
                       <>
-                        <div className="physio-subscription-usage__meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={patients.percent ?? 0} aria-label="Patient capacity used"><span className="physio-subscription-usage__meter-fill" style={{ width: `${meter(patients.used ?? 0, patients.percent)}%` }} /></div>
-                        <p className="physio-subscription-usage__caption">{(data.patient_capacity.extra ?? 0) > 0 && data.patient_capacity.base !== null ? `${data.patient_capacity.base.toLocaleString('en-US')} plan + ${data.patient_capacity.extra.toLocaleString('en-US')} extra` : `${patients.percent}% of your patient limit`}</p>
+                        <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={patients.percent ?? 0} aria-label="Patient capacity used"><span style={{ width: `${meter(patients.used ?? 0, patients.percent)}%` }} /></div>
+                        <p>{(data.patient_capacity.extra ?? 0) > 0 && data.patient_capacity.base !== null ? `${data.patient_capacity.base.toLocaleString('en-US')} plan + ${data.patient_capacity.extra.toLocaleString('en-US')} extra` : `${patients.percent}% of your patient limit`}</p>
                       </>
-                    ) : <p className="physio-subscription-usage__caption">{patients?.used_label} patients on your account.</p>}
-                    <p className="physio-subscription-usage__stat"><strong>{newPatients.toLocaleString('en-US')}</strong> new {newPatients === 1 ? 'patient' : 'patients'} in the last 30 days</p>
+                    ) : <p>{patients?.used_label} patients on your account.</p>}
+                    <p><strong>{newPatients.toLocaleString('en-US')}</strong> new {newPatients === 1 ? 'patient' : 'patients'} in the last 30 days</p>
                   </article>
-                  <article className="physio-subscription-usage__card">
-                    <div className="physio-subscription-usage__card-head">
+                  <article>
+                    <div>
                       <div>
-                        <p className="physio-subscription-usage__label">Storage</p>
-                        <p className="physio-subscription-usage__value">{storage?.summary_label}</p>
+                        <p>Storage</p>
+                        <p>{storage?.summary_label}</p>
                       </div>
-                      <span className="physio-subscription-usage__icon" aria-hidden="true"><CircleStackIcon /></span>
+                      <span aria-hidden="true"><CircleStackIcon /></span>
                     </div>
-                    {storage?.is_unlimited ? <p className="physio-subscription-usage__caption">No storage limit on your account.</p> : storage?.percent !== null && storage ? (
+                    {storage?.is_unlimited ? <p>No storage limit on your account.</p> : storage?.percent !== null && storage ? (
                       <>
-                        <div className="physio-subscription-usage__meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={storage.percent ?? 0} aria-label="Storage capacity used"><span className="physio-subscription-usage__meter-fill" style={{ width: `${meter(storage.used_bytes ?? 0, storage.percent)}%` }} /></div>
-                        <p className="physio-subscription-usage__caption">{storage.percent}% of your storage limit</p>
+                        <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={storage.percent ?? 0} aria-label="Storage capacity used"><span style={{ width: `${meter(storage.used_bytes ?? 0, storage.percent)}%` }} /></div>
+                        <p>{storage.percent}% of your storage limit</p>
                       </>
-                    ) : <p className="physio-subscription-usage__caption">{storage?.used_label} used.</p>}
+                    ) : <p>{storage?.used_label} used.</p>}
                   </article>
                 </div>
               </section>
@@ -306,47 +306,47 @@ export function SubscriptionPage() {
           </div>
         )}
         {tab === 'history' && (
-          <section id="subscription-panel-history" className="physio-subscription-history" role="tabpanel" aria-labelledby="subscription-tab-history">
-            <div className="physio-subscription-history__head">
-              <h2 id="physio-subscription-history-heading" className="physio-subscription-history__title">Subscription history</h2>
-              <p className="physio-subscription-history__subtitle">Past subscriptions and bonus days recorded on your account.</p>
+          <section id="subscription-panel-history" role="tabpanel" aria-labelledby="subscription-tab-history">
+            <div>
+              <h2 id="physio-subscription-history-heading">Subscription history</h2>
+              <p>Past subscriptions and bonus days recorded on your account.</p>
             </div>
-            <div className="physio-subscription-history__table-block">
+            <div>
               {(history.data?.history_total ?? 0) >= 10 && (
-                <div className="physio-subscription-history__filters" role="search" aria-label="Filter subscription history">
-                  <label className="physio-subscription-history__filter-field"><span className="physio-subscription-history__filter-label">Show</span>
+                <div role="search" aria-label="Filter subscription history">
+                  <label><span>Show</span>
                     <Select value={recordType} onChange={(event) => { setRecordType(event.target.value); setPage(1); }}><option value="all">All records</option><option value="subscriptions">Subscriptions only</option><option value="validity_days">Bonus days only</option></Select>
                   </label>
-                  <label className="physio-subscription-history__filter-field"><span className="physio-subscription-history__filter-label">Order</span>
+                  <label><span>Order</span>
                     <Select value={order} onChange={(event) => { setOrder(event.target.value); setPage(1); }}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></Select>
                   </label>
-                  <label className="physio-subscription-history__filter-field"><span className="physio-subscription-history__filter-label">Date</span>
+                  <label><span>Date</span>
                     <Select value={date} onChange={(event) => { setDate(event.target.value); setPage(1); }}><option value="all">All dates</option>{history.data?.dates.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select>
                   </label>
                   <Button variant="secondary" type="button" onClick={() => { setOrder('newest'); setDate('all'); setRecordType('all'); setPage(1); }}>Clear filters</Button>
                 </div>
               )}
-              {history.isFetching && <div className="physio-subscription-history__loading" role="status"><span className="physio-subscription-history__spinner" aria-hidden="true" /><span>Updating history…</span></div>}
+              {history.isFetching && <div role="status"><span aria-hidden="true" /><span>Updating history…</span></div>}
               {(history.data?.rows.length ?? 0) === 0 && !history.isLoading ? (
                 (history.data?.history_total ?? 0) === 0
                   ? <EmptyState title="No subscription history yet" description="Your plan changes, renewals, and bonus days will appear here." icon={RectangleStackIcon} />
                   : <EmptyState title="No records match" description="Try adjusting or clearing your filters." icon={MagnifyingGlassIcon} />
               ) : (
-                <div className="physio-subscription-history__table-wrap">
-                  <table className="physio-subscription-history__table">
+                <div>
+                  <table>
                     <thead><tr><th>Plan</th><th>Duration</th><th>Total price</th><th>Discount</th><th>Status</th><th>Date</th><th><span className="sr-only">Actions</span></th></tr></thead>
                     <tbody>
                       {history.data?.rows.map((row) => {
                         const bonus = row.record_type === 'validity_days';
                         return (
                           <tr key={`${row.record_type}-${row.id}`}>
-                            <td data-label="Plan"><span className="physio-subscription-history__cell-text" title={row.plan_name.title || undefined}>{bonus ? 'Bonus days' : row.plan_name.text}</span></td>
-                            <td data-label="Duration"><span className="physio-subscription-history__cell-text">{row.duration}</span></td>
-                            <td data-label="Total price"><span className="physio-subscription-history__cell-text">{row.total_price}</span></td>
-                            <td data-label="Discount"><span className="physio-subscription-history__cell-text" title={row.discount.title || undefined}>{row.discount.text}</span></td>
-                            <td data-label="Status"><span className={`physio-subscription-history__badge physio-subscription-history__badge--${row.status_variant}`}>{row.status_label}</span></td>
-                            <td data-label="Date">{row.date_label ? <><span className="physio-subscription-history__date">{row.date_label}</span><span className="physio-subscription-history__time">{row.time_label}</span></> : <span>—</span>}</td>
-                            <td data-label="Actions" className="physio-subscription-history__actions">{bonus && row.has_notes && <Button variant="secondary" type="button" aria-label="View bonus days note" onClick={() => setNote(row.notes_full)}>Note</Button>}</td>
+                            <td data-label="Plan"><span title={row.plan_name.title || undefined}>{bonus ? 'Bonus days' : row.plan_name.text}</span></td>
+                            <td data-label="Duration"><span>{row.duration}</span></td>
+                            <td data-label="Total price"><span>{row.total_price}</span></td>
+                            <td data-label="Discount"><span title={row.discount.title || undefined}>{row.discount.text}</span></td>
+                            <td data-label="Status"><span>{row.status_label}</span></td>
+                            <td data-label="Date">{row.date_label ? <><span>{row.date_label}</span><span>{row.time_label}</span></> : <span>—</span>}</td>
+                            <td data-label="Actions">{bonus && row.has_notes && <Button variant="secondary" type="button" aria-label="View bonus days note" onClick={() => setNote(row.notes_full)}>Note</Button>}</td>
                           </tr>
                         );
                       })}
@@ -355,7 +355,7 @@ export function SubscriptionPage() {
                 </div>
               )}
               {history.data && history.data.meta.last_page > 1 && (
-                <div className="physio-subscription-history__pagination">
+                <div>
                   <Pagination variant="numbered" total={history.data.meta.total} perPage={history.data.meta.per_page} currentPage={history.data.meta.current_page} lastPage={history.data.meta.last_page} onPage={setPage} label="records" />
                 </div>
               )}
@@ -365,61 +365,61 @@ export function SubscriptionPage() {
       </main>
 
       <FormModal title="Change plan" subtitle="Choose a billing period, then select a plan." dialogId="physio-change-plan" size="wide" open={plansOpen} onClose={() => setPlansOpen(false)}>
-        <div className="physio-change-plan">
+        <div>
           {data?.subscribe_locked && (
-            <div className="plans-view-mode__renew-lock" role="status">
+            <div role="status">
               <div>
-                <p className="plans-view-mode__renew-lock-title">Renewal locked</p>
-                <p className="plans-view-mode__renew-lock-text">{data.subscribe_locked_message}</p>
+                <p>Renewal locked</p>
+                <p>{data.subscribe_locked_message}</p>
                 <Button variant="secondary" type="button" onClick={() => { setPlansOpen(false); setCancelOpen(true); }}>Cancel subscription to change plan</Button>
               </div>
             </div>
           )}
-          <div className="plans-view-mode__billing-bar">
-            <div className="plans-view-mode__billing-toggle" role="group" aria-label="Billing period">
+          <div>
+            <div role="group" aria-label="Billing period">
               {(data?.periods ?? [1, 12]).map((value) => (
                 <Button variant="secondary" key={value} type="button" aria-pressed={months === value} onClick={() => setMonths(value)}>
                   <span>{value === 1 ? 'Monthly' : 'Yearly'}</span>
-                  {value === 12 && (data?.maximum_yearly_saving ?? 0) > 0 && <span className="plans-view-mode__billing-saving">Save {data?.maximum_yearly_saving}%</span>}
+                  {value === 12 && (data?.maximum_yearly_saving ?? 0) > 0 && <span>Save {data?.maximum_yearly_saving}%</span>}
                 </Button>
               ))}
             </div>
           </div>
           {(data?.plans.length ?? 0) === 0 ? <EmptyState title="No plans available" description="Paid subscription plans will appear here when they are available." icon={RectangleStackIcon} /> : (
-            <div className="plans-view-mode__grid" aria-live="polite">
+            <div aria-live="polite">
               {data?.plans.map((plan) => {
                 const period = periodOf(plan, months);
                 const currentPlan = data.account.current_plan_id === plan.id;
                 return (
-                  <article key={plan.id} className={`plans-view-mode__card${currentPlan ? ' plans-view-mode__card--current' : ''}${!currentPlan && plan.tier === 'basic' ? ' plans-view-mode__card--recommended' : ''}${period?.available ? '' : ' plans-view-mode__card--unavailable'}`} aria-label={`${plan.name} plan card`}>
-                    <div className="plans-view-mode__card-top">
-                      <h3 className="plans-view-mode__card-name">{plan.name}</h3>
-                      {currentPlan ? <span className="plans-view-mode__badge plans-view-mode__badge--current">Current plan</span> : plan.tier === 'basic' && <span className="plans-view-mode__badge plans-view-mode__badge--recommended">Recommended</span>}
+                  <article key={plan.id} aria-label={`${plan.name} plan card`}>
+                    <div>
+                      <h3>{plan.name}</h3>
+                      {currentPlan ? <span>Current plan</span> : plan.tier === 'basic' && <span>Recommended</span>}
                     </div>
-                    <div className="plans-view-mode__pricing" aria-label="Price for selected period">
+                    <div aria-label="Price for selected period">
                       {period?.available ? (
-                        <div className="plans-view-mode__pricing-inner">
-                          <div className="plans-view-mode__price-stack">
-                            {period.has_discount && <span className="plans-view-mode__price-original">{displayLabel(period, false)}</span>}
-                            <span className="plans-view-mode__price-amount">{displayLabel(period, !!period.has_discount)}</span>
-                            <span className="plans-view-mode__price-qualifier">/ month</span>
+                        <div>
+                          <div>
+                            {period.has_discount && <span>{displayLabel(period, false)}</span>}
+                            <span>{displayLabel(period, !!period.has_discount)}</span>
+                            <span>/ month</span>
                           </div>
-                          <p className="plans-view-mode__price-period">{billingSummary(period, months)}</p>
-                          {period.has_discount && <p className="plans-view-mode__discount-pill">{discountPill(period)}</p>}
+                          <p>{billingSummary(period, months)}</p>
+                          {period.has_discount && <p>{discountPill(period)}</p>}
                         </div>
                       ) : (
-                        <div className="plans-view-mode__pricing-unavailable">
-                          <p className="plans-view-mode__pricing-unavailable-title">Not offered</p>
-                          <p className="plans-view-mode__pricing-unavailable-copy">This plan is not available for {periodLabel(months)}.</p>
+                        <div>
+                          <p>Not offered</p>
+                          <p>This plan is not available for {periodLabel(months)}.</p>
                         </div>
                       )}
                     </div>
                     {period?.available && <Button variant="secondary" type="button" disabled={data.subscribe_locked || currentPlan} onClick={() => { if (!data.subscribe_locked && !currentPlan) { setPlansOpen(false); setPending(plan); } }}>{currentPlan ? 'Your current plan' : `Switch to ${plan.name}`}</Button>}
-                    <div className="plans-view-mode__card-divider" aria-hidden="true" />
-                    <ul className="plans-view-mode__features" aria-label={`${plan.name} plan features`}>
+                    <div aria-hidden="true" />
+                    <ul aria-label={`${plan.name} plan features`}>
                       {plan.features.map((feature) => (
                         <li key={feature.text} className={feature.tone === 'unavailable' ? 'plans-view-mode__feature--unavailable' : feature.tone === 'highlight' ? 'plans-view-mode__feature--highlight' : undefined}>
-                          <svg className="plans-view-mode__feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">{feature.tone === 'unavailable' ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="m5 12 4 4L19 6" />}</svg>
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">{feature.tone === 'unavailable' ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="m5 12 4 4L19 6" />}</svg>
                           <span>{feature.text}</span>
                         </li>
                       ))}
@@ -429,20 +429,20 @@ export function SubscriptionPage() {
               })}
             </div>
           )}
-          <p className="physio-change-plan__custom-note">Running a clinic? <a href={data?.contact_url}>Contact us for a custom setup.</a></p>
+          <p>Running a clinic? <a href={data?.contact_url}>Contact us for a custom setup.</a></p>
         </div>
       </FormModal>
 
       <FormModal title="Confirm subscription" subtitle="Review your plan before continuing." dialogId="physio-subscribe" open={pending !== null} locked={subscribe.isPending} onClose={() => { if (!subscribe.isPending) setPending(null); }}>
         {pending && data && (
           <>
-            <div className="tm-form-body">
-              <div className="tm-section">
-                <p className="tm-section__title">Plan summary</p>
+            <div>
+              <div>
+                <p>Plan summary</p>
                 <Summary plan={pending} months={months} />
-                <div className="physio-subscribe-confirmation__notice" role="note">
-                  <p className="physio-subscribe-confirmation__notice-title">Before you confirm</p>
-                  <ul className="physio-subscribe-confirmation__notice-list">
+                <div role="note">
+                  <p>Before you confirm</p>
+                  <ul>
                     {data.account.has_active_subscription ? (
                       <>
                         <li>Your current plan (<strong>{data.account.current_plan_name ?? 'your current plan'}</strong>) will be <strong>cancelled immediately</strong> when you confirm.</li>
@@ -462,7 +462,7 @@ export function SubscriptionPage() {
                 </div>
               </div>
             </div>
-            <div className="tm-footer">
+            <div>
               <Button variant="secondary" type="button" disabled={subscribe.isPending} onClick={() => setPending(null)}>Cancel</Button>
               <Button variant="primary" type="button" disabled={subscribe.isPending} onClick={() => subscribe.mutate(pending)} busy={subscribe.isPending} busyLabel="Processing…">Confirm & subscribe</Button>
             </div>
@@ -471,11 +471,11 @@ export function SubscriptionPage() {
       </FormModal>
 
       <FormModal title="Cancel subscription" subtitle="Please review before confirming." dialogId="physio-cancel-subscription" open={cancelOpen} locked={cancel.isPending} onClose={() => { if (!cancel.isPending) setCancelOpen(false); }}>
-        <div className="tm-form-body">
-          <div className="tm-section">
-            <div className="physio-cancel-subscription__warning" role="alert">
-              <p className="physio-cancel-subscription__warning-title">What happens when you cancel</p>
-              <ul className="physio-cancel-subscription__warning-list">
+        <div>
+          <div>
+            <div role="alert">
+              <p>What happens when you cancel</p>
+              <ul>
                 <li>You will lose any remaining days from your current paid subscription period.</li>
                 <li>Your access will continue for <strong>{data?.account.cancellation_grace_ends_at_label}</strong> (7 days from today) so you can renew or choose another plan.</li>
                 <li>This action cannot be undone.</li>
@@ -483,7 +483,7 @@ export function SubscriptionPage() {
             </div>
           </div>
         </div>
-        <div className="tm-footer">
+        <div>
           <Button variant="secondary" type="button" disabled={cancel.isPending} onClick={() => setCancelOpen(false)}>Keep subscription</Button>
           <Button variant="danger" type="button" disabled={cancel.isPending} onClick={() => cancel.mutate()} busy={cancel.isPending} busyLabel="Cancelling…">Confirm cancellation</Button>
         </div>
@@ -491,22 +491,22 @@ export function SubscriptionPage() {
 
       <ConfirmModal title="Thank you!" subtitle="Your subscription is active." dialogId="physio-subscribe-thank-you" variant="celebration" open={thankYou !== null} onClose={() => setThankYou(null)}  onConfirm={() => setThankYou(null)}>
         {thankYou && (
-          <div className="physio-subscribe-thank-you">
-            <div className="physio-subscribe-thank-you__icon" aria-hidden="true"><CheckCircleIcon className="size-12 text-primary" /></div>
-            <p className="tm-confirm-text">Thanks for subscribing to <strong className="tm-confirm-name">{thankYou.planName || 'your plan'}</strong>. Your access is ready to use.</p>
-            <div className="physio-subscribe-summary physio-subscribe-thank-you__summary">
-              <div className="physio-subscribe-summary__row"><span className="physio-subscribe-summary__label">Plan</span><span className="physio-subscribe-summary__value">{thankYou.planName}</span></div>
-              <div className="physio-subscribe-summary__row"><span className="physio-subscribe-summary__label">Billing period</span><span className="physio-subscribe-summary__value">{thankYou.periodLabel}</span></div>
-              {thankYou.totalLabel && <div className="physio-subscribe-summary__row"><span className="physio-subscribe-summary__label">Total paid</span><span className="physio-subscribe-summary__value physio-subscribe-summary__value--price">{thankYou.totalLabel}</span></div>}
-              {thankYou.endsAtLabel && <div className="physio-subscribe-summary__row"><span className="physio-subscribe-summary__label">Access until</span><span className="physio-subscribe-summary__value">{thankYou.endsAtLabel}</span></div>}
+          <div>
+            <div aria-hidden="true"><CheckCircleIcon /></div>
+            <p>Thanks for subscribing to <strong>{thankYou.planName || 'your plan'}</strong>. Your access is ready to use.</p>
+            <div>
+              <div><span>Plan</span><span>{thankYou.planName}</span></div>
+              <div><span>Billing period</span><span>{thankYou.periodLabel}</span></div>
+              {thankYou.totalLabel && <div><span>Total paid</span><span>{thankYou.totalLabel}</span></div>}
+              {thankYou.endsAtLabel && <div><span>Access until</span><span>{thankYou.endsAtLabel}</span></div>}
             </div>
-            <p className="tm-confirm-hint">Demo checkout completed instantly. A real payment gateway can be connected later — your plan limits and renewal date are already applied.</p>
+            <p>Demo checkout completed instantly. A real payment gateway can be connected later — your plan limits and renewal date are already applied.</p>
           </div>
         )}
       </ConfirmModal>
 
       <ConfirmModal title="Bonus days note" subtitle="Details for these bonus days." dialogId="physio-validity-note" open={note !== null} onClose={() => setNote(null)}  onConfirm={() => setNote(null)}>
-        <p className="physio-subscription-history__note-text">{note}</p>
+        <p>{note}</p>
       </ConfirmModal>
     </div>
   
@@ -518,15 +518,15 @@ export function SubscriptionPage() {
 function Summary({ plan, months }: { plan: Plan; months: number }) {
   const period = periodOf(plan, months);
   return (
-    <div className="physio-subscribe-summary">
-      <div className="physio-subscribe-summary__row"><span className="physio-subscribe-summary__label">Plan</span><span className="physio-subscribe-summary__value">{plan.name}</span></div>
-      {plan.desc && <div className="physio-subscribe-summary__row"><span className="physio-subscribe-summary__label">Description</span><span className="physio-subscribe-summary__value physio-subscribe-summary__value--muted">{plan.desc}</span></div>}
-      <div className="physio-subscribe-summary__row"><span className="physio-subscribe-summary__label">Billing period</span><span className="physio-subscribe-summary__value">{periodLabel(months)}</span></div>
-      <div className="physio-subscribe-summary__row"><span className="physio-subscribe-summary__label">Total due</span><span className="physio-subscribe-summary__value physio-subscribe-summary__value--price">{period?.has_discount ? <><span className="physio-subscribe-summary__price-original">{period.base_total_label}</span> {period.discounted_total_label}</> : period?.base_total_label}</span></div>
-      {months === 12 && <div className="physio-subscribe-summary__row"><span className="physio-subscribe-summary__label">Display rate</span><span className="physio-subscribe-summary__value physio-subscribe-summary__value--muted">{period?.has_discount ? <><span className="physio-subscribe-summary__price-original">{displayLabel(period, false)}</span> {displayLabel(period, true)} / month</> : `${displayLabel(period, false)} / month`}</span></div>}
-      {plan.active_discount && <div className="physio-subscribe-summary__row"><span className="physio-subscribe-summary__label">Discount</span><span className="physio-subscribe-summary__value physio-subscribe-summary__value--discount">{plan.active_discount.label}{!period?.has_discount && <span className="physio-subscribe-summary__discount-note"> (applies to {plan.active_discount.periods_label || ''})</span>}</span></div>}
-      <div className="physio-subscribe-summary__row"><span className="physio-subscribe-summary__label">Max patients</span><span className="physio-subscribe-summary__value">Up to {Number(plan.max_patients || 0).toLocaleString()}</span></div>
-      <div className="physio-subscribe-summary__row"><span className="physio-subscribe-summary__label">Storage</span><span className="physio-subscribe-summary__value">{plan.max_storage_label}</span></div>
+    <div>
+      <div><span>Plan</span><span>{plan.name}</span></div>
+      {plan.desc && <div><span>Description</span><span>{plan.desc}</span></div>}
+      <div><span>Billing period</span><span>{periodLabel(months)}</span></div>
+      <div><span>Total due</span><span>{period?.has_discount ? <><span>{period.base_total_label}</span> {period.discounted_total_label}</> : period?.base_total_label}</span></div>
+      {months === 12 && <div><span>Display rate</span><span>{period?.has_discount ? <><span>{displayLabel(period, false)}</span> {displayLabel(period, true)} / month</> : `${displayLabel(period, false)} / month`}</span></div>}
+      {plan.active_discount && <div><span>Discount</span><span>{plan.active_discount.label}{!period?.has_discount && <span> (applies to {plan.active_discount.periods_label || ''})</span>}</span></div>}
+      <div><span>Max patients</span><span>Up to {Number(plan.max_patients || 0).toLocaleString()}</span></div>
+      <div><span>Storage</span><span>{plan.max_storage_label}</span></div>
     </div>
   
   );

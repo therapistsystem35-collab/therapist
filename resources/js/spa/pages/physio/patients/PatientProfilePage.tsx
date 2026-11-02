@@ -26,6 +26,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Breadcrumb } from '../../../components/ui/Breadcrumb';
 import { ConfirmModal } from '../../../components/modal/ConfirmModal';
 import { FormModal } from '../../../components/modal/FormModal';
+import { Badge } from '../../../components/ui/Badge';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Pagination } from '../../../components/ui/Pagination';
 import { api } from '../../../lib/api/client';
@@ -93,15 +94,10 @@ type BookingOptions = {
 
 const SEVERITY: Record<string, string> = { mild: 'Mild', moderate: 'Moderate', severe: 'Severe' };
 
-function CaseStatus({ status, className = '' }: { status: string; className?: string }) {
-  const extra = className === '' ? '' : ` ${className}`;
-  if (status === 'active') {
-    return <span className={`pp-case-status pp-case-status--active inline-flex items-center gap-1.5 text-xs font-medium${extra}`}><span className="pp-case-status__dot size-1.5 rounded-full inline-block" />Active</span>;
-  }
-  if (status === 'on_hold') {
-    return <span className={`inline-flex items-center gap-1.5 text-xs font-medium text-amber-700${extra}`}><span className="size-1.5 rounded-full bg-amber-500 inline-block" />On Hold</span>;
-  }
-  return <span className={`inline-flex items-center gap-1.5 text-xs font-medium text-gray-500${extra}`}><span className="size-1.5 rounded-full bg-gray-400 inline-block" />Closed</span>;
+function CaseStatus({ status }: { status: string }) {
+  if (status === 'active') return <Badge tone="success">Active</Badge>;
+  if (status === 'on_hold') return <Badge tone="warning">On Hold</Badge>;
+  return <Badge>Closed</Badge>;
 }
 
 function blankCase(today: string): Record<string, string> {
@@ -241,10 +237,10 @@ export function PatientProfilePage() {
   };
 
   if (patientId === '') {
-    return <p className="pp-header-name">Choose a patient.</p>;
+    return <p>Choose a patient.</p>;
   }
   if (!data) {
-    return profile.isError ? <p className="pp-header-name">{axiosMessage(profile.error) || 'This patient could not be opened.'}</p> : null;
+    return profile.isError ? <p>{axiosMessage(profile.error) || 'This patient could not be opened.'}</p> : null;
   }
 
   const active = data.active_cases > 0;
@@ -253,10 +249,10 @@ export function PatientProfilePage() {
     <Page>
       <PageHeader title="Patient" />
 
-    <div className="patients-page page-container pp-page pp-profile">
+    <div>
       <Breadcrumb truncate items={[{ label: 'Patients', url: '/physio-dashboard/patients' }, { label: data.name, url: null }]} />
-      <div className="patient-mobile-context">
-        <nav className="patient-mobile-record-nav" aria-label="Patient record sections">
+      <div>
+        <nav aria-label="Patient record sections">
           <a href={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`} aria-current="page">Overview</a>
           <PanelLink to={`/physio-dashboard/patients/medical-history?patient_id=${encodeURIComponent(patientId)}`}>History</PanelLink>
           <PanelLink to={data.folders[0]?.href ?? '#'}>Intake</PanelLink>
@@ -264,16 +260,16 @@ export function PatientProfilePage() {
         </nav>
       </div>
 
-      <div className="pp-header">
-        <div className="pp-header-identity">
-          <div className="pp-avatar" aria-hidden="true">{data.initials}</div>
-          <div className="pp-header-titles">
-            <h1 className="pp-header-name">{data.name}</h1>
-            {!data.reminders_enabled ? <span className="pp-reminders-badge">Reminders off</span> : null}
+      <div>
+        <div>
+          <div aria-hidden="true">{data.initials}</div>
+          <div>
+            <h1>{data.name}</h1>
+            {!data.reminders_enabled ? <span>Reminders off</span> : null}
             {data.file_no ? (
-              <p className="pp-file-no">
-                <span className="pp-file-no__label">File</span>
-                <span className="pp-file-no__value" dir="ltr">{data.file_no}</span>
+              <p>
+                <span>File</span>
+                <span dir="ltr">{data.file_no}</span>
                 <Button variant="secondary"
                   type="button"
 
@@ -285,56 +281,56 @@ export function PatientProfilePage() {
                     });
                   }}
                 >
-                  {copied ? <CheckIcon className="pp-file-no__icon" aria-hidden="true" /> : <ClipboardDocumentIcon className="pp-file-no__icon" aria-hidden="true" />}
+                  {copied ? <CheckIcon aria-hidden="true" /> : <ClipboardDocumentIcon aria-hidden="true" />}
                   <span>{copied ? 'Copied' : 'Copy'}</span>
                 </Button>
               </p>
             ) : null}
           </div>
         </div>
-        <div className="pp-header-actions">
-          <a href="#section-cases" className="patient-mobile-action pp-btn-secondary" onClick={(event) => { event.preventDefault(); document.getElementById('section-cases')?.scrollIntoView({ behavior: 'smooth' }); }}>Cases</a>
+        <div>
+          <a href="#section-cases" onClick={(event) => { event.preventDefault(); document.getElementById('section-cases')?.scrollIntoView({ behavior: 'smooth' }); }}>Cases</a>
           <Button variant="secondary" type="button" onClick={() => setBookingOpen(true)}>
-            <CalendarDaysIcon className="pp-icon pp-icon--sm" aria-hidden="true" /> Schedule
+            <CalendarDaysIcon aria-hidden="true" /> Schedule
           </Button>
-          <div className="pp-overflow-menu">
+          <div>
             <Button variant="secondary" type="button" aria-label="More actions" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
-              <EllipsisVerticalIcon className="pp-icon pp-icon--md" aria-hidden="true" />
+              <EllipsisVerticalIcon aria-hidden="true" />
             </Button>
             {menuOpen ? (
-              <div className="pp-dropdown">
-                <PanelLink to={data.links.appointments} className="pp-dropdown-item" onClick={() => setMenuOpen(false)}>
-                  <CalendarDaysIcon className="pp-icon pp-icon--sm" aria-hidden="true" /> Appointment chain
+              <div>
+                <PanelLink to={data.links.appointments} onClick={() => setMenuOpen(false)}>
+                  <CalendarDaysIcon aria-hidden="true" /> Appointment chain
                 </PanelLink>
                 <Button variant="secondary" type="button" onClick={() => { setMenuOpen(false); setDocsOpen(true); }}>
-                  <FolderIcon className="pp-icon pp-icon--sm" aria-hidden="true" /> Global documents
+                  <FolderIcon aria-hidden="true" /> Global documents
                 </Button>
                 <Button variant="secondary" type="button" onClick={() => { setMenuOpen(false); setExportOpen(true); }}>
-                  <ArrowDownTrayIcon className="pp-icon pp-icon--sm" aria-hidden="true" /> Export record
+                  <ArrowDownTrayIcon aria-hidden="true" /> Export record
                 </Button>
                 {data.reminders_enabled ? (
                   <Button variant="secondary" type="button" onClick={() => { setMenuOpen(false); setRemindersNext(false); setRemindersOpen(true); }}>
-                    <BellSlashIcon className="pp-icon pp-icon--sm" aria-hidden="true" /> Turn off appointment reminders
+                    <BellSlashIcon aria-hidden="true" /> Turn off appointment reminders
                   </Button>
                 ) : data.reminders_locked_by ? (
-                  <div className="pp-dropdown-item pp-dropdown-item--disabled" aria-disabled="true">
-                    <BellSlashIcon className="pp-icon pp-icon--sm" aria-hidden="true" /> Turned off by {data.reminders_locked_by}
+                  <div aria-disabled="true">
+                    <BellSlashIcon aria-hidden="true" /> Turned off by {data.reminders_locked_by}
                   </div>
                 ) : (
                   <Button variant="secondary" type="button" onClick={() => { setMenuOpen(false); setRemindersNext(true); setRemindersOpen(true); }}>
-                    <BellIcon className="pp-icon pp-icon--sm" aria-hidden="true" /> Turn on appointment reminders
+                    <BellIcon aria-hidden="true" /> Turn on appointment reminders
                   </Button>
                 )}
                 {data.activation.can_send || data.activation.can_resend ? (
                   <Button variant="secondary" type="button" onClick={() => { setMenuOpen(false); setActivationOpen(true); }}>
-                    <PaperAirplaneIcon className="pp-icon pp-icon--sm" aria-hidden="true" /> {data.activation.can_resend ? 'Resend activation link' : 'Send activation link'}
+                    <PaperAirplaneIcon aria-hidden="true" /> {data.activation.can_resend ? 'Resend activation link' : 'Send activation link'}
                   </Button>
                 ) : null}
                 {data.can_remove ? (
                   <>
-                    <hr className="pp-dropdown-sep" />
+                    <hr />
                     <Button variant="danger" type="button" onClick={() => { setMenuOpen(false); setDeleteText(''); setDeleteOpen(true); }}>
-                      <LinkSlashIcon className="pp-icon pp-icon--sm" aria-hidden="true" /> Remove from list
+                      <LinkSlashIcon aria-hidden="true" /> Remove from list
                     </Button>
                   </>
                 ) : null}
@@ -344,29 +340,29 @@ export function PatientProfilePage() {
         </div>
       </div>
 
-      <section className="pp-card pp-patient-info-card" aria-labelledby="pp-patient-info-heading">
-        <div className="pp-info-header">
+      <section aria-labelledby="pp-patient-info-heading">
+        <div>
           <Button variant="secondary" type="button" aria-expanded={infoOpen} aria-controls="pp-patient-info-body" aria-label={`Patient information, ${active ? 'Active patient' : 'Inactive patient'}`} onClick={() => setInfoOpen((open) => !open)}>
-            <div className="pp-info-toggle__titles">
-              <h2 id="pp-patient-info-heading" className="pp-section-label">Patient information</h2>
-              <p className="pp-section-sub">{infoOpen ? 'Demographics and contact' : 'Show details'}</p>
+            <div>
+              <h2 id="pp-patient-info-heading">Patient information</h2>
+              <p>{infoOpen ? 'Demographics and contact' : 'Show details'}</p>
             </div>
-            <div className="pp-info-toggle__meta">
-              {active ? <span className="pp-badge-active"><span className="pp-badge-active__dot" aria-hidden="true" />Active</span> : <span className="pp-badge-inactive"><span className="pp-badge-inactive__dot" aria-hidden="true" />Inactive</span>}
-              <span className={`pp-info-chevron${infoOpen ? ' pp-info-chevron--open' : ''}`} aria-hidden="true"><ChevronDownIcon className="pp-icon pp-icon--sm" /></span>
+            <div>
+              {active ? <span><span aria-hidden="true" />Active</span> : <span><span aria-hidden="true" />Inactive</span>}
+              <span aria-hidden="true"><ChevronDownIcon /></span>
             </div>
           </Button>
         </div>
-        <div id="pp-patient-info-body" className={`pp-info-collapse${infoOpen ? ' pp-info-collapse--open' : ''}`}>
-          <div className="pp-info-collapse__inner">
+        <div id="pp-patient-info-body">
+          <div>
             <p>{data.gender ?? '—'}{data.age ? ` · ${data.age}` : ''}</p>
             <p>{data.phone ?? '—'}</p>
             <p>{data.email ?? '—'}</p>
             <p>{data.active_cases} active of {data.total_cases} cases</p>
             {data.next_appointment ? <p>Next visit {data.next_appointment.date}{data.next_appointment.time ? ` ${data.next_appointment.time}` : ''}</p> : <p>No upcoming visit</p>}
-            <div className="pp-record-folders">
+            <div>
               {data.folders.map((folder) => (
-                <PanelLink key={folder.key} to={folder.href} className={`pp-folder pp-folder--${folder.key}`}>
+                <PanelLink key={folder.key} to={folder.href}>
                   <span>{folder.title}</span>
                   <span>{folder.count}</span>
                   <span>{folder.desc}</span>
@@ -377,79 +373,77 @@ export function PatientProfilePage() {
         </div>
       </section>
 
-      <section id="section-cases" className="pp-card pp-card--cases mb-4">
-        <div className="cl-card border-0 shadow-none p-0">
-        <div className="cl-toolbar">
-          <div className="cl-search">
-            <MagnifyingGlassIcon className="cl-search__icon" aria-hidden="true" />
+      <section id="section-cases">
+        <div>
+        <div>
+          <div>
+            <MagnifyingGlassIcon aria-hidden="true" />
             <Input type="search" placeholder="Search by case title…" autoComplete="off" aria-label="Search cases by title" value={caseSearch} onChange={(event) => { setCaseSearch(event.target.value); setCasePage(1); }} />
           </div>
-          <div className="cl-toolbar__actions">
+          <div>
             <Button variant="primary" type="button" onClick={() => { setCaseForm(blankCase(new Date().toISOString().slice(0, 10))); setCaseErrors({}); setCreateOpen(true); }}>
-              <PlusIcon className="pp-icon pp-icon--sm" aria-hidden="true" /> New case
+              <PlusIcon aria-hidden="true" /> New case
             </Button>
             <Button variant="secondary" type="button" aria-expanded={casesOpen} aria-controls="pp-cases-body" aria-label="Toggle cases list" onClick={() => setCasesOpen((open) => !open)}>
-              <ChevronDownIcon className="pp-icon pp-icon--sm" />
+              <ChevronDownIcon />
             </Button>
           </div>
         </div>
-        <div id="pp-cases-body" className={`pp-info-collapse${casesOpen ? ' pp-info-collapse--open' : ''}`} role="region" aria-label="Cases list">
-          <div className="pp-info-collapse__inner">
+        <div id="pp-cases-body" role="region" aria-label="Cases list">
+          <div>
           {(data.cases.length === 0) ? (
             <EmptyState title="No cases yet" description="Open a new case to start tracking this patient's injury or rehabilitation episode." icon={FolderIcon} size="compact" />
           ) : filtered.length === 0 ? (
             <EmptyState title="No cases match your search" description="Try a different title or clear the search field." icon={MagnifyingGlassIcon} size="compact" />
           ) : (
             <>
-            <table className="cl-table hidden md:table w-full border-collapse">
+            <table className="hidden w-full">
               <thead>
                 <tr>
-                  <th className="pl-6 w-10">#</th>
+                  <th>#</th>
                   <th>Case title</th>
                   <th>Body area</th>
                   <th>Severity</th>
                   <th>Assessment</th>
                   <th>Status</th>
                   <th>Start date</th>
-                  <th className="w-[88px]" />
+                  <th />
                 </tr>
               </thead>
               <tbody>
                 {pageRows.map((row, index) => (
                   <tr
                     key={row.id}
-                    className={`cl-table__row cl-table__row--clickable${row.status !== 'active' ? ' cl-table__row--inactive' : ''}`}
                     role="link"
                     tabIndex={0}
                     aria-label={`View case ${row.title || row.id}`}
                     onClick={(event) => openCase(event, row.href)}
                     onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openCase(event, row.href); } }}
                   >
-                    <td className="py-3.5 px-6 text-xs text-gray-500">{(casePage - 1) * pageSize + index + 1}</td>
-                    <td className="py-3.5 px-3">
-                      <p className="text-[13px] font-medium text-gray-900 dark:text-white">{row.title || '—'}</p>
-                      {row.cause ? <p className="text-xs text-gray-500 mt-0.5">{row.cause}</p> : null}
+                    <td>{(casePage - 1) * pageSize + index + 1}</td>
+                    <td>
+                      <p>{row.title || '—'}</p>
+                      {row.cause ? <p>{row.cause}</p> : null}
                     </td>
-                    <td className="py-3.5 px-3 text-[13px]">{row.body_area || '—'}</td>
-                    <td className="py-3.5 px-3 text-[13px]">{row.severity ? (SEVERITY[row.severity] ?? '—') : '—'}</td>
-                    <td className="py-3.5 px-3 text-[13px]">{row.assessment}</td>
-                    <td className="py-3.5 px-3"><CaseStatus status={row.status} /></td>
-                    <td className="py-3.5 px-3 text-[13px]">{row.injury_date ?? '—'}</td>
-                    <td className="py-3.5 pr-6 pl-3">
-                      <div className="cl-row-actions">
-                        {!row.closed ? <Button variant="secondary" type="button" aria-label="Edit case" title="Edit case" onClick={() => beginEdit(row)}><PencilIcon className="pp-icon" aria-hidden="true" /></Button> : null}
-                        <PanelLink to={row.href} className="cl-icon-btn cl-icon-btn--view" aria-label="View case details" title="View case details"><EyeIcon className="pp-icon" aria-hidden="true" /></PanelLink>
+                    <td>{row.body_area || '—'}</td>
+                    <td>{row.severity ? (SEVERITY[row.severity] ?? '—') : '—'}</td>
+                    <td>{row.assessment}</td>
+                    <td><CaseStatus status={row.status} /></td>
+                    <td>{row.injury_date ?? '—'}</td>
+                    <td>
+                      <div>
+                        {!row.closed ? <Button variant="secondary" type="button" aria-label="Edit case" title="Edit case" onClick={() => beginEdit(row)}><PencilIcon aria-hidden="true" /></Button> : null}
+                        <PanelLink to={row.href} aria-label="View case details" title="View case details"><EyeIcon aria-hidden="true" /></PanelLink>
                       </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <div className="block md:hidden divide-y divide-gray-100">
+            <div className="md:hidden">
               {pageRows.map((row) => (
                 <div
                   key={row.id}
-                  className={`cl-case-card cl-case-card--clickable p-4 flex flex-col gap-2${row.status !== 'active' ? ' cl-case-card--inactive' : ''}`}
                   role="link"
                   tabIndex={0}
                   aria-label={`View case ${row.title || row.id}`}
@@ -457,20 +451,20 @@ export function PatientProfilePage() {
                   onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openCase(event, row.href); } }}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">{row.title || '—'}</p>
-                      {row.cause ? <p className="text-xs text-gray-400 mt-0.5 truncate">{row.cause}</p> : null}
+                    <div className="min-w-0">
+                      <p>{row.title || '—'}</p>
+                      {row.cause ? <p>{row.cause}</p> : null}
                     </div>
-                    <CaseStatus status={row.status} className="flex-shrink-0" />
+                    <CaseStatus status={row.status} />
                   </div>
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 items-center text-xs text-gray-600">
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 items-center">
                     {row.body_area ? <span>{row.body_area}</span> : null}
                     {row.severity && SEVERITY[row.severity] ? <span>{SEVERITY[row.severity]}</span> : null}
-                    <span className="text-gray-500 ml-auto">{row.injury_date ?? '—'}</span>
+                    <span>{row.injury_date ?? '—'}</span>
                   </div>
-                  <div className="cl-row-actions justify-end">
-                    {!row.closed ? <Button variant="secondary" type="button" aria-label="Edit case" title="Edit case" onClick={() => beginEdit(row)}><PencilIcon className="pp-icon" aria-hidden="true" /></Button> : null}
-                    <PanelLink to={row.href} className="cl-icon-btn cl-icon-btn--view min-h-[44px] min-w-[44px]" aria-label="View case details" title="View case details"><EyeIcon className="pp-icon" aria-hidden="true" /></PanelLink>
+                  <div className="justify-end">
+                    {!row.closed ? <Button variant="secondary" type="button" aria-label="Edit case" title="Edit case" onClick={() => beginEdit(row)}><PencilIcon aria-hidden="true" /></Button> : null}
+                    <PanelLink to={row.href} aria-label="View case details" title="View case details"><EyeIcon aria-hidden="true" /></PanelLink>
                   </div>
                 </div>
               ))}
@@ -487,20 +481,20 @@ export function PatientProfilePage() {
       <CaseFormModal title="Edit case" open={editOpen} busy={saveCase.isPending} form={caseForm} errors={caseErrors} areas={data.body_areas} editing onChange={setCaseForm} onClose={() => setEditOpen(false)} onSubmit={() => saveCase.mutate('edit')} />
 
       <ConfirmModal title={remindersNext ? 'Turn reminders on?' : 'Turn reminders off?'} dialogId="reminders" open={remindersOpen} locked={reminders.isPending} onClose={() => setRemindersOpen(false)}  onConfirm={() => reminders.mutate(remindersNext)} confirmLabel="Confirm" busy={reminders.isPending} busyLabel="Saving…" confirmDisabled={reminders.isPending}>
-        <p className="tm-confirm-text">{remindersNext ? 'Upcoming appointments can send reminders again.' : 'Scheduled reminders for upcoming appointments will be cancelled.'}</p>
+        <p>{remindersNext ? 'Upcoming appointments can send reminders again.' : 'Scheduled reminders for upcoming appointments will be cancelled.'}</p>
       </ConfirmModal>
 
       <ConfirmModal title="Remove from your list?" dialogId="delete-patient" variant="alert" open={deleteOpen} locked={unlink.isPending} onClose={() => setDeleteOpen(false)}  onConfirm={() => unlink.mutate()} confirmLabel="Remove" busy={unlink.isPending} busyLabel="Removing…" confirmDisabled={deleteText.trim().toUpperCase() !== 'DELETE' || unlink.isPending}>
-        <p className="tm-confirm-text">Type DELETE to remove {data.name} from your list.</p>
+        <p>Type DELETE to remove {data.name} from your list.</p>
         <Input aria-label="Type DELETE" value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
       </ConfirmModal>
 
       <ConfirmModal title="Cannot remove this patient" dialogId="unlink-blocked" variant="alert" open={blocked.length > 0} onClose={() => setBlocked([])}>
-        <ul>{blocked.map((reason) => <li key={reason} className="tm-confirm-text">{reason}</li>)}</ul>
+        <ul>{blocked.map((reason) => <li key={reason}>{reason}</li>)}</ul>
       </ConfirmModal>
 
       <ConfirmModal title={data.activation.can_resend ? 'Resend activation link?' : 'Send activation link?'} dialogId="activation" open={activationOpen} locked={activation.isPending} onClose={() => setActivationOpen(false)}  onConfirm={() => activation.mutate()} confirmLabel="Send" busy={activation.isPending} busyLabel="Sending…" confirmDisabled={activation.isPending}>
-        <p className="tm-confirm-text">A WhatsApp message goes to {data.activation.phone || 'the phone on file'}.</p>
+        <p>A WhatsApp message goes to {data.activation.phone || 'the phone on file'}.</p>
       </ConfirmModal>
 
       <DocumentsModal patientId={patientId} open={docsOpen} onClose={() => setDocsOpen(false)} />
@@ -529,37 +523,37 @@ function CaseFormModal({ title, open, busy, form, errors, areas, editing, onChan
   return (
     <FormModal title={title} dialogId={editing ? 'edit-case' : 'create-case'} open={open} locked={busy} onClose={onClose}>
       <form onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-        <fieldset className="tm-form-body" disabled={busy}>
-          <label className="tm-label" htmlFor="case-title">Title</label>
+        <fieldset disabled={busy}>
+          <label htmlFor="case-title">Title</label>
           <Input id="case-title" value={form.title} onChange={(event) => onChange({ ...form, title: event.target.value })} />
-          {field('title') ? <span className="tm-error">{field('title')}</span> : null}
-          <label className="tm-label" htmlFor="case-area">Body area</label>
+          {field('title') ? <span>{field('title')}</span> : null}
+          <label htmlFor="case-area">Body area</label>
           <Select id="case-area" value={form.body_area} onChange={(event) => onChange({ ...form, body_area: event.target.value })}>
             <option value="">Select</option>
             {areas.map((area) => <option key={area} value={area}>{area}</option>)}
           </Select>
-          {field('body_area') ? <span className="tm-error">{field('body_area')}</span> : null}
-          <label className="tm-label" htmlFor="case-severity">Severity</label>
+          {field('body_area') ? <span>{field('body_area')}</span> : null}
+          <label htmlFor="case-severity">Severity</label>
           <Select id="case-severity" value={form.severity} onChange={(event) => onChange({ ...form, severity: event.target.value })}>
             <option value="">Select</option>
             <option value="mild">Mild</option>
             <option value="moderate">Moderate</option>
             <option value="severe">Severe</option>
           </Select>
-          <label className="tm-label" htmlFor="case-date">Start date</label>
+          <label htmlFor="case-date">Start date</label>
           <Input id="case-date" type="date" value={form.injury_date} onChange={(event) => onChange({ ...form, injury_date: event.target.value })} />
-          {field('injury_date') ? <span className="tm-error">{field('injury_date')}</span> : null}
-          <label className="tm-label" htmlFor="case-type">Injury type</label>
+          {field('injury_date') ? <span>{field('injury_date')}</span> : null}
+          <label htmlFor="case-type">Injury type</label>
           <Input id="case-type" value={form.injury_type} onChange={(event) => onChange({ ...form, injury_type: event.target.value })} />
-          <label className="tm-label" htmlFor="case-cause">Cause</label>
+          <label htmlFor="case-cause">Cause</label>
           <Input id="case-cause" value={form.cause} onChange={(event) => onChange({ ...form, cause: event.target.value })} />
-          <label className="tm-label" htmlFor="case-diagnose">Diagnosis</label>
+          <label htmlFor="case-diagnose">Diagnosis</label>
           <Textarea id="case-diagnose" value={form.diagnose} onChange={(event) => onChange({ ...form, diagnose: event.target.value })} />
-          <label className="tm-label" htmlFor="case-notes">Notes</label>
+          <label htmlFor="case-notes">Notes</label>
           <Textarea id="case-notes" value={form.notes} onChange={(event) => onChange({ ...form, notes: event.target.value })} />
           {editing ? (
             <>
-              <label className="tm-label" htmlFor="case-status">Status</label>
+              <label htmlFor="case-status">Status</label>
               <Select id="case-status" value={form.status} onChange={(event) => onChange({ ...form, status: event.target.value })}>
                 <option value="active">Active</option>
                 <option value="on_hold">On hold</option>
@@ -567,7 +561,7 @@ function CaseFormModal({ title, open, busy, form, errors, areas, editing, onChan
               </Select>
               {form.status === 'closed' ? (
                 <>
-                  <label className="tm-label" htmlFor="case-end">End date</label>
+                  <label htmlFor="case-end">End date</label>
                   <Input id="case-end" type="date" value={form.end_date} onChange={(event) => onChange({ ...form, end_date: event.target.value })} />
                 </>
               ) : null}
@@ -610,8 +604,8 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
 
   return (
     <FormModal title="Global documents" dialogId="global-documents" open={open} locked={upload.isPending} onClose={onClose}>
-      <div className="tm-form-body">
-        <label className="tm-label" htmlFor="doc-group">Group</label>
+      <div>
+        <label htmlFor="doc-group">Group</label>
         <Select id="doc-group" value={group} onChange={(event) => setGroup(event.target.value)}>
           {(docs.data ?? [{ key: 'general', title: 'General', open: true, files: [] }]).map((item) => (
             <option key={item.key} value={item.key} disabled={!item.open && item.key !== 'general'}>{item.title}</option>
@@ -620,8 +614,8 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
         <Input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" aria-label="Upload a document" onChange={(event) => { const file = event.target.files?.[0]; if (file) upload.mutate(file); }} />
         {(docs.data ?? []).map((item) => (
           <div key={item.key}>
-            <p className="tm-section__title">{item.title}</p>
-            {item.files.length === 0 ? <p className="tm-hint">No files</p> : item.files.map((file) => (
+            <p>{item.title}</p>
+            {item.files.length === 0 ? <p>No files</p> : item.files.map((file) => (
               <p key={file.id}>
                 <Button variant="secondary" type="button" onClick={async () => {
                   const response = await api.get<{ data: { url: string } }>(`/physio/patients/${encodeURIComponent(patientId)}/documents/${file.kind}/${encodeURIComponent(file.id)}/url`);
@@ -655,7 +649,7 @@ function ExportModal({ patientId, name, fileNo, open, scope, onScope, onClose }:
 
   return (
     <FormModal title="Export patient record" subtitle={`${name}${fileNo ? ` · File No ${fileNo}` : ''}`} dialogId="export-record-modal" open={open} locked={busy} onClose={onClose}>
-      <form className="tm-form-body" onSubmit={async (event) => {
+      <form onSubmit={async (event) => {
         event.preventDefault();
         setBusy(true);
         try {
@@ -668,7 +662,7 @@ function ExportModal({ patientId, name, fileNo, open, scope, onScope, onClose }:
           setBusy(false);
         }
       }}>
-        <div className="tm-type-grid" role="group" aria-label="Export scope">
+        <div role="group" aria-label="Export scope">
           <Button variant="secondary" type="button" onClick={() => onScope('full')}>Full record</Button>
           <Button variant="secondary" type="button" onClick={() => onScope('cases')}>Cases only</Button>
         </div>
@@ -701,60 +695,60 @@ function BookingModal({ patientId, open, onClose, onBooked }: { patientId: strin
   return (
     <FormModal title="Schedule" dialogId="booking" open={open} locked={save.isPending} onClose={onClose}>
       <form onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
-        <fieldset className="tm-form-body" disabled={save.isPending}>
-          <div className="tm-grid">
-            <div className="tm-field">
-              <label className="tm-label" htmlFor="pp-booking-date">Date</label>
+        <fieldset disabled={save.isPending}>
+          <div>
+            <div>
+              <label htmlFor="pp-booking-date">Date</label>
               <Input id="pp-booking-date" type="date" required value={form.bookingDate} onChange={(event) => setForm({ ...form, bookingDate: event.target.value })} />
             </div>
-            <div className="tm-field">
-              <label className="tm-label" htmlFor="pp-booking-hour">Hour</label>
+            <div>
+              <label htmlFor="pp-booking-hour">Hour</label>
               <Input id="pp-booking-hour" value={form.bookingTimeHour} onChange={(event) => setForm({ ...form, bookingTimeHour: event.target.value })} />
             </div>
-            <div className="tm-field">
-              <label className="tm-label" htmlFor="pp-booking-minute">Minute</label>
+            <div>
+              <label htmlFor="pp-booking-minute">Minute</label>
               <Input id="pp-booking-minute" value={form.bookingTimeMinute} onChange={(event) => setForm({ ...form, bookingTimeMinute: event.target.value })} />
             </div>
-            <div className="tm-field">
-              <label className="tm-label" htmlFor="pp-booking-period">AM or PM</label>
+            <div>
+              <label htmlFor="pp-booking-period">AM or PM</label>
               <Select id="pp-booking-period" value={form.bookingTimePeriod} onChange={(event) => setForm({ ...form, bookingTimePeriod: event.target.value })}>
                 <option value="AM">AM</option>
                 <option value="PM">PM</option>
               </Select>
             </div>
-            <div className="tm-field">
-              <label className="tm-label" htmlFor="pp-booking-duration">Duration</label>
+            <div>
+              <label htmlFor="pp-booking-duration">Duration</label>
               <Select id="pp-booking-duration" value={form.bookingDuration} onChange={(event) => setForm({ ...form, bookingDuration: event.target.value })}>
                 {Object.entries(data?.durations ?? { '45': '45 min' }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </Select>
             </div>
-            <div className="tm-field">
-              <label className="tm-label" htmlFor="pp-booking-type">Type</label>
+            <div>
+              <label htmlFor="pp-booking-type">Type</label>
               <Select id="pp-booking-type" value={form.bookingType} onChange={(event) => setForm({ ...form, bookingType: event.target.value })}>
                 {Object.entries(data?.types ?? { followup: 'Follow-up' }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </Select>
             </div>
-            <div className="tm-field">
-              <label className="tm-label" htmlFor="pp-booking-location">Location</label>
+            <div>
+              <label htmlFor="pp-booking-location">Location</label>
               <Select id="pp-booking-location" value={form.bookingLocationType} onChange={(event) => setForm({ ...form, bookingLocationType: event.target.value })}>
                 <option value="clinic">Clinic</option>
                 <option value="private">Private</option>
               </Select>
             </div>
             {form.bookingLocationType === 'clinic' ? (
-              <div className="tm-field">
-                <label className="tm-label" htmlFor="pp-booking-clinic">Clinic location</label>
+              <div>
+                <label htmlFor="pp-booking-clinic">Clinic location</label>
                 <Select id="pp-booking-clinic" value={form.bookingTherapistLocationId || data?.default_location_id || ''} onChange={(event) => setForm({ ...form, bookingTherapistLocationId: event.target.value })}>
                   {(data?.locations ?? []).map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
                 </Select>
               </div>
             ) : null}
-            <div className="tm-field tm-field--full">
-              <label className="tm-label" htmlFor="pp-booking-notes">Notes</label>
+            <div>
+              <label htmlFor="pp-booking-notes">Notes</label>
               <Textarea id="pp-booking-notes" value={form.bookingNotes} onChange={(event) => setForm({ ...form, bookingNotes: event.target.value })} />
             </div>
           </div>
-          {!data?.reminders_enabled && data ? <p className="tm-hint">Reminders are off for this patient.</p> : null}
+          {!data?.reminders_enabled && data ? <p>Reminders are off for this patient.</p> : null}
           <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Booking…">Book appointment</Button>
         </fieldset>
       </form>

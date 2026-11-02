@@ -192,7 +192,7 @@ export function CaseDetailPage() {
   }
 
   if (!data) {
-    return <p className="pcd-case-info-hint">{detail.isError ? 'This case could not be opened.' : 'Loading case…'}</p>;
+    return <p>{detail.isError ? 'This case could not be opened.' : 'Loading case…'}</p>;
   }
 
   const filledActivities = data.activities.filter((field) => field.value);
@@ -201,21 +201,21 @@ export function CaseDetailPage() {
     <Page>
       <PageHeader title="Case" />
 
-    <div className="cd-page-stack">
-      <header className="pcd-page-header">
-        <h1 className="pcd-page-title text-xl! md:text-2xl!">{data.title}</h1>
-        <div className="pcd-header-actions">
+    <div>
+      <header>
+        <h1>{data.title}</h1>
+        <div>
           <Button variant="primary" type="button" disabled={data.closed} onClick={() => { setSessionForm({ date: new Date().toISOString().slice(0, 10), duration: '45', pain_before: '0', pain_after: '0', notes: '' }); setModal('session'); }}>Add session</Button>
-          <PanelLink to={`${data.links.documents}${data.closed ? '' : '&action=upload'}`} className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit">Upload doc</PanelLink>
+          <PanelLink to={`${data.links.documents}${data.closed ? '' : '&action=upload'}`}>Upload doc</PanelLink>
           {data.brief_enabled ? <Button variant="secondary" type="button" onClick={() => setBriefOpen(true)}>Case brief</Button> : null}
         </div>
       </header>
-      <nav className="pcd-record-nav" aria-label="Patient record">
+      <nav aria-label="Patient record">
         <PanelLink to={data.links.profile}>Overview</PanelLink>
         <a href={`/physio-dashboard/patients/case?patient_id=${encodeURIComponent(patientId)}&case_id=${encodeURIComponent(caseId)}`} aria-current="page">Case</a>
         <PanelLink to={data.links.documents}>Files</PanelLink>
       </nav>
-      <nav className="pcd-tabs" role="tablist" aria-label="Case detail sections">
+      <nav role="tablist" aria-label="Case detail sections">
         {(['main', 'sessions', 'assessments'] as const).map((key) => (
           <Button variant="secondary" key={key} type="button" role="tab" id={`pcd-tab-${key}`} aria-selected={tab === key} onClick={() => setTab(key)}>
             {key === 'main' ? 'Main' : key === 'sessions' ? 'Sessions' : 'Assessments'}
@@ -224,25 +224,25 @@ export function CaseDetailPage() {
       </nav>
 
       {tab === 'main' ? (
-        <div id="pcd-tab-panel-main" className="pcd-tab-panel" role="tabpanel">
-          <section id="case-info-section" className="pcd-case-info-section" aria-label="Case info">
-            <div className="pcd-case-facts" role="list">
+        <div id="pcd-tab-panel-main" role="tabpanel">
+          <section id="case-info-section" aria-label="Case info">
+            <div role="list">
               <Fact label="Case type" value={data.injury_type} />
               <Fact label="Cause" value={data.cause} />
-              <div className="pcd-case-fact pcd-case-fact--diagnosis" role="listitem">
-                <span className="pcd-case-fact__k">Diagnosis</span>
-                {data.diagnose ? <span className="pcd-case-fact__v pcd-case-fact__v--pre">{data.diagnose}</span> : <span className="pcd-case-fact__v is-empty">No diagnosis yet</span>}
-                {!data.assessment_completed && !data.diagnose ? <p className="pcd-case-info-hint">Assign and fill a physical examination template first, then write the diagnosis here.</p> : null}
+              <div role="listitem">
+                <span>Diagnosis</span>
+                {data.diagnose ? <span>{data.diagnose}</span> : <span>No diagnosis yet</span>}
+                {!data.assessment_completed && !data.diagnose ? <p>Assign and fill a physical examination template first, then write the diagnosis here.</p> : null}
               </div>
               <Fact label="Status" value={data.status_label} />
               <Fact label="Severity" value={data.severity_label} />
               <Fact label="Body area" value={data.body_area} />
-              <div className="pcd-case-fact" role="listitem">
-                <span className="pcd-case-fact__k">Timeline</span>
-                <span className="pcd-case-fact__v">{data.injury_date_label ?? '—'}{data.end_date_label ? <><span className="pcd-case-fact__sep">→</span> {data.end_date_label}</> : <><span className="pcd-case-fact__sep">·</span> <span className="pcd-meta-line__ongoing">Ongoing</span></>}</span>
+              <div role="listitem">
+                <span>Timeline</span>
+                <span>{data.injury_date_label ?? '—'}{data.end_date_label ? <><span>→</span> {data.end_date_label}</> : <><span>·</span> <span>Ongoing</span></>}</span>
               </div>
             </div>
-            <div className="pcd-case-notes-grid">
+            <div>
               <Block title="Notes" text={data.notes} empty="No notes yet" onEdit={data.closed ? undefined : () => { setNotes(data.notes ?? ''); setModal('notes'); }} />
               <Block title="Referral" text={data.referral.map((field) => `${field.label}: ${field.value}`).join('\n') || null} empty="No referral details" onEdit={data.closed ? undefined : () => { setReferral({ reffered_by: data.referral_form.reffered_by ?? '', referred_date: data.referral_form.referred_date ?? '', note: data.referral_form.note ?? '', pmh: data.referral_form.pmh ?? '', family_history: data.referral_form.family_history ?? '', general_health_status: data.referral_form.general_health_status ?? '', referral_medication: data.referral_form.referral_medication ?? '', diagnosis: data.referral_form.diagnosis ?? '' }); setModal('referral'); }} />
               <Block title="Activities" text={filledActivities.map((field) => `${field.label}:\n${field.value}`).join('\n\n') || null} empty="No activities recorded" onEdit={data.closed ? undefined : () => { setActivities({ personal: data.activities_form.personal ?? '', work: data.activities_form.work ?? '', leisure: data.activities_form.leisure ?? '', devices: data.activities_form.devices ?? '' }); setModal('activities'); }} />
@@ -252,7 +252,7 @@ export function CaseDetailPage() {
               <PainImage variant="thumb" points={data.pain_points} alt="Pain map thumbnail" />
               <span>{data.pain_points.length} point{data.pain_points.length === 1 ? '' : 's'}</span>
             </Button>
-            <div className="pcd-header-actions">
+            <div>
               {!data.closed ? <Button variant="secondary" type="button" onClick={() => { setInfo({ diagnose: data.diagnose ?? '', injury_type: data.injury_type ?? '', cause: data.cause ?? '', status: data.status === 'on_hold' ? 'on_hold' : 'active', severity: data.severity ?? '', body_area: data.body_area ?? '' }); setModal('info'); }}>Edit case</Button> : null}
               {!data.closed ? <Button variant="secondary" type="button" onClick={() => { setEndDate(new Date().toISOString().slice(0, 10)); setModal('close'); }}>Close case</Button> : <Button variant="secondary" type="button" onClick={() => mutate.mutate({ method: 'post', path: `${base()}/reopen` })}>Reopen case</Button>}
               {!data.closed ? <Button variant="secondary" type="button" onClick={() => { setDeleteText(''); setModal('delete'); }}>Delete case</Button> : null}
@@ -262,41 +262,41 @@ export function CaseDetailPage() {
       ) : null}
 
       {tab === 'sessions' ? (
-        <div id="pcd-tab-panel-sessions" className="pcd-tab-panel" role="tabpanel">
+        <div id="pcd-tab-panel-sessions" role="tabpanel">
           {data.sessions.length === 0 ? <EmptyState title="No sessions yet" description="Add a session to record treatment, exercises, and payment." /> : (
-            <div className="pcd-session-carousel">
+            <div>
               {data.sessions.map((card) => (
                 <Button variant="secondary" key={card.id} type="button" onClick={() => selectSession(card.id)}>
-                  <span className="pcd-session-card__date">{card.date_label}</span>
+                  <span>{card.date_label}</span>
                   <span>{card.duration ? `${card.duration} min` : ''}{card.pain_before !== null || card.pain_after !== null ? ` · Pain ${card.pain_before ?? '—'}→${card.pain_after ?? '—'}` : ''}</span>
                 </Button>
               ))}
             </div>
           )}
           {session.data ? (
-            <section className="pcd-session-panel" aria-label="Session">
-              <h2 className="pcd-page-title">{session.data.date_label}</h2>
-              <div className="pcd-case-block">
-                <p className="pcd-case-block__label">Treatment</p>
-                {session.data.treatment ? <p className="pcd-case-fact__v pcd-case-fact__v--pre">{session.data.treatment}</p> : <p className="pcd-case-fact__v is-empty">No treatment notes</p>}
+            <section aria-label="Session">
+              <h2>{session.data.date_label}</h2>
+              <div>
+                <p>Treatment</p>
+                {session.data.treatment ? <p>{session.data.treatment}</p> : <p>No treatment notes</p>}
                 {!data.closed ? <Button variant="secondary" type="button" onClick={() => { setTreatment(session.data?.treatment ?? ''); setModal('treatment'); }}>Edit treatment</Button> : null}
               </div>
-              <div className="pcd-case-block">
-                <p className="pcd-case-block__label">Exercises</p>
+              <div>
+                <p>Exercises</p>
                 {session.data.exercises.length === 0 ? <EmptyState size="compact" title="No exercises logged" description="Add an exercise to this session." /> : (
                   <ul>{session.data.exercises.map((row) => <li key={row.id}>{row.name}{row.sets ? ` · ${row.sets} sets` : ''}{row.reps ? ` · ${row.reps} reps` : ''}</li>)}</ul>
                 )}
                 {!data.closed ? <Button variant="secondary" type="button" onClick={() => setModal('exercise')}>Add exercise</Button> : null}
               </div>
-              <div className="pcd-case-block">
-                <p className="pcd-case-block__label">Templates</p>
-                {session.data.templates.length === 0 ? <p className="pcd-case-fact__v is-empty">No templates assigned</p> : (
+              <div>
+                <p>Templates</p>
+                {session.data.templates.length === 0 ? <p>No templates assigned</p> : (
                   <ul>{session.data.templates.map((row) => <li key={row.id}>{row.name} · {row.filled ? 'Filled' : 'Pending'}</li>)}</ul>
                 )}
                 {!data.closed ? <Button variant="secondary" type="button" onClick={() => setModal('template')}>Assign template</Button> : null}
               </div>
-              <div className="pcd-case-block">
-                <p className="pcd-case-block__label">Payment</p>
+              <div>
+                <p>Payment</p>
                 <p>{session.data.payment.total} · {session.data.payment.count} payment{session.data.payment.count === 1 ? '' : 's'}</p>
                 {!data.closed ? <Button variant="secondary" type="button" onClick={() => { setAmount(''); setPayDate(session.data?.date ?? ''); setModal('payment'); }}>Record payment</Button> : null}
               </div>
@@ -307,7 +307,7 @@ export function CaseDetailPage() {
       ) : null}
 
       {tab === 'assessments' ? (
-        <div id="pcd-tab-panel-assessments" className="pcd-tab-panel" role="tabpanel">
+        <div id="pcd-tab-panel-assessments" role="tabpanel">
           {data.assessments.length === 0 ? <EmptyState title="No assessments yet" description="Assign a case template to start an assessment." /> : (
             <ul>{data.assessments.map((row) => <li key={row.id}>{row.name} · {row.filled ? 'Done' : 'Pending'}</li>)}</ul>
           )}
@@ -318,7 +318,7 @@ export function CaseDetailPage() {
       <FormModal title="Add session" open={modal === 'session'} dialogId="add-session" locked={mutate.isPending} onClose={() => setModal(null)}>
         <label htmlFor="session-date">Date</label>
         <Input id="session-date" type="date" value={sessionForm.date} onChange={(event) => setSessionForm({ ...sessionForm, date: event.target.value })} />
-        {errors.sessionForm_date ? <p className="tm-error" role="alert">{errors.sessionForm_date}</p> : null}
+        {errors.sessionForm_date ? <p role="alert">{errors.sessionForm_date}</p> : null}
         <label htmlFor="session-duration">Duration (minutes)</label>
         <Input id="session-duration" value={sessionForm.duration} onChange={(event) => setSessionForm({ ...sessionForm, duration: event.target.value })} />
         <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions`, body: { sessionForm_date: sessionForm.date, sessionForm_duration: sessionForm.duration === '' ? null : Number(sessionForm.duration), sessionForm_pain_before: Number(sessionForm.pain_before), sessionForm_pain_after: Number(sessionForm.pain_after), sessionForm_notes: sessionForm.notes } })} busy={mutate.isPending} busyLabel="Saving…">Save session</Button>
@@ -341,7 +341,7 @@ export function CaseDetailPage() {
         <Select aria-label="Body area" value={info.body_area} onChange={(event) => setInfo({ ...info, body_area: event.target.value })}>
           {data.body_areas.map((area) => <option key={area} value={area}>{area}</option>)}
         </Select>
-        {errors.caseEdit_body_area ? <p className="tm-error" role="alert">{errors.caseEdit_body_area}</p> : null}
+        {errors.caseEdit_body_area ? <p role="alert">{errors.caseEdit_body_area}</p> : null}
         <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/info`, body: { caseEdit_diagnose: info.diagnose, caseEdit_injury_type: info.injury_type, caseEdit_cause: info.cause, caseEdit_status: info.status, caseEdit_severity: info.severity || null, caseEdit_body_area: info.body_area, caseEdit_notes: data.notes, caseEdit_discharge_summary: data.discharge_summary } })} busy={mutate.isPending} busyLabel="Saving…">Save changes</Button>
       </FormModal>
 
@@ -362,23 +362,23 @@ export function CaseDetailPage() {
       <TextModal title="Discharge summary" open={modal === 'discharge'} value={discharge} error={errors.caseFieldEdit_discharge_summary} busy={mutate.isPending} onChange={setDischarge} onClose={() => setModal(null)} onSave={() => mutate.mutate({ method: 'put', path: `${base()}/discharge`, body: { caseFieldEdit_discharge_summary: discharge } })} />
 
       <FormModal title="Pain Map" subtitle="Case Info" open={modal === 'pain'} dialogId="pain-map" size="wide" locked={mutate.isPending} onClose={() => setModal(null)}>
-        {data.closed ? <p className="pcd-case-info-hint">This case is closed — the pain map is read-only.</p> : (
-          <div className="pcd-pain-map-editor__severities">
+        {data.closed ? <p>This case is closed — the pain map is read-only.</p> : (
+          <div>
             {['mild', 'moderate', 'severe'].map((level) => (
               <Button variant="secondary" key={level} type="button" onClick={() => setSeverity(level)}>{level}</Button>
             ))}
           </div>
         )}
-        <div className="pcd-pain-map-editor">
-          <div className={`pcd-pain-map-editor__canvas${data.closed ? ' is-readonly' : ''}`} onClick={(event) => {
+        <div>
+          <div onClick={(event) => {
             if (data.closed) return;
             const rect = event.currentTarget.getBoundingClientRect();
             setPoints((current) => [...current, { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height, severity }]);
           }}>
             <PainImage variant="full" points={points} alt="Pain map body chart" />
           </div>
-          <div className="pcd-pain-map-editor__actions">
-            <span className="pcd-pain-map-editor__count">{points.length} points</span>
+          <div>
+            <span>{points.length} points</span>
             {!data.closed ? (
               <span>
                 <Button variant="secondary" type="button" onClick={() => setPoints((current) => current.slice(0, -1))}>Undo</Button>
@@ -392,7 +392,7 @@ export function CaseDetailPage() {
 
       <FormModal title="Treatment" open={modal === 'treatment'} dialogId="treatment" locked={mutate.isPending} onClose={() => setModal(null)}>
         <Textarea value={treatment} onChange={(event) => setTreatment(event.target.value)} />
-        {errors.sessionTreatmentDraft ? <p className="tm-error" role="alert">{errors.sessionTreatmentDraft}</p> : null}
+        {errors.sessionTreatmentDraft ? <p role="alert">{errors.sessionTreatmentDraft}</p> : null}
         <Button variant="primary" type="button" disabled={mutate.isPending || sessionId === ''} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/treatment`, body: { sessionTreatmentDraft: treatment } })} busy={mutate.isPending} busyLabel="Saving…">Save treatment</Button>
       </FormModal>
 
@@ -402,14 +402,14 @@ export function CaseDetailPage() {
             <option value="">Select an exercise</option>
             {exercises.data.data.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
           </Select>
-        ) : <p className="pcd-case-info-hint">No active exercises.</p>}
-        {errors.exerciseForm_exercise_id ? <p className="tm-error" role="alert">{errors.exerciseForm_exercise_id}</p> : null}
+        ) : <p>No active exercises.</p>}
+        {errors.exerciseForm_exercise_id ? <p role="alert">{errors.exerciseForm_exercise_id}</p> : null}
         <Button variant="primary" type="button" disabled={mutate.isPending || exerciseId === ''} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/exercises`, body: { exerciseForm_exercise_id: exerciseId } })} busy={mutate.isPending} busyLabel="Adding…">Add exercise</Button>
       </FormModal>
 
       <FormModal title="Record payment" open={modal === 'payment'} dialogId="session-payment" locked={mutate.isPending} onClose={() => setModal(null)}>
         <Input aria-label="Amount" value={amount} onChange={(event) => setAmount(event.target.value)} />
-        {errors['paymentForm.amount'] ? <p className="tm-error" role="alert">{errors['paymentForm.amount']}</p> : null}
+        {errors['paymentForm.amount'] ? <p role="alert">{errors['paymentForm.amount']}</p> : null}
         <Input type="date" aria-label="Payment date" value={payDate} onChange={(event) => setPayDate(event.target.value)} />
         <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/payment`, body: { paymentForm: { amount, transactionDate: payDate } } })} busy={mutate.isPending} busyLabel="Recording…">Record payment</Button>
       </FormModal>
@@ -424,24 +424,24 @@ export function CaseDetailPage() {
 
       <FormModal title="Close case" open={modal === 'close'} dialogId="close-case" locked={mutate.isPending} onClose={() => setModal(null)}>
         <Input type="date" aria-label="End date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
-        {errors.closeCaseForm_end_date ? <p className="tm-error" role="alert">{errors.closeCaseForm_end_date}</p> : null}
+        {errors.closeCaseForm_end_date ? <p role="alert">{errors.closeCaseForm_end_date}</p> : null}
         <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/close`, body: { closeCaseForm_end_date: endDate } })} busy={mutate.isPending} busyLabel="Closing…">Close case</Button>
       </FormModal>
 
       <ConfirmModal title="Delete case?" open={modal === 'delete'} dialogId="delete-case" locked={mutate.isPending} onClose={() => setModal(null)}  onConfirm={() => mutate.mutate({ method: 'delete', path: base(), body: { confirm: deleteText } })} confirmDisabled={deleteText !== 'DELETE' || mutate.isPending} variant="danger">
-        <p className="tm-confirm-text">Type DELETE to remove this case.</p>
+        <p>Type DELETE to remove this case.</p>
         <Input aria-label="Type DELETE" value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
       </ConfirmModal>
       <ConfirmModal title="Delete session?" open={modal === 'delete-session'} dialogId="delete-session" locked={mutate.isPending} onClose={() => setModal(null)}  onConfirm={() => mutate.mutate({ method: 'delete', path: `${base()}/sessions/${encodeURIComponent(sessionId)}`, body: { confirm: deleteText } })} confirmDisabled={deleteText !== 'DELETE' || mutate.isPending} variant="danger">
-        <p className="tm-confirm-text">Type DELETE to remove this session.</p>
+        <p>Type DELETE to remove this session.</p>
         <Input aria-label="Type DELETE" value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
       </ConfirmModal>
 
       <FormModal title="Case brief" subtitle={data.usage.enabled ? `${data.usage.used} of ${data.usage.limit}` : 'Not enabled'} open={briefOpen} dialogId="case-brief" size="wide" locked={mutate.isPending} onClose={() => setBriefOpen(false)}>
-        <div className="pcd-usage-meter" role="meter" aria-valuenow={data.usage.percent} aria-valuemin={0} aria-valuemax={100}>
+        <div role="meter" aria-valuenow={data.usage.percent} aria-valuemin={0} aria-valuemax={100}>
           <span style={{ width: `${data.usage.percent}%` }} />
         </div>
-        {brief.data?.failed_message ? <p className="tm-error" role="alert">{brief.data.failed_message}</p> : null}
+        {brief.data?.failed_message ? <p role="alert">{brief.data.failed_message}</p> : null}
         {(brief.data?.sections_en ?? []).map((section, index) => (
           <article key={`${section.heading ?? 'section'}-${index}`}>
             {section.heading ? <h3>{section.heading}</h3> : null}
@@ -462,9 +462,9 @@ export function CaseDetailPage() {
 
 function Fact({ label, value }: { label: string; value: string | null }) {
   return (
-    <div className="pcd-case-fact" role="listitem">
-      <span className="pcd-case-fact__k">{label}</span>
-      <span className={`pcd-case-fact__v${value ? '' : ' is-empty'}`}>{value || '—'}</span>
+    <div role="listitem">
+      <span>{label}</span>
+      <span>{value || '—'}</span>
     </div>
   
   );
@@ -472,12 +472,12 @@ function Fact({ label, value }: { label: string; value: string | null }) {
 
 function Block({ title, text, empty, onEdit }: { title: string; text: string | null; empty: string; onEdit?: () => void }) {
   return (
-    <div className="pcd-case-block">
-      <div className="pcd-case-block__head">
-        <p className="pcd-case-block__label">{title}</p>
+    <div>
+      <div>
+        <p>{title}</p>
         {onEdit ? <Button variant="secondary" type="button" onClick={onEdit}>Edit</Button> : null}
       </div>
-      {text ? <p className="pcd-case-fact__v pcd-case-fact__v--pre">{text}</p> : <p className="pcd-case-fact__v is-empty">{empty}</p>}
+      {text ? <p>{text}</p> : <p>{empty}</p>}
     </div>
   
   );
@@ -486,14 +486,14 @@ function Block({ title, text, empty, onEdit }: { title: string; text: string | n
 function PainImage({ variant, points, alt }: { variant: 'thumb' | 'full'; points: Point[]; alt: string }) {
   const base = variant === 'thumb' ? '/Images/pain_image-thumb' : '/Images/pain_image';
   return (
-    <div className="pcd-pain-map-editor__canvas-wrap">
-      <picture className="pcd-pain-map-picture">
+    <div>
+      <picture>
         <source srcSet={`${base}.avif`} type="image/avif" />
         <source srcSet={`${base}.webp`} type="image/webp" />
-        <img src={variant === 'thumb' ? `${base}.webp` : '/Images/pain_image.png'} alt={alt} className="pcd-pain-map-editor__image" width={variant === 'thumb' ? 220 : 1103} height={variant === 'thumb' ? 195 : 976} />
+        <img src={variant === 'thumb' ? `${base}.webp` : '/Images/pain_image.png'} alt={alt} width={variant === 'thumb' ? 220 : 1103} height={variant === 'thumb' ? 195 : 976} />
       </picture>
-      <div className="pcd-pain-map-editor__markers" aria-hidden="true">
-        {points.map((point, index) => <span key={`${point.x}-${point.y}-${index}`} className={`pcd-pain-map-marker pcd-pain-map-marker--${point.severity}`} style={markerStyle(point)} />)}
+      <div aria-hidden="true">
+        {points.map((point, index) => <span key={`${point.x}-${point.y}-${index}`} style={markerStyle(point)} />)}
       </div>
     </div>
   
@@ -504,7 +504,7 @@ function TextModal({ title, open, value, error, busy, onChange, onClose, onSave 
   return (
     <FormModal title={title} open={open} dialogId={title} locked={busy} onClose={onClose}>
       <Textarea value={value} onChange={(event) => onChange(event.target.value)} />
-      {error ? <p className="tm-error" role="alert">{error}</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
       <Button variant="primary" type="button" disabled={busy} onClick={onSave} busy={busy} busyLabel="Saving…">Save changes</Button>
     </FormModal>
   

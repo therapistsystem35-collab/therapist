@@ -116,11 +116,11 @@ export function CaseDocumentsPage(): ReactNode {
   });
 
   if (patientId === '' || caseId === '') {
-    return <h1 className="pcd-page-title">Documents</h1>;
+    return <h1>Documents</h1>;
   }
 
   if (query.isPending || !query.data) {
-    return <h1 className="pcd-page-title">Documents</h1>;
+    return <h1>Documents</h1>;
   }
 
   const data = query.data;
@@ -129,41 +129,41 @@ export function CaseDocumentsPage(): ReactNode {
     <Page>
       <PageHeader title="Documents" />
 
-    <div className="case-detail-page">
+    <div>
       {data.closed ? (
-        <div className="pcd-callout pcd-callout--warning" role="status">
-          <LockClosedIcon className="pcd-callout__icon pcd-icon pcd-icon--md" aria-hidden="true" />
+        <div role="status">
+          <LockClosedIcon aria-hidden="true" />
           <p>
             This case is closed. Data is read-only. Use <strong>Reopen Case</strong> to make changes.
           </p>
         </div>
       ) : null}
 
-      <header className="pcd-page-header">
+      <header>
         <div>
-          <h1 className="pcd-page-title text-xl! md:text-2xl!">Documents</h1>
-          <p className="pcd-section__sub mt-1">Files attached to {data.title || 'this case'}</p>
+          <h1>Documents</h1>
+          <p>Files attached to {data.title || 'this case'}</p>
         </div>
         {!data.closed && !uploadOpen ? (
-          <div className="pcd-header-actions">
+          <div>
             <Button variant="secondary" type="button" onClick={() => { setError(''); setUploadOpen(true); }}>
-              <ArrowUpTrayIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" />
-              <span className="pcd-btn__label">Upload doc</span>
+              <ArrowUpTrayIcon aria-hidden="true" />
+              <span>Upload doc</span>
             </Button>
           </div>
         ) : null}
       </header>
 
-      {error !== '' ? <p className="pcd-field-error">{error}</p> : null}
+      {error !== '' ? <p>{error}</p> : null}
 
-      <div className="pcd-card pcd-card--table pcd-documents-card" aria-labelledby="pcd-documents-heading">
-        <div className="pcd-section__body-pad">
+      <div aria-labelledby="pcd-documents-heading">
+        <div>
           {uploadOpen ? (
-            <div className="pcd-documents-upload">
-              <div className="pcd-documents-upload__grid">
+            <div>
+              <div>
                 <div>
-                  <label className="pcd-label" htmlFor="case-upload-file">
-                    File <span className="pcd-req">*</span>
+                  <label htmlFor="case-upload-file">
+                    File <span>*</span>
                   </label>
                   <Input
                     id="case-upload-file"
@@ -172,17 +172,17 @@ export function CaseDocumentsPage(): ReactNode {
 
                     onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                   />
-                  <p className="pcd-field-hint">PDF, JPG, PNG — max 20MB</p>
+                  <p>PDF, JPG, PNG — max 20MB</p>
                 </div>
                 <div>
-                  <label className="pcd-label" htmlFor="case-upload-category">Category</label>
+                  <label htmlFor="case-upload-category">Category</label>
                   <Select id="case-upload-category" value={category} onChange={(event) => setCategory(event.target.value)}>
                     <option value="">— Select —</option>
                     {CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
                   </Select>
                 </div>
               </div>
-              <div className="pcd-documents-upload__actions">
+              <div>
                 <Button variant="ghost" type="button" onClick={() => { setUploadOpen(false); setError(''); }}>Cancel</Button>
                 <Button variant="primary" type="button" disabled={upload.isPending} onClick={() => upload.mutate()} busy={upload.isPending} busyLabel="Uploading…">Upload</Button>
               </div>
@@ -195,54 +195,54 @@ export function CaseDocumentsPage(): ReactNode {
 
           {data.documents.length > 0 ? (
             <>
-              <table className="pcd-table pcd-table--docs hidden md:table">
+              <table className="hidden">
                 <thead>
                   <tr>
-                    <th className="pcd-table__th pcd-table__th--file">File</th>
-                    <th className="pcd-table__th pcd-table__th--category">Category</th>
-                    <th className="pcd-table__th pcd-table__th--type">Type</th>
-                    <th className="pcd-table__th pcd-table__th--size">Size</th>
-                    <th className="pcd-table__th pcd-table__th--date">Date</th>
-                    <th className="pcd-table__th pcd-table__th--action">Actions</th>
+                    <th>File</th>
+                    <th>Category</th>
+                    <th>Type</th>
+                    <th>Size</th>
+                    <th>Date</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.documents.map((document) => (
                     deletingId === document.id ? (
-                      <tr key={document.id} className="pcd-table__row pcd-table__row--danger">
-                        <td colSpan={5} className="pcd-table__td">
-                          <p className="pcd-docs-delete-prompt">Delete <strong>{document.file_name}</strong>?</p>
+                      <tr key={document.id}>
+                        <td colSpan={5}>
+                          <p>Delete <strong>{document.file_name}</strong>?</p>
                         </td>
-                        <td className="pcd-table__td pcd-table__td--right">
-                          <div className="pcd-row-actions">
+                        <td>
+                          <div>
                             <Button variant="danger" type="button" disabled={remove.isPending} onClick={() => remove.mutate(document.id)} busy={remove.isPending} busyLabel="Deleting…">Delete</Button>
                             <Button variant="ghost" type="button" onClick={() => setDeletingId(null)}>Cancel</Button>
                           </div>
                         </td>
                       </tr>
                     ) : (
-                      <tr key={document.id} className="pcd-table__row">
-                        <td className="pcd-table__td pcd-table__td--truncate">
-                          <span className="pcd-table__truncate pcd-table__truncate--file" title={document.file_name_truncated ? document.file_name : undefined}>
+                      <tr key={document.id}>
+                        <td>
+                          <span title={document.file_name_truncated ? document.file_name : undefined}>
                             {document.file_name_preview}
                           </span>
                         </td>
-                        <td className="pcd-table__td pcd-table__td--truncate">
-                          <span className="pcd-table__truncate" title={document.category_truncated ? document.category ?? undefined : undefined}>
+                        <td>
+                          <span title={document.category_truncated ? document.category ?? undefined : undefined}>
                             {document.category_preview ?? '—'}
                           </span>
                         </td>
-                        <td className="pcd-table__td pcd-table__td--type">{document.file_type}</td>
-                        <td className="pcd-table__td pcd-table__td--size">{document.size}</td>
-                        <td className="pcd-table__td pcd-table__td--nowrap">{document.date}</td>
-                        <td className="pcd-table__td pcd-table__td--right">
-                          <div className="pcd-row-actions">
+                        <td>{document.file_type}</td>
+                        <td>{document.size}</td>
+                        <td>{document.date}</td>
+                        <td>
+                          <div>
                             <Button variant="secondary" type="button" aria-label={`Download ${document.file_name}`} title="Download" onClick={() => download.mutate(document.id)}>
-                              <ArrowDownTrayIcon className="pcd-icon" aria-hidden="true" />
+                              <ArrowDownTrayIcon aria-hidden="true" />
                             </Button>
                             {!data.closed ? (
                               <Button variant="danger" type="button" aria-label={`Delete ${document.file_name}`} title="Delete" onClick={() => setDeletingId(document.id)}>
-                                <TrashIcon className="pcd-icon" aria-hidden="true" />
+                                <TrashIcon aria-hidden="true" />
                               </Button>
                             ) : null}
                           </div>
@@ -253,37 +253,37 @@ export function CaseDocumentsPage(): ReactNode {
                 </tbody>
               </table>
 
-              <div className="block md:hidden pcd-documents-mobile">
+              <div className="md:hidden">
                 {data.documents.map((document) => (
                   deletingId === document.id ? (
-                    <div key={document.id} className="pcd-documents-mobile__item pcd-documents-mobile__item--danger">
-                      <p className="pcd-docs-delete-prompt">Delete <strong>{document.file_name}</strong>?</p>
-                      <div className="pcd-row-actions pcd-row-actions--stretch">
+                    <div key={document.id}>
+                      <p>Delete <strong>{document.file_name}</strong>?</p>
+                      <div>
                         <Button variant="danger" type="button" disabled={remove.isPending} onClick={() => remove.mutate(document.id)} busy={remove.isPending} busyLabel="Deleting…">Delete</Button>
                         <Button variant="ghost" type="button" onClick={() => setDeletingId(null)}>Cancel</Button>
                       </div>
                     </div>
                   ) : (
-                    <div key={document.id} className="pcd-documents-mobile__item">
-                      <div className="pcd-documents-mobile__main">
-                        <PaperClipIcon className="pcd-icon pcd-icon--md pcd-documents-mobile__icon" aria-hidden="true" />
-                        <div className="pcd-documents-mobile__copy min-w-0">
-                          <p className="pcd-documents-mobile__name" title={document.file_name_truncated ? document.file_name : undefined}>{document.file_name_preview}</p>
-                          <div className="pcd-documents-mobile__meta">
-                            {document.category_preview ? <span className="pcd-documents-mobile__category">{document.category_preview}</span> : null}
-                            <span className="pcd-documents-mobile__type">{document.file_type}</span>
-                            <span className="pcd-documents-mobile__size">{document.size}</span>
-                            <span className="pcd-documents-mobile__date">{document.date}</span>
+                    <div key={document.id}>
+                      <div>
+                        <PaperClipIcon aria-hidden="true" />
+                        <div className="min-w-0">
+                          <p title={document.file_name_truncated ? document.file_name : undefined}>{document.file_name_preview}</p>
+                          <div>
+                            {document.category_preview ? <span>{document.category_preview}</span> : null}
+                            <span>{document.file_type}</span>
+                            <span>{document.size}</span>
+                            <span>{document.date}</span>
                           </div>
                         </div>
                       </div>
-                      <div className="pcd-row-actions">
+                      <div>
                         <Button variant="secondary" type="button" aria-label={`Download ${document.file_name}`} title="Download" onClick={() => download.mutate(document.id)}>
-                          <ArrowDownTrayIcon className="pcd-icon" aria-hidden="true" />
+                          <ArrowDownTrayIcon aria-hidden="true" />
                         </Button>
                         {!data.closed ? (
                           <Button variant="danger" type="button" aria-label={`Delete ${document.file_name}`} title="Delete" onClick={() => setDeletingId(document.id)}>
-                            <TrashIcon className="pcd-icon" aria-hidden="true" />
+                            <TrashIcon aria-hidden="true" />
                           </Button>
                         ) : null}
                       </div>
