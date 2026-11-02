@@ -311,11 +311,20 @@ Several agent sessions committed in parallel during 10C, so the one-owner rule d
 
 #### Stage 10D — Clean test environment and the last real Pest failures
 
-- [ ] Each agent or CI job uses its own test database (`DB_DATABASE=therapist_testing_<name>`, as `therapist_testing_iso` already does). Never two `php artisan test` runs on one database.
-- [ ] Run full Pest once, alone, on a freshly migrated database. Only the failures from that run count.
-- [ ] Known real failure: `PatientActivationLinkTest` (5 tests, red when run alone). Fix it.
-- [ ] Re-check the older list from the Stage 9 and 10 runs (`TurnstileEnforcementTest`, `LoginLockoutTest`, `OutboundMessageLoggingTest`, `AppointmentClockEngineTest`, `PhysioExportQueueTest`, `ExerciseProgramPdfTest`, `ApplySecurityHeadersTest`, `CdnResourceIntegrityTest`, `AutoGraceLifecycleTest`, `AdminCompanyExpensesAndAnalyticsTest`, `TherapistSubscription*`). Fix each one that is still red in the clean run.
+- [x] Each agent or CI job uses its own test database (`DB_DATABASE=therapist_testing_<name>`, as `therapist_testing_iso` already does). Never two `php artisan test` runs on one database.
+- [x] Run full Pest once, alone, on a freshly migrated database. Only the failures from that run count.
+- [x] Known real failure: `PatientActivationLinkTest` (5 tests, red when run alone). Fix it.
+- [x] Re-check the older list from the Stage 9 and 10 runs (`TurnstileEnforcementTest`, `LoginLockoutTest`, `OutboundMessageLoggingTest`, `AppointmentClockEngineTest`, `PhysioExportQueueTest`, `ExerciseProgramPdfTest`, `ApplySecurityHeadersTest`, `CdnResourceIntegrityTest`, `AutoGraceLifecycleTest`, `AdminCompanyExpensesAndAnalyticsTest`, `TherapistSubscription*`). Fix each one that is still red in the clean run.
 - [ ] Green: full Pest with 0 failures locally, then the `tests` workflow (Pint + Unit + Feature with `tsc` / `build` / `budget`) green in CI.
+
+**10D result (2026-11-03):**
+
+- **Own database per run.** Both guards (`tests/Support/assert-test-database.php`, `tests/TestCase.php`) accept `therapist_testing_<name>` and ParaTest clones, and a local run creates its database on first use (`d20e8dd6`). Run with `docker compose exec -T -e PEST_DB_DATABASE=therapist_testing_<name> app php -d memory_limit=2G artisan test --compact`. The default 512 MB runs out in a single process.
+- **First clean run** (`therapist_testing_agent10d`): 4,974 passed, 2 failed, 2 skipped. Both failures were `BlogArabicToggleTest`: `symfony/yaml` came in through a package that `ff566d79` dropped. `c7cfd767` requires it directly.
+- **`PatientActivationLinkTest`**: 13/13 when run alone. It was fixed by `3db205cf`, which asserts the SPA activation state.
+- **Older list**: every class on it passed in the clean run.
+- **Pint**: `pint --test` (the first CI job) had 52 style issues left by the dead-code sweep. `89237e6b` fixes them, formatting only.
+- **Final run** on a fresh database (`therapist_testing_agent10dfinal`): **4,976 passed, 0 failed, 2 skipped** (522 s). The skips are the library-image tests that need assets that are not on this machine. `tsc`, `npm run build`, `npm run budget`, and the Architecture suite (58) are green.
 
 ### Stage 11 — Final
 
