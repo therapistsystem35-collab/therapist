@@ -1,7 +1,7 @@
 # Real React UI — the full plan
 
 **Date:** 2026-11-01
-**Status:** Stages 0–3 done; Stage 5 Patient portal (section 6.1) done. Parallel Physio/Admin page work continues. Next per this file: finish Stage 4 leftovers if any, then Stage 6 Physio pages.
+**Status:** Stages 0–3 and Stage 5 (Patient) and Stage 8 (auth/booking/public) done. Parallel Physio/Admin (Stages 4/6/7) continue. Next: finish remaining portal pages, then Stage 9 CSS deletion.
 **Comes after:** `6-design-system-plan.md` (Phases 0–8 done). This file replaces Phase 9 of that plan and adds the work that plan did not cover.
 **Verification:** automated only. No screenshots and no manual walkthroughs. Every step ends with the standard check (section 3.1).
 
@@ -387,3 +387,4 @@ Fill this in at the end of each stage with the output of `scripts/ui-debt.sh`. T
 | 2026-11-01 | 3.5–3.8 | 67239 | 1025 | 24 | 0 | 3209 | 82 | `FilamentMain` is gone. Physio content is `wide`; Patient and Admin are `default`. `fi-body` and `fi-panel-*` sit on an inner wrapper in `spa.blade.php` (auth, booking, and public already had none on `<body>`). The old shell stylesheets and `resources/css/laralcn-*.css` are deleted. Shells fail on `tm-`, `fi-`, `laralcn-`, and raw controls. `tsc` and the architecture suite (42) passed. The standard check is still open. |
 | 2026-11-02 | 4 | 40769 | 604 | 22 | 0 | 1337 | 49 | Physio Patients pilot on the kit. `patients.css` deleted; DataTable gained `rowProps`/`emphasized`/`hideBelow`; SearchInput gained `onSubmit`. Create/link/search API Pest added. Ceilings match live `scripts/ui-debt.sh` (parallel portal CSS deletions included). |
 | 2026-11-02 | 5 | 51594 | 930 | 22 | 0 | 2202 | 50 | Patient portal (section 6.1) on the kit. `Patient/*` CSS imports gone from patient.css. Shared Notifications rebuilt; notifications.css kept for Admin BroadcastModal. DesignSystemContractGuard is strict for pages/patient/** (layout allowlist + no pt/cd/td/ba/notif/tm/fi/laralcn). Later Stage 4 finish lowered `tm`/`page_prefixes` ceilings further (see Stage 4 row). |
+| 2026-11-02 | 8 | 20369 | 0 | 15 | 0 | 0 | 21 | Auth, booking, and public SPA pages on the kit (section 6.4). Host CSS: `styles/auth.css`, `styles/booking.css`, `styles/public.css`. `login.css` deleted; Blade still owns `booking-public.css` / `errors.css` / `public-exercise-share.css`. DesignSystemContractGuard is strict for pages/auth|booking|public|_dev (layout allowlist + no login/tlb/error/pt/tm/fi/laralcn in classNames). Violations report count 0. |

@@ -80,6 +80,9 @@ function portalTokenIsAllowedPrimaryFile(string $path): bool
         'resources/js/spa/styles/admin.css',
         'resources/js/spa/styles/physio.css',
         'resources/js/spa/styles/patient.css',
+        'resources/js/spa/styles/auth.css',
+        'resources/js/spa/styles/booking.css',
+        'resources/js/spa/styles/public.css',
     ] as $allowed) {
         if (str_ends_with($normalized, $allowed)) {
             return true;

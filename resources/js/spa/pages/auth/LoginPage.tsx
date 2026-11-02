@@ -4,6 +4,7 @@ import { Field } from '../../components/form/Field';
 import { Input } from '../../components/form/Input';
 import { Button } from '../../components/ui/Button';
 import { submitLogin, type LoginLockoutBody } from '../../lib/auth/login';
+import { turnstileRenderOptions } from '../../lib/auth/turnstileOptions';
 import { spaConfig } from '../../lib/spaConfig';
 import { AuthScreen } from './AuthScreen';
 
@@ -132,8 +133,8 @@ export function LoginPage(): ReactNode {
 
   useEffect(() => {
     const onPageShow = () => {
-      sessionRemove('loginSubmitting');
-      sessionRemove('tl-login-pending');
+      sessionRemove('authFormBusy');
+      sessionRemove('tl-auth-form-pending');
       setSubmitting(false);
     };
 
@@ -157,37 +158,34 @@ export function LoginPage(): ReactNode {
         return;
       }
 
-      widgetId = window.turnstile.render(element, {
-        sitekey: siteKey,
-        callback: (token: string) => {
-          setTurnstileToken(token);
-          setTurnstileState('ready');
-          setTurnstileStatus('');
-        },
-        'before-interactive-callback': () => {
-          setTurnstileState('interactive');
-          setTurnstileStatus(TURNSTILE_TEXT.interactive);
-        },
-        'after-interactive-callback': () => {
-          setTurnstileState('checking');
-          setTurnstileStatus(TURNSTILE_TEXT.checking);
-        },
-        'expired-callback': () => {
-          setTurnstileToken('');
-          setTurnstileState('checking');
-          setTurnstileStatus(TURNSTILE_TEXT.expired);
-        },
-        'error-callback': () => {
-          setTurnstileToken('');
-          setTurnstileState('failed');
-          setTurnstileStatus(TURNSTILE_TEXT.failed);
-        },
-        'timeout-callback': () => {
-          setTurnstileToken('');
-          setTurnstileState('failed');
-          setTurnstileStatus(TURNSTILE_TEXT.failed);
-        },
-      });
+      widgetId = window.turnstile.render(
+        element,
+        turnstileRenderOptions(siteKey, {
+          onToken: (token) => {
+            setTurnstileToken(token);
+            setTurnstileState('ready');
+            setTurnstileStatus('');
+          },
+          onInteractive: () => {
+            setTurnstileState('interactive');
+            setTurnstileStatus(TURNSTILE_TEXT.interactive);
+          },
+          onChecking: () => {
+            setTurnstileState('checking');
+            setTurnstileStatus(TURNSTILE_TEXT.checking);
+          },
+          onExpired: () => {
+            setTurnstileToken('');
+            setTurnstileState('checking');
+            setTurnstileStatus(TURNSTILE_TEXT.expired);
+          },
+          onFailed: () => {
+            setTurnstileToken('');
+            setTurnstileState('failed');
+            setTurnstileStatus(TURNSTILE_TEXT.failed);
+          },
+        }),
+      );
     };
 
     if (window.turnstile) {
@@ -237,12 +235,12 @@ export function LoginPage(): ReactNode {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (buttonDisabled || sessionGet('loginSubmitting') === '1') {
+    if (buttonDisabled || sessionGet('authFormBusy') === '1') {
       return;
     }
 
-    sessionSet('loginSubmitting', '1');
-    sessionSet('tl-login-pending', '1');
+    sessionSet('authFormBusy', '1');
+    sessionSet('tl-auth-form-pending', '1');
     setSubmitting(true);
     setBannerError('');
 
@@ -260,8 +258,8 @@ export function LoginPage(): ReactNode {
       return;
     }
 
-    sessionRemove('loginSubmitting');
-    sessionRemove('tl-login-pending');
+    sessionRemove('authFormBusy');
+    sessionRemove('tl-auth-form-pending');
     setSubmitting(false);
     setEmailError(result.email ?? '');
     setPasswordError(result.password ?? '');

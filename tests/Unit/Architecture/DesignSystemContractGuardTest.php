@@ -585,6 +585,78 @@ test('admin pages only use layout allowlist classNames', function (): void {
     expect($hits)->toBe([]);
 });
 
+/**
+ * @return list<string>
+ */
+function designSystemStageEightPageFiles(): array
+{
+    return array_values(array_merge(
+        designSystemPageFilesUnder('resources/js/spa/pages/auth'),
+        designSystemPageFilesUnder('resources/js/spa/pages/booking'),
+        designSystemPageFilesUnder('resources/js/spa/pages/public'),
+        designSystemPageFilesUnder('resources/js/spa/pages/_dev'),
+    ));
+}
+
+test('auth booking public and _dev pages do not use tm-, fi-, laralcn-, or stage-8 page prefixes in classNames', function (): void {
+    $pattern = '/\b(?:tm|fi|laralcn|login|tlb|error|pt)-[A-Za-z0-9_-]+/';
+    $hits = [];
+
+    foreach (designSystemStageEightPageFiles() as $path) {
+        $source = (string) file_get_contents($path);
+        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
+
+        if (preg_match_all('/className\s*=\s*(?:\{`([^`]*)`\}|"([^"]*)"|\'([^\']*)\'|\{"([^"]*)"\})/', $source, $matches, PREG_SET_ORDER) < 1) {
+            continue;
+        }
+
+        foreach ($matches as $match) {
+            $value = $match[1] !== '' ? $match[1] : ($match[2] !== '' ? $match[2] : ($match[3] !== '' ? $match[3] : $match[4]));
+            foreach (preg_split('/\s+/', trim($value)) ?: [] as $token) {
+                if ($token === '' || preg_match('/^pt-(?:[0-9]+(?:\.[0-9]+)?|px)$/', $token) === 1) {
+                    continue;
+                }
+
+                if (preg_match($pattern, $token) === 1) {
+                    $hits[] = $relative.' '.$token;
+                }
+            }
+        }
+    }
+
+    sort($hits);
+
+    expect($hits)->toBe([]);
+});
+
+test('auth booking public and _dev pages only use layout allowlist classNames', function (): void {
+    $hits = [];
+
+    foreach (designSystemStageEightPageFiles() as $path) {
+        $source = (string) file_get_contents($path);
+        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
+
+        if (preg_match_all('/className\s*=\s*(?:\{`([^`]*)`\}|"([^"]*)"|\'([^\']*)\'|\{"([^"]*)"\})/', $source, $matches, PREG_SET_ORDER) < 1) {
+            continue;
+        }
+
+        foreach ($matches as $match) {
+            $value = $match[1] !== '' ? $match[1] : ($match[2] !== '' ? $match[2] : ($match[3] !== '' ? $match[3] : $match[4]));
+            foreach (preg_split('/\s+/', trim($value)) ?: [] as $token) {
+                if ($token === '' || designSystemPageLayoutClassAllowed($token)) {
+                    continue;
+                }
+
+                $hits[] = $relative.' '.$token;
+            }
+        }
+    }
+
+    sort($hits);
+
+    expect($hits)->toBe([]);
+});
+
 test('design system warning list matches the current pages and shells', function (): void {
     $report = designSystemReport(designSystemViolations());
     $path = dirname(__DIR__, 3).'/docs/[09] Sweid/react-conversion/6-design-system-violations.md';

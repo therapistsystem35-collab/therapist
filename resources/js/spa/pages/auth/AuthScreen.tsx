@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { CssGate } from '../../components/loading/CssGate';
 import { Button } from '../../components/ui/Button';
-import { spaConfig } from '../../lib/spaConfig';
+import { useTurnstile as useTurnstileHook } from '../../lib/auth/useTurnstile';
 import { AuthFrame } from '../../shells/AuthLayout';
 
-function cspNonce(): string | undefined {
-  return document.querySelector('meta[name="csp-nonce"]')?.getAttribute('content') ?? undefined;
-}
+export { useTurnstileHook as useTurnstile };
 
 export function AuthScreen({
   title,
@@ -41,76 +39,6 @@ export function AuthButton({ pending, children }: { pending: boolean; children: 
       {children}
     </Button>
   );
-}
-
-export function useTurnstile(elementId: string): { token: string; failed: boolean } {
-  const [token, setToken] = useState('');
-  const [failed, setFailed] = useState(false);
-  const widgetId = useRef<string | null>(null);
-  const siteKey = spaConfig().turnstileSiteKey ?? '';
-
-  useEffect(() => {
-    const element = document.getElementById(elementId);
-
-    if (!(element instanceof HTMLElement) || siteKey === '') {
-      return;
-    }
-
-    let cancelled = false;
-
-    const render = (): void => {
-      if (cancelled || widgetId.current || !window.turnstile) {
-        return;
-      }
-
-      widgetId.current = window.turnstile.render(element, {
-        sitekey: siteKey,
-        callback: (value: string) => {
-          setToken(value);
-          setFailed(false);
-        },
-        'expired-callback': () => setToken(''),
-        'error-callback': () => {
-          setToken('');
-          setFailed(true);
-        },
-      });
-    };
-
-    if (window.turnstile) {
-      render();
-    } else {
-      const existing = document.getElementById('tl-turnstile-api');
-
-      if (existing instanceof HTMLScriptElement) {
-        existing.addEventListener('load', render);
-      } else {
-        const script = document.createElement('script');
-        script.id = 'tl-turnstile-api';
-        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-        script.async = true;
-        const nonce = cspNonce();
-
-        if (nonce) {
-          script.nonce = nonce;
-        }
-
-        script.addEventListener('load', render);
-        document.head.appendChild(script);
-      }
-    }
-
-    return () => {
-      cancelled = true;
-
-      if (widgetId.current && window.turnstile) {
-        window.turnstile.remove(widgetId.current);
-        widgetId.current = null;
-      }
-    };
-  }, [elementId, siteKey]);
-
-  return { token, failed };
 }
 
 export function firstError(errors: Record<string, string[]> | undefined, field: string): string {

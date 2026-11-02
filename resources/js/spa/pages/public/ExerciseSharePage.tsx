@@ -59,7 +59,7 @@ export function ExerciseSharePage(): ReactNode {
   return (
     <PublicShell>
       <header className="flex w-full">
-        <span className="flex items-center overflow-hidden">
+        <span className="flex items-center">
           <img src="/Images/Logo-dashboards.webp" alt={appName} decoding="async" />
         </span>
       </header>

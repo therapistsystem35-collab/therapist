@@ -69,11 +69,11 @@ export function StageTwoKit() {
 
   return (
     <section className="grid w-full gap-6">
-      <h2 className="text-base font-semibold">Stage 2 components</h2>
+      <h2 >Stage 2 components</h2>
 
       <StatGrid>
-        <StatCard label="Active patients" value="128" delta="+12 this month" tone="success" icon={<UsersIcon className="size-5" />} />
-        <StatCard label="Sessions" value="46" delta="4 fewer" tone="warning" icon={<UsersIcon className="size-5" />} />
+        <StatCard label="Active patients" value="128" delta="+12 this month" tone="success" icon={<UsersIcon  />} />
+        <StatCard label="Sessions" value="46" delta="4 fewer" tone="warning" icon={<UsersIcon  />} />
         <StatCard label="Loading" value="—" loading />
       </StatGrid>
 
@@ -108,7 +108,7 @@ export function StageTwoKit() {
         empty="No patients match that search."
         pagination={{ page, lastPage: 3, onPage: setPage }}
       />
-      <p className="text-sm text-muted">Selected: {picked}</p>
+      <p >Selected: {picked}</p>
 
       <PeriodPicker
         value={period}
@@ -140,14 +140,14 @@ export function StageTwoKit() {
       />
 
       <ChartCard title="Sessions this week" actions={<Button type="button" variant="ghost" size="sm">Export</Button>}>
-        <div className="h-48">
+        <div className="w-full">
           <ChartJs config={chartConfig} aria-label="Sessions this week" />
         </div>
       </ChartCard>
 
       <Timeline
         items={['Intake completed', 'First session', 'Plan updated']}
-        renderItem={(item) => <p className="text-sm">{item}</p>}
+        renderItem={(item) => <p >{item}</p>}
       />
 
       <List label="Notifications">
@@ -174,9 +174,9 @@ export function StageTwoKit() {
         />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         <MediaCard title="Shoulder stretch" meta="8 minutes · Mobility" badges={<Badge>Upper body</Badge>} onClick={() => undefined} />
-        <MediaCard title="Elias Saad" meta="Orthopedics" image={<span className="block h-full w-full bg-primary/10" />} />
+        <MediaCard title="Elias Saad" meta="Orthopedics" image={<span className="w-full" />} />
       </div>
 
       <SettingsSection title="Practice" description="Shown on the public booking page.">
