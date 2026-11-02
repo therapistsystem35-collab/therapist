@@ -1,8 +1,7 @@
 import { SearchableSelect } from './SearchableSelect';
 
 /**
- * TimezoneSelect — React port of resources/views/components/timezone-searchable-select.blade.php
- * (`timezoneSearchableSelect`). Options = App\Domains\Appointments\Support\TherapistTimezone::comboboxOptions():
+ * TimezoneSelect — searchable IANA timezone picker. Options = App\Domains\Appointments\Support\TherapistTimezone::comboboxOptions():
  * { id: IANA, label: "City, Country (GMT+3)", name: "City, Country", meta: "GMT+3", iso, flag, searchText }.
  */
 export interface TimezoneOption {

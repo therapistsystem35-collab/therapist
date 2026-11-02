@@ -25,8 +25,7 @@ import { toast } from '../../lib/toast/toast';
 import { ThemeSelector } from '../../shells/shared/ThemeSelector';
 
 /**
- * Patient profile — resources/views/filament/patient/pages/profile.blade.php
- * and App\Livewire\PatientThemeSelector. Kit components own the look.
+ * Patient profile, including the theme selector. Kit components own the look.
  */
 
 type ProfileForm = {

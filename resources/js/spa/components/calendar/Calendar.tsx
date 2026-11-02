@@ -7,8 +7,7 @@ import type { CalendarOptions } from '@fullcalendar/core';
 import './fullcalendar.css';
 
 /**
- * Calendar — FullCalendar 6 wrapper with the defaults of resources/js/filament/appointments-calendar.js
- * (Physio Appointments). Page-specific behavior (agendas, custom day headers, event rendering, drag
+ * Calendar — FullCalendar 6 wrapper with the shared defaults (Physio Appointments). Page-specific behavior (agendas, custom day headers, event rendering, drag
  * confirmation, event source) is passed by the page; anything passed overrides these defaults.
  *
  * Important default: timeZone 'UTC' is a wall-clock coercion — the server sends offset-less stored wall

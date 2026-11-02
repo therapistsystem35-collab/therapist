@@ -35,7 +35,7 @@ export type SpaConfig = {
   turnstileEnabled?: boolean;
   /** Public Cloudflare site key. Empty when Turnstile is disabled. */
   turnstileSiteKey?: string;
-  /** Flash + lockout the Blade login reads on render. Present on the login host only. */
+  /** Flash + lockout the login page reads on render. Present on the login host only. */
   login?: {
     email: string;
     error: string | null;

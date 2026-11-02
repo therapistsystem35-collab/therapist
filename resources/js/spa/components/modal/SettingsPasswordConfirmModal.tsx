@@ -1,7 +1,7 @@
 import { ConfirmModal } from './ConfirmModal';
 
 /**
- * SettingsPasswordConfirmModal — React port of resources/views/components/settings-password-confirm-modal.blade.php.
+ * SettingsPasswordConfirmModal — confirms an account password change. All copy can be overridden.
  */
 export interface SettingsPasswordConfirmModalProps {
   open: boolean;

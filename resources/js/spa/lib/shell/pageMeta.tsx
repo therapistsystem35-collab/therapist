@@ -1,10 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 /**
- * Per-page title + breadcrumbs for the shell header and <title> (today: the Filament page's getTitle()
- * and getBreadcrumbs(), read by shell-open.blade.php). Pages call usePageMeta({ title, breadcrumbs }).
+ * Per-page title + breadcrumbs for the shell header and <title>. Pages call usePageMeta({ title, breadcrumbs }).
  *
- * breadcrumbs: same order as getBreadcrumbs() (url => label); `url: null` renders as the current page.
+ * breadcrumbs: ordered root → current page (url => label); `url: null` renders as the current page.
  * With no breadcrumbs the header shows one crumb = the title (fallback: the panel label).
  */
 export type Breadcrumb = { url: string | null; label: string };

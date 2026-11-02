@@ -3,9 +3,9 @@ import { cn } from '../../lib/cn';
 import { BrandMark } from './BrandMark';
 
 /**
- * CssGate — React port of resources/views/components/loading/css-gate.blade.php (#tl-css-gate).
- * Presentational only: the shell (Phase 1.6) drives `state` on first paint and on route changes,
- * the way public/js/filament/loading-actions.js toggles `is-active` / `is-leaving` today.
+ * CssGate — the full-page loader (#tl-css-gate).
+ * Presentational only: the shell drives `state` (`is-active` / `is-leaving`) on first paint and on
+ * route changes.
  *
  * - `contained`: `.tl-page-loader--content` (covers only the content area; geometry via the
  *   --tl-page-loader-top/left/width/height custom properties set by the shell).

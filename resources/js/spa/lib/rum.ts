@@ -1,6 +1,5 @@
 /**
- * Web-vitals RUM — the same beacon as filament/shared/web-vitals-rum.blade.php: sets window.__theralinkRum and
- * loads public/js/filament/web-vitals-rum.js (LCP / CLS / INP / TTFB → POST /rum/web-vitals). That script
+ * Web-vitals RUM — sets window.__theralinkRum and loads public/js/filament/web-vitals-rum.js (LCP / CLS / INP / TTFB → POST /rum/web-vitals). That script
  * re-arms on `livewire:navigated`, so the shells dispatch that event after each route change.
  *
  * The host view passes the config (enabled flag, sample rate, endpoint) in window.__theralinkSpa.rum.

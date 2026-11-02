@@ -17,8 +17,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 
 /**
- * Patient home — resources/views/filament/patient/pages/reports.blade.php
- * ("Your treatment"). Kit components own the look.
+ * Patient home ("Your treatment"). Kit components own the look.
  */
 
 type Relationship = {

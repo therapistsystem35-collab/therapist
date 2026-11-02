@@ -27,8 +27,7 @@ import { spaConfig } from '../../lib/spaConfig';
 import { BroadcastModal } from '../admin/BroadcastModal';
 
 /**
- * Shared notifications inbox — filament/shared/pages/notifications.blade.php.
- * One page for Patient, Physio and Admin. Admin broadcast stays BroadcastModal.
+ * Shared notifications inbox. One page for Patient, Physio and Admin. Admin broadcast stays BroadcastModal.
  */
 
 const TABS = [

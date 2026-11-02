@@ -18,8 +18,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { toast } from '../../lib/toast/toast';
 
 /**
- * Admin broadcast — filament/admin/pages/partials/broadcast-notification-modal.blade.php.
- * Specific-user sends go out immediately. Every other audience opens the confirm modal first.
+ * Admin broadcast notification modal. Specific-user sends go out immediately. Every other audience opens the confirm modal first.
  */
 
 type Audience = 'all_users' | 'all_therapists' | 'therapists_by_plan' | 'all_patients' | 'specific_user';

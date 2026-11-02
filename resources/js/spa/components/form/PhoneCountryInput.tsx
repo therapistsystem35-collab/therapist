@@ -14,18 +14,17 @@ import {
 } from '../../lib/phone';
 
 /**
- * PhoneCountryInput — React port of resources/views/components/phone-country-input.blade.php
- * (`phoneCountryInput` in public/js/shared/flag-searchable-select.js).
+ * PhoneCountryInput — country dial picker plus local number field.
  *
  *   div.phone-country-input
  *     FlagSearchableSelect (renderDial)
  *     div.phone-country-input__local > input#{id}-local[type=tel].{className}[.is-invalid] + p.phone-country-input__error
  *     input#{id}[type=hidden][name]  (E.164 — so native form posts still work)
  *
- * Value in/out is E.164 ("+96170123456"). Behavior parity:
+ * Value in/out is E.164 ("+96170123456"). Behavior:
  * - Local digits are grouped while typing ("70 123 456"), clamped to 8 (LB) or 15 − dial length.
  * - On blur, a 7-digit Lebanese local gets the trunk 0, and the Lebanese 7–8 digit check runs.
- * - `blurSync` (Blade `blur`): onChange fires only on blur / country change, not on every keystroke.
+ * - `blurSync`: onChange fires only on blur / country change, not on every keystroke.
  */
 export interface PhoneCountryInputProps {
   id: string;

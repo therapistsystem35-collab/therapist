@@ -1,7 +1,7 @@
 import { ConfirmModal } from './ConfirmModal';
 
 /**
- * DevicesRevokeConfirmModal — React port of resources/views/components/devices-revoke-confirm-modal.blade.php.
+ * DevicesRevokeConfirmModal — confirms logging out one of the user's other devices.
  */
 export interface DevicesRevokeConfirmModalProps {
   open: boolean;

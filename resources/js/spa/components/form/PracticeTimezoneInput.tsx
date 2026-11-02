@@ -1,8 +1,7 @@
 import { TimezoneSelect, type TimezoneOption } from './TimezoneSelect';
 
 /**
- * PracticeTimezoneInput — React port of resources/views/components/practice-timezone-input.blade.php
- * (Physio Settings practice timezone). Empty value falls back to TherapistTimezone::DEFAULT.
+ * PracticeTimezoneInput — the Physio Settings practice timezone field. Empty value falls back to TherapistTimezone::DEFAULT.
  *
  *   div#{id}.timezone-select.nationality-select > TimezoneSelect
  */

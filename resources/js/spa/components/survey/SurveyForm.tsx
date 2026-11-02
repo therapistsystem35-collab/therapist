@@ -6,9 +6,8 @@ import './surveyjs-physio.css';
 import './survey-font.css';
 
 /**
- * SurveyForm — SurveyJS 3.0.2 renderer (survey-core + survey-react-ui), same version as the Blade's
- * self-hosted public/js/vendor/survey-js/3.0.2. Port of `mountInto()` in
- * public/js/filament/physio/template-survey-preview.js (template preview, response details, fill-out):
+ * SurveyForm — SurveyJS 3.0.2 renderer (survey-core + survey-react-ui) for template preview, response
+ * details and fill-out:
  *
  * - settings.ratingMaximumRateValueCount raised to fit the widest allowed scale (-100…1000).
  * - rating ("scale") questions: drop stale rateCount; displayMode 'dropdown' when > 20 items, else 'buttons'.
@@ -16,10 +15,10 @@ import './survey-font.css';
  * - Theme: CSS variables read from the host (`--sjs-form-*`, `--physio-*` tokens) → survey.applyTheme().
  * - `errors` (from the API 422) are pushed onto questions like applyErrorsTo().
  *
- * The template DESIGNER is a custom builder (template-builder.js), not SurveyJS Creator — see SurveyCreator.tsx.
+ * The template designer is a custom builder (pages/physio/TemplateEditorPage.tsx), not SurveyJS Creator.
  */
 
-/** Keep in sync with App\Domains\Templates\Support\TemplateAnswerValidator (FIELD_LIMITS in the Blade JS). */
+/** Keep in sync with App\Domains\Templates\Support\TemplateAnswerValidator. */
 const SCALE_VALUE_MIN = -100;
 const SCALE_VALUE_MAX = 1000;
 

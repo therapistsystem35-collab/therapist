@@ -23,8 +23,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 
 /**
- * Patient case detail — resources/views/filament/patient/pages/case-detail.blade.php.
- * Kit components own the look. Chart.js canvas stays.
+ * Patient case detail. Kit components own the look; the pain chart is a Chart.js canvas.
  */
 
 type PainPoint = {

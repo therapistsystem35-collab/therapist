@@ -19,8 +19,7 @@ function focusables(root: HTMLElement): HTMLElement[] {
 }
 
 /**
- * useFocusTrap — port of Alpine `x-trap` (focus plugin) used by the modal shells.
- * While active: focus moves to the first focusable element inside `ref`, Tab/Shift+Tab
+ * useFocusTrap — keeps keyboard focus inside a modal shell. While active: focus moves to the first focusable element inside `ref`, Tab/Shift+Tab
  * wrap inside it, and focus returns to the previously focused element on release.
  */
 export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean): void {
@@ -68,8 +67,7 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
 let scrollLocks = 0;
 
 /**
- * useBodyScrollLock — port of the `.noscroll` modifier of `x-trap.noscroll`
- * (and the pages' `x-effect="document.body.style.overflow = …"`). Reference-counted
+ * useBodyScrollLock — locks body scroll while an overlay is open. Reference-counted
  * so stacked modals (e.g. a confirm over a form modal) release correctly.
  */
 export function useBodyScrollLock(active: boolean): void {
@@ -91,7 +89,7 @@ export function useBodyScrollLock(active: boolean): void {
 }
 
 /**
- * useEscapeKey — Alpine `x-on:keydown.escape.window`.
+ * useEscapeKey — calls `onEscape` on a window-level Escape keydown while active.
  */
 export function useEscapeKey(active: boolean, onEscape: () => void): void {
   const handler = useRef(onEscape);
@@ -112,7 +110,7 @@ export function useEscapeKey(active: boolean, onEscape: () => void): void {
 }
 
 /**
- * useClickOutside — Alpine `@click.outside`.
+ * useClickOutside — calls `onOutside` on a click outside `ref` while active.
  */
 export function useClickOutside(
   ref: RefObject<HTMLElement | null>,
@@ -132,7 +130,7 @@ export function useClickOutside(
         handler.current();
       }
     };
-    // Bubble phase (like Alpine `.outside`): the element's own click handler runs first, so a trigger
+    // Bubble phase: the element's own click handler runs first, so a trigger
     // that toggles `open` is not immediately re-opened/closed by this listener.
     document.addEventListener('click', onPointer);
     return () => document.removeEventListener('click', onPointer);

@@ -1,8 +1,7 @@
 import { ConfirmModal } from './ConfirmModal';
 
 /**
- * SettingsSaveConfirmModal — React port of resources/views/components/settings-save-confirm-modal.blade.php.
- * "Save changes?" / "Apply changes to {section}?" used by Physio Settings tabs.
+ * SettingsSaveConfirmModal — "Save changes?" / "Apply changes to {section}?" used by Physio Settings tabs.
  * `timezoneHint` shows the two extra hints when the pending action is the practice timezone save.
  */
 export interface SettingsSaveConfirmModalProps {

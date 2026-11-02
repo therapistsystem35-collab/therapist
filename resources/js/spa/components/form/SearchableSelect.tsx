@@ -4,10 +4,7 @@ import { onFlagError, optionMatchesQuery } from '../../lib/phone';
 import { controlClass } from '../ui/control';
 
 /**
- * Shared core of FlagSearchableSelect and TimezoneSelect — port of `searchableSelect()` in
- * public/js/shared/flag-searchable-select.js and the two Blade components that render it:
- *   resources/views/components/flag-searchable-select.blade.php      (variant "flag")
- *   resources/views/components/timezone-searchable-select.blade.php  (variant "timezone")
+ * Shared core of FlagSearchableSelect (variant "flag") and TimezoneSelect (variant "timezone").
  *
  *   div.flag-select
  *     button.flag-select__trigger {buttonClass}
@@ -74,8 +71,8 @@ export function SearchableSelect<T extends SearchableOption>({
     }
   };
 
-  // Blade: @click.outside on the panel. The trigger sits outside the panel, so clicking it while open
-  // toggles to closed first, then this handler closes again — same end state as Alpine.
+  // The trigger sits outside the panel, so clicking it while open toggles to closed first, then this
+  // handler closes again — the end state is still closed.
   useClickOutside(panelRef, open, close);
   useEscapeKey(open, close);
 

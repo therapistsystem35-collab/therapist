@@ -2,8 +2,7 @@ import { SearchableSelect } from './SearchableSelect';
 import type { PhoneCountryOption } from '../../lib/phone';
 
 /**
- * FlagSearchableSelect — React port of resources/views/components/flag-searchable-select.blade.php
- * (`flagSearchableSelect` in public/js/shared/flag-searchable-select.js). Selection by ISO code.
+ * FlagSearchableSelect — searchable country picker with flags. Selection by ISO code.
  * `renderDial` shows "+961" (phone) instead of the name (nationality).
  * Options come from the server (PhoneCountryHelper::options() / NationalityHelper::options()).
  */

@@ -1,4 +1,4 @@
-/** Same money and count formatting as resources/views/filament/admin/pages/analytics/revenue.blade.php. */
+/** Money, count and percent formatting for the Admin Analytics revenue cards. */
 
 const SYMBOLS: Record<string, string> = { USD: '$', EUR: '€', GBP: '£' };
 

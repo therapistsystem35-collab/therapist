@@ -3,11 +3,11 @@ import { useCallback, useEffect, useState } from 'react';
 /**
  * useTheme() — colored | white | dark for Physio and Patient (shells.md §3, §4).
  *
- * The SPA host view still includes filament/{physio,patient}/theme-bootstrap.blade.php (Phase 1.3), which
- * applies the stored theme before first paint and exposes window.theralinkPhysioTheme /
- * window.theralinkPatientTheme ({ setTheme, getTheme }): html[data-theme], color-scheme, the shell's
- * [data-theme] attribute, the favicon swap and the `{panel}-theme-applied` DOM event. This hook drives that
- * same API, so the behaviour stays byte-for-byte the Blade one, and mirrors the value into React state.
+ * The SPA host view includes spa/partials/{physio,patient}-theme-bootstrap.blade.php, which applies the
+ * stored theme before first paint and exposes window.theralinkPhysioTheme / window.theralinkPatientTheme
+ * ({ setTheme, getTheme }): html[data-theme], color-scheme, the shell's [data-theme] attribute, the favicon
+ * swap and the `{panel}-theme-applied` DOM event. This hook drives that API and mirrors the value into
+ * React state.
  */
 export type PanelTheme = 'colored' | 'white' | 'dark';
 export type ThemedPanel = 'physio' | 'patient';

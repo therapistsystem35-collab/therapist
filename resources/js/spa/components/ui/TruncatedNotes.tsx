@@ -2,8 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * TruncatedNotes — React port of resources/views/components/ui/truncated-notes.blade.php.
- * Shows "Show more" only when the clamped text overflows (re-measured on resize).
+ * TruncatedNotes — clamped notes text. Shows "Show more" only when the clamped text overflows (re-measured on resize).
  *
  *   div.mh-notes-preview > p.mh-notes-preview__text[.is-expanded] + button.mh-notes-toggle
  */

@@ -7,13 +7,12 @@ import type { Panel } from '../spaConfig';
 import { getEcho, listenInbox, type InboxUpdatedPayload } from './echo';
 
 /**
- * Shell-level realtime — what resources/js/filament/filament-realtime.js + App\Livewire\ExportAutoDownload do
- * on every panel page today:
+ * Shell-level realtime, on every panel page:
  *  - inbox event → toast (title fallback "New notification"), unread badge count, `notification-inbox-updated`
  *    window event for the Notifications page;
  *  - `export_ready` cards → fetch the download URL once and download it in a hidden iframe;
  *  - join the `online` presence channel (members feed the Admin dashboard "Live" card via
- *    window.__theralinkPresenceOnline + `theralink:presence-online`, same as today).
+ *    window.__theralinkPresenceOnline + `theralink:presence-online`).
  */
 export const INBOX_UPDATED_WINDOW_EVENT = 'notification-inbox-updated';
 
@@ -87,8 +86,7 @@ declare global {
 export function useShellRealtime(panel: Panel, inboxChannel: string | undefined): void {
   const queryClient = useQueryClient();
 
-  // Presence is independent of the inbox channel, same as filament-realtime.js joinPresence().
-  // The dashboard "Live" card reads window.__theralinkPresenceOnline; it must not wait on me.inbox_channel.
+  // Presence is independent of the inbox channel. The dashboard "Live" card reads window.__theralinkPresenceOnline; it must not wait on me.inbox_channel.
   useEffect(() => {
     const echo = getEcho();
     if (!echo) {

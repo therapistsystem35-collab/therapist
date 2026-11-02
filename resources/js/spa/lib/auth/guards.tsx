@@ -3,7 +3,7 @@
  * EnsureUserIsAdmin, EnsureUserIsPhysioTherapist (+ subscription guard), EnsureUserIsPatient.
  *
  * The server already enforces the same middleware on the /next host route and on every /api group,
- * so this guard only handles what happens later in the browser: the session expiring (→ Blade login)
+ * so this guard only handles what happens later in the browser: the session expiring (→ login)
  * or the account no longer matching the panel (→ that account's own panel).
  */
 import type { ReactNode } from 'react';

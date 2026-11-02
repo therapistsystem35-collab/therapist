@@ -1,6 +1,5 @@
 /**
- * Physio-only first-letter capitalization — public/js/filament/physio/first-letter-capitalize.js.
- * One delegated focusout listener: when a text field in the physio panel loses focus and its first
+ * Physio-only first-letter capitalization. One delegated focusout listener: when a text field in the physio panel loses focus and its first
  * character is a lowercase letter, that character is uppercased. Email and password fields are skipped.
  */
 const SKIP_TYPES = new Set([

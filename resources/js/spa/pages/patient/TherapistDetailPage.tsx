@@ -14,8 +14,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 
 /**
- * Patient therapist detail — resources/views/filament/patient/pages/therapist-detail.blade.php.
- * Kit components own the look.
+ * Patient therapist detail. Kit components own the look.
  */
 
 type CaseCard = {

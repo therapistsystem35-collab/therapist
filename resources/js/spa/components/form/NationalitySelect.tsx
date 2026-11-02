@@ -3,9 +3,8 @@ import { FlagSearchableSelect } from './FlagSearchableSelect';
 import type { PhoneCountryOption } from '../../lib/phone';
 
 /**
- * NationalitySelect — React port of resources/views/components/nationality-select.blade.php.
- * The stored value is the nationality NAME (e.g. "Lebanese"), exactly like the Blade which writes
- * `option.name` into the Livewire model. Options = NationalityHelper::options() (Lebanese pinned first).
+ * NationalitySelect — searchable nationality picker.
+ * The stored value is the nationality NAME (e.g. "Lebanese"), not the ISO code. Options = NationalityHelper::options() (Lebanese pinned first).
  *
  *   div#{id}.nationality-select > FlagSearchableSelect (no dial)
  */

@@ -1,9 +1,8 @@
 /**
- * Laravel Echo → Reverb, same channels and events as resources/js/filament/filament-realtime.js.
- * See _shared/scripts.md §3.
+ * Laravel Echo → Reverb.
  *
- * Config comes from the server (window.__theralinkSpa.echo = config('filament.broadcasting.echo')),
- * so the SPA talks to the same Reverb host as the panels. Private/presence channels authorise through
+ * Config comes from the server (window.__theralinkSpa.echo = config('filament.broadcasting.echo')).
+ * Private/presence channels authorise through
  * the web route /broadcasting/auth with the session cookie + csrf meta of spa.blade.php.
  */
 import Echo from 'laravel-echo';

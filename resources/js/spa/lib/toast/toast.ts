@@ -1,9 +1,8 @@
 /**
- * Toasts — the two kinds the panels show today:
+ * Toasts — two kinds:
  *
- * 1. toast({ title, body, status })  — panel flash notifications (Notification::make()->…->send(), ≈252 call
- *    sites). Default duration 6 s.
- * 2. clientToast(title, body, variant) — the inbox / export toast of resources/js/filament/filament-realtime.js
+ * 1. toast({ title, body, status })  — flash notifications after an action. Default duration 6 s.
+ * 2. clientToast(title, body, variant) — the realtime inbox / export toast
  *    (`#tl-inbox-toast-host > .tl-inbox-toast.tl-inbox-toast--{success|pending}`), 8 s, same-text dedupe 2 s.
  *
  * Rendered by <Toaster /> (components/toast/Toaster.tsx), mounted once per shell.

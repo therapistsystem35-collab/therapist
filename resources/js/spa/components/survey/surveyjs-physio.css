@@ -2181,7 +2181,7 @@ html[data-theme='dark'] .tpl-survey-details-host .sd-element--html.sd-element--w
     color: var(--physio-text, #f8fafc);
 }
 
-/* SurveyJS sets :root { --font-family: "Open Sans" }. This file loads after that sheet on Blade. */
+/* SurveyJS sets :root { --font-family: "Open Sans" }. This file must load after that sheet. */
 :root {
     --font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
     --tl-font-sans: "Manrope", "Segoe UI", system-ui, sans-serif;

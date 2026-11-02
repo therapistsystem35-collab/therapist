@@ -45,8 +45,7 @@ const SECTION_LABEL: Record<SaveTarget, string> = {
 };
 
 /**
- * System settings. Markup matches settings.blade.php.
- * Notification toggles and their Save button stay disabled. Backup streams the existing dump.
+ * System settings. Notification toggles and their Save button stay disabled. Backup streams the existing dump.
  */
 export function SystemSettingsPage() {
   usePageMeta({ title: 'Settings', breadcrumbs: [{ url: null, label: 'Settings' }] });

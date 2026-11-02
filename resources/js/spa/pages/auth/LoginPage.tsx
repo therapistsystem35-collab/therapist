@@ -9,8 +9,7 @@ import { spaConfig } from '../../lib/spaConfig';
 import { AuthScreen } from './AuthScreen';
 
 /**
- * Login — React port of resources/views/auth/login.blade.php + public/js/login.js.
- * Served at /login. Posts to the existing Fortify POST /login.
+ * Login. Served at /login. Posts to Fortify POST /login.
  */
 
 const TURNSTILE_TEXT = {

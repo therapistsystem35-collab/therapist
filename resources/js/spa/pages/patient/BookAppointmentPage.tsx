@@ -19,8 +19,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 
 /**
- * Patient book appointment — resources/views/filament/patient/pages/book-appointment.blade.php.
- * Kit components own the look. Labels come from the API (booking_portal lang).
+ * Patient book appointment. Kit components own the look. Labels come from the API (booking_portal lang).
  */
 
 type Copy = {

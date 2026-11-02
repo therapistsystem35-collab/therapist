@@ -2,8 +2,7 @@ import type { CSSProperties } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * BrandMark — React port of resources/views/components/loading/brand-mark.blade.php.
- * Logo "reveal" loader used by the page gate and section overlays (loading.css / page-loader.css).
+ * BrandMark — logo "reveal" loader used by the page gate and section overlays (loading.css / page-loader.css).
  */
 export type BrandMarkSize = 'sm' | 'md' | 'lg' | number | string;
 
