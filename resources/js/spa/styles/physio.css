@@ -2,18 +2,86 @@
 
 [data-portal="physio"] {
     --color-primary: #1a6b9e;
+    --sidebar: #ffffff;
+    --sidebar-border: #e5e7eb;
+    --sidebar-foreground: #0f172a;
+    --tl-panel-frame-gradient: #ffffff;
+    --tl-panel-sidebar-bg: #ffffff;
 }
 
-[data-portal="physio"][data-theme="colored"],
-[data-portal="physio"][data-theme="white"] {
+/* Colored: brand gradient on the sidebar only; header + body stay white. */
+[data-portal="physio"][data-theme="colored"] {
     --color-surface: #ffffff;
+    --color-foreground: #0f172a;
     --color-border: #e5e7eb;
     --color-muted: #6b7280;
+    --sidebar: #2080be;
+    --sidebar-border: rgba(255, 255, 255, 0.18);
+    --sidebar-foreground: #ffffff;
+    --tl-panel-frame-gradient: linear-gradient(
+        to bottom left,
+        #4eae92 0%,
+        color-mix(in srgb, #2080be 50%, #4eae92) 52%,
+        #2080be 100%
+    );
+    --tl-panel-sidebar-bg: #2080be;
+}
+
+[data-portal="physio"][data-theme="white"] {
+    --color-surface: #ffffff;
+    --color-foreground: #0f172a;
+    --color-border: #e5e7eb;
+    --color-muted: #6b7280;
+    --sidebar: #ffffff;
+    --sidebar-border: #e5e7eb;
+    --sidebar-foreground: #0f172a;
+    --tl-panel-frame-gradient: #ffffff;
+    --tl-panel-sidebar-bg: #ffffff;
 }
 
 [data-portal="physio"][data-theme="dark"] {
     --color-primary: #5ba4e0;
     --color-surface: #0f172a;
+    --color-foreground: #f8fafc;
     --color-border: rgba(148, 163, 184, 0.15);
     --color-muted: #94a3b8;
+    --sidebar: #111827;
+    --sidebar-border: rgba(255, 255, 255, 0.08);
+    --sidebar-foreground: #f8fafc;
+    --tl-panel-frame-gradient: #111827;
+    --tl-panel-sidebar-bg: #111827;
+}
+
+/* Shell: surface fills the frame; sidebar uses its own tokens. */
+[data-portal="physio"] [data-shell] {
+    background: var(--color-surface);
+}
+
+[data-portal="physio"] [data-shell-sidebar] {
+    background-color: var(--sidebar);
+    background-image: none;
+    color: var(--sidebar-foreground);
+    border-color: var(--sidebar-border);
+}
+
+[data-portal="physio"][data-theme="colored"] [data-shell-sidebar] {
+    background-image: var(--tl-panel-frame-gradient);
+    /* Remap kit text tokens so nav / footer stay readable on the brand fill. */
+    --color-primary: #ffffff;
+    --color-foreground: #ffffff;
+    --color-surface: #2080be;
+    --color-muted: rgba(255, 255, 255, 0.85);
+    --color-border: rgba(255, 255, 255, 0.18);
+}
+
+/* Group titles / collapsible triggers stay light on the colored rail. */
+[data-portal="physio"][data-theme="colored"] [data-shell-sidebar] p,
+[data-portal="physio"][data-theme="colored"] [data-shell-sidebar] button {
+    color: var(--sidebar-foreground);
+}
+
+[data-portal="physio"] [data-shell-main],
+[data-portal="physio"] [data-shell-header],
+[data-portal="physio"] [data-shell-body] {
+    background: var(--color-surface);
 }

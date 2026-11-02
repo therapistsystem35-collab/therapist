@@ -10,56 +10,74 @@
     $darkThemeFaviconUrl = asset('Images/white icon.png').(is_file($darkThemeIconPath) ? '?v='.filemtime($darkThemeIconPath) : '');
 @endphp
 <style nonce="{{ $cspNonce }}">
-    /* Critical theme shell tokens — prevents white canvas flashing before external CSS */
-    :root {
+    /*
+     * Critical Physio theme tokens before Vite CSS.
+     * Colored: sidebar only uses the brand gradient; header + body stay white.
+     * White / dark: sidebar, header, and body share the surface.
+     * Attribute selectors so runtime theme switches update vars (not PHP-only :root).
+     */
+    :root,
+    html[data-theme='colored'] {
         --tl-panel-frame-gradient: linear-gradient(to bottom left, #4eae92 0%, color-mix(in srgb, #2080be 50%, #4eae92) 52%, #2080be 100%);
         --tl-panel-sidebar-bg: #2080be;
         --sidebar: #2080be;
         --sidebar-border: rgba(255, 255, 255, 0.18);
         --sidebar-foreground: #ffffff;
+        --color-surface: #ffffff;
     }
 
-    @if ($panelTheme === 'dark')
-    :root, html[data-theme='dark'] {
-        --tl-panel-frame-gradient: #0f172a;
-        --tl-panel-sidebar-bg: #111827;
-        --sidebar: #111827;
-        --sidebar-border: rgba(255, 255, 255, 0.08);
-        --sidebar-foreground: #f8fafc;
-    }
-    @elseif ($panelTheme === 'white')
-    :root, html[data-theme='white'] {
-        --tl-panel-frame-gradient: #f8fafc;
+    html[data-theme='white'] {
+        --tl-panel-frame-gradient: #ffffff;
         --tl-panel-sidebar-bg: #ffffff;
         --sidebar: #ffffff;
         --sidebar-border: #e5e7eb;
         --sidebar-foreground: #0f172a;
+        --color-surface: #ffffff;
     }
-    @endif
+
+    html[data-theme='dark'] {
+        --tl-panel-frame-gradient: #111827;
+        --tl-panel-sidebar-bg: #111827;
+        --sidebar: #111827;
+        --sidebar-border: rgba(255, 255, 255, 0.08);
+        --sidebar-foreground: #f8fafc;
+        --color-surface: #0f172a;
+    }
 
     html[data-portal="physio"],
     body {
-        @if ($panelTheme === 'dark')
-            background-color: #0f172a !important;
-            color-scheme: dark;
-        @elseif ($panelTheme === 'white')
-            background-color: #f8fafc !important;
-            color-scheme: light;
-        @else
-            background-color: #2080be !important;
-            background-image: var(--tl-panel-frame-gradient) !important;
-            background-attachment: fixed !important;
-            color-scheme: light;
-        @endif
+        background-color: var(--color-surface, #ffffff) !important;
+        color-scheme: light;
     }
 
+    html[data-portal="physio"][data-theme='dark'],
+    html[data-theme='dark'] body {
+        color-scheme: dark;
+    }
+
+    /* Shell canvas = surface (header + main column). Never paint the brand gradient here. */
     [data-shell] {
-        background: var(--tl-panel-frame-gradient) !important;
-        background-attachment: fixed !important;
+        background: var(--color-surface, #ffffff) !important;
     }
 
+    /* Only the sidebar takes the colored / theme chrome. */
+    [data-shell-sidebar],
     .laralcn-sidebar-panel__inner {
         background-color: var(--sidebar) !important;
+        background-image: none !important;
+        color: var(--sidebar-foreground);
+        border-color: var(--sidebar-border) !important;
+    }
+
+    html[data-theme='colored'] [data-shell-sidebar],
+    html[data-theme='colored'] .laralcn-sidebar-panel__inner {
+        background-image: var(--tl-panel-frame-gradient) !important;
+        background-color: var(--sidebar) !important;
+    }
+
+    [data-shell-main],
+    [data-shell-header] {
+        background: var(--color-surface, #ffffff) !important;
     }
 </style>
 <script nonce="{{ $cspNonce }}" data-navigate-once>
