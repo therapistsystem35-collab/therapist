@@ -117,7 +117,7 @@ export function TemplateEditorPage() {
   usePageMeta({ title: source?.id ? 'Edit template' : 'Create template' });
 
   if (editor.isLoading || !source) {
-    return <p className="pcd-case-info-hint">Loading template…</p>;
+    return <p>Loading template…</p>;
   }
 
   function updateField(uid: string, patch: Partial<FieldRow>) {
@@ -128,30 +128,30 @@ export function TemplateEditorPage() {
     <Page>
       <PageHeader title="Template" />
 
-    <div className="tpl-designer">
-      <header className="pcd-page-header">
-        <h1 className="pcd-page-title text-xl! md:text-2xl!">{source.id ? 'Edit template' : 'Create template'}</h1>
-        <div className="pcd-header-actions">
-          <PanelLink to={source.links.library} className="pcd-btn pcd-btn--secondary">Back to templates</PanelLink>
+    <div>
+      <header>
+        <h1>{source.id ? 'Edit template' : 'Create template'}</h1>
+        <div>
+          <PanelLink to={source.links.library}>Back to templates</PanelLink>
         </div>
       </header>
-      <p className="pcd-case-info-hint">{source.status_label}{source.read_only ? ' · Read only' : ''}</p>
-      {errors.newTemplate_name ? <p className="tm-error" role="alert">{errors.newTemplate_name}</p> : null}
-      <div className="pcd-case-info">
-        <label className="pcd-case-block__label" htmlFor="tpl-name">Name</label>
+      <p>{source.status_label}{source.read_only ? ' · Read only' : ''}</p>
+      {errors.newTemplate_name ? <p role="alert">{errors.newTemplate_name}</p> : null}
+      <div>
+        <label htmlFor="tpl-name">Name</label>
         <Input id="tpl-name" value={name} disabled={source.read_only} onChange={(event) => setName(event.target.value)} />
-        <label className="pcd-case-block__label" htmlFor="tpl-desc">Description</label>
+        <label htmlFor="tpl-desc">Description</label>
         <Textarea id="tpl-desc" value={description} disabled={source.read_only} onChange={(event) => setDescription(event.target.value)} />
         <label><Checkbox checked={appliesCase} disabled={source.read_only} onChange={(event) => setAppliesCase(event.target.checked)} /> Case</label>
         <label><Checkbox checked={appliesSession} disabled={source.read_only} onChange={(event) => setAppliesSession(event.target.checked)} /> Session</label>
         <label><Checkbox checked={allowsRepeat} disabled={source.read_only} onChange={(event) => setAllowsRepeat(event.target.checked)} /> Allow repeat</label>
-        {errors.newTemplate_appliesToCase ? <p className="tm-error" role="alert">{errors.newTemplate_appliesToCase}</p> : null}
+        {errors.newTemplate_appliesToCase ? <p role="alert">{errors.newTemplate_appliesToCase}</p> : null}
       </div>
-      <section className="pcd-case-info-section" aria-label="Questions">
+      <section aria-label="Questions">
         {fields.map((field) => {
           const frozen = field.id !== null && locked.has(field.id);
           return (
-            <div key={field.uid} className="pcd-case-block">
+            <div key={field.uid}>
               <Input value={field.label} disabled={source.read_only} aria-label="Question" onChange={(event) => updateField(field.uid, { label: event.target.value })} />
               <Select value={field.type} disabled={source.read_only || frozen} aria-label="Type" onChange={(event) => updateField(field.uid, { type: event.target.value })}>
                 {source.type_options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
@@ -173,12 +173,12 @@ export function TemplateEditorPage() {
             </div>
           );
         })}
-        {errors.newTemplate_fields ? <p className="tm-error" role="alert">{errors.newTemplate_fields}</p> : null}
+        {errors.newTemplate_fields ? <p role="alert">{errors.newTemplate_fields}</p> : null}
         {!source.read_only ? (
           <Button variant="secondary" type="button" onClick={() => setFields((current) => [...current, { ...source.empty_field, uid: `${source.empty_field.uid}-${current.length}` }])}>Add question</Button>
         ) : null}
       </section>
-      <div className="pcd-header-actions">
+      <div>
         {source.can_save_draft ? (
           <Button variant="secondary" type="button" disabled={save.isPending} onClick={() => save.mutate('draft')} busy={save.isPending && save.variables === 'draft'} busyLabel="Saving…">Save draft</Button>
         ) : null}
@@ -186,7 +186,7 @@ export function TemplateEditorPage() {
           <Button variant="primary" type="button" disabled={save.isPending} onClick={() => save.mutate('published')} busy={save.isPending && save.variables === 'published'} busyLabel="Publishing…">Publish</Button>
         ) : null}
       </div>
-      <section className="tpl-survey-preview" aria-label="Preview">
+      <section aria-label="Preview">
         <SurveyForm schema={source.preview} readOnly />
       </section>
     </div>

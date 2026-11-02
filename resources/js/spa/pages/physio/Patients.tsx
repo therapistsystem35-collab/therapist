@@ -235,7 +235,7 @@ export function PhysioPatientsPage() {
         title={pinDisabled ? 'Maximum 10 pinned patients' : row.is_pinned ? 'Unpin patient' : 'Pin patient'}
         aria-label={row.is_pinned ? 'Unpin patient' : 'Pin patient'}
         aria-pressed={row.is_pinned}
-        icon={row.is_pinned ? <MapPinSolidIcon className="size-4" aria-hidden="true" /> : <MapPinIcon className="size-4" aria-hidden="true" />}
+        icon={row.is_pinned ? <MapPinSolidIcon aria-hidden="true" /> : <MapPinIcon aria-hidden="true" />}
         onClick={(event) => {
           event.stopPropagation();
           pin.mutate(row.id);
@@ -309,7 +309,7 @@ export function PhysioPatientsPage() {
             <Button
               variant="primary"
               type="button"
-              icon={<PlusIcon className="size-4" aria-hidden="true" />}
+              icon={<PlusIcon aria-hidden="true" />}
               onClick={() => {
                 setForm(blankForm());
                 setErrors({});

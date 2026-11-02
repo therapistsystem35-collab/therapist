@@ -112,17 +112,17 @@ export function TemplatesPage() {
     <Page>
       <PageHeader title="Templates" />
 
-    <div className="templates-page">
-      <header className="templates-page__header">
+    <div>
+      <header>
         <div>
-          <h1 className="templates-page__title">Templates</h1>
-          <p className="templates-page__subtitle">Build reusable patient intake and assessment forms.</p>
+          <h1>Templates</h1>
+          <p>Build reusable patient intake and assessment forms.</p>
         </div>
       </header>
 
-      <div className="templates-toolbar">
-        <div className="templates-search">
-          <MagnifyingGlassIcon className="templates-search__icon" aria-hidden="true" />
+      <div>
+        <div>
+          <MagnifyingGlassIcon aria-hidden="true" />
           <Input
             type="search"
             name="templates_search"
@@ -133,15 +133,15 @@ export function TemplatesPage() {
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>
-        <div className="templates-actions">
-          <PanelLink to="/physio-dashboard/templates/create" className="pcd-btn pcd-btn--primary pcd-btn--section-edit">
-            <PlusIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" />
-            <span className="pcd-btn__label">Create template</span>
+        <div>
+          <PanelLink to="/physio-dashboard/templates/create">
+            <PlusIcon aria-hidden="true" />
+            <span>Create template</span>
           </PanelLink>
         </div>
       </div>
 
-      <div className="templates-list" role="list">
+      <div role="list">
         {list.isSuccess && templates.length === 0 ? (
           <EmptyState
             title="No templates yet"
@@ -152,10 +152,9 @@ export function TemplatesPage() {
         {visible.map((template) => (
           <article
             key={template.id}
-            className={`template-card template-library-card${template.is_active ? '' : ' template-library-card--inactive'}`}
             role="listitem"
           >
-            <div className="template-library-card__accent" aria-hidden="true" />
+            <div aria-hidden="true" />
             <Button variant="danger"
               type="button"
 
@@ -163,46 +162,45 @@ export function TemplatesPage() {
               aria-label={template.action}
               onClick={() => setPending(template)}
             >
-              {template.action === 'Delete' ? <TrashIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" /> : null}
-              {template.action === 'Activate' ? <ArrowPathIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" /> : null}
-              {template.action === 'Deactivate' ? <ArchiveBoxIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" /> : null}
+              {template.action === 'Delete' ? <TrashIcon aria-hidden="true" /> : null}
+              {template.action === 'Activate' ? <ArrowPathIcon aria-hidden="true" /> : null}
+              {template.action === 'Deactivate' ? <ArchiveBoxIcon aria-hidden="true" /> : null}
             </Button>
-            <div className="template-library-body">
-              <div className={`template-icon${template.is_active ? '' : ' template-icon--muted'}`} aria-hidden="true">
+            <div>
+              <div aria-hidden="true">
                 {template.icon === 'chart-bar'
-                  ? <ChartBarIcon className="template-icon__svg" />
-                  : <DocumentTextIcon className="template-icon__svg" />}
+                  ? <ChartBarIcon />
+                  : <DocumentTextIcon />}
               </div>
-              <div className="template-card-main">
-                <div className="template-card-badges" aria-label="Template type and status">
-                  <span className={`template-badge ${template.is_system ? 'template-badge--system' : 'template-badge--custom'}`}>
+              <div>
+                <div aria-label="Template type and status">
+                  <span>
                     {template.is_system ? 'System' : 'Custom'}
                   </span>
-                  <span className={`template-badge ${template.is_active ? 'template-badge--active' : 'template-badge--inactive'}`}>
+                  <span>
                     {template.is_active ? 'Active' : 'Inactive'}
                   </span>
                   {!template.is_system && template.publication_label ? (
-                    <span className={`template-badge ${template.publication === 'draft' ? 'template-badge--draft' : 'template-badge--published'}`}>
+                    <span>
                       {template.publication_label}
                     </span>
                   ) : null}
                 </div>
-                <h2 className="template-title" title={template.name}>{template.name}</h2>
-                <p className="template-description" title={template.description || 'No description provided.'}>
+                <h2 title={template.name}>{template.name}</h2>
+                <p title={template.description || 'No description provided.'}>
                   {template.description || 'No description provided.'}
                 </p>
               </div>
             </div>
-            <div className="template-card-actions template-library-actions">
+            <div>
               <PanelLink
                 to={`/physio-dashboard/templates/create?template_id=${encodeURIComponent(template.id)}`}
-                className="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact template-library-view-btn"
               >
-                <EyeIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                <span className="pcd-btn__label">View</span>
+                <EyeIcon aria-hidden="true" />
+                <span>View</span>
               </PanelLink>
             </div>
-            <div className={`template-card-menu action-menu${menuId === template.id ? ' open' : ''}`}>
+            <div>
               <Button variant="secondary"
                 type="button"
 
@@ -210,11 +208,11 @@ export function TemplatesPage() {
                 aria-haspopup="menu"
                 onClick={() => setMenuId(menuId === template.id ? null : template.id)}
               >
-                <EllipsisHorizontalIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                <span className="pcd-btn__label">More actions</span>
+                <EllipsisHorizontalIcon aria-hidden="true" />
+                <span>More actions</span>
               </Button>
               {menuId === template.id ? (
-                <div className="menu-dropdown template-card-menu__dropdown" role="menu">
+                <div role="menu">
                   <Button variant="danger"
                     type="button"
 
@@ -254,9 +252,9 @@ export function TemplatesPage() {
         {pending ? (
           <>
             {pending.name.trim() !== '' ? (
-              <p className="tm-confirm-text mb-2 font-semibold" title={pending.name}>{pending.name}</p>
+              <p title={pending.name}>{pending.name}</p>
             ) : null}
-            <p className="tm-confirm-text">{copy?.body}</p>
+            <p>{copy?.body}</p>
           </>
         ) : null}
       </ConfirmModal>
