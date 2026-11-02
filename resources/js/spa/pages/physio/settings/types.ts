@@ -1,13 +1,3 @@
-import type { ComponentType, SVGProps } from 'react';
-import {
-  BuildingOffice2Icon,
-  CalendarDaysIcon,
-  ChatBubbleLeftRightIcon,
-  PlayCircleIcon,
-  ShieldCheckIcon,
-  TagIcon,
-  UserCircleIcon,
-} from '../../../components/icons';
 import type { PhoneCountryOption } from '../../../lib/phone';
 
 export type Tab = { key: string; label: string; hint: string };
@@ -60,16 +50,6 @@ export type BookingPayload = {
   locations: { id: string; name: string; address: string; offered: boolean; capacity: number }[];
   hours: Record<string, Record<string, { start: string; end: string }[]>>;
   blocks: { id: string; label: string; start_date: string | null; end_date: string | null; start_time: string | null; end_time: string | null }[];
-};
-
-export const SETTINGS_ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
-  profile: UserCircleIcon,
-  practice: BuildingOffice2Icon,
-  booking: CalendarDaysIcon,
-  reminders: ChatBubbleLeftRightIcon,
-  exercises: PlayCircleIcon,
-  categories: TagIcon,
-  security: ShieldCheckIcon,
 };
 
 export const WEEKDAYS = [

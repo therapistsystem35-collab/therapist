@@ -7,7 +7,6 @@
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { panelOf } from './documentHost';
-import { spaConfig } from '../spaConfig';
 
 function pathnameOf(path: string): string {
   return path.split(/[?#]/, 1)[0] || '/';
@@ -23,14 +22,6 @@ export function isMigrated(path: string): boolean {
   const pathname = pathnameOf(path);
 
   return panelOf(pathname) !== null && !isServerDocument(pathname);
-}
-
-/**
- * Browser URL for a panel path. Client routes include the basename the host set
- * (empty on the live panels).
- */
-export function panelHref(path: string): string {
-  return isMigrated(path) ? `${spaConfig().basename}${path}` : path;
 }
 
 type PanelLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {

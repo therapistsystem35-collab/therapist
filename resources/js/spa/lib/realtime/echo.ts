@@ -12,16 +12,12 @@ import { spaConfig } from '../spaConfig';
 
 /** App\Domains\Notifications\Events\NotificationInboxUpdated (broadcastAs). */
 export const INBOX_EVENT = '.notification.inbox.updated';
-/** Presence channel joined by every panel user (routes/channels.php). */
-export const ONLINE_CHANNEL = 'online';
 
 export type InboxUpdatedPayload = {
   unread_count?: number;
   notification?: { title?: string; body?: string; [key: string]: unknown } | null;
   [key: string]: unknown;
 };
-
-export type OnlineMember = { id: string; info: { role: string } };
 
 let echo: Echo<'reverb'> | null = null;
 
@@ -60,24 +56,4 @@ export function listenInbox(channel: string, onUpdate: (payload: InboxUpdatedPay
   client.private(channel).listen(INBOX_EVENT, onUpdate);
 
   return () => client.private(channel).stopListening(INBOX_EVENT, onUpdate);
-}
-
-/** Join the `online` presence channel (Admin dashboard "Live" card). Returns a leave function. */
-export function joinOnline(handlers: {
-  here?: (members: OnlineMember[]) => void;
-  joining?: (member: OnlineMember) => void;
-  leaving?: (member: OnlineMember) => void;
-}): () => void {
-  const client = getEcho();
-
-  if (!client) {
-    return () => {};
-  }
-
-  const channel = client.join(ONLINE_CHANNEL);
-  if (handlers.here) channel.here(handlers.here);
-  if (handlers.joining) channel.joining(handlers.joining);
-  if (handlers.leaving) channel.leaving(handlers.leaving);
-
-  return () => client.leave(ONLINE_CHANNEL);
 }
