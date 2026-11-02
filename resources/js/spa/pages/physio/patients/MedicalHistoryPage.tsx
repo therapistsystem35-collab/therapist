@@ -7,11 +7,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { ArrowDownTrayIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
-import { Breadcrumb } from '../../../components/ui/Breadcrumb';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { api } from '../../../lib/api/client';
 import { queryKeys } from '../../../lib/api/queryKeys';
 import { PanelLink } from '../../../lib/navigation/PanelLink';
+import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { Page } from '../../../components/ui/Page';
 import { PageHeader } from '../../../components/ui/PageHeader';
 
@@ -68,6 +68,14 @@ export function MedicalHistoryPage() {
     enabled: patientId !== '',
   });
   const data = history.data;
+  usePageMeta({
+    title: 'Health Profile',
+    breadcrumbs: [
+      { url: '/physio-dashboard/patients', label: 'Patients' },
+      { url: patientId === '' ? null : `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`, label: data?.name || 'Patient' },
+      { url: null, label: 'Health Profile' },
+    ],
+  });
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.physio.medicalHistory(patientId) });
 
   if (patientId === '') {
@@ -79,7 +87,6 @@ export function MedicalHistoryPage() {
       <PageHeader title="Medical history" />
 
     <div>
-      <Breadcrumb truncate items={[{ label: 'Patients', url: '/physio-dashboard/patients' }, { label: data?.name || 'Patient', url: `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}` }, { label: 'Health Profile', url: null }]} />
       <div>
         <p>{data?.name}</p>
         <nav aria-label="Patient record sections">

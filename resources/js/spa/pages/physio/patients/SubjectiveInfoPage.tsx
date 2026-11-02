@@ -9,7 +9,6 @@ import { useSearchParams } from 'react-router-dom';
 import { PhoneCountryInput } from '../../../components/form/PhoneCountryInput';
 import { NationalitySelect } from '../../../components/form/NationalitySelect';
 import { ConfirmModal } from '../../../components/modal/ConfirmModal';
-import { Breadcrumb } from '../../../components/ui/Breadcrumb';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
@@ -221,7 +220,6 @@ export function SubjectiveInfoPage(): ReactNode {
       <PageHeader title="Subjective" />
 
     <div>
-      <Breadcrumb truncate items={[{ label: 'Patients', url: '/physio-dashboard/patients' }, { label: data.name || 'Patient', url: profileUrl }, { label: 'Subjective Info', url: null }]} />
       <div>
         <p>{data.name}</p>
         <nav aria-label="Patient record sections">

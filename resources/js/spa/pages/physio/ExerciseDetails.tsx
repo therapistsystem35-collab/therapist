@@ -8,7 +8,6 @@ import { SearchInput } from '../../components/form/SearchInput';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { Badge } from '../../components/ui/Badge';
-import { Breadcrumb } from '../../components/ui/Breadcrumb';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { DataTable } from '../../components/ui/DataTable';
@@ -183,13 +182,6 @@ export function ExerciseDetailsPage() {
   return (
     <Page>
       <Stack gap="6">
-        <Breadcrumb
-          truncate
-          items={[
-            { url: '/physio-dashboard/exercises', label: 'Exercises' },
-            { url: null, label: data.name || 'Exercise details' },
-          ]}
-        />
         <DetailHeader
           title={data.name || dash}
           meta="Exercise library"
