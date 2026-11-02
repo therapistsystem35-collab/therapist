@@ -4,16 +4,17 @@ import {
   ChatBubbleLeftRightIcon,
   CheckCircleIcon,
   ChevronRightIcon,
+  ClipboardDocumentListIcon,
   ClockIcon,
   Cog6ToothIcon,
   DocumentTextIcon,
   ExclamationTriangleIcon,
   HeartIcon,
+  Icon,
   ServerStackIcon,
   SignalIcon,
   UserGroupIcon,
   UsersIcon,
-  ClipboardDocumentListIcon,
 } from '../../components/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Page } from '../../components/ui/Page';
@@ -207,13 +208,13 @@ function Metrics({
           label="Total therapists"
           value={formatNumber(data.therapist_stats.total)}
           delta="Across all clinics"
-          icon={<UsersIcon width={20} height={20} />}
+          icon={<Icon icon={UsersIcon} size="md" />}
         />
         <StatCard
           label="Total patients"
           value={formatNumber(data.patient_stats.total)}
           delta={`${formatNumber(data.patient_stats.active)} active · ${formatNumber(data.patient_stats.disabled)} disabled`}
-          icon={<HeartIcon width={20} height={20} />}
+          icon={<Icon icon={HeartIcon} size="md" />}
         />
         <StatCard
           label="Users online"
@@ -229,12 +230,12 @@ function Metrics({
               </Button>
             </span>
           }
-          icon={<SignalIcon width={20} height={20} />}
+          icon={<Icon icon={SignalIcon} size="md" />}
         />
         <StatCard
           label="Active subscriptions"
           value={formatNumber(data.subscription_stats.active_count)}
-          icon={<CheckCircleIcon width={20} height={20} />}
+          icon={<Icon icon={CheckCircleIcon} size="md" />}
         />
         <StatCard
           label="Monthly revenue"
@@ -249,13 +250,13 @@ function Metrics({
               'No prior-month data yet'
             )
           }
-          icon={<BanknotesIcon width={20} height={20} />}
+          icon={<Icon icon={BanknotesIcon} size="md" />}
         />
         <StatCard
           label="Total storage used"
           value={data.storage_labels.total}
           delta={`${data.storage_labels.average} avg · Across ${formatNumber(data.storage_therapist_count)} therapists`}
-          icon={<ServerStackIcon width={20} height={20} />}
+          icon={<Icon icon={ServerStackIcon} size="md" />}
         />
         <StatCard
           label="Subscriptions expiring in 7 days"
@@ -266,13 +267,13 @@ function Metrics({
               <Badge tone="warning">Action</Badge>
             </span>
           }
-          icon={<ClockIcon width={20} height={20} />}
+          icon={<Icon icon={ClockIcon} size="md" />}
         />
         <StatCard
           label="WhatsApp messages (24h)"
           value={formatNumber(data.whatsapp_stats.total)}
           delta={`${formatNumber(data.whatsapp_stats.activation)} activation · ${formatNumber(data.whatsapp_stats.reminders)} reminders`}
-          icon={<ChatBubbleLeftRightIcon width={20} height={20} />}
+          icon={<Icon icon={ChatBubbleLeftRightIcon} size="md" />}
         />
       </StatGrid>
       {data.therapist_stats.total === 0 ? (
@@ -362,7 +363,7 @@ function Lower({ activity }: { activity: Activity[] }) {
               <span className="flex w-full items-center gap-3">
                 <link.icon width={20} height={20} aria-hidden="true" />
                 <span className="min-w-0 w-full">{link.label}</span>
-                <ChevronRightIcon width={16} height={16} aria-hidden="true" />
+                <Icon icon={ChevronRightIcon} />
               </span>
             </PanelLink>
           ))}

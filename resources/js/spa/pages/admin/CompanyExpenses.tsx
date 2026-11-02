@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EyeSlashIcon, PencilSquareIcon, PlusIcon, ReceiptPercentIcon, TagIcon, TrashIcon } from '../../components/icons';
+import { EyeSlashIcon, Icon, PencilSquareIcon, PlusIcon, ReceiptPercentIcon, TagIcon, TrashIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Checkbox } from '../../components/form/Checkbox';
@@ -213,7 +213,7 @@ export function CompanyExpensesPage() {
             variant="ghost"
             size="sm"
             aria-label={`Edit ${row.payee}`}
-            icon={<PencilSquareIcon width={16} height={16} aria-hidden="true" />}
+            icon={<Icon icon={PencilSquareIcon} />}
             onClick={() => {
               setEditForm({
                 expense_category_id: row.category_id,
@@ -225,7 +225,7 @@ export function CompanyExpensesPage() {
               setEditing(row);
             }}
           />
-          <Button type="button" variant="danger" size="sm" aria-label={`Delete ${row.payee}`} icon={<TrashIcon width={16} height={16} aria-hidden="true" />} onClick={() => setDeleting(row)} />
+          <Button type="button" variant="danger" size="sm" aria-label={`Delete ${row.payee}`} icon={<Icon icon={TrashIcon} />} onClick={() => setDeleting(row)} />
         </span>
       ),
     },
@@ -238,10 +238,10 @@ export function CompanyExpensesPage() {
         subtitle="Track TheraLink operating costs — hosting, subscriptions, contractors, and more."
         actions={(
           <>
-            <Button type="button" variant="ghost" icon={<TagIcon width={16} height={16} aria-hidden="true" />} onClick={() => setCategoriesOpen(true)}>
+            <Button type="button" variant="ghost" icon={<Icon icon={TagIcon} />} onClick={() => setCategoriesOpen(true)}>
               Categories
             </Button>
-            <Button type="button" variant="primary" icon={<PlusIcon width={16} height={16} aria-hidden="true" />} onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>
+            <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>
               Record expense
             </Button>
           </>
@@ -298,7 +298,7 @@ export function CompanyExpensesPage() {
             description={filtered ? 'Try a different category or date range.' : 'Record your first operating expense to start tracking company costs.'}
             icon={ReceiptPercentIcon}
             actions={filtered ? undefined : (
-              <Button type="button" variant="primary" icon={<PlusIcon width={16} height={16} aria-hidden="true" />} onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>
+              <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>
                 Record expense
               </Button>
             )}
@@ -399,8 +399,8 @@ export function CompanyExpensesPage() {
                   trailing={
                     category.is_active ? (
                       <span className="flex items-center gap-2">
-                        <Button type="button" variant="ghost" size="sm" aria-label={`Edit ${category.name}`} icon={<PencilSquareIcon width={16} height={16} aria-hidden="true" />} onClick={() => setCategoryEdit({ id: category.id, name: category.name, is_active: true })} />
-                        <Button type="button" variant="danger" size="sm" aria-label={`Deactivate ${category.name}`} icon={<EyeSlashIcon width={16} height={16} aria-hidden="true" />} onClick={() => deactivateCategory.mutate(category.id)} />
+                        <Button type="button" variant="ghost" size="sm" aria-label={`Edit ${category.name}`} icon={<Icon icon={PencilSquareIcon} />} onClick={() => setCategoryEdit({ id: category.id, name: category.name, is_active: true })} />
+                        <Button type="button" variant="danger" size="sm" aria-label={`Deactivate ${category.name}`} icon={<Icon icon={EyeSlashIcon} />} onClick={() => deactivateCategory.mutate(category.id)} />
                       </span>
                     ) : (
                       <Button type="button" variant="ghost" size="sm" onClick={() => updateCategory.mutate({ id: category.id, name: category.name, is_active: true })}>Reactivate</Button>

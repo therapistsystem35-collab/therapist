@@ -1,6 +1,6 @@
 import { Button } from '../../components/ui/Button';
 import { useEffect, useState } from 'react';
-import { BanknotesIcon, PencilIcon } from '../../components/icons';
+import { BanknotesIcon, Icon, PencilIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Field } from '../../components/form/Field';
@@ -110,7 +110,7 @@ export function BillingPage() {
       key: 'amount',
       header: 'Amount',
       render: (row) => (
-        <Button type="button" variant="secondary" size="sm" icon={<PencilIcon width={16} height={16} aria-hidden="true" />} aria-label={`Edit amount for ${row.therapist_name_full}`} onClick={() => setEditing(row)}>
+        <Button type="button" variant="secondary" size="sm" icon={<Icon icon={PencilIcon} />} aria-label={`Edit amount for ${row.therapist_name_full}`} onClick={() => setEditing(row)}>
           {row.amount}
         </Button>
       ),
@@ -144,7 +144,7 @@ export function BillingPage() {
     <Page>
       <PageHeader title="Billing" subtitle="Track therapist payments and subscription charges across the platform." />
       <StatGrid>
-        <StatCard label="Total paid" value={stats?.total_paid_formatted ?? '—'} icon={<BanknotesIcon width={20} height={20} />} />
+        <StatCard label="Total paid" value={stats?.total_paid_formatted ?? '—'} icon={<Icon icon={BanknotesIcon} size="md" />} />
         <StatCard label="Paid payments" value={stats ? stats.paid_count.toLocaleString() : '—'} tone="success" />
         <StatCard label="Failed payments" value={stats ? stats.failed_count.toLocaleString() : '—'} tone="danger" />
         <StatCard label="Outstanding" value={stats ? stats.outstanding_count.toLocaleString() : '—'} tone="warning" />

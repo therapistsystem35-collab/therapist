@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
-import { EyeIcon, EyeSlashIcon } from '../../components/icons';
+import { EyeIcon, EyeSlashIcon, Icon } from '../../components/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Field } from '../../components/form/Field';
 import { Input } from '../../components/form/Input';
@@ -329,7 +329,7 @@ function PasswordField({ id, label, value, shown, error, onChange, onToggle }: {
     <Field id={id} label={label} required error={error}>
       <span className="flex items-center gap-2">
         <Input id={id} type={shown ? 'text' : 'password'} required minLength={8} autoComplete="new-password" invalid={Boolean(error)} value={value} onChange={(event) => onChange(event.target.value)} />
-        <Button type="button" variant="ghost" tabIndex={-1} aria-pressed={shown} aria-label={shown ? 'Hide password' : 'Show password'} icon={shown ? <EyeSlashIcon width={18} height={18} aria-hidden /> : <EyeIcon width={18} height={18} aria-hidden />} onClick={onToggle} />
+        <Button type="button" variant="ghost" tabIndex={-1} aria-pressed={shown} aria-label={shown ? 'Hide password' : 'Show password'} icon={shown ? <Icon icon={EyeSlashIcon} size="md" /> : <Icon icon={EyeIcon} size="md" />} onClick={onToggle} />
       </span>
     </Field>
   );

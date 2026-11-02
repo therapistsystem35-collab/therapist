@@ -65,7 +65,7 @@ function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell
 
   const body = (
     <>
-      <NavIcon name={item.icon} className="size-4 shrink-0" />
+      <NavIcon name={item.icon} size="sm" />
       {collapsed ? null : <span className="truncate">{item.label}</span>}
       {collapsed ? null : item.badge === 'notifications' ? <NotificationBadge panel={shell.panel} initial={shell.badges.notifications} /> : null}
       {collapsed ? null : item.badge === 'contact-submissions' ? <ContactSubmissionBadge initial={shell.badges.contact_submissions} /> : null}

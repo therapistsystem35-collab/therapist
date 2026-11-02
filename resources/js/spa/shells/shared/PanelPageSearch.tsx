@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MagnifyingGlassIcon, XMarkIcon } from '../../components/icons';
+import { Icon, MagnifyingGlassIcon, XMarkIcon } from '../../components/icons';
 import { Input } from '../../components/form/Input';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -140,7 +140,7 @@ export function PanelPageSearch({ shell }: { shell: ShellData }) {
             size="sm"
             iconOnly
             aria-label="Clear search"
-            icon={<XMarkIcon className="size-4" />}
+            icon={<Icon icon={XMarkIcon} />}
             onClick={() => {
               setQuery('');
               setActiveIndex(0);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PencilIcon, PhoneArrowUpRightIcon, PlusIcon, TrashIcon } from '../../components/icons';
+import { Icon, PencilIcon, PhoneArrowUpRightIcon, PlusIcon, TrashIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Checkbox } from '../../components/form/Checkbox';
@@ -239,8 +239,8 @@ export function LeadsPage() {
       header: 'Actions',
       render: (row) => (
         <span className="flex items-center gap-2" role="group" aria-label={`Actions for ${row.name}`}>
-          <Button variant="ghost" type="button" size="sm" iconOnly icon={<PencilIcon width={16} height={16} aria-hidden="true" />} aria-label={`Edit ${row.name}`} onClick={() => setEditing(row)} />
-          <Button variant="danger" type="button" size="sm" iconOnly icon={<TrashIcon width={16} height={16} aria-hidden="true" />} aria-label={`Delete ${row.name}`} onClick={() => setDeleting(row)} />
+          <Button variant="ghost" type="button" size="sm" iconOnly icon={<Icon icon={PencilIcon} />} aria-label={`Edit ${row.name}`} onClick={() => setEditing(row)} />
+          <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={TrashIcon} />} aria-label={`Delete ${row.name}`} onClick={() => setDeleting(row)} />
         </span>
       ),
     },
@@ -252,7 +252,7 @@ export function LeadsPage() {
         title="Leads"
         subtitle="Track therapists to follow up about subscribing."
         actions={
-          <Button variant="primary" type="button" icon={<PlusIcon width={16} height={16} aria-hidden="true" />} onClick={openCreate}>
+          <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>
             Add lead
           </Button>
         }
@@ -296,7 +296,7 @@ export function LeadsPage() {
               ? 'Try adjusting your filters or clear them to see all leads.'
               : 'Add therapists you have talked to or have phone numbers for, then follow up about subscribing.'}
             actions={filtered ? undefined : (
-              <Button variant="primary" type="button" icon={<PlusIcon width={16} height={16} aria-hidden="true" />} onClick={openCreate}>Add your first lead</Button>
+              <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>Add your first lead</Button>
             )}
           />
         }

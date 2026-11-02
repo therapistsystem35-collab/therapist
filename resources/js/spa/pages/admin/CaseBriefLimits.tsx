@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PlusIcon, SparklesIcon } from '../../components/icons';
+import { Icon, PlusIcon, SparklesIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Field } from '../../components/form/Field';
@@ -162,7 +162,7 @@ export function CaseBriefLimitsPage() {
         title="AI Brief Limits"
         subtitle="Grant case brief access, set a request limit, and turn it on or off per therapist."
         actions={
-          <Button type="button" variant="primary" icon={<PlusIcon width={16} height={16} aria-hidden="true" />} onClick={openCreate}>
+          <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>
             Add access
           </Button>
         }
@@ -205,7 +205,7 @@ export function CaseBriefLimitsPage() {
             description={filtered ? 'Try a different name or clear the status filter.' : 'Add a therapist to give them the sidebar meter and case brief button.'}
             icon={SparklesIcon}
             actions={filtered ? undefined : (
-              <Button type="button" variant="primary" icon={<PlusIcon width={16} height={16} aria-hidden="true" />} onClick={openCreate}>
+              <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>
                 Add access
               </Button>
             )}

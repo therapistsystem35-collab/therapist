@@ -657,6 +657,28 @@ test('auth booking public and _dev pages only use layout allowlist classNames', 
     expect($hits)->toBe([]);
 });
 
+test('pages size icons through the kit, not on the Heroicon', function (): void {
+    $hits = [];
+
+    foreach (designSystemPageFilesUnder('resources/js/spa/pages') as $path) {
+        $source = (string) file_get_contents($path);
+        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
+
+        if (preg_match_all('/<([A-Z][A-Za-z0-9]*Icon)\b[^<>]*?\s(className|width|height|style)=/', $source, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE) < 1) {
+            continue;
+        }
+
+        foreach ($matches as $match) {
+            $line = substr_count(substr($source, 0, $match[0][1]), "\n") + 1;
+            $hits[] = $relative.':'.$line.' '.$match[1][0].' '.$match[2][0];
+        }
+    }
+
+    sort($hits);
+
+    expect($hits)->toBe([]);
+});
+
 test('design system warning list matches the current pages and shells', function (): void {
     $report = designSystemReport(designSystemViolations());
     $path = dirname(__DIR__, 3).'/docs/[09] Sweid/react-conversion/6-design-system-violations.md';

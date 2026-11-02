@@ -172,7 +172,7 @@ export function PatientsPage() {
             <PanelLink to={href} aria-label="View details"><Icon icon={EyeIcon} size="md" /></PanelLink>
             <PanelLink to={`${href}&edit=identity`} aria-label="Edit"><Icon icon={PencilSquareIcon} size="md" /></PanelLink>
             <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={TrashIcon} size="md" />} aria-label="Unlink from therapist" onClick={() => { setUnlink(row); setUnlinkText(''); }} />
-            <Button variant="danger" type="button" size="sm" iconOnly icon={<XCircleIcon width={16} height={16} />} aria-label="Permanently delete patient account" title="Permanently delete patient account" onClick={() => { setHard(row); setHardText(''); setGuardianAck(false); }} />
+            <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={XCircleIcon} />} aria-label="Permanently delete patient account" title="Permanently delete patient account" onClick={() => { setHard(row); setHardText(''); setGuardianAck(false); }} />
           </span>
         );
       },
@@ -201,10 +201,10 @@ export function PatientsPage() {
       />
 
       <StatGrid>
-        <StatCard label="Total patients" value={(stats?.total ?? 0).toLocaleString()} delta="All patients on the platform" icon={<UsersIcon width={20} height={20} />} />
-        <StatCard label="Active accounts" value={(stats?.active ?? 0).toLocaleString()} delta="Can log in to the portal" tone="success" icon={<UsersIcon width={20} height={20} />} />
-        <StatCard label="Open cases" value={(stats?.open ?? 0).toLocaleString()} delta="At least one active injury" tone="primary" icon={<UsersIcon width={20} height={20} />} />
-        <StatCard label="Closed cases" value={(stats?.closed ?? 0).toLocaleString()} delta="No active injuries" icon={<UsersIcon width={20} height={20} />} />
+        <StatCard label="Total patients" value={(stats?.total ?? 0).toLocaleString()} delta="All patients on the platform" icon={<Icon icon={UsersIcon} size="md" />} />
+        <StatCard label="Active accounts" value={(stats?.active ?? 0).toLocaleString()} delta="Can log in to the portal" tone="success" icon={<Icon icon={UsersIcon} size="md" />} />
+        <StatCard label="Open cases" value={(stats?.open ?? 0).toLocaleString()} delta="At least one active injury" tone="primary" icon={<Icon icon={UsersIcon} size="md" />} />
+        <StatCard label="Closed cases" value={(stats?.closed ?? 0).toLocaleString()} delta="No active injuries" icon={<Icon icon={UsersIcon} size="md" />} />
       </StatGrid>
 
       <Toolbar

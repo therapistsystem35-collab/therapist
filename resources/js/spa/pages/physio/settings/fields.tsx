@@ -1,4 +1,4 @@
-import { EyeIcon, EyeSlashIcon } from '../../../components/icons';
+import { EyeIcon, EyeSlashIcon, Icon } from '../../../components/icons';
 import type { ReactNode } from 'react';
 import { Field as KitField } from '../../../components/form/Field';
 import { Input } from '../../../components/form/Input';
@@ -40,7 +40,7 @@ export function PasswordField({
       <div className="flex gap-2">
         <Input id={id} type={shown ? 'text' : 'password'} required minLength={minLength} autoComplete={autoComplete} value={value} onChange={(event) => onChange(event.target.value)} />
         <Button variant="secondary" type="button" aria-label={shown ? 'Hide password' : 'Show password'} aria-pressed={shown} onClick={onToggle}>
-          {shown ? <EyeSlashIcon width={18} height={18} /> : <EyeIcon width={18} height={18} />}
+          {shown ? <Icon icon={EyeSlashIcon} size="md" /> : <Icon icon={EyeIcon} size="md" />}
         </Button>
       </div>
     </KitField>

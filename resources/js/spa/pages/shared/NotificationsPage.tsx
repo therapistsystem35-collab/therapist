@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AdjustmentsHorizontalIcon, ArrowDownTrayIcon, BellIcon, ExclamationTriangleIcon, MegaphoneIcon } from '../../components/icons';
+import { AdjustmentsHorizontalIcon, ArrowDownTrayIcon, BellIcon, ExclamationTriangleIcon, Icon, MegaphoneIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '../../components/form/Checkbox';
 import { Input } from '../../components/form/Input';
@@ -268,7 +268,7 @@ export function NotificationsPage() {
         actions={
           panel === 'admin' ? (
             <Button variant="secondary" type="button" data-panel-broadcast onClick={() => setBroadcastOpen(true)}>
-              <MegaphoneIcon className="size-4 shrink-0" />
+              <Icon icon={MegaphoneIcon} />
               Broadcast
             </Button>
           ) : undefined
@@ -395,7 +395,7 @@ export function NotificationsPage() {
         ))}
 
         {showEmpty ? (
-          <EmptyState title="No notifications yet" description="Notifications will appear here when there is activity on your account." iconSlot={<BellIcon className="size-5 shrink-0" />} />
+          <EmptyState title="No notifications yet" description="Notifications will appear here when there is activity on your account." iconSlot={<Icon icon={BellIcon} size="md" />} />
         ) : null}
       </div>
 
@@ -517,7 +517,7 @@ function NotificationRow({
       }
       title={
         <>
-          {(row.exportReady || row.exportFailed) && (row.exportReady ? <ArrowDownTrayIcon className="size-5 shrink-0" /> : <ExclamationTriangleIcon className="size-5 shrink-0" />)} {row.from}: {row.title}
+          {(row.exportReady || row.exportFailed) && (row.exportReady ? <Icon icon={ArrowDownTrayIcon} size="md" /> : <Icon icon={ExclamationTriangleIcon} size="md" />)} {row.from}: {row.title}
         </>
       }
       meta={row.preview}

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { SparklesIcon } from '../components/icons';
+import { Icon, SparklesIcon } from '../components/icons';
 import { Button } from '../components/ui/Button';
 import { filamentPath, pathMatches } from '../lib/shell/paths';
 import type { ShellData } from '../lib/shell/types';
@@ -43,7 +43,7 @@ function PhysioChrome({ shell }: { shell: ShellData }) {
         mobilePrimary={['/physio-dashboard', '/physio-dashboard/patients', '/physio-dashboard/appointments']}
         headerEnd={
           <>
-            <Button variant="ghost" size="sm" iconOnly aria-label="Daily briefing" title="Daily briefing" onClick={openDailyBriefing} icon={<SparklesIcon className="size-4" />}>
+            <Button variant="ghost" size="sm" iconOnly aria-label="Daily briefing" title="Daily briefing" onClick={openDailyBriefing} icon={<Icon icon={SparklesIcon} />}>
               Daily briefing
             </Button>
             <ThemeSelector panel="physio" />

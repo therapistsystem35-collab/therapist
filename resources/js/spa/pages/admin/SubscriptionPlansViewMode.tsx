@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RectangleStackIcon, TagIcon } from '../../components/icons';
+import { Icon, RectangleStackIcon, TagIcon } from '../../components/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -80,7 +80,7 @@ export function SubscriptionPlansViewModePage() {
                 ]}
                 action={period?.available && period.has_discount && period.discount ? (
                   <span className="flex items-center gap-2">
-                    <TagIcon width={16} height={16} aria-hidden="true" />
+                    <Icon icon={TagIcon} />
                     <span>{period.discount.label}</span>
                   </span>
                 ) : undefined}

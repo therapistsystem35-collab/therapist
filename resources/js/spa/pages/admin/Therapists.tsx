@@ -141,7 +141,7 @@ export function TherapistsPage() {
             iconOnly
             title={copied === row.email ? 'Copied' : 'Copy email'}
             aria-label={copied === row.email ? `Copied ${row.email}` : `Copy ${row.email}`}
-            icon={copied === row.email ? <CheckIcon width={16} height={16} /> : <ClipboardIcon width={16} height={16} />}
+            icon={copied === row.email ? <Icon icon={CheckIcon} /> : <Icon icon={ClipboardIcon} />}
             onClick={() => void copyEmail(row.email)}
           />
         </span>
@@ -181,9 +181,9 @@ export function TherapistsPage() {
       <PageHeader title="Therapists" subtitle="Manage therapist accounts, subscriptions, and platform access." />
 
       <StatGrid>
-        <StatCard label="Total Therapists" value={(stats?.total ?? 0).toLocaleString()} delta="All therapists on the platform" icon={<UsersIcon width={20} height={20} />} />
-        <StatCard label="Active Therapists" value={(stats?.active ?? 0).toLocaleString()} delta="Accounts currently active" tone="success" icon={<CheckCircleIcon width={20} height={20} />} />
-        <StatCard label="Expiring Soon" value={(stats?.expiring_soon ?? 0).toLocaleString()} delta="Subscriptions expiring within 30 days" tone="warning" icon={<ClockIcon width={20} height={20} />} />
+        <StatCard label="Total Therapists" value={(stats?.total ?? 0).toLocaleString()} delta="All therapists on the platform" icon={<Icon icon={UsersIcon} size="md" />} />
+        <StatCard label="Active Therapists" value={(stats?.active ?? 0).toLocaleString()} delta="Accounts currently active" tone="success" icon={<Icon icon={CheckCircleIcon} size="md" />} />
+        <StatCard label="Expiring Soon" value={(stats?.expiring_soon ?? 0).toLocaleString()} delta="Subscriptions expiring within 30 days" tone="warning" icon={<Icon icon={ClockIcon} size="md" />} />
       </StatGrid>
 
       <Toolbar

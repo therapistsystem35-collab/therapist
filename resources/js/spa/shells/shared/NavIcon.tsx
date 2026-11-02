@@ -1,10 +1,10 @@
-import { resolveIcon } from '../../components/icons';
+import { Icon, resolveIcon, type IconSize } from '../../components/icons';
 
 /** Nav item icon from the shell payload name (`heroicon-o-*`). */
-export function NavIcon({ name, className }: { name: string | null; className: string }) {
-  const Icon = resolveIcon(name);
-  if (!Icon) {
+export function NavIcon({ name, size = 'md' }: { name: string | null; size?: IconSize }) {
+  const Component = resolveIcon(name);
+  if (!Component) {
     return null;
   }
-  return <Icon className={className} />;
+  return <Icon icon={Component} size={size} />;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios, { isAxiosError } from 'axios';
-import { ArrowDownTrayIcon, InboxIcon } from '../../components/icons';
+import { ArrowDownTrayIcon, Icon, InboxIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FilterSelect } from '../../components/form/FilterSelect';
 import { Input } from '../../components/form/Input';
@@ -276,7 +276,7 @@ export function ContactSubmissionsPage() {
         title="Contact Submissions"
         subtitle="Review enquiries received through the public contact form."
         actions={
-          <Button type="button" variant="secondary" disabled={exporting} busy={exporting} busyLabel="Queuing…" icon={<ArrowDownTrayIcon width={16} height={16} aria-hidden="true" />} onClick={() => void exportCsv()}>
+          <Button type="button" variant="secondary" disabled={exporting} busy={exporting} busyLabel="Queuing…" icon={<Icon icon={ArrowDownTrayIcon} />} onClick={() => void exportCsv()}>
             Export CSV
           </Button>
         }

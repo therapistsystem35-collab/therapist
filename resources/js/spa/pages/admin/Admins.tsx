@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
-import { PencilIcon, PlusIcon, TrashIcon, UsersIcon } from '../../components/icons';
+import { Icon, PencilIcon, PlusIcon, TrashIcon, UsersIcon } from '../../components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Field } from '../../components/form/Field';
 import { Input } from '../../components/form/Input';
@@ -240,8 +240,8 @@ export function AdminsPage() {
       header: 'Actions',
       render: (row) => (
         <span className="flex items-center gap-2" role="group" aria-label={`Actions for ${row.name}`}>
-          <Button type="button" variant="ghost" size="sm" iconOnly icon={<PencilIcon width={16} height={16} aria-hidden="true" />} onClick={() => openEdit(row)} aria-label={`Edit ${row.name}`} />
-          <Button type="button" variant="danger" size="sm" iconOnly icon={<TrashIcon width={16} height={16} aria-hidden="true" />} disabled title="Delete is not available yet" aria-label={`Delete ${row.name} (not available yet)`} />
+          <Button type="button" variant="ghost" size="sm" iconOnly icon={<Icon icon={PencilIcon} />} onClick={() => openEdit(row)} aria-label={`Edit ${row.name}`} />
+          <Button type="button" variant="danger" size="sm" iconOnly icon={<Icon icon={TrashIcon} />} disabled title="Delete is not available yet" aria-label={`Delete ${row.name} (not available yet)`} />
         </span>
       ),
     },
@@ -253,7 +253,7 @@ export function AdminsPage() {
         title="Admins"
         subtitle="Create and manage administrator accounts."
         actions={
-          <Button type="button" variant="primary" icon={<PlusIcon width={16} height={16} aria-hidden="true" />} onClick={() => setCreateOpen(true)}>
+          <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => setCreateOpen(true)}>
             Create admin
           </Button>
         }

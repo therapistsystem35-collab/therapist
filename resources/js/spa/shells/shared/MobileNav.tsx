@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ArrowRightOnRectangleIcon, EllipsisHorizontalIcon, XMarkIcon } from '../../components/icons';
+import { ArrowRightOnRectangleIcon, EllipsisHorizontalIcon, Icon, XMarkIcon } from '../../components/icons';
 import { Button } from '../../components/ui/Button';
 import { filamentPath, isActivePath, pathMatches } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
@@ -59,7 +59,7 @@ export function MobileNav({
         {pinned.map((item) => (
           <ShellLink key={item.url} href={item.url} className={linkClass(isActive(item))} aria-current={isActive(item) ? 'page' : undefined}>
             <span className="relative">
-              <NavIcon name={item.icon} className="size-5" />
+              <NavIcon name={item.icon} />
               {item.badge === 'notifications' ? (
                 <span className="absolute -right-3 -top-2">
                   <NotificationBadge panel={shell.panel} initial={shell.badges.notifications} />
@@ -72,7 +72,7 @@ export function MobileNav({
         {mode === 'more' && (
           <span className="flex min-w-0 flex-1 items-center justify-center">
             <Button variant={moreActive ? 'primary' : 'ghost'} size="sm" aria-expanded={moreOpen} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
-              <EllipsisHorizontalIcon className="size-5" />
+              <Icon icon={EllipsisHorizontalIcon} size="md" />
               <span>More</span>
             </Button>
           </span>
@@ -84,7 +84,7 @@ export function MobileNav({
           <div role="dialog" aria-label="More" className="max-h-[80vh] w-full overflow-auto rounded-t-card border border-border bg-surface p-4 shadow-overlay" onClick={(event) => event.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-control font-medium text-foreground">More</h2>
-              <Button variant="ghost" size="sm" iconOnly aria-label="Close More menu" onClick={() => setMoreOpen(false)} icon={<XMarkIcon className="size-4" />}>
+              <Button variant="ghost" size="sm" iconOnly aria-label="Close More menu" onClick={() => setMoreOpen(false)} icon={<Icon icon={XMarkIcon} />}>
                 Close
               </Button>
             </div>
@@ -98,14 +98,14 @@ export function MobileNav({
                   target={item.new_tab ? '_blank' : undefined}
                   rel={item.new_tab ? 'noopener noreferrer' : undefined}
                 >
-                  <NavIcon name={item.icon} className="size-5 shrink-0" />
+                  <NavIcon name={item.icon} />
                   <span>{item.label}</span>
                 </ShellLink>
               ))}
             </div>
             <div className="mt-3 border-t border-border pt-3">
               <LogoutForm action={shell.urls.logout}>
-                <Button variant="secondary" size="sm" type="submit" icon={<ArrowRightOnRectangleIcon className="size-4" />}>
+                <Button variant="secondary" size="sm" type="submit" icon={<Icon icon={ArrowRightOnRectangleIcon} />}>
                   Sign out
                 </Button>
               </LogoutForm>
