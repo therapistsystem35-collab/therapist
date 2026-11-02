@@ -20,7 +20,7 @@ export function Card({
           {subtitle !== undefined && <p className="mt-1 text-control text-muted">{subtitle}</p>}
         </div>
       )}
-      <div className="px-4 py-3">{children}</div>
+      {children !== undefined && children !== null && children !== false ? <div className="px-4 py-3">{children}</div> : null}
       {actions !== undefined && <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">{actions}</div>}
     </section>
   );

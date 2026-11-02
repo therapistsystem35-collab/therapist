@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Page } from '../../components/ui/Page';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -20,7 +21,7 @@ type SeedItem = {
 };
 
 /**
- * Catalog seeds. Markup matches seeds.blade.php.
+ * Catalog seeds. Kit components own the look.
  */
 export function SeedsPage() {
   usePageMeta({ title: 'Seeds', breadcrumbs: [{ url: null, label: 'Seeds' }] });
@@ -48,35 +49,47 @@ export function SeedsPage() {
 
   return (
     <Page>
-      <div className="seeds-page">
-        <PageHeader title="Seeds" subtitle="Run catalog seeders for staging and production. Each action is idempotent and requires confirmation." />
-        {loading ? (
-          <SectionOverlay show message="Loading seeds…" />
-        ) : (
-          <section className="seeds-page__list" aria-label="Catalog seeders">
-            {(catalog.data ?? []).map((item) => (
-              <article className="seeds-page__card" key={item.key}>
-                <div className="seeds-page__card-copy">
-                  <h2 className="seeds-page__card-title">{item.label}</h2>
-                  <p className="seeds-page__card-desc">{item.description}</p>
-                </div>
-                <Button variant="primary" type="button" onClick={() => setPending(item)}>{item.button_label}</Button>
-              </article>
-            ))}
-          </section>
-        )}
-        <ConfirmModal
-          title="Run catalog seeder?"
-          dialogId="admin-seeds-confirm"
-          open={pending !== null}
-          locked={run.isPending}
-          onClose={() => { if (!run.isPending) setPending(null); }}
-           onConfirm={() => pending && run.mutate(pending.key)} confirmLabel="Run seeder" busy={run.isPending} busyLabel="Seeding…" confirmDisabled={run.isPending || pending === null}
-        >
-          <p className="tm-confirm-text"><strong>{pending?.confirm_title}</strong></p>
-          <p className="tm-confirm-hint">{pending?.confirm_body}</p>
-        </ConfirmModal>
-      </div>
+      <PageHeader title="Seeds" subtitle="Run catalog seeders for staging and production. Each action is idempotent and requires confirmation." />
+      {loading ? (
+        <SectionOverlay show message="Loading seeds…" />
+      ) : (
+        <div className="flex flex-col gap-3" aria-label="Catalog seeders">
+          {(catalog.data ?? []).map((item) => (
+            <Card
+              key={item.key}
+              title={item.label}
+              subtitle={item.description}
+              actions={
+                <Button variant="primary" type="button" onClick={() => setPending(item)}>
+                  {item.button_label}
+                </Button>
+              }
+            />
+          ))}
+        </div>
+      )}
+      <ConfirmModal
+        title="Run catalog seeder?"
+        dialogId="admin-seeds-confirm"
+        open={pending !== null}
+        locked={run.isPending}
+        onClose={() => {
+          if (!run.isPending) setPending(null);
+        }}
+        onConfirm={() => pending && run.mutate(pending.key)}
+        confirmLabel="Run seeder"
+        busy={run.isPending}
+        busyLabel="Seeding…"
+        confirmDisabled={run.isPending || pending === null}
+        body={
+          <>
+            <p>
+              <strong>{pending?.confirm_title}</strong>
+            </p>
+            <p>{pending?.confirm_body}</p>
+          </>
+        }
+      />
     </Page>
   );
 }
