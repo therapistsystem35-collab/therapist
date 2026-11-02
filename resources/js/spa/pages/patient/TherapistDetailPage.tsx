@@ -1,19 +1,21 @@
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { FolderIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
-import { Page } from '../../components/ui/Page';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { Badge } from '../../components/ui/Badge';
 import { Breadcrumb } from '../../components/ui/Breadcrumb';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { DescriptionList } from '../../components/ui/DescriptionList';
+import { DetailHeader } from '../../components/ui/DetailHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { Page } from '../../components/ui/Page';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
-import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { cn } from '../../lib/cn';
 
 /**
  * Patient therapist detail — resources/views/filament/patient/pages/therapist-detail.blade.php.
- * Styles come from the patient panel stylesheet.
+ * Kit components own the look.
  */
 
 type CaseCard = {
@@ -48,6 +50,7 @@ function sessionLabel(count: number): string {
 }
 
 export function TherapistDetailPage() {
+  const navigate = useNavigate();
   const { encryptedPatientId = '' } = useParams();
   const detailQuery = useQuery({
     queryKey: queryKeys.patient.therapist(encryptedPatientId),
@@ -70,123 +73,102 @@ export function TherapistDetailPage() {
     { key: 'closed', label: 'Past treatment' },
   ];
 
+  const contactItems = detail
+    ? [
+        ...(detail.therapist.phone
+          ? [{ label: 'Phone', value: <a href={`tel:${detail.therapist.phone}`}>{detail.therapist.phoneDisplay}</a> }]
+          : []),
+        ...(detail.therapist.email
+          ? [{ label: 'Email', value: <a href={`mailto:${detail.therapist.email}`}>{detail.therapist.email}</a> }]
+          : []),
+      ]
+    : [];
+
   return (
     <Page>
-      <div className="td-page">
-        <PanelLink className="pt-back-link" to="/patient-dashboard">
-          ← Back to your treatment
-        </PanelLink>
-        <Breadcrumb
-          truncate
-          items={[
-            { label: 'Home', url: '/patient-dashboard' },
-            { label: detail?.pageTitle ?? 'Therapist' },
-          ]}
-        />
+      <Button variant="ghost" type="button" onClick={() => navigate('/patient-dashboard')}>
+        ← Back to your treatment
+      </Button>
+      <Breadcrumb
+        truncate
+        items={[
+          { label: 'Home', url: '/patient-dashboard' },
+          { label: detail?.pageTitle ?? 'Therapist' },
+        ]}
+      />
 
-        {detail && (
-          <>
-            <PageHeader
-              title={detail.therapist.name}
-              subtitle={detail.therapist.type}
-              meta={
-                <>
-                  <span
-                    className={cn(
-                      'admin-page-header__badge',
-                      detail.isActive ? 'admin-page-header__badge--success' : 'admin-page-header__badge--muted',
-                    )}
-                  >
-                    {detail.isActive ? 'Active' : 'Inactive'}
-                  </span>
-                  <span className="admin-page-header__badge admin-page-header__badge--muted">Access approved</span>
-                  {detail.fileNo && (
-                    <span className="admin-page-header__badge admin-page-header__badge--muted td-file-no" data-file-no>
-                      File number <span dir="ltr">{detail.fileNo}</span>
-                    </span>
-                  )}
-                </>
-              }
-            />
+      {detail ? (
+        <>
+          <DetailHeader
+            title={detail.therapist.name}
+            meta={detail.therapist.type}
+            badges={
+              <>
+                <Badge tone={detail.isActive ? 'success' : 'neutral'}>{detail.isActive ? 'Active' : 'Inactive'}</Badge>
+                <Badge tone="neutral">Access approved</Badge>
+                {detail.fileNo ? (
+                  <Badge tone="neutral">
+                    File number <span dir="ltr">{detail.fileNo}</span>
+                  </Badge>
+                ) : null}
+              </>
+            }
+          />
 
-            <details className="pt-contact-details td-contact-details">
-              <summary>Contact therapist</summary>
-              <div className="pt-contact-links">
-                {detail.therapist.phone && (
-                  <a className="contact-link" href={`tel:${detail.therapist.phone}`}>
-                    Call {detail.therapist.phoneDisplay}
-                  </a>
-                )}
-                {detail.therapist.email && (
-                  <a className="contact-link" href={`mailto:${detail.therapist.email}`}>
-                    Email {detail.therapist.email}
-                  </a>
-                )}
-              </div>
-            </details>
+          {contactItems.length > 0 ? (
+            <Card title="Contact therapist">
+              <DescriptionList items={contactItems} columns={2} />
+            </Card>
+          ) : null}
 
-            <section className="td-cases-section">
-              <p className="td-section-label">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z" />
-                </svg>
-                Treatment cases
-              </p>
+          <div className="flex flex-col gap-4">
+            <h2>Treatment cases</h2>
 
-              {detail.cases.length === 0 ? (
-                <EmptyState title="No cases yet" description="Cases opened by your therapist will appear here." icon={FolderIcon} />
-              ) : (
-                groups.map((group) => {
-                  const cards = detail.cases.filter((item) => item.status === group.key);
-                  if (cards.length === 0) {
-                    return null;
-                  }
-                  return (
-                    <div key={group.key}>
-                      <h2 className="pt-group-heading">
-                        {group.label} <span>{cards.length}</span>
-                      </h2>
-                      <div className="td-cases-list">
-                        {cards.map((item) => (
-                          <article key={item.encryptedId} className="td-case-card">
-                            <div className="td-case-card-main">
-                              <div className="td-case-title-row">
-                                <h3 className="td-case-title">{item.title}</h3>
-                                <span
-                                  className={cn(
-                                    'td-status-badge',
-                                    item.status === 'active' ? 'td-status-badge--active' : 'td-status-badge--closed',
-                                  )}
-                                >
-                                  {item.status === 'active' ? 'Active' : 'Closed'}
-                                </span>
-                              </div>
-                              <p className="td-case-meta">
-                                {item.status === 'active' ? `Since ${item.injuryDate ?? '—'}` : `Closed ${item.endDate ?? '—'}`}
-                                <span className="td-case-meta-sep" aria-hidden="true">
-                                  ·
-                                </span>
-                                {sessionLabel(item.sessionCount)}
-                              </p>
-                              {item.latestSessionDate && <p className="td-case-meta">Latest session: {item.latestSessionDate}</p>}
-                            </div>
-                            <PanelLink
-                              className="td-case-btn"
-                              to={`/patient-dashboard/case/${encodeURIComponent(item.encryptedId)}`}
+            {detail.cases.length === 0 ? (
+              <EmptyState title="No cases yet" description="Cases opened by your therapist will appear here." icon={FolderIcon} />
+            ) : (
+              groups.map((group) => {
+                const cards = detail.cases.filter((item) => item.status === group.key);
+                if (cards.length === 0) {
+                  return null;
+                }
+                return (
+                  <div key={group.key} className="flex flex-col gap-3">
+                    <h3>
+                      {group.label} ({cards.length})
+                    </h3>
+                    <div className="grid gap-3">
+                      {cards.map((item) => (
+                        <Card
+                          key={item.encryptedId}
+                          title={item.title}
+                          actions={
+                            <Button
+                              variant="secondary"
+                              type="button"
+                              onClick={() => navigate(`/patient-dashboard/case/${encodeURIComponent(item.encryptedId)}`)}
                             >
                               View sessions &amp; progress
-                            </PanelLink>
-                          </article>
-                        ))}
-                      </div>
+                            </Button>
+                          }
+                        >
+                          <div className="flex flex-col gap-2">
+                            <Badge tone={item.status === 'active' ? 'success' : 'neutral'}>{item.status === 'active' ? 'Active' : 'Closed'}</Badge>
+                            <p>
+                              {item.status === 'active' ? `Since ${item.injuryDate ?? '—'}` : `Closed ${item.endDate ?? '—'}`} · {sessionLabel(item.sessionCount)}
+                            </p>
+                            {item.latestSessionDate ? <p>Latest session: {item.latestSessionDate}</p> : null}
+                          </div>
+                        </Card>
+                      ))}
                     </div>
-                  );
-                })
-              )}
-            </section>
-          </>
-        )}
-      </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </>
+      ) : null}
     </Page>
   );
 }
