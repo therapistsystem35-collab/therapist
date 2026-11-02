@@ -1,16 +1,22 @@
-import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/form/Input';
-import { Select } from '../../components/form/Select';
 import { useEffect, useState } from 'react';
 import axios, { isAxiosError } from 'axios';
 import { ArrowDownTrayIcon, InboxIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { FilterSelect } from '../../components/form/FilterSelect';
+import { Input } from '../../components/form/Input';
+import { PeriodPicker } from '../../components/form/PeriodPicker';
+import { SearchInput } from '../../components/form/SearchInput';
+import { FormModal } from '../../components/modal/FormModal';
+import { Badge, type BadgeTone } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
+import { DescriptionList } from '../../components/ui/DescriptionList';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Page } from '../../components/ui/Page';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { FormModal } from '../../components/modal/FormModal';
-import { SectionOverlay } from '../../components/loading/SectionOverlay';
-import { TableOverlay } from '../../components/loading/TableOverlay';
+import { Pagination } from '../../components/ui/Pagination';
+import { SettingsSection } from '../../components/ui/SettingsSection';
+import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -53,10 +59,13 @@ const ENQUIRY_TYPES: EnquiryOption[] = [
   { value: 'other', label: 'Other' },
 ];
 
-/**
- * Contact submissions. Markup matches contact-submissions.blade.php, the details modal,
- * the physio export form, and Livewire's Tailwind paginator.
- */
+function badgeTone(variant: string): BadgeTone {
+  if (variant === 'success') return 'success';
+  if (variant === 'warning') return 'warning';
+  if (variant === 'danger') return 'danger';
+  return 'neutral';
+}
+
 export function ContactSubmissionsPage() {
   usePageMeta({ title: 'Contact Submissions', breadcrumbs: [{ url: null, label: 'Contact Submissions' }] });
 
@@ -114,7 +123,6 @@ export function ContactSubmissionsPage() {
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const enquiryTypes = list.data?.enquiry_types?.length ? list.data.enquiry_types : ENQUIRY_TYPES;
-  const loading = list.isPending;
   const total = meta?.total ?? 0;
 
   const view = useMutation({
@@ -243,280 +251,171 @@ export function ContactSubmissionsPage() {
     }
   }
 
+  const columns: DataTableColumn<Row>[] = [
+    { key: 'name', header: 'Contact', render: (row) => <strong>{row.name}</strong> },
+    {
+      key: 'enquiry',
+      header: 'Enquiry',
+      render: (row) => <Badge tone={badgeTone(row.enquiry_type_badge_variant)}>{row.enquiry_type}</Badge>,
+    },
+    { key: 'subject', header: 'Subject' },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (row) => (
+        <Button type="button" variant="secondary" size="sm" aria-label={`View details for ${row.name}`} onClick={() => view.mutate(row.id)}>
+          View Details
+        </Button>
+      ),
+    },
+  ];
+
   return (
     <Page>
-      <div className="contact-submissions-page">
-        <PageHeader title="Contact Submissions" subtitle="Review enquiries received through the public contact form." actions={
-          <form onSubmit={(event) => { event.preventDefault(); void exportCsv(); }}>
-            <Button type="submit" variant="secondary" disabled={exporting} busy={exporting} busyLabel="Queuing…" icon={<ArrowDownTrayIcon className="pcd-icon pcd-icon--sm" aria-hidden="true" />}>
-              Export CSV
-            </Button>
-          </form>
-        } />
+      <PageHeader
+        title="Contact Submissions"
+        subtitle="Review enquiries received through the public contact form."
+        actions={
+          <Button type="button" variant="secondary" disabled={exporting} busy={exporting} busyLabel="Queuing…" icon={<ArrowDownTrayIcon width={16} height={16} aria-hidden="true" />} onClick={() => void exportCsv()}>
+            Export CSV
+          </Button>
+        }
+      />
 
-        <section className="contact-submissions-page__panel tl-loading-section-anchor relative" aria-label="Contact submissions">
-          <SectionOverlay show={loading} message="Loading submissions…" />
-          <TableOverlay show={!loading && list.isFetching} />
-          <div className="contact-submissions-page__toolbar" role="search" aria-label="Contact submission filters">
-            <div className="contact-submissions-page__toolbar-group contact-submissions-page__toolbar-group--search">
-              <label htmlFor="contact-submissions-search">Search submissions</label>
-              <Input id="contact-submissions-search" type="search" placeholder="Name or email..." value={search} onChange={(event) => setSearch(event.target.value)} />
-            </div>
-            <div className="contact-submissions-page__toolbar-group contact-submissions-page__toolbar-group--filter">
-              <label htmlFor="contact-submissions-enquiry-type">Enquiry type</label>
-              <Select id="contact-submissions-enquiry-type" value={enquiry} onChange={(event) => { setEnquiry(event.target.value); setPage(1); }}>
-                <option value="all">All enquiry types</option>
-                {enquiryTypes.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </Select>
-            </div>
-            <div className="contact-submissions-page__toolbar-group contact-submissions-page__toolbar-group--filter">
-              <label htmlFor="contact-submissions-date-preset">Submitted</label>
-              <Select id="contact-submissions-date-preset" value={datePreset} onChange={(event) => selectPreset(event.target.value)}>
-                <option value="all">All time</option>
-                <option value="last_7">Last 7 days</option>
-                <option value="last_30">Last 30 days</option>
-                <option value="last_90">Last 90 days</option>
-                <option value="custom">Custom range</option>
-              </Select>
-            </div>
-            {datePreset === 'custom' && (
-              <div className="contact-submissions-page__toolbar-group contact-submissions-page__toolbar-group--range">
-                <label htmlFor="contact-submissions-date-from">Custom range</label>
-                <div className="contact-submissions-page__range-controls">
-                  <Input id="contact-submissions-date-from" type="date" value={dateFrom} aria-label="From date" onChange={(event) => setDateFrom(event.target.value)} />
-                  <span className="contact-submissions-page__range-separator" aria-hidden="true">to</span>
-                  <Input id="contact-submissions-date-to" type="date" value={dateTo} aria-label="To date" onChange={(event) => setDateTo(event.target.value)} />
+      <Toolbar
+        search={<SearchInput value={search} placeholder="Name or email..." onChange={setSearch} />}
+        filters={
+          <>
+            <FilterSelect
+              label="Enquiry type"
+              value={enquiry}
+              options={[{ value: 'all', label: 'All enquiry types' }, ...enquiryTypes]}
+              onChange={(value) => { setEnquiry(value); setPage(1); }}
+            />
+            <PeriodPicker
+              value={datePreset === 'all' ? 'all' : datePreset}
+              options={[
+                { value: 'all', label: 'All time' },
+                { value: 'last_7', label: 'Last 7 days' },
+                { value: 'last_30', label: 'Last 30 days' },
+                { value: 'last_90', label: 'Last 90 days' },
+                { value: 'custom', label: 'Custom' },
+              ]}
+              onChange={selectPreset}
+              custom={(
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input type="date" value={dateFrom} aria-label="From date" onChange={(event) => setDateFrom(event.target.value)} />
+                  <span>to</span>
+                  <Input type="date" value={dateTo} aria-label="To date" onChange={(event) => setDateTo(event.target.value)} />
                   <Button type="button" variant="secondary" disabled={dateFrom === '' || dateTo === ''} onClick={applyRange}>Apply</Button>
                   <Button type="button" variant="secondary" onClick={() => selectPreset('all')}>Clear dates</Button>
                 </div>
-              </div>
-            )}
-            {filtered && (
-              <div className="contact-submissions-page__toolbar-group contact-submissions-page__toolbar-group--actions">
-                <span className="contact-submissions-page__toolbar-spacer" aria-hidden="true">&nbsp;</span>
-                <Button type="button" variant="secondary" onClick={clearFilters}>Clear filters</Button>
-              </div>
-            )}
-          </div>
-
-          <p className="contact-submissions-page__summary" aria-live="polite">
-            {total.toLocaleString('en-US')} {total === 1 ? 'submission' : 'submissions'}
-            {debounced !== '' && <> matching “{debounced}”</>}
-            {(enquiry !== 'all' || dateActive) && ' with active filters'}
-          </p>
-
-          {!loading && rows.length === 0 ? (
-            <EmptyState
-              icon={InboxIcon}
-              title={filtered ? 'No submissions match your filters' : 'No contact submissions yet'}
-              description={filtered ? 'Try adjusting your search or filters.' : 'New public contact enquiries will appear here.'}
+              )}
             />
-          ) : (
-            rows.length > 0 && (
-              <>
-                <div className="contact-submissions-page__table-wrap">
-                  <table className="contact-submissions-page__table">
-                    <thead>
-                      <tr>
-                        <th>Contact</th>
-                        <th>Enquiry</th>
-                        <th>Subject</th>
-                        <th><span className="sr-only">Actions</span></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((row) => (
-                        <tr key={row.id}>
-                          <td data-label="Contact"><strong className="contact-submissions-page__contact-name">{row.name}</strong></td>
-                          <td data-label="Enquiry"><span className={`contact-submissions-page__badge contact-submissions-page__badge--${row.enquiry_type_badge_variant}`}>{row.enquiry_type}</span></td>
-                          <td data-label="Subject"><span className="contact-submissions-page__subject">{row.subject}</span></td>
-                          <td className="contact-submissions-page__actions" data-label="Actions">
-                            <Button type="button" variant="secondary" aria-label={`View details for ${row.name}`} onClick={() => view.mutate(row.id)}>
-                              View Details
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {meta && meta.last_page > 1 && (
-                  <div className="contact-submissions-page__pagination">
-                    <SubmissionPagination page={meta.current_page} lastPage={meta.last_page} from={meta.from ?? 0} to={meta.to ?? 0} total={meta.total} onPage={setPage} />
-                  </div>
-                )}
-              </>
-            )
-          )}
-        </section>
+            {filtered ? <Button type="button" variant="secondary" onClick={clearFilters}>Clear filters</Button> : null}
+          </>
+        }
+      />
 
-        <FormModal
-          title="Contact submission details"
-          subtitle="Full information received through the public contact form."
-          dialogId="contact-submission-details"
-          open={open}
-          locked={remove.isPending}
-          onClose={closeDetails} size="wide"
-        >
-          {viewing && (
-            <div className="contact-submissions-page__details">
-              <div className="contact-submissions-page__details-body">
-                <div className="contact-submissions-page__details-summary">
-                  <div className="contact-submissions-page__details-summary-main">
-                    <p className="contact-submissions-page__details-name">{viewing.name}</p>
-                    <span className={`contact-submissions-page__badge contact-submissions-page__badge--${viewing.enquiry_type_badge_variant}`}>{viewing.enquiry_type}</span>
-                  </div>
-                  <p className="contact-submissions-page__details-submitted">
-                    <span>Submitted</span>
-                    <time dateTime={viewing.submitted_at}>{viewing.submitted_at}</time>
-                  </p>
-                </div>
-                <section className="contact-submissions-page__details-section" aria-label="Contact information">
-                  <h3 className="contact-submissions-page__details-section-title">Contact</h3>
-                  <dl className="contact-submissions-page__details-grid">
-                    <div className="contact-submissions-page__details-field"><dt>Email</dt><dd><a href={`mailto:${viewing.email}`}>{viewing.email}</a></dd></div>
-                    <div className="contact-submissions-page__details-field"><dt>Phone</dt><dd>{viewing.phone}</dd></div>
-                  </dl>
-                </section>
-                <section className="contact-submissions-page__details-section" aria-label="Enquiry">
-                  <h3 className="contact-submissions-page__details-section-title">Enquiry</h3>
-                  <dl className="contact-submissions-page__details-stack">
-                    <div className="contact-submissions-page__details-field"><dt>Subject</dt><dd>{viewing.subject}</dd></div>
-                    <div className="contact-submissions-page__details-field"><dt>Message</dt><dd className="contact-submissions-page__details-message">{viewing.message}</dd></div>
-                  </dl>
-                </section>
-                <section className="contact-submissions-page__details-section contact-submissions-page__details-section--technical" aria-label="Technical details">
-                  <h3 className="contact-submissions-page__details-section-title contact-submissions-page__details-section-title--technical">Technical details</h3>
-                  <dl className="contact-submissions-page__details-grid contact-submissions-page__details-grid--metadata">
-                    <div className="contact-submissions-page__details-field"><dt>IP address</dt><dd className="contact-submissions-page__details-mono">{viewing.ip_address}</dd></div>
-                    <div className="contact-submissions-page__details-field contact-submissions-page__details-field--full"><dt>User agent</dt><dd className="contact-submissions-page__details-mono">{viewing.user_agent}</dd></div>
-                  </dl>
-                </section>
-              </div>
-              <div className="tm-footer contact-submissions-page__details-footer">
-                <Button variant="danger" type="button" disabled={remove.isPending} onClick={() => {
-                    if (remove.isPending || !viewing) {
-                      return;
-                    }
-                    if (!window.confirm('Delete this contact submission permanently?')) {
-                      return;
-                    }
-                    remove.mutate(viewing.id);
-                  }} busy={remove.isPending} busyLabel="Deleting…">Delete submission</Button>
-                <div className="contact-submissions-page__details-footer-actions">
-                  <Button type="button" variant="primary" disabled={remove.isPending} onClick={closeDetails}>Close</Button>
-                </div>
-              </div>
+      <p aria-live="polite">
+        {total.toLocaleString('en-US')} {total === 1 ? 'submission' : 'submissions'}
+        {debounced !== '' ? <> matching “{debounced}”</> : null}
+        {(enquiry !== 'all' || dateActive) ? ' with active filters' : null}
+      </p>
+
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={list.isPending || list.isFetching}
+        empty={
+          <EmptyState
+            icon={InboxIcon}
+            title={filtered ? 'No submissions match your filters' : 'No contact submissions yet'}
+            description={filtered ? 'Try adjusting your search or filters.' : 'New public contact enquiries will appear here.'}
+          />
+        }
+      />
+
+      {meta && meta.last_page > 1 ? (
+        <Pagination
+          variant="footer"
+          total={meta.total}
+          perPage={meta.per_page}
+          currentPage={meta.current_page}
+          hasMore={meta.current_page < meta.last_page}
+          hasPrev={meta.current_page > 1}
+          onNext={() => setPage(meta.current_page + 1)}
+          onPrev={() => setPage(Math.max(1, meta.current_page - 1))}
+          label="submissions"
+          busy={list.isFetching}
+        />
+      ) : null}
+
+      <FormModal
+        title="Contact submission details"
+        subtitle="Full information received through the public contact form."
+        dialogId="contact-submission-details"
+        open={open}
+        locked={remove.isPending}
+        onClose={closeDetails}
+        size="wide"
+        cancelLabel="Close"
+      >
+        {viewing ? (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex flex-wrap items-center gap-2">
+                <strong>{viewing.name}</strong>
+                <Badge tone={badgeTone(viewing.enquiry_type_badge_variant)}>{viewing.enquiry_type}</Badge>
+              </span>
+              <time dateTime={viewing.submitted_at}>Submitted {viewing.submitted_at}</time>
             </div>
-          )}
-        </FormModal>
-      </div>
+            <SettingsSection title="Contact">
+              <DescriptionList
+                columns={2}
+                items={[
+                  { label: 'Email', value: <a href={`mailto:${viewing.email}`}>{viewing.email}</a> },
+                  { label: 'Phone', value: viewing.phone },
+                ]}
+              />
+            </SettingsSection>
+            <SettingsSection title="Enquiry">
+              <DescriptionList
+                items={[
+                  { label: 'Subject', value: viewing.subject },
+                  { label: 'Message', value: viewing.message },
+                ]}
+              />
+            </SettingsSection>
+            <SettingsSection title="Technical details">
+              <DescriptionList
+                columns={2}
+                items={[
+                  { label: 'IP address', value: viewing.ip_address },
+                  { label: 'User agent', value: viewing.user_agent },
+                ]}
+              />
+            </SettingsSection>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Button
+                variant="danger"
+                type="button"
+                disabled={remove.isPending}
+                busy={remove.isPending}
+                busyLabel="Deleting…"
+                onClick={() => {
+                  if (remove.isPending || !viewing) return;
+                  if (!window.confirm('Delete this contact submission permanently?')) return;
+                  remove.mutate(viewing.id);
+                }}
+              >
+                Delete submission
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </FormModal>
     </Page>
   );
-}
-
-function SubmissionPagination({
-  page,
-  lastPage,
-  from,
-  to,
-  total,
-  onPage,
-}: {
-  page: number;
-  lastPage: number;
-  from: number;
-  to: number;
-  total: number;
-  onPage: (page: number) => void;
-}) {
-  const go = (next: number) => {
-    onPage(next);
-    document.querySelector('.contact-submissions-page')?.scrollIntoView();
-  };
-  const items = pageWindow(page, lastPage);
-
-  return (
-    <div>
-      <nav role="navigation" aria-label="Pagination Navigation" className="flex items-center justify-between">
-        <div className="flex justify-between flex-1 sm:hidden">
-          <span>
-            {page <= 1 ? (
-              <span className="relative inline-flex items-center px-4 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default leading-5 rounded-md dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300">« Previous</span>
-            ) : (
-              <Button type="button" variant="secondary" onClick={() => go(page - 1)}>« Previous</Button>
-            )}
-          </span>
-          <span>
-            {page >= lastPage ? (
-              <span className="relative inline-flex items-center px-4 py-2 ml-3 text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default leading-5 rounded-md dark:text-gray-600 dark:bg-gray-800 dark:border-gray-600">Next »</span>
-            ) : (
-              <Button type="button" variant="secondary" onClick={() => go(page + 1)}>Next »</Button>
-            )}
-          </span>
-        </div>
-        <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm text-gray-700 leading-5 dark:text-gray-400">
-              <span>Showing</span> <span className="font-medium">{from}</span> <span>to</span> <span className="font-medium">{to}</span> <span>of</span> <span className="font-medium">{total}</span> <span>results</span>
-            </p>
-          </div>
-          <div>
-            <span className="relative z-0 inline-flex rounded-md shadow-sm">
-              {page <= 1 ? (
-                <span aria-disabled="true" aria-label="« Previous"><span className="relative inline-flex items-center px-2 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default rounded-l-md leading-5 dark:bg-gray-800 dark:border-gray-600" aria-hidden="true"><Chevron direction="left" /></span></span>
-              ) : (
-                <Button type="button" variant="ghost" aria-label="« Previous" icon={<Chevron direction="left" />} onClick={() => go(page - 1)} />
-              )}
-              {items.map((item, index) => (
-                item === '…' ? (
-                  <span key={`gap-${index}`} aria-disabled="true"><span className="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 cursor-default leading-5 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300">…</span></span>
-                ) : item === page ? (
-                  <span key={item} aria-current="page"><span className="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default leading-5 dark:bg-gray-800 dark:border-gray-600">{item}</span></span>
-                ) : (
-                  <Button key={item} type="button" variant="secondary" aria-label={`Go to page ${item}`} onClick={() => go(item)}>{item}</Button>
-                )
-              ))}
-              {page >= lastPage ? (
-                <span aria-disabled="true" aria-label="Next »"><span className="relative inline-flex items-center px-2 py-2 -ml-px text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default rounded-r-md leading-5 dark:bg-gray-800 dark:border-gray-600" aria-hidden="true"><Chevron direction="right" /></span></span>
-              ) : (
-                <Button type="button" variant="ghost" aria-label="Next »" icon={<Chevron direction="right" />} onClick={() => go(page + 1)} />
-              )}
-            </span>
-          </div>
-        </div>
-      </nav>
-    </div>
-  );
-}
-
-function Chevron({ direction }: { direction: 'left' | 'right' }) {
-  const path = direction === 'left'
-    ? 'M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z'
-    : 'M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z';
-  return (
-    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-      <path fillRule="evenodd" d={path} clipRule="evenodd" />
-    </svg>
-  );
-}
-
-function pageWindow(current: number, last: number): Array<number | '…'> {
-  if (last <= 7) {
-    return Array.from({ length: last }, (_, index) => index + 1);
-  }
-  const pages: Array<number | '…'> = [1];
-  const start = Math.max(2, current - 1);
-  const end = Math.min(last - 1, current + 1);
-  if (start > 2) {
-    pages.push('…');
-  }
-  for (let number = start; number <= end; number += 1) {
-    pages.push(number);
-  }
-  if (end < last - 1) {
-    pages.push('…');
-  }
-  pages.push(last);
-  return pages;
 }
