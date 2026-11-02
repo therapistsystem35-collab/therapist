@@ -2,13 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Storage\Models\FileUsage;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
-use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Subscription;
-use Livewire\Livewire;
 
 it('formats unlimited patient and storage limits when max is -1', function (): void {
     $patients = TherapistUsageFormatter::formatPatientsMetric(12, -1);
@@ -31,7 +25,3 @@ it('calculates patient and storage usage percentages from profile limits', funct
         ->and($storage['percent'])->toBe(50.0)
         ->and($storage['summary_label'])->toBe('512.0 MB / 1.0 GB');
 });
-
-
-
-

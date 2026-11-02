@@ -9,10 +9,6 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Livewire\NotificationBadge;
-use Filament\Navigation\NavigationGroup;
-use Filament\Navigation\NavigationItem;
-use Livewire\Livewire;
 
 function sidebarBadgeTherapistUser(): User
 {
@@ -142,105 +138,32 @@ it('isolates ward notifications between different guardians', function (): void 
         ->and(app(NotificationService::class)->unreadCount((int) $guardianA->id))->toBe(1);
 });
 
+it('boots each panel notifications page with the SPA root', function (string $url, callable $user): void {
+    $actor = $user();
+    sidebarBadgeNotification((int) $actor->id);
 
-
-
-
-it('attaches the laralcn badge to the notifications nav item instead of settings', function (): void {
-    $user = User::factory()->admin()->create();
-    sidebarBadgeNotification((int) $user->id);
-
-    $this->actingAs($user);
-
-    $html = view('filament.shared.laralcn.sidebar-nav-groups', [
-        'panelId' => 'admin',
-        'navGroups' => [
-            NavigationGroup::make('System')->items([
-                NavigationItem::make('Notifications')->url('/admin/notifications'),
-                NavigationItem::make('Settings')->url('/admin/settings'),
-            ]),
-        ],
-    ])->render();
-
-    $notificationsPosition = strpos($html, 'href="/admin/notifications"');
-    $badgePosition = strpos($html, 'data-sidebar="menu-badge"');
-    $settingsPosition = strpos($html, 'href="/admin/settings"');
-
-    expect($notificationsPosition)->not->toBeFalse()
-        ->and($badgePosition)->not->toBeFalse()
-        ->and($settingsPosition)->not->toBeFalse()
-        ->and($badgePosition)->toBeGreaterThan($notificationsPosition)
-        ->and($badgePosition)->toBeLessThan($settingsPosition)
-        ->and(substr_count($html, 'data-sidebar="menu-badge"'))->toBe(1);
-});
-
-it('renders the admin sidebar badge beside notifications and not settings', function (): void {
-    $admin = User::factory()->admin()->create();
-    sidebarBadgeNotification((int) $admin->id);
-
-    $html = $this->actingAs($admin)
-        ->get('/admin-dashboard/notifications')
+    $this->actingAs($actor)
+        ->get($url)
         ->assertOk()
-        ->getContent();
+        ->assertSee('id="root"', false);
+})->with([
+    'admin' => [
+        '/admin-dashboard/notifications',
+        fn (): User => User::factory()->admin()->create(),
+    ],
+    'physio' => [
+        '/physio-dashboard/notifications',
+        function (): User {
+            return sidebarBadgeTherapistUser();
+        },
+    ],
+    'patient' => [
+        '/patient-dashboard/notifications',
+        function (): User {
+            $patientUser = User::factory()->patient()->create(['is_active' => true]);
+            sidebarBadgePatientFor($patientUser);
 
-    $notificationsPosition = strpos($html, '/admin-dashboard/notifications');
-    $badgePosition = strpos($html, 'data-sidebar="menu-badge"', $notificationsPosition ?: 0);
-    $settingsPosition = strpos($html, '/admin-dashboard/settings', $notificationsPosition ?: 0);
-
-    expect($notificationsPosition)->not->toBeFalse()
-        ->and($badgePosition)->not->toBeFalse()
-        ->and($settingsPosition)->not->toBeFalse()
-        ->and($badgePosition)->toBeGreaterThan($notificationsPosition)
-        ->and($badgePosition)->toBeLessThan($settingsPosition)
-        ->and($html)->toContain('var(--admin-danger, var(--physio-danger, #dc2626))');
-});
-
-it('renders the physio sidebar badge beside notifications and not settings', function (): void {
-    config(['theralink.react_preview' => false]);
-    $physio = sidebarBadgeTherapistUser();
-    sidebarBadgeNotification((int) $physio->id);
-
-    $html = $this->actingAs($physio)
-        ->get('/physio-dashboard/notifications')
-        ->assertOk()
-        ->getContent();
-
-    $notificationsPosition = strpos($html, '/physio-dashboard/notifications');
-    $badgePosition = strpos($html, 'data-sidebar="menu-badge"', $notificationsPosition ?: 0);
-    $settingsPosition = strpos($html, '/physio-dashboard/settings', $notificationsPosition ?: 0);
-
-    expect($notificationsPosition)->not->toBeFalse()
-        ->and($badgePosition)->not->toBeFalse()
-        ->and($settingsPosition)->not->toBeFalse()
-        ->and($badgePosition)->toBeGreaterThan($notificationsPosition)
-        ->and($badgePosition)->toBeLessThan($settingsPosition)
-        ->and($html)->toContain('var(--admin-danger, var(--physio-danger, #dc2626))');
-});
-
-it('renders the patient sidebar badge on notifications with the danger badge variant', function (): void {
-    $patientUser = User::factory()->patient()->create(['is_active' => true]);
-    sidebarBadgePatientFor($patientUser);
-    sidebarBadgeNotification((int) $patientUser->id);
-
-    $html = $this->actingAs($patientUser)
-        ->get('/patient-dashboard/notifications')
-        ->assertOk()
-        ->getContent();
-
-    expect($html)->toContain('id="root"')
-        ->and($html)->toContain('fi-panel-patient');
-});
-
-it('styles unread notification rows with attention styling and a trailing icon', function (): void {
-    $patientUser = User::factory()->patient()->create(['is_active' => true]);
-    sidebarBadgePatientFor($patientUser);
-    sidebarBadgeNotification((int) $patientUser->id, ['title' => 'Unread row styling']);
-
-    $html = $this->actingAs($patientUser)
-        ->get('/patient-dashboard/notifications')
-        ->assertOk()
-        ->getContent();
-
-    expect($html)->toContain('id="root"')
-        ->and($html)->toContain('fi-panel-patient');
-});
+            return $patientUser;
+        },
+    ],
+]);

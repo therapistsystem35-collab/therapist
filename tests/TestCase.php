@@ -33,13 +33,6 @@ abstract class TestCase extends BaseTestCase
         // cheap insurance if a test overrides the store to redis.
         \Illuminate\Support\Facades\Cache::flush();
 
-        // Clear leftover Livewire::current() from prior Livewire::test() calls so
-        // panel layout hooks (e.g. physio shell breadcrumbs) never resolve a
-        // previous page's patient/case IDs during a fresh HTTP get().
-        if (class_exists(\Livewire\Livewire::class)) {
-            \Livewire\Livewire::flushState();
-        }
-
         // CI/local Pest have no Redis — keep dedicated redis queue connections sync.
         if ($this->app->environment('testing')) {
             config([
