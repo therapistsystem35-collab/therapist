@@ -10,9 +10,7 @@
 
 @if (config('services.turnstile.enabled'))
 @php
-    use Illuminate\Support\Facades\Vite;
-
-    $cspNonce = Vite::cspNonce() ?? Vite::useCspNonce();
+    $cspNonce = \Illuminate\Support\Facades\Vite::cspNonce() ?? \Illuminate\Support\Facades\Vite::useCspNonce();
     $turnstileTimeoutMs = max(0, (int) $timeout) * 1000;
     $turnstileText = [
         'checking' => __('turnstile.checking_status'),

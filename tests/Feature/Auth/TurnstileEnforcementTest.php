@@ -212,8 +212,9 @@ describe('activate account', function (): void {
             'password_confirmation' => 'SecurePass1!',
         ]);
 
-        $response->assertOk();
-        expect($response->getContent())->toContain(VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE);
+        $response
+            ->assertRedirect()
+            ->assertSessionHasErrors(['password' => VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE]);
 
         expect($user->fresh()->password)->toBe($originalPasswordHash);
         expect(AccountActivationToken::query()->where('user_id', $user->id)->first()?->consumed_at)->toBeNull();
@@ -236,8 +237,9 @@ describe('activate account', function (): void {
             'cf-turnstile-response' => 'garbage-token-from-attacker',
         ]);
 
-        $response->assertOk();
-        expect($response->getContent())->toContain(VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE);
+        $response
+            ->assertRedirect()
+            ->assertSessionHasErrors(['password' => VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE]);
 
         expect($user->fresh()->password)->toBe($originalPasswordHash);
         expect(AccountActivationToken::query()->where('user_id', $user->id)->first()?->consumed_at)->toBeNull();
