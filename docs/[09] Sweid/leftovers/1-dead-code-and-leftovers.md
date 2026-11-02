@@ -327,13 +327,13 @@ BlogDemoClearCommand                     BookingRegenerateCodesCommand
 
 | ✓ | Package | Why | Confidence |
 |---|---|---|---|
-| [ ] | composer `safi/laralcn-ui` (dev) + `config/laralcn-ui.php` | Its Blade components are deleted in section 2. It also points at `resources/css/laralcn-tokens.css`, which does not exist. | sure |
-| [ ] | composer `gehrisandro/tailwind-merge-laravel` | Only the dead laralcn and `ui/comparison-table` views use it | sure |
-| [ ] | npm `react-hook-form` | Only the dead `Form.tsx` uses it | sure |
-| [ ] | npm `@hookform/resolvers` | 0 imports | sure |
-| [ ] | npm `zod` | 0 imports. Plan 8 will add it back for the renderer. | sure (re-add later) |
-| [ ] | npm `autoprefixer` | There is no PostCSS config. Tailwind v4 does its own prefixing. | sure |
-| [ ] | composer `laravel/sail` (dev) | You run your own `docker-compose*.yml`, not Sail | check |
+| [x] | composer `safi/laralcn-ui` (dev) + `config/laralcn-ui.php` | Its Blade components are deleted in section 2. It also points at `resources/css/laralcn-tokens.css`, which does not exist. | sure |
+| [x] | composer `gehrisandro/tailwind-merge-laravel` | Only the dead laralcn and `ui/comparison-table` views use it | sure |
+| [x] | npm `react-hook-form` | Only the dead `Form.tsx` uses it | sure |
+| [x] | npm `@hookform/resolvers` | 0 imports | sure |
+| [x] | npm `zod` | 0 imports. Plan 8 will add it back for the renderer. | sure (re-add later) |
+| [x] | npm `autoprefixer` | There is no PostCSS config. Tailwind v4 does its own prefixing. | sure |
+| [x] | composer `laravel/sail` (dev) | You run your own `docker-compose*.yml`, not Sail | check |
 
 **Keep:** `blade-ui-kit/blade-heroicons` (public and booking Blade still use it), `barryvdh/laravel-dompdf` and `khaled.alshamaa/ar-php` (PDFs until plan 8 Phase 9), `maatwebsite/excel`, `chillerlan/php-qrcode`, `helgesverre/toon`, `predis`, `sanctum`, and `concurrently` (used by `composer dev`).
 
