@@ -441,8 +441,8 @@ it('holds a too early submit on the booking pages instead of disabling the butto
         ->assertDontSee('data-turnstile-wait', false)
         ->assertSee('data-required-message="Please agree to the cancellation policy to continue."', false);
 
-    // The sign in page keeps its gate.
-    expect($this->get('/login')->getContent())->toContain('var gate = true;');
+    // The sign in page is the React auth host (Turnstile gate lives in the SPA).
+    expect($this->get('/login')->getContent())->toContain('data-portal="auth"');
 });
 
 it('names the zone on the done page in the language the page is shown in, not the one used to submit', function (): void {

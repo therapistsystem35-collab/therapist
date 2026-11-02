@@ -3,8 +3,12 @@ import { useTurnstile } from '../auth/AuthScreen';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { CalendarDaysIcon, MapPinIcon, UserCircleIcon, UserPlusIcon } from '@heroicons/react/24/outline';
+import { Field } from '../../components/form/Field';
 import { Input } from '../../components/form/Input';
 import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { BookingShell } from '../../shells/BookingLayout';
 
 type Copy = Record<string, unknown>;
 
@@ -106,43 +110,33 @@ export function BookingFlow(): ReactNode {
   };
 
   if (!payload?.screen || !payload.props) {
-    return <p className="tlb-gutter mx-auto max-w-[640px] py-8">{text(payload?.copy, 'please_wait')}</p>;
+    return <p>{text(payload?.copy, 'please_wait')}</p>;
   }
 
   const copy = payload.copy;
   const props = payload.props;
   const locale = payload.locale ?? 'en';
+  const therapist = props.therapist as { initials?: string; name?: string } | null;
 
   return (
-    <div className="flex min-h-screen flex-col font-sans text-base leading-relaxed text-tl-text antialiased">
-      <header className="bg-white" data-booking-header>
-        <div className="tlb-gutter mx-auto flex min-h-14 max-w-[640px] items-center justify-between gap-3 py-1.5">
-          <a className="tl-nav__logo" href={`/${locale}`}>
-            <span className="tl-nav__logo-crop">
-              <img className="tl-nav__logo-img" src="/Images/Logo-dashboards.webp" alt={payload.nav?.logo_alt ?? 'TheraLink'} />
+    <BookingShell
+      locale={locale}
+      nav={payload.nav}
+      head={
+        <Card>
+          <div className="flex items-center gap-3">
+            <span className="flex items-center justify-center" aria-hidden="true">
+              {String(therapist?.initials ?? 'T')}
             </span>
-          </a>
-          <nav className="flex gap-2" aria-label={payload.nav?.locale_menu ?? 'Language'}>
-            <a className="tlb-link" href="?lang=en">{payload.nav?.locale_en ?? 'English'}</a>
-            <a className="tlb-link" href="?lang=ar">{payload.nav?.locale_ar ?? 'العربية'}</a>
-          </nav>
-        </div>
-        <div className="tlb-brand-rule" aria-hidden="true" />
-      </header>
-      <main className="tlb-gutter mx-auto w-full max-w-[640px] flex-1 pt-4 pb-8 sm:pt-8 sm:pb-10" id="main-content">
-        <section className="tlb-card tlb-headcard flex flex-col gap-3" aria-label={text(copy, 'online_booking')}>
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="inline-flex size-12 flex-none items-center justify-center rounded-full bg-tl-blue-dark text-base font-bold text-white" aria-hidden="true">
-              {String((props.therapist as { initials?: string } | null)?.initials ?? 'T')}
-            </span>
-            <p className="m-0 truncate text-[1.05rem] leading-tight font-bold">{String((props.therapist as { name?: string } | null)?.name ?? text(copy, 'brand'))}</p>
+            <p className="min-w-0">{String(therapist?.name ?? text(copy, 'brand'))}</p>
           </div>
-        </section>
-        <div className="tlb-card sm:p-8" data-booking-step>
-          <Screen payload={payload} pending={pending} slug={slug} onSubmit={submit} />
-        </div>
-      </main>
-    </div>
+        </Card>
+      }
+    >
+      <div className="flex flex-col gap-3" data-booking-step>
+        <Screen payload={payload} pending={pending} slug={slug} onSubmit={submit} />
+      </div>
+    </BookingShell>
   );
 }
 
@@ -203,18 +197,18 @@ function Landing({
   const choose = (patientType: string) => void onSubmit('type', { patient_type: patientType });
 
   return (
-    <div className="w-full">
-      <h1 className="mt-0 mb-1 text-center text-[clamp(1.375rem,6vw,1.75rem)] font-bold">{text(copy, 'landing.who')}</h1>
-      <p className="mt-0 mb-6 text-center text-tl-muted">{text(copy, 'landing.lead')}</p>
+    <div className="flex w-full flex-col gap-3">
+      <h1>{text(copy, 'landing.who')}</h1>
+      <p>{text(copy, 'landing.lead')}</p>
       {typeof props.nextAvailable === 'string' ? (
-        <p className="mx-auto mt-0 mb-6 flex w-fit items-center gap-2 rounded-2xl bg-tl-pale-green px-4 py-1.5 text-sm font-semibold text-tl-green-dark">
-          <CalendarDaysIcon className="size-4" aria-hidden="true" />
+        <p className="flex items-center gap-2">
+          <CalendarDaysIcon aria-hidden="true" />
           <span>{props.nextAvailable}</span>
         </p>
       ) : null}
-      <div className="grid gap-3 min-[600px]:grid-cols-2">
-        <Choice icon={<UserPlusIcon className="size-7" />} title={text(copy, 'landing.new')} hint={text(copy, 'landing.new_hint')} next={typeNext.new} copy={copy} disabled={pending || props.newPaused === true} onClick={() => choose('new')} />
-        <Choice icon={<UserCircleIcon className="size-7" />} title={text(copy, 'landing.returning')} hint={text(copy, 'landing.returning_hint')} next={typeNext.returning} copy={copy} disabled={pending} onClick={() => choose('returning')} />
+      <div className="grid gap-3 md:grid-cols-2">
+        <Choice icon={<UserPlusIcon aria-hidden="true" />} title={text(copy, 'landing.new')} hint={text(copy, 'landing.new_hint')} next={typeNext.new} copy={copy} disabled={pending || props.newPaused === true} onClick={() => choose('new')} />
+        <Choice icon={<UserCircleIcon aria-hidden="true" />} title={text(copy, 'landing.returning')} hint={text(copy, 'landing.returning_hint')} next={typeNext.returning} copy={copy} disabled={pending} onClick={() => choose('returning')} />
       </div>
     </div>
   );
@@ -223,11 +217,11 @@ function Landing({
 function Choice({ icon, title, hint, next, copy, disabled, onClick }: { icon: ReactNode; title: string; hint: string; next: string | null | undefined; copy: Copy | undefined; disabled: boolean; onClick: () => void }): ReactNode {
   return (
     <Button variant="secondary" type="button" disabled={disabled} onClick={onClick}>
-      <span className="flex size-14 items-center justify-center rounded-full bg-tl-tint text-tl-blue">{icon}</span>
+      <span className="flex items-center justify-center">{icon}</span>
       <span className="flex flex-col gap-1">
-        <span className="text-lg font-bold">{title}</span>
-        <span className="text-tl-muted">{hint}</span>
-        <span className="text-sm text-tl-muted">{next ? text(copy, 'landing.card_next', { when: next }) : text(copy, 'location.none')}</span>
+        <span>{title}</span>
+        <span>{hint}</span>
+        <span>{next ? text(copy, 'landing.card_next', { when: next }) : text(copy, 'location.none')}</span>
       </span>
     </Button>
   );
@@ -235,13 +229,16 @@ function Choice({ icon, title, hint, next, copy, disabled, onClick }: { icon: Re
 
 function Locations({ copy, props, pending, onSubmit }: { copy: Copy | undefined; props: Record<string, unknown>; pending: boolean; onSubmit: (path: string, body: Record<string, unknown>) => Promise<void> }): ReactNode {
   return (
-    <div>
-      <h1 className="mt-0 mb-4 text-center text-2xl font-bold">{text(copy, 'location.title')}</h1>
-      <div className="grid gap-3">
+    <div className="flex flex-col gap-3">
+      <h1>{text(copy, 'location.title')}</h1>
+      <div className="flex flex-col gap-3">
         {list<Location>(props.locations).map((location) => (
           <Button key={location.id} variant="secondary" type="button" disabled={pending} onClick={() => void onSubmit('location', { location_id: location.id })}>
-            <span className="flex items-center gap-2 font-bold"><MapPinIcon className="size-5" aria-hidden="true" />{location.name}</span>
-            {location.address ? <span className="text-sm text-tl-muted">{location.address}</span> : null}
+            <span className="flex items-center gap-2">
+              <MapPinIcon aria-hidden="true" />
+              {location.name}
+            </span>
+            {location.address ? <span>{location.address}</span> : null}
           </Button>
         ))}
       </div>
@@ -252,22 +249,25 @@ function Locations({ copy, props, pending, onSubmit }: { copy: Copy | undefined;
 function Times({ copy, props, pending, slug, onSubmit }: { copy: Copy | undefined; props: Record<string, unknown>; pending: boolean; slug: string; onSubmit: (path: string, body: Record<string, unknown>) => Promise<void> }): ReactNode {
   const navigate = useNavigate();
   const selected = props.selectedDate as Day | undefined;
+  const days = list<Day>(props.dates);
+  const selectedDate = selected?.date ?? days[0]?.date ?? '';
 
   return (
-    <div>
-      <h1 className="mt-0 mb-4 text-center text-2xl font-bold">{text(copy, 'time.title')}</h1>
-      <div className="mb-4 flex gap-2 overflow-x-auto">
-        {list<Day>(props.dates).map((day) => (
-          <Button key={day.date} variant="secondary" type="button" onClick={() => navigate(`/book/${slug}/time?date=${day.date ?? ''}`)}>
-            {day.day}
-          </Button>
-        ))}
-      </div>
-      <div className="grid gap-2">
+    <div className="flex flex-col gap-3">
+      <h1>{text(copy, 'time.title')}</h1>
+      {days.length > 0 ? (
+        <SegmentedControl
+          label={text(copy, 'time.title')}
+          value={selectedDate}
+          options={days.map((day) => ({ value: day.date ?? '', label: day.day ?? day.date ?? '' }))}
+          onChange={(value) => navigate(`/book/${slug}/time?date=${value}`)}
+        />
+      ) : null}
+      <div className="flex flex-col gap-2">
         {list<Slot>(props.slots).map((slot) => (
           <Button key={`${slot.date}-${slot.start_time}`} variant="secondary" type="button" disabled={pending} onClick={() => void onSubmit('time', { date: slot.date ?? selected?.date, time: slot.start_time })}>
-            <span className="font-bold">{slot.label ?? slot.start_time}</span>
-            {slot.zone_label ? <span className="ms-2 text-sm text-tl-muted">{slot.zone_label}</span> : null}
+            <span>{slot.label ?? slot.start_time}</span>
+            {slot.zone_label ? <span>{slot.zone_label}</span> : null}
           </Button>
         ))}
       </div>
@@ -286,14 +286,19 @@ function Details({ copy, props, pending, onSubmit }: { copy: Copy | undefined; p
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-3">
-      <h1 className="mt-0 text-center text-2xl font-bold">{text(copy, 'details.title')}</h1>
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      <h1>{text(copy, 'details.title')}</h1>
       <Input type="hidden" name="website" tabIndex={-1} autoComplete="off" />
-      <label className="grid gap-1">{text(copy, 'details.name')}<Input name="full_name" required invalid={errors.full_name?.[0] !== undefined} /></label>
-      <label className="grid gap-1">{text(copy, 'details.phone')}<Input name="phone" required invalid={errors.phone?.[0] !== undefined} /></label>
-      {errors.phone?.[0] ? <p className="text-sm text-red-700">{errors.phone[0]}</p> : null}
+      <Field id="full_name" label={text(copy, 'details.name')} required error={errors.full_name?.[0]}>
+        <Input name="full_name" required />
+      </Field>
+      <Field id="phone" label={text(copy, 'details.phone')} required error={errors.phone?.[0]}>
+        <Input name="phone" required />
+      </Field>
       <div id="details-turnstile" />
-      <Button variant="primary" type="submit" busy={pending} busyLabel={text(copy, 'details.continue')}>{text(copy, 'details.continue')}</Button>
+      <Button variant="primary" type="submit" busy={pending} busyLabel={text(copy, 'details.continue')}>
+        {text(copy, 'details.continue')}
+      </Button>
     </form>
   );
 }
@@ -302,11 +307,21 @@ function Code({ copy, props, pending, onSubmit }: { copy: Copy | undefined; prop
   const [otp, setOtp] = useState('');
 
   return (
-    <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); void onSubmit('code', { code: otp }); }}>
-      <h1 className="mt-0 text-center text-2xl font-bold">{text(copy, 'code.title')}</h1>
-      <p className="text-center text-tl-muted">{String(props.phone ?? '')}</p>
-      <Input name="code" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value)} required />
-      <Button variant="primary" type="submit" busy={pending} busyLabel={text(copy, 'code.verify')}>{text(copy, 'code.verify')}</Button>
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onSubmit('code', { code: otp });
+      }}
+    >
+      <h1>{text(copy, 'code.title')}</h1>
+      <p>{String(props.phone ?? '')}</p>
+      <Field id="code" label={text(copy, 'code.title')} required>
+        <Input name="code" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value)} required />
+      </Field>
+      <Button variant="primary" type="submit" busy={pending} busyLabel={text(copy, 'code.verify')}>
+        {text(copy, 'code.verify')}
+      </Button>
     </form>
   );
 }
@@ -315,11 +330,19 @@ function Review({ copy, pending, onSubmit }: { copy: Copy | undefined; props: Re
   const { token } = useTurnstile('review-turnstile');
 
   return (
-    <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); void onSubmit('review', { 'cf-turnstile-response': token, website: '' }); }}>
-      <h1 className="mt-0 text-center text-2xl font-bold">{text(copy, 'review.title')}</h1>
-      <p className="text-center text-tl-muted">{text(copy, 'review.lead')}</p>
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onSubmit('review', { 'cf-turnstile-response': token, website: '' });
+      }}
+    >
+      <h1>{text(copy, 'review.title')}</h1>
+      <p>{text(copy, 'review.lead')}</p>
       <div id="review-turnstile" />
-      <Button variant="primary" type="submit" busy={pending} busyLabel={text(copy, 'review.confirm')}>{text(copy, 'review.confirm')}</Button>
+      <Button variant="primary" type="submit" busy={pending} busyLabel={text(copy, 'review.confirm')}>
+        {text(copy, 'review.confirm')}
+      </Button>
     </form>
   );
 }
@@ -328,9 +351,9 @@ function Status({ copy, props, screen }: { copy: Copy | undefined; props: Record
   const kind = typeof props.kind === 'string' ? props.kind : screen;
 
   return (
-    <div className="text-center">
-      <h1 className="mt-0 text-2xl font-bold">{text(copy, `${kind}.title`) || text(copy, `notice.${kind}_title`) || text(copy, `${screen}.title`)}</h1>
-      <p className="text-tl-muted">{text(copy, `${kind}.lead`) || text(copy, `notice.${kind}_lead`) || text(copy, `${screen}.lead`)}</p>
+    <div className="flex flex-col gap-3">
+      <h1>{text(copy, `${kind}.title`) || text(copy, `notice.${kind}_title`) || text(copy, `${screen}.title`)}</h1>
+      <p>{text(copy, `${kind}.lead`) || text(copy, `notice.${kind}_lead`) || text(copy, `${screen}.lead`)}</p>
     </div>
   );
 }
