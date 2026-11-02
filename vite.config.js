@@ -13,12 +13,8 @@ export default defineConfig({
     plugins: [
         laravel({
             input: [
-                'resources/css/public-exercise-share.css',
                 'resources/css/booking-public.css',
                 'resources/js/booking-public.js',
-                'resources/js/filament/appointments-calendar.js',
-                'resources/js/filament/physio/template-survey-preview.js',
-                'resources/js/filament/filament-realtime.js',
                 // React SPA (migration Phase 1.2). Keep the entries above until their pages are migrated.
                 'resources/js/spa/main.tsx',
                 // SPA panel CSS (Phase 1.3): base = Filament layers, then the panel list.
