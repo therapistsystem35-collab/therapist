@@ -210,7 +210,7 @@ final class SpaController
             'title' => 'TheraLink',
             'bodyClass' => 'flex flex-col font-sans text-base leading-relaxed text-tl-text antialiased',
             'themeColor' => null,
-            'vite' => ['resources/css/booking-public.css', 'resources/js/spa/main.tsx'],
+            'vite' => ['resources/js/spa/styles/booking.css', 'resources/js/spa/main.tsx'],
             'stylesheets' => [],
             'spaConfig' => $this->spaConfig(null),
         ]);

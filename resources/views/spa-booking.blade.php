@@ -1,10 +1,9 @@
 {{--
-    React public booking host (migration X2). The stylesheet is the same Vite entry the Blade flow
-    uses (resources/css/booking-public.css). Step markup is the React app; booking-public.js is not
-    loaded here.
+    React public booking host (migration X2 / Stage 8). Kit styles via styles/booking.css.
+    Step markup is the React app; booking-public.js is not loaded here.
 --}}
 <!DOCTYPE html>
-<html lang="{{ $locale }}" dir="{{ $direction }}">
+<html lang="{{ $locale }}" dir="{{ $direction }}" data-portal="booking">
 <head>
     <x-csp-bootstrap />
     <meta charset="UTF-8">
@@ -17,7 +16,7 @@
         window.__theralinkSpa = @js($spaConfig);
     </script>
     @viteReactRefresh
-    @vite(['resources/css/booking-public.css', 'resources/js/spa/main.tsx'])
+    @vite(['resources/js/spa/styles/booking.css', 'resources/js/spa/main.tsx'])
 </head>
 <body>
     <div id="root"></div>

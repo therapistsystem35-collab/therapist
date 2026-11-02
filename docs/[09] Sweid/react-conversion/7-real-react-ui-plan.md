@@ -353,7 +353,7 @@ These use their own Blade documents (`spa-auth`, `spa-booking`, `spa-public`) an
 | [x] | `auth/LoginPage.tsx` | 425 / 31 | `Field`, `Input`, `Button`, `Checkbox`, `Alert` | The Turnstile widget stays as it is. `tests/Feature/Auth` must stay green. |
 | [x] | `auth/AuthPages.tsx` (2FA, forgot, OTP, reset, confirm, verify, activate) | 291 / 19 | `Field`, `Input`, `Button`, `Alert` | All use `AuthScreen`. |
 | [x] | `booking/BookingFlow.tsx` | 336 / 54 | `Card`, `SegmentedControl` (slots), `DatePicker`, `Field`, `Button` | `tlb-*`. Public; sets the clinic's `--color-primary`. |
-| [ ] | `booking/BookingManage.tsx` | 395 / 68 | `Card`, `DescriptionList`, `Button`, `ConfirmModal` | `tlb-*` 25. |
+| [x] | `booking/BookingManage.tsx` | 395 / 68 | `Card`, `DescriptionList`, `Button`, `ConfirmModal` | `tlb-*` 25. SPA uses styles/booking.css; Blade still loads booking-public.css. |
 | [ ] | `public/AppointmentLinkPage.tsx` | 118 / 15 | `Card`, `DescriptionList`, `Button` | |
 | [ ] | `public/ExerciseSharePage.tsx` | 102 / 18 | `Card`, `MediaCard` | Uses `pt-*`. |
 | [ ] | `public/ErrorPage.tsx` | 162 / 21 | `EmptyState` (large) + `Button` | `error-*` 31. `tests/Feature/Errors` must stay green. |
