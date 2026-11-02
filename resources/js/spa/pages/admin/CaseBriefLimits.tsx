@@ -1,17 +1,22 @@
-import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/form/Input';
-import { Select } from '../../components/form/Select';
 import { useState } from 'react';
 import { PlusIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { TableOverlay } from '../../components/loading/TableOverlay';
+import { Field } from '../../components/form/Field';
+import { FilterSelect } from '../../components/form/FilterSelect';
+import { Input } from '../../components/form/Input';
+import { SearchInput } from '../../components/form/SearchInput';
+import { Select } from '../../components/form/Select';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
+import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -72,7 +77,7 @@ export function CaseBriefLimitsPage() {
     queryFn: async () => (await api.get<Payload>('/admin/ai-brief-limits', { params: { search, status, page } })).data,
   });
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['admin', 'ai-brief-limits'] });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.aiBriefLimits({ search: '', status: 'all', page: 1 }).slice(0, 2) });
   const rows = query.data?.data.rows ?? [];
   const meta = query.data?.meta;
   const maxLimit = query.data?.data.max_limit ?? 500;
@@ -116,167 +121,171 @@ export function CaseBriefLimitsPage() {
     onError: (error) => toast({ title: 'Could not change access', body: messageOf(error, 'That limit could not be found.'), status: 'danger' }),
   });
 
+  const apply = () => {
+    setSearch(draftSearch.trim());
+    setStatus(draftStatus);
+    setPage(1);
+  };
+
+  const columns: DataTableColumn<Row>[] = [
+    {
+      key: 'therapist',
+      header: 'Therapist',
+      render: (row) => (
+        <span className="flex min-w-0 flex-col gap-1">
+          <span>{row.therapist_name}</span>
+          <span>{row.therapist_email}</span>
+        </span>
+      ),
+    },
+    { key: 'usage', header: 'Usage', render: (row) => `${row.used} / ${row.request_limit}` },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (row) => <Badge tone={row.status === 'active' ? 'success' : 'neutral'}>{row.status_label}</Badge>,
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (row) => (
+        <span className="flex items-center gap-2">
+          <Button type="button" variant="secondary" size="sm" onClick={() => { setEditing(row); setEditLimit(String(row.request_limit)); }}>Edit</Button>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setToggling(row)}>{row.status === 'active' ? 'Deactivate' : 'Activate'}</Button>
+        </span>
+      ),
+    },
+  ];
+
   return (
     <Page>
-      <div className="ai-brief-limits">
-        <PageHeader
-          title="AI Brief Limits - react"
-          subtitle="Grant case brief access, set a request limit, and turn it on or off per therapist."
-          actions={(
-            <Button type="button" variant="primary" icon={<PlusIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />} onClick={openCreate}>
-              Add access
-            </Button>
-          )}
-        />
+      <PageHeader
+        title="AI Brief Limits"
+        subtitle="Grant case brief access, set a request limit, and turn it on or off per therapist."
+        actions={
+          <Button type="button" variant="primary" icon={<PlusIcon width={16} height={16} aria-hidden="true" />} onClick={openCreate}>
+            Add access
+          </Button>
+        }
+      />
 
-        <section className="ai-brief-limits__panel tl-loading-table-anchor relative" aria-label="Case brief limits">
-          <div className="ai-brief-limits__toolbar" role="search" aria-label="Limit filters">
-            <div className="ai-brief-limits__filterbar">
-              <div className="ai-brief-limits__filterbar-left">
-                <div className="ai-brief-limits__filterbar-search">
-                  <label className="ai-brief-limits__label" htmlFor="brief-limit-search">Search</label>
-                  <Input id="brief-limit-search" type="search" placeholder="Therapist name or email…" value={draftSearch} onChange={(event) => setDraftSearch(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); setSearch(draftSearch.trim()); setStatus(draftStatus); setPage(1); } }} />
-                </div>
-                <div className="ai-brief-limits__filterbar-filter">
-                  <label className="ai-brief-limits__label" htmlFor="brief-limit-status">Status</label>
-                  <Select id="brief-limit-status" value={draftStatus} onChange={(event) => setDraftStatus(event.target.value)}>
-                    <option value="all">All statuses</option>
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
-                  </Select>
-                </div>
-              </div>
-              <div className="ai-brief-limits__filterbar-actions">
-                <Button type="button" variant="primary" onClick={() => { setSearch(draftSearch.trim()); setStatus(draftStatus); setPage(1); }}>Apply</Button>
-                {(search !== '' || status !== 'all') && (
-                  <Button type="button" variant="secondary" onClick={() => { setDraftSearch(''); setDraftStatus('all'); setSearch(''); setStatus('all'); setPage(1); }}>Clear</Button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <p className="ai-brief-limits__summary" aria-live="polite">
-            {total.toLocaleString('en-US')} {total === 1 ? 'therapist' : 'therapists'}{filtered ? ' with active filters' : ''}
-          </p>
-
-          {query.isSuccess && rows.length === 0 ? (
-            <EmptyState
-              title={filtered ? 'No therapists match your filters' : 'No case brief access yet'}
-              description={filtered ? 'Try a different name or clear the status filter.' : 'Add a therapist to give them the sidebar meter and case brief button.'}
-              icon={SparklesIcon}
-              actions={filtered ? undefined : (
-                <Button type="button" variant="primary" icon={<PlusIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />} onClick={openCreate}>
-                  Add access
-                </Button>
-              )}
+      <Toolbar
+        search={<SearchInput value={draftSearch} placeholder="Therapist name or email…" onChange={setDraftSearch} onSubmit={apply} />}
+        filters={
+          <>
+            <FilterSelect
+              label="Status"
+              value={draftStatus}
+              options={[
+                { value: 'all', label: 'All statuses' },
+                { value: 'active', label: 'Active' },
+                { value: 'inactive', label: 'Inactive' },
+              ]}
+              onChange={setDraftStatus}
             />
-          ) : (
-            <div className="ai-brief-limits__table-wrap">
-              <TableOverlay show={query.isFetching} />
-              <table className="ai-brief-limits__table">
-                <thead>
-                  <tr>
-                    <th>Therapist</th>
-                    <th>Usage</th>
-                    <th>Status</th>
-                    <th className="ai-brief-limits__actions-col"><span className="sr-only">Actions</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.id}>
-                      <td>
-                        <span className="ai-brief-limits__name">{row.therapist_name}</span>
-                        <span className="ai-brief-limits__email">{row.therapist_email}</span>
-                      </td>
-                      <td><span className="ai-brief-limits__usage">{row.used} / {row.request_limit}</span></td>
-                      <td><span className={`ai-brief-limits__badge ai-brief-limits__badge--${row.status}`}>{row.status_label}</span></td>
-                      <td className="ai-brief-limits__actions-col">
-                        <div className="ai-brief-limits__row-actions">
-                          <Button type="button" variant="secondary" onClick={() => { setEditing(row); setEditLimit(String(row.request_limit)); }}>
-                            Edit
-                          </Button>
-                          <Button type="button" variant="secondary" onClick={() => setToggling(row)}>
-                            {row.status === 'active' ? 'Deactivate' : 'Activate'}
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+            <Button type="button" variant="primary" onClick={apply}>Apply</Button>
+            {(search !== '' || status !== 'all') ? (
+              <Button type="button" variant="secondary" onClick={() => { setDraftSearch(''); setDraftStatus('all'); setSearch(''); setStatus('all'); setPage(1); }}>Clear</Button>
+            ) : null}
+          </>
+        }
+      />
 
-          {meta && (
-            <div className="ai-brief-limits__pagination">
-              <Pagination variant="footer" total={meta.total} perPage={meta.per_page} currentPage={meta.current_page} hasPrev={meta.current_page > 1} hasMore={meta.current_page < meta.last_page} onPrev={() => setPage((current) => Math.max(1, current - 1))} onNext={() => setPage((current) => current + 1)} label="therapists" busy={query.isFetching} />
-            </div>
-          )}
-        </section>
-      </div>
+      <p aria-live="polite">
+        {total.toLocaleString('en-US')} {total === 1 ? 'therapist' : 'therapists'}{filtered ? ' with active filters' : ''}
+      </p>
 
-      <FormModal title="Add case brief access" subtitle="Choose a therapist and how many case brief requests they can use." dialogId="create-ai-brief-limit-modal" open={createOpen} locked={create.isPending} onClose={() => { if (!create.isPending) setCreateOpen(false); }}>
-        <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) create.mutate(); }}>
-          <fieldset className="tm-form-body" disabled={create.isPending}>
-            <section className="tm-section">
-              <h3 className="tm-section__title">Access</h3>
-              <div className="tm-grid">
-                <div className="tm-field tm-field--full">
-                  <label htmlFor="cbl-therapist" className="tm-label">Therapist <span className="tm-required">*</span></label>
-                  <Select id="cbl-therapist" invalid={firstError(create.error, 'therapist_id') !== ''} required value={therapistId} onChange={(event) => setTherapistId(event.target.value)}>
-                    <option value="">Select a therapist</option>
-                    {(query.data?.data.eligible_therapists ?? []).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-                  </Select>
-                  {firstError(create.error, 'therapist_id') && <span className="tm-error">{firstError(create.error, 'therapist_id')}</span>}
-                </div>
-                <div className="tm-field">
-                  <label htmlFor="cbl-limit" className="tm-label">Request limit <span className="tm-required">*</span></label>
-                  <Input id="cbl-limit" type="number" inputMode="numeric" min={1} max={maxLimit} step={1} required invalid={firstError(create.error, 'request_limit') !== ''} value={requestLimit} onChange={(event) => setRequestLimit(event.target.value)} />
-                  {firstError(create.error, 'request_limit') && <span className="tm-error">{firstError(create.error, 'request_limit')}</span>}
-                </div>
-              </div>
-            </section>
-          </fieldset>
-          <div className="tm-footer">
-            <Button type="button" variant="secondary" disabled={create.isPending} onClick={() => setCreateOpen(false)}>Cancel</Button>
-            <Button variant="primary" type="submit" disabled={create.isPending} busy={create.isPending} busyLabel="Adding…">Add access</Button>
-          </div>
-        </form>
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={query.isFetching}
+        empty={
+          <EmptyState
+            title={filtered ? 'No therapists match your filters' : 'No case brief access yet'}
+            description={filtered ? 'Try a different name or clear the status filter.' : 'Add a therapist to give them the sidebar meter and case brief button.'}
+            icon={SparklesIcon}
+            actions={filtered ? undefined : (
+              <Button type="button" variant="primary" icon={<PlusIcon width={16} height={16} aria-hidden="true" />} onClick={openCreate}>
+                Add access
+              </Button>
+            )}
+          />
+        }
+      />
+
+      {meta ? (
+        <Pagination
+          variant="footer"
+          total={meta.total}
+          perPage={meta.per_page}
+          currentPage={meta.current_page}
+          hasPrev={meta.current_page > 1}
+          hasMore={meta.current_page < meta.last_page}
+          onPrev={() => setPage((current) => Math.max(1, current - 1))}
+          onNext={() => setPage((current) => current + 1)}
+          label="therapists"
+          busy={query.isFetching}
+        />
+      ) : null}
+
+      <FormModal
+        title="Add case brief access"
+        subtitle="Choose a therapist and how many case brief requests they can use."
+        dialogId="create-brief-limit-modal"
+        open={createOpen}
+        locked={create.isPending}
+        busy={create.isPending}
+        busyLabel="Adding…"
+        submitLabel="Add access"
+        onClose={() => { if (!create.isPending) setCreateOpen(false); }}
+        onSubmit={() => create.mutate()}
+      >
+        <div className="grid gap-3 md:grid-cols-2">
+          <Field id="cbl-clinician" label="Therapist" required error={firstError(create.error, 'therapist_id')}>
+            <Select id="cbl-clinician" invalid={firstError(create.error, 'therapist_id') !== ''} required value={therapistId} onChange={(event) => setTherapistId(event.target.value)}>
+              <option value="">Select a therapist</option>
+              {(query.data?.data.eligible_therapists ?? []).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+            </Select>
+          </Field>
+          <Field id="cbl-limit" label="Request limit" required error={firstError(create.error, 'request_limit')}>
+            <Input id="cbl-limit" type="number" inputMode="numeric" min={1} max={maxLimit} step={1} required invalid={firstError(create.error, 'request_limit') !== ''} value={requestLimit} onChange={(event) => setRequestLimit(event.target.value)} />
+          </Field>
+        </div>
       </FormModal>
 
-      <FormModal title="Update request limit" subtitle="The new limit cannot be below requests already used." dialogId="edit-ai-brief-limit-modal" open={editing !== null} locked={update.isPending} onClose={() => { if (!update.isPending) setEditing(null); }}>
-        <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) update.mutate(); }}>
-          <fieldset className="tm-form-body" disabled={update.isPending}>
-            <section className="tm-section">
-              <h3 className="tm-section__title">Limit</h3>
-              <p className="tm-hint">{editing?.therapist_name}</p>
-              <div className="tm-grid">
-                <div className="tm-field tm-field--full">
-                  <label htmlFor="ebl-limit" className="tm-label">Request limit <span className="tm-required">*</span></label>
-                  <Input id="ebl-limit" type="number" inputMode="numeric" min={editing?.min_limit ?? 1} max={maxLimit} step={1} required invalid={firstError(update.error, 'request_limit') !== ''} value={editLimit} onChange={(event) => setEditLimit(event.target.value)} />
-                  <p className="tm-hint">Cannot be below the {editing?.min_limit ?? 1} requests already used.</p>
-                  {firstError(update.error, 'request_limit') && <span className="tm-error">{firstError(update.error, 'request_limit')}</span>}
-                </div>
-              </div>
-            </section>
-          </fieldset>
-          <div className="tm-footer">
-            <Button type="button" variant="secondary" disabled={update.isPending} onClick={() => setEditing(null)}>Cancel</Button>
-            <Button variant="primary" type="submit" disabled={update.isPending} busy={update.isPending} busyLabel="Saving…">Save changes</Button>
-          </div>
-        </form>
+      <FormModal
+        title="Update request limit"
+        subtitle="The new limit cannot be below requests already used."
+        dialogId="edit-brief-limit-modal"
+        open={editing !== null}
+        locked={update.isPending}
+        busy={update.isPending}
+        busyLabel="Saving…"
+        submitLabel="Save changes"
+        onClose={() => { if (!update.isPending) setEditing(null); }}
+        onSubmit={() => update.mutate()}
+      >
+        <div className="flex flex-col gap-3">
+          <p>{editing?.therapist_name}</p>
+          <Field id="ebl-limit" label="Request limit" required hint={`Cannot be below the ${editing?.min_limit ?? 1} requests already used.`} error={firstError(update.error, 'request_limit')}>
+            <Input id="ebl-limit" type="number" inputMode="numeric" min={editing?.min_limit ?? 1} max={maxLimit} step={1} required invalid={firstError(update.error, 'request_limit') !== ''} value={editLimit} onChange={(event) => setEditLimit(event.target.value)} />
+          </Field>
+        </div>
       </FormModal>
 
       <ConfirmModal
         title="Change access"
-        dialogId="toggle-ai-brief-limit-modal"
+        dialogId="toggle-brief-limit-modal"
         open={toggling !== null}
         locked={toggle.isPending}
         onClose={() => { if (!toggle.isPending) setToggling(null); }}
-         onConfirm={() => toggling && toggle.mutate(toggling.id)} confirmLabel="Confirm" busy={toggle.isPending} busyLabel="Saving…" confirmDisabled={toggle.isPending}
+        onConfirm={() => toggling && toggle.mutate(toggling.id)}
+        confirmLabel="Confirm"
+        busy={toggle.isPending}
+        busyLabel="Saving…"
+        confirmDisabled={toggle.isPending}
       >
-        <p className="tm-confirm-text">
+        <p>
           {toggling?.status === 'active'
             ? `Deactivate case brief access for ${toggling.therapist_name}? The sidebar meter and case brief button will hide.`
             : `Activate case brief access for ${toggling?.therapist_name}?`}
