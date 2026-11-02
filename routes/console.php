@@ -16,7 +16,7 @@ Schedule::command('theralink:clear-stale-device-sessions')
     ->name('clear-stale-device-sessions')
     ->withoutOverlapping();
 
-// Ordering intent: backup (01:00) → reconcile-storage (02:00) → livewire-tmp (03:00) → clean-therapist-exports (04:00)
+// Ordering intent: backup (01:00) → reconcile-storage (02:00) → clean-therapist-exports (04:00)
 // Create an encrypted PostgreSQL dump and upload it to R2 (scheduled backups only).
 Schedule::command('theralink:backup-database')
     ->dailyAt('01:00')
@@ -37,7 +37,7 @@ Schedule::command('theralink:reconcile-storage')->dailyAt('02:00');
 
 // Delete R2 objects and expire therapist export requests past their expires_at.
 Schedule::command('theralink:clean-therapist-exports')
-    ->dailyAt('04:00') // after reconcile-storage (02:00) and livewire-tmp clean (03:00)
+    ->dailyAt('04:00') // after reconcile-storage (02:00)
     ->withoutOverlapping()
     ->onOneServer();
 
@@ -122,11 +122,6 @@ Schedule::command('theralink:prune-system-errors')
     ->name('prune-system-errors')
     ->withoutOverlapping()
     ->onOneServer();
-
-// Delete Livewire temporary upload files older than 24 hours (paged, one directory level).
-Schedule::call(static function (): void {
-    app(\App\Core\Storage\Actions\CleanLivewireTemporaryUploadsAction::class)->execute();
-})->dailyAt('03:00')->name('clean-livewire-tmp')->withoutOverlapping();
 
 // Online booking (spec 18). Both jobs exit at once while BOOKING_ENABLED is off.
 // Expire pending requests past their response window, and void the pending requests of locked out therapists.
