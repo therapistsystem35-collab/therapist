@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { NewspaperIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
-import { Input } from '../../components/form/Input';
-import { Select } from '../../components/form/Select';
+import { FilterSelect } from '../../components/form/FilterSelect';
+import { SearchInput } from '../../components/form/SearchInput';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Page } from '../../components/ui/Page';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { Button } from '../../components/ui/Button';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { SectionOverlay } from '../../components/loading/SectionOverlay';
-import { TableOverlay } from '../../components/loading/TableOverlay';
+import { Pagination } from '../../components/ui/Pagination';
+import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
@@ -68,77 +70,119 @@ export function BlogPostsPage() {
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const options = list.data?.options;
-  const loading = list.isPending;
   const filtered = debounced !== '' || status !== '' || locale !== '' || category !== '';
+
+  const columns: DataTableColumn<PostRow>[] = [
+    {
+      key: 'image',
+      header: 'Image',
+      render: (row) => (row.thumbnail ? <img src={row.thumbnail} alt="" width={85} height={48} /> : '—'),
+    },
+    {
+      key: 'title',
+      header: 'Title',
+      render: (row) => (
+        <span className="flex flex-wrap items-center gap-2">
+          <strong>{row.title}</strong>
+          <Badge tone="neutral">{row.locale}</Badge>
+        </span>
+      ),
+    },
+    { key: 'category', header: 'Category' },
+    { key: 'status', header: 'Status', render: (row) => <Badge tone={row.status === 'published' ? 'success' : 'neutral'}>{row.status}</Badge> },
+    { key: 'published_at', header: 'Published', render: (row) => row.published_at ?? '—' },
+    { key: 'updated_at', header: 'Updated', render: (row) => <span title={row.updated_exact ?? undefined}>{row.updated_at}</span> },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (row) => (
+        <span className="flex flex-wrap items-center gap-2">
+          <PanelLink to={`/admin-dashboard/blog-posts/${encodeURIComponent(row.id)}/edit`}>Edit</PanelLink>
+          {row.view_url ? <a href={row.view_url} target="_blank" rel="noreferrer">View on site</a> : null}
+          <a href={row.preview_url} target="_blank" rel="noreferrer">Preview</a>
+        </span>
+      ),
+    },
+  ];
 
   return (
     <Page>
-      <PageHeader title="Blog Posts" subtitle="Posts appear on the public blog at /en/blog once they are published." />
-      <div className="tm-settings-card__actions">
-        <Input type="search" placeholder="Search by title" aria-label="Search by title" value={search} onChange={(event) => setSearch(event.target.value)} />
-        <Select aria-label="Status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
-          <option value="">Status</option>
-          <option value="draft">Draft</option>
-          <option value="published">Published</option>
-        </Select>
-        {options?.arabic_enabled && (
-          <Select aria-label="Language" value={locale} onChange={(event) => { setLocale(event.target.value); setPage(1); }}>
-            <option value="">Language</option>
-            <option value="en">English</option>
-            <option value="ar">Arabic</option>
-          </Select>
-        )}
-        <Select aria-label="Category" value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }}>
-          <option value="">Category</option>
-          {(options?.categories ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </Select>
-        {meta?.blog_url && <a className="pcd-btn pcd-btn--secondary" href={meta.blog_url} target="_blank" rel="noreferrer">View blog</a>}
-        <PanelLink to="/admin-dashboard/blog-posts/create" className="pcd-btn pcd-btn--primary pcd-btn--section-edit"><span className="pcd-btn__label">Write a post</span></PanelLink>
-      </div>
-      {loading ? <SectionOverlay show message="Loading posts…" /> : rows.length === 0 ? (
-        <EmptyState icon={NewspaperIcon} title={filtered ? 'No matching blog posts' : 'No blog posts yet'} description={filtered ? 'Try a different search or filter.' : 'Posts appear on the public blog at /en/blog once they are published.'} actions={filtered ? undefined : <PanelLink to="/admin-dashboard/blog-posts/create" className="pcd-btn pcd-btn--primary"><span className="pcd-btn__label">Write your first post</span></PanelLink>} />
-      ) : (
-        <div className={`system-errors-page__table-wrap${list.isFetching ? ' is-loading' : ''}`} role="region" aria-label="Blog posts" tabIndex={0}>
-          <TableOverlay show={list.isFetching && !list.isPending} />
-          <table className="system-errors-page__table">
-            <thead>
-              <tr>
-                <th scope="col">Image</th>
-                <th scope="col">Title</th>
-                <th scope="col">Category</th>
-                <th scope="col">Status</th>
-                <th scope="col">Published</th>
-                <th scope="col">Updated</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td>{row.thumbnail ? <img className="blog-thumb" src={row.thumbnail} alt="" width={85} height={48} /> : null}</td>
-                  <td className="blog-title-cell"><strong>{row.title}</strong> <span className="blog-locale-badge">{row.locale}</span></td>
-                  <td>{row.category}</td>
-                  <td>{row.status}</td>
-                  <td>{row.published_at ?? '—'}</td>
-                  <td title={row.updated_exact ?? undefined}>{row.updated_at}</td>
-                  <td>
-                    <PanelLink to={`/admin-dashboard/blog-posts/${encodeURIComponent(row.id)}/edit`}>Edit</PanelLink>
-                    {row.view_url && <a href={row.view_url} target="_blank" rel="noreferrer">View on site</a>}
-                    <a href={row.preview_url} target="_blank" rel="noreferrer">Preview</a>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {meta && meta.last_page > 1 && (
-            <div className="system-errors-page__pagination">
-              <Button type="button" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-              <span>Showing {meta.from} to {meta.to} of {meta.total}</span>
-              <Button type="button" variant="secondary" disabled={page >= meta.last_page} onClick={() => setPage(page + 1)}>Next</Button>
-            </div>
-          )}
-        </div>
-      )}
+      <PageHeader
+        title="Blog Posts"
+        subtitle="Posts appear on the public blog at /en/blog once they are published."
+        actions={
+          <span className="flex flex-wrap items-center gap-2">
+            {meta?.blog_url ? <a href={meta.blog_url} target="_blank" rel="noreferrer"><Button type="button" variant="secondary">View blog</Button></a> : null}
+            <PanelLink to="/admin-dashboard/blog-posts/create"><Button type="button" variant="primary">Write a post</Button></PanelLink>
+          </span>
+        }
+      />
+
+      <Toolbar
+        search={<SearchInput value={search} placeholder="Search by title" onChange={setSearch} />}
+        filters={
+          <>
+            <FilterSelect
+              label="Status"
+              value={status}
+              options={[
+                { value: '', label: 'Status' },
+                { value: 'draft', label: 'Draft' },
+                { value: 'published', label: 'Published' },
+              ]}
+              onChange={(value) => { setStatus(value); setPage(1); }}
+            />
+            {options?.arabic_enabled ? (
+              <FilterSelect
+                label="Language"
+                value={locale}
+                options={[
+                  { value: '', label: 'Language' },
+                  { value: 'en', label: 'English' },
+                  { value: 'ar', label: 'Arabic' },
+                ]}
+                onChange={(value) => { setLocale(value); setPage(1); }}
+              />
+            ) : null}
+            <FilterSelect
+              label="Category"
+              value={category}
+              options={[{ value: '', label: 'Category' }, ...(options?.categories ?? []).map((item) => ({ value: item.id, label: item.name }))]}
+              onChange={(value) => { setCategory(value); setPage(1); }}
+            />
+          </>
+        }
+      />
+
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={list.isPending || list.isFetching}
+        empty={
+          <EmptyState
+            icon={NewspaperIcon}
+            title={filtered ? 'No matching blog posts' : 'No blog posts yet'}
+            description={filtered ? 'Try a different search or filter.' : 'Posts appear on the public blog at /en/blog once they are published.'}
+            actions={filtered ? undefined : <PanelLink to="/admin-dashboard/blog-posts/create"><Button type="button" variant="primary">Write your first post</Button></PanelLink>}
+          />
+        }
+      />
+
+      {meta && meta.last_page > 1 ? (
+        <Pagination
+          variant="footer"
+          total={meta.total}
+          perPage={meta.per_page}
+          currentPage={meta.current_page}
+          hasMore={meta.current_page < meta.last_page}
+          hasPrev={meta.current_page > 1}
+          onNext={() => setPage(page + 1)}
+          onPrev={() => setPage(Math.max(1, page - 1))}
+          label="posts"
+          busy={list.isFetching}
+        />
+      ) : null}
     </Page>
   );
 }
