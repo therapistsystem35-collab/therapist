@@ -217,23 +217,23 @@ function PlanModal({ open, title, planId, initial, onClose, onSaved }: { open: b
       onSubmit={() => save.mutate()}
     >
       <div className="grid gap-3 md:grid-cols-2">
-        <Field id={`${prefix}-plan-name`} label="Plan name" required error={errors.name}>
-          <Input id={`${prefix}-plan-name`} required value={fields.name} onChange={(event) => set({ name: event.target.value })} />
+        <Field id={`${prefix}-tier-name`} label="Plan name" required error={errors.name}>
+          <Input id={`${prefix}-tier-name`} required value={fields.name} onChange={(event) => set({ name: event.target.value })} />
         </Field>
-        <Field id={`${prefix}-plan-price`} label="Price" required error={errors.price}>
-          <Input id={`${prefix}-plan-price`} required inputMode="decimal" value={fields.price} onChange={(event) => set({ price: event.target.value })} />
+        <Field id={`${prefix}-tier-price`} label="Price" required error={errors.price}>
+          <Input id={`${prefix}-tier-price`} required inputMode="decimal" value={fields.price} onChange={(event) => set({ price: event.target.value })} />
         </Field>
-        <Field id={`${prefix}-plan-patients`} label="Max patients">
-          <Input id={`${prefix}-plan-patients`} type="number" min={0} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} />
+        <Field id={`${prefix}-tier-patients`} label="Max patients">
+          <Input id={`${prefix}-tier-patients`} type="number" min={0} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} />
         </Field>
-        <Field id={`${prefix}-plan-storage`} label="Max storage (GB)">
-          <Input id={`${prefix}-plan-storage`} type="number" min={0} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} />
+        <Field id={`${prefix}-tier-storage`} label="Max storage (GB)">
+          <Input id={`${prefix}-tier-storage`} type="number" min={0} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} />
         </Field>
-        <Field id={`${prefix}-plan-desc`} label="Description">
-          <Textarea id={`${prefix}-plan-desc`} rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
+        <Field id={`${prefix}-tier-desc`} label="Description">
+          <Textarea id={`${prefix}-tier-desc`} rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
         </Field>
-        <Field id={`${prefix}-plan-days`} label="Duration in days">
-          <Input id={`${prefix}-plan-days`} type="number" min={1} value={fields.duration_days ?? ''} onChange={(event) => set({ duration_days: event.target.value === '' ? null : Number(event.target.value) })} />
+        <Field id={`${prefix}-tier-days`} label="Duration in days">
+          <Input id={`${prefix}-tier-days`} type="number" min={1} value={fields.duration_days ?? ''} onChange={(event) => set({ duration_days: event.target.value === '' ? null : Number(event.target.value) })} />
         </Field>
         <Checkbox checked={fields.is_active} label="Active" onChange={(event) => set({ is_active: event.target.checked })} />
         <Checkbox checked={fields.has_1_month} label="1 month" onChange={(event) => set({ has_1_month: event.target.checked })} />

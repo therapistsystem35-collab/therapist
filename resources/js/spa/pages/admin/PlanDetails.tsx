@@ -1,21 +1,27 @@
-import { Button } from '../../components/ui/Button';
-import { Checkbox } from '../../components/form/Checkbox';
-import { Input } from '../../components/form/Input';
-import { Select } from '../../components/form/Select';
-import { Switch } from '../../components/form/Switch';
-import { Textarea } from '../../components/form/Textarea';
 import { useEffect, useState } from 'react';
 import { ClipboardDocumentListIcon, TagIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Checkbox } from '../../components/form/Checkbox';
+import { Field } from '../../components/form/Field';
+import { FilterSelect } from '../../components/form/FilterSelect';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
+import { Switch } from '../../components/form/Switch';
+import { Textarea } from '../../components/form/Textarea';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
+import { DescriptionList } from '../../components/ui/DescriptionList';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
 import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
+import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -93,7 +99,6 @@ export function PlanDetailsPage() {
   const [discount, setDiscount] = useState<DiscountRow | null>(null);
   const [toggle, setToggle] = useState<DiscountRow | null>(null);
 
-
   useEffect(() => {
     setSubscriptionPage(1);
   }, [planId]);
@@ -131,129 +136,154 @@ export function PlanDetailsPage() {
     return <Page><EmptyState icon={TagIcon} title="Plan not found" description="Open a plan from Subscription Plans." /></Page>;
   }
 
+  const subscriptionColumns: DataTableColumn<SubscriptionRow>[] = [
+    {
+      key: 'therapist',
+      header: 'Therapist',
+      render: (row) => (
+        <span className="flex min-w-0 flex-col gap-1">
+          <span>{row.therapist_name}</span>
+          <span>{row.therapist_email}</span>
+        </span>
+      ),
+    },
+    { key: 'total_price', header: 'Total price' },
+    { key: 'created_at', header: 'Created' },
+    {
+      key: 'actions',
+      header: 'Details',
+      render: (row) => (
+        <Button variant="ghost" type="button" size="sm" iconOnly icon={<Icon name="eye" />} title="View full subscription details" aria-label="View full subscription details" onClick={() => setSubscription(row)} />
+      ),
+    },
+  ];
+
+  const discountColumns: DataTableColumn<DiscountRow>[] = [
+    { key: 'type_label', header: 'Type' },
+    { key: 'value', header: 'Value' },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (row) => <Switch checked={row.is_active} onChange={() => setToggle(row)} label={row.is_active ? 'On' : 'Off'} />,
+    },
+    { key: 'expiry_date', header: 'Expiry' },
+    {
+      key: 'actions',
+      header: 'Details',
+      render: (row) => (
+        <Button variant="ghost" type="button" size="sm" iconOnly icon={<Icon name="eye" />} title="View full discount details" aria-label="View full discount details" onClick={() => setDiscount(row)} />
+      ),
+    },
+  ];
+
   return (
     <Page>
-      <div className="plan-details-page">
-        <PageHeader title={`${plan?.name ?? 'Plan details'} - react`} subtitle="Review limits, pricing, subscriptions, and discounts for this plan." actions={plan && (
-          <div className="plan-details-page__header-actions admin-page-actions" aria-label="Plan actions">
+      <PageHeader
+        title={plan?.name ?? 'Plan details'}
+        subtitle="Review limits, pricing, subscriptions, and discounts for this plan."
+        actions={plan ? (
+          <span className="flex flex-wrap items-center gap-2" aria-label="Plan actions">
             <Button variant="secondary" type="button" icon={<Icon size="sm" name="pencil" />} onClick={() => setEditing(true)}>Edit</Button>
             <Button variant="secondary" type="button" icon={<Icon size="sm" name="trash" />} disabled={!plan.can_delete} title={plan.can_delete ? 'Delete this subscription plan' : 'Remove or reassign all subscriptions before deleting this plan.'} onClick={() => plan.can_delete && setDeleting(true)}>Delete</Button>
-          </div>
-        )} />
+          </span>
+        ) : undefined}
+      />
 
-        {plan && (
-          <>
-            <section className="plan-details-page__section" aria-labelledby="plan-general-heading">
-              <article className="plan-details-page__section-card">
-                <h2 id="plan-general-heading" className="plan-details-page__section-title">General information</h2>
-                <div className="plan-details-page__info-grid">
-                  <Info label="Plan name" value={plan.name} />
-                  <Info label="Price" value={plan.price_label} />
-                  <Info label="Status" value={plan.is_active ? 'Active' : 'Inactive'} />
-                  <Info label="Max patients" value={plan.max_patients.toLocaleString()} />
-                  <Info label="Storage limit" value={plan.storage_label} />
-                  <Info label="Billing periods" value={plan.billing_periods} />
-                  {plan.desc !== '' && <div className="plan-details-page__info plan-details-page__desc-block"><p className="plan-details-page__info-label">Description</p><p className="plan-details-page__info-value plan-details-page__info-value--clamp" title={plan.desc}>{plan.desc}</p></div>}
-                </div>
-              </article>
-            </section>
+      {plan ? (
+        <div className="flex flex-col gap-6">
+          <Card title="General information">
+            <DescriptionList
+              columns={2}
+              items={[
+                { label: 'Plan name', value: plan.name },
+                { label: 'Price', value: plan.price_label },
+                { label: 'Status', value: plan.is_active ? 'Active' : 'Inactive' },
+                { label: 'Max patients', value: plan.max_patients.toLocaleString() },
+                { label: 'Storage limit', value: plan.storage_label },
+                { label: 'Billing periods', value: plan.billing_periods },
+                ...(plan.desc !== '' ? [{ label: 'Description', value: plan.desc }] : []),
+              ]}
+            />
+          </Card>
 
-            <section className="plan-details-page__section" aria-labelledby="plan-subscriptions-heading">
-              <h2 id="plan-subscriptions-heading" className="plan-details-page__section-title">Subscriptions</h2>
-              {plan.subscriptions.length === 0 ? <EmptyState icon={ClipboardDocumentListIcon} size="compact" title="No subscriptions yet" description="No subscriptions use this plan yet." /> : (
-                <div className="plan-details-page__table-wrap">
-                  <table className="plan-details-page__table">
-                    <thead><tr><th className="plan-details-page__col-therapist">Therapist</th><th className="plan-details-page__col-status">Total price</th><th className="plan-details-page__col-date">Created</th><th className="plan-details-page__col-actions">Details</th></tr></thead>
-                    <tbody>
-                      {plan.subscriptions.map((row, index) => (
-                        <tr key={`${row.therapist_email}-${index}`}>
-                          <td className="plan-details-page__col-therapist"><span className="plan-details-page__cell-text">{row.therapist_name}</span><span className="plan-details-page__therapist-email plan-details-page__cell-text">{row.therapist_email}</span></td>
-                          <td className="plan-details-page__col-status"><span className="plan-details-page__cell-text">{row.total_price}</span></td>
-                          <td className="plan-details-page__col-date"><span className="plan-details-page__cell-text">{row.created_at}</span></td>
-                          <td className="plan-details-page__col-actions"><Button variant="ghost" type="button" icon={<Icon name="eye" />} title="View full subscription details" aria-label="View full subscription details" onClick={() => setSubscription(row)} /></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <Pagination variant="footer"
-                    total={plan.meta.subscriptions.total}
-                    perPage={plan.meta.subscriptions.per_page}
-                    currentPage={plan.meta.subscriptions.current_page}
-                    hasMore={plan.meta.subscriptions.has_more}
-                    hasPrev={plan.meta.subscriptions.current_page > 1}
-                    onNext={() => setSubscriptionPage((current) => current + 1)}
-                    onPrev={() => setSubscriptionPage((current) => Math.max(1, current - 1))}
-                    label="subscriptions"
-                    busy={details.isFetching}
-                  />
-                </div>
-              )}
-            </section>
-
-            <section className="plan-details-page__section" aria-labelledby="plan-discounts-heading">
-              <div className="plan-details-page__section-head">
-                <h2 id="plan-discounts-heading" className="plan-details-page__section-title">Discounts</h2>
-                <Button variant="primary" type="button" icon={<Icon size="sm" name="plus" />} disabled={plan.meta.has_active_discount} title={plan.meta.has_active_discount ? 'This plan already has an active discount. Deactivate it before creating a new one.' : undefined} onClick={() => setAdding(true)}>Add discount</Button>
+          <Card title="Subscriptions">
+            {plan.subscriptions.length === 0 ? (
+              <EmptyState icon={ClipboardDocumentListIcon} size="compact" title="No subscriptions yet" description="No subscriptions use this plan yet." />
+            ) : (
+              <div className="flex flex-col gap-3">
+                <DataTable columns={subscriptionColumns} rows={plan.subscriptions} rowKey={(row, index) => `${row.therapist_email}-${index}`} />
+                <Pagination
+                  variant="footer"
+                  total={plan.meta.subscriptions.total}
+                  perPage={plan.meta.subscriptions.per_page}
+                  currentPage={plan.meta.subscriptions.current_page}
+                  hasMore={plan.meta.subscriptions.has_more}
+                  hasPrev={plan.meta.subscriptions.current_page > 1}
+                  onNext={() => setSubscriptionPage((current) => current + 1)}
+                  onPrev={() => setSubscriptionPage((current) => Math.max(1, current - 1))}
+                  label="subscriptions"
+                  busy={details.isFetching}
+                />
               </div>
-              {plan.meta.has_active_discount && <p className="plan-details-page__notice">This plan already has an active discount. Deactivate it before creating or activating another.</p>}
-              <div className="plan-details-page__filters" role="search">
-                <label className="plan-details-page__filter-field"><span className="plan-details-page__filter-label">Type</span>
-                  <Select value={type} onChange={(event) => setType(event.target.value)}>
-                    <option value="all">All types</option>
-                    {plan.meta.discount_types.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                  </Select>
-                </label>
-                <label className="plan-details-page__filter-field"><span className="plan-details-page__filter-label">Status</span>
-                  <Select value={status} onChange={(event) => setStatus(event.target.value)}>
-                    <option value="all">All</option><option value="active">Active</option><option value="inactive">Inactive</option>
-                  </Select>
-                </label>
-              </div>
+            )}
+          </Card>
+
+          <Card
+            title="Discounts"
+            actions={
+              <Button variant="primary" type="button" icon={<Icon size="sm" name="plus" />} disabled={plan.meta.has_active_discount} title={plan.meta.has_active_discount ? 'This plan already has an active discount. Deactivate it before creating a new one.' : undefined} onClick={() => setAdding(true)}>
+                Add discount
+              </Button>
+            }
+          >
+            <div className="flex flex-col gap-3">
+              {plan.meta.has_active_discount ? <p>This plan already has an active discount. Deactivate it before creating or activating another.</p> : null}
+              <Toolbar
+                filters={
+                  <>
+                    <FilterSelect
+                      label="Type"
+                      value={type}
+                      options={[{ value: 'all', label: 'All types' }, ...plan.meta.discount_types]}
+                      onChange={setType}
+                    />
+                    <FilterSelect
+                      label="Status"
+                      value={status}
+                      options={[
+                        { value: 'all', label: 'All' },
+                        { value: 'active', label: 'Active' },
+                        { value: 'inactive', label: 'Inactive' },
+                      ]}
+                      onChange={setStatus}
+                    />
+                  </>
+                }
+              />
               {plan.discounts.length === 0 ? (
                 <EmptyState icon={TagIcon} size="compact" title={plan.meta.discount_total === 0 ? 'No discounts yet' : 'No discounts match the current filters'} description={plan.meta.discount_total === 0 ? 'No discounts created for this plan yet.' : 'Try adjusting or clearing your filters.'} />
               ) : (
-                <div className="plan-details-page__table-wrap">
-                  <table className="plan-details-page__table">
-                    <thead><tr><th className="plan-details-page__col-type">Type</th><th className="plan-details-page__col-value">Value</th><th className="plan-details-page__col-status">Status</th><th className="plan-details-page__col-date">Expiry</th><th className="plan-details-page__col-actions">Details</th></tr></thead>
-                    <tbody>
-                      {plan.discounts.map((row) => (
-                        <tr key={row.id}>
-                          <td className="plan-details-page__col-type"><span className="plan-details-page__cell-text" title={row.type_label}>{row.type_label}</span></td>
-                          <td className="plan-details-page__col-value"><span className="plan-details-page__cell-text" title={row.value}>{row.value}</span></td>
-                          <td className="plan-details-page__col-status">
-                            <Switch checked={row.is_active} onChange={() => setToggle(row)} label={row.is_active ? 'On' : 'Off'} />
-                          </td>
-                          <td className="plan-details-page__col-date"><span className="plan-details-page__cell-text" title={row.expiry_date}>{row.expiry_date}</span></td>
-                          <td className="plan-details-page__col-actions"><Button variant="ghost" type="button" icon={<Icon name="eye" />} title="View full discount details" aria-label="View full discount details" onClick={() => setDiscount(row)} /></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <DataTable columns={discountColumns} rows={plan.discounts} rowKey={(row) => row.id} />
               )}
-            </section>
-          </>
-        )}
+            </div>
+          </Card>
+        </div>
+      ) : null}
 
-        <EditPlanModal open={editing} planId={planId} initial={plan?.edit} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); refresh(); }} />
-        <DiscountModal open={adding} planId={planId} types={plan?.meta.discount_types ?? []} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); refresh(); }} />
-        <ViewModal title="Subscription" open={subscription !== null} onClose={() => setSubscription(null)} rows={subscription ? [['Therapist', subscription.therapist_name], ['Email', subscription.therapist_email], ['Plan', subscription.plan_name], ['Total price', subscription.total_price], ['Discount', subscription.discount], ['Created', subscription.created_at], ['Cancelled at', subscription.cancelled_at]] : []} notes={subscription?.notes} />
-        <ViewModal title="Discount" open={discount !== null} onClose={() => setDiscount(null)} rows={discount ? [['Type', discount.type_label], ['Value', discount.value], ['Status', discount.status_label], ['Expiry date', discount.expiry_date], ['Billing periods', discount.billing_periods], ['Created', discount.created_at]] : []} />
-        <ConfirmModal title="Delete subscription plan?" subtitle={plan ? `Remove ${plan.name} permanently.` : ''} dialogId="delete-subscription-plan" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)}  onConfirm={() => remove.mutate()} confirmLabel="Delete plan" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="danger">
-          <p className="tm-confirm-text">Are you sure you want to delete <strong className="tm-confirm-name">{plan?.name}</strong>?</p>
-          <p className="tm-confirm-hint">You can only delete a plan when no therapist subscriptions reference it. If deletion fails, refresh the page and try again.</p>
-        </ConfirmModal>
-        <ConfirmModal title="Update discount status" subtitle="Confirm before changing this discount's availability." dialogId="toggle-discount-status" open={toggle !== null} locked={setActive.isPending} onClose={() => setToggle(null)}  onConfirm={() => toggle && setActive.mutate(toggle)} confirmDisabled={setActive.isPending}>
-          <p className="tm-confirm-text">{blocked ? 'This discount cannot be activated' : toggle?.is_active ? 'Deactivate the discount' : 'Activate the discount'} <strong className="tm-confirm-name">{toggle?.type_label} · {toggle?.value}</strong>.</p>
-          <p className="tm-confirm-hint">{blocked ? blockReason : toggle?.is_active ? 'Subscribers will no longer be able to use it.' : 'It will become available to subscribers immediately.'}</p>
-        </ConfirmModal>
-      </div>
+      <EditPlanModal open={editing} planId={planId} initial={plan?.edit} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); refresh(); }} />
+      <DiscountModal open={adding} planId={planId} types={plan?.meta.discount_types ?? []} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); refresh(); }} />
+      <ViewModal title="Subscription" open={subscription !== null} onClose={() => setSubscription(null)} rows={subscription ? [['Therapist', subscription.therapist_name], ['Email', subscription.therapist_email], ['Plan', subscription.plan_name], ['Total price', subscription.total_price], ['Discount', subscription.discount], ['Created', subscription.created_at], ['Cancelled at', subscription.cancelled_at]] : []} notes={subscription?.notes} />
+      <ViewModal title="Discount" open={discount !== null} onClose={() => setDiscount(null)} rows={discount ? [['Type', discount.type_label], ['Value', discount.value], ['Status', discount.status_label], ['Expiry date', discount.expiry_date], ['Billing periods', discount.billing_periods], ['Created', discount.created_at]] : []} />
+      <ConfirmModal title="Delete subscription plan?" subtitle={plan ? `Remove ${plan.name} permanently.` : ''} dialogId="delete-subscription-plan" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)} onConfirm={() => remove.mutate()} confirmLabel="Delete plan" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="danger">
+        <p>Are you sure you want to delete <strong>{plan?.name}</strong>?</p>
+        <p>You can only delete a plan when no therapist subscriptions reference it. If deletion fails, refresh the page and try again.</p>
+      </ConfirmModal>
+      <ConfirmModal title="Update discount status" subtitle="Confirm before changing this discount's availability." dialogId="toggle-discount-status" open={toggle !== null} locked={setActive.isPending} onClose={() => setToggle(null)} onConfirm={() => toggle && setActive.mutate(toggle)} confirmDisabled={setActive.isPending}>
+        <p>{blocked ? 'This discount cannot be activated' : toggle?.is_active ? 'Deactivate the discount' : 'Activate the discount'} <strong>{toggle?.type_label} · {toggle?.value}</strong>.</p>
+        <p>{blocked ? blockReason : toggle?.is_active ? 'Subscribers will no longer be able to use it.' : 'It will become available to subscribers immediately.'}</p>
+      </ConfirmModal>
     </Page>
   );
-}
-
-function Info({ label, value }: { label: string; value: string }) {
-  return <div className="plan-details-page__info"><p className="plan-details-page__info-label">{label}</p><p className="plan-details-page__info-value">{value}</p></div>;
 }
 
 function EditPlanModal({ open, planId, initial, onClose, onSaved }: { open: boolean; planId: string; initial?: PlanEdit; onClose: () => void; onSaved: () => void }) {
@@ -265,28 +295,21 @@ function EditPlanModal({ open, planId, initial, onClose, onSaved }: { open: bool
     onSuccess: () => { toast({ title: 'Subscription plan updated successfully', status: 'success' }); onSaved(); },
     onError: (error) => setErrors(fieldErrors(error, 'Could not save the plan')),
   });
-  if (!fields) return <FormModal title="Edit plan" dialogId="edit-plan-details" open={false} onClose={onClose}><span /></FormModal>;
+  if (!fields) return <FormModal title="Edit plan" dialogId="edit-tier-details" open={false} onClose={onClose}><span /></FormModal>;
   const set = (patch: Partial<PlanEdit>) => setFields((current) => current ? { ...current, ...patch } : current);
   return (
-    <FormModal title="Edit plan" dialogId="edit-plan-details" open={open} locked={save.isPending} onClose={onClose}>
-      <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; save.mutate(); }}>
-        <label className="tm-label" htmlFor="pd-name">Plan name <span className="tm-required">*</span></label>
-        <Input id="pd-name" required value={fields.name} onChange={(event) => set({ name: event.target.value })} />
-        {errors.name && <span className="tm-error">{errors.name}</span>}
-        <label className="tm-label" htmlFor="pd-price">Price <span className="tm-required">*</span></label>
-        <Input id="pd-price" required inputMode="decimal" value={fields.price} onChange={(event) => set({ price: event.target.value })} />
-        <label className="tm-label" htmlFor="pd-patients">Max patients</label>
-        <Input id="pd-patients" type="number" min={0} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} />
-        <label className="tm-label" htmlFor="pd-storage">Max storage (GB)</label>
-        <Input id="pd-storage" type="number" min={0} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} />
-        <label className="tm-label" htmlFor="pd-desc">Description</label>
-        <Textarea id="pd-desc" rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
+    <FormModal title="Edit plan" dialogId="edit-tier-details" open={open} locked={save.isPending} busy={save.isPending} busyLabel="Saving…" submitLabel="Save changes" onClose={onClose} onSubmit={() => save.mutate()}>
+      <div className="grid gap-3 md:grid-cols-2">
+        <Field id="pd-name" label="Plan name" required error={errors.name}><Input id="pd-name" required value={fields.name} onChange={(event) => set({ name: event.target.value })} /></Field>
+        <Field id="pd-price" label="Price" required error={errors.price}><Input id="pd-price" required inputMode="decimal" value={fields.price} onChange={(event) => set({ price: event.target.value })} /></Field>
+        <Field id="pd-patients" label="Max patients"><Input id="pd-patients" type="number" min={0} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} /></Field>
+        <Field id="pd-storage" label="Max storage (GB)"><Input id="pd-storage" type="number" min={0} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} /></Field>
+        <Field id="pd-desc" label="Description"><Textarea id="pd-desc" rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} /></Field>
         <Checkbox checked={fields.is_active} onChange={(event) => set({ is_active: event.target.checked })} label="Active" />
         <Checkbox checked={fields.has_1_month} onChange={(event) => set({ has_1_month: event.target.checked })} label="1 month" />
         <Checkbox checked={fields.has_12_month} onChange={(event) => set({ has_12_month: event.target.checked })} label="12 months" />
-        {errors.has_12_month && <span className="tm-error">{errors.has_12_month}</span>}
-        <div className="tm-footer"><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save changes</Button></div>
-      </form>
+        {errors.has_12_month ? <p>{errors.has_12_month}</p> : null}
+      </div>
     </FormModal>
   );
 }
@@ -302,36 +325,38 @@ function DiscountModal({ open, planId, types, onClose, onSaved }: { open: boolea
   });
   const set = (patch: Partial<ReturnType<typeof blankDiscount>>) => setFields((current) => ({ ...current, ...patch }));
   return (
-    <FormModal title="Add discount" dialogId="add-discount" open={open} locked={save.isPending} onClose={onClose}>
-      <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; save.mutate(); }}>
-        <label className="tm-label" htmlFor="pd-discount-type">Type <span className="tm-required">*</span></label>
-        <Select id="pd-discount-type" required value={fields.discount_type} onChange={(event) => set({ discount_type: event.target.value })}>
-          {types.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-        </Select>
-        <label className="tm-label" htmlFor="pd-discount-value">Value <span className="tm-required">*</span></label>
-        <Input id="pd-discount-value" required inputMode="decimal" value={fields.discount_value} onChange={(event) => set({ discount_value: event.target.value })} />
-        {errors.discount_value && <span className="tm-error">{errors.discount_value}</span>}
-        <label className="tm-label" htmlFor="pd-discount-expiry">Expiry date</label>
-        <Input id="pd-discount-expiry" type="date" value={fields.expiry_date} onChange={(event) => set({ expiry_date: event.target.value })} />
-        {errors.expiry_date && <span className="tm-error">{errors.expiry_date}</span>}
+    <FormModal title="Add discount" dialogId="add-discount" open={open} locked={save.isPending} busy={save.isPending} busyLabel="Adding…" submitLabel="Add discount" onClose={onClose} onSubmit={() => save.mutate()}>
+      <div className="grid gap-3 md:grid-cols-2">
+        <Field id="pd-discount-type" label="Type" required>
+          <Select id="pd-discount-type" required value={fields.discount_type} onChange={(event) => set({ discount_type: event.target.value })}>
+            {types.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+          </Select>
+        </Field>
+        <Field id="pd-discount-value" label="Value" required error={errors.discount_value}>
+          <Input id="pd-discount-value" required inputMode="decimal" value={fields.discount_value} onChange={(event) => set({ discount_value: event.target.value })} />
+        </Field>
+        <Field id="pd-discount-expiry" label="Expiry date" error={errors.expiry_date}>
+          <Input id="pd-discount-expiry" type="date" value={fields.expiry_date} onChange={(event) => set({ expiry_date: event.target.value })} />
+        </Field>
         <Checkbox checked={fields.has_1_month} onChange={(event) => set({ has_1_month: event.target.checked })} label="1 month" />
         <Checkbox checked={fields.has_12_month} onChange={(event) => set({ has_12_month: event.target.checked })} label="12 months" />
-        {errors.has_1_month && <span className="tm-error">{errors.has_1_month}</span>}
-        <div className="tm-footer"><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Adding…">Add discount</Button></div>
-      </form>
+        {errors.has_1_month ? <p>{errors.has_1_month}</p> : null}
+      </div>
     </FormModal>
   );
 }
 
 function ViewModal({ title, open, onClose, rows, notes }: { title: string; open: boolean; onClose: () => void; rows: Array<[string, string]>; notes?: string }) {
   return (
-    <FormModal title={title} dialogId={`view-${title}`} open={open} onClose={onClose}>
-      <div className="plan-details-page__view-body">
-        <div className="plan-details-page__view-grid">
-          {rows.map(([label, value]) => <div key={label} className="plan-details-page__view-field"><span className="plan-details-page__view-label">{label}</span><span className="plan-details-page__view-value">{value}</span></div>)}
-        </div>
-        {notes !== undefined && <div className="plan-details-page__view-notes-wrap"><span className="plan-details-page__view-label">Notes</span><p className="plan-details-page__view-notes">{notes}</p></div>}
-        <div className="tm-footer"><Button variant="secondary" type="button" onClick={onClose}>Close</Button></div>
+    <FormModal title={title} dialogId={`view-${title.toLowerCase()}`} open={open} onClose={onClose} cancelLabel="Close">
+      <div className="flex flex-col gap-3">
+        <DescriptionList items={rows.map(([label, value]) => ({ label, value }))} columns={2} />
+        {notes !== undefined ? (
+          <div className="flex flex-col gap-1">
+            <span>Notes</span>
+            <p>{notes}</p>
+          </div>
+        ) : null}
       </div>
     </FormModal>
   );
