@@ -1,15 +1,19 @@
-import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/form/Input';
-import { Select } from '../../components/form/Select';
 import { useEffect, useState } from 'react';
 import { QueueListIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
+import { FilterSelect } from '../../components/form/FilterSelect';
+import { SearchInput } from '../../components/form/SearchInput';
 import { FormModal } from '../../components/modal/FormModal';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
+import { MediaCard } from '../../components/ui/MediaCard';
 import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { StatCard, StatGrid } from '../../components/ui/StatCard';
+import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -83,96 +87,103 @@ export function ExercisesPage() {
   const stats = list.data?.stats;
   const filterOptions = list.data?.filterOptions;
   const filtered = debounced !== '' || bodyArea !== '' || difficulty !== '' || activeStatus !== 'all' || defaultFilter !== 'all';
-  const refresh = () => { setPage(1); void queryClient.invalidateQueries({ queryKey: ['admin', 'exercises'] }); };
+  const refresh = () => { setPage(1); void queryClient.invalidateQueries({ queryKey: queryKeys.admin.exercises({ search: '', bodyArea: '', difficulty: '', activeStatus: 'all', defaultFilter: 'all', page: 1 }).slice(0, 2) }); };
 
   return (
     <Page>
-      <div className="exercises-page">
-        <PageHeader title="Exercises - react" subtitle="Platform-wide exercise library. Filters and load-more fetch pages from the server." actions={
-          <Button variant="primary" type="button" icon={<Icon size="sm" name="plus" />} onClick={() => setCreateOpen(true)}>Add exercise</Button>
-        } />
+      <PageHeader
+        title="Exercises"
+        subtitle="Platform-wide exercise library. Filters and load-more fetch pages from the server."
+        actions={<Button variant="primary" type="button" icon={<Icon size="sm" name="plus" />} onClick={() => setCreateOpen(true)}>Add exercise</Button>}
+      />
 
-        <section className="exercises-page__stats" aria-label="Exercise library statistics">
-          <Stat label="Total exercises" value={stats?.total ?? 0} meta="All records in the library" />
-          <Stat label="Active" value={stats?.active ?? 0} meta="Available for assignment" />
-          <Stat label="Inactive" value={stats?.inactive ?? 0} meta="Hidden from active use" />
-          <Stat label="Default library" value={stats?.default_library ?? 0} meta="Marked as default stock" />
-          <Stat label="With images" value={stats?.with_images ?? 0} meta="At least one image attachment" />
-          <Stat label="Without images" value={stats?.without_images ?? 0} meta="No cover image yet" />
-        </section>
+      <StatGrid>
+        <StatCard label="Total exercises" value={(stats?.total ?? 0).toLocaleString()} delta="All records in the library" />
+        <StatCard label="Active" value={(stats?.active ?? 0).toLocaleString()} delta="Available for assignment" tone="success" />
+        <StatCard label="Inactive" value={(stats?.inactive ?? 0).toLocaleString()} delta="Hidden from active use" />
+        <StatCard label="Default library" value={(stats?.default_library ?? 0).toLocaleString()} delta="Marked as default stock" />
+        <StatCard label="With images" value={(stats?.with_images ?? 0).toLocaleString()} delta="At least one image attachment" />
+        <StatCard label="Without images" value={(stats?.without_images ?? 0).toLocaleString()} delta="No cover image yet" />
+      </StatGrid>
 
-        <div className="exercises-page__filters" aria-label="Filter exercises">
-          <div className="exercises-page__filter-search">
-            <Input type="search" placeholder="Search name, area, muscle, equipment…" value={search} onChange={(event) => setSearch(event.target.value)} />
-          </div>
-          <div className="exercises-page__filter-row">
-            <Filter label="Body area" value={bodyArea} onChange={setBodyArea} empty="All areas" values={filterOptions?.body_areas ?? []} />
-            <Filter label="Difficulty" value={difficulty} onChange={setDifficulty} empty="All levels" values={filterOptions?.difficulties ?? []} />
-            <label className="exercises-page__filter-field"><span className="exercises-page__filter-label">Status</span>
-              <Select value={activeStatus} onChange={(event) => setActiveStatus(event.target.value)}>
-                <option value="all">Active + inactive</option><option value="active">Active only</option><option value="inactive">Inactive only</option>
-              </Select>
-            </label>
-            <label className="exercises-page__filter-field"><span className="exercises-page__filter-label">Library type</span>
-              <Select value={defaultFilter} onChange={(event) => setDefaultFilter(event.target.value)}>
-                <option value="all">All types</option><option value="default">Default library</option><option value="custom">Non-default</option>
-              </Select>
-            </label>
-            <div className="exercises-page__filter-actions">
+      <Toolbar
+        search={<SearchInput value={search} placeholder="Search name, area, muscle, equipment…" onChange={setSearch} />}
+        filters={
+          <>
+            <FilterSelect label="Body area" value={bodyArea} options={[{ value: '', label: 'All areas' }, ...(filterOptions?.body_areas ?? []).map((value) => ({ value, label: value }))]} onChange={setBodyArea} />
+            <FilterSelect label="Difficulty" value={difficulty} options={[{ value: '', label: 'All levels' }, ...(filterOptions?.difficulties ?? []).map((value) => ({ value, label: value }))]} onChange={setDifficulty} />
+            <FilterSelect
+              label="Status"
+              value={activeStatus}
+              options={[
+                { value: 'all', label: 'Active + inactive' },
+                { value: 'active', label: 'Active only' },
+                { value: 'inactive', label: 'Inactive only' },
+              ]}
+              onChange={setActiveStatus}
+            />
+            <FilterSelect
+              label="Library type"
+              value={defaultFilter}
+              options={[
+                { value: 'all', label: 'All types' },
+                { value: 'default', label: 'Default library' },
+                { value: 'custom', label: 'Non-default' },
+              ]}
+              onChange={setDefaultFilter}
+            />
+            {filtered ? (
               <Button variant="secondary" type="button" onClick={() => { setSearch(''); setBodyArea(''); setDifficulty(''); setActiveStatus('all'); setDefaultFilter('all'); }}>Clear filters</Button>
-            </div>
-          </div>
-          <p className="exercises-page__filter-summary">Showing <strong>{rows.length}</strong> displayed · <strong>{(list.data?.meta.total ?? 0).toLocaleString()}</strong> match filters · <strong>{(stats?.total ?? 0).toLocaleString()}</strong> total in library</p>
-        </div>
+            ) : null}
+          </>
+        }
+      />
 
-        {rows.length > 0 && (
-          <div className="exercises-page__cards-wrap">
-            <ul className="exercises-page__card-grid">
-              {rows.map((row) => (
-                <li key={row.id} className="exercises-page__card">
-                  <div className={`exercises-page__card-cover${row.cover_url ? ' exercises-page__card-cover--has-image' : ''}`}>
-                    {row.cover_url ? <img className="exercises-page__card-cover-wrap" src={row.cover_url} alt={row.name} /> : <div className="exercises-page__card-cover-placeholder" aria-hidden="true"><span>No cover</span></div>}
-                  </div>
-                  <div className="exercises-page__card-top">
-                    <h2 className="exercises-page__card-title">{row.name}</h2>
-                    <div className="exercises-page__card-badges">
-                      <span className={`exercises-page__badge ${row.is_active ? 'exercises-page__badge--success' : 'exercises-page__badge--muted'}`}>{row.is_active ? 'Active' : 'Inactive'}</span>
-                      <span className={`exercises-page__badge ${row.is_default ? 'exercises-page__badge--neutral' : 'exercises-page__badge--outline'}`}>{row.is_default ? 'Default' : 'Custom'}</span>
-                    </div>
-                  </div>
-                  <ul className="exercises-page__card-tags">
-                    {row.body_area && <li className="exercises-page__tag">{row.body_area}</li>}
-                    {row.difficulety_klevel && <li className="exercises-page__tag exercises-page__tag--accent">{row.difficulety_klevel}</li>}
-                    {row.target_munscle && <li className="exercises-page__tag exercises-page__tag--subtle">{row.target_munscle}</li>}
-                  </ul>
-                  <dl className="exercises-page__card-meta">
-                    {row.equipment_needed && <div className="exercises-page__meta-row"><dt>Equipment</dt><dd>{row.equipment_needed}</dd></div>}
-                    <div className="exercises-page__meta-row"><dt>Images</dt><dd>{row.images_count}</dd></div>
-                  </dl>
-                  <div className="exercises-page__card-actions">
-                    <PanelLink to={`/admin-dashboard/exercise-details?exercise=${encodeURIComponent(row.id)}`} className="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact">
-                      <Icon size="sm" name="eye" /><span className="pcd-btn__label">View</span>
-                    </PanelLink>
-                    <Button variant="secondary" type="button" icon={<Icon size="sm" name="pencil" />} onClick={() => setEditId(row.id)}>Edit</Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            {list.data?.meta.has_more && (
-              <div className="exercises-page__load-more">
-                <Button variant="secondary" type="button" disabled={list.isFetching} onClick={() => setPage((current) => current + 1)}>Load more</Button>
+      <p>
+        Showing <strong>{rows.length}</strong> displayed · <strong>{(list.data?.meta.total ?? 0).toLocaleString()}</strong> match filters · <strong>{(stats?.total ?? 0).toLocaleString()}</strong> total in library
+      </p>
+
+      {rows.length > 0 ? (
+        <div className="flex flex-col gap-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {rows.map((row) => (
+              <div key={row.id} className="flex flex-col gap-2">
+                <MediaCard
+                  title={row.name}
+                  image={row.cover_url ?? undefined}
+                  badges={(
+                    <>
+                      <Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? 'Active' : 'Inactive'}</Badge>
+                      <Badge tone="neutral">{row.is_default ? 'Default' : 'Custom'}</Badge>
+                    </>
+                  )}
+                  meta={(
+                    <span className="flex flex-col gap-1">
+                      <span>{[row.body_area, row.difficulety_klevel, row.target_munscle].filter(Boolean).join(' · ')}</span>
+                      {row.equipment_needed ? <span>Equipment: {row.equipment_needed}</span> : null}
+                      <span>Images: {row.images_count}</span>
+                    </span>
+                  )}
+                />
+                <span className="flex items-center gap-2">
+                  <PanelLink to={`/admin-dashboard/exercise-details?exercise=${encodeURIComponent(row.id)}`}>View</PanelLink>
+                  <Button variant="secondary" type="button" size="sm" icon={<Icon size="sm" name="pencil" />} onClick={() => setEditId(row.id)}>Edit</Button>
+                </span>
               </div>
-            )}
+            ))}
           </div>
-        )}
+          {list.data?.meta.has_more ? (
+            <Button variant="secondary" type="button" disabled={list.isFetching} onClick={() => setPage((current) => current + 1)}>Load more</Button>
+          ) : null}
+        </div>
+      ) : null}
 
-        {!list.isLoading && rows.length === 0 && (
-          <EmptyState icon={QueueListIcon} title={filtered || (stats?.total ?? 0) > 0 ? 'No exercises match' : 'No exercises yet'} description={filtered || (stats?.total ?? 0) > 0 ? 'Try clearing filters or changing your search.' : 'There are no exercises in the database yet.'} />
-        )}
+      {!list.isLoading && rows.length === 0 ? (
+        <EmptyState icon={QueueListIcon} title={filtered || (stats?.total ?? 0) > 0 ? 'No exercises match' : 'No exercises yet'} description={filtered || (stats?.total ?? 0) > 0 ? 'Try clearing filters or changing your search.' : 'There are no exercises in the database yet.'} />
+      ) : null}
 
-        <ExerciseModal open={createOpen} title="Add exercise" options={options.data ?? EMPTY_OPTIONS} onClose={() => setCreateOpen(false)} onSaved={refresh} />
-        <ExerciseModal open={editId !== null} title="Edit exercise" exerciseId={editId} options={options.data ?? EMPTY_OPTIONS} onClose={() => setEditId(null)} onSaved={refresh} />
-      </div>
+      <ExerciseModal open={createOpen} title="Add exercise" options={options.data ?? EMPTY_OPTIONS} onClose={() => setCreateOpen(false)} onSaved={refresh} />
+      <ExerciseModal open={editId !== null} title="Edit exercise" exerciseId={editId} options={options.data ?? EMPTY_OPTIONS} onClose={() => setEditId(null)} onSaved={refresh} />
     </Page>
   );
 }
@@ -201,31 +212,19 @@ function ExerciseModal({ open, title, exerciseId, options, onClose, onSaved }: {
   const formOptions = detail.data?.options ?? options;
 
   return (
-    <FormModal title={title} dialogId={exerciseId ? 'edit-exercise' : 'add-exercise'} open={open} locked={save.isPending} onClose={onClose}>
-      <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; save.mutate(); }}>
-        <ExerciseForm idPrefix={exerciseId ? 'edit' : 'create'} fields={fields} options={formOptions} errors={errors} mode={exerciseId ? 'edit' : 'create'} onChange={setFields} />
-        <div className="tm-footer">
-          <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
-        </div>
-      </form>
+    <FormModal
+      title={title}
+      dialogId={exerciseId ? 'edit-movement' : 'add-movement'}
+      open={open}
+      locked={save.isPending}
+      busy={save.isPending}
+      busyLabel="Saving…"
+      submitLabel="Save changes"
+      onClose={onClose}
+      onSubmit={() => save.mutate()}
+    >
+      <ExerciseForm idPrefix={exerciseId ? 'edit' : 'create'} fields={fields} options={formOptions} errors={errors} mode={exerciseId ? 'edit' : 'create'} onChange={setFields} />
     </FormModal>
-  );
-}
-
-function Stat({ label, value, meta }: { label: string; value: number; meta: string }) {
-  return <article className="exercises-page__stat-card"><p className="exercises-page__stat-label">{label}</p><p className="exercises-page__stat-value">{value.toLocaleString()}</p><p className="exercises-page__stat-meta">{meta}</p></article>;
-}
-
-function Filter({ label, value, onChange, empty, values }: { label: string; value: string; onChange: (value: string) => void; empty: string; values: string[] }) {
-  return (
-    <label className="exercises-page__filter-field">
-      <span className="exercises-page__filter-label">{label}</span>
-      <Select value={value} onChange={(event) => onChange(event.target.value)}>
-        <option value="">{empty}</option>
-        {values.map((item) => <option key={item} value={item}>{item}</option>)}
-      </Select>
-    </label>
   );
 }
 
