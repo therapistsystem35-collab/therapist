@@ -6,7 +6,6 @@
 @import '../../../css/theralink-theme.css' layer(legacy);
 @import './app.css';
 @import '../../../../public/css/filament/Physio/Patient/patientDetails.css' layer(legacy);
-@import '../../../../public/css/filament/Physio/Pages/patients.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Patient/patientSubjectiveInfo.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Pages/appointments.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Patient/patientCase.css' layer(legacy);

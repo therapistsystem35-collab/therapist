@@ -307,7 +307,7 @@ Most Admin pages are “table + toolbar + modal”. Once `DataTable`, `Toolbar`,
 
 | ✓ | Page | Size | Old CSS to delete | Build with | Notes |
 |---|---|---|---|---|---|
-| [ ] | `admin/Seeds.tsx` | 82 / 8 / 2 | `Admin/Pages/seeds.css` (42) | `Card`, `Button`, `ConfirmModal` | Smallest. Good warm-up. |
+| [x] | `admin/Seeds.tsx` | 82 / 8 / 2 | `Admin/Pages/seeds.css` (42) | `Card`, `Button`, `ConfirmModal` | Smallest. Good warm-up. |
 | [ ] | `admin/Dashboard.tsx` | 446 / 73 / 0 | `Admin/Pages/admin-dashboard.css` (686) | `StatGrid`, `ChartCard`, `DataTable`, `EmptyState` | `admin-*` 67. |
 | [ ] | `admin/Analytics.tsx` | 819 / 202 / 0 | `Admin/Pages/admin-analytics.css` (194), plus the `admin-*` rules it uses from `admin-dashboard.css` | `PeriodPicker`, `StatGrid`, `ChartCard`, `DataTable`, `Tabs` | `admin-*` 180. **No page header today** (only `PageFrame`); add `PageHeader`. |
 | [ ] | `admin/Therapists.tsx` | 327 / 52 / 2 | `Admin/Pages/therapists.css` (1,504) | `Toolbar`, `DataTable`, `Avatar`, `Badge`, `Pagination`, `EmptyState` | |
