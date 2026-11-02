@@ -52,8 +52,8 @@ it('has a white header with the therapist, the location and the language switch,
 
     $html = $this->get("/book/{$slug}")->assertOk()->getContent();
 
-    expect($html)->toContain($therapist->initials())
-        ->and($html)->toContain($therapist->fullName())
+    expect($html)->toContain(e($therapist->initials()))
+        ->and($html)->toContain(e($therapist->fullName()))
         ->and($html)->toContain('Online booking')
         ->and($html)->toContain('Hamra Clinic')->toContain('Hamra Street 5')
         ->and($html)->toContain('https://www.google.com/maps/search/?api=1&amp;query=Hamra%20Street%205')
