@@ -1,6 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { DescriptionList } from '../../components/ui/DescriptionList';
+import { PublicShell } from '../../shells/PublicLayout';
 
 type Copy = {
   title: string;
@@ -68,51 +72,52 @@ export function AppointmentLinkPage({ purpose }: { purpose: 'map' | 'contact' })
   const lead = purpose === 'map' ? 'map_lead' : 'contact_lead';
 
   return (
-    <main className="tlb-gutter mx-auto w-full max-w-[640px] flex-1 py-8" id="main-content">
-      {(['en', 'ar'] as const).map((lang) => {
-        const copy = payload.copy?.[lang];
+    <PublicShell>
+      <main className="flex w-full flex-col gap-4" id="main-content">
+        {(['en', 'ar'] as const).map((lang) => {
+          const copy = payload.copy?.[lang];
 
-        if (!copy) {
-          return null;
-        }
+          if (!copy) {
+            return null;
+          }
 
-        return (
-          <section key={lang} className="tlb-card mb-4 p-5" lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} data-lang={lang}>
-            {!found ? (
-              <>
-                <h1 className="mb-2 text-xl leading-tight font-bold">{copy.gone_title}</h1>
-                <p className="m-0 text-tl-muted">{copy.gone_lead}</p>
-              </>
-            ) : (
-              <>
-                <h1 className="mb-2 text-xl leading-tight font-bold">{copy.title}</h1>
-                {!hasDetails ? (
-                  <p className="m-0 text-tl-muted">{copy.no_details}</p>
-                ) : (
-                  <>
-                    <p className="mb-4 text-tl-muted">{copy[lead]}</p>
-                    {payload.location_name != null && <p className="mb-1 font-bold">{payload.location_name}</p>}
-                    {payload.address != null && (
-                      <p className="mb-3"><span className="text-tl-muted">{copy.address}:</span> {payload.address}</p>
-                    )}
-                    {payload.phone_display != null && (
-                      <>
-                        <p className="mb-3"><span className="text-tl-muted">{copy.phone}:</span> <span dir="ltr">{payload.phone_display}</span></p>
-                        {payload.phone_e164 != null && (
-                          <p className="m-0 flex flex-wrap gap-2">
-                            <a className="tlb-btn tlb-btn--secondary" href={`tel:${payload.phone_e164}`}>{copy.call}</a>
-                            <a className="tlb-btn tlb-btn--secondary" href={`https://wa.me/${payload.phone_e164.replace(/^\+/, '')}`} rel="noopener noreferrer">{copy.whatsapp}</a>
-                          </p>
-                        )}
-                      </>
-                    )}
-                  </>
-                )}
-              </>
-            )}
-          </section>
-        );
-      })}
-    </main>
+          const items = [];
+
+          if (payload.location_name != null) {
+            items.push({ label: copy.title, value: payload.location_name });
+          }
+
+          if (payload.address != null) {
+            items.push({ label: copy.address, value: payload.address });
+          }
+
+          if (payload.phone_display != null) {
+            items.push({ label: copy.phone, value: <span dir="ltr">{payload.phone_display}</span> });
+          }
+
+          return (
+            <Card key={lang} title={!found ? copy.gone_title : copy.title} subtitle={!found ? copy.gone_lead : hasDetails ? copy[lead] : copy.no_details}>
+              <div className="flex flex-col gap-3" lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} data-lang={lang}>
+                {found && hasDetails ? <DescriptionList items={items} /> : null}
+                {found && hasDetails && payload.phone_e164 != null ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="secondary" type="button" onClick={() => { window.location.assign(`tel:${payload.phone_e164}`); }}>
+                      {copy.call}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      type="button"
+                      onClick={() => window.open(`https://wa.me/${payload.phone_e164!.replace(/^\+/, '')}`, '_blank', 'noopener,noreferrer')}
+                    >
+                      {copy.whatsapp}
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            </Card>
+          );
+        })}
+      </main>
+    </PublicShell>
   );
 }

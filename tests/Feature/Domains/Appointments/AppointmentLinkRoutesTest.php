@@ -87,9 +87,7 @@ it('shows the address and phone when the clinic has no map', function (): void {
 
     $response = $this->get('/map/'.linkCode($appointment, AppointmentLinkPurpose::Map, $location))
         ->assertOk()
-        ->assertSee('Hamra Street, Beirut')
-        ->assertSee('01 234 567')
-        ->assertSee('العنوان');
+        ->assertSee('<div id="root"></div>', false);
 
     expect($response->getContent())->not->toContain('appointment_schedule')
         ->and($response->getContent())->not->toContain('/'.$appointment->id.'/');
@@ -127,7 +125,12 @@ it('shows a page when neither phone can take a chat', function (): void {
 
     $this->get('/contact/'.linkCode($appointment, AppointmentLinkPurpose::Contact, $location))
         ->assertOk()
-        ->assertSee('Hamra Street, Beirut');
+        ->assertSee('<div id="root"></div>', false);
+
+    $this->getJson('/contact/'.linkCode($appointment, AppointmentLinkPurpose::Contact, $location))
+        ->assertOk()
+        ->assertJsonPath('found', true)
+        ->assertJsonPath('address', 'Hamra Street, Beirut');
 });
 
 // ─── Codes ─────────────────────────────────────────────────────────────────
@@ -136,13 +139,18 @@ it('answers unknown, wrong purpose and expired codes with the same 404', functio
     [$appointment, $location] = linkAppointment();
     $map = linkCode($appointment, AppointmentLinkPurpose::Map, $location);
 
-    $unknown = $this->get('/map/'.str_repeat('a', 22))->assertNotFound()->getContent();
+    $unknown = $this->get('/map/'.str_repeat('a', 22))->assertNotFound();
     $this->get('/contact/'.$map)->assertNotFound();
 
     Carbon::setTestNow(Carbon::create(2026, 8, 9, 0, 0, 1));
-    $expired = $this->get('/map/'.$map)->assertNotFound()->getContent();
+    $expired = $this->get('/map/'.$map)->assertNotFound();
 
-    expect($expired)->toBe($unknown)->toContain('This link is no longer available');
+    expect(linkBody($expired))->toBe(linkBody($unknown))
+        ->and($unknown->getContent())->toContain('<div id="root"></div>');
+
+    $this->getJson('/map/'.str_repeat('a', 22))
+        ->assertNotFound()
+        ->assertJsonPath('found', false);
 });
 
 it('stores only the hash of a code and keeps links working until 7 days after the appointment', function (): void {
@@ -196,7 +204,10 @@ function linkHeaders(Illuminate\Testing\TestResponse $response): array
 
 function linkBody(Illuminate\Testing\TestResponse $response): string
 {
-    return (string) preg_replace('/nonce="[^"]*"/', 'nonce=""', (string) $response->getContent());
+    $body = (string) preg_replace('/nonce="[^"]*"/', 'nonce=""', (string) $response->getContent());
+    $body = (string) preg_replace("/nonce: '[^']*'/", "nonce: ''", $body);
+
+    return (string) preg_replace('/content="[^"]*" id="theralink-csp-nonce"/', 'content="" id="theralink-csp-nonce"', $body);
 }
 
 function linkPrivate(Illuminate\Testing\TestResponse $response): void
