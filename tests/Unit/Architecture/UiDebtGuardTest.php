@@ -36,7 +36,7 @@ function uiDebtCeilings(): array
         'tm' => 21,
         'fi' => 17,
         'laralcn' => 0,
-        'page_prefixes' => 157,
+        'page_prefixes' => 150,
         'filament_imports' => 23,
     ];
 }

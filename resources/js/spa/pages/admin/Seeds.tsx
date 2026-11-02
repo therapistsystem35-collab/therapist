@@ -70,7 +70,7 @@ export function SeedsPage() {
       )}
       <ConfirmModal
         title="Run catalog seeder?"
-        dialogId="admin-seeds-confirm"
+        dialogId="seeds-confirm"
         open={pending !== null}
         locked={run.isPending}
         onClose={() => {

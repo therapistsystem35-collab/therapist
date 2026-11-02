@@ -140,7 +140,7 @@ export function AdminDashboard() {
         subtitle="Central control center for therapists, patients, billing, storage, and platform health."
       />
 
-      <div className="relative min-w-0 w-full">
+      <div className="min-w-0 w-full">
         <SectionOverlay show={loading} message="Loading dashboard…" />
         {data ? (
           <div className="flex flex-col gap-6">
@@ -200,20 +200,20 @@ function Metrics({
   onViewOnline: () => void;
 }) {
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="admin-dash-stats-heading">
-      <h2 id="admin-dash-stats-heading">Key metrics</h2>
+    <section className="flex flex-col gap-3" aria-labelledby="ops-dash-stats-heading">
+      <h2 id="ops-dash-stats-heading">Key metrics</h2>
       <StatGrid>
         <StatCard
           label="Total therapists"
           value={formatNumber(data.therapist_stats.total)}
           delta="Across all clinics"
-          icon={<UsersIcon className="size-5" />}
+          icon={<UsersIcon width={20} height={20} />}
         />
         <StatCard
           label="Total patients"
           value={formatNumber(data.patient_stats.total)}
           delta={`${formatNumber(data.patient_stats.active)} active · ${formatNumber(data.patient_stats.disabled)} disabled`}
-          icon={<HeartIcon className="size-5" />}
+          icon={<HeartIcon width={20} height={20} />}
         />
         <StatCard
           label="Users online"
@@ -229,12 +229,12 @@ function Metrics({
               </Button>
             </span>
           }
-          icon={<SignalIcon className="size-5" />}
+          icon={<SignalIcon width={20} height={20} />}
         />
         <StatCard
           label="Active subscriptions"
           value={formatNumber(data.subscription_stats.active_count)}
-          icon={<CheckCircleIcon className="size-5" />}
+          icon={<CheckCircleIcon width={20} height={20} />}
         />
         <StatCard
           label="Monthly revenue"
@@ -249,13 +249,13 @@ function Metrics({
               'No prior-month data yet'
             )
           }
-          icon={<BanknotesIcon className="size-5" />}
+          icon={<BanknotesIcon width={20} height={20} />}
         />
         <StatCard
           label="Total storage used"
           value={data.storage_labels.total}
           delta={`${data.storage_labels.average} avg · Across ${formatNumber(data.storage_therapist_count)} therapists`}
-          icon={<ServerStackIcon className="size-5" />}
+          icon={<ServerStackIcon width={20} height={20} />}
         />
         <StatCard
           label="Subscriptions expiring in 7 days"
@@ -266,13 +266,13 @@ function Metrics({
               <Badge tone="warning">Action</Badge>
             </span>
           }
-          icon={<ClockIcon className="size-5" />}
+          icon={<ClockIcon width={20} height={20} />}
         />
         <StatCard
           label="WhatsApp messages (24h)"
           value={formatNumber(data.whatsapp_stats.total)}
           delta={`${formatNumber(data.whatsapp_stats.activation)} activation · ${formatNumber(data.whatsapp_stats.reminders)} reminders`}
-          icon={<ChatBubbleLeftRightIcon className="size-5" />}
+          icon={<ChatBubbleLeftRightIcon width={20} height={20} />}
         />
       </StatGrid>
       {data.therapist_stats.total === 0 ? (
@@ -295,8 +295,8 @@ function AttentionBlock({ stats }: { stats: Attention }) {
   ] as const;
 
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="admin-dash-insights-heading">
-      <h2 id="admin-dash-insights-heading">Needs attention</h2>
+    <section className="flex flex-col gap-3" aria-labelledby="ops-dash-insights-heading">
+      <h2 id="ops-dash-insights-heading">Needs attention</h2>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {cards.map(([title, tone, badge, value, hint]) => (
           <Card
@@ -360,9 +360,9 @@ function Lower({ activity }: { activity: Activity[] }) {
           {QUICK.map((link) => (
             <PanelLink key={link.to} to={link.to}>
               <span className="flex w-full items-center gap-3">
-                <link.icon className="size-5" aria-hidden="true" />
-                <span className="min-w-0 flex-1">{link.label}</span>
-                <ChevronRightIcon className="size-4" aria-hidden="true" />
+                <link.icon width={20} height={20} aria-hidden="true" />
+                <span className="min-w-0 w-full">{link.label}</span>
+                <ChevronRightIcon width={16} height={16} aria-hidden="true" />
               </span>
             </PanelLink>
           ))}

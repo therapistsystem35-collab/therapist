@@ -3,13 +3,22 @@ import { useEffect, useState } from 'react';
 import { BanknotesIcon, PencilIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
+import { Field } from '../../components/form/Field';
+import { FilterSelect } from '../../components/form/FilterSelect';
+import { FormFieldError } from '../../components/form/FormFieldError';
 import { Input } from '../../components/form/Input';
-import { Select } from '../../components/form/Select';
+import { SearchInput } from '../../components/form/SearchInput';
 import { FormModal } from '../../components/modal/FormModal';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { Avatar } from '../../components/ui/Avatar';
+import { Badge, type BadgeTone } from '../../components/ui/Badge';
+import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
+import { DescriptionList } from '../../components/ui/DescriptionList';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
+import { StatCard, StatGrid } from '../../components/ui/StatCard';
+import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
@@ -44,7 +53,12 @@ type Payload = {
   plans: Array<{ id: string; name: string }>;
 };
 
-const badge = (variant: string) => (variant === 'success' ? 'success' : variant === 'warning' ? 'warning' : variant === 'gray' ? 'neutral' : 'danger');
+function badgeTone(variant: string): BadgeTone {
+  if (variant === 'success') return 'success';
+  if (variant === 'warning') return 'warning';
+  if (variant === 'gray') return 'neutral';
+  return 'danger';
+}
 
 export function BillingPage() {
   usePageMeta({ title: 'Billing', breadcrumbs: [{ url: null, label: 'Billing' }] });
@@ -56,8 +70,13 @@ export function BillingPage() {
   const [order, setOrder] = useState('newest');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Payment | null>(null);
-  useEffect(() => { const timer = window.setTimeout(() => setDebounced(search.trim()), 300); return () => window.clearTimeout(timer); }, [search]);
-  useEffect(() => { setPage(1); }, [debounced, status, plan, order]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(search.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+  useEffect(() => {
+    setPage(1);
+  }, [debounced, status, plan, order]);
 
   const list = useQuery({
     queryKey: queryKeys.admin.billing({ search: debounced, status, plan, order, page }),
@@ -68,127 +87,181 @@ export function BillingPage() {
   const meta = list.data?.meta;
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['admin', 'billing'] });
 
+  const columns: DataTableColumn<Payment>[] = [
+    {
+      key: 'therapist',
+      header: 'Therapist',
+      render: (row) => (
+        <span className="flex items-center gap-3">
+          <Avatar alt={row.therapist_name_full} fallback={row.therapist_initials} />
+          <span className="flex min-w-0 flex-col gap-1">
+            <span title={row.therapist_name_title || undefined}>{row.therapist_name}</span>
+            <span title={row.therapist_email_title || undefined}>{row.therapist_email}</span>
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: 'plan',
+      header: 'Plan',
+      render: (row) => <span title={row.plan_name_title || undefined}>{row.plan_name}</span>,
+    },
+    {
+      key: 'amount',
+      header: 'Amount',
+      render: (row) => (
+        <Button type="button" variant="secondary" size="sm" icon={<PencilIcon width={16} height={16} aria-hidden="true" />} aria-label={`Edit amount for ${row.therapist_name_full}`} onClick={() => setEditing(row)}>
+          {row.amount}
+        </Button>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Payment Status',
+      render: (row) => <Badge tone={badgeTone(row.status_variant)}>{row.status_label}</Badge>,
+    },
+    { key: 'billing_date', header: 'Billing Date' },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (row) => (
+        <span className="flex flex-col gap-1">
+          <span title={row.invoice_number_title || undefined}>Invoice: {row.invoice_number}</span>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(row)}>
+            Edit amount
+          </Button>
+          {row.therapist_id ? (
+            <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist_id)}`}>View therapist</PanelLink>
+          ) : (
+            <span>View therapist</span>
+          )}
+        </span>
+      ),
+    },
+  ];
+
   return (
     <Page>
-      <div className="billing-page">
-        <PageHeader title="Billing - react" subtitle="Track therapist payments and subscription charges across the platform." />
-        <section className="billing-page__stats" aria-label="Billing summary cards">
-          <Stat label="Total paid" value={stats?.total_paid_formatted ?? '—'} icon="bank" />
-          <Stat label="Paid payments" value={stats ? stats.paid_count.toLocaleString() : '—'} icon="paid" />
-          <Stat label="Failed payments" value={stats ? stats.failed_count.toLocaleString() : '—'} icon="failed" />
-          <Stat label="Outstanding" value={stats ? stats.outstanding_count.toLocaleString() : '—'} icon="outstanding" />
-        </section>
-        <section className="billing-page__table-section" aria-label="Billing payments table">
-          <div className="billing-page__table-block">
-            <div className="billing-page__filters" role="search">
-              <div className="billing-page__filter billing-page__filter--search">
-                <label className="billing-page__label" htmlFor="admin-billing-search">Search</label>
-                <Input id="admin-billing-search" value={search} onChange={(event) => setSearch(event.target.value)} />
-              </div>
-              <div className="billing-page__filter">
-                <label className="billing-page__label" htmlFor="admin-billing-status">Payment status</label>
-                <Select id="admin-billing-status" value={status} onChange={(event) => setStatus(event.target.value)}>
-                  <option value="all">All statuses</option><option value="paid">Paid</option><option value="failed">Failed</option><option value="pending">Pending</option><option value="overdue">Overdue</option><option value="refunded">Refunded</option>
-                </Select>
-              </div>
-              <div className="billing-page__filter">
-                <label className="billing-page__label" htmlFor="admin-billing-plan">Plan</label>
-                <Select id="admin-billing-plan" value={plan} onChange={(event) => setPlan(event.target.value)}>
-                  <option value="all">All plans</option>
-                  {(list.data?.plans ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </Select>
-              </div>
-              <div className="billing-page__filter">
-                <label className="billing-page__label" htmlFor="admin-billing-order">Order</label>
-                <Select id="admin-billing-order" value={order} onChange={(event) => setOrder(event.target.value)}>
-                  <option value="newest">Newest</option><option value="oldest">Oldest</option>
-                </Select>
-              </div>
-              <div className="billing-page__filter billing-page__filter--actions">
-                <span className="billing-page__label billing-page__label--spacer" aria-hidden="true">&nbsp;</span>
-                <Button type="button" variant="secondary" onClick={() => { setSearch(''); setStatus('all'); setPlan('all'); setOrder('newest'); }}>Clear filters</Button>
-              </div>
-            </div>
-            {(meta?.unfiltered ?? 0) > 0 && (
-              <p className="billing-page__result-summary" aria-live="polite">
-                {meta?.total === meta?.unfiltered ? `${meta?.total.toLocaleString()} payments` : <>{meta?.total.toLocaleString()} matching <span className="billing-page__result-summary-muted">· {meta?.unfiltered.toLocaleString()} total (unfiltered)</span></>}
-              </p>
-            )}
-            {(meta?.total ?? 0) === 0 && !list.isLoading ? (
-              <EmptyState icon={BanknotesIcon} title={(meta?.unfiltered ?? 0) === 0 ? 'No payments yet' : 'No payments match the selected filters'} description={(meta?.unfiltered ?? 0) === 0 ? 'Payments will appear here once therapists are billed.' : 'Try adjusting or clearing your filters.'} />
-            ) : rows.length > 0 && (
-              <>
-                <div className="billing-page__table-wrap">
-                  <table className="billing-page__table">
-                    <thead><tr><th>Therapist</th><th>Plan</th><th>Amount</th><th>Payment Status</th><th>Billing Date</th><th className="billing-page__actions-col">Actions</th></tr></thead>
-                    <tbody>
-                      {rows.map((row) => (
-                        <tr key={row.id}>
-                          <td>
-                            <div className="billing-page__therapist">
-                              <span className="billing-page__avatar" aria-hidden="true">{row.therapist_initials}</span>
-                              <div className="billing-page__therapist-meta">
-                                <p className="billing-page__therapist-name" title={row.therapist_name_title || undefined}>{row.therapist_name}</p>
-                                <p className="billing-page__therapist-email" title={row.therapist_email_title || undefined}>{row.therapist_email}</p>
-                              </div>
-                            </div>
-                          </td>
-                          <td><span className="billing-page__plan-chip" title={row.plan_name_title || undefined}>{row.plan_name}</span></td>
-                          <td>
-                            <Button type="button" variant="secondary" icon={<PencilIcon width={16} height={16} aria-hidden="true" />} aria-label={`Edit amount for ${row.therapist_name_full}`} onClick={() => setEditing(row)}>{row.amount}</Button>
-                          </td>
-                          <td><span className={`admin-dashboard__badge admin-dashboard__badge--${badge(row.status_variant)}`}>{row.status_label}</span></td>
-                          <td>{row.billing_date}</td>
-                          <td className="billing-page__actions-col">
-                            <details className="billing-page__actions">
-                              <summary aria-label={`Actions for ${row.therapist_name}`}><span className="billing-page__actions-trigger"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" /></svg></span></summary>
-                              <div className="billing-page__actions-panel" role="menu" aria-label="Billing actions">
-                                <span className="billing-page__action-item" title={row.invoice_number_title || undefined}>Invoice: {row.invoice_number}</span>
-                                <Button type="button" variant="secondary" onClick={() => setEditing(row)}>Edit amount</Button>
-                                {row.therapist_id ? <PanelLink className="billing-page__action-item" to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist_id)}`}>View therapist</PanelLink> : <span className="billing-page__action-item billing-page__action-item--disabled">View therapist</span>}
-                              </div>
-                            </details>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {meta && <Pagination variant="footer" total={meta.total} perPage={meta.per_page} currentPage={meta.current_page} hasMore={meta.has_more} hasPrev={meta.current_page > 1} onNext={() => setPage((current) => current + 1)} onPrev={() => setPage((current) => Math.max(1, current - 1))} label="payments" busy={list.isFetching} />}
-              </>
-            )}
-          </div>
-        </section>
-        <AmountModal payment={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); }} />
-      </div>
-    </Page>
-  );
-}
+      <PageHeader title="Billing" subtitle="Track therapist payments and subscription charges across the platform." />
+      <StatGrid>
+        <StatCard label="Total paid" value={stats?.total_paid_formatted ?? '—'} icon={<BanknotesIcon width={20} height={20} />} />
+        <StatCard label="Paid payments" value={stats ? stats.paid_count.toLocaleString() : '—'} tone="success" />
+        <StatCard label="Failed payments" value={stats ? stats.failed_count.toLocaleString() : '—'} tone="danger" />
+        <StatCard label="Outstanding" value={stats ? stats.outstanding_count.toLocaleString() : '—'} tone="warning" />
+      </StatGrid>
 
-function Stat({ label, value, icon }: { label: string; value: string; icon: 'bank' | 'paid' | 'failed' | 'outstanding' }) {
-  return (
-    <article className="billing-page__stat-card">
-      <div className="billing-page__stat-head">
-        <p className="billing-page__stat-label">{label}</p>
-        <span className={`billing-page__stat-icon${icon === 'paid' ? ' billing-page__stat-icon--success' : icon === 'failed' ? ' billing-page__stat-icon--danger' : icon === 'outstanding' ? ' billing-page__stat-icon--warning' : ''}`} aria-hidden="true">
-          {icon === 'bank' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125H18.75v-3.379c0-.621-.504-1.125-1.125-1.125h-1.5a1.125 1.125 0 0 0-1.125 1.125v3.379H6.75v-3.379c0-.621-.504-1.125-1.125-1.125h-1.5a1.125 1.125 0 0 0-1.125 1.125v3.379H2.25V6Z" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-          {icon === 'paid' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-          {icon === 'failed' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-          {icon === 'outstanding' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-        </span>
-      </div>
-      <p className="billing-page__stat-value">{value}</p>
-    </article>
+      <Toolbar
+        search={<SearchInput value={search} placeholder="Search payments…" onChange={setSearch} />}
+        filters={
+          <>
+            <FilterSelect
+              label="Payment status"
+              value={status}
+              options={[
+                { value: 'all', label: 'All statuses' },
+                { value: 'paid', label: 'Paid' },
+                { value: 'failed', label: 'Failed' },
+                { value: 'pending', label: 'Pending' },
+                { value: 'overdue', label: 'Overdue' },
+                { value: 'refunded', label: 'Refunded' },
+              ]}
+              onChange={setStatus}
+            />
+            <FilterSelect
+              label="Plan"
+              value={plan}
+              options={[{ value: 'all', label: 'All plans' }, ...(list.data?.plans ?? []).map((item) => ({ value: item.id, label: item.name }))]}
+              onChange={setPlan}
+            />
+            <FilterSelect
+              label="Order"
+              value={order}
+              options={[
+                { value: 'newest', label: 'Newest' },
+                { value: 'oldest', label: 'Oldest' },
+              ]}
+              onChange={setOrder}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setSearch('');
+                setStatus('all');
+                setPlan('all');
+                setOrder('newest');
+              }}
+            >
+              Clear filters
+            </Button>
+          </>
+        }
+      />
+
+      {(meta?.unfiltered ?? 0) > 0 ? (
+        <p>
+          {meta?.total === meta?.unfiltered
+            ? `${meta?.total.toLocaleString()} payments`
+            : `${meta?.total.toLocaleString()} matching · ${meta?.unfiltered.toLocaleString()} total (unfiltered)`}
+        </p>
+      ) : null}
+
+      <DataTable
+        columns={columns}
+        rows={rows}
+        loading={list.isFetching}
+        empty={
+          <EmptyState
+            icon={BanknotesIcon}
+            title={(meta?.unfiltered ?? 0) === 0 ? 'No payments yet' : 'No payments match the selected filters'}
+            description={(meta?.unfiltered ?? 0) === 0 ? 'Payments will appear here once therapists are billed.' : 'Try adjusting or clearing your filters.'}
+          />
+        }
+        rowKey={(row) => row.id}
+      />
+
+      {meta ? (
+        <Pagination
+          variant="footer"
+          total={meta.total}
+          perPage={meta.per_page}
+          currentPage={meta.current_page}
+          hasMore={meta.has_more}
+          hasPrev={meta.current_page > 1}
+          onNext={() => setPage((current) => current + 1)}
+          onPrev={() => setPage((current) => Math.max(1, current - 1))}
+          label="payments"
+          busy={list.isFetching}
+        />
+      ) : null}
+
+      <AmountModal
+        payment={editing}
+        onClose={() => setEditing(null)}
+        onSaved={() => {
+          setEditing(null);
+          refresh();
+        }}
+      />
+    </Page>
   );
 }
 
 function AmountModal({ payment, onClose, onSaved }: { payment: Payment | null; onClose: () => void; onSaved: () => void }) {
   const [amount, setAmount] = useState('');
   const [error, setError] = useState('');
-  useEffect(() => { if (payment) { setAmount(payment.amount_raw); setError(''); } }, [payment]);
+  useEffect(() => {
+    if (payment) {
+      setAmount(payment.amount_raw);
+      setError('');
+    }
+  }, [payment]);
   const save = useMutation({
     mutationFn: async () => api.put(`/admin/billing/payments/${encodeURIComponent(payment!.id)}`, { amount }),
-    onSuccess: () => { toast({ title: 'Payment amount updated', status: 'success' }); onSaved(); },
+    onSuccess: () => {
+      toast({ title: 'Payment amount updated', status: 'success' });
+      onSaved();
+    },
     onError: (reason) => {
       const text = messageOf(reason);
       setError(text);
@@ -196,26 +269,36 @@ function AmountModal({ payment, onClose, onSaved }: { payment: Payment | null; o
     },
   });
   return (
-    <FormModal title="Edit amount" dialogId="edit-payment-amount" open={payment !== null} locked={save.isPending} onClose={onClose} size="narrow">
-      <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; save.mutate(); }}>
-        <dl className="billing-amount-modal__context" aria-label="Payment details">
-          <div className="billing-amount-modal__context-item"><dt className="billing-amount-modal__k">Therapist</dt><dd className="billing-amount-modal__v">{payment?.therapist_name_full || '—'}</dd></div>
-          <div className="billing-amount-modal__context-item"><dt className="billing-amount-modal__k">Plan</dt><dd className="billing-amount-modal__v">{payment?.plan_name_full || '—'}</dd></div>
-          <div className="billing-amount-modal__context-item billing-amount-modal__context-item--full"><dt className="billing-amount-modal__k">Invoice</dt><dd className="billing-amount-modal__v">{payment?.invoice_number || '—'}</dd></div>
-        </dl>
-        <label className="tm-label" htmlFor="admin-payment-edit-amount">Amount <span className="tm-required">*</span></label>
-        <div className="billing-amount-modal__money">
-          <span className="billing-amount-modal__money-prefix" aria-hidden="true">$</span>
-          <Input id="admin-payment-edit-amount" required inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
-          <span className="billing-amount-modal__money-suffix">{payment?.currency || 'USD'}</span>
-        </div>
-        {error && <span className="tm-error">{error}</span>}
-        <p className="billing-amount-modal__hint">Updates the recorded payment only — not the therapist’s plan or access.</p>
-        <div className="tm-footer">
-          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
-        </div>
-      </form>
+    <FormModal
+      title="Edit amount"
+      dialogId="edit-payment-amount"
+      open={payment !== null}
+      locked={save.isPending}
+      busy={save.isPending}
+      submitLabel="Save changes"
+      busyLabel="Saving…"
+      onSubmit={() => save.mutate()}
+      onClose={onClose}
+      size="narrow"
+    >
+      <div className="flex flex-col gap-3">
+        <DescriptionList
+          items={[
+            { label: 'Therapist', value: payment?.therapist_name_full || '—' },
+            { label: 'Plan', value: payment?.plan_name_full || '—' },
+            { label: 'Invoice', value: payment?.invoice_number || '—' },
+          ]}
+        />
+        <Field id="payment-edit-amount" label="Amount" required error={error || null}>
+          <span className="flex items-center gap-2">
+            <span aria-hidden="true">$</span>
+            <Input required inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
+            <span>{payment?.currency || 'USD'}</span>
+          </span>
+        </Field>
+        <FormFieldError field="payment-edit-amount" error={error} />
+        <p>Updates the recorded payment only — not the therapist’s plan or access.</p>
+      </div>
     </FormModal>
   );
 }
