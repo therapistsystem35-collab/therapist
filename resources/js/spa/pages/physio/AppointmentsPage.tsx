@@ -11,7 +11,11 @@ import { ChevronLeftIcon, ChevronRightIcon, FunnelIcon, InboxIcon, InformationCi
 import { Calendar } from '../../components/calendar/Calendar';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
+import { Alert } from '../../components/ui/Alert';
+import { DescriptionList } from '../../components/ui/DescriptionList';
+import { Drawer } from '../../components/ui/Drawer';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { Stack } from '../../components/ui/layout';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { Page } from '../../components/ui/Page';
@@ -288,31 +292,25 @@ export function AppointmentsPage(): ReactNode {
 
   return (
     <Page>
-      <PageHeader title="Appointments" />
+      <PageHeader title="Appointments" subtitle="Calendar and booking requests." />
 
-    <div className="appointments-page">
-      <div className="appt-row1">
-        <div className="appt-row1__lead">
-          <h1 className="appointments-page__title">Appointments</h1>
-        </div>
-        <div className="appt-stat-strip" role="group" aria-label="Appointment summary">
-          <span className="appt-stat-strip__item"><span className="appt-stat-strip__label">Today</span><span className="appt-stat-strip__value">{meta?.stats.today ?? '—'}</span></span>
-          <span className="appt-stat-strip__sep" aria-hidden="true">·</span>
-          <span className="appt-stat-strip__item"><span className="appt-stat-strip__label">Remaining<span className="appt-phone-only"> this week</span></span><span className="appt-stat-strip__value">{meta?.stats.remaining_week ?? '—'}</span></span>
-          <span className="appt-stat-strip__sep" aria-hidden="true">·</span>
-          <span className="appt-stat-strip__item"><span className="appt-stat-strip__label">Missed<span className="appt-phone-only"> this week</span></span><span className="appt-stat-strip__value">{meta?.stats.missed_week ?? '—'}</span></span>
-        </div>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Appointment summary">
+          <span><span>Today</span><span>{meta?.stats.today ?? '—'}</span></span>
+          <span aria-hidden="true">·</span>
+          <span><span>Remaining<span> this week</span></span><span>{meta?.stats.remaining_week ?? '—'}</span></span>
+          <span aria-hidden="true">·</span>
+          <span><span>Missed<span> this week</span></span><span>{meta?.stats.missed_week ?? '—'}</span></span>
       </div>
 
-      <div className="appt-row2">
-        <div className="appt-row2__left">
+      <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" type="button" onClick={() => {
             const today = new Date();
             const month = String(today.getMonth() + 1).padStart(2, '0');
             const day = String(today.getDate()).padStart(2, '0');
             openBooking(`${today.getFullYear()}-${month}-${day}`);
           }}>New appointment</Button>
-          <div className="search-wrap appt-search appt-search--expanded">
+          <div>
             <Input
 
               aria-label="Search patients"
@@ -330,7 +328,7 @@ export function AppointmentsPage(): ReactNode {
               <Button variant="secondary" type="button" onClick={() => { setPicked(''); setTerm(''); setFilter({ ...filter, patient: '', guest: '' }); }}>Clear</Button>
             ) : null}
             {hits.length > 0 && picked === '' ? (
-              <div className="appt-toolbar-patient-dropdown" role="listbox">
+              <div role="listbox">
                 {hits.map((hit) => (
                   <Button variant="secondary"
                     key={hit.key}
@@ -343,36 +341,36 @@ export function AppointmentsPage(): ReactNode {
                       setFilter({ ...filter, patient: hit.kind === 'patient' ? hit.id : '', guest: hit.kind === 'guest' ? hit.name : '' });
                     }}
                   >
-                    <div className="appt-toolbar-patient-dropdown__name">{hit.name}</div>
-                    <div className="appt-toolbar-patient-dropdown__phone">{hit.kind === 'guest' ? 'Walk-in' : hit.phone}</div>
+                    <div>{hit.name}</div>
+                    <div>{hit.kind === 'guest' ? 'Walk-in' : hit.phone}</div>
                   </Button>
                 ))}
               </div>
             ) : null}
           </div>
           <Button variant={filtersActive ? 'primary' : 'secondary'} type="button" aria-pressed={filtersActive} aria-label="Filters" onClick={() => setFiltersOpen((open) => !open)}>
-            <FunnelIcon className="appt-icon appt-icon--sm" aria-hidden="true" />
+            <FunnelIcon aria-hidden="true" />
           </Button>
           {meta?.booking_enabled ? (
             <Button variant="secondary" type="button" aria-label="Booking requests" onClick={() => setSheetOpen(true)}>
-              <InboxIcon className="appt-icon appt-icon--sm" aria-hidden="true" />
-              <span className="brs__trigger-label">Requests</span>
-              {(requests.data?.rows.length ?? 0) > 0 ? <span className="brs__badge">{requests.data?.rows.length}</span> : null}
+              <InboxIcon aria-hidden="true" />
+              <span>Requests</span>
+              {(requests.data?.rows.length ?? 0) > 0 ? <span>{requests.data?.rows.length}</span> : null}
             </Button>
           ) : null}
           <Button variant="secondary" type="button" aria-label="View legends" title="View legends">
-            <InformationCircleIcon className="appt-icon appt-icon--sm" aria-hidden="true" />
+            <InformationCircleIcon aria-hidden="true" />
           </Button>
         </div>
-        <div className="appt-row2__right">
-          <div className="appt-row2__nav" role="group" aria-label="Calendar navigation">
-            <Button variant="secondary" type="button" aria-label="Previous" onClick={() => calendarRef.current?.getApi().prev()}><ChevronLeftIcon className="appt-icon appt-icon--md" aria-hidden="true" /></Button>
-            <Button variant="secondary" type="button" aria-label="Next" onClick={() => calendarRef.current?.getApi().next()}><ChevronRightIcon className="appt-icon appt-icon--md" aria-hidden="true" /></Button>
+        <div>
+          <div role="group" aria-label="Calendar navigation">
+            <Button variant="secondary" type="button" aria-label="Previous" onClick={() => calendarRef.current?.getApi().prev()}><ChevronLeftIcon aria-hidden="true" /></Button>
+            <Button variant="secondary" type="button" aria-label="Next" onClick={() => calendarRef.current?.getApi().next()}><ChevronRightIcon aria-hidden="true" /></Button>
             <Button variant="secondary" type="button" onClick={() => calendarRef.current?.getApi().today()}>Today</Button>
-            <span className="cal-title">{title}</span>
+            <span>{title}</span>
           </div>
-          <div className="appt-row2__views">
-            <div className="view-tabs" role="tablist" aria-label="Calendar view">
+          <div>
+            <div role="tablist" aria-label="Calendar view">
               {(['month', 'week', 'day'] as const).map((item) => (
                 <Button variant="secondary" key={item} type="button" role="tab" aria-selected={view === item} onClick={() => changeView(item)}>
                   {item[0].toUpperCase() + item.slice(1)}
@@ -384,8 +382,8 @@ export function AppointmentsPage(): ReactNode {
       </div>
 
       {filtersOpen ? (
-        <div className="appt-filters-popover">
-          <label className="appt-filters-popover__label" htmlFor="appt-status-filter">Status</label>
+        <div>
+          <label htmlFor="appt-status-filter">Status</label>
           <Select id="appt-status-filter" aria-label="Filter by status" value={filter.status} onChange={(event) => setFilter({ ...filter, status: event.target.value })}>
             <option value="all">All Statuses</option>
             <option value="scheduled">Scheduled</option>
@@ -393,7 +391,7 @@ export function AppointmentsPage(): ReactNode {
             <option value="cancelled">Cancelled</option>
             <option value="missed">Missed</option>
           </Select>
-          <label className="appt-filters-popover__label" htmlFor="appt-location-filter">Location</label>
+          <label htmlFor="appt-location-filter">Location</label>
           <Select id="appt-location-filter" aria-label="Filter by location" value={filter.location} onChange={(event) => setFilter({ ...filter, location: event.target.value })}>
             <option value="all">All Locations</option>
             <option value="clinic">Clinic</option>
@@ -401,7 +399,7 @@ export function AppointmentsPage(): ReactNode {
           </Select>
           {meta?.booking_enabled ? (
             <>
-              <label className="appt-filters-popover__label" htmlFor="appt-source-filter">Source</label>
+              <label htmlFor="appt-source-filter">Source</label>
               <Select id="appt-source-filter" value={filter.source} onChange={(event) => setFilter({ ...filter, source: event.target.value })}>
                 <option value="all">All sources</option>
                 <option value="online">Online booked</option>
@@ -411,9 +409,9 @@ export function AppointmentsPage(): ReactNode {
         </div>
       ) : null}
 
-      {error !== '' ? <p className="tm-error">{error}</p> : null}
+      {error !== '' ? <Alert tone="danger">{error}</Alert> : null}
 
-      <div id="appt-fullcalendar" className="appt-fc-root">
+      <div id="appt-fullcalendar">
         <Calendar
           ref={calendarRef}
           initialView={VIEWS[view]}
@@ -460,51 +458,51 @@ export function AppointmentsPage(): ReactNode {
       <FormModal title="New appointment" subtitle="Schedule a session." dialogId="appointment-booking" open={bookingOpen} locked={save.isPending} onClose={() => setBookingOpen(false)}>
         {form ? (
           <form onSubmit={(event: FormEvent) => { event.preventDefault(); save.mutate(form); }}>
-            <fieldset className="tm-form-body" disabled={save.isPending}>
-              <div className="tm-field">
-                <label className="tm-label" htmlFor="new-patient">Patient <span className="tm-required">*</span></label>
+            <fieldset disabled={save.isPending}>
+              <div>
+                <label htmlFor="new-patient">Patient <span>*</span></label>
                 <Input id="new-patient" value={form.newPatient} placeholder="Walk-in name, or pick a patient below" onChange={(event) => setBooking({ ...form, newPatient: event.target.value, selectedPatientId: '' })} />
               </div>
-              <div className="tm-grid">
-                <div className="tm-field">
-                  <label className="tm-label" htmlFor="new-date">Date <span className="tm-required">*</span></label>
+              <div>
+                <div>
+                  <label htmlFor="new-date">Date <span>*</span></label>
                   <Input id="new-date" type="date" required value={form.newDate} onChange={(event) => setBooking({ ...form, newDate: event.target.value })} />
                 </div>
-                <div className="tm-field">
-                  <span className="tm-label">Time <span className="tm-required">*</span></span>
-                  <div className="tm-time-row">
+                <div>
+                  <span>Time <span>*</span></span>
+                  <div>
                     <Input aria-label="Hour" value={form.newTimeHour} onChange={(event) => setBooking({ ...form, newTimeHour: event.target.value })} />
-                    <span className="tm-time-row__sep">:</span>
+                    <span>:</span>
                     <Input aria-label="Minute" value={form.newTimeMinute} onChange={(event) => setBooking({ ...form, newTimeMinute: event.target.value })} />
                     {(['AM', 'PM'] as const).map((period) => (
                       <Button variant="secondary" key={period} type="button" onClick={() => setBooking({ ...form, newTimePeriod: period })}>{period}</Button>
                     ))}
                   </div>
                 </div>
-                <div className="tm-field">
-                  <label className="tm-label" htmlFor="new-dur">Duration</label>
+                <div>
+                  <label htmlFor="new-dur">Duration</label>
                   <Select id="new-dur" value={form.newDuration} onChange={(event) => setBooking({ ...form, newDuration: event.target.value })}>
                     {Object.entries(meta?.durations ?? {}).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </Select>
                 </div>
-                <div className="tm-field tm-field--full">
-                  <div className="tm-type-grid tm-type-grid--quad" role="radiogroup" aria-label="Appointment type">
+                <div>
+                  <div role="radiogroup" aria-label="Appointment type">
                     {Object.entries(meta?.types ?? {}).map(([value, label]) => (
                       <Button variant="secondary" key={value} type="button" role="radio" aria-checked={form.newType === value} onClick={() => setBooking({ ...form, newType: value })}>{label}</Button>
                     ))}
                   </div>
-                  <div className="tm-type-grid" role="group" aria-label="Location">
+                  <div role="group" aria-label="Location">
                     <Button variant="secondary" type="button" onClick={() => setBooking({ ...form, newLocationType: 'clinic' })}>Clinic</Button>
                     <Button variant="secondary" type="button" onClick={() => setBooking({ ...form, newLocationType: 'private', newTherapistLocationId: '' })}>Private</Button>
                   </div>
                 </div>
-                <div className="tm-field tm-field--full">
-                  <label className="tm-label" htmlFor="new-notes">Notes</label>
+                <div>
+                  <label htmlFor="new-notes">Notes</label>
                   <Textarea id="new-notes" rows={3} value={form.newNotes} onChange={(event) => setBooking({ ...form, newNotes: event.target.value })} />
                 </div>
               </div>
             </fieldset>
-            <div className="tm-footer">
+            <div>
               <Button variant="secondary" type="button" onClick={() => setBookingOpen(false)}>Cancel</Button>
               <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save appointment</Button>
             </div>
@@ -521,57 +519,52 @@ export function AppointmentsPage(): ReactNode {
         teleport
       >
         {detail ? (
-          <div className="dc-body">
-            <table className="dc-kv-table">
-              <tbody>
-                <tr><th scope="row">Type</th><td><span className={`d-type-badge ${detail.typeClass}`}>{detail.typeLabel}</span></td></tr>
-                <tr><th scope="row">Location</th><td>{detail.locationLabel}</td></tr>
-                <tr><th scope="row">Status</th><td><span className={`d-status-pill ${detail.displayStatusValue}`}>{detail.statusLabel}</span></td></tr>
-                {detail.notes ? <tr><th scope="row">Notes</th><td>{detail.notes}</td></tr> : null}
-                {detail.timezoneFriendlyName ? <tr><th scope="row">Time zone</th><td>{detail.timezoneFriendlyName}{detail.timezoneMismatchNote ? <p className="dc-time-zone-note">{detail.timezoneMismatchNote}</p> : null}</td></tr> : null}
-              </tbody>
-            </table>
-            <div className="dc-actions">
-              <Button variant="danger" type="button" onClick={() => setPendingDelete(detail)}>Delete</Button>
-            </div>
-          </div>
+          <Stack gap="4">
+            <DescriptionList
+              columns={2}
+              items={[
+                { label: 'Type', value: detail.typeLabel },
+                { label: 'Location', value: detail.locationLabel },
+                { label: 'Status', value: detail.statusLabel },
+                ...(detail.notes ? [{ label: 'Notes', value: detail.notes }] : []),
+                ...(detail.timezoneFriendlyName ? [{ label: 'Time zone', value: detail.timezoneFriendlyName }] : []),
+              ]}
+            />
+            {detail.timezoneMismatchNote ? <Alert tone="warning">{detail.timezoneMismatchNote}</Alert> : null}
+            <Button variant="danger" type="button" onClick={() => setPendingDelete(detail)}>Delete</Button>
+          </Stack>
         ) : null}
       </FormModal>
 
       {sheetOpen ? (
-        <>
-          <div className="brs__overlay" aria-hidden="true" onClick={() => setSheetOpen(false)} />
-          <aside className="brs__sheet" role="dialog" aria-modal="true" aria-labelledby="brs-title">
-            <header className="brs__head">
-              <h2 id="brs-title" className="brs__title">Booking requests</h2>
-              <Button variant="secondary" type="button" aria-label="Close" onClick={() => setSheetOpen(false)}>×</Button>
-            </header>
+        <Drawer title="Booking requests" open={sheetOpen} onClose={() => setSheetOpen(false)}>
+          <Stack gap="3">
             {(requests.data?.rows.length ?? 0) === 0 ? (
               <EmptyState size="compact" title="No requests waiting" description="New online booking requests show up here." icon={InboxIcon} />
             ) : requests.data?.rows.map((row) => (
-              <article key={row.id} className="brs__row">
-                <p className="brs__name">{row.name}</p>
-                <p className="brs__meta">{row.typeLabel} · {row.dateLabel} · {row.timeLabel} · {row.durationLabel}</p>
-                {row.locationName ? <p className="brs__meta">{row.locationName}</p> : null}
-                {row.conflictText ? <p className="brs__meta">{row.conflictText}</p> : null}
-                <p className="brs__meta">{row.timeLeft}</p>
-                <div className="brs__actions">
+              <div key={row.id} className="flex flex-col gap-2">
+                <p>{row.name}</p>
+                <p>{row.typeLabel} · {row.dateLabel} · {row.timeLabel} · {row.durationLabel}</p>
+                {row.locationName ? <p>{row.locationName}</p> : null}
+                {row.conflictText ? <p>{row.conflictText}</p> : null}
+                <p>{row.timeLeft}</p>
+                <div className="flex flex-wrap items-center gap-2">
                   {row.canAccept ? <Button variant="primary" type="button" onClick={() => (row.needsChoice ? setAccepting(row) : accept.mutate(row))}>Accept</Button> : null}
                   <Button variant="danger" type="button" onClick={() => setRejecting([row.id])}>Reject</Button>
                 </div>
-              </article>
+              </div>
             ))}
-          </aside>
-        </>
+          </Stack>
+        </Drawer>
       ) : null}
 
       <FormModal title="Accept request" subtitle={accepting?.accept.lead} dialogId="brs-accept" open={accepting !== null} onClose={() => setAccepting(null)}>
         {accepting ? (
-          <div className="tm-form-body">
+          <div>
             {accepting.accept.choices.map((item) => (
               <Button variant="secondary" key={item.value} type="button" onClick={() => setChoice(item.value)}>{item.label}</Button>
             ))}
-            <div className="tm-footer">
+            <div>
               <Button variant="primary" type="button" disabled={choice === '' || accept.isPending} onClick={() => accept.mutate(accepting)} busy={accept.isPending} busyLabel="Accepting…">Accept</Button>
             </div>
           </div>
@@ -579,7 +572,7 @@ export function AppointmentsPage(): ReactNode {
       </FormModal>
 
       <ConfirmModal title="Reject request" subtitle="The patient is not notified from this step." dialogId="brs-reject" open={rejecting.length > 0} locked={reject.isPending} onClose={() => setRejecting([])}  onConfirm={() => reject.mutate()} confirmLabel="Reject" busy={reject.isPending} busyLabel="Rejecting…" confirmDisabled={reject.isPending} variant="danger">
-        <label className="tm-label" htmlFor="reject-reason">Reason</label>
+        <label htmlFor="reject-reason">Reason</label>
         <Select id="reject-reason" value={reason} onChange={(event) => setReason(event.target.value)}>
           {(requests.data?.reasons ?? [{ value: 'time_unavailable', label: 'Time no longer available' }]).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </Select>
@@ -589,11 +582,8 @@ export function AppointmentsPage(): ReactNode {
       <ConfirmModal title="Save this time?" subtitle={capacity?.message} dialogId="appt-capacity" open={capacity !== null} onClose={() => setCapacity(null)}  onConfirm={() => { void capacity?.retry(); }} />
 
       <ConfirmModal title="Delete appointment" subtitle="This action cannot be undone." dialogId="appt-delete" open={pendingDelete !== null} locked={remove.isPending} onClose={() => setPendingDelete(null)}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null} variant="danger">
-        <p className="tm-confirm-text">Delete the appointment for <strong className="tm-confirm-name">{pendingDelete?.patientName || 'this patient'}</strong>?</p>
+        <p>Delete the appointment for <strong>{pendingDelete?.patientName || 'this patient'}</strong>?</p>
       </ConfirmModal>
-    </div>
-  
-  
     </Page>
   );
 }

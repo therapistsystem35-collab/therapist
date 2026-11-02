@@ -7,7 +7,6 @@
 @import './app.css';
 @import '../../../../public/css/filament/Physio/Patient/patientDetails.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Patient/patientSubjectiveInfo.css' layer(legacy);
-@import '../../../../public/css/filament/Physio/Pages/appointments.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Patient/patientCase.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Patient/assigned-templates.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Patient/painMap.css' layer(legacy);
@@ -19,10 +18,8 @@
 @import '../../../../public/css/filament/Physio/Pages/settings.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Pages/booking-settings.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Pages/appointments-fullcalendar.css' layer(legacy);
-@import '../../../../public/css/filament/Physio/Pages/booking-requests.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Pages/subscription.css' layer(legacy);
 @import '../../../../public/css/filament/Physio/Patient/patientAppointmentsChain.css' layer(legacy);
-@import '../../../../public/css/filament/shared/notifications.css' layer(legacy);
 @import '../../../../public/css/filament/shared/nationality-select.css' layer(legacy);
 @import '../../../../public/css/filament/shared/animated-cover.css' layer(legacy);
 @import '../../../../public/css/filament/shared/exercises-library.css' layer(legacy);
