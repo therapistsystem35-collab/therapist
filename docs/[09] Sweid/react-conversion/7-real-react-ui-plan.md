@@ -287,7 +287,7 @@ The most common classes are `text-control` (49), `size-*` (44, handled in 10A), 
 - [x] One page per commit, in this order: AppointmentsChain, CaseDetail, PatientProfile, Templates, SubjectiveInfo, CaseDocuments, PatientRecordNav, Subscription. Re-tick its section 6 row when its classes leave the guard output.
 - [x] Green: `physio pages and shells contain no raw controls`, `physio pages only use layout allowlist classNames`. Then regenerate `6-design-system-violations.md` so the warning-list test is green.
 
-**10B result (2026-11-03):** all 8 pages are on the kit, and the visit list in AppointmentsChain renders through `Timeline`. `DesignSystemContractGuardTest` 15/15, Architecture 57/57, `tests/Feature/Api` + `tests/Feature/Ui` 237/237, and `tsc` are green. `npm run budget` still fails on `main-*.js` (about 1,762 KB against a 1,709 KB limit). That predates 10B: the commit before it (`478554b3`) builds `main` at about 1,766 KB. Code-split `main` before Stage 11 instead of raising the limit.
+**10B result (2026-11-03):** all 8 pages are on the kit, and the visit list in AppointmentsChain renders through `Timeline`. `DesignSystemContractGuardTest` 15/15, Architecture 57/57, `tests/Feature/Api` + `tests/Feature/Ui` 237/237, `tsc`, `npm run build`, and `npm run budget` are green (`main` about 1,522 KB after Chart.js moved out of the main bundle in `09273e10`).
 
 #### Stage 10C — Land the working tree
 
