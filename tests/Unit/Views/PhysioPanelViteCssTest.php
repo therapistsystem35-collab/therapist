@@ -6,38 +6,44 @@ use Illuminate\Support\Facades\File;
 
 uses(Tests\TestCase::class);
 
-it('loads a purged panel Tailwind entry for the SPA shells (no Flux app.css)', function (): void {
+it('loads thin portal Tailwind entries for the SPA shells (no Filament panel CSS)', function (): void {
     $physio = File::get(resource_path('js/spa/styles/physio.css'));
     $admin = File::get(resource_path('js/spa/styles/admin.css'));
     $patient = File::get(resource_path('js/spa/styles/patient.css'));
+    $app = File::get(resource_path('js/spa/styles/app.css'));
     $vite = File::get(base_path('vite.config.js'));
-    $panelCss = File::get(resource_path('css/filament-panel.css'));
 
     foreach ([$physio, $admin, $patient] as $styles) {
-        expect($styles)->not->toContain('resources/css/app.css');
+        expect($styles)
+            ->toContain("@import './app.css';")
+            ->not->toContain('resources/css/app.css')
+            ->not->toContain('public/css/filament')
+            ->not->toContain('layer(legacy)');
     }
 
+    expect($app)
+        ->toContain("@import 'tailwindcss';")
+        ->toContain("@import './tokens.css';")
+        ->not->toContain('@layer legacy');
+
     expect($vite)
-        ->toContain("'resources/css/filament-panel.css'")
+        ->toContain("'resources/js/spa/styles/physio.css'")
+        ->toContain("'resources/js/spa/styles/admin.css'")
+        ->toContain("'resources/js/spa/styles/patient.css'")
+        ->not->toContain("'resources/css/filament-panel.css'")
         ->not->toContain("'resources/css/app.css'")
-        ->and($panelCss)
-        ->toContain('source(none)')
-        ->toContain("@source '../js/spa'")
-        ->toContain("@source '../views/components/laralcn'")
-        ->not->toContain("@source '../views/filament'")
-        ->not->toContain("@source '../views/livewire'")
-        ->not->toContain('flux.css')
-        ->not->toContain('vendor/livewire/flux')
-        ->not->toContain('../views/public')
-        ->not->toContain('filament/theme.css');
+        ->not->toContain('styles/base/');
+
+    expect(File::exists(resource_path('css/filament-panel.css')))->toBeFalse();
+    expect(File::exists(public_path('css/filament')))->toBeFalse();
 });
 
-it('keeps tm-* form tokens on the static form-modal stylesheet, not the Vite panel bundle', function (): void {
-    $formModal = File::get(public_path('css/filament/form-modal.css'));
-    $panelCss = File::get(resource_path('css/filament-panel.css'));
+it('keeps kit toast/modal chrome in SPA tokens, not a Filament form-modal sheet', function (): void {
+    $tokens = File::get(resource_path('js/spa/styles/tokens.css'));
 
-    expect($formModal)->toContain('.tm-btn')
-        ->and($panelCss)->not->toContain('.tm-btn');
+    expect(File::exists(public_path('css/filament/form-modal.css')))->toBeFalse()
+        ->and($tokens)->toContain('.tl-toast')
+        ->and($tokens)->not->toContain('.tm-btn');
 });
 
 it('does not keep a Flux-era app.css entry in the tree', function (): void {

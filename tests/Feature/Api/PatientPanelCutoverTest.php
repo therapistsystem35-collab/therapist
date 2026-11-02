@@ -32,7 +32,8 @@ it('serves the patient panel as React without the preview flag', function (): vo
     $html = $this->actingAs($patientUser)->get('/patient-dashboard/profile')->assertOk()->getContent();
 
     expect($html)->toContain('id="root"')
-        ->and($html)->toContain('fi-panel-patient')
+        ->and($html)->toContain('data-portal="patient"')
+        ->and($html)->not->toContain('fi-panel-patient')
         ->and($html)->toContain('TheraLink · Patient Portal')
         ->and($html)->toContain('\u0022basename\u0022:\u0022\u0022');
 });

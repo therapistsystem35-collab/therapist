@@ -1,7 +1,7 @@
 # Real React UI — the full plan
 
 **Date:** 2026-11-01
-**Status:** Stages 0–3 and Stage 5 (Patient) and Stage 8 (auth/booking/public) done. Parallel Physio/Admin (Stages 4/6/7) continue. Next: finish remaining portal pages, then Stage 9 CSS deletion.
+**Status:** Stages 0–3, 5, 8, and 9 done. Parallel Physio/Admin (Stages 4/6/7) continue if any pages remain. Next: Stage 10 (remove Filament/Livewire backend).
 **Comes after:** `6-design-system-plan.md` (Phases 0–8 done). This file replaces Phase 9 of that plan and adds the work that plan did not cover.
 **Verification:** automated only. No screenshots and no manual walkthroughs. Every step ends with the standard check (section 3.1).
 
@@ -211,16 +211,16 @@ After the last page in a portal, make `DesignSystemContractGuardTest` strict for
 
 ### Stage 9 — Delete the old CSS
 
-- [ ] Delete the shared legacy files once no page uses them: `form-modal.css` (2,725), `Physio/physio-pcd-components.css` (2,688, also used by Admin), `shared/notifications.css` (2,164), `loading.css`, `modal-overlay.css`, `page-loader.css`, `shared/pagination-footer.css`, `shared/empty-state.css`, `shared/nationality-select.css`, `shared/animated-cover.css`, `shared/exercises-library.css`, `shared/filament-toast.css`, `shared/manrope.css` (move the font to `app.css`).
-- [ ] Delete `styles/base/filament-app.css`, `filament-root.css`, and `filament-colors-*.css`, plus `resources/css/filament-panel.css` and `theralink-theme.css`, and remove their Vite inputs.
-- [ ] Collapse `styles/admin.css`, `physio.css`, and `patient.css` to the `--color-primary` and theme tokens, or merge them into `app.css` with `[data-portal]` selectors.
-- [ ] Remove the `--tl-*` and old brand variable aliases from `tokens.css`.
-- [ ] Remove the `legacy` layer and the inner `.fi-panel-*` wrapper from Stage 3.6.
-- [ ] Move the canvas CSS next to its component: `appointments-fullcalendar.css` → `components/calendar/`, the canvas part of `surveyjs-physio.css` → `components/survey/`, the canvas part of `painMap.css` → the pain map component.
-- [ ] Move the marketing and blog CSS (`public/home.css`, `about.css`, `blog.css`, `contact.css`, `policies.css`, `waiting-list.css`) to `public/css/site/` and update their Blade links. Those pages stay Blade.
-- [ ] `rm -r public/css/filament`.
-- [ ] Make `UiDebtGuardTest`, `PortalTokenGuardTest`, and `SpaDocumentTest` strict (counts must be 0).
-- [ ] Standard check.
+- [x] Delete the shared legacy files once no page uses them: `form-modal.css` (2,725), `Physio/physio-pcd-components.css` (2,688, also used by Admin), `shared/notifications.css` (2,164), `loading.css`, `modal-overlay.css`, `page-loader.css`, `shared/pagination-footer.css`, `shared/empty-state.css`, `shared/nationality-select.css`, `shared/animated-cover.css`, `shared/exercises-library.css`, `shared/filament-toast.css`, `shared/manrope.css` (move the font to `app.css`).
+- [x] Delete `styles/base/filament-app.css`, `filament-root.css`, and `filament-colors-*.css`, plus `resources/css/filament-panel.css` and `theralink-theme.css`, and remove their Vite inputs.
+- [x] Collapse `styles/admin.css`, `physio.css`, and `patient.css` to the `--color-primary` and theme tokens, or merge them into `app.css` with `[data-portal]` selectors.
+- [x] Remove the `--tl-*` and old brand variable aliases from `tokens.css`.
+- [x] Remove the `legacy` layer and the inner `.fi-panel-*` wrapper from Stage 3.6.
+- [x] Move the canvas CSS next to its component: `appointments-fullcalendar.css` → `components/calendar/`, the canvas part of `surveyjs-physio.css` → `components/survey/`, the canvas part of `painMap.css` → the pain map component.
+- [x] Move the marketing and blog CSS (`public/home.css`, `about.css`, `blog.css`, `contact.css`, `policies.css`, `waiting-list.css`) to `public/css/site/` and update their Blade links. Those pages stay Blade.
+- [x] `rm -r public/css/filament`.
+- [x] Make `UiDebtGuardTest`, `PortalTokenGuardTest`, and `SpaDocumentTest` strict (counts must be 0).
+- [x] Standard check.
 
 ### Stage 10 — Remove Filament and Livewire from the backend
 
@@ -388,3 +388,4 @@ Fill this in at the end of each stage with the output of `scripts/ui-debt.sh`. T
 | 2026-11-02 | 4 | 40769 | 604 | 22 | 0 | 1337 | 49 | Physio Patients pilot on the kit. `patients.css` deleted; DataTable gained `rowProps`/`emphasized`/`hideBelow`; SearchInput gained `onSubmit`. Create/link/search API Pest added. Ceilings match live `scripts/ui-debt.sh` (parallel portal CSS deletions included). |
 | 2026-11-02 | 5 | 51594 | 930 | 22 | 0 | 2202 | 50 | Patient portal (section 6.1) on the kit. `Patient/*` CSS imports gone from patient.css. Shared Notifications rebuilt; notifications.css kept for Admin BroadcastModal. DesignSystemContractGuard is strict for pages/patient/** (layout allowlist + no pt/cd/td/ba/notif/tm/fi/laralcn). Later Stage 4 finish lowered `tm`/`page_prefixes` ceilings further (see Stage 4 row). |
 | 2026-11-02 | 8 | 20369 | 0 | 15 | 0 | 0 | 21 | Auth, booking, and public SPA pages on the kit (section 6.4). Host CSS: `styles/auth.css`, `styles/booking.css`, `styles/public.css`. `login.css` deleted; Blade still owns `booking-public.css` / `errors.css` / `public-exercise-share.css`. DesignSystemContractGuard is strict for pages/auth|booking|public|_dev (layout allowlist + no login/tlb/error/pt/tm/fi/laralcn in classNames). Violations report count 0. |
+| 2026-11-02 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | Deleted `public/css/filament`. Portal CSS is token-only (~82 KB each). Canvas CSS lives under `components/{calendar,survey,pain-map}`; marketing/print under `public/css/site/`. No `html.fi` / `fi-body` wrapper. UiDebt + PortalToken + SpaDocument strict at 0. `tsc`, Vite build, budget OK. Architecture suite green. Full Pest still has unrelated pre-existing failures (WhatsApp channel, exports, some auth/subscription Errors). |

@@ -287,9 +287,12 @@ it('renders the countdown payload and disables the sign-in button during a tempo
         '_old_input' => ['email' => $user->email],
     ])->get(route('login'));
 
-    $followUp->assertSee('data-lockout-active="true"', false)
-        ->assertSee('data-lockout-seconds="300"', false)
-        ->assertSee('data-lockout-blocked="false"', false);
+    $html = $followUp->assertOk()->getContent();
+    expect($html)
+        ->toContain('id="root"')
+        ->toContain('data-portal="auth"')
+        ->toContain('seconds_remaining\u0022:300')
+        ->toContain('blocked\u0022:false');
 
     Carbon::setTestNow();
 });

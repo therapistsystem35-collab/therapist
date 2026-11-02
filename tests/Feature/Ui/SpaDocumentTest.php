@@ -34,7 +34,7 @@ use App\Domains\Users\Models\User;
 use App\Http\Controllers\Spa\SpaController;
 use Illuminate\Testing\TestResponse;
 
-const SPA_DOCUMENT_REPORT_MODE = true;
+const SPA_DOCUMENT_REPORT_MODE = false;
 
 /**
  * @return array<string, array{fi_body: int, missing_portal: int, filament_links: int, foreign_stylesheets: int}>
@@ -50,7 +50,7 @@ function spaDocumentCeilings(): array
 
     $plain = [
         'fi_body' => 0,
-        'missing_portal' => 1,
+        'missing_portal' => 0,
         'filament_links' => 0,
         'foreign_stylesheets' => 0,
     ];
@@ -74,9 +74,9 @@ function spaDocumentCeilings(): array
 function spaDocumentOwnStylesheets(string $document): array
 {
     return match ($document) {
-        'admin' => ['styles/base/admin.css', 'styles/admin.css'],
-        'physio' => ['styles/base/physio.css', 'styles/physio.css'],
-        'patient' => ['styles/base/patient.css', 'styles/patient.css'],
+        'admin' => ['styles/admin.css'],
+        'physio' => ['styles/physio.css'],
+        'patient' => ['styles/patient.css'],
         'auth' => ['styles/auth.css'],
         'booking' => ['styles/booking.css'],
         'public' => ['styles/public.css'],

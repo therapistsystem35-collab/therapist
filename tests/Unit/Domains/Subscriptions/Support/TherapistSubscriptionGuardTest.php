@@ -91,26 +91,24 @@ it('treats null subscription_ends_at as neither expired nor locked', function ()
         ->and(TherapistSubscriptionGuard::canUsePanelFeatures($user))->toBeTrue();
 });
 
-it('allowlists subscription, settings, and logout paths when locked out', function (): void {
+it('allowlists subscription, settings, logout, and SPA API paths when locked out', function (): void {
     $subscription = Request::create('/physio-dashboard/subscription', 'GET');
     $settings = Request::create('/physio-dashboard/settings', 'GET');
     $settingsSection = Request::create('/physio-dashboard/settings/account', 'GET');
     $logout = Request::create('/physio-dashboard/logout', 'POST');
     $dashboard = Request::create('/physio-dashboard', 'GET');
-    $subscriptionLivewire = Request::create('/livewire/update', 'POST', [], [], [], [
-        'HTTP_REFERER' => 'http://localhost/physio-dashboard/subscription',
-    ]);
-    $settingsLivewire = Request::create('/livewire/update', 'POST', [], [], [], [
-        'HTTP_REFERER' => 'http://localhost/physio-dashboard/settings?section=account',
-    ]);
+    $spaSubscription = Request::create('/api/physio/subscription', 'GET');
+    $spaSettings = Request::create('/api/physio/settings', 'GET');
+    $spaShell = Request::create('/api/physio/shell', 'GET');
 
     expect(TherapistSubscriptionGuard::isAllowlistedWhenLockedOut($subscription))->toBeTrue()
         ->and(TherapistSubscriptionGuard::isAllowlistedWhenLockedOut($settings))->toBeTrue()
         ->and(TherapistSubscriptionGuard::isAllowlistedWhenLockedOut($settingsSection))->toBeTrue()
         ->and(TherapistSubscriptionGuard::isAllowlistedWhenLockedOut($logout))->toBeTrue()
         ->and(TherapistSubscriptionGuard::isAllowlistedWhenLockedOut($dashboard))->toBeFalse()
-        ->and(TherapistSubscriptionGuard::isAllowlistedWhenLockedOut($subscriptionLivewire))->toBeTrue()
-        ->and(TherapistSubscriptionGuard::isAllowlistedWhenLockedOut($settingsLivewire))->toBeTrue();
+        ->and(TherapistSubscriptionGuard::isAllowlistedWhenLockedOut($spaSubscription))->toBeTrue()
+        ->and(TherapistSubscriptionGuard::isAllowlistedWhenLockedOut($spaSettings))->toBeTrue()
+        ->and(TherapistSubscriptionGuard::isAllowlistedWhenLockedOut($spaShell))->toBeTrue();
 });
 
 it('includes the last instant of the post-expiry grace window before lockout', function (): void {

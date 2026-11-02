@@ -17,22 +17,24 @@ declare(strict_types=1);
 $projectRoot = dirname(__DIR__, 3);
 
 it('keeps the shared empty-state component non-empty', function () use ($projectRoot): void {
-    $path = $projectRoot.'/resources/views/components/ui/empty-state.blade.php';
+    $blade = $projectRoot.'/resources/views/components/ui/empty-state.blade.php';
+    $react = $projectRoot.'/resources/js/spa/components/ui/EmptyState.tsx';
 
-    expect(is_file($path))->toBeTrue();
-    expect(filesize($path))->toBeGreaterThan(0);
+    expect(is_file($blade))->toBeTrue();
+    expect(filesize($blade))->toBeGreaterThan(0);
+    expect(is_file($react))->toBeTrue();
+    expect(filesize($react))->toBeGreaterThan(0);
 });
 
-it('keeps shared empty-state CSS registered for panels', function () use ($projectRoot): void {
-    $cssPath = $projectRoot.'/public/css/filament/shared/empty-state.css';
-    expect(is_file($cssPath))->toBeTrue();
-    expect(filesize($cssPath))->toBeGreaterThan(0);
+it('does not register deleted Filament empty-state CSS on SPA panels', function () use ($projectRoot): void {
+    expect(is_file($projectRoot.'/public/css/filament/shared/empty-state.css'))->toBeFalse();
 
     foreach (['admin', 'physio', 'patient'] as $panel) {
         $styles = $projectRoot."/resources/js/spa/styles/{$panel}.css";
         expect(is_file($styles))->toBeTrue();
         $contents = (string) file_get_contents($styles);
-        expect($contents)->toContain('css/filament/shared/empty-state.css');
+        expect($contents)->not->toContain('empty-state.css');
+        expect($contents)->not->toContain('public/css/filament');
     }
 });
 

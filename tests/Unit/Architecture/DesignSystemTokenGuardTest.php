@@ -354,35 +354,23 @@ test('tokens.css defines the theme scale without an important lock', function ()
         ->and($css)->toContain('--text-error:')
         ->and($css)->toContain('--shadow-card:')
         ->and($css)->toContain('--shadow-focus:')
-        ->and($css)->toContain('--primary: var(--color-primary);')
-        ->and($css)->toContain('--tl-control-height: var(--spacing-control);')
+        ->and($css)->not->toContain('--primary: var(--color-primary);')
+        ->and($css)->not->toContain('--tl-control-height:')
         ->and($css)->not->toContain('!important');
 });
 
-test('panel stylesheets import the spa entry and layer the old files', function (): void {
+test('panel stylesheets import the spa entry without a legacy layer', function (): void {
     $root = dirname(__DIR__, 3).'/resources/js/spa/styles';
     $app = (string) file_get_contents($root.'/app.css');
 
-    expect($app)->toContain('@layer legacy, theme, base, components, utilities;')
+    expect($app)->not->toContain('@layer legacy')
         ->and($app)->toContain("@import 'tailwindcss';")
         ->and($app)->toContain("@import './tokens.css';");
 
     foreach (['admin.css', 'physio.css', 'patient.css'] as $sheet) {
         $css = (string) file_get_contents($root.'/'.$sheet);
-        expect($css)->toContain("@import './app.css';");
-
-        preg_match_all("/@import\\s+'([^']+)'([^;]*);/", $css, $imports, PREG_SET_ORDER);
-        expect($imports)->not->toBeEmpty();
-
-        foreach ($imports as $import) {
-            if ($import[1] === './app.css') {
-                expect($import[2])->not->toContain('layer(');
-
-                continue;
-            }
-
-            expect($import[2])->toContain('layer(legacy)');
-        }
+        expect($css)->toContain("@import './app.css';")
+            ->and($css)->not->toContain('layer(legacy)');
     }
 });
 

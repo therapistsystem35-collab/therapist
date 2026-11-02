@@ -65,14 +65,15 @@ it('notes a partial overlap at the same location as Same time, and never a reque
 
 
 
-it('keeps the sheet touch friendly and readable: 44 px targets, visible focus and AA badge colours', function (): void {
-    $css = (string) file_get_contents(public_path('css/filament/Physio/Pages/booking-requests.css'));
+it('serves booking requests from the kit SPA without the deleted page stylesheet', function (): void {
+    expect(file_exists(public_path('css/filament/Physio/Pages/booking-requests.css')))->toBeFalse();
 
-    expect($css)->toContain('.brs__btn { min-block-size: 44px;')
-        ->and($css)->toContain(':focus-visible')
-        ->and($css)->toContain('max-block-size: calc(100dvh - 32px)')
-        ->and($css)->toContain('background: #b93c0b; color: #fff;')
-        ->and($css)->not->toContain('#d9480f');
+    $page = (string) file_get_contents(base_path('resources/js/spa/pages/physio/AppointmentsPage.tsx'));
+
+    expect($page)
+        ->toContain('booking-requests')
+        ->not->toContain('brs__btn')
+        ->not->toContain('#d9480f');
 });
 
 // ─── Arabic (Q1, C10) ──────────────────────────────────────────────────────

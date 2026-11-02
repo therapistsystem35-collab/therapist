@@ -74,18 +74,13 @@ it('never tells a patient the reason the page is closed', function (): void {
 
 
 
-it('declares the (i) styles and the quick fill menu in the page stylesheet with logical properties', function (): void {
-    $css = (string) file_get_contents(public_path('css/filament/Physio/Pages/booking-settings.css'));
+it('serves booking settings from the kit SPA without the deleted page stylesheet', function (): void {
+    expect(file_exists(public_path('css/filament/Physio/Pages/booking-settings.css')))->toBeFalse();
 
-    foreach (['.bkset__info-btn', '.bkset__info-tip', '.bkset__info.is-open', '.bkset__menu-list', '.bkset__pagestatus'] as $selector) {
-        expect($css)->toContain($selector);
-    }
+    $page = (string) file_get_contents(base_path('resources/js/spa/pages/physio/settings/BookingTab.tsx'));
 
-    expect($css)
-        ->toContain('@media (hover: hover)')
-        ->toContain('.bkset__loc-toggle > .bkset__info .bkset__info-tip')
-        ->toContain('.bkset__more-head > .bkset__info .bkset__info-tip')
-        ->toMatch('/\.bkset__more-head[^}]+inset-inline-start:\s*auto;[^}]+inset-inline-end:\s*0;/s')
-        ->not->toContain('margin-left')
-        ->not->toContain('<style');
+    expect($page)
+        ->toContain('BookingPanel')
+        ->not->toContain('bkset__')
+        ->not->toContain('margin-left');
 });

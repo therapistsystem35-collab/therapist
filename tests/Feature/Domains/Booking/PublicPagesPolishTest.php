@@ -120,10 +120,13 @@ it('takes the client timeout from config, and 0 leaves it to Cloudflare', functi
     expect($this->get("/book/{$slug}/review")->getContent())->toContain('var timeoutMs = 0;');
 });
 
-it('keeps the sign in pages on their disabling gate', function (): void {
+it('keeps the sign in pages on the auth SPA host', function (): void {
     $html = $this->get('/login')->getContent();
 
-    expect($html)->toContain('var gate = true;')->not->toMatch('/<button[^>]*data-turnstile-submit/');
+    expect($html)
+        ->toContain('id="root"')
+        ->toContain('data-portal="auth"')
+        ->not->toMatch('/<button[^>]*data-turnstile-submit/');
 });
 
 it('still posts without JavaScript, and a failed server check says what to do next, linked to the button', function (): void {
@@ -395,9 +398,11 @@ it('labels every field on the details step and links each error to its field', f
         ->toContain('href="#phone" data-error-link="phone"');
 });
 
-it('marks the Arabic half of the map and contact pages with lang and dir', function (): void {
+it('serves unknown map URLs through the public SPA host', function (): void {
     $html = $this->get('/map/'.str_repeat('a', 22))->assertNotFound()->getContent();
 
-    expect($html)->toContain('<section class="tlb-card mb-4 p-5" lang="ar" dir="rtl" data-lang="ar">')
-        ->toContain('lang="en" dir="ltr" data-lang="en"');
+    expect($html)
+        ->toContain('id="root"')
+        ->toContain('data-portal="public"')
+        ->toContain('lang="en" dir="ltr"');
 });

@@ -10,7 +10,7 @@ declare(strict_types=1);
 | Source: docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md
 |
 | The same counts as scripts/ui-debt.sh. A count may go down. It must not
-| go up. Stage 11 requires every count to be 0. The ceilings are the
+| go up. Stage 9 requires every count to be 0. The ceilings are the
 | Stage 3.5–3.8 numbers: FilamentMain is gone, the old shell stylesheets
 | are deleted, and the shells no longer emit laralcn- or fi- classes.
 |
@@ -32,12 +32,12 @@ declare(strict_types=1);
 function uiDebtCeilings(): array
 {
     return [
-        'css_lines' => 20369,
+        'css_lines' => 0,
         'tm' => 0,
-        'fi' => 15,
+        'fi' => 0,
         'laralcn' => 0,
         'page_prefixes' => 0,
-        'filament_imports' => 21,
+        'filament_imports' => 0,
     ];
 }
 

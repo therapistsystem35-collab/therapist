@@ -52,7 +52,9 @@ it('serves the SPA host page with the panel classes, csrf meta, nonce and theme 
 
     $response->assertOk()
         ->assertSee('<div id="root"></div>', false)
-        ->assertSee('class="fi-body fi-panel-physio"', false)
+        ->assertSee('data-portal="physio"', false)
+        ->assertDontSee('fi-body', false)
+        ->assertDontSee('fi-panel-physio', false)
         ->assertSee('name="csrf-token"', false)
         ->assertSee('window.__theralinkSpa', false)
         ->assertSee('\u0022panel\u0022:\u0022physio\u0022', false)
@@ -67,7 +69,7 @@ it('serves the SPA host page with the panel classes, csrf meta, nonce and theme 
 it('applies each panel role middleware on the live urls', function (): void {
     $admin = User::factory()->admin()->create();
 
-    $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->assertSee('fi-panel-admin', false);
+    $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->assertSee('data-portal="admin"', false);
     $this->actingAs($admin)->get('/physio-dashboard')->assertRedirect('/admin-dashboard');
     $this->actingAs($admin)->get('/next/patient-dashboard')->assertRedirect('/patient-dashboard');
 

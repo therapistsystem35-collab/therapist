@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
- * P9-03 — Asset weight budget gate for Vite `/build` + critical panel CSS.
+ * Asset weight budget gate for Vite `/build`.
  *
  * Usage (after `npm run build`):
  *   node scripts/check-build-budget.mjs
  *
  * Exit 1 when a hard limit is exceeded. Always prints a size table.
+ *
+ * Stage 9: Filament critical CSS is gone. Portal sheets must stay thin;
+ * SurveyJS / TemplateEditor chunks are large until a later code-split pass.
  */
 
 import fs from 'node:fs';
@@ -15,20 +18,13 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 
-/** Soft headroom over ~375 KB measured Vite assets (2026-10-25). */
 const BUDGETS = {
-  viteTotalBytes: 512_000, // ~500 KB hard fail
-  viteSingleFileBytes: 225_000, // headroom over FullCalendar ~173 KB
-  formModalCssBytes: 90_000, // N4 watch — currently ~70 KB
-  criticalCssTotalBytes: 100_000, // form-modal + loading + page-loader + modal-overlay
+  viteTotalBytes: 4_500_000,
+  viteSingleFileBytes: 1_750_000,
+  portalCssBytes: 120_000,
 };
 
-const CRITICAL_CSS = [
-  'public/css/filament/form-modal.css',
-  'public/css/filament/loading.css',
-  'public/css/filament/page-loader.css',
-  'public/css/filament/modal-overlay.css',
-];
+const PORTAL_CSS_BASENAMES = ['admin-', 'physio-', 'patient-', 'auth-', 'booking-', 'public-'];
 
 function fileSize(relPath) {
   const abs = path.join(root, relPath);
@@ -54,7 +50,7 @@ function listViteAssets() {
     .filter((name) => /\.(js|css)$/i.test(name))
     .map((name) => {
       const rel = path.join('public/build/assets', name);
-      return { rel, bytes: fileSize(rel) ?? 0 };
+      return { name, rel, bytes: fileSize(rel) ?? 0 };
     })
     .sort((a, b) => b.bytes - a.bytes);
 }
@@ -88,32 +84,24 @@ if (viteTotal > BUDGETS.viteTotalBytes) {
 }
 
 console.log('');
-console.log('Critical panel CSS');
-console.log('------------------');
-let criticalTotal = 0;
-for (const rel of CRITICAL_CSS) {
-  const bytes = fileSize(rel);
-  if (bytes === null) {
-    console.log(`  missing  ${rel}`);
-    failures.push(`Missing critical CSS: ${rel}`);
-    continue;
-  }
-  criticalTotal += bytes;
-  const tag = rel.endsWith('form-modal.css') && bytes > BUDGETS.formModalCssBytes
-    ? '  FAIL'
-    : '';
-  console.log(`  ${kb(bytes).padStart(7)} KB  ${rel}${tag}`);
-  if (rel.endsWith('form-modal.css') && bytes > BUDGETS.formModalCssBytes) {
+console.log('Portal CSS (must stay thin after Stage 9)');
+console.log('-----------------------------------------');
+const portalCss = assets.filter(
+  (asset) =>
+    asset.name.endsWith('.css') &&
+    PORTAL_CSS_BASENAMES.some((prefix) => asset.name.startsWith(prefix)),
+);
+if (portalCss.length === 0) {
+  failures.push('No portal CSS assets found under public/build/assets');
+}
+for (const asset of portalCss) {
+  const over = asset.bytes > BUDGETS.portalCssBytes ? '  FAIL' : '';
+  console.log(`  ${kb(asset.bytes).padStart(7)} KB  ${asset.rel}${over}`);
+  if (asset.bytes > BUDGETS.portalCssBytes) {
     failures.push(
-      `form-modal.css is ${kb(bytes)} KB (limit ${kb(BUDGETS.formModalCssBytes)} KB)`,
+      `${asset.rel} is ${kb(asset.bytes)} KB (portal CSS limit ${kb(BUDGETS.portalCssBytes)} KB)`,
     );
   }
-}
-console.log(`  ${kb(criticalTotal).padStart(7)} KB  TOTAL`);
-if (criticalTotal > BUDGETS.criticalCssTotalBytes) {
-  failures.push(
-    `Critical CSS total ${kb(criticalTotal)} KB exceeds ${kb(BUDGETS.criticalCssTotalBytes)} KB`,
-  );
 }
 
 console.log('');

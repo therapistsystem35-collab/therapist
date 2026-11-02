@@ -273,7 +273,7 @@ it('uses a compact pagination that works without Tailwind classes', function ():
 });
 
 it('keeps blog.css free of physical left/right properties', function (): void {
-    $css = file_get_contents(public_path('css/filament/public/blog.css'));
+    $css = file_get_contents(public_path('css/site/blog.css'));
     $css = preg_replace('#/\*.*?\*/#s', '', $css);
 
     expect(preg_match_all('/(?<![-\w])(?:margin|padding|border|border-radius)-(?:left|right)\b|(?<![-\w])(?:left|right)\s*:|text-align\s*:\s*(?:left|right)|float\s*:\s*(?:left|right)|(?:top|bottom)-(?:left|right)-radius/i', $css, $matches))

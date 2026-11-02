@@ -10,11 +10,12 @@ it('places pain-map clicks on the canvas and serves the body chart through a pic
     $page = File::get(base_path('resources/js/spa/pages/physio/patients/CaseDetailPage.tsx'));
 
     expect($page)
-        ->toContain('pcd-pain-map-editor__canvas')
+        ->toContain('PainImage')
         ->toContain('<picture')
         ->toContain('type="image/avif"')
         ->toContain('type="image/webp"')
-        ->toContain('/Images/pain_image.png');
+        ->toContain('/Images/pain_image.png')
+        ->toContain('getBoundingClientRect');
 });
 
 it('ships compressed avif and webp artwork with a png fallback', function (): void {
@@ -35,7 +36,6 @@ it('serves the body chart through a picture element with modern sources', functi
     $page = File::get(base_path('resources/js/spa/pages/physio/patients/CaseDetailPage.tsx'));
 
     expect($page)
-        ->toContain('pcd-pain-map-picture')
         ->toContain('<picture')
         ->toContain('type="image/avif"')
         ->toContain('type="image/webp"')
@@ -43,7 +43,7 @@ it('serves the body chart through a picture element with modern sources', functi
 });
 
 it('excludes the image and marker layer from hit-testing so clicks land on the overlay container', function (): void {
-    $css = File::get(public_path('css/filament/Physio/Patient/painMap.css'));
+    $css = File::get(base_path('resources/js/spa/components/pain-map/painMap.css'));
 
     expect($css)
         ->toContain('.pcd-pain-map-picture')

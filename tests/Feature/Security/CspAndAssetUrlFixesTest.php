@@ -157,7 +157,8 @@ it('marks one-time Filament SPA layout inline scripts with data-navigate-once on
 
     expect($html)
         ->toContain('id="root"', false)
-        ->toContain('fi-panel-physio', false)
+        ->toContain('data-portal="physio"', false)
+        ->not->toContain('fi-panel-physio', false)
         ->toMatch('/<script(?=[^>]*nonce="[^"]+")[^>]*>\s*window\.__theralinkCsp/s')
         ->not->toContain('window.filamentData')
         ->not->toContain('filament-realtime');

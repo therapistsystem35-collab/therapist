@@ -39,9 +39,11 @@ count_grep() {
 }
 
 css_lines=0
-while IFS= read -r -d '' file; do
-    css_lines=$((css_lines + $(wc -l < "$file")))
-done < <(find public/css/filament -type f -print0)
+if [[ -d public/css/filament ]]; then
+    while IFS= read -r -d '' file; do
+        css_lines=$((css_lines + $(wc -l < "$file")))
+    done < <(find public/css/filament -type f -print0)
+fi
 
 tm=$(count_grep '\btm-[A-Za-z0-9_-]+' resources/js/spa "${code_includes[@]}")
 fi_code=$(count_grep '\bfi-[A-Za-z0-9_-]+' resources/js/spa "${code_includes[@]}")

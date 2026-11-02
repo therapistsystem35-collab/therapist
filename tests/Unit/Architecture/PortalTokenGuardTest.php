@@ -18,7 +18,22 @@ declare(strict_types=1);
 |
 */
 
-const PORTAL_TOKEN_REPORT_MODE = true;
+const PORTAL_TOKEN_REPORT_MODE = false;
+
+/**
+ * Canvas / third-party CSS may keep vendor hex. Counted separately from kit TSX.
+ *
+ * @return list<string>
+ */
+function portalTokenCanvasCssBasenames(): array
+{
+    return [
+        'fullcalendar.css',
+        'surveyjs-physio.css',
+        'painMap.css',
+        'page-loader.css',
+    ];
+}
 
 /**
  * @return array{hex: int, functional: int, primary: int}
@@ -26,8 +41,8 @@ const PORTAL_TOKEN_REPORT_MODE = true;
 function portalTokenCeilings(): array
 {
     return [
-        'hex' => 60,
-        'functional' => 12,
+        'hex' => 0,
+        'functional' => 0,
         'primary' => 0,
     ];
 }
@@ -39,6 +54,7 @@ function portalTokenColorFiles(): array
 {
     $root = dirname(__DIR__, 3);
     $files = [];
+    $canvas = portalTokenCanvasCssBasenames();
 
     $spa = $root.'/resources/js/spa';
     if (is_dir($spa)) {
@@ -60,9 +76,13 @@ function portalTokenColorFiles(): array
         );
 
         foreach ($iterator as $file) {
-            if ($file->isFile() && $file->getExtension() === 'css') {
-                $files[] = $file->getPathname();
+            if (! $file->isFile() || $file->getExtension() !== 'css') {
+                continue;
             }
+            if (in_array($file->getBasename(), $canvas, true)) {
+                continue;
+            }
+            $files[] = $file->getPathname();
         }
     }
 
@@ -117,6 +137,10 @@ function portalTokenPrimaryFiles(): array
         }
 
         if (portalTokenIsAllowedPrimaryFile($file->getPathname())) {
+            continue;
+        }
+
+        if (in_array($file->getBasename(), portalTokenCanvasCssBasenames(), true)) {
             continue;
         }
 

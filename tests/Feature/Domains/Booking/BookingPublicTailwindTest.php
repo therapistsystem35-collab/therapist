@@ -23,7 +23,7 @@ it('loads one Tailwind entry through Vite and no plain booking stylesheet', func
 
 it('keeps the public site fonts and palette in the Tailwind entry', function (): void {
     $css = (string) file_get_contents(resource_path('css/booking-public.css'));
-    $site = (string) file_get_contents(public_path('css/filament/public/home.css'));
+    $site = (string) file_get_contents(public_path('css/site/home.css'));
 
     expect($css)->toContain("@source '../views/booking'")
         ->and($css)->toContain("'Manrope'")->toContain("'IBM Plex Sans Arabic'")
