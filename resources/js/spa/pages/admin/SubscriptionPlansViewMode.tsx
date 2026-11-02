@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { CheckIcon, RectangleStackIcon, TagIcon } from '@heroicons/react/24/outline';
+import { RectangleStackIcon, TagIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '../../components/ui/Button';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { PricingCard } from '../../components/ui/PricingCard';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -28,77 +30,65 @@ export function SubscriptionPlansViewModePage() {
 
   return (
     <Page>
-      <div className="plans-view-mode">
-        <PageHeader title="View mode - react" subtitle="How active plans look for a selected billing period." />
-        <div className="plans-view-mode__shell">
-          <div className="plans-view-mode__billing-bar" aria-label="Billing period">
-            <span className="plans-view-mode__billing-label">Billing period</span>
-            <div className="plans-view-mode__billing-toggle" role="tablist" aria-label="Select billing months">
-              {periods.map((value) => (
-                <Button key={value} type="button" variant={months === value ? 'primary' : 'secondary'} aria-pressed={months === value} onClick={() => setMonths(value)}>
-                  {value === 1 ? '1 mo' : `${value} mo`}
-                </Button>
-              ))}
-            </div>
-          </div>
-          {plans.length === 0 && !preview.isLoading ? (
-            <EmptyState icon={RectangleStackIcon} title="No active plans to preview" description="Activate a subscription plan in management mode to see it here." />
-          ) : (
-            <div className="plans-view-mode__grid" aria-live="polite">
-              {plans.map((plan) => {
-                const period = plan.periods[String(months)];
-                return (
-                  <article key={plan.id} className={`plans-view-mode__card${period?.available ? '' : ' plans-view-mode__card--unavailable'}`} aria-label={`${plan.name} plan card`}>
-                    <div className="plans-view-mode__card-top">
-                      <div>
-                        <h3 className="plans-view-mode__card-name">{plan.name}</h3>
-                        <p className="plans-view-mode__card-desc">{plan.desc !== '' ? plan.desc : 'Subscription tier'}</p>
-                      </div>
-                      <span className="admin-dashboard__badge admin-dashboard__badge--success">Active</span>
-                    </div>
-                    <div className="plans-view-mode__pricing" aria-label="Price for selected period">
-                      {period?.available ? (
-                        <div className="plans-view-mode__pricing-inner">
-                          {period.has_discount ? (
-                            <div className="plans-view-mode__price-stack">
-                              <span className="plans-view-mode__price-original">{period.base_total_label}</span>
-                              <span className="plans-view-mode__price-amount">{period.discounted_total_label}</span>
-                            </div>
-                          ) : <span className="plans-view-mode__price-amount">{period.base_total_label}</span>}
-                          <p className="plans-view-mode__price-period">for {periodLabel}</p>
-                          <p className="plans-view-mode__price-monthly">{plan.monthly_price_label} / month</p>
-                        </div>
-                      ) : (
-                        <div className="plans-view-mode__pricing-unavailable">
-                          <p className="plans-view-mode__pricing-unavailable-title">Not offered</p>
-                          <p className="plans-view-mode__pricing-unavailable-copy">This plan is not available for {periodLabel}.</p>
-                        </div>
-                      )}
-                    </div>
-                    {period?.available && period.has_discount && period.discount && (
-                      <div className="plans-view-mode__discount-badge" aria-label="Active discount">
-                        <TagIcon className="plans-view-mode__discount-icon" />
-                        <div className="plans-view-mode__discount-copy">
-                          <span className="plans-view-mode__discount-label">{period.discount.label}</span>
-                          <span className="plans-view-mode__discount-expiry">{period.discount.expiry_label}</span>
-                        </div>
-                      </div>
+      <PageHeader title="View mode" subtitle="How active plans look for a selected billing period." />
+      <SegmentedControl
+        label="Billing period"
+        value={String(months)}
+        options={periods.map((value) => ({ value: String(value), label: value === 1 ? '1 mo' : `${value} mo` }))}
+        onChange={(value) => setMonths(Number(value))}
+      />
+      {plans.length === 0 && !preview.isLoading ? (
+        <EmptyState icon={RectangleStackIcon} title="No active plans to preview" description="Activate a subscription plan in management mode to see it here." />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-live="polite">
+          {plans.map((plan) => {
+            const period = plan.periods[String(months)];
+            const price = !period?.available
+              ? 'Not offered'
+              : period.has_discount
+                ? period.discounted_total_label
+                : period.base_total_label;
+            return (
+              <PricingCard
+                key={plan.id}
+                name={(
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span>{plan.name}</span>
+                    <Badge tone="success">Active</Badge>
+                  </span>
+                )}
+                price={(
+                  <span className="flex flex-col gap-1">
+                    {period?.available && period.has_discount ? <span>{period.base_total_label}</span> : null}
+                    <span>{price}</span>
+                    {period?.available ? (
+                      <>
+                        <span>for {periodLabel}</span>
+                        <span>{plan.monthly_price_label} / month</span>
+                      </>
+                    ) : (
+                      <span>This plan is not available for {periodLabel}.</span>
                     )}
-                    <div className="plans-view-mode__meta" aria-label="Plan limits">
-                      <div className="plans-view-mode__meta-item"><span className="plans-view-mode__meta-label">Max patients</span><span className="plans-view-mode__meta-value">Up to {plan.max_patients.toLocaleString()}</span></div>
-                      <div className="plans-view-mode__meta-item"><span className="plans-view-mode__meta-label">Storage</span><span className="plans-view-mode__meta-value">{plan.max_storage_label}</span></div>
-                    </div>
-                    <ul className="plans-view-mode__features" aria-label="Included features">
-                      <li className="plans-view-mode__feature"><CheckIcon className="plans-view-mode__check-icon" /><span>Up to {plan.max_patients.toLocaleString()} patients</span></li>
-                      <li className="plans-view-mode__feature"><CheckIcon className="plans-view-mode__check-icon" /><span>{plan.max_storage_label} total storage</span></li>
-                    </ul>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+                  </span>
+                )}
+                features={[
+                  ...(period?.available && period.has_discount && period.discount
+                    ? [`${period.discount.label} · ${period.discount.expiry_label}`]
+                    : []),
+                  `Up to ${plan.max_patients.toLocaleString()} patients`,
+                  `${plan.max_storage_label} total storage`,
+                ]}
+                action={period?.available && period.has_discount && period.discount ? (
+                  <span className="flex items-center gap-2">
+                    <TagIcon width={16} height={16} aria-hidden="true" />
+                    <span>{period.discount.label}</span>
+                  </span>
+                ) : undefined}
+              />
+            );
+          })}
         </div>
-      </div>
+      )}
     </Page>
   );
 }
