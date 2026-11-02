@@ -1,21 +1,20 @@
+import { Text } from '../../../components/ui/Text';
 import { Textarea } from '../../../components/form/Textarea';
 import { Select } from '../../../components/form/Select';
 import { Input } from '../../../components/form/Input';
 import { Field } from '../../../components/form/Field';
+import { Fieldset } from '../../../components/form/Fieldset';
+import { MonthGrid } from '../../../components/calendar/MonthGrid';
+import { Avatar } from '../../../components/ui/Avatar';
+import { InlineLink } from '../../../components/ui/InlineLink';
+import { LegendGroup } from '../../../components/ui/LegendGroup';
+import { MetaItem } from '../../../components/ui/MetaItem';
+import { PopoverAnchor, PopoverPanel } from '../../../components/ui/Popover';
 import { Button } from '../../../components/ui/Button';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import {
-  BuildingOffice2Icon,
-  CalendarDaysIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ClockIcon,
-  DocumentTextIcon,
-  HomeIcon,
-  InformationCircleIcon,
-} from '../../../components/icons';
+import { BuildingOffice2Icon, CalendarDaysIcon, ClockIcon, DocumentTextIcon, HomeIcon, Icon, InformationCircleIcon } from '../../../components/icons';
 import { ConfirmModal } from '../../../components/modal/ConfirmModal';
 import { FormModal } from '../../../components/modal/FormModal';
 import { Alert } from '../../../components/ui/Alert';
@@ -100,7 +99,6 @@ type BookingForm = {
 };
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 function firstError(error: unknown): string {
   const body = (error as { response?: { data?: { message?: string; errors?: Record<string, string[]> } } }).response?.data;
@@ -219,7 +217,7 @@ export function AppointmentsChainPage(): ReactNode {
   }
 
   if (query.isPending) {
-    return <Page><p className="text-control text-muted">Loading appointments…</p></Page>;
+    return <Page><Text tone="muted">Loading appointments…</Text></Page>;
   }
 
   if (!query.data) {
@@ -272,15 +270,15 @@ export function AppointmentsChainPage(): ReactNode {
           title="Appointments"
           subtitle={data.name}
           meta={(
-            <span className="text-control text-muted">
+            <Text as="span" tone="muted">
               {data.appointments.length} {data.appointments.length === 1 ? 'visit' : 'visits'}
               {data.file_no ? ` · File No ${data.file_no}` : ''}
-            </span>
+            </Text>
           )}
           actions={(
             <Cluster>
               {data.appointments.length > 0 ? (
-                <div ref={filterRef} className="relative">
+                <PopoverAnchor ref={filterRef}>
                   <Cluster>
                     <Button
                       variant="secondary"
@@ -289,7 +287,7 @@ export function AppointmentsChainPage(): ReactNode {
                       aria-controls="chain-filter-calendar"
                       onClick={() => { setLegendOpen(false); setFilterOpen((open) => !open); }}
                     >
-                      <CalendarDaysIcon className="size-4" aria-hidden="true" />
+                      <Icon icon={CalendarDaysIcon} />
                       {filterLabel}
                       {filterDate && filteredCount > 0 ? ` (${filteredCount})` : ''}
                     </Button>
@@ -298,84 +296,52 @@ export function AppointmentsChainPage(): ReactNode {
                     ) : null}
                   </Cluster>
                   {filterOpen ? (
-                    <div id="chain-filter-calendar" className="absolute end-0 z-20 mt-2 w-72 rounded-card border border-border bg-surface p-3 shadow-overlay">
+                    <PopoverPanel id="chain-filter-calendar" width="md">
                       <div role="dialog" aria-label="Filter appointments by date">
-                        <Stack gap="3">
-                          <Cluster>
-                            <Button variant="secondary" type="button" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
-                              <ChevronLeftIcon className="size-4" aria-hidden="true" />
-                            </Button>
-                            <p className="me-auto text-control font-semibold text-foreground">{MONTHS[month - 1]} {year}</p>
-                            <Button variant="secondary" type="button" aria-label="Next month" onClick={() => shiftMonth(1)}>
-                              <ChevronRightIcon className="size-4" aria-hidden="true" />
-                            </Button>
-                          </Cluster>
-                          <div className="grid grid-cols-7 gap-1" aria-hidden="true">
-                            {WEEKDAYS.map((label) => <span key={label} className="text-center text-label text-muted">{label}</span>)}
-                          </div>
-                          <div className="grid grid-cols-7 gap-1" role="grid" aria-label="Month days">
-                            {cells.map((cell) => (
-                              <button
-                                key={`${cell.key}-${cell.inMonth ? 'in' : 'out'}`}
-                                type="button"
-                                role="gridcell"
-                                className={`flex min-h-10 flex-col items-center justify-center rounded-control text-label ${cell.inMonth ? 'text-foreground' : 'text-muted'} ${cell.isSelected ? 'bg-primary text-white' : cell.isToday ? 'border border-primary' : 'hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,var(--color-surface))]'}`}
-                                aria-pressed={cell.isSelected}
-                                aria-label={`${cell.count > 0 ? `${cell.count} appointment${cell.count === 1 ? '' : 's'} on ` : 'No appointments on '}${cell.key}`}
-                                onClick={() => { setFilterDate(cell.key); setFilterOpen(false); }}
-                              >
-                                <span>{cell.day}</span>
-                                {cell.count > 0 ? <span className="text-[0.65rem] opacity-80">{cell.count}</span> : null}
-                              </button>
-                            ))}
-                          </div>
-                          <p className="text-label text-muted">Days with visits show a count. Pick a day to filter the timeline.</p>
-                        </Stack>
+                        <MonthGrid
+                          title={`${MONTHS[month - 1]} ${year}`}
+                          cells={cells}
+                          cellLabel={(cell) => `${cell.count > 0 ? `${cell.count} appointment${cell.count === 1 ? '' : 's'} on ` : 'No appointments on '}${cell.key}`}
+                          onPrevious={() => shiftMonth(-1)}
+                          onNext={() => shiftMonth(1)}
+                          onPick={(key) => { setFilterDate(key); setFilterOpen(false); }}
+                          hint="Days with visits show a count. Pick a day to filter the timeline."
+                        />
                       </div>
-                    </div>
+                    </PopoverPanel>
                   ) : null}
-                </div>
+                </PopoverAnchor>
               ) : null}
 
-              <div ref={legendRef} className="relative">
+              <PopoverAnchor ref={legendRef}>
                 <Button variant="secondary" type="button" aria-expanded={legendOpen} aria-controls="chain-legend-panel" aria-label="Appointment legends" onClick={() => { setFilterOpen(false); setLegendOpen((open) => !open); }}>
-                  <InformationCircleIcon className="size-4" aria-hidden="true" />
+                  <Icon icon={InformationCircleIcon} />
                 </Button>
                 {legendOpen ? (
-                  <div id="chain-legend-panel" role="dialog" aria-label="Appointment legends" className="absolute end-0 z-20 mt-2 w-56 rounded-card border border-border bg-surface p-3 shadow-overlay">
+                  <PopoverPanel id="chain-legend-panel" role="dialog" label="Appointment legends">
                     <Stack gap="3">
-                      <div>
-                        <p className="text-label font-medium text-muted">Status</p>
-                        <ul className="mt-1 grid gap-1 text-control text-foreground">
-                          <li>Scheduled</li>
-                          <li>Completed</li>
-                          <li>Missed</li>
-                          <li>Cancelled</li>
-                        </ul>
-                      </div>
-                      <div>
-                        <p className="text-label font-medium text-muted">Type</p>
-                        <ul className="mt-1 grid gap-1 text-control text-foreground">
-                          <li>Initial</li>
-                          <li>Follow-up</li>
-                          <li>Re-assessment</li>
-                          <li>Discharge</li>
-                        </ul>
-                      </div>
-                      <div>
-                        <p className="text-label font-medium text-muted">Location</p>
-                        <ul className="mt-1 grid gap-1 text-control text-foreground">
-                          <li className="flex items-center gap-2"><BuildingOffice2Icon className="size-4" aria-hidden="true" /> Clinic</li>
-                          <li className="flex items-center gap-2"><HomeIcon className="size-4" aria-hidden="true" /> Private</li>
-                        </ul>
-                      </div>
+                      <LegendGroup
+                        title="Status"
+                        items={['Scheduled', 'Completed', 'Missed', 'Cancelled'].map((label) => ({ key: label, label }))}
+                      />
+                      <LegendGroup
+                        title="Type"
+                        items={['Initial', 'Follow-up', 'Re-assessment', 'Discharge'].map((label) => ({ key: label, label }))}
+                      />
+                      <LegendGroup
+                        title="Location"
+                        items={[
+                          { key: 'clinic', label: <><Icon icon={BuildingOffice2Icon} /> Clinic</> },
+                          { key: 'private', label: <><Icon icon={HomeIcon} /> Private</> },
+                        ]}
+                      />
                     </Stack>
-                  </div>
+                  </PopoverPanel>
                 ) : null}
-              </div>
+              </PopoverAnchor>
 
               <Button variant="primary" type="button" onClick={openBooking}>
-                <CalendarDaysIcon className="size-4" aria-hidden="true" />
+                <Icon icon={CalendarDaysIcon} />
                 Schedule
               </Button>
             </Cluster>
@@ -391,7 +357,7 @@ export function AppointmentsChainPage(): ReactNode {
             icon={CalendarDaysIcon}
             actions={(
               <Button variant="primary" type="button" onClick={openBooking}>
-                <CalendarDaysIcon className="size-4" aria-hidden="true" />
+                <Icon icon={CalendarDaysIcon} />
                 Schedule first visit
               </Button>
             )}
@@ -410,7 +376,7 @@ export function AppointmentsChainPage(): ReactNode {
                 title={(
                   <Cluster>
                     <time dateTime={appointment.date}>{appointment.date_label}</time>
-                    {appointment.time_label ? <span className="text-control font-normal text-muted">{appointment.time_label}</span> : null}
+                    {appointment.time_label ? <Text as="span" tone="muted" weight="regular">{appointment.time_label}</Text> : null}
                     {appointment.is_today ? <Badge>Today</Badge> : null}
                     {appointment.is_upcoming && !appointment.is_today ? <Badge tone="success">Upcoming</Badge> : null}
                   </Cluster>
@@ -427,26 +393,11 @@ export function AppointmentsChainPage(): ReactNode {
               >
                 <Stack gap="2">
                   <Cluster>
-                    {appointment.duration ? (
-                      <span className="inline-flex items-center gap-1 text-control text-muted">
-                        <ClockIcon className="size-4" aria-hidden="true" />
-                        {appointment.duration} min
-                      </span>
-                    ) : null}
-                    <span className="inline-flex items-center gap-1 text-control text-muted">
-                      {appointment.is_private
-                        ? <HomeIcon className="size-4" aria-hidden="true" />
-                        : <BuildingOffice2Icon className="size-4" aria-hidden="true" />}
-                      {appointment.location_label}
-                    </span>
-                    {appointment.injury_title ? (
-                      <span className="inline-flex items-center gap-1 text-control text-muted">
-                        <DocumentTextIcon className="size-4" aria-hidden="true" />
-                        {appointment.injury_title}
-                      </span>
-                    ) : null}
+                    {appointment.duration ? <MetaItem icon={ClockIcon}>{appointment.duration} min</MetaItem> : null}
+                    <MetaItem icon={appointment.is_private ? HomeIcon : BuildingOffice2Icon}>{appointment.location_label}</MetaItem>
+                    {appointment.injury_title ? <MetaItem icon={DocumentTextIcon}>{appointment.injury_title}</MetaItem> : null}
                   </Cluster>
-                  {appointment.notes ? <p className="text-control text-foreground">{appointment.notes}</p> : null}
+                  {appointment.notes ? <Text>{appointment.notes}</Text> : null}
                 </Stack>
               </Card>
             ))}
@@ -463,15 +414,15 @@ export function AppointmentsChainPage(): ReactNode {
           size="wide"
         >
           <form onSubmit={submitBooking}>
-            <fieldset disabled={save.isPending} className="contents">
+            <Fieldset disabled={save.isPending}>
               <Stack gap="4">
                 <Card title="Patient" subtitle="Patient is pre-filled for this visit.">
                   <Stack gap="3">
                     <Cluster>
-                      <span className="inline-flex size-10 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--color-primary)_16%,var(--color-surface))] text-control font-semibold text-primary" aria-hidden="true">{data.initials}</span>
+                      <Avatar size="md" tone="primary" fallback={data.initials} />
                       <div className="min-w-0">
-                        <p className="truncate font-medium text-foreground">{data.name}</p>
-                        {data.file_no ? <p className="text-control text-muted">{data.file_no}</p> : null}
+                        <Text weight="medium" truncate>{data.name}</Text>
+                        {data.file_no ? <Text tone="muted">{data.file_no}</Text> : null}
                       </div>
                     </Cluster>
                     {!data.reminders_enabled ? <Alert tone="warning">Reminders are off for this patient.</Alert> : null}
@@ -548,7 +499,7 @@ export function AppointmentsChainPage(): ReactNode {
                   <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save appointment</Button>
                 </Cluster>
               </Stack>
-            </fieldset>
+            </Fieldset>
           </form>
         </FormModal>
 
@@ -570,7 +521,7 @@ export function AppointmentsChainPage(): ReactNode {
                     value: (
                       <Stack gap="2">
                         <span>{detail.detail.timezone_name}</span>
-                        {detail.detail.timezone_note ? <span className="text-control font-normal text-muted">{detail.detail.timezone_note}</span> : null}
+                        {detail.detail.timezone_note ? <Text as="span" tone="muted" weight="regular">{detail.detail.timezone_note}</Text> : null}
                       </Stack>
                     ),
                   }] : []),
@@ -579,7 +530,7 @@ export function AppointmentsChainPage(): ReactNode {
                   { label: 'Status', value: <Badge tone={statusTone(detail.detail.status_value)}>{detail.detail.status_label}</Badge> },
                   ...(detail.detail.phone_display ? [{
                     label: 'Phone',
-                    value: <a className="text-primary underline-offset-2 hover:underline" href={`tel:${detail.detail.phone ?? ''}`}>{detail.detail.phone_display}</a>,
+                    value: <InlineLink href={`tel:${detail.detail.phone ?? ''}`}>{detail.detail.phone_display}</InlineLink>,
                   }] : []),
                   ...(detail.detail.notes ? [{ label: 'Notes', value: detail.detail.notes }] : []),
                 ]}
@@ -606,9 +557,9 @@ export function AppointmentsChainPage(): ReactNode {
           confirmDisabled={remove.isPending || pendingDelete === null}
           variant="danger"
         >
-          <p className="text-control text-foreground">
+          <Text>
             Are you sure you want to delete the appointment for <strong>{pendingDelete?.detail.patient_name || 'this patient'}</strong>?
-          </p>
+          </Text>
         </ConfirmModal>
       </Stack>
     </Page>

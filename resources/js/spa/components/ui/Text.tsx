@@ -17,6 +17,7 @@ const SIZE = {
 
 const WEIGHT = {
   normal: '',
+  regular: 'font-normal',
   medium: 'font-medium',
   semibold: 'font-semibold',
 } as const;

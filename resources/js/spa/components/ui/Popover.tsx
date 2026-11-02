@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { forwardRef, useId, useRef, useState, type ReactNode } from 'react';
 import { useClickOutside, useEscapeKey } from '../../lib/overlay';
 
 /** Panel opened as a dialog. InfoTip stays the info-icon popover. */
@@ -33,6 +33,41 @@ export function Popover({
           {typeof children === 'function' ? children(close) : children}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Positions a page-owned panel under its trigger. The page keeps the open state and outside-click ref. */
+export const PopoverAnchor = forwardRef<HTMLDivElement, { children?: ReactNode }>(function PopoverAnchor({ children }, ref) {
+  return (
+    <div ref={ref} className="relative">
+      {children}
+    </div>
+  );
+});
+
+/** The floating panel for a PopoverAnchor, opened under the trigger's end edge. */
+export function PopoverPanel({
+  id,
+  width = 'sm',
+  role,
+  label,
+  children,
+}: {
+  id: string;
+  width?: 'sm' | 'md';
+  role?: 'dialog';
+  label?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      id={id}
+      role={role}
+      aria-label={label}
+      className={`absolute end-0 z-20 mt-2 rounded-card border border-border bg-surface p-3 shadow-overlay ${width === 'md' ? 'w-72' : 'w-56'}`}
+    >
+      {children}
     </div>
   );
 }
