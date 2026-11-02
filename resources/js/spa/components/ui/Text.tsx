@@ -32,6 +32,7 @@ export function Text({
   clamp = false,
   title,
   id,
+  role,
   children,
 }: {
   as?: 'p' | 'span' | 'div' | 'strong' | 'h2' | 'h3';
@@ -44,6 +45,7 @@ export function Text({
   clamp?: boolean;
   title?: string;
   id?: string;
+  role?: 'alert' | 'status';
   children?: ReactNode;
 }) {
   const className = [SIZE[size], TONE[tone], WEIGHT[weight], truncate ? 'truncate' : '', preWrap ? 'whitespace-pre-wrap' : '', clamp ? 'line-clamp-3' : '']
@@ -51,7 +53,7 @@ export function Text({
     .join(' ');
 
   return (
-    <Tag className={className} title={title} id={id}>
+    <Tag className={className} title={title} id={id} role={role}>
       {children}
     </Tag>
   );

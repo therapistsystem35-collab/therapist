@@ -1,8 +1,12 @@
+import { Text } from '../../../components/ui/Text';
 import { Textarea } from '../../../components/form/Textarea';
 import { Select } from '../../../components/form/Select';
 import { Input } from '../../../components/form/Input';
 import { Field } from '../../../components/form/Field';
-import { Button } from '../../../components/ui/Button';
+import { Button, ButtonLink } from '../../../components/ui/Button';
+import { BoxList, BoxRow } from '../../../components/ui/BoxList';
+import { RowButton } from '../../../components/ui/RowButton';
+import { Subsection } from '../../../components/ui/Subsection';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -16,12 +20,11 @@ import { DetailHeader } from '../../../components/ui/DetailHeader';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Cluster, Grid, Stack } from '../../../components/ui/layout';
 import { Page } from '../../../components/ui/Page';
-import { Tabs } from '../../../components/ui/Tabs';
+import { TabLinks, Tabs } from '../../../components/ui/Tabs';
 import { PainMapImage, type PainMapPoint } from '../../../components/pain-map/PainMapImage';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';
-import { PanelLink } from '../../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { toast } from '../../../lib/toast/toast';
 
@@ -205,34 +208,25 @@ export function CaseDetailPage() {
   if (!data) {
     return (
       <Page>
-        <p className="text-control text-muted">{detail.isError ? 'This case could not be opened.' : 'Loading case…'}</p>
+        <Text tone="muted">{detail.isError ? 'This case could not be opened.' : 'Loading case…'}</Text>
       </Page>
     );
   }
 
   const filledActivities = data.activities.filter((field) => field.value);
-  const tabClass = (current: boolean) =>
-    `-mb-px shrink-0 border-b-2 px-3 py-2 text-control ${current ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted hover:text-foreground'}`;
-
   return (
     <Page>
       <Stack gap="6">
 
-        <nav className="flex gap-1 overflow-x-auto border-b border-border" aria-label="Patient record">
-          <PanelLink to={data.links.profile} className={tabClass(false)}>
-            Overview
-          </PanelLink>
-          <a
-            href={`/physio-dashboard/patients/case?patient_id=${encodeURIComponent(patientId)}&case_id=${encodeURIComponent(caseId)}`}
-            aria-current="page"
-            className={tabClass(true)}
-          >
-            Case
-          </a>
-          <PanelLink to={data.links.documents} className={tabClass(false)}>
-            Files
-          </PanelLink>
-        </nav>
+        <TabLinks
+          label="Patient record"
+          current="case"
+          tabs={[
+            { id: 'overview', label: 'Overview', to: data.links.profile },
+            { id: 'case', label: 'Case', to: `/physio-dashboard/patients/case?patient_id=${encodeURIComponent(patientId)}&case_id=${encodeURIComponent(caseId)}` },
+            { id: 'files', label: 'Files', to: data.links.documents },
+          ]}
+        />
 
         <DetailHeader
           title={data.title}
@@ -257,12 +251,9 @@ export function CaseDetailPage() {
               >
                 Add session
               </Button>
-              <PanelLink
-                to={`${data.links.documents}${data.closed ? '' : '&action=upload'}`}
-                className="inline-flex h-control items-center justify-center rounded-control border border-border bg-surface px-[0.85rem] text-control font-medium text-foreground hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,var(--color-surface))]"
-              >
+              <ButtonLink to={`${data.links.documents}${data.closed ? '' : '&action=upload'}`} variant="secondary">
                 Upload doc
-              </PanelLink>
+              </ButtonLink>
               {data.brief_enabled ? (
                 <Button variant="secondary" type="button" onClick={() => setBriefOpen(true)}>
                   Case brief
@@ -287,6 +278,7 @@ export function CaseDetailPage() {
           <div id="case-tab-panel-main" role="tabpanel" className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <Stack gap="4">
               <Card title="Case info">
+                <Stack gap="3">
                 <DescriptionList
                   columns={2}
                   items={[
@@ -311,28 +303,22 @@ export function CaseDetailPage() {
                   ]}
                 />
                 {!data.assessment_completed && !data.diagnose ? (
-                  <div className="mt-3">
-                    <Alert tone="neutral">
-                      Assign and fill a physical examination template first, then write the diagnosis here.
-                    </Alert>
-                  </div>
+                  <Alert tone="neutral">
+                    Assign and fill a physical examination template first, then write the diagnosis here.
+                  </Alert>
                 ) : null}
+                </Stack>
               </Card>
 
               <Card title="Pain map">
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-3 rounded-control border border-border bg-surface px-3 py-2 text-start hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,var(--color-surface))]"
+                <RowButton
+                  leading={<PainMapImage variant="thumb" points={data.pain_points} alt="Pain map thumbnail" />}
+                  title={`${data.pain_points.length} point${data.pain_points.length === 1 ? '' : 's'}`}
                   onClick={() => {
                     setPoints(data.pain_points);
                     setModal('pain');
                   }}
-                >
-                  <PainMapImage variant="thumb" points={data.pain_points} alt="Pain map thumbnail" />
-                  <span className="text-control text-foreground">
-                    {data.pain_points.length} point{data.pain_points.length === 1 ? '' : 's'}
-                  </span>
-                </button>
+                />
               </Card>
 
               <Cluster>
@@ -453,20 +439,15 @@ export function CaseDetailPage() {
                   {data.sessions.map((card) => {
                     const selected = sessionId === card.id;
                     return (
-                      <button
+                      <RowButton
                         key={card.id}
-                        type="button"
-                        className={`flex w-full flex-col items-start gap-1 rounded-control border px-3 py-2 text-start text-control ${selected ? 'border-primary bg-primary text-white' : 'border-border bg-surface text-foreground hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,var(--color-surface))]'}`}
+                        selected={selected}
+                        title={card.date_label}
+                        meta={`${card.duration ? `${card.duration} min` : ''}${card.pain_before !== null || card.pain_after !== null
+                          ? `${card.duration ? ' · ' : ''}Pain ${card.pain_before ?? '—'}→${card.pain_after ?? '—'}`
+                          : ''}`}
                         onClick={() => selectSession(card.id)}
-                      >
-                        <span className="font-medium">{card.date_label}</span>
-                        <span className={`text-label ${selected ? 'text-white/80' : 'text-muted'}`}>
-                          {card.duration ? `${card.duration} min` : ''}
-                          {card.pain_before !== null || card.pain_after !== null
-                            ? `${card.duration ? ' · ' : ''}Pain ${card.pain_before ?? '—'}→${card.pain_after ?? '—'}`
-                            : ''}
-                        </span>
-                      </button>
+                      />
                     );
                   })}
                 </Stack>
@@ -477,90 +458,85 @@ export function CaseDetailPage() {
               <Stack gap="4">
                 <Card title={session.data.date_label}>
                   <Stack gap="4">
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-control font-semibold text-foreground">Treatment</h3>
-                        {!data.closed ? (
-                          <Button variant="secondary" size="sm" type="button" onClick={() => { setTreatment(session.data?.treatment ?? ''); setModal('treatment'); }}>
-                            Edit
-                          </Button>
-                        ) : null}
-                      </div>
-                      <p className="whitespace-pre-wrap text-control text-foreground">
+                    <Subsection
+                      title="Treatment"
+                      actions={!data.closed ? (
+                        <Button variant="secondary" size="sm" type="button" onClick={() => { setTreatment(session.data?.treatment ?? ''); setModal('treatment'); }}>
+                          Edit
+                        </Button>
+                      ) : undefined}
+                    >
+                      <Text preWrap>
                         {session.data.treatment || 'No treatment notes'}
-                      </p>
-                    </div>
+                      </Text>
+                    </Subsection>
 
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-control font-semibold text-foreground">Exercises</h3>
-                        {!data.closed ? (
-                          <Button variant="secondary" size="sm" type="button" onClick={() => setModal('exercise')}>
-                            Add
-                          </Button>
-                        ) : null}
-                      </div>
+                    <Subsection
+                      title="Exercises"
+                      actions={!data.closed ? (
+                        <Button variant="secondary" size="sm" type="button" onClick={() => setModal('exercise')}>
+                          Add
+                        </Button>
+                      ) : undefined}
+                    >
                       {session.data.exercises.length === 0 ? (
                         <EmptyState size="compact" title="No exercises logged" description="Add an exercise to this session." />
                       ) : (
-                        <ul className="flex flex-col gap-1">
+                        <BoxList>
                           {session.data.exercises.map((row) => (
-                            <li key={row.id} className="rounded-control border border-border px-3 py-2 text-control">
+                            <BoxRow key={row.id}>
                               {row.name}
                               {row.sets ? ` · ${row.sets} sets` : ''}
                               {row.reps ? ` · ${row.reps} reps` : ''}
-                            </li>
+                            </BoxRow>
                           ))}
-                        </ul>
+                        </BoxList>
                       )}
-                    </div>
+                    </Subsection>
 
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-control font-semibold text-foreground">Templates</h3>
-                        {!data.closed ? (
-                          <Button variant="secondary" size="sm" type="button" onClick={() => setModal('template')}>
-                            Assign
-                          </Button>
-                        ) : null}
-                      </div>
+                    <Subsection
+                      title="Templates"
+                      actions={!data.closed ? (
+                        <Button variant="secondary" size="sm" type="button" onClick={() => setModal('template')}>
+                          Assign
+                        </Button>
+                      ) : undefined}
+                    >
                       {session.data.templates.length === 0 ? (
-                        <p className="text-control text-muted">No templates assigned</p>
+                        <Text tone="muted">No templates assigned</Text>
                       ) : (
-                        <ul className="flex flex-col gap-1">
+                        <BoxList>
                           {session.data.templates.map((row) => (
-                            <li key={row.id} className="flex items-center justify-between gap-2 rounded-control border border-border px-3 py-2 text-control">
-                              <span>{row.name}</span>
-                              <Badge tone={row.filled ? 'success' : 'neutral'}>{row.filled ? 'Filled' : 'Pending'}</Badge>
-                            </li>
+                            <BoxRow key={row.id} trailing={<Badge tone={row.filled ? 'success' : 'neutral'}>{row.filled ? 'Filled' : 'Pending'}</Badge>}>
+                              {row.name}
+                            </BoxRow>
                           ))}
-                        </ul>
+                        </BoxList>
                       )}
-                    </div>
+                    </Subsection>
 
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-control font-semibold text-foreground">Payment</h3>
-                        {!data.closed ? (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            type="button"
-                            onClick={() => {
-                              setAmount('');
-                              setPayDate(session.data?.date ?? '');
-                              setModal('payment');
-                            }}
-                          >
-                            Record
-                          </Button>
-                        ) : null}
-                      </div>
-                      <p className="text-control text-foreground">
+                    <Subsection
+                      title="Payment"
+                      actions={!data.closed ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          type="button"
+                          onClick={() => {
+                            setAmount('');
+                            setPayDate(session.data?.date ?? '');
+                            setModal('payment');
+                          }}
+                        >
+                          Record
+                        </Button>
+                      ) : undefined}
+                    >
+                      <Text>
                         {session.data.payment.total} · {session.data.payment.count} payment
                         {session.data.payment.count === 1 ? '' : 's'}
-                      </p>
-                    </div>
+                      </Text>
+                    </Subsection>
 
                     {!data.closed ? (
                       <Button
@@ -579,7 +555,7 @@ export function CaseDetailPage() {
               </Stack>
             ) : data.sessions.length > 0 ? (
               <Card>
-                <p className="text-control text-muted">Select a session to view treatment, exercises, templates, and payment.</p>
+                <Text tone="muted">Select a session to view treatment, exercises, templates, and payment.</Text>
               </Card>
             ) : null}
           </div>
@@ -600,14 +576,13 @@ export function CaseDetailPage() {
               {data.assessments.length === 0 ? (
                 <EmptyState title="No assessments yet" description="Assign a case template to start an assessment." size="compact" />
               ) : (
-                <ul className="flex flex-col gap-2">
+                <BoxList>
                   {data.assessments.map((row) => (
-                    <li key={row.id} className="flex items-center justify-between gap-3 rounded-control border border-border px-3 py-2">
-                      <span className="text-control text-foreground">{row.name}</span>
-                      <Badge tone={row.filled ? 'success' : 'neutral'}>{row.filled ? 'Done' : 'Pending'}</Badge>
-                    </li>
+                    <BoxRow key={row.id} trailing={<Badge tone={row.filled ? 'success' : 'neutral'}>{row.filled ? 'Done' : 'Pending'}</Badge>}>
+                      {row.name}
+                    </BoxRow>
                   ))}
-                </ul>
+                </BoxList>
               )}
             </Card>
           </div>
@@ -759,7 +734,7 @@ export function CaseDetailPage() {
                 {exercises.data.data.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
               </Select>
             </Field>
-          ) : <p className="text-control text-muted">No active exercises.</p>}
+          ) : <Text tone="muted">No active exercises.</Text>}
           <Cluster>
             <Button variant="primary" type="button" disabled={mutate.isPending || exerciseId === ''} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/exercises`, body: { exerciseForm_exercise_id: exerciseId } })} busy={mutate.isPending} busyLabel="Adding…">Add exercise</Button>
           </Cluster>
@@ -844,7 +819,7 @@ function BlockCard({ title, text, empty, onEdit }: { title: string; text: string
       title={title}
       actions={onEdit ? <Button variant="secondary" size="sm" type="button" onClick={onEdit}>Edit</Button> : undefined}
     >
-      {text ? <p className="whitespace-pre-wrap text-control text-foreground">{text}</p> : <p className="text-control text-muted">{empty}</p>}
+      {text ? <Text preWrap>{text}</Text> : <Text tone="muted">{empty}</Text>}
     </Card>
   );
 }
@@ -872,7 +847,7 @@ function TextModal({
     <FormModal title={title} open={open} dialogId={title} locked={busy} onClose={onClose}>
       <Stack gap="3">
         <Textarea value={value} onChange={(event) => onChange(event.target.value)} />
-        {error ? <p role="alert" className="text-control text-danger">{error}</p> : null}
+        {error ? <Text role="alert" tone="danger">{error}</Text> : null}
         <Button variant="primary" type="button" disabled={busy} onClick={onSave} busy={busy} busyLabel="Saving…">
           Save changes
         </Button>
