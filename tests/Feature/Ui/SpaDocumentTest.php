@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
 |--------------------------------------------------------------------------
-| SPA document guard (Stage 0, report mode)
+| SPA document guard (strict since Stage 9)
 |--------------------------------------------------------------------------
 |
 | Source: docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md (section 3.2)
