@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -129,5 +130,42 @@ describe('patient home API', function (): void {
             ->assertOk()
             ->assertJsonPath('data.relationships.0.expired', true)
             ->assertJsonPath('data.relationships.0.countdown', 'Expired');
+    });
+
+    it('dismisses a care-team notice for the owning patient and refuses another patient', function (): void {
+        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = patientHomeContext();
+        ['patient' => $other] = patientHomeContext();
+
+        Notification::query()->create([
+            'from_user_id' => $therapistUser->id,
+            'to_user_id' => $patientUser->id,
+            'title' => 'New therapist on your care team',
+            'message' => 'Dr. Jane Doe has been added to your care team.',
+            'type' => 'therapist_linked',
+            'status' => 'unread',
+        ]);
+
+        $this->actingAs($patientUser)
+            ->getJson('/api/patient/home')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.notices')
+            ->assertJsonPath('data.notices.0.title', 'New therapist on your care team');
+
+        $this->actingAs($patientUser)
+            ->postJson(patientHomeUrl((int) $patient->id, 'dismiss-notice'))
+            ->assertNoContent();
+
+        expect($patient->fresh()->care_team_notice_dismissed_at)->not->toBeNull();
+
+        $this->actingAs($patientUser)
+            ->getJson('/api/patient/home')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.notices');
+
+        $this->actingAs($patientUser)
+            ->postJson(patientHomeUrl((int) $other->id, 'dismiss-notice'))
+            ->assertNoContent();
+
+        expect($other->fresh()->care_team_notice_dismissed_at)->toBeNull();
     });
 });

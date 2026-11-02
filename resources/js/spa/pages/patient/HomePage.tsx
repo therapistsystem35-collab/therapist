@@ -1,20 +1,24 @@
-import { Button } from '../../components/ui/Button';
 import { useState } from 'react';
-import { DocumentTextIcon } from '@heroicons/react/24/outline';
+import { DocumentTextIcon, EnvelopeIcon, PhoneIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import { Alert } from '../../components/ui/Alert';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { List, ListRow } from '../../components/ui/List';
 import { Page } from '../../components/ui/Page';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { EmptyState } from '../../components/ui/EmptyState';
+import { StatCard, StatGrid } from '../../components/ui/StatCard';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
-import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
-import { cn } from '../../lib/cn';
 
 /**
  * Patient home — resources/views/filament/patient/pages/reports.blade.php
- * ("Your treatment"). Styles come from the patient panel stylesheet.
+ * ("Your treatment"). Kit components own the look.
  */
 
 type Relationship = {
@@ -45,6 +49,7 @@ type HomePayload = {
 
 export function HomePage() {
   usePageMeta({ title: 'Home' });
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const homeQuery = useQuery({
     queryKey: queryKeys.patient.home,
@@ -94,104 +99,86 @@ export function HomePage() {
 
   return (
     <Page>
-      {home?.guardian && (
-        <div className="pt-guardian-banner">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
-          </svg>
-          Viewing: {home.guardian.firstName}&rsquo;s account
-        </div>
-      )}
+      {home?.guardian ? (
+        <Alert tone="neutral" title="Viewing:">
+          {home.guardian.firstName}&rsquo;s account
+        </Alert>
+      ) : null}
 
-      {home && home.notices.length > 0 && (
-        <div className="pt-care-team-notices" role="status" aria-live="polite">
+      {home && home.notices.length > 0 ? (
+        <List label="Care team notices">
           {home.notices.map((notice) => (
-            <article key={notice.patientId} className="pt-care-team-notice">
-              <div className="pt-care-team-notice-body">
-                <p className="pt-care-team-notice-title">{notice.title}</p>
-                <p className="pt-care-team-notice-message">{notice.message}</p>
-              </div>
-              <Button variant="secondary"
-                type="button"
-
-                disabled={pendingAction === `dismiss:${notice.patientId}`}
-                aria-label="Dismiss notice"
-                onClick={() => run(`dismiss:${notice.patientId}`, () => dismiss.mutate(notice.patientId))}
-              >
-                Got it
-              </Button>
-            </article>
-          ))}
-        </div>
-      )}
-
-      {home?.canBook && (
-        <p>
-          <PanelLink className="pt-back-link" to="/patient-dashboard/book-appointment" data-book-appointment-link>
-            Book an appointment
-          </PanelLink>
-        </p>
-      )}
-
-      <div className="pt-page">
-        <PageHeader title="Your treatment" subtitle="Follow your care, review your sessions, and find your exercises." />
-
-        {home && (
-          <div className="pt-home-stats" role="group" aria-label="Care team summary">
-            <Stat value={home.stats.therapists} label={home.stats.therapists === 1 ? 'Therapist' : 'Therapists'} ariaLabel={`${home.stats.therapists} connected therapists`} />
-            <Stat value={home.stats.active} label="With active care" ariaLabel={`${home.stats.active} active ${home.stats.active === 1 ? 'therapist' : 'therapists'}`} />
-            <Stat value={home.stats.files} label="Files" ariaLabel={`${home.stats.files} total files`} />
-          </div>
-        )}
-
-        {home && home.relationships.length > 0 && (
-          <section className="pt-section therapists-section">
-            <p className="pt-section-label">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
-              </svg>
-              Your care team
-            </p>
-            <div className="pt-therapist-grid">
-              {home.relationships.map((relationship) => (
-                <TherapistCard
-                  key={relationship.encryptedId}
-                  relationship={relationship}
-                  busy={pendingAction === `approve:${relationship.encryptedId}` || pendingAction === `decline:${relationship.encryptedId}`}
-                  onApprove={() => run(`approve:${relationship.encryptedId}`, () => approve.mutate(relationship.encryptedId))}
-                  onDecline={() => run(`decline:${relationship.encryptedId}`, () => decline.mutate(relationship.encryptedId))}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {home && home.relationships.length === 0 && (
-          <section className="pt-section">
-            <EmptyState
-              title="No reports yet"
-              description="Your therapist hasn't shared any reports with you yet. Reports will appear here once they're available."
-              icon={DocumentTextIcon}
-              actions={
-                <span className="pt-badge pt-badge--amber">
-                  <span className="pt-badge-dot pt-badge-dot--amber" />
-                  Waiting for therapist
-                </span>
+            <ListRow
+              key={notice.patientId}
+              title={notice.title}
+              meta={notice.message}
+              trailing={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  busy={pendingAction === `dismiss:${notice.patientId}`}
+                  aria-label="Dismiss notice"
+                  onClick={() => run(`dismiss:${notice.patientId}`, () => dismiss.mutate(notice.patientId))}
+                >
+                  Got it
+                </Button>
               }
             />
-          </section>
-        )}
-      </div>
-    </Page>
-  );
-}
+          ))}
+        </List>
+      ) : null}
 
-function Stat({ value, label, ariaLabel }: { value: number; label: string; ariaLabel: string }) {
-  return (
-    <div className="pt-home-stat" role="img" aria-label={ariaLabel}>
-      <p className="pt-home-stat-value" aria-hidden="true">{value}</p>
-      <p className="pt-home-stat-label" aria-hidden="true">{label}</p>
-    </div>
+      <PageHeader
+        title="Your treatment"
+        subtitle="Follow your care, review your sessions, and find your exercises."
+        actions={
+          home?.canBook ? (
+            <Button variant="secondary" data-book-appointment-link onClick={() => navigate('/patient-dashboard/book-appointment')}>
+              Book an appointment
+            </Button>
+          ) : undefined
+        }
+      />
+
+      {home ? (
+        <StatGrid>
+          <StatCard
+            label={home.stats.therapists === 1 ? 'Therapist' : 'Therapists'}
+            value={home.stats.therapists}
+          />
+          <StatCard label="With active care" value={home.stats.active} />
+          <StatCard label="Files" value={home.stats.files} />
+        </StatGrid>
+      ) : null}
+
+      {home && home.relationships.length > 0 ? (
+        <div className="flex flex-col gap-4">
+          <h2>
+            <UserGroupIcon aria-hidden="true" /> Your care team
+          </h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            {home.relationships.map((relationship) => (
+              <TherapistCard
+                key={relationship.encryptedId}
+                relationship={relationship}
+                busy={pendingAction === `approve:${relationship.encryptedId}` || pendingAction === `decline:${relationship.encryptedId}`}
+                onApprove={() => run(`approve:${relationship.encryptedId}`, () => approve.mutate(relationship.encryptedId))}
+                onDecline={() => run(`decline:${relationship.encryptedId}`, () => decline.mutate(relationship.encryptedId))}
+              />
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {home && home.relationships.length === 0 ? (
+        <EmptyState
+          title="No reports yet"
+          description="Your therapist hasn't shared any reports with you yet. Reports will appear here once they're available."
+          icon={DocumentTextIcon}
+          actions={<Badge tone="warning">Waiting for therapist</Badge>}
+        />
+      ) : null}
+    </Page>
   );
 }
 
@@ -206,113 +193,103 @@ function TherapistCard({
   onApprove: () => void;
   onDecline: () => void;
 }) {
+  const navigate = useNavigate();
   const { therapist, status, isActive, caseCount, countdown, expired } = relationship;
   const recordUrl = `/patient-dashboard/therapist/${encodeURIComponent(relationship.encryptedId)}`;
 
-  return (
-    <article
-      className={cn(
-        'pt-therapist-card',
-        status === 'approved' && 'pt-therapist-card--approved',
-        status === 'pending' && 'pt-therapist-card--pending',
-        status === 'declined' && 'pt-therapist-card--declined',
-        status === 'not_applicable' && 'pt-therapist-card--waiting',
-      )}
-    >
-      <div className="pt-therapist-card-panel">
-        <div className="pt-therapist-card-identity">
-          <div className="pt-therapist-card-title-row">
-            <h3 className="pt-therapist-card-name">{therapist.name}</h3>
-            {isActive ? <span className="badge-active">Active</span> : <span className="badge-inactive">Inactive</span>}
-          </div>
-          <p className="pt-therapist-card-type">{therapist.type ?? 'Therapist'}</p>
-          <details className="pt-contact-details">
-            <summary>Contact therapist</summary>
-            <ul className="pt-therapist-card-contact">
-              {therapist.phone && (
-                <li>
-                  <a href={`tel:${therapist.phone}`} className="contact-link">
-                    <PhoneIcon />
-                    {therapist.phoneDisplay || therapist.phone}
-                  </a>
-                </li>
-              )}
-              {therapist.email && (
-                <li>
-                  <a href={`mailto:${therapist.email}`} className="contact-link">
-                    <MailIcon />
-                    {therapist.email}
-                  </a>
-                </li>
-              )}
-            </ul>
-          </details>
-          <div className="pt-therapist-card-tags">
-            {status === 'approved' && <span className="pt-therapist-tag pt-therapist-tag--sky">Access approved</span>}
-            {status === 'pending' && (
-              <>
-                <span className="pt-therapist-tag pt-therapist-tag--amber">Pending approval</span>
-                {countdown && <span className={cn('pt-therapist-tag pt-therapist-tag--countdown', expired && 'pt-therapist-tag--expired')}>{countdown}</span>}
-              </>
-            )}
-            {status === 'not_applicable' && <span className="pt-therapist-tag pt-therapist-tag--amber">Waiting for therapist</span>}
-            {status === 'declined' && <span className="pt-therapist-tag pt-therapist-tag--muted">Access declined</span>}
-          </div>
+  const statusBadges = (
+    <div className="flex flex-wrap gap-2">
+      {isActive ? <Badge tone="success">Active</Badge> : <Badge tone="neutral">Inactive</Badge>}
+      {status === 'approved' ? <Badge tone="success">Access approved</Badge> : null}
+      {status === 'pending' ? <Badge tone="warning">Pending approval</Badge> : null}
+      {status === 'pending' && countdown ? <Badge tone={expired ? 'danger' : 'warning'}>{countdown}</Badge> : null}
+      {status === 'not_applicable' ? <Badge tone="warning">Waiting for therapist</Badge> : null}
+      {status === 'declined' ? <Badge tone="neutral">Access declined</Badge> : null}
+    </div>
+  );
+
+  const contact = (
+    <div className="flex flex-col gap-2">
+      {therapist.phone ? (
+        <a href={`tel:${therapist.phone}`}>
+          <span className="sr-only">Phone: </span>
+          <PhoneIcon aria-hidden="true" /> {therapist.phoneDisplay || therapist.phone}
+        </a>
+      ) : null}
+      {therapist.email ? (
+        <a href={`mailto:${therapist.email}`}>
+          <span className="sr-only">Email: </span>
+          <EnvelopeIcon aria-hidden="true" /> {therapist.email}
+        </a>
+      ) : null}
+    </div>
+  );
+
+  if (status === 'approved') {
+    return (
+      <Card
+        title={therapist.name}
+        subtitle={therapist.type ?? 'Therapist'}
+        actions={
+          caseCount === 0 ? undefined : (
+            <Button
+              variant="primary"
+              aria-label={isActive ? `View treatment cases with ${therapist.name}` : `View past record for ${therapist.name}`}
+              onClick={() => navigate(recordUrl)}
+            >
+              {isActive ? 'View treatment' : 'View past record'}
+            </Button>
+          )
+        }
+      >
+        <div className="flex flex-col gap-3">
+          {statusBadges}
+          {contact}
+          {caseCount === 0 ? (
+            <EmptyState title="No records yet" description="Cases and shared reports will appear here once your therapist adds them." size="compact" />
+          ) : (
+            <p>
+              {caseCount === 1 ? '1 case on record' : `${caseCount} cases on record`}
+            </p>
+          )}
         </div>
+      </Card>
+    );
+  }
 
-        {status === 'approved' ? (
+  return (
+    <Card
+      title={therapist.name}
+      subtitle={therapist.type ?? 'Therapist'}
+      actions={
+        status === 'pending' && !expired ? (
           <>
-            <div className="mf-case-count">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z" />
-              </svg>
-              {caseCount === 0 ? 'No cases yet' : `${caseCount} ${caseCount === 1 ? 'case' : 'cases'} on record`}
-            </div>
-            <div className="pt-therapist-card-actions">
-              {caseCount === 0 ? (
-                <EmptyState title="No records yet" description="Cases and shared reports will appear here once your therapist adds them." size="compact" />
-              ) : isActive ? (
-                <PanelLink to={recordUrl}  aria-label={`View treatment cases with ${therapist.name}`}>
-                  View treatment
-                </PanelLink>
-              ) : (
-                <PanelLink to={recordUrl}  aria-label={`View past record for ${therapist.name}`}>
-                  View past record
-                </PanelLink>
-              )}
-            </div>
+            <Button variant="ghost" busy={busy} onClick={onDecline}>
+              Decline
+            </Button>
+            <Button variant="primary" busy={busy} onClick={onApprove}>
+              Approve
+            </Button>
           </>
+        ) : status === 'pending' && expired ? (
+          <Button variant="ghost" disabled>
+            Expired
+          </Button>
+        ) : status === 'not_applicable' ? (
+          <Button variant="ghost" disabled>
+            Awaiting access
+          </Button>
         ) : (
-          <div className="pt-therapist-card-actions">
-            {status === 'pending' && !expired && (
-              <>
-                <Button variant="ghost" type="button" disabled={busy} onClick={onDecline}>Decline</Button>
-                <Button variant="primary" type="button" disabled={busy} onClick={onApprove}>Approve</Button>
-              </>
-            )}
-            {status === 'pending' && expired && <Button variant="ghost" type="button" disabled>Expired</Button>}
-            {status === 'not_applicable' && <Button variant="ghost" type="button" disabled>Awaiting access</Button>}
-            {status !== 'pending' && status !== 'not_applicable' && <Button variant="ghost" type="button" disabled>Unavailable</Button>}
-          </div>
-        )}
+          <Button variant="ghost" disabled>
+            Unavailable
+          </Button>
+        )
+      }
+    >
+      <div className="flex flex-col gap-3">
+        {statusBadges}
+        {contact}
       </div>
-    </article>
-  );
-}
-
-function PhoneIcon() {
-  return (
-    <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.5 19.79 19.79 0 0 1 1.61 4.93 2 2 0 0 1 3.59 3h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 10.91a16 16 0 0 0 6 6l1.06-1.06a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
-    </svg>
-  );
-}
-
-function MailIcon() {
-  return (
-    <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-      <polyline points="22,6 12,12 2,6" />
-    </svg>
+    </Card>
   );
 }

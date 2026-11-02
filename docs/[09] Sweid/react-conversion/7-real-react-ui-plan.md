@@ -261,7 +261,7 @@ Every page also gets `Page` + `PageHeader` (or `DetailHeader` on detail pages), 
 
 | ✓ | Page | Size | Old CSS to delete | Build with | Notes |
 |---|---|---|---|---|---|
-| [ ] | `patient/HomePage.tsx` | 318 / 39 / 0 | `Patient/treatment-experience.css` (236) | `StatGrid`, `Card`, `List`/`ListRow`, `EmptyState`, `Badge` | `pt-*` 38. Uses `AdminPageHeader` today; switch to `PageHeader`. |
+| [x] | `patient/HomePage.tsx` | 318 / 39 / 0 | `Patient/treatment-experience.css` (236) | `StatGrid`, `Card`, `List`/`ListRow`, `EmptyState`, `Badge` | `pt-*` 38. Uses `AdminPageHeader` today; switch to `PageHeader`. |
 | [ ] | `patient/ProfilePage.tsx` | 656 / 70 / 3 | `Patient/Pages/profile.css` (493) | `SettingsSection`, `Field`/`Input`/`PhoneCountryInput`/`NationalitySelect`, `Avatar`, `Tabs`, `FormModal`, `ConfirmModal` | Largest Patient page (`pt-*` 67). |
 | [ ] | `patient/TherapistDetailPage.tsx` | 193 / 23 / 0 | `Patient/Pages/therapist-detail.css` (111) | `DetailHeader`, `DescriptionList`, `Card`, `Button` | `td-*`. |
 | [ ] | `patient/CaseDetailPage.tsx` | 762 / 70 / 1 | `Patient/Pages/case-detail.css` (587), `Patient/Pages/reports.css` (650) | `Tabs`, `Card`, `ChartCard`, `DataTable`, `Timeline`, `Badge`, `FormModal` | `cd-*` 57. The chart canvas stays Chart.js. |
