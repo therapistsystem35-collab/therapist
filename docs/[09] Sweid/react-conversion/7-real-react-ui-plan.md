@@ -1,7 +1,7 @@
 # Real React UI — the full plan
 
 **Date:** 2026-11-01
-**Status:** Stages 0–3, 5, 8, 9, and 10 done. The first Stage 11 check (2026-11-03) found leftovers. Next: Stages 10A–10D (icons in the kit, Physio record pages on the kit, land the working tree, clean Pest), then Stage 11.
+**Status:** Stages 0–3, 5, 8, 9, 10, and 10A done. The first Stage 11 check (2026-11-03) found leftovers. Next: Stages 10B–10D (Physio record pages on the kit, land the working tree, clean Pest), then Stage 11.
 **Comes after:** `6-design-system-plan.md` (Phases 0–8 done). This file replaces Phase 9 of that plan and adds the work that plan did not cover.
 **Verification:** automated only. No screenshots and no manual walkthroughs. Every step ends with the standard check (section 3.1).
 
@@ -88,7 +88,7 @@ The existing Pest API and feature tests stay. They prove behavior did not break 
 | 8 | Auth, booking, public app pages | 2–3 days |
 | 9 | Delete the old CSS | 1 day |
 | 10 | Remove Filament and Livewire from the backend | 2–3 days |
-| 10A | Icons: sizing back inside the kit, no `fi-*` in `NavIcon` | ½ day |
+| 10A ✅ | Icons: sizing back inside the kit, no `fi-*` in `NavIcon` | ½ day |
 | 10B | Finish the Physio record pages on the kit (contract guard green) | 3–4 days |
 | 10C | Land the working tree in reviewed commits | ½ day |
 | 10D | Clean test environment and the last real Pest failures | 1 day |
@@ -253,14 +253,15 @@ The first Stage 11 run stopped. The Architecture suite had 6 red tests and full 
 - The `design system warning list matches` failure is a symptom of the raw-button problem (10B). Regenerate `6-design-system-violations.md` with `UPDATE_DESIGN_SYSTEM_REPORT=1` after 10B.
 - `vite build` `EACCES` on `public/build/assets`: that folder is root-owned locally. A build to a temp directory succeeds and CI is not affected. Fix locally with `chown -R $(id -u):$(id -g) public/build`.
 
-#### Stage 10A — Icons: sizing inside the kit
+#### Stage 10A — Icons: sizing inside the kit ✅
 
 The icon move (kit `Icon` / `iconPaths.ts` / `RawSvg.tsx` replaced by `components/icons/`) made pages size Heroicons themselves. There are 66 `className="size-* shrink-0"` uses in pages, which breaks the "pages compose, components own the look" rule.
 
-- [ ] Pages render icons through `UiIcon` (`name`, `size: 'sm' | 'md' | 'lg'`) or pass a bare Heroicon to a kit slot (`Button icon`, `EmptyState icon`, `PageHeader` actions) that sizes it. No `className` on an icon inside `pages/**`.
-- [ ] Admin: `BroadcastModal`, `ExerciseDetails`, `Exercises`, `Patients`, `PlanDetails`, `SubscriptionPlans`, `Templates`, `TherapistDetails`, `Therapists`. Physio: every `size-*` hit in the 10B files.
-- [ ] `shells/shared/NavIcon.tsx`: replace `fi-icon fi-size-md` with `UiIcon` sizing (`shrink-0 size-5`). This brings `scripts/ui-debt.sh` `fi` back to 0 and makes the "shells do not use tm-, fi-, or laralcn-" test pass.
-- [ ] Green: `admin pages only use layout allowlist classNames`, `shells do not use …`, `UiDebtGuardTest`.
+- [x] Pages render icons through `Icon` (`icon`, `size: 'sm' | 'md' | 'lg'`), `UiIcon` (`name`, `size`), or `PhysioIcon`, or pass a bare Heroicon to a kit slot that sizes it (`EmptyState icon`). No `className`, `width`, `height`, or `style` on a Heroicon inside `pages/**`.
+- [x] Admin: `BroadcastModal`, `ExerciseDetails`, `Exercises`, `Patients`, `PlanDetails`, `SubscriptionPlans`, `Templates`, `TherapistDetails`, `Therapists`. Physio: every `size-*` hit in the 10B files. Also the `width={…} height={…}` icons on Admin `Admins`, `Analytics`, `Billing`, `CaseBriefLimits`, `CompanyExpenses`, `ContactSubmissions`, `Dashboard`, `Leads`, `Storage`, `SubscriptionPlansViewMode`, `SystemSettings`, Physio `settings/fields`, and the three `size-*` icons on shared `NotificationsPage` (16 px → `sm`, 18 and 20 px → `md`).
+- [x] `shells/shared/NavIcon.tsx`: no `fi-*`, and no `className` from callers. It takes `size` and renders the kit `Icon` (`md` by default, `sm` in the sidebar). The shell Heroicons that were only sized (`PhysioShell`, `PanelPageSearch` clear, `SidebarAccountFooter`, `MobileNav`) use `Icon` too.
+- [x] New guard in `DesignSystemContractGuardTest`: `pages size icons through the kit, not on the Heroicon`.
+- [x] Green: `admin pages only use layout allowlist classNames`, `shells do not use …`, `UiDebtGuardTest` (all counts 0), the architecture suite (58), `tsc`, build, and budget.
 
 #### Stage 10B — Finish the Physio record pages on the kit
 
@@ -279,12 +280,14 @@ These pages were ticked in section 6 but still write their own styling (non-allo
 
 The most common classes are `text-control` (49), `size-*` (44, handled in 10A), `text-muted` (34), `text-foreground` (29), `border` / `border-border` (26), `rounded-control` (12), `font-medium` (12), `text-label`, `px-*` / `py-*`, `hover:bg-*`, and `bg-surface`. Each one is a missing kit piece:
 
-- [ ] Text with a role → `components/ui/Text` (`tone`, `size`, `weight`, `truncate`) instead of `text-control text-muted` etc. on a `<p>`/`<span>`.
-- [ ] Bordered clickable tiles (pain-map thumb button, template cards, chain items) → `MediaCard` (`onClick`) or `List` rows. If neither fits, add one kit `Tile` component (listed in `ComponentKitGuardTest`) instead of per-page markup. The 4 raw `<button>`s become `Button` or that tile.
-- [ ] Pill and status chips → `Badge`.
-- [ ] Timeline markup in AppointmentsChain → `Timeline` `renderItem`.
-- [ ] One page per commit, in this order: AppointmentsChain, CaseDetail, PatientProfile, Templates, SubjectiveInfo, CaseDocuments, PatientRecordNav, Subscription. Re-tick its section 6 row when its classes leave the guard output.
-- [ ] Green: `physio pages and shells contain no raw controls`, `physio pages only use layout allowlist classNames`. Then regenerate `6-design-system-violations.md` so the warning-list test is green.
+- [x] Text with a role → `components/ui/Text` (`tone`, `size`, `weight`, `truncate`) instead of `text-control text-muted` etc. on a `<p>`/`<span>`.
+- [x] Bordered clickable tiles (pain-map thumb button, template cards, chain items) → `MediaCard` (`onClick`) or `List` rows. If neither fits, add one kit `Tile` component (listed in `ComponentKitGuardTest`) instead of per-page markup. The 4 raw `<button>`s become `Button` or that tile.
+- [x] Pill and status chips → `Badge`.
+- [x] Timeline markup in AppointmentsChain → `Timeline` `renderItem`.
+- [x] One page per commit, in this order: AppointmentsChain, CaseDetail, PatientProfile, Templates, SubjectiveInfo, CaseDocuments, PatientRecordNav, Subscription. Re-tick its section 6 row when its classes leave the guard output.
+- [x] Green: `physio pages and shells contain no raw controls`, `physio pages only use layout allowlist classNames`. Then regenerate `6-design-system-violations.md` so the warning-list test is green.
+
+**10B result (2026-11-03):** all 8 pages are on the kit, and the visit list in AppointmentsChain renders through `Timeline`. `DesignSystemContractGuardTest` 15/15, Architecture 57/57, `tests/Feature/Api` + `tests/Feature/Ui` 237/237, and `tsc` are green. `npm run budget` still fails on `main-*.js` (about 1,762 KB against a 1,709 KB limit). That predates 10B: the commit before it (`478554b3`) builds `main` at about 1,766 KB. Code-split `main` before Stage 11 instead of raising the limit.
 
 #### Stage 10C — Land the working tree
 
@@ -347,16 +350,16 @@ Every page also gets `Page` + `PageHeader` (or `DetailHeader` on detail pages), 
 | [x] | `physio/Exercises.tsx` | 294 / 73 / 0 | `Physio/Pages/exercises.css` (1,647), shared with ExerciseForm and ExerciseDetails | `Toolbar`, `FilterChips`, `MediaCard` grid, `DataTable` (list view), `SegmentedControl`, `EmptyState` | `exercise-*`/`exercises-*` 64. |
 | [x] | `physio/ExerciseForm.tsx` | 135 / 31 / 34 | (with Exercises) | `FormModal`, `Field`, `Input`, `Textarea`, `Select`, `UploadZone` | `tm-*` 34. |
 | [x] | `physio/ExerciseDetails.tsx` | 297 / 108 / 7 | `Physio/Pages/exercise-details.css` (1,018) | `DetailHeader`, `DescriptionList`, `Card`, `Tabs`, `FileList`, `ConfirmModal` | `pcd-*` 17. |
-| [ ] | `physio/Templates.tsx` | 260 / 38 / 2 | `Physio/Pages/templates.css` (2,657, minus any SurveyJS canvas rules) | `Toolbar`, `MediaCard` or `DataTable`, `FormModal`, `ConfirmModal`, `EmptyState` | `pcd-*` 22, `template-*` 21. |
+| [x] | `physio/Templates.tsx` | 260 / 38 / 2 | `Physio/Pages/templates.css` (2,657, minus any SurveyJS canvas rules) | `Toolbar`, `MediaCard` or `DataTable`, `FormModal`, `ConfirmModal`, `EmptyState` | `pcd-*` 22, `template-*` 21. |
 | [x] | `physio/TemplateEditorPage.tsx` | 189 / 17 / 3 | Non-canvas part of `Physio/Pages/surveyjs-physio.css` (2,189) | `PageHeader` with `actions` (save, preview), `Card` around the canvas | **Keep** the SurveyJS creator canvas CSS; move it to `components/survey/`. |
 | [x] | `physio/Settings.tsx` | 1,057 / 248 / 167 | `Physio/Pages/settings.css` (2,504), `Physio/Pages/booking-settings.css` (1,163) | `Tabs`, `SettingsSection`, every form control, `Switch`, `DataTable` (devices, working hours), `UploadZone` (logo), the 3 settings modals as `ConfirmModal`/`FormModal` | **Biggest page in the app.** First split it into one file per tab (`settings/Profile.tsx`, `settings/Booking.tsx`, `settings/Security.tsx`, …), then restyle. `tm-*` 167. |
-| [ ] | `physio/Subscription.tsx` | 524 / 172 / 10 | `Physio/Pages/subscription.css` (793) | `PricingCard`, `StatGrid` (usage), `DataTable` (invoices), `Pagination`, `ConfirmModal` | `physio-*` 129, `plans-*` 35. |
-| [ ] | `physio/patients/PatientProfilePage.tsx` | 752 / 141 / 46 | `Physio/Patient/patientDetails.css` (2,564) | `DetailHeader`, `Tabs`, `DescriptionList`, `DataTable`, `FileList`/`UploadZone`, `FormModal`, `Pagination` | `pp-*` 70, `cl-*` 12. |
-| [ ] | `physio/patients/SubjectiveInfoPage.tsx` | 551 / 85 / 5 | `Physio/Patient/patientSubjectiveInfo.css` (493) | `Card`, `Field`, `Textarea`, `RadioGroup`, `Checkbox`, `FormModal` | `si-*` 34, `pp-*` 39. |
+| [x] | `physio/Subscription.tsx` | 524 / 172 / 10 | `Physio/Pages/subscription.css` (793) | `PricingCard`, `StatGrid` (usage), `DataTable` (invoices), `Pagination`, `ConfirmModal` | `physio-*` 129, `plans-*` 35. |
+| [x] | `physio/patients/PatientProfilePage.tsx` | 752 / 141 / 46 | `Physio/Patient/patientDetails.css` (2,564) | `DetailHeader`, `Tabs`, `DescriptionList`, `DataTable`, `FileList`/`UploadZone`, `FormModal`, `Pagination` | `pp-*` 70, `cl-*` 12. |
+| [x] | `physio/patients/SubjectiveInfoPage.tsx` | 551 / 85 / 5 | `Physio/Patient/patientSubjectiveInfo.css` (493) | `Card`, `Field`, `Textarea`, `RadioGroup`, `Checkbox`, `FormModal` | `si-*` 34, `pp-*` 39. |
 | [x] | `physio/patients/MedicalHistoryPage.tsx` | 580 / 60 / 0 | `Physio/Patient/patientMedicalHistory.css` (307) | `Tabs`, `Card`, `DataTable`, `FileList`/`UploadZone`, `Field` | `mh-*` 35. |
-| [ ] | `physio/patients/CaseDetailPage.tsx` | 500 / 72 / 12 | `Physio/Patient/patientCaseDetail.css` (3,298), `Physio/Patient/patientCase.css` (416), `Physio/Patient/case-agent-brief.css` (544), `Physio/Patient/mobile-flow.css` (396), non-canvas part of `Physio/Patient/painMap.css` (237) | `DetailHeader`, `Tabs`, `Card`, `ChartCard`, `Timeline`, `FileList`/`UploadZone`, `FormModal` | **Largest CSS file in the app.** `pcd-*` 65. The pain map canvas keeps its own CSS. |
-| [ ] | `physio/patients/CaseDocumentsPage.tsx` | 295 / 62 / 0 | Its part of `Physio/physio-pcd-components.css` | `Tabs`, `FileList`, `UploadZone`, `DataTable` | `pcd-*` 87. |
-| [ ] | `physio/patients/AppointmentsChainPage.tsx` | 579 / 125 / 50 | `Physio/Patient/patientAppointmentsChain.css` (683) | `Timeline`, `Card`, `Badge`, `FormModal`, `Avatar` | `pac-*` 48, `leg-*` 20. |
+| [x] | `physio/patients/CaseDetailPage.tsx` | 500 / 72 / 12 | `Physio/Patient/patientCaseDetail.css` (3,298), `Physio/Patient/patientCase.css` (416), `Physio/Patient/case-agent-brief.css` (544), `Physio/Patient/mobile-flow.css` (396), non-canvas part of `Physio/Patient/painMap.css` (237) | `DetailHeader`, `Tabs`, `Card`, `ChartCard`, `Timeline`, `FileList`/`UploadZone`, `FormModal` | **Largest CSS file in the app.** `pcd-*` 65. The pain map canvas keeps its own CSS. |
+| [x] | `physio/patients/CaseDocumentsPage.tsx` | 295 / 62 / 0 | Its part of `Physio/physio-pcd-components.css` | `Tabs`, `FileList`, `UploadZone`, `DataTable` | `pcd-*` 87. |
+| [x] | `physio/patients/AppointmentsChainPage.tsx` | 579 / 125 / 50 | `Physio/Patient/patientAppointmentsChain.css` (683) | `Timeline`, `Card`, `Badge`, `FormModal`, `Avatar` | `pac-*` 48, `leg-*` 20. |
 | [x] | `physio/patients/PatientSessionPage.tsx` | 27 / 0 / 0 | `Physio/Patient/patientSessionDetail.css` (772): grep for its classes; delete if unused | — | Only redirects (returns `null`). Nothing to restyle. |
 | [x] | `physio/patients/PatientCasesPage.tsx` | 26 / 1 / 0 | — | `EmptyState` or the loader | Only redirects. Replace its `si-title` paragraph. |
 | [x] | Assigned templates and template fill-out (inside case and patient pages) | | `Physio/Patient/assigned-templates.css` (812), `Physio/Patient/template-fillout.css` (1,085) | `Card`, `List`, `Button`, SurveyJS form canvas | Grep for the `assigned-` and `template-fillout` classes and convert them with the page that hosts them. |
