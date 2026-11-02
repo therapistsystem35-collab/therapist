@@ -18,10 +18,9 @@ export interface LogoLoaderProps {
   overlay?: boolean;
   variant?: 'on-primary';
   srLabel?: string;
-  className?: string;
 }
 
-export function LogoLoader({ size = 'md', overlay = false, variant, srLabel = 'Loading', className }: LogoLoaderProps) {
+export function LogoLoader({ size = 'md', overlay = false, variant, srLabel = 'Loading' }: LogoLoaderProps) {
   const sizeKey = typeof size === 'string' && size in PRESET_WIDTHS ? (size as 'sm' | 'md' | 'lg') : null;
   const width = sizeKey !== null ? PRESET_WIDTHS[sizeKey] : typeof size === 'number' ? `${size}px` : String(size);
   const logoUrl = '/loadingspinner.png';
@@ -33,7 +32,6 @@ export function LogoLoader({ size = 'md', overlay = false, variant, srLabel = 'L
         sizeKey !== null && `tl-logo-loader--${sizeKey}`,
         overlay && 'tl-logo-loader--overlay',
         variant === 'on-primary' && 'tl-logo-loader--on-primary',
-        className,
       )}
       style={{ '--tl-logo-loader-width': width } as CSSProperties}
       role="status"

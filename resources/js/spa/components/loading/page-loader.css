@@ -94,6 +94,14 @@
     z-index: 40;
 }
 
+/* Route change inside a panel: covers only the shell body, sidebar + header stay usable. */
+.tl-page-loader.tl-page-loader--inline {
+    --tl-page-loader-bg: var(--color-surface, #ffffff);
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+}
+
 html.tl-css-pending .tl-page-loader#tl-css-gate,
 .tl-page-loader.is-active {
     opacity: 1;

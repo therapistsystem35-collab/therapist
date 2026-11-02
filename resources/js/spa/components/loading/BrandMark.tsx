@@ -15,7 +15,7 @@ const PRESET_WIDTHS: Record<'sm' | 'md' | 'lg', string> = {
 
 export const BRAND_MARK_LOGO_URL = '/Images/Logo-dashboards.svg';
 
-export function BrandMark({ size = 'lg', className }: { size?: BrandMarkSize; className?: string }) {
+export function BrandMark({ size = 'lg' }: { size?: BrandMarkSize }) {
   const sizeKey = typeof size === 'string' && size in PRESET_WIDTHS ? (size as 'sm' | 'md' | 'lg') : null;
   const width = sizeKey !== null ? PRESET_WIDTHS[sizeKey] : typeof size === 'number' ? `${size}px` : String(size);
 
@@ -25,7 +25,7 @@ export function BrandMark({ size = 'lg', className }: { size?: BrandMarkSize; cl
   } as CSSProperties;
 
   return (
-    <div className={cn('tl-brand-mark', sizeKey !== null && `tl-brand-mark--${sizeKey}`, className)} style={style} aria-hidden="true">
+    <div className={cn('tl-brand-mark', sizeKey !== null && `tl-brand-mark--${sizeKey}`)} style={style} aria-hidden="true">
       <div className="tl-brand-mark__frame">
         <img
           className="tl-brand-mark__img tl-brand-mark__img--reveal"
