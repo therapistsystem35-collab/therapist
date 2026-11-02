@@ -58,3 +58,6 @@ storage/debugbar/
 # Mobile pass screenshots and HTML dumps: local verification only, deleted after testing
 /docs/najdi/audits/mobile-screens/
 /storage/app/mobile-screens/
+
+# Production data dumps: never commit
+theralink-prod-*
