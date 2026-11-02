@@ -41,8 +41,8 @@
           as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{{ asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}?v={{ filemtime(public_path('css/filament/public/home.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/filament/public/policies.css') }}?v={{ filemtime(public_path('css/filament/public/policies.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/site/home.css') }}?v={{ filemtime(public_path('css/site/home.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/site/policies.css') }}?v={{ filemtime(public_path('css/site/policies.css')) }}">
 </head>
 <body class="tl-policies-page">
     @include('partials.public-nav')

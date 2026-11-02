@@ -35,8 +35,8 @@
           as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{{ asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}?v={{ filemtime(public_path('css/filament/public/home.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/filament/public/contact.css') }}?v={{ filemtime(public_path('css/filament/public/contact.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/site/home.css') }}?v={{ filemtime(public_path('css/site/home.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/site/contact.css') }}?v={{ filemtime(public_path('css/site/contact.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/public/contact-phone-picker.css') }}?v={{ filemtime(public_path('css/public/contact-phone-picker.css')) }}">
 </head>
 <body class="tl-contact-page">

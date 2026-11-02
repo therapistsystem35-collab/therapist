@@ -54,12 +54,12 @@
     <link rel="preload" href="{{ asset('Images/spin-images/patient records.webp') }}" as="image" type="image/webp">
 
     {{-- Shared nav / footer / .tl-btn tokens. Manrope is the face; Arabic glyphs fall through to Plex. --}}
-    <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}?v={{ filemtime(public_path('css/filament/public/home.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/site/home.css') }}?v={{ filemtime(public_path('css/site/home.css')) }}">
 
     {{-- Homepage-specific: hero, sections, plan cards --}}
     <link rel="stylesheet" href="{{ asset('css/public-home.css') }}?v={{ filemtime(public_path('css/public-home.css')) }}">
     {{-- Waiting list is below the fold — load non-blocking (CSP forbids onload attrs) --}}
-    <link id="tl-waiting-list-css" rel="stylesheet" href="{{ asset('css/filament/public/waiting-list.css') }}?v={{ filemtime(public_path('css/filament/public/waiting-list.css')) }}" media="print">
+    <link id="tl-waiting-list-css" rel="stylesheet" href="{{ asset('css/site/waiting-list.css') }}?v={{ filemtime(public_path('css/site/waiting-list.css')) }}" media="print">
     <script nonce="{{ $cspNonce }}">
         (function () {
             var link = document.getElementById('tl-waiting-list-css');
@@ -72,7 +72,7 @@
         })();
     </script>
     <noscript>
-        <link rel="stylesheet" href="{{ asset('css/filament/public/waiting-list.css') }}?v={{ filemtime(public_path('css/filament/public/waiting-list.css')) }}">
+        <link rel="stylesheet" href="{{ asset('css/site/waiting-list.css') }}?v={{ filemtime(public_path('css/site/waiting-list.css')) }}">
     </noscript>
 
     {{-- Structured data — SoftwareApplication (TheraLink is practice-management

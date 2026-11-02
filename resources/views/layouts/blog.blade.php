@@ -12,8 +12,8 @@
     @if (($locale ?? 'en') === 'ar')
         <link rel="preload" href="{{ asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
     @endif
-    <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}?v={{ filemtime(public_path('css/filament/public/home.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/filament/public/blog.css') }}?v={{ filemtime(public_path('css/filament/public/blog.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/site/home.css') }}?v={{ filemtime(public_path('css/site/home.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/site/blog.css') }}?v={{ filemtime(public_path('css/site/blog.css')) }}">
     <script src="{{ asset('js/blog.js') }}?v={{ filemtime(public_path('js/blog.js')) }}" defer nonce="{{ $cspNonce ?? '' }}"></script>
 </head>
 <body class="{{ $bodyClass ?? 'tl-blog-page' }}">
