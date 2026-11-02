@@ -3,7 +3,6 @@
    public/css/public-home.css
 
    Loads after:
-     fonts/filament/filament/inter/index.css
      css/filament/public/home.css  (nav / footer / .tl-btn / --tl-* / --marketing-*)
 
    Covers (homepage-only scope):

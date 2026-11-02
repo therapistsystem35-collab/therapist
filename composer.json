@@ -13,7 +13,6 @@
         "barryvdh/laravel-dompdf": "^3.1",
         "blade-ui-kit/blade-heroicons": "^2.6",
         "chillerlan/php-qrcode": "^5.0",
-        "gehrisandro/tailwind-merge-laravel": "^1.4",
         "giggsey/libphonenumber-for-php": "^9.0",
         "helgesverre/toon": "^3.2",
         "intervention/image": "^3.0",
@@ -32,13 +31,11 @@
         "fakerphp/faker": "^1.23",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.24",
-        "laravel/sail": "^1.41",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
         "pestphp/pest": "^4.3",
         "pestphp/pest-plugin-browser": "^4.0",
-        "pestphp/pest-plugin-laravel": "^4.0",
-        "safi/laralcn-ui": "^0.2"
+        "pestphp/pest-plugin-laravel": "^4.0"
     },
     "autoload": {
         "psr-4": {
