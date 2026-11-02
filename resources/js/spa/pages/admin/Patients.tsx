@@ -1,19 +1,26 @@
-import { useState, type ReactNode } from 'react';
-import { Button } from '../../components/ui/Button';
-import { Checkbox } from '../../components/form/Checkbox';
-import { Input } from '../../components/form/Input';
-import { RadioGroup } from '../../components/form/RadioGroup';
-import { Select } from '../../components/form/Select';
+import { useState } from 'react';
 import { UsersIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { TableOverlay } from '../../components/loading/TableOverlay';
+import { Checkbox } from '../../components/form/Checkbox';
+import { Field } from '../../components/form/Field';
+import { FilterSelect } from '../../components/form/FilterSelect';
+import { Input } from '../../components/form/Input';
+import { RadioGroup } from '../../components/form/RadioGroup';
+import { SearchInput } from '../../components/form/SearchInput';
+import { Select } from '../../components/form/Select';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { Avatar } from '../../components/ui/Avatar';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
 import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
+import { StatCard, StatGrid } from '../../components/ui/StatCard';
+import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -98,151 +105,222 @@ export function PatientsPage() {
   const stats = list.data?.stats;
   const filtered = applied.search !== '' || applied.therapist !== '' || applied.caseStatus !== 'all' || applied.accountStatus !== 'all';
 
+  const columns: DataTableColumn<Row>[] = [
+    {
+      key: 'patient',
+      header: 'Patient',
+      render: (row) => {
+        const href = row.id ? `/admin-dashboard/patient-detail?patient=${encodeURIComponent(row.id)}` : null;
+        return (
+          <span className="flex items-center gap-3">
+            <Avatar alt={row.name} fallback={row.initials} />
+            <span className="flex min-w-0 flex-col gap-1">
+              {href ? <PanelLink to={href}>{row.name}</PanelLink> : <span>{row.name}</span>}
+              <span>{row.file_no}</span>
+            </span>
+          </span>
+        );
+      },
+    },
+    {
+      key: 'therapist',
+      header: 'Assigned therapist',
+      render: (row) => {
+        const href = row.id ? `/admin-dashboard/patient-detail?patient=${encodeURIComponent(row.id)}` : null;
+        return (
+          <span className="flex min-w-0 flex-col gap-1">
+            {row.therapist?.id ? (
+              <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist.id)}`}>{row.therapist.name}</PanelLink>
+            ) : (
+              <span>{row.therapist?.name || '—'}</span>
+            )}
+            {row.therapist?.type ? <span>{row.therapist.type}</span> : null}
+            {row.relationship_count > 1 && href ? (
+              <PanelLink to={`${href}#linked-clinicians`}>+{row.relationship_count - 1} more</PanelLink>
+            ) : null}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'contact',
+      header: 'Contact',
+      render: (row) => (
+        <span className="flex min-w-0 flex-col gap-1">
+          <span>{row.email}</span>
+          <span>{row.phone_display}{row.phone_kind ? ` · ${row.phone_kind}` : ''}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (row) => (
+        <span className="flex flex-wrap items-center gap-2">
+          <Badge tone={row.case_variant === 'warning' ? 'warning' : 'neutral'}>{row.case_status}</Badge>
+          <Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? 'Active' : 'Disabled'}</Badge>
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (row) => {
+        const href = row.id ? `/admin-dashboard/patient-detail?patient=${encodeURIComponent(row.id)}` : null;
+        if (!href) return null;
+        return (
+          <span className="flex items-center gap-2">
+            <PanelLink to={href} aria-label="View details"><Icon name="eye" /></PanelLink>
+            <PanelLink to={`${href}&edit=identity`} aria-label="Edit"><Icon name="pencil" /></PanelLink>
+            <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon name="trash" />} aria-label="Unlink from therapist" onClick={() => { setUnlink(row); setUnlinkText(''); }} />
+            <Button variant="danger" type="button" size="sm" iconOnly icon={<XCircleIcon width={16} height={16} />} aria-label="Permanently delete patient account" title="Permanently delete patient account" onClick={() => { setHard(row); setHardText(''); setGuardianAck(false); }} />
+          </span>
+        );
+      },
+    },
+  ];
+
   return (
     <Page>
-      <div className="patients-page">
-        <PageHeader
-          title="Patients - react"
-          subtitle="Manage patient accounts across the platform."
-          actions={
-            <div className="patients-page__header-actions admin-page-actions">
-              <form className="patients-page__export-wrap" method="post" action="/admin-dashboard/exports/patients">
-                <Input type="hidden" name="_token" value={csrf()} />
-                {applied.search !== '' && <Input type="hidden" name="search" value={applied.search} />}
-                {applied.therapist !== '' && <Input type="hidden" name="therapist_search" value={applied.therapist} />}
-                {applied.caseStatus !== 'all' && <Input type="hidden" name="case_status" value={applied.caseStatus} />}
-                {applied.accountStatus !== 'all' && <Input type="hidden" name="account_status" value={applied.accountStatus} />}
-                <Button variant="secondary" type="submit">Export Excel</Button>
-                {filtered && <span className="patients-page__export-note">Exporting filtered results</span>}
-              </form>
-              <Button variant="primary" type="button" icon={<Icon size="sm" name="plus" />} onClick={() => setAddOpen(true)}>Add patient</Button>
-            </div>
-          }
+      <PageHeader
+        title="Patients"
+        subtitle="Manage patient accounts across the platform."
+        actions={
+          <span className="flex flex-wrap items-center gap-2">
+            <form method="post" action="/admin-dashboard/exports/patients" className="flex flex-wrap items-center gap-2">
+              <Input type="hidden" name="_token" value={csrf()} />
+              {applied.search !== '' && <Input type="hidden" name="search" value={applied.search} />}
+              {applied.therapist !== '' && <Input type="hidden" name="therapist_search" value={applied.therapist} />}
+              {applied.caseStatus !== 'all' && <Input type="hidden" name="case_status" value={applied.caseStatus} />}
+              {applied.accountStatus !== 'all' && <Input type="hidden" name="account_status" value={applied.accountStatus} />}
+              <Button variant="secondary" type="submit">Export Excel</Button>
+              {filtered ? <span>Exporting filtered results</span> : null}
+            </form>
+            <Button variant="primary" type="button" icon={<Icon size="sm" name="plus" />} onClick={() => setAddOpen(true)}>Add patient</Button>
+          </span>
+        }
+      />
+
+      <StatGrid>
+        <StatCard label="Total patients" value={(stats?.total ?? 0).toLocaleString()} delta="All patients on the platform" icon={<UsersIcon width={20} height={20} />} />
+        <StatCard label="Active accounts" value={(stats?.active ?? 0).toLocaleString()} delta="Can log in to the portal" tone="success" icon={<UsersIcon width={20} height={20} />} />
+        <StatCard label="Open cases" value={(stats?.open ?? 0).toLocaleString()} delta="At least one active injury" tone="primary" icon={<UsersIcon width={20} height={20} />} />
+        <StatCard label="Closed cases" value={(stats?.closed ?? 0).toLocaleString()} delta="No active injuries" icon={<UsersIcon width={20} height={20} />} />
+      </StatGrid>
+
+      <Toolbar
+        search={
+          <SearchInput
+            value={draft.search}
+            placeholder="Name, email, or phone..."
+            onChange={(value) => setDraft({ ...draft, search: value })}
+            onSubmit={() => setApplied({ ...draft, page: 1 })}
+          />
+        }
+        filters={
+          <>
+            <SearchInput
+              value={draft.therapist}
+              placeholder="Therapist name, phone, or email..."
+              onChange={(value) => setDraft({ ...draft, therapist: value })}
+              onSubmit={() => setApplied({ ...draft, page: 1 })}
+            />
+            <FilterSelect
+              label="Case status"
+              value={draft.caseStatus}
+              options={[
+                { value: 'all', label: 'All cases' },
+                { value: 'open', label: 'Open' },
+                { value: 'closed', label: 'Closed' },
+              ]}
+              onChange={(value) => setDraft({ ...draft, caseStatus: value })}
+            />
+            <FilterSelect
+              label="Account status"
+              value={draft.accountStatus}
+              options={[
+                { value: 'all', label: 'All accounts' },
+                { value: 'active', label: 'Active' },
+                { value: 'disabled', label: 'Disabled' },
+              ]}
+              onChange={(value) => setDraft({ ...draft, accountStatus: value })}
+            />
+            <Button variant="secondary" type="button" onClick={() => setApplied({ ...draft, page: 1 })}>Apply</Button>
+            <Button variant="secondary" type="button" onClick={() => { setDraft(EMPTY); setApplied(EMPTY); }}>Clear</Button>
+          </>
+        }
+      />
+
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id ?? row.email}
+        loading={list.isFetching}
+        empty={
+          <EmptyState
+            size="compact"
+            icon={UsersIcon}
+            title="No patients found"
+            description={filtered ? 'Try adjusting your filters.' : 'Add a patient to get started.'}
+          />
+        }
+      />
+
+      {meta ? (
+        <Pagination
+          variant="footer"
+          total={meta.total}
+          perPage={meta.per_page}
+          currentPage={meta.current_page}
+          hasMore={meta.current_page < meta.last_page}
+          hasPrev={meta.current_page > 1}
+          label="patients"
+          onNext={() => setApplied({ ...applied, page: applied.page + 1 })}
+          onPrev={() => setApplied({ ...applied, page: Math.max(1, applied.page - 1) })}
         />
+      ) : null}
 
-        <section className="patients-page__stats admin-stat-cards" aria-label="Patient statistics">
-          <Stat label="Total patients" value={stats?.total ?? 0} meta="All patients on the platform" />
-          <Stat label="Active accounts" value={stats?.active ?? 0} meta="Can log in to the portal" tone="success" />
-          <Stat label="Open cases" value={stats?.open ?? 0} meta="At least one active injury" tone="info" />
-          <Stat label="Closed cases" value={stats?.closed ?? 0} meta="No active injuries" tone="muted" />
-        </section>
+      <AddPatientModal open={addOpen} onClose={() => setAddOpen(false)} onCreated={refresh} />
 
-        <section className="patients-page__toolbar admin-patients-toolbar" aria-label="Patient filters and search">
-          <div className="patients-page__filterbar">
-            <div className="patients-page__filterbar-left" role="group" aria-label="Filter controls">
-              <Filter label="Search patients" htmlFor="patient-search" wide>
-                <Input id="patient-search" type="search" placeholder="Name, email, or phone..." value={draft.search} onChange={(event) => setDraft({ ...draft, search: event.target.value })} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); setApplied({ ...draft, page: 1 }); } }} />
-              </Filter>
-              <Filter label="Therapist" htmlFor="therapist-search" wide>
-                <Input id="therapist-search" type="search" placeholder="Name, phone, or email..." value={draft.therapist} onChange={(event) => setDraft({ ...draft, therapist: event.target.value })} />
-              </Filter>
-              <Filter label="Case status" htmlFor="patient-case-status-filter">
-                <Select id="patient-case-status-filter" value={draft.caseStatus} onChange={(event) => setDraft({ ...draft, caseStatus: event.target.value })}>
-                  <option value="all">All cases</option><option value="open">Open</option><option value="closed">Closed</option>
-                </Select>
-              </Filter>
-              <Filter label="Account status" htmlFor="patient-account-status-filter">
-                <Select id="patient-account-status-filter" value={draft.accountStatus} onChange={(event) => setDraft({ ...draft, accountStatus: event.target.value })}>
-                  <option value="all">All accounts</option><option value="active">Active</option><option value="disabled">Disabled</option>
-                </Select>
-              </Filter>
-              <div className="patients-page__filter patients-page__filterbar-actions">
-                <span className="patients-page__label patients-page__label--spacer" aria-hidden="true">&nbsp;</span>
-                <div className="patients-page__filter-actions">
-                  <Button variant="secondary" type="button" onClick={() => setApplied({ ...draft, page: 1 })}>Apply</Button>
-                  <Button variant="secondary" type="button" onClick={() => { setDraft(EMPTY); setApplied(EMPTY); }}>Clear</Button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+      <ConfirmModal
+        title="Unlink patient?"
+        subtitle="Type DELETE to confirm."
+        dialogId="unlink-patient"
+        open={unlink !== null}
+        locked={unlinkMutation.isPending}
+        onClose={() => setUnlink(null)}
+        onConfirm={() => unlink?.id && unlinkMutation.mutate(unlink.id)}
+        confirmLabel="Unlink"
+        busy={unlinkMutation.isPending}
+        busyLabel="Unlinking…"
+        confirmDisabled={unlinkText !== 'DELETE' || unlinkMutation.isPending}
+        variant="danger"
+      >
+        <p>Remove <strong>{unlink?.name}</strong> from {unlink?.therapist?.name || 'this therapist'}?</p>
+        <Input value={unlinkText} onChange={(event) => setUnlinkText(event.target.value)} placeholder="DELETE" aria-label="Type DELETE to confirm" />
+      </ConfirmModal>
 
-        <section className="patients-page__table-section tl-loading-table-anchor relative" aria-label="Patients table">
-          <TableOverlay show={list.isFetching} />
-          {rows.length === 0 && !list.isLoading ? (
-            <EmptyState size="compact" icon={UsersIcon} title="No patients found" description={filtered ? 'Try adjusting your filters.' : 'Add a patient to get started.'} />
-          ) : (
-            <div className="patients-table-wrap admin-patients-table">
-              <table className="patients-page__table">
-                <thead>
-                  <tr>
-                    <th className="patients-page__col-patient">Patient</th>
-                    <th className="patients-page__col-therapist">Assigned therapist</th>
-                    <th className="patients-page__col-contact col-contact">Contact</th>
-                    <th className="patients-page__col-status">Status</th>
-                    <th className="patients-page__col-actions" aria-label="Actions" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => {
-                    const href = row.id ? `/admin-dashboard/patient-detail?patient=${encodeURIComponent(row.id)}` : null;
-                    return (
-                      <tr key={row.id ?? row.email} className="patients-page__row">
-                        <td className="patients-page__col-patient">
-                          <div className="patients-page__name">
-                            <span className="patients-page__avatar" aria-hidden="true">{row.initials}</span>
-                            <div className="patients-page__name-meta">
-                              <p className="patients-page__name-title">{href ? <PanelLink to={href} className="patients-page__name-link">{row.name}</PanelLink> : row.name}</p>
-                              <p className="patients-page__name-sub">{row.file_no}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="patients-page__col-therapist">
-                          {row.therapist?.id ? (
-                            <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist.id)}`} className="patients-page__link">{row.therapist.name}</PanelLink>
-                          ) : <span className="patients-page__muted">{row.therapist?.name || '—'}</span>}
-                          {row.therapist?.type && <p className="patients-page__sub">{row.therapist.type}</p>}
-                          {row.relationship_count > 1 && href && <PanelLink to={`${href}#assigned-therapists`} className="patients-page__more-therapists">+{row.relationship_count - 1} more</PanelLink>}
-                        </td>
-                        <td className="patients-page__col-contact col-contact">
-                          <p className="patients-page__contact-email">{row.email}</p>
-                          <p className="patients-page__contact-phone">{row.phone_display}{row.phone_kind && <span className="patients-page__contact-kind">{row.phone_kind}</span>}</p>
-                        </td>
-                        <td className="patients-page__col-status">
-                          <div className="patients-page__status-badges">
-                            <span className={`admin-dashboard__badge admin-dashboard__badge--${row.case_variant}`}>{row.case_status}</span>
-                            <span className={`admin-dashboard__badge admin-dashboard__badge--${row.is_active ? 'success' : 'neutral'}`}>{row.is_active ? 'Active' : 'Disabled'}</span>
-                          </div>
-                        </td>
-                        <td className="patients-page__col-actions">
-                          {href && (
-                            <div className="patients-page__row-actions" role="group">
-                              <PanelLink to={href} className="pcd-icon-btn pcd-icon-btn--edit" aria-label="View details"><Icon name="eye" /></PanelLink>
-                              <PanelLink to={`${href}&edit=identity`} className="pcd-icon-btn pcd-icon-btn--edit" aria-label="Edit"><Icon name="pencil" /></PanelLink>
-                              <Button variant="danger" type="button" icon={<Icon name="trash" />} aria-label="Unlink from therapist" onClick={() => { setUnlink(row); setUnlinkText(''); }} />
-                              <Button variant="danger" type="button" icon={<XCircleIcon className="pcd-icon" />} aria-label="Permanently delete patient account" title="Permanently delete patient account" onClick={() => { setHard(row); setHardText(''); setGuardianAck(false); }} />
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
-        {meta && (
-          <Pagination variant="footer" total={meta.total} perPage={meta.per_page} currentPage={meta.current_page} hasMore={meta.current_page < meta.last_page} hasPrev={meta.current_page > 1} label="patients" onNext={() => setApplied({ ...applied, page: applied.page + 1 })} onPrev={() => setApplied({ ...applied, page: Math.max(1, applied.page - 1) })} />
-        )}
-
-        <AddPatientModal open={addOpen} onClose={() => setAddOpen(false)} onCreated={refresh} />
-
-        <ConfirmModal title="Unlink patient?" subtitle="Type DELETE to confirm." dialogId="unlink-patient" open={unlink !== null} locked={unlinkMutation.isPending} onClose={() => setUnlink(null)}  onConfirm={() => unlink?.id && unlinkMutation.mutate(unlink.id)} confirmLabel="Unlink" busy={unlinkMutation.isPending} busyLabel="Unlinking…" confirmDisabled={unlinkText !== 'DELETE' || unlinkMutation.isPending} variant="danger">
-          <p className="tm-confirm-text">Remove <strong className="tm-confirm-name">{unlink?.name}</strong> from {unlink?.therapist?.name || 'this therapist'}?</p>
-          <Input value={unlinkText} onChange={(event) => setUnlinkText(event.target.value)} placeholder="DELETE" aria-label="Type DELETE to confirm" />
-        </ConfirmModal>
-
-        <ConfirmModal title="Permanently delete patient?" subtitle="Type DELETE to confirm." dialogId="hard-delete-patient" open={hard !== null} locked={hardMutation.isPending} onClose={() => setHard(null)}  onConfirm={() => hard?.id && hardMutation.mutate(hard.id)} confirmLabel="Delete account" busy={hardMutation.isPending} busyLabel="Deleting…" confirmDisabled={hardText !== 'DELETE' || (deletion.data?.requires_guardian_ack && !guardianAck) || hardMutation.isPending} variant="danger">
-          <p className="tm-confirm-text">Delete <strong className="tm-confirm-name">{hard?.name}</strong> and the records listed below.</p>
-          <ul>{(deletion.data?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
-          {deletion.data?.requires_guardian_ack && (
-            <Checkbox checked={guardianAck} onChange={(event) => setGuardianAck(event.target.checked)} label="This person is a guardian of other patients." />
-          )}
-          <Input value={hardText} onChange={(event) => setHardText(event.target.value)} placeholder="DELETE" aria-label="Type DELETE to confirm" />
-        </ConfirmModal>
-      </div>
+      <ConfirmModal
+        title="Permanently delete patient?"
+        subtitle="Type DELETE to confirm."
+        dialogId="hard-delete-patient"
+        open={hard !== null}
+        locked={hardMutation.isPending}
+        onClose={() => setHard(null)}
+        onConfirm={() => hard?.id && hardMutation.mutate(hard.id)}
+        confirmLabel="Delete account"
+        busy={hardMutation.isPending}
+        busyLabel="Deleting…"
+        confirmDisabled={hardText !== 'DELETE' || (deletion.data?.requires_guardian_ack && !guardianAck) || hardMutation.isPending}
+        variant="danger"
+      >
+        <p>Delete <strong>{hard?.name}</strong> and the records listed below.</p>
+        <ul>{(deletion.data?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
+        {deletion.data?.requires_guardian_ack ? (
+          <Checkbox checked={guardianAck} onChange={(event) => setGuardianAck(event.target.checked)} label="This person is a guardian of other patients." />
+        ) : null}
+        <Input value={hardText} onChange={(event) => setHardText(event.target.value)} placeholder="DELETE" aria-label="Type DELETE to confirm" />
+      </ConfirmModal>
     </Page>
   );
 }
@@ -280,31 +358,55 @@ function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose:
     onError: (error) => toast({ title: 'Could not create patient', body: axiosMessage(error), status: 'danger' }),
   });
 
+  const busy = search.isPending || create.isPending;
+  const submitLabel = state === 'idle' ? 'Search' : existingId ? 'Link patient' : 'Create patient';
+  const busyLabel = state === 'idle' ? 'Searching…' : 'Saving…';
+  const canSubmit = state === 'idle' ? true : therapistId !== '';
+
   return (
-    <FormModal title="Add patient" subtitle="Search first, then link an existing person or create a new account." dialogId="add-patient" open={open} locked={create.isPending} onClose={onClose}>
-      <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (state === 'idle') search.mutate(); else create.mutate(); }}>
-        <label className="tm-label" htmlFor="add-phone">Phone</label>
-        <Input id="add-phone" value={phone} onChange={(event) => setPhone(event.target.value)} />
-        <label className="tm-label" htmlFor="add-first">First name</label>
-        <Input id="add-first" value={first} onChange={(event) => setFirst(event.target.value)} />
-        <label className="tm-label" htmlFor="add-last">Last name</label>
-        <Input id="add-last" value={last} onChange={(event) => setLast(event.target.value)} />
-        <label className="tm-label" htmlFor="add-dob">Date of birth</label>
-        <Input id="add-dob" type="date" value={dob} onChange={(event) => setDob(event.target.value)} />
-        <label className="tm-label" htmlFor="add-email">Email</label>
-        <Input id="add-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-        <label className="tm-label" htmlFor="add-gender">Gender</label>
-        <Select id="add-gender" value={gender} onChange={(event) => setGender(event.target.value)}><option value="male">Male</option><option value="female">Female</option></Select>
-        <label className="tm-label" htmlFor="add-therapist">Therapist</label>
-        <Input id="add-therapist" value={therapistQuery} onChange={(event) => { setTherapistQuery(event.target.value); setTherapistId(''); }} placeholder="Search by name" />
-        {(suggestions.data ?? []).length > 0 && therapistId === '' && (
-          <ul className="notif-broadcast-suggestions">
+    <FormModal
+      title="Add patient"
+      subtitle="Search first, then link an existing person or create a new account."
+      dialogId="add-patient"
+      open={open}
+      locked={busy}
+      busy={busy}
+      busyLabel={busyLabel}
+      submitLabel={submitLabel}
+      onClose={onClose}
+      onSubmit={() => {
+        if (!canSubmit) return;
+        if (state === 'idle') search.mutate();
+        else create.mutate();
+      }}
+    >
+      <div className="flex flex-col gap-3">
+        <Field id="add-phone" label="Phone"><Input id="add-phone" value={phone} onChange={(event) => setPhone(event.target.value)} /></Field>
+        <Field id="add-first" label="First name"><Input id="add-first" value={first} onChange={(event) => setFirst(event.target.value)} /></Field>
+        <Field id="add-last" label="Last name"><Input id="add-last" value={last} onChange={(event) => setLast(event.target.value)} /></Field>
+        <Field id="add-dob" label="Date of birth"><Input id="add-dob" type="date" value={dob} onChange={(event) => setDob(event.target.value)} /></Field>
+        <Field id="add-email" label="Email"><Input id="add-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></Field>
+        <Field id="add-gender" label="Gender">
+          <Select id="add-gender" value={gender} onChange={(event) => setGender(event.target.value)}>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </Select>
+        </Field>
+        <Field id="add-therapist" label="Therapist">
+          <Input id="add-therapist" value={therapistQuery} onChange={(event) => { setTherapistQuery(event.target.value); setTherapistId(''); }} placeholder="Search by name" />
+        </Field>
+        {(suggestions.data ?? []).length > 0 && therapistId === '' ? (
+          <ul className="flex flex-col gap-1">
             {(suggestions.data ?? []).map((item) => (
-              <li key={item.id}><Button variant="secondary" type="button" onClick={() => { setTherapistId(item.id); setTherapistQuery(item.name); }}>{item.name}{item.type ? ` · ${item.type}` : ''}</Button></li>
+              <li key={item.id}>
+                <Button variant="secondary" type="button" onClick={() => { setTherapistId(item.id); setTherapistQuery(item.name); }}>
+                  {item.name}{item.type ? ` · ${item.type}` : ''}
+                </Button>
+              </li>
             ))}
           </ul>
-        )}
-        {state === 'results' && (
+        ) : null}
+        {state === 'results' ? (
           <RadioGroup
             name="existing"
             value={existingId}
@@ -314,32 +416,11 @@ function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose:
             ]}
             onChange={setExistingId}
           />
-        )}
-        {state === 'notfound' && <p className="tm-hint">No matching person. Creating a new patient.</p>}
-        <div className="tm-footer">
-          <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-          {state === 'idle' ? <Button variant="primary" type="submit" disabled={search.isPending} busy={search.isPending} busyLabel="Searching…">Search</Button> : <Button variant="primary" type="submit" disabled={create.isPending || therapistId === ''} busy={create.isPending} busyLabel="Saving…">{existingId ? 'Link patient' : 'Create patient'}</Button>}
-        </div>
-      </form>
+        ) : null}
+        {state === 'notfound' ? <p>No matching person. Creating a new patient.</p> : null}
+      </div>
     </FormModal>
   );
-}
-
-function Stat({ label, value, meta, tone }: { label: string; value: number; meta: string; tone?: 'success' | 'info' | 'muted' }) {
-  return (
-    <article className="patients-page__stat">
-      <div className="patients-page__stat-head">
-        <p className="patients-page__stat-label">{label}</p>
-        <span className={`patients-page__stat-icon${tone ? ` patients-page__stat-icon--${tone}` : ''}`} aria-hidden="true"><UsersIcon className="size-5" /></span>
-      </div>
-      <p className="patients-page__stat-value">{value.toLocaleString()}</p>
-      <p className="patients-page__stat-meta">{meta}</p>
-    </article>
-  );
-}
-
-function Filter({ label, htmlFor, wide, children }: { label: string; htmlFor: string; wide?: boolean; children: ReactNode }) {
-  return <div className={`patients-page__filter ${wide ? 'patients-page__filterbar-search' : 'patients-page__filterbar-select'}`}><label className="patients-page__label" htmlFor={htmlFor}>{label}</label>{children}</div>;
 }
 
 function csrf(): string {

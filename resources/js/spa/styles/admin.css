@@ -17,8 +17,6 @@
 @import '../../../../public/css/filament/Admin/Pages/system-errors.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/templates.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/therapist-details.css' layer(legacy);
-@import '../../../../public/css/filament/Admin/Pages/patients.css' layer(legacy);
-@import '../../../../public/css/filament/Admin/Pages/patient-detail.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/exercises.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/admin-exercise-details.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/subscription-plans-view-mode.css' layer(legacy);
