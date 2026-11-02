@@ -20,7 +20,6 @@
 @import '../../../../public/css/filament/Admin/Pages/billing.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/templates.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/therapist-details.css' layer(legacy);
-@import '../../../../public/css/filament/Admin/Pages/therapists.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/patients.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/patient-detail.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/exercises.css' layer(legacy);

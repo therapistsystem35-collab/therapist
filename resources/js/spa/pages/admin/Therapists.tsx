@@ -1,15 +1,23 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { CheckIcon, ClipboardIcon, UsersIcon } from '@heroicons/react/24/outline';
 import { CheckCircleIcon, ClockIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { TableOverlay } from '../../components/loading/TableOverlay';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { FilterSelect } from '../../components/form/FilterSelect';
+import { SearchInput } from '../../components/form/SearchInput';
+import { Switch } from '../../components/form/Switch';
+import { Avatar } from '../../components/ui/Avatar';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
 import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
+import { StatCard, StatGrid } from '../../components/ui/StatCard';
+import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
@@ -17,10 +25,6 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { TherapistCreateModal } from './TherapistCreateModal';
-import { Input } from '../../components/form/Input';
-import { Select } from '../../components/form/Select';
-import { Switch } from '../../components/form/Switch';
-import { Button } from '../../components/ui/Button';
 
 type PlanOption = { id: string; name: string };
 type Row = {
@@ -108,211 +112,194 @@ export function TherapistsPage() {
     }
   };
 
+  const columns: DataTableColumn<Row>[] = [
+    {
+      key: 'name',
+      header: 'Therapist Name',
+      render: (row) => {
+        const href = `/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}`;
+        return (
+          <span className="flex items-center gap-3">
+            <Avatar alt={row.name} fallback={row.initials} />
+            <span className="flex min-w-0 flex-col gap-1">
+              <PanelLink to={href}>{row.name}</PanelLink>
+              <span>{row.type}</span>
+            </span>
+          </span>
+        );
+      },
+    },
+    { key: 'phone_display', header: 'Phone Number' },
+    {
+      key: 'email',
+      header: 'Email',
+      render: (row) => (
+        <span className="flex items-center gap-2">
+          <span title={row.email}>{row.email}</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            iconOnly
+            title={copied === row.email ? 'Copied' : 'Copy email'}
+            aria-label={copied === row.email ? `Copied ${row.email}` : `Copy ${row.email}`}
+            icon={copied === row.email ? <CheckIcon className="size-4" /> : <ClipboardIcon className="size-4" />}
+            onClick={() => void copyEmail(row.email)}
+          />
+        </span>
+      ),
+    },
+    {
+      key: 'subscription',
+      header: 'Subscription',
+      render: (row) => <Badge tone={row.subscription.variant}>{row.subscription.label}</Badge>,
+    },
+    {
+      key: 'is_active',
+      header: 'Active',
+      render: (row) => (
+        <Switch checked={row.is_active} disabled={toggle.isPending} label={row.is_active ? 'On' : 'Off'} onChange={() => toggle.mutate(row)} />
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (row) => {
+        const href = `/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}`;
+        return (
+          <span className="flex items-center gap-2">
+            <PanelLink to={href} aria-label="View">
+              <Icon name="eye" />
+            </PanelLink>
+            <Button type="button" variant="danger" size="sm" iconOnly aria-label="Delete" icon={<Icon name="trash" />} onClick={() => setPendingDelete({ id: row.id, name: row.name })} />
+          </span>
+        );
+      },
+    },
+  ];
+
   return (
     <Page>
-      <div className="therapists-page">
-        <PageHeader title="Therapists - react" subtitle="Manage therapist accounts, subscriptions, and platform access." />
+      <PageHeader title="Therapists" subtitle="Manage therapist accounts, subscriptions, and platform access." />
 
-        <section className="therapists-page__stats" aria-label="Therapist statistics">
-          <Stat label="Total Therapists" value={stats?.total ?? 0} meta="All therapists on the platform" icon={<UsersIcon className="size-5" />} />
-          <Stat label="Active Therapists" value={stats?.active ?? 0} meta="Accounts currently active" tone="success" icon={<CheckCircleIcon className="size-5" />} />
-          <Stat label="Expiring Soon" value={stats?.expiring_soon ?? 0} meta="Subscriptions expiring within 30 days" tone="warning" icon={<ClockIcon className="size-5" />} />
-        </section>
+      <StatGrid>
+        <StatCard label="Total Therapists" value={(stats?.total ?? 0).toLocaleString()} delta="All therapists on the platform" icon={<UsersIcon className="size-5" />} />
+        <StatCard label="Active Therapists" value={(stats?.active ?? 0).toLocaleString()} delta="Accounts currently active" tone="success" icon={<CheckCircleIcon className="size-5" />} />
+        <StatCard label="Expiring Soon" value={(stats?.expiring_soon ?? 0).toLocaleString()} delta="Subscriptions expiring within 30 days" tone="warning" icon={<ClockIcon className="size-5" />} />
+      </StatGrid>
 
-        <section className="therapists-page__toolbar" aria-label="Therapist filters">
-          <div className="therapists-page__filterbar">
-            <div className="therapists-page__filterbar-left" role="group" aria-label="Filter controls">
-              <Filter label="Search" htmlFor="therapist-search" wide>
-                <Input
-                  id="therapist-search"
-                  type="search"
-                  placeholder="Search by name or email..."
-                  value={draft.search}
-                  onChange={(event) => setDraft((current) => ({ ...current, search: event.target.value }))}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      setApplied({ ...draft, page: 1 });
-                    }
-                  }}
-                />
-              </Filter>
-              <Filter label="Status" htmlFor="filter-status">
-                <Select id="filter-status" value={draft.status} onChange={(event) => setDraft((current) => ({ ...current, status: event.target.value }))}>
-                  <option value="all">All account statuses</option>
-                  <option value="active">Active</option>
-                  <option value="suspended">Suspended</option>
-                </Select>
-              </Filter>
-              <Filter label="Subscription" htmlFor="filter-subscription">
-                <Select id="filter-subscription" value={draft.planId} onChange={(event) => setDraft((current) => ({ ...current, planId: event.target.value }))}>
-                  <option value="">All plans</option>
-                  {(list.data?.plans ?? []).map((plan) => (
-                    <option key={plan.id} value={plan.id}>{plan.name}</option>
-                  ))}
-                </Select>
-              </Filter>
-              <Filter label="Ending" htmlFor="filter-ending">
-                <Select id="filter-ending" value={draft.ending} onChange={(event) => setDraft((current) => ({ ...current, ending: event.target.value }))}>
-                  <option value="all">Any time</option>
-                  <option value="today">Ends today</option>
-                  <option value="week">Ends this week</option>
-                  <option value="month">Ends this month</option>
-                </Select>
-              </Filter>
-              <div className="therapists-page__filter therapists-page__filterbar-filter therapists-page__filterbar-clear">
-                <span className="therapists-page__label therapists-page__label--spacer" aria-hidden="true">&nbsp;</span>
-                <div className="therapists-page__filter-actions">
-                  <Button type="button" variant="secondary" onClick={() => setApplied({ ...draft, page: 1 })}>Apply</Button>
-                  <Button type="button" variant="secondary" onClick={() => { setDraft(EMPTY); setApplied(EMPTY); }}>Clear</Button>
-                </div>
-              </div>
-            </div>
-            <div className="therapists-page__filterbar-right" aria-label="Top action">
-              <Button type="button" variant="primary" icon={<Icon size="sm" name="plus" />} onClick={() => setCreateOpen(true)}>Add therapist</Button>
-            </div>
-          </div>
-        </section>
-
-        <section className="therapists-page__table-section" aria-label="Therapists table">
-          <div className="therapists-page__table-container tl-loading-table-anchor relative">
-            <TableOverlay show={list.isFetching || toggle.isPending} />
-            <div className="therapists-page__table-scroller">
-              <table className="therapists-page__table">
-                <thead>
-                  <tr>
-                    <th className="therapists-page__col-name">Therapist Name</th>
-                    <th>Phone Number</th>
-                    <th>Email</th>
-                    <th>Subscription</th>
-                    <th className="therapists-page__col-active">Active</th>
-                    <th className="therapists-page__actions-col min-w-[88px] w-[88px] whitespace-nowrap px-3 py-0">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.length === 0 && !list.isLoading ? (
-                    <tr>
-                      <td colSpan={6}>
-                        <EmptyState size="compact" icon={UsersIcon} title="No therapists found" description="Try adjusting your filters or add a new therapist." />
-                      </td>
-                    </tr>
-                  ) : rows.map((row) => {
-                    const href = `/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}`;
-                    return (
-                      <tr key={row.id} className="therapists-page__row therapists-page__row--clickable" role="link" tabIndex={0} title={`View ${row.name}`} aria-label={`View ${row.name}`}>
-                        <td className="therapists-page__col-name">
-                          <div className="therapists-page__name">
-                            <span className="therapists-page__avatar" aria-hidden="true">{row.initials}</span>
-                            <div className="therapists-page__name-meta">
-                              <p className="therapists-page__name-title">
-                                <PanelLink to={href} className="therapists-page__name-link">{row.name}</PanelLink>
-                              </p>
-                              <p className="therapists-page__name-sub">{row.type}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td><span className="therapists-page__phone">{row.phone_display}</span></td>
-                        <td>
-                          <div className="therapists-page__email">
-                            <span className="therapists-page__email-text" title={row.email}>{row.email}</span>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              title={copied === row.email ? 'Copied' : 'Copy email'}
-                              aria-label={copied === row.email ? `Copied ${row.email}` : `Copy ${row.email}`}
-                              icon={copied === row.email ? <CheckIcon className="pcd-icon" /> : <ClipboardIcon className="pcd-icon" />}
-                              onClick={() => void copyEmail(row.email)}
-                            />
-                          </div>
-                        </td>
-                        <td>
-                          <span className={`admin-dashboard__badge admin-dashboard__badge--${row.subscription.variant}`}>{row.subscription.label}</span>
-                        </td>
-                        <td className="therapists-page__col-active">
-                          <span className="therapist-active-toggle-wrap">
-                            <Switch checked={row.is_active} disabled={toggle.isPending} label={row.is_active ? 'On' : 'Off'} onChange={() => toggle.mutate(row)} />
-                          </span>
-                        </td>
-                        <td className="therapists-page__actions-col min-w-[88px] w-[88px] whitespace-nowrap px-3 py-0">
-                          <div className="therapists-page__row-actions" role="group">
-                            <PanelLink to={href} className="pcd-icon-btn pcd-icon-btn--edit" aria-label="View">
-                              <Icon name="eye" />
-                            </PanelLink>
-                            <Button type="button" variant="danger" aria-label="Delete" icon={<Icon name="trash" />} onClick={() => setPendingDelete({ id: row.id, name: row.name })} />
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        {meta !== undefined && (
-          <section className="therapists-page__pagination" aria-label="Pagination">
-            <Pagination variant="footer"
-              total={meta.total}
-              perPage={meta.per_page}
-              currentPage={meta.current_page}
-              hasMore={meta.current_page < meta.last_page}
-              hasPrev={meta.current_page > 1}
-              label="therapists"
-              onNext={() => setApplied((current) => ({ ...current, page: current.page + 1 }))}
-              onPrev={() => setApplied((current) => ({ ...current, page: Math.max(1, current.page - 1) }))}
+      <Toolbar
+        search={
+          <SearchInput
+            value={draft.search}
+            placeholder="Search by name or email..."
+            onChange={(value) => setDraft((current) => ({ ...current, search: value }))}
+            onSubmit={() => setApplied({ ...draft, page: 1 })}
+          />
+        }
+        filters={
+          <>
+            <FilterSelect
+              value={draft.status}
+              options={[
+                { value: 'all', label: 'All account statuses' },
+                { value: 'active', label: 'Active' },
+                { value: 'suspended', label: 'Suspended' },
+              ]}
+              onChange={(value) => setDraft((current) => ({ ...current, status: value }))}
             />
-          </section>
-        )}
+            <FilterSelect
+              value={draft.planId}
+              options={[{ value: '', label: 'All plans' }, ...(list.data?.plans ?? []).map((plan) => ({ value: plan.id, label: plan.name }))]}
+              onChange={(value) => setDraft((current) => ({ ...current, planId: value }))}
+            />
+            <FilterSelect
+              value={draft.ending}
+              options={[
+                { value: 'all', label: 'Any time' },
+                { value: 'today', label: 'Ends today' },
+                { value: 'week', label: 'Ends this week' },
+                { value: 'month', label: 'Ends this month' },
+              ]}
+              onChange={(value) => setDraft((current) => ({ ...current, ending: value }))}
+            />
+            <Button type="button" variant="secondary" onClick={() => setApplied({ ...draft, page: 1 })}>
+              Apply
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setDraft(EMPTY);
+                setApplied(EMPTY);
+              }}
+            >
+              Clear
+            </Button>
+          </>
+        }
+        actions={
+          <Button type="button" variant="primary" icon={<Icon size="sm" name="plus" />} onClick={() => setCreateOpen(true)}>
+            Add therapist
+          </Button>
+        }
+      />
 
-        <TherapistCreateModal
-          open={createOpen}
-          countries={list.data?.phone_countries ?? []}
-          onClose={() => setCreateOpen(false)}
-          onCreated={() => {
-            setCreateOpen(false);
-            setApplied((current) => ({ ...current, page: 1 }));
-            void queryClient.invalidateQueries({ queryKey: ['admin', 'therapists'] });
-          }}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        loading={list.isFetching || toggle.isPending}
+        empty={<EmptyState size="compact" icon={UsersIcon} title="No therapists found" description="Try adjusting your filters or add a new therapist." />}
+        rowKey={(row) => row.id}
+      />
+
+      {meta !== undefined ? (
+        <Pagination
+          variant="footer"
+          total={meta.total}
+          perPage={meta.per_page}
+          currentPage={meta.current_page}
+          hasMore={meta.current_page < meta.last_page}
+          hasPrev={meta.current_page > 1}
+          label="therapists"
+          onNext={() => setApplied((current) => ({ ...current, page: current.page + 1 }))}
+          onPrev={() => setApplied((current) => ({ ...current, page: Math.max(1, current.page - 1) }))}
         />
+      ) : null}
 
-        <ConfirmModal
-          title="Delete therapist?"
-          subtitle="This cannot be undone."
-          dialogId="delete-therapist"
-          open={pendingDelete !== null}
-          locked={remove.isPending}
-          onClose={() => { if (!remove.isPending) setPendingDelete(null); }}
-           onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete therapist" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="danger"
-        >
-          <p className="tm-confirm-text">
-            Delete <strong className="tm-confirm-name">{pendingDelete?.name}</strong>? Their account and related records that are safe to remove will be deleted.
+      <TherapistCreateModal
+        open={createOpen}
+        countries={list.data?.phone_countries ?? []}
+        onClose={() => setCreateOpen(false)}
+        onCreated={() => {
+          setCreateOpen(false);
+          setApplied((current) => ({ ...current, page: 1 }));
+          void queryClient.invalidateQueries({ queryKey: ['admin', 'therapists'] });
+        }}
+      />
+
+      <ConfirmModal
+        title="Delete therapist?"
+        subtitle="This cannot be undone."
+        dialogId="delete-therapist"
+        open={pendingDelete !== null}
+        locked={remove.isPending}
+        onClose={() => {
+          if (!remove.isPending) setPendingDelete(null);
+        }}
+        onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)}
+        confirmLabel="Delete therapist"
+        busy={remove.isPending}
+        busyLabel="Deleting…"
+        confirmDisabled={remove.isPending}
+        variant="danger"
+        body={
+          <p>
+            Delete <strong>{pendingDelete?.name}</strong>? Their account and related records that are safe to remove will be deleted.
           </p>
-        </ConfirmModal>
-      </div>
+        }
+      />
     </Page>
-  );
-}
-
-function Stat({ label, value, meta, icon, tone }: { label: string; value: number; meta: string; icon: ReactNode; tone?: 'success' | 'warning' }) {
-  return (
-    <article className="therapists-page__stat">
-      <div className="therapists-page__stat-head">
-        <p className="therapists-page__stat-label">{label}</p>
-        <span className={`therapists-page__stat-icon${tone ? ` therapists-page__stat-icon--${tone}` : ''}`} aria-hidden="true">{icon}</span>
-      </div>
-      <p className={`therapists-page__stat-value${tone ? ` therapists-page__stat-value--${tone}` : ''}`}>{value.toLocaleString()}</p>
-      <p className="therapists-page__stat-meta">{meta}</p>
-    </article>
-  );
-}
-
-function Filter({ label, htmlFor, wide, children }: { label: string; htmlFor: string; wide?: boolean; children: ReactNode }) {
-  return (
-    <div className={`therapists-page__filter ${wide ? 'therapists-page__filterbar-search' : 'therapists-page__filterbar-filter'}`}>
-      <label className="therapists-page__label" htmlFor={htmlFor}>{label}</label>
-      {children}
-    </div>
   );
 }
 

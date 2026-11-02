@@ -1,11 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Checkbox } from '../../components/form/Checkbox';
+import { Field } from '../../components/form/Field';
+import { FormFieldError } from '../../components/form/FormFieldError';
 import { Input } from '../../components/form/Input';
 import { FormModal } from '../../components/modal/FormModal';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
 import { Select } from '../../components/form/Select';
-import { Button } from '../../components/ui/Button';
+import { Grid, Stack } from '../../components/ui/layout';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -117,6 +119,10 @@ export function TherapistCreateModal({
       dialogId="at"
       open={open}
       locked={create.isPending}
+      busy={create.isPending}
+      submitLabel="Create therapist"
+      busyLabel="Saving…"
+      onSubmit={() => create.mutate()}
       onClose={() => {
         if (create.isPending) return;
         setFields(BLANK);
@@ -124,63 +130,67 @@ export function TherapistCreateModal({
         onClose();
       }}
     >
-      <form
-        id="at-form"
-        className="tm-form-body"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!event.currentTarget.reportValidity()) return;
-          create.mutate();
-        }}
-      >
-        <div className="tm-grid">
-          <Field label="First name" id="at-first-name" required error={errors.first_name}>
-            <Input id="at-first-name" invalid={errors.first_name !== undefined} required value={fields.first_name} onChange={(event) => set('first_name', event.target.value)} />
+      <Stack gap="3">
+        <Grid>
+          <Field id="at-first-name" label="First name" required error={errors.first_name}>
+            <Input invalid={errors.first_name !== undefined} required value={fields.first_name} onChange={(event) => set('first_name', event.target.value)} />
           </Field>
-          <Field label="Middle name" id="at-middle-name" error={errors.middle_name}>
-            <Input id="at-middle-name" invalid={errors.middle_name !== undefined} value={fields.middle_name} onChange={(event) => set('middle_name', event.target.value)} />
+          <Field id="at-middle-name" label="Middle name" error={errors.middle_name}>
+            <Input invalid={errors.middle_name !== undefined} value={fields.middle_name} onChange={(event) => set('middle_name', event.target.value)} />
           </Field>
-          <Field label="Last name" id="at-last-name" required error={errors.last_name}>
-            <Input id="at-last-name" invalid={errors.last_name !== undefined} required value={fields.last_name} onChange={(event) => set('last_name', event.target.value)} />
+          <Field id="at-last-name" label="Last name" required error={errors.last_name}>
+            <Input invalid={errors.last_name !== undefined} required value={fields.last_name} onChange={(event) => set('last_name', event.target.value)} />
           </Field>
-        </div>
-        <Field label="Phone number" id="at-phone" required error={errors.phone}>
-          <PhoneCountryInput id="at-phone" options={phoneCountries} value={fields.phone} onChange={(value) => set('phone', value)} error={errors.phone} />
+          <Field id="at-phone" label="Phone number" required error={errors.phone}>
+            <PhoneCountryInput id="at-phone" options={phoneCountries} value={fields.phone} onChange={(value) => set('phone', value)} error={errors.phone} />
+          </Field>
+        </Grid>
+        <Field id="at-date-of-birth" label="Date of birth" error={errors.date_of_birth}>
+          <Input type="date" invalid={errors.date_of_birth !== undefined} value={fields.date_of_birth} onChange={(event) => set('date_of_birth', event.target.value)} />
         </Field>
-        <Field label="Date of birth" id="at-date-of-birth" error={errors.date_of_birth}>
-          <Input id="at-date-of-birth" type="date" invalid={errors.date_of_birth !== undefined} value={fields.date_of_birth} onChange={(event) => set('date_of_birth', event.target.value)} />
-        </Field>
-        <Field label="Type" id="at-type" error={errors.type}>
-          <Select id="at-type" invalid={errors.type !== undefined} value={fields.type} onChange={(event) => set('type', event.target.value)}>
+        <Field id="at-type" label="Type" error={errors.type}>
+          <Select invalid={errors.type !== undefined} value={fields.type} onChange={(event) => set('type', event.target.value)}>
             <option value="Physical Therapist">Physical Therapist</option>
           </Select>
         </Field>
-        <Field label="License number" id="at-license-nb" error={errors.license_nb}>
-          <Input id="at-license-nb" invalid={errors.license_nb !== undefined} value={fields.license_nb} onChange={(event) => set('license_nb', event.target.value)} />
+        <Field id="at-license-nb" label="License number" error={errors.license_nb}>
+          <Input invalid={errors.license_nb !== undefined} value={fields.license_nb} onChange={(event) => set('license_nb', event.target.value)} />
         </Field>
-        <Field label="Email" id="at-email" error={errors.email}>
-          <Input id="at-email" type="email" invalid={errors.email !== undefined} value={fields.email} onChange={(event) => set('email', event.target.value)} />
+        <Field id="at-email" label="Email" error={errors.email}>
+          <Input type="email" invalid={errors.email !== undefined} value={fields.email} onChange={(event) => set('email', event.target.value)} />
         </Field>
-        <Field label="Clinic address" id="at-clinic-address" error={errors.clinic_address}>
-          <Input id="at-clinic-address" invalid={errors.clinic_address !== undefined} value={fields.clinic_address} onChange={(event) => set('clinic_address', event.target.value)} />
+        <Field id="at-clinic-address" label="Clinic address" error={errors.clinic_address}>
+          <Input invalid={errors.clinic_address !== undefined} value={fields.clinic_address} onChange={(event) => set('clinic_address', event.target.value)} />
         </Field>
-        <Field label="Password" id="at-password" error={errors.password}>
-          <Input id="at-password" type="text" autoComplete="new-password" invalid={errors.password !== undefined} value={fields.password} onChange={(event) => set('password', event.target.value)} />
+        <Field id="at-password" label="Password" error={errors.password}>
+          <Input type="text" autoComplete="new-password" invalid={errors.password !== undefined} value={fields.password} onChange={(event) => set('password', event.target.value)} />
         </Field>
-        <Field label="Confirm password" id="at-password-confirmation" error={errors.password_confirmation}>
-          <Input id="at-password-confirmation" type="text" autoComplete="new-password" invalid={errors.password_confirmation !== undefined} value={fields.password_confirmation} onChange={(event) => set('password_confirmation', event.target.value)} />
+        <Field id="at-password-confirmation" label="Confirm password" error={errors.password_confirmation}>
+          <Input
+            type="text"
+            autoComplete="new-password"
+            invalid={errors.password_confirmation !== undefined}
+            value={fields.password_confirmation}
+            onChange={(event) => set('password_confirmation', event.target.value)}
+          />
         </Field>
-        <Field label="Subscription plan" id="at-plan" required error={errors.plan_id}>
-          <Select id="at-plan" required invalid={errors.plan_id !== undefined} value={fields.plan_id} onChange={(event) => setFields((current) => ({ ...current, plan_id: event.target.value, duration_months: '' }))}>
+        <Field id="at-plan" label="Subscription plan" required error={errors.plan_id}>
+          <Select
+            required
+            invalid={errors.plan_id !== undefined}
+            value={fields.plan_id}
+            onChange={(event) => setFields((current) => ({ ...current, plan_id: event.target.value, duration_months: '' }))}
+          >
             <option value="">Select a plan</option>
             {plans.map((item) => (
-              <option key={item.id} value={item.id}>{item.name}</option>
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
             ))}
           </Select>
         </Field>
-        <Field label="Duration" id="at-duration" required error={errors.duration_months}>
+        <Field id="at-duration" label="Duration" required error={errors.duration_months}>
           <Select
-            id="at-duration"
             required
             invalid={errors.duration_months !== undefined}
             value={fields.duration_months.startsWith('c:') ? 'c:custom' : fields.duration_months}
@@ -188,41 +198,36 @@ export function TherapistCreateModal({
           >
             <option value="">Select a duration</option>
             {(plan?.durations ?? []).map((months) => (
-              <option key={months} value={String(months)}>{months === 1 ? '1 month' : `${months} months`}</option>
+              <option key={months} value={String(months)}>
+                {months === 1 ? '1 month' : `${months} months`}
+              </option>
             ))}
-            {plan?.duration_days !== null && plan?.duration_days !== undefined && <option value={`d:${plan.duration_days}`}>{plan.duration_days} days</option>}
-            {plan?.allows_custom && <option value="c:custom">Custom</option>}
+            {plan?.duration_days !== null && plan?.duration_days !== undefined ? <option value={`d:${plan.duration_days}`}>{plan.duration_days} days</option> : null}
+            {plan?.allows_custom ? <option value="c:custom">Custom</option> : null}
           </Select>
         </Field>
-        {fields.duration_months.startsWith('c:') && (
-          <div className="tm-grid">
-            <Field label="Custom months" id="at-custom-months">
-              <Input id="at-custom-months" type="number" min={1} max={12} value={fields.duration_months.slice(2)} onChange={(event) => set('duration_months', `c:${event.target.value}`)} />
+        {fields.duration_months.startsWith('c:') ? (
+          <Grid>
+            <Field id="at-custom-months" label="Custom months">
+              <Input type="number" min={1} max={12} value={fields.duration_months.slice(2)} onChange={(event) => set('duration_months', `c:${event.target.value}`)} />
             </Field>
-            <Field label="Custom discount" id="at-custom-percent" error={errors.custom_discount_percent}>
-              <Input id="at-custom-percent" type="number" min={0} max={100} invalid={errors.custom_discount_percent !== undefined} value={fields.custom_discount_percent} onChange={(event) => set('custom_discount_percent', event.target.value)} />
+            <Field id="at-custom-percent" label="Custom discount" error={errors.custom_discount_percent}>
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                invalid={errors.custom_discount_percent !== undefined}
+                value={fields.custom_discount_percent}
+                onChange={(event) => set('custom_discount_percent', event.target.value)}
+              />
             </Field>
-          </div>
-        )}
-        {plan?.discount && !fields.duration_months.startsWith('d:') && !fields.duration_months.startsWith('c:') && (
+          </Grid>
+        ) : null}
+        {plan?.discount && !fields.duration_months.startsWith('d:') && !fields.duration_months.startsWith('c:') ? (
           <Checkbox checked={fields.include_discount === '1'} label={`Apply discount (${plan.discount.label})`} onChange={(event) => set('include_discount', event.target.checked ? '1' : '0')} />
-        )}
-        {errors.include_discount !== undefined && <span className="tm-error">{errors.include_discount}</span>}
-        <div className="tm-footer">
-          <Button type="button" variant="secondary" disabled={create.isPending} onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary" busy={create.isPending} busyLabel="Saving…">Create therapist</Button>
-        </div>
-      </form>
+        ) : null}
+        <FormFieldError field="include_discount" error={errors.include_discount} />
+      </Stack>
     </FormModal>
-  );
-}
-
-function Field({ label, id, required, error, children }: { label: string; id: string; required?: boolean; error?: string; children: ReactNode }) {
-  return (
-    <div className="tm-field">
-      <label htmlFor={id} className="tm-label">{label}{required && <span className="tm-required">*</span>}</label>
-      {children}
-      {error !== undefined && <span className="tm-error">{error}</span>}
-    </div>
   );
 }
