@@ -81,6 +81,18 @@
     color: var(--sidebar-foreground);
 }
 
+/* Selected nav row: white card with brand text on the colored rail. */
+[data-portal="physio"][data-theme="colored"] [data-shell-sidebar] a[aria-current="page"] {
+    background: #ffffff;
+    color: #1a6b9e;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+[data-portal="physio"][data-theme="colored"] [data-shell-sidebar] a[aria-current="page"] span {
+    color: inherit;
+}
+
 [data-portal="physio"] [data-shell-main],
 [data-portal="physio"] [data-shell-header],
 [data-portal="physio"] [data-shell-body] {
