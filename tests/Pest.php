@@ -31,6 +31,8 @@ $testEnv = [
     // Booking tests switch the feature and the phone codes on themselves; a developer .env must not.
     'BOOKING_ENABLED' => 'false',
     'BOOKING_OTP_ENABLED' => 'false',
+    // A developer .env may switch Turnstile off; enforcement and widget tests need it on.
+    'TURNSTILE_ENABLED' => 'true',
     'TURNSTILE_SITE_KEY' => '1x00000000000000000000AA',
     'TURNSTILE_SECRET_KEY' => '1x0000000000000000000000000000000AA',
     // Keep rate-limit Feature tests cheap; production defaults live in config/theralink.php.
