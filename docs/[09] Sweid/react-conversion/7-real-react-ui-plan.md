@@ -277,10 +277,10 @@ Every page also gets `Page` + `PageHeader` (or `DetailHeader` on detail pages), 
 | ✓ | Page | Size | Old CSS to delete | Build with | Notes |
 |---|---|---|---|---|---|
 | [x] | `physio/Patients.tsx` | 560 / 115 / 44 | `Physio/Pages/patients.css` (2,087) | (pilot) | Done in Stage 4. |
-| [ ] | `physio/DashboardPage.tsx` | 251 / 96 / 0 | `Physio/Pages/dashboard.css` (582), `Physio/daily-briefing.css` (436) | `StatGrid`, `Card`, `List`/`ListRow`, `Avatar`, `EmptyState` | `physio-*` 106. The daily briefing becomes a `Card` with a `List`. |
+| [x] | `physio/DashboardPage.tsx` | 251 / 96 / 0 | `Physio/Pages/dashboard.css` (582), `Physio/daily-briefing.css` (436) | `StatGrid`, `Card`, `List`/`ListRow`, `Avatar`, `EmptyState` | `physio-*` 106. The daily briefing becomes a `Card` with a `List`. |
 | [ ] | `physio/AppointmentsPage.tsx` | 592 / 85 / 30 | `Physio/Pages/appointments.css` (1,286), `Physio/Pages/booking-requests.css` (84) | `Toolbar`, `SegmentedControl` (calendar/list), `DataTable`, `FormModal`, `ConfirmModal`, `Badge` | **Keep** `appointments-fullcalendar.css` (799) as canvas CSS; move it next to `components/calendar/Calendar.tsx`. `appt-*` 41. |
-| [ ] | `physio/AnalysisPage.tsx` | 498 / 138 / 0 | `Physio/Pages/analytics.css` (1,280) | `PeriodPicker`, `StatGrid`, `ChartCard`, `DataTable`, `Avatar` | `analytics-*` 160. Mostly cards and charts. |
-| [ ] | `physio/IncomeStatementPage.tsx` | 327 / 63 / 0 | `Physio/Pages/income-statement.css` (1,181) | `PeriodPicker`, `StatGrid`, `ChartCard`, `DataTable` | |
+| [x] | `physio/AnalysisPage.tsx` | 498 / 138 / 0 | `Physio/Pages/analytics.css` (1,280) | `PeriodPicker`, `StatGrid`, `ChartCard`, `DataTable`, `Avatar` | `analytics-*` 160. Mostly cards and charts. |
+| [x] | `physio/IncomeStatementPage.tsx` | 327 / 63 / 0 | `Physio/Pages/income-statement.css` (1,181) | `PeriodPicker`, `StatGrid`, `ChartCard`, `DataTable` | |
 | [ ] | `physio/Exercises.tsx` | 294 / 73 / 0 | `Physio/Pages/exercises.css` (1,647), shared with ExerciseForm and ExerciseDetails | `Toolbar`, `FilterChips`, `MediaCard` grid, `DataTable` (list view), `SegmentedControl`, `EmptyState` | `exercise-*`/`exercises-*` 64. |
 | [ ] | `physio/ExerciseForm.tsx` | 135 / 31 / 34 | (with Exercises) | `FormModal`, `Field`, `Input`, `Textarea`, `Select`, `UploadZone` | `tm-*` 34. |
 | [ ] | `physio/ExerciseDetails.tsx` | 297 / 108 / 7 | `Physio/Pages/exercise-details.css` (1,018) | `DetailHeader`, `DescriptionList`, `Card`, `Tabs`, `FileList`, `ConfirmModal` | `pcd-*` 17. |
@@ -294,8 +294,8 @@ Every page also gets `Page` + `PageHeader` (or `DetailHeader` on detail pages), 
 | [ ] | `physio/patients/CaseDetailPage.tsx` | 500 / 72 / 12 | `Physio/Patient/patientCaseDetail.css` (3,298), `Physio/Patient/patientCase.css` (416), `Physio/Patient/case-agent-brief.css` (544), `Physio/Patient/mobile-flow.css` (396), non-canvas part of `Physio/Patient/painMap.css` (237) | `DetailHeader`, `Tabs`, `Card`, `ChartCard`, `Timeline`, `FileList`/`UploadZone`, `FormModal` | **Largest CSS file in the app.** `pcd-*` 65. The pain map canvas keeps its own CSS. |
 | [ ] | `physio/patients/CaseDocumentsPage.tsx` | 295 / 62 / 0 | Its part of `Physio/physio-pcd-components.css` | `Tabs`, `FileList`, `UploadZone`, `DataTable` | `pcd-*` 87. |
 | [ ] | `physio/patients/AppointmentsChainPage.tsx` | 579 / 125 / 50 | `Physio/Patient/patientAppointmentsChain.css` (683) | `Timeline`, `Card`, `Badge`, `FormModal`, `Avatar` | `pac-*` 48, `leg-*` 20. |
-| [ ] | `physio/patients/PatientSessionPage.tsx` | 27 / 0 / 0 | `Physio/Patient/patientSessionDetail.css` (772): grep for its classes; delete if unused | — | Only redirects (returns `null`). Nothing to restyle. |
-| [ ] | `physio/patients/PatientCasesPage.tsx` | 26 / 1 / 0 | — | `EmptyState` or the loader | Only redirects. Replace its `si-title` paragraph. |
+| [x] | `physio/patients/PatientSessionPage.tsx` | 27 / 0 / 0 | `Physio/Patient/patientSessionDetail.css` (772): grep for its classes; delete if unused | — | Only redirects (returns `null`). Nothing to restyle. |
+| [x] | `physio/patients/PatientCasesPage.tsx` | 26 / 1 / 0 | — | `EmptyState` or the loader | Only redirects. Replace its `si-title` paragraph. |
 | [ ] | Assigned templates and template fill-out (inside case and patient pages) | | `Physio/Patient/assigned-templates.css` (812), `Physio/Patient/template-fillout.css` (1,085) | `Card`, `List`, `Button`, SurveyJS form canvas | Grep for the `assigned-` and `template-fillout` classes and convert them with the page that hosts them. |
 | [ ] | Physio shell, `GlobalPopups`, `BriefUsageMeter`, `PhysioMobileNav`, `ThemeSelector` | | `Physio/physio-panel.css` (634), `Physio/laralcn-sidebar.css` (1,315), `Physio/theme-tokens.css` (208, becomes tokens) | `AppShell`, `MobileNav`, `FormModal`, `Alert` | Done in Stage 3. `GlobalPopups` (`physio-*` 54) becomes `FormModal`/`Alert`. |
 
