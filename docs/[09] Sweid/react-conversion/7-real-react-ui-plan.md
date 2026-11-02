@@ -309,37 +309,37 @@ Most Admin pages are “table + toolbar + modal”. Once `DataTable`, `Toolbar`,
 |---|---|---|---|---|---|
 | [x] | `admin/Seeds.tsx` | 82 / 8 / 2 | `Admin/Pages/seeds.css` (42) | `Card`, `Button`, `ConfirmModal` | Smallest. Good warm-up. |
 | [x] | `admin/Dashboard.tsx` | 446 / 73 / 0 | `Admin/Pages/admin-dashboard.css` (686) | `StatGrid`, `ChartCard`, `DataTable`, `EmptyState` | `admin-*` 67. |
-| [ ] | `admin/Analytics.tsx` | 819 / 202 / 0 | `Admin/Pages/admin-analytics.css` (194), plus the `admin-*` rules it uses from `admin-dashboard.css` | `PeriodPicker`, `StatGrid`, `ChartCard`, `DataTable`, `Tabs` | `admin-*` 180. **No page header today** (only `PageFrame`); add `PageHeader`. |
-| [ ] | `admin/Therapists.tsx` | 327 / 52 / 2 | `Admin/Pages/therapists.css` (1,504) | `Toolbar`, `DataTable`, `Avatar`, `Badge`, `Pagination`, `EmptyState` | |
-| [ ] | `admin/TherapistCreateModal.tsx` | 228 / 9 / 9 | — | `FormModal`, `Field`, `Grid` | |
-| [ ] | `admin/TherapistDetails.tsx` | 672 / 119 / 35 | `Admin/Pages/therapist-details.css` (1,803) | `DetailHeader`, `Tabs`, `DescriptionList`, `StatGrid`, `DataTable`, `FormModal`, `ConfirmModal` | `therapist-*` 73. |
-| [ ] | `admin/Patients.tsx` | 347 / 73 / 14 | `Admin/Pages/patients.css` (1,419) | `Toolbar`, `DataTable`, `Avatar`, `Pagination`, `FormModal` | |
-| [ ] | `admin/PatientDetail.tsx` | 245 / 37 / 7 | `Admin/Pages/patient-detail.css` (1,174) | `DetailHeader`, `DescriptionList`, `Card`, `ConfirmModal` | |
-| [ ] | `admin/Admins.tsx` | 559 / 59 / 44 | `Admin/Pages/admins.css` (189) | `Toolbar`, `DataTable`, `Avatar`, `Tabs`, `FormModal`, `ConfirmModal` | `tm-*` 44. |
-| [ ] | `admin/Leads.tsx` | 447 / 102 / 68 | `Admin/Pages/leads.css` (361) | `Toolbar`, `FilterSelect`, `DataTable`, `Badge`, `Pagination`, `FormModal` | `tm-*` 68. |
-| [ ] | `admin/ContactSubmissions.tsx` | 524 / 63 / 3 | `Admin/Pages/contact-submissions.css` (609) | `Toolbar`, `DataTable` or `List`, `Drawer` (read message), `Badge`, `Pagination` | |
-| [ ] | `admin/BroadcastModal.tsx` | 389 / 47 / 39 | (part of `shared/notifications.css`) | `FormModal`, `Field`, `SearchableSelect`, `RadioGroup` | |
-| [ ] | `admin/Billing.tsx` | 231 / 58 / 5 | `Admin/Pages/billing.css` (722) | `StatGrid`, `Toolbar`, `DataTable`, `Badge`, `Pagination` | |
-| [ ] | `admin/WhishPay.tsx` | 188 / 27 / 0 | `Admin/Pages/whish-pay.css` (183) | `Card`, `DescriptionList`, `DataTable` | |
-| [ ] | `admin/SubscriptionPlans.tsx` | 250 / 77 / 17 | `Admin/Pages/subscription-plans.css` (1,162) | `PricingCard`, `FormModal`, `ConfirmModal` | `pcd-*` 20. |
-| [ ] | `admin/SubscriptionPlansViewMode.tsx` | 104 / 39 / 0 | `Admin/Pages/subscription-plans-view-mode.css` (330) | `PricingCard`, `Tabs` | Same cards as above. |
-| [ ] | `admin/PlanDetails.tsx` | 364 / 93 / 28 | `Admin/Pages/plan-details.css` (735) | `DetailHeader`, `DescriptionList`, `DataTable`, `FormModal` | `plan-*` 63. |
-| [ ] | `admin/AiUsage.tsx` | 365 / 43 / 0 | `Admin/Pages/ai-usage.css` (348) | `PeriodPicker`, `StatGrid`, `ChartCard`, `DataTable` | |
-| [ ] | `admin/CaseBriefLimits.tsx` | 287 / 49 / 27 | `Admin/Pages/ai-brief-limits.css` (201) | `Toolbar`, `DataTable`, `FormModal` | |
-| [ ] | `admin/CompanyExpenses.tsx` | 455 / 84 / 39 | `Admin/Pages/company-expenses.css` (292) | `StatGrid`, `Toolbar`, `DataTable`, `FormModal`, `ConfirmModal` | |
-| [ ] | `admin/Storage.tsx` | 313 / 75 / 14 | `Admin/Pages/storage.css` (542) | `StatGrid`, `Toolbar`, `DataTable`, `Avatar` | `strg-*`. |
-| [ ] | `admin/SystemActivity.tsx` | 704 / 80 / 3 | `Admin/Pages/system-activity.css` (923) | `Toolbar`, `FilterSelect`, `DatePicker`, `Timeline` or `DataTable`, `Drawer` (detail) | `system-*` 78. |
-| [ ] | `admin/SystemErrors.tsx` | 303 / 44 / 3 | `Admin/Pages/system-errors.css` (208) | `Toolbar`, `DataTable`, `Drawer` (stack trace), `Badge`, `Pagination` | |
-| [ ] | `admin/SystemSettings.tsx` | 408 / 66 / 67 | (uses `form-modal.css`) | `Tabs`, `SettingsSection`, form controls, `UploadZone` | `tm-*` 67. |
-| [ ] | `admin/Exercises.tsx` | 240 / 44 / 2 | `Admin/Pages/exercises.css` (1,298), `shared/exercises-library.css` (45) | `Toolbar`, `MediaCard` grid, `FilterChips`, `EmptyState` | Same components as Physio Exercises. |
-| [ ] | `admin/ExerciseForm.tsx` | 154 / 40 / 38 | (with Exercises) | `FormModal`, `Field`, `UploadZone` | |
-| [ ] | `admin/ExerciseDetails.tsx` | 275 / 62 / 8 | `Admin/Pages/admin-exercise-details.css` (549) | Same as Physio ExerciseDetails | |
-| [ ] | `admin/ExerciseLibraryImport.tsx` | 156 / 44 / 45 | — | `Card`, `UploadZone`, `DataTable` (preview), `Alert` | `tm-*` 45. |
-| [ ] | `admin/Templates.tsx` | 164 / 33 / 22 | `Admin/Pages/templates.css` (500) | `MediaCard` or `DataTable`, `FormModal` | Same components as Physio Templates. |
-| [ ] | `admin/BlogPosts.tsx` | 144 / 12 / 1 | `Admin/Pages/blog.css` (315), shared by the three blog pages | `Toolbar`, `DataTable`, `Badge` | |
-| [ ] | `admin/BlogPostForm.tsx` | 494 / 54 / 23 | (with BlogPosts) | `Card`, `Field`, `Input`, `Textarea`, `Select`, `UploadZone` (cover) | |
-| [ ] | `admin/BlogCategories.tsx` | 282 / 32 / 25 | (with BlogPosts) | `DataTable`, `FormModal`, `ConfirmModal` | |
-| [ ] | Admin shell | | `Admin/admin-panel.css` (559), `Admin/laralcn-sidebar.css` (298) | `AppShell` | Done in Stage 3. |
+| [x] | `admin/Analytics.tsx` | 819 / 202 / 0 | `Admin/Pages/admin-analytics.css` (194), plus the `admin-*` rules it uses from `admin-dashboard.css` | `PeriodPicker`, `StatGrid`, `ChartCard`, `DataTable`, `Tabs` | `admin-*` 180. **No page header today** (only `PageFrame`); add `PageHeader`. |
+| [x] | `admin/Therapists.tsx` | 327 / 52 / 2 | `Admin/Pages/therapists.css` (1,504) | `Toolbar`, `DataTable`, `Avatar`, `Badge`, `Pagination`, `EmptyState` | |
+| [x] | `admin/TherapistCreateModal.tsx` | 228 / 9 / 9 | — | `FormModal`, `Field`, `Grid` | |
+| [x] | `admin/TherapistDetails.tsx` | 672 / 119 / 35 | `Admin/Pages/therapist-details.css` (1,803) | `DetailHeader`, `Tabs`, `DescriptionList`, `StatGrid`, `DataTable`, `FormModal`, `ConfirmModal` | `therapist-*` 73. |
+| [x] | `admin/Patients.tsx` | 347 / 73 / 14 | `Admin/Pages/patients.css` (1,419) | `Toolbar`, `DataTable`, `Avatar`, `Pagination`, `FormModal` | |
+| [x] | `admin/PatientDetail.tsx` | 245 / 37 / 7 | `Admin/Pages/patient-detail.css` (1,174) | `DetailHeader`, `DescriptionList`, `Card`, `ConfirmModal` | |
+| [x] | `admin/Admins.tsx` | 559 / 59 / 44 | `Admin/Pages/admins.css` (189) | `Toolbar`, `DataTable`, `Avatar`, `Tabs`, `FormModal`, `ConfirmModal` | `tm-*` 44. |
+| [x] | `admin/Leads.tsx` | 447 / 102 / 68 | `Admin/Pages/leads.css` (361) | `Toolbar`, `FilterSelect`, `DataTable`, `Badge`, `Pagination`, `FormModal` | `tm-*` 68. |
+| [x] | `admin/ContactSubmissions.tsx` | 524 / 63 / 3 | `Admin/Pages/contact-submissions.css` (609) | `Toolbar`, `DataTable` or `List`, `Drawer` (read message), `Badge`, `Pagination` | |
+| [x] | `admin/BroadcastModal.tsx` | 389 / 47 / 39 | (part of `shared/notifications.css`) | `FormModal`, `Field`, `SearchableSelect`, `RadioGroup` | |
+| [x] | `admin/Billing.tsx` | 231 / 58 / 5 | `Admin/Pages/billing.css` (722) | `StatGrid`, `Toolbar`, `DataTable`, `Badge`, `Pagination` | |
+| [x] | `admin/WhishPay.tsx` | 188 / 27 / 0 | `Admin/Pages/whish-pay.css` (183) | `Card`, `DescriptionList`, `DataTable` | |
+| [x] | `admin/SubscriptionPlans.tsx` | 250 / 77 / 17 | `Admin/Pages/subscription-plans.css` (1,162) | `PricingCard`, `FormModal`, `ConfirmModal` | `pcd-*` 20. |
+| [x] | `admin/SubscriptionPlansViewMode.tsx` | 104 / 39 / 0 | `Admin/Pages/subscription-plans-view-mode.css` (330) | `PricingCard`, `Tabs` | Same cards as above. |
+| [x] | `admin/PlanDetails.tsx` | 364 / 93 / 28 | `Admin/Pages/plan-details.css` (735) | `DetailHeader`, `DescriptionList`, `DataTable`, `FormModal` | `plan-*` 63. |
+| [x] | `admin/AiUsage.tsx` | 365 / 43 / 0 | `Admin/Pages/ai-usage.css` (348) | `PeriodPicker`, `StatGrid`, `ChartCard`, `DataTable` | |
+| [x] | `admin/CaseBriefLimits.tsx` | 287 / 49 / 27 | `Admin/Pages/ai-brief-limits.css` (201) | `Toolbar`, `DataTable`, `FormModal` | |
+| [x] | `admin/CompanyExpenses.tsx` | 455 / 84 / 39 | `Admin/Pages/company-expenses.css` (292) | `StatGrid`, `Toolbar`, `DataTable`, `FormModal`, `ConfirmModal` | |
+| [x] | `admin/Storage.tsx` | 313 / 75 / 14 | `Admin/Pages/storage.css` (542) | `StatGrid`, `Toolbar`, `DataTable`, `Avatar` | `strg-*`. |
+| [x] | `admin/SystemActivity.tsx` | 704 / 80 / 3 | `Admin/Pages/system-activity.css` (923) | `Toolbar`, `FilterSelect`, `DatePicker`, `Timeline` or `DataTable`, `Drawer` (detail) | `system-*` 78. |
+| [x] | `admin/SystemErrors.tsx` | 303 / 44 / 3 | `Admin/Pages/system-errors.css` (208) | `Toolbar`, `DataTable`, `Drawer` (stack trace), `Badge`, `Pagination` | |
+| [x] | `admin/SystemSettings.tsx` | 408 / 66 / 67 | (uses `form-modal.css`) | `Tabs`, `SettingsSection`, form controls, `UploadZone` | `tm-*` 67. |
+| [x] | `admin/Exercises.tsx` | 240 / 44 / 2 | `Admin/Pages/exercises.css` (1,298), `shared/exercises-library.css` (45) | `Toolbar`, `MediaCard` grid, `FilterChips`, `EmptyState` | Same components as Physio Exercises. |
+| [x] | `admin/ExerciseForm.tsx` | 154 / 40 / 38 | (with Exercises) | `FormModal`, `Field`, `UploadZone` | |
+| [x] | `admin/ExerciseDetails.tsx` | 275 / 62 / 8 | `Admin/Pages/admin-exercise-details.css` (549) | Same as Physio ExerciseDetails | |
+| [x] | `admin/ExerciseLibraryImport.tsx` | 156 / 44 / 45 | — | `Card`, `UploadZone`, `DataTable` (preview), `Alert` | `tm-*` 45. |
+| [x] | `admin/Templates.tsx` | 164 / 33 / 22 | `Admin/Pages/templates.css` (500) | `MediaCard` or `DataTable`, `FormModal` | Same components as Physio Templates. |
+| [x] | `admin/BlogPosts.tsx` | 144 / 12 / 1 | `Admin/Pages/blog.css` (315), shared by the three blog pages | `Toolbar`, `DataTable`, `Badge` | |
+| [x] | `admin/BlogPostForm.tsx` | 494 / 54 / 23 | (with BlogPosts) | `Card`, `Field`, `Input`, `Textarea`, `Select`, `UploadZone` (cover) | |
+| [x] | `admin/BlogCategories.tsx` | 282 / 32 / 25 | (with BlogPosts) | `DataTable`, `FormModal`, `ConfirmModal` | |
+| [x] | Admin shell | | `Admin/admin-panel.css` (559), `Admin/laralcn-sidebar.css` (298) | `AppShell` | Done in Stage 3. |
 
 **Admin done when:** `styles/admin.css` has no `Admin/*` import and no `physio-pcd-components.css` import, every Admin page prefix count is 0, and the guard is strict for `pages/admin/**` and `shells/AdminShell.tsx`.
 
@@ -357,7 +357,7 @@ These use their own Blade documents (`spa-auth`, `spa-booking`, `spa-public`) an
 | [x] | `public/AppointmentLinkPage.tsx` | 118 / 15 | `Card`, `DescriptionList`, `Button` | |
 | [x] | `public/ExerciseSharePage.tsx` | 102 / 18 | `Card`, `MediaCard` | Uses `pt-*`. |
 | [x] | `public/ErrorPage.tsx` | 162 / 21 | `EmptyState` (large) + `Button` | `error-*` 31. SPA uses styles/public.css; Blade still loads errors.css. |
-| [ ] | `_dev/ComponentsShowcase.tsx` | 709 / 20 / 21 | every kit component | Remove the 21 `tm-*` and the raw buttons listed in `6-design-system-violations.md`. |
+| [x] | `_dev/ComponentsShowcase.tsx` | 709 / 20 / 21 | every kit component | Remove the 21 `tm-*` and the raw buttons listed in `6-design-system-violations.md`. |
 
 The marketing pages and the blog **stay Blade** and are not part of this plan, except that their CSS moves out of `public/css/filament/` in Stage 9.
 

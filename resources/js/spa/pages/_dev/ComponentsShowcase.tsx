@@ -408,7 +408,7 @@ export function ComponentsShowcase() {
   };
 
   return (
-    <div className="fi-body fi-panel-physio" style={{ padding: '2rem', background: '#f8fafc', minHeight: '100vh' }}>
+    <div className="flex min-h-screen w-full flex-col gap-3">
       <Page>
       <PageHeader
         title="Shared components"
@@ -422,23 +422,23 @@ export function ComponentsShowcase() {
       <StageTwoKit />
 
       <Section title="Modals (Pattern A)">
-        <button type="button" className="tm-btn tm-btn--primary" onClick={() => setFormOpen(true)}>
+        <Button type="button" variant="primary" onClick={() => setFormOpen(true)}>
           FormModal
-        </button>
+        </Button>
         {(['confirm', 'alert', 'celebration'] as const).map((variant) => (
-          <button key={variant} type="button" className="tm-btn tm-btn--cancel" onClick={() => setConfirmVariant(variant)}>
+          <Button key={variant} type="button" variant="secondary" onClick={() => setConfirmVariant(variant)}>
             ConfirmModal · {variant}
-          </button>
+          </Button>
         ))}
-        <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setSettingsOpen(true)}>
+        <Button type="button" variant="secondary" onClick={() => setSettingsOpen(true)}>
           SettingsSaveConfirm
-        </button>
-        <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setPasswordOpen(true)}>
+        </Button>
+        <Button type="button" variant="secondary" onClick={() => setPasswordOpen(true)}>
           SettingsPasswordConfirm
-        </button>
-        <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setDeviceOpen(true)}>
+        </Button>
+        <Button type="button" variant="secondary" onClick={() => setDeviceOpen(true)}>
           DevicesRevokeConfirm
-        </button>
+        </Button>
       </Section>
 
       <FormModal
@@ -474,8 +474,8 @@ export function ComponentsShowcase() {
         onConfirm={() => setConfirmVariant(null)}
         confirmLabel="Delete"
       >
-        <p className="tm-confirm-text">
-          Are you sure you want to permanently delete <strong className="tm-confirm-name">3</strong> notification(s)?
+        <p>
+          Are you sure you want to permanently delete <strong>3</strong> notification(s)?
         </p>
       </ConfirmModal>
       <SettingsSaveConfirmModal
@@ -510,12 +510,12 @@ export function ComponentsShowcase() {
         >
           Save changes
         </Button>
-        <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setSection((v) => !v)}>
+        <Button type="button" variant="secondary" onClick={() => setSection((v) => !v)}>
           Toggle section overlay
-        </button>
-        <button type="button" className="tm-btn tm-btn--cancel" onClick={() => setTableBusy((v) => !v)}>
+        </Button>
+        <Button type="button" variant="secondary" onClick={() => setTableBusy((v) => !v)}>
           Toggle table overlay
-        </button>
+        </Button>
         <div style={{ position: 'relative', width: 280, height: 120, border: '1px solid #e5e7eb', borderRadius: 12 }}>
           <SectionOverlay show={section} message="Loading section…" />
           <TableOverlay show={tableBusy} />
@@ -524,9 +524,9 @@ export function ComponentsShowcase() {
           <SectionOverlay show variant="skeleton" message="Loading…" />
         </div>
         <UploadProgress uploading={upload.uploading} progress={upload.progress}>
-          <button type="button" className="tm-btn tm-btn--cancel" onClick={fakeUpload}>
+          <Button type="button" variant="secondary" onClick={fakeUpload}>
             Simulate upload
-          </button>
+          </Button>
         </UploadProgress>
         <BrandMark />
         <HeartbeatLoader />
@@ -548,9 +548,9 @@ export function ComponentsShowcase() {
           title="No patients yet"
           description="Add your first patient to get started."
           actions={
-            <button type="button" className="pcd-btn pcd-btn--primary">
+            <Button type="button" variant="primary">
               Add first
-            </button>
+            </Button>
           }
         />
       </Section>
@@ -561,7 +561,7 @@ export function ComponentsShowcase() {
         <Pagination variant="footer" total={240} perPage={50} currentPage={2} hasMore hasPrev onNext={() => undefined} onPrev={() => undefined} label="notifications" />
         <InfoTip label="About reminders">WhatsApp reminders are sent 24 hours before the appointment.</InfoTip>
         <div style={{ width: 320 }}>
-          <textarea className="tm-input" value={notes} maxLength={40} onChange={(e) => setNotes(e.target.value)} />
+          <Textarea value={notes} maxLength={40} onChange={(e) => setNotes(e.target.value)} />
           <CharLimitHint value={notes} max={40} />
         </div>
         <div style={{ width: 320 }}>
@@ -675,9 +675,9 @@ export function ComponentsShowcase() {
         <Button size="sm" iconOnly variant="secondary" aria-label="Toolbar icon" icon={<span aria-hidden="true">+</span>}>Add</Button>
         <DropdownMenu align="end" trigger={<Button variant="secondary">Account ▾</Button>}>
           {(close) => (
-            <button type="button" className="flex w-full items-center gap-2 whitespace-nowrap rounded-sm px-3 py-2 text-sm hover:bg-accent" onClick={close}>
+            <Button type="button" variant="ghost" onClick={close}>
               Sign out
-            </button>
+            </Button>
           )}
         </DropdownMenu>
         <div style={{ width: 240 }}>
