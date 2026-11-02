@@ -13,7 +13,6 @@ final class PreventSensitiveResponseCaching
 {
     private const STATIC_PATHS = [
         'build/*',
-        'js/vendor/*',
         'css/*',
         'fonts/*',
         'Images/*',

@@ -22,20 +22,6 @@ it('computes matching sha384 integrity hashes for pinned CDN resources', functio
     }
 });
 
-it('vendors Chart.js 4.4.1 locally with a checksum matching the published cdnjs integrity', function (): void {
-    $path = public_path(config('vendor-assets.chart_js'));
-
-    expect(file_exists($path))->toBeTrue();
-
-    $bytes = file_get_contents($path);
-
-    expect($bytes)->not->toBeFalse();
-
-    $digest = base64_encode(hash('sha384', $bytes, true));
-
-    expect("sha384-{$digest}")->toBe('sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG');
-});
-
 it('does not load Tabler icons-webfont on the physio patients page', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
@@ -63,9 +49,7 @@ it('assigns a per-request CSP nonce through the web middleware stack', function 
 
     expect($content)
         ->toContain('id="theralink-csp-nonce"')
-        ->toContain('window.__theralinkCsp')
-        ->toContain(asset(config('vendor-assets.chart_js')))
-        ->toMatch('/<script(?=[^>]*data-navigate-once)[^>]*chart\\.umd\\.js/');
+        ->toContain('window.__theralinkCsp');
 
     expect(Vite::cspNonce())->not->toBeNull()->not->toBe('');
 });
