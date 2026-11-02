@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Core\Filament\TheraLinkUiAvatarsProvider;
+use App\Core\Spa\TheraLinkUiAvatarsProvider;
 use App\Domains\Users\Models\User;
 
 it('builds admin topbar avatars with the admin primary blue background', function (): void {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Shared;
 
-use App\Core\Filament\SpaShellBuilder;
+use App\Core\Spa\SpaShellBuilder;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

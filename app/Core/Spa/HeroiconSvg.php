@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Core\Filament;
+namespace App\Core\Spa;
 
 /**
  * Outline Heroicon markup the shells used to get from <x-filament::icon>.

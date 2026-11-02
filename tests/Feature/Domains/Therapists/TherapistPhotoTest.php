@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
-use App\Core\Filament\TheraLinkUiAvatarsProvider;
+use App\Core\Spa\TheraLinkUiAvatarsProvider;
 use App\Domains\Therapists\Models\TherapistPhoto;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\TherapistPhotoService;

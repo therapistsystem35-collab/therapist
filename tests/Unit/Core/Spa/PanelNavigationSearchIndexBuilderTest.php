@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Core\Filament\SpaShellBuilder;
+use App\Core\Spa\SpaShellBuilder;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 

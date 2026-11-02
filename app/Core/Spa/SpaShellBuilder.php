@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Core\Filament;
+namespace App\Core\Spa;
 
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
