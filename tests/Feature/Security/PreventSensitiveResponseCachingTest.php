@@ -85,7 +85,7 @@ it('adds no-store headers to authenticated physio json responses', function (): 
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
 
     $response = $this->actingAs($therapist)
-        ->getJson(route('physio.api.exercises'))
+        ->getJson(route('api.physio.exercises.index'))
         ->assertOk();
 
     expectNoStoreHeaders($response);

@@ -201,7 +201,7 @@ it('blocks json api calls from a locked-out therapist', function (): void {
     [$user] = lifecycleTherapist('2026-07-05 12:00:00');
     lifecycleActAs($user);
 
-    $this->getJson(route('physio.api.exercises'))->assertForbidden();
+    $this->getJson(route('api.physio.exercises.index'))->assertForbidden();
 });
 
 it('restores access and allows exactly one new grace after a locked therapist subscribes', function (): void {

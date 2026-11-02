@@ -38,7 +38,6 @@ $testEnv = [
     // Keep rate-limit Feature tests cheap; production defaults live in config/theralink.php.
     // 10 is low enough to cut fill loops vs prod 60, high enough for multi-search Feature cases.
     'THERALINK_ADMIN_PATIENT_SEARCH_RATE_LIMIT' => '10',
-    'THERALINK_EXERCISE_API_RATE_LIMIT' => '10',
     'THERALINK_API_RATE_LIMIT_CAP' => '10',
 ];
 

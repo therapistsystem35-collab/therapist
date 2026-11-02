@@ -21,8 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Host page of the React SPA.
  *
  * /{panel}-dashboard renders this page. Report, export, and download routes stay
- * on their own controllers. /next/* redirects to the same path without the prefix.
- * Auth, booking, and public pages are the React app on their real URLs.
+ * on their own controllers. Auth, booking, and public pages are the React app on their real URLs.
  * JSON clients keep the existing controllers. Role access stays on the route middleware.
  */
 final class SpaController
@@ -56,9 +55,8 @@ final class SpaController
     }
 
     /**
-     * The panel pages used to rewrite a few bookmarks before sending the browser to /next:
-     * a raw integer id becomes an EncryptedId, and a Whish return flash is kept for the API call.
-     * The React pages read those same URLs, so the rewrite stays on the live route.
+     * Rewrites a few legacy bookmarks on the live route: a raw integer id becomes an EncryptedId,
+     * and a Whish return flash is kept for the API call.
      */
     private function cutoverLegacyRedirect(Request $request): ?RedirectResponse
     {

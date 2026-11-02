@@ -63,7 +63,7 @@ import type { TimezoneOption } from '../../components/form/TimezoneSelect';
 /* Kit showcase uses the panel Vite stylesheet from the SPA host; no legacy filament CSS. */
 
 /**
- * /next/_components — dev-only showcase of every Phase 1.7 shared component with its states.
+ * /_components — dev-only showcase of every shared component with its states.
  * Registered in router.tsx only when import.meta.env.DEV. Sample data is static (the real option lists
  * come from PhoneCountryHelper / NationalityHelper / TherapistTimezone through the API).
  */

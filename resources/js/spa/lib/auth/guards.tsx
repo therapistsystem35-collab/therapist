@@ -2,7 +2,7 @@
  * Role guards mirroring panel middleware:
  * EnsureUserIsAdmin, EnsureUserIsPhysioTherapist (+ subscription guard), EnsureUserIsPatient.
  *
- * The server already enforces the same middleware on the /next host route and on every /api group,
+ * The server already enforces the same middleware on the panel host routes and on every /api group,
  * so this guard only handles what happens later in the browser: the session expiring (→ login)
  * or the account no longer matching the panel (→ that account's own panel).
  */

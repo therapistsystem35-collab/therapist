@@ -2,13 +2,9 @@
 
 use App\Core\Auth\Http\Controllers\ResetPasswordController;
 use App\Core\Auth\Middleware\EnsureUserIsAdmin;
-use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
-use App\Domains\Exercises\Enums\ExerciseApiPanel;
 use App\Http\Controllers\Auth\ActivateAccountController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\CspViolationReportController;
-use App\Http\Controllers\Exercises\ExerciseLibraryJsonController;
-use App\Http\Controllers\Exercises\ExerciseSessionUsageJsonController;
 use App\Http\Controllers\PublicSite\AppointmentLinkController;
 use App\Http\Controllers\PublicSite\BlogController;
 use App\Http\Controllers\PublicSite\BlogMediaController;
@@ -161,60 +157,6 @@ Route::middleware(array_merge(config('fortify.middleware', ['web']), ['guest:web
     Route::post('/reset-password', [ResetPasswordController::class, 'store'])
         ->name('password'.'.'.'update');
 });
-
-Route::middleware(['web', 'auth', EnsureUserIsPhysioTherapist::class])
-    ->prefix('physio-api')
-    ->group(function (): void {
-        Route::get('/exercises', ExerciseLibraryJsonController::class)
-            ->defaults('panel', ExerciseApiPanel::Physio->value)
-            ->middleware('throttle:exercises-api')
-            ->name('physio.api.exercises');
-
-        Route::get('/exercises/{exercise}/session-usage', ExerciseSessionUsageJsonController::class)
-            ->defaults('panel', ExerciseApiPanel::Physio->value)
-            ->middleware('throttle:exercises-api')
-            ->whereNumber('exercise')
-            ->name('physio.api.exercises.session-usage');
-    });
-
-Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
-    ->prefix('admin-api')
-    ->group(function (): void {
-        Route::get('/exercises', ExerciseLibraryJsonController::class)
-            ->defaults('panel', ExerciseApiPanel::Admin->value)
-            ->middleware('throttle:exercises-api')
-            ->name('admin.api.exercises');
-
-        Route::get('/exercises/{exercise}/session-usage', ExerciseSessionUsageJsonController::class)
-            ->defaults('panel', ExerciseApiPanel::Admin->value)
-            ->middleware('throttle:exercises-api')
-            ->whereNumber('exercise')
-            ->name('admin.api.exercises.session-usage');
-    });
-
-// The three panels are cut over, so the old preview URLs go to the live ones.
-foreach (['patient', 'physio', 'admin'] as $cutoverPanel) {
-    Route::middleware('web')
-        ->get('/next/'.$cutoverPanel.'-dashboard/{path?}', function (?string $path = null) use ($cutoverPanel) {
-            $target = '/'.$cutoverPanel.'-dashboard'.(filled($path) ? '/'.$path : '');
-            $query = request()->getQueryString();
-
-            return redirect($target.($query !== null && $query !== '' ? '?'.$query : ''));
-        })
-        ->where('path', '.*')
-        ->name('spa.'.$cutoverPanel.'.redirect');
-}
-
-// Old preview URLs. The panel ones above keep their names; everything else drops the /next prefix.
-Route::middleware('web')
-    ->get('/next/{path?}', function (?string $path = null) {
-        $target = '/'.ltrim((string) $path, '/');
-        $query = request()->getQueryString();
-
-        return redirect($target.($query !== null && $query !== '' ? '?'.$query : ''));
-    })
-    ->where('path', '.*')
-    ->name('spa.preview.redirect');
 
 Route::middleware('web')
     ->get('/errors/{code}', [SpaController::class, 'errorPage'])

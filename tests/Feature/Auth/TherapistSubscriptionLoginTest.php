@@ -143,7 +143,7 @@ it('returns 403 json for locked-out therapists on physio api routes', function (
 
     $this->actingAs($therapist);
 
-    $this->getJson(route('physio.api.exercises'))
+    $this->getJson(route('api.physio.exercises.index'))
         ->assertForbidden()
         ->assertJson([
             'message' => TherapistSubscriptionGuard::blockedMessage(),

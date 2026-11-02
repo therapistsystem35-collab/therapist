@@ -17,7 +17,6 @@ return [
     */
     'rate_limits' => [
         'admin_patient_search_per_minute' => (int) env('THERALINK_ADMIN_PATIENT_SEARCH_RATE_LIMIT', 60),
-        'exercises_api_per_minute' => (int) env('THERALINK_EXERCISE_API_RATE_LIMIT', 60),
         // When set, caps ExerciseRateLimiter::attemptApi() maxAttempts in any env.
         // Leave null/empty in production; phpunit.xml sets a small cap for tests.
         'api_per_minute_cap' => env('THERALINK_API_RATE_LIMIT_CAP'),

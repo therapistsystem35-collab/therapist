@@ -162,12 +162,6 @@ it('returns the suspended message for an inactive account', function (): void {
     $this->assertGuest();
 });
 
-it('sends an old /next/login bookmark to /login', function (): void {
-    config(['theralink.react_preview' => false]);
-
-    $this->get('/next/login')->assertRedirect('/login');
-});
-
 it('serves the auth host to a guest without a panel shell', function (): void {
     config(['services.turnstile.site_key' => '1x00000000000000000000AA']);
 

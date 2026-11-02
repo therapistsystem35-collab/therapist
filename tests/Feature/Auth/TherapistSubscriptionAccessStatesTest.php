@@ -55,7 +55,7 @@ it('returns 403 json for locked-out therapists on physio api routes', function (
     $therapist = subscriptionAccessTherapist(now()->subDays(5));
     $this->actingAs($therapist);
 
-    $this->getJson(route('physio.api.exercises'))
+    $this->getJson(route('api.physio.exercises.index'))
         ->assertForbidden()
         ->assertJson([
             'message' => TherapistSubscriptionGuard::blockedMessage(),
@@ -70,7 +70,7 @@ it('allows physio api routes during post-expiry grace', function (): void {
     $therapist = subscriptionAccessTherapist(now()->subDay());
     $this->actingAs($therapist);
 
-    $this->getJson(route('physio.api.exercises'))->assertOk();
+    $this->getJson(route('api.physio.exercises.index'))->assertOk();
 
     Carbon::setTestNow();
 });

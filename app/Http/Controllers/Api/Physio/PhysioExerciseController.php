@@ -23,7 +23,6 @@ use App\Domains\Exercises\DTO\ListExerciseLibraryData;
 use App\Domains\Exercises\DTO\ListExerciseSessionUsagePayloadData;
 use App\Domains\Exercises\DTO\PinExerciseData;
 use App\Domains\Exercises\DTO\SetExerciseVisibilityData;
-use App\Domains\Exercises\DTO\SetExerciseVisibilityForFilterData;
 use App\Domains\Exercises\DTO\SetExerciseVisibilityForManyData;
 use App\Domains\Exercises\DTO\UnpinExerciseData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
@@ -261,21 +260,6 @@ final class PhysioExerciseController
         );
 
         return response()->json(['data' => $change->toArray()]);
-    }
-
-    public function activeFiltered(Request $request): JsonResponse
-    {
-        $user = $this->therapist($request);
-        $this->guardRate('setFilteredExercisesActive', 10);
-        $validated = $request->validate(['is_active' => ['required', 'boolean']]);
-
-        return $this->visibility(fn () => app(SetExerciseVisibilityForFilterAction::class)->execute(
-            new SetExerciseVisibilityForFilterData(
-                (int) $user->id,
-                ExerciseLibraryQueryData::fromPhysioInput($request->all()),
-                (bool) $validated['is_active'],
-            ),
-        ));
     }
 
     public function storeDocument(Request $request, string $exercise, ExerciseRepository $exercises, UploadExerciseDocumentFileAction $action): JsonResponse

@@ -397,18 +397,6 @@ class AppServiceProvider extends ServiceProvider
             },
         );
 
-        // Physio/Admin exercise JSON islands (routes/web.php). Configurable so
-        // Feature rate-limit tests can use a small ceiling without changing prod.
-        \Illuminate\Support\Facades\RateLimiter::for(
-            'exercises-api',
-            function (\Illuminate\Http\Request $request): \Illuminate\Cache\RateLimiting\Limit {
-                $max = max(1, (int) config('theralink.rate_limits.exercises_api_per_minute', 60));
-                $key = (string) ($request->user()?->getAuthIdentifier() ?: $request->ip());
-
-                return \Illuminate\Cache\RateLimiting\Limit::perMinute($max)->by($key);
-            },
-        );
-
         Event::listen(
             \Illuminate\Auth\Events\Logout::class,
             function (\Illuminate\Auth\Events\Logout $event): void {

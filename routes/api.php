@@ -297,7 +297,6 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::post('/exercises', [PhysioExerciseController::class, 'store'])->name('exercises.store');
             Route::post('/exercises/active', [PhysioExerciseController::class, 'activeMany'])->name('exercises.active-many');
             Route::post('/exercises/active/preview', [PhysioExerciseController::class, 'previewActive'])->name('exercises.active-preview');
-            Route::post('/exercises/active/filter', [PhysioExerciseController::class, 'activeFiltered'])->name('exercises.active-filter');
             Route::get('/exercises/{exercise}', [PhysioExerciseController::class, 'show'])->name('exercises.show');
             Route::put('/exercises/{exercise}', [PhysioExerciseController::class, 'update'])->name('exercises.update');
             Route::delete('/exercises/{exercise}', [PhysioExerciseController::class, 'destroy'])->name('exercises.destroy');

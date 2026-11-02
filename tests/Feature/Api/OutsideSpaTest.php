@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * React hosts for auth, booking, appointment links, and error screens.
- * JSON stays opt-in via Accept: application/json. Old /next URLs redirect.
+ * JSON stays opt-in via Accept: application/json.
  */
 
 use App\Domains\Users\Models\User;
@@ -18,8 +18,6 @@ beforeEach(function (): void {
 
 it('serves the forgot-password host on its real URL', function (): void {
     $this->get('/forgot-password')->assertOk()->assertSee('__theralinkSpa', false);
-    $this->get('/next/forgot-password')->assertRedirect('/forgot-password');
-    $this->get('/next/two-factor-challenge')->assertRedirect('/two-factor-challenge');
 });
 
 it('returns the otp step as JSON and keeps the browser redirect', function (): void {
@@ -52,24 +50,15 @@ it('returns the next booking step as JSON instead of following the redirect', fu
         ->assertJsonPath('redirect', "/book/{$slug}/time");
 });
 
-it('serves the booking host on its real URL and redirects the old preview URL', function (): void {
-    [, , $slug] = publicFlowSetUp();
-
-    $this->get("/book/{$slug}")->assertOk()->assertSee('tlb-choice', false);
-    $this->get("/next/book/{$slug}")->assertRedirect("/book/{$slug}");
-});
-
 it('serves the appointment link and error hosts on their real URLs', function (): void {
     $code = str_repeat('a', 22);
 
     $this->get('/map/'.$code)->assertNotFound()->assertSee('__theralinkSpa', false);
     $this->get('/contact/'.$code)->assertNotFound()->assertSee('__theralinkSpa', false);
-    $this->get('/next/map/'.$code)->assertRedirect('/map/'.$code);
     $this->get('/errors/404')->assertOk()->assertSee('data-portal="public"', false)->assertDontSee('admin-dashboard', false);
 
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin)->get('/errors/403')->assertOk()->assertSee('admin-dashboard', false);
 
     $this->get('/errors/418')->assertNotFound();
-    $this->get('/next/errors/404')->assertRedirect('/errors/404');
 });

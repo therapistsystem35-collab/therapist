@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Public booking stays a normal redirect for browsers. A JSON client (the React flow at /next/book)
+ * Public booking stays a normal redirect for browsers. A JSON client (the React booking flow)
  * gets the same target as `{redirect}` so it can move to the next step without leaving the SPA.
  */
 final class BookingJsonRedirect

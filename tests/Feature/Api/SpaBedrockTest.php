@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * React migration Phase 1.4: /next SPA host route, Sanctum stateful /api, role groups.
+ * SPA host route, Sanctum stateful /api, role groups.
  */
 
 use App\Domains\Patients\Models\Patient;
@@ -31,16 +31,6 @@ beforeEach(function (): void {
 });
 
 // —— panel host —————————————————————————————————————————————————————
-
-it('sends the old panel preview urls to the live panels even when the preview flag is off', function (): void {
-    config(['theralink.react_preview' => false]);
-
-    $this->get('/next/physio-dashboard')->assertRedirect('/physio-dashboard');
-    $this->actingAs(spaPhysio())->get('/next/physio-dashboard/patients')
-        ->assertRedirect('/physio-dashboard/patients');
-    $this->actingAs(User::factory()->admin()->create())->get('/next/admin-dashboard')
-        ->assertRedirect('/admin-dashboard');
-});
 
 it('sends guests on a live physio url to the login page', function (): void {
     $this->get('/physio-dashboard/patients')->assertRedirect('/login');
@@ -71,25 +61,15 @@ it('applies each panel role middleware on the live urls', function (): void {
 
     $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->assertSee('data-portal="admin"', false);
     $this->actingAs($admin)->get('/physio-dashboard')->assertRedirect('/admin-dashboard');
-    $this->actingAs($admin)->get('/next/patient-dashboard')->assertRedirect('/patient-dashboard');
 
-    $this->actingAs(spaPatient())->get('/next/patient-dashboard/profile')
-        ->assertRedirect('/patient-dashboard/profile');
+    $this->actingAs(spaPatient())->get('/patient-dashboard/profile')
+        ->assertOk()
+        ->assertSee('data-portal="patient"', false);
 });
 
-it('sends leftover /next paths to the same path without the prefix', function (): void {
-    $this->get('/next/something-else')->assertRedirect('/something-else');
-    $this->get('/next/login')->assertRedirect('/login');
-});
-
-it('keeps old /next bookmarks working in production', function (): void {
-    app()->detectEnvironment(fn (): string => 'production');
-
-    try {
-        $this->get('/next/login')->assertRedirect('/login');
-    } finally {
-        app()->detectEnvironment(fn (): string => 'testing');
-    }
+it('no longer serves the old /next preview urls', function (): void {
+    $this->get('/next/physio-dashboard')->assertNotFound();
+    $this->get('/next/login')->assertNotFound();
 });
 
 it('does not hide login behind the old preview allowlist', function (): void {
@@ -118,7 +98,7 @@ it('runs /api through Sanctum stateful middleware so the web session and CSRF ap
         ->and(config('sanctum.guard'))->toBe(['web']);
 
     // A request from the SPA origin goes through the stateful stack (session + CSRF) and still 401s as a guest.
-    $this->withHeader('Referer', rtrim((string) config('app.url'), '/').'/next/physio-dashboard')
+    $this->withHeader('Referer', rtrim((string) config('app.url'), '/').'/physio-dashboard')
         ->getJson('/api/me')
         ->assertUnauthorized();
 });

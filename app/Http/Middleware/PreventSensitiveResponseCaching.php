@@ -30,11 +30,7 @@ final class PreventSensitiveResponseCaching
         'physio-dashboard/*',
         'patient-dashboard',
         'patient-dashboard/*',
-        'physio-api',
-        'physio-api/*',
-        // React SPA (migration): /next host pages and the JSON API carry the same data as the panels.
-        'next',
-        'next/*',
+        // React SPA JSON API carries the same data as the panels.
         'api',
         'api/*',
         'livewire/update',

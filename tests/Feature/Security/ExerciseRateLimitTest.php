@@ -2,74 +2,53 @@
 
 declare(strict_types=1);
 
-use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use Illuminate\Support\Facades\RateLimiter;
 
-function exerciseRateLimitKey(int $userId, string $method): string
-{
-    return "exercise-api:{$userId}:{$method}";
-}
+const EXERCISE_API_TEST_LIMIT = 5;
 
-function exerciseApiRateLimit(): int
-{
-    return max(1, (int) config('theralink.rate_limits.exercises_api_per_minute', 60));
-}
+beforeEach(function (): void {
+    config(['theralink.rate_limits.api_per_minute' => EXERCISE_API_TEST_LIMIT]);
+});
 
-it('returns 429 when the physio exercise json route exceeds the per-minute limit', function (): void {
+it('returns 429 when the physio exercise list exceeds the per-minute api limit', function (): void {
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
 
     $this->actingAs($therapist);
 
-    $max = exerciseApiRateLimit();
-
-    for ($i = 0; $i < $max; $i++) {
-        $this->getJson(route('physio.api.exercises'))->assertOk();
+    for ($i = 0; $i < EXERCISE_API_TEST_LIMIT; $i++) {
+        $this->getJson(route('api.physio.exercises.index'))->assertOk();
     }
 
-    $this->getJson(route('physio.api.exercises'))->assertStatus(429);
+    $this->getJson(route('api.physio.exercises.index'))->assertStatus(429);
 });
 
-it('allows normal physio exercise json usage within the per-minute limit', function (): void {
+it('allows normal physio exercise list usage within the per-minute api limit', function (): void {
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
 
     $this->actingAs($therapist);
 
-    $underLimit = max(1, exerciseApiRateLimit() - 1);
-
-    foreach (range(1, min(5, $underLimit)) as $page) {
-        $this->getJson(route('physio.api.exercises', ['page' => $page]))->assertOk();
+    foreach (range(1, EXERCISE_API_TEST_LIMIT - 1) as $page) {
+        $this->getJson(route('api.physio.exercises.index', ['page' => $page]))->assertOk();
     }
 });
 
-it('returns 429 when the admin exercise json route exceeds the per-minute limit', function (): void {
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
+it('returns 429 when the admin exercise list exceeds the per-minute api limit', function (): void {
+    $this->actingAs(User::factory()->admin()->create());
 
-    $max = exerciseApiRateLimit();
-
-    for ($i = 0; $i < $max; $i++) {
-        $this->getJson(route('admin.api.exercises'))->assertOk();
+    for ($i = 0; $i < EXERCISE_API_TEST_LIMIT; $i++) {
+        $this->getJson(route('api.admin.exercises.index'))->assertOk();
     }
 
-    $this->getJson(route('admin.api.exercises'))->assertStatus(429);
+    $this->getJson(route('api.admin.exercises.index'))->assertStatus(429);
 });
 
-it('allows normal admin exercise json usage within the per-minute limit', function (): void {
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
+it('allows normal admin exercise list usage within the per-minute api limit', function (): void {
+    $this->actingAs(User::factory()->admin()->create());
 
-    $underLimit = max(1, exerciseApiRateLimit() - 1);
-
-    foreach (range(1, min(5, $underLimit)) as $page) {
-        $this->getJson(route('admin.api.exercises', ['page' => $page]))->assertOk();
+    foreach (range(1, EXERCISE_API_TEST_LIMIT - 1) as $page) {
+        $this->getJson(route('api.admin.exercises.index', ['page' => $page]))->assertOk();
     }
-});
-
-afterEach(function (): void {
-    RateLimiter::clear('127.0.0.1');
 });
