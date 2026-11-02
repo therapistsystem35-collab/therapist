@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Chart, registerables } from 'chart.js';
+import type { Chart } from 'chart.js';
+import { loadChart } from '../../components/charts/loadChart';
 import { cssVar } from '../../lib/theme/cssVar';
 import {
   ArrowsUpDownIcon,
@@ -13,6 +14,7 @@ import {
   ClockIcon,
   CpuChipIcon,
   FunnelIcon,
+  Icon,
   RectangleStackIcon,
   TableCellsIcon,
   TrophyIcon,
@@ -41,8 +43,6 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { formatCount, formatMoney, formatPrevious, formatRevenueCard, people } from './analyticsFormat';
 import { installAdminAnalytics } from './adminAnalyticsRuntime';
-
-Chart.register(...registerables);
 
 declare global {
   interface Window {
@@ -191,10 +191,17 @@ export function AnalyticsPage() {
   const params = useMemo(() => paramsOf(applied), [applied]);
 
   useEffect(() => {
-    window.Chart = Chart;
-    installAdminAnalytics();
-    setChartsReady(true);
-    return () => window.__adminAnalytics?.destroy();
+    let alive = true;
+    void loadChart().then((ChartClass) => {
+      if (!alive) return;
+      window.Chart = ChartClass;
+      installAdminAnalytics();
+      setChartsReady(true);
+    });
+    return () => {
+      alive = false;
+      window.__adminAnalytics?.destroy();
+    };
   }, []);
 
   useEffect(() => {
@@ -342,7 +349,7 @@ export function AnalyticsPage() {
                     )}
                   </div>
                   <Checkbox checked={draft.compare} label="Compare with previous" onChange={(event) => setDraft({ ...draft, compare: event.target.checked })} />
-                  <Button type="button" variant="primary" icon={<CheckIcon width={16} height={16} aria-hidden="true" />} onClick={() => setApplied(draft)}>
+                  <Button type="button" variant="primary" icon={<Icon icon={CheckIcon} />} onClick={() => setApplied(draft)}>
                     Apply
                   </Button>
                 </>
