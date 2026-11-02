@@ -1,19 +1,20 @@
-import { Button } from '../../components/ui/Button';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { PencilIcon, PlusIcon, TrashIcon, UsersIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Page } from '../../components/ui/Page';
-import { PageHeader } from '../../components/ui/PageHeader';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { Pagination } from '../../components/ui/Pagination';
-import { FormModal } from '../../components/modal/FormModal';
+import { Field } from '../../components/form/Field';
 import { Input } from '../../components/form/Input';
 import { PhoneCountryInput } from '../../components/form/PhoneCountryInput';
-import { FormFieldError, fieldA11y } from '../../components/form/FormFieldError';
-import { SectionOverlay } from '../../components/loading/SectionOverlay';
-import { TableOverlay } from '../../components/loading/TableOverlay';
+import { FormModal } from '../../components/modal/FormModal';
+import { Avatar } from '../../components/ui/Avatar';
+import { Button } from '../../components/ui/Button';
+import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Pagination } from '../../components/ui/Pagination';
+import { SettingsSection } from '../../components/ui/SettingsSection';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { formatTelInputDisplay, type PhoneCountryOption } from '../../lib/phone';
@@ -91,10 +92,6 @@ function firstError(errors: FieldErrors): string {
   return Object.values(errors).find((message) => message) ?? 'Check the form and try again.';
 }
 
-/**
- * Admin accounts. Markup matches resources/views/filament/admin/pages/admins.blade.php
- * and the create / edit modal partials.
- */
 export function AdminsPage() {
   usePageMeta({ title: 'Admins', breadcrumbs: [{ url: null, label: 'Admins' }] });
 
@@ -110,7 +107,6 @@ export function AdminsPage() {
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const countries = list.data?.phone_countries ?? [];
-  const loading = list.isPending;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createFields, setCreateFields] = useState<Fields>(emptyFields);
@@ -209,202 +205,155 @@ export function AdminsPage() {
     setEditOpen(true);
   }
 
-  function submitCreate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (createAdmin.isPending || !event.currentTarget.reportValidity()) {
+  function submitCreate() {
+    if (createAdmin.isPending) {
       return;
     }
     setCreateErrors({});
     createAdmin.mutate(createFields);
   }
 
-  function submitEdit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (updateAdmin.isPending || !editId || !event.currentTarget.reportValidity()) {
+  function submitEdit() {
+    if (updateAdmin.isPending || !editId) {
       return;
     }
     setEditErrors({});
     updateAdmin.mutate({ id: editId, fields: editFields });
   }
 
+  const columns: DataTableColumn<AdminRow>[] = [
+    {
+      key: 'name',
+      header: 'Name',
+      render: (row) => (
+        <span className="flex items-center gap-3">
+          <Avatar alt={row.name} fallback={row.initials} />
+          <span>{row.name}</span>
+        </span>
+      ),
+    },
+    { key: 'email', header: 'Email' },
+    { key: 'phone_display', header: 'Phone' },
+    { key: 'created_at', header: 'Created', render: (row) => row.created_at ?? '—' },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (row) => (
+        <span className="flex items-center gap-2" role="group" aria-label={`Actions for ${row.name}`}>
+          <Button type="button" variant="ghost" size="sm" iconOnly icon={<PencilIcon width={16} height={16} aria-hidden="true" />} onClick={() => openEdit(row)} aria-label={`Edit ${row.name}`} />
+          <Button type="button" variant="danger" size="sm" iconOnly icon={<TrashIcon width={16} height={16} aria-hidden="true" />} disabled title="Delete is not available yet" aria-label={`Delete ${row.name} (not available yet)`} />
+        </span>
+      ),
+    },
+  ];
+
   return (
     <Page>
-      <div className="admins-page">
-        <PageHeader
-          title="Admins - react"
-          subtitle="Create and manage administrator accounts."
-          actions={
-            <Button type="button" variant="primary" icon={<PlusIcon width={16} height={16} aria-hidden="true" />} onClick={() => setCreateOpen(true)}>
-              Create admin
-            </Button>
-          }
+      <PageHeader
+        title="Admins"
+        subtitle="Create and manage administrator accounts."
+        actions={
+          <Button type="button" variant="primary" icon={<PlusIcon width={16} height={16} aria-hidden="true" />} onClick={() => setCreateOpen(true)}>
+            Create admin
+          </Button>
+        }
+      />
+
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={list.isPending || list.isFetching}
+        empty={<EmptyState title="No admin accounts yet" description="Admin accounts will appear here once created." icon={UsersIcon} size="compact" />}
+      />
+
+      {meta ? (
+        <Pagination
+          variant="footer"
+          total={meta.total}
+          perPage={meta.per_page}
+          currentPage={meta.current_page}
+          hasMore={meta.current_page < meta.last_page}
+          hasPrev={meta.current_page > 1}
+          onNext={() => goToPage(meta.current_page + 1)}
+          onPrev={() => goToPage(meta.current_page - 1)}
+          label="admins"
+          busy={list.isFetching}
         />
+      ) : null}
 
-        <section className="admins-page__table-section" aria-label="Administrator accounts">
-          <div className={loading ? 'admins-page__table-container tl-loading-section-anchor relative tl-loading-section-anchor--min min-h-40' : 'admins-page__table-container'}>
-            <SectionOverlay show={loading} message="Loading admins…" />
-            <TableOverlay show={!loading && list.isFetching} />
-            <div className="admins-page__table-scroller">
-              <table className="admins-page__table">
-                <thead>
-                  <tr>
-                    <th className="admins-page__col-name">Name</th>
-                    <th>Email</th>
-                    <th>Phone</th>
-                    <th>Created</th>
-                    <th className="admins-page__actions-col">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {!loading && rows.length === 0 && (
-                    <tr>
-                      <td colSpan={5}>
-                        <EmptyState title="No admin accounts yet" description="Admin accounts will appear here once created." icon={UsersIcon} size="compact" />
-                      </td>
-                    </tr>
-                  )}
-                  {rows.map((row) => (
-                    <tr key={row.id}>
-                      <td className="admins-page__col-name">
-                        <div className="admins-page__name">
-                          <span className="admins-page__avatar" aria-hidden="true">
-                            {row.initials}
-                          </span>
-                          <div className="admins-page__name-meta">
-                            <p className="admins-page__name-title">{row.name}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td>{row.email}</td>
-                      <td>
-                        <span className="admins-page__phone">{row.phone_display}</span>
-                      </td>
-                      <td>{row.created_at}</td>
-                      <td className="admins-page__actions-col">
-                        <div className="admins-page__row-actions" role="group" aria-label={`Actions for ${row.name}`}>
-                          <Button type="button" variant="ghost" icon={<PencilIcon width={16} height={16} aria-hidden="true" />} onClick={() => openEdit(row)} aria-label={`Edit ${row.name}`} />
-                          <Button
-                            type="button"
-                            variant="danger"
-                            icon={<TrashIcon width={16} height={16} aria-hidden="true" />}
-                            disabled
-                            title="Delete is not available yet"
-                            aria-label={`Delete ${row.name} (not available yet)`}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      <FormModal
+        title="Create admin"
+        subtitle="Add a new administrator account. They can sign in immediately with this password."
+        dialogId="create-admin-modal"
+        open={createOpen}
+        locked={createAdmin.isPending}
+        busy={createAdmin.isPending}
+        busyLabel="Creating…"
+        submitLabel="Create admin"
+        onClose={closeCreate}
+        onSubmit={submitCreate}
+      >
+        <fieldset className="flex flex-col gap-4" disabled={createAdmin.isPending}>
+          <NameFields idPrefix="ca" fields={createFields} errors={createErrors} onChange={(patch) => setCreateFields((current) => ({ ...current, ...patch }))} />
+          <SettingsSection title="Account credentials">
+            <div className="grid gap-3 md:grid-cols-2">
+              <Field id="ca-email" label="Email" required error={createErrors.email}>
+                <Input id="ca-email" name="email" type="email" placeholder="admin@clinic.com" required maxLength={255} autoComplete="off" value={createFields.email} invalid={Boolean(createErrors.email)} onChange={(event) => setCreateFields((current) => ({ ...current, email: event.target.value }))} />
+              </Field>
+              <Field id="ca-phone" label="Phone" required hint="E.164, e.g. +96170123456" error={createErrors.phone}>
+                <PhoneCountryInput id="ca-phone" name="phone" options={countries} value={createFields.phone} blurSync errorKey="phone" error={createErrors.phone} onChange={(phone) => setCreateFields((current) => ({ ...current, phone }))} />
+              </Field>
+              <PasswordFields idPrefix="ca" fields={createFields} errors={createErrors} required onChange={(patch) => setCreateFields((current) => ({ ...current, ...patch }))} />
             </div>
-          </div>
-        </section>
+          </SettingsSection>
+        </fieldset>
+      </FormModal>
 
-        {meta && (
-          <section className="admins-page__pagination" aria-label="Pagination">
-            <Pagination variant="footer"
-              total={meta.total}
-              perPage={meta.per_page}
-              currentPage={meta.current_page}
-              hasMore={meta.current_page < meta.last_page}
-              hasPrev={meta.current_page > 1}
-              onNext={() => goToPage(meta.current_page + 1)}
-              onPrev={() => goToPage(meta.current_page - 1)}
-              label="admins"
-              busy={list.isFetching}
-            />
-          </section>
-        )}
-
-        <FormModal title="Create admin" subtitle="Add a new administrator account. They can sign in immediately with this password." dialogId="create-admin-modal" open={createOpen} locked={createAdmin.isPending} onClose={closeCreate}>
-          <form onSubmit={submitCreate}>
-            <fieldset className="tm-form-body" disabled={createAdmin.isPending}>
-              <NameFields idPrefix="ca" fields={createFields} errors={createErrors} onChange={(patch) => setCreateFields((current) => ({ ...current, ...patch }))} />
-              <section className="tm-section">
-                <h3 className="tm-section__title">Account credentials</h3>
-                <div className="tm-grid">
-                  <div className="tm-field">
-                    <label htmlFor="ca-email" className="tm-label">
-                      Email <span className="tm-required">*</span>
-                    </label>
-                    <Input id="ca-email" name="email" type="email" placeholder="admin@clinic.com" required maxLength={255} autoComplete="off" value={createFields.email} invalid={Boolean(createErrors.email)} onChange={(event) => setCreateFields((current) => ({ ...current, email: event.target.value }))} {...fieldA11y('email', createErrors.email)} />
-                    <FormFieldError field="email" error={createErrors.email} />
-                  </div>
-                  <div className="tm-field">
-                    <label htmlFor="ca-phone" className="tm-label">
-                      Phone <span className="tm-required">*</span>
-                      <span className="tm-hint">E.164, e.g. +96170123456</span>
-                    </label>
-                    <PhoneCountryInput id="ca-phone" name="phone" options={countries} value={createFields.phone} blurSync errorKey="phone" error={createErrors.phone} onChange={(phone) => setCreateFields((current) => ({ ...current, phone }))} />
-                    <FormFieldError field="phone" error={createErrors.phone} />
-                  </div>
-                  <PasswordFields idPrefix="ca" fields={createFields} errors={createErrors} required onChange={(patch) => setCreateFields((current) => ({ ...current, ...patch }))} />
-                </div>
-              </section>
-            </fieldset>
-            <div className="tm-footer">
-              <Button type="button" variant="secondary" disabled={createAdmin.isPending} onClick={closeCreate}>
-                Cancel
-              </Button>
-              <Button variant="primary" type="submit" disabled={createAdmin.isPending} busy={createAdmin.isPending} busyLabel="Creating…">Create admin</Button>
+      <FormModal
+        title="Edit admin"
+        subtitle="Update this administrator’s name and contact details."
+        dialogId="edit-admin-modal"
+        open={editOpen}
+        locked={updateAdmin.isPending}
+        busy={updateAdmin.isPending}
+        busyLabel="Saving…"
+        submitLabel="Save changes"
+        onClose={closeEdit}
+        onSubmit={submitEdit}
+      >
+        <fieldset className="flex flex-col gap-4" disabled={updateAdmin.isPending}>
+          <NameFields idPrefix="ea" fields={editFields} errors={editErrors} onChange={(patch) => setEditFields((current) => ({ ...current, ...patch }))} />
+          <SettingsSection title="Account credentials">
+            <div className="grid gap-3 md:grid-cols-2">
+              <Field id="ea-email" label="Email" required error={editErrors.email}>
+                <Input id="ea-email" name="email" type="email" required maxLength={255} autoComplete="off" value={editFields.email} invalid={Boolean(editErrors.email)} onChange={(event) => setEditFields((current) => ({ ...current, email: event.target.value }))} />
+              </Field>
+              <Field id="ea-phone" label="Phone" required hint="E.164, e.g. +96170123456" error={editErrors.phone}>
+                <Input
+                  id="ea-phone"
+                  name="phone"
+                  type="tel"
+                  required
+                  autoComplete="tel"
+                  value={formatTelInputDisplay(editFields.phone)}
+                  invalid={Boolean(editErrors.phone)}
+                  onChange={(event) => setEditFields((current) => ({ ...current, phone: event.target.value.replace(/\s+/g, '') }))}
+                />
+              </Field>
+              <PasswordFields
+                idPrefix="ea"
+                fields={editFields}
+                errors={editErrors}
+                onChange={(patch) => setEditFields((current) => ({ ...current, ...patch }))}
+                passwordLabel="New password"
+                passwordHint="Leave blank to keep the current password"
+                confirmLabel="Confirm new password"
+              />
             </div>
-          </form>
-        </FormModal>
-
-        <FormModal title="Edit admin" subtitle="Update this administrator’s name and contact details." dialogId="edit-admin-modal" open={editOpen} locked={updateAdmin.isPending} onClose={closeEdit}>
-          <form onSubmit={submitEdit}>
-            <fieldset className="tm-form-body" disabled={updateAdmin.isPending}>
-              <NameFields idPrefix="ea" fields={editFields} errors={editErrors} onChange={(patch) => setEditFields((current) => ({ ...current, ...patch }))} />
-              <section className="tm-section">
-                <h3 className="tm-section__title">Account credentials</h3>
-                <div className="tm-grid">
-                  <div className="tm-field">
-                    <label htmlFor="ea-email" className="tm-label">
-                      Email <span className="tm-required">*</span>
-                    </label>
-                    <Input id="ea-email" name="email" type="email" required maxLength={255} autoComplete="off" value={editFields.email} invalid={Boolean(editErrors.email)} onChange={(event) => setEditFields((current) => ({ ...current, email: event.target.value }))} {...fieldA11y('edit-email', editErrors.email)} />
-                    <FormFieldError field="edit-email" error={editErrors.email} />
-                  </div>
-                  <div className="tm-field">
-                    <label htmlFor="ea-phone" className="tm-label">
-                      Phone <span className="tm-required">*</span>
-                      <span className="tm-hint">E.164, e.g. +96170123456</span>
-                    </label>
-                    <Input
-                      id="ea-phone"
-                      name="phone"
-                      type="tel"
-                      required
-                      autoComplete="tel"
-                      value={formatTelInputDisplay(editFields.phone)}
-                      invalid={Boolean(editErrors.phone)}
-                      onChange={(event) => setEditFields((current) => ({ ...current, phone: event.target.value.replace(/\s+/g, '') }))}
-                      {...fieldA11y('edit-phone', editErrors.phone)}
-                    />
-                    <FormFieldError field="edit-phone" error={editErrors.phone} />
-                  </div>
-                  <PasswordFields
-                    idPrefix="ea"
-                    fields={editFields}
-                    errors={editErrors}
-                    onChange={(patch) => setEditFields((current) => ({ ...current, ...patch }))}
-                    passwordLabel="New password"
-                    passwordHint="Leave blank to keep the current password"
-                    confirmLabel="Confirm new password"
-                  />
-                </div>
-              </section>
-            </fieldset>
-            <div className="tm-footer">
-              <Button type="button" variant="secondary" disabled={updateAdmin.isPending} onClick={closeEdit}>
-                Cancel
-              </Button>
-              <Button variant="primary" type="submit" disabled={updateAdmin.isPending} busy={updateAdmin.isPending} busyLabel="Saving…">Save changes</Button>
-            </div>
-          </form>
-        </FormModal>
-      </div>
+          </SettingsSection>
+        </fieldset>
+      </FormModal>
     </Page>
   );
 }
@@ -425,13 +374,9 @@ function NameFields({
   };
 
   return (
-    <section className="tm-section">
-      <h3 className="tm-section__title">Personal information</h3>
-      <div className="tm-grid">
-        <div className="tm-field">
-          <label htmlFor={`${idPrefix}-first-name`} className="tm-label">
-            First name <span className="tm-required">*</span>
-          </label>
+    <SettingsSection title="Personal information">
+      <div className="grid gap-3 md:grid-cols-2">
+        <Field id={`${idPrefix}-first-name`} label="First name" required error={errors.first_name}>
           <Input
             id={`${idPrefix}-first-name`}
             name="first_name"
@@ -445,14 +390,9 @@ function NameFields({
             invalid={Boolean(errors.first_name)}
             onChange={(event) => onChange({ first_name: event.target.value })}
             onBlur={(event) => blurName('first_name', event.target.value)}
-            {...fieldA11y(`${idPrefix}-first-name`, errors.first_name)}
           />
-          <FormFieldError field={`${idPrefix}-first-name`} error={errors.first_name} />
-        </div>
-        <div className="tm-field">
-          <label htmlFor={`${idPrefix}-last-name`} className="tm-label">
-            Last name <span className="tm-required">*</span>
-          </label>
+        </Field>
+        <Field id={`${idPrefix}-last-name`} label="Last name" required error={errors.last_name}>
           <Input
             id={`${idPrefix}-last-name`}
             name="last_name"
@@ -466,15 +406,9 @@ function NameFields({
             invalid={Boolean(errors.last_name)}
             onChange={(event) => onChange({ last_name: event.target.value })}
             onBlur={(event) => blurName('last_name', event.target.value)}
-            {...fieldA11y(`${idPrefix}-last-name`, errors.last_name)}
           />
-          <FormFieldError field={`${idPrefix}-last-name`} error={errors.last_name} />
-        </div>
-        <div className="tm-field tm-field--full">
-          <label htmlFor={`${idPrefix}-middle-name`} className="tm-label">
-            Middle name
-            <span className="tm-hint">Optional</span>
-          </label>
+        </Field>
+        <Field id={`${idPrefix}-middle-name`} label="Middle name" hint="Optional" error={errors.middle_name}>
           <Input
             id={`${idPrefix}-middle-name`}
             name="middle_name"
@@ -485,12 +419,10 @@ function NameFields({
             invalid={Boolean(errors.middle_name)}
             onChange={(event) => onChange({ middle_name: event.target.value })}
             onBlur={(event) => blurName('middle_name', event.target.value)}
-            {...fieldA11y(`${idPrefix}-middle-name`, errors.middle_name)}
           />
-          <FormFieldError field={`${idPrefix}-middle-name`} error={errors.middle_name} />
-        </div>
+        </Field>
       </div>
-    </section>
+    </SettingsSection>
   );
 }
 
@@ -515,11 +447,7 @@ function PasswordFields({
 }) {
   return (
     <>
-      <div className="tm-field">
-        <label htmlFor={`${idPrefix}-password`} className="tm-label">
-          {passwordLabel} {required && <span className="tm-required">*</span>}
-          <span className="tm-hint">{passwordHint}</span>
-        </label>
+      <Field id={`${idPrefix}-password`} label={passwordLabel} required={required} hint={passwordHint} error={errors.password}>
         <Input
           id={`${idPrefix}-password`}
           name="password"
@@ -531,14 +459,9 @@ function PasswordFields({
           value={fields.password}
           invalid={Boolean(errors.password)}
           onChange={(event) => onChange({ password: event.target.value })}
-          {...fieldA11y(`${idPrefix}-password`, errors.password)}
         />
-        <FormFieldError field={`${idPrefix}-password`} error={errors.password} />
-      </div>
-      <div className="tm-field">
-        <label htmlFor={`${idPrefix}-password-confirmation`} className="tm-label">
-          {confirmLabel} {required && <span className="tm-required">*</span>}
-        </label>
+      </Field>
+      <Field id={`${idPrefix}-password-confirmation`} label={confirmLabel} required={required || fields.password.length > 0} error={errors.password_confirmation}>
         <Input
           id={`${idPrefix}-password-confirmation`}
           name="password_confirmation"
@@ -550,10 +473,8 @@ function PasswordFields({
           value={fields.password_confirmation}
           invalid={Boolean(errors.password_confirmation)}
           onChange={(event) => onChange({ password_confirmation: event.target.value })}
-          {...fieldA11y(`${idPrefix}-password-confirmation`, errors.password_confirmation)}
         />
-        <FormFieldError field={`${idPrefix}-password-confirmation`} error={errors.password_confirmation} />
-      </div>
+      </Field>
     </>
   );
 }

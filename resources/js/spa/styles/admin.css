@@ -8,11 +8,9 @@
 @import '../../../../public/css/filament/Admin/Pages/storage.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/subscription-plans.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/plan-details.css' layer(legacy);
-@import '../../../../public/css/filament/Admin/Pages/contact-submissions.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/system-activity.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/ai-usage.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/company-expenses.css' layer(legacy);
-@import '../../../../public/css/filament/Admin/Pages/leads.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/ai-brief-limits.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/system-errors.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/templates.css' layer(legacy);
@@ -20,7 +18,6 @@
 @import '../../../../public/css/filament/Admin/Pages/exercises.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/admin-exercise-details.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/subscription-plans-view-mode.css' layer(legacy);
-@import '../../../../public/css/filament/Admin/Pages/admins.css' layer(legacy);
 @import '../../../../public/css/filament/shared/notifications.css' layer(legacy);
 @import '../../../../public/css/filament/shared/nationality-select.css' layer(legacy);
 @import '../../../../public/css/filament/shared/animated-cover.css' layer(legacy);
