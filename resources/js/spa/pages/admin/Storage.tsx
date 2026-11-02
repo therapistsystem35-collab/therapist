@@ -1,13 +1,21 @@
-import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/form/Input';
 import { useEffect, useState } from 'react';
+import { ServerStackIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
-import { Page } from '../../components/ui/Page';
-import { Pagination } from '../../components/ui/Pagination';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { Field } from '../../components/form/Field';
+import { Input } from '../../components/form/Input';
+import { SearchInput } from '../../components/form/SearchInput';
 import { FormModal } from '../../components/modal/FormModal';
-import { SectionOverlay } from '../../components/loading/SectionOverlay';
-import { TableOverlay } from '../../components/loading/TableOverlay';
+import { Avatar } from '../../components/ui/Avatar';
+import { Badge, type BadgeTone } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Pagination } from '../../components/ui/Pagination';
+import { SettingsSection } from '../../components/ui/SettingsSection';
+import { StatCard, StatGrid } from '../../components/ui/StatCard';
+import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
@@ -39,10 +47,12 @@ type StoragePayload = {
 
 const QUOTA_PRESETS: Array<[number, string]> = [[1024, '1 GB'], [2048, '2 GB'], [5120, '5 GB'], [10240, '10 GB'], [20480, '20 GB']];
 
-/**
- * Storage overview. Markup matches storage.blade.php, including the page `<style>` block
- * and the closed adjust-quota modal. Adjust quota stays disabled.
- */
+function statusTone(status: StorageRow['status']): BadgeTone {
+  if (status === 'full') return 'danger';
+  if (status === 'warning') return 'warning';
+  return 'success';
+}
+
 export function StoragePage() {
   usePageMeta({ title: 'Storage', breadcrumbs: [{ url: null, label: 'Storage' }] });
 
@@ -65,248 +75,110 @@ export function StoragePage() {
 
   const data = list.data?.data;
   const rows = data?.therapists ?? [];
-  const loading = list.isPending;
+
+  const columns: DataTableColumn<StorageRow>[] = [
+    {
+      key: 'name',
+      header: 'Therapist',
+      render: (row) => (
+        <span className="flex items-center gap-3">
+          <Avatar alt={row.name} fallback={row.initial} />
+          <span className="flex min-w-0 flex-col gap-1">
+            <span>{row.name}</span>
+            <span>{row.email ?? '—'}</span>
+          </span>
+        </span>
+      ),
+    },
+    { key: 'file_count', header: 'Files', render: (row) => row.file_count.toLocaleString('en-US') },
+    { key: 'used_label', header: 'Used' },
+    { key: 'quota_label', header: 'Quota' },
+    {
+      key: 'usage',
+      header: 'Usage',
+      render: (row) => (
+        <span className="flex flex-col gap-1 min-w-0 w-full">
+          <span>{row.used_percent_label}%</span>
+          <span className="w-full" style={{ height: 8, background: '#e2e8f0', borderRadius: 999 }}>
+            <span style={{ display: 'block', width: `${Math.min(100, row.used_percent)}%`, height: '100%', background: row.status === 'full' ? '#c0392b' : row.status === 'warning' ? '#d99a22' : '#2a9d8f', borderRadius: 999 }} />
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (row) => <Badge tone={statusTone(row.status)}>{row.status.toUpperCase()}</Badge>,
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (row) => (
+        <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}`}>
+          <Button type="button" variant="secondary" size="sm">View</Button>
+        </PanelLink>
+      ),
+    },
+  ];
 
   return (
     <Page>
-      <style>{STORAGE_PAGE_STYLE}</style>
-      <div className="storage-page">
-        <PageHeader title="Storage" subtitle="Monitor file storage usage across all therapists." />
+      <PageHeader title="Storage" subtitle="Monitor file storage usage across all therapists." />
 
-        <div className="strg-stat-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-7">
-          <StatCard label="TOTAL USED" value={data?.total_used_label ?? '0 B'} meta={`Across ${data?.total_therapists ?? 0} therapists`} />
-          <StatCard label="NEAR LIMIT" value={String(data?.near_limit_count ?? 0)} meta="Utilization above 80%" tone="text-amber-600 dark:text-amber-500" />
-          <StatCard label="AT LIMIT" value={String(data?.at_limit_count ?? 0)} meta="Utilization above 95%" tone="text-red-600 dark:text-red-500" />
-        </div>
+      <StatGrid>
+        <StatCard label="Total used" value={data?.total_used_label ?? '0 B'} delta={`Across ${data?.total_therapists ?? 0} therapists`} icon={<ServerStackIcon width={20} height={20} />} />
+        <StatCard label="Near limit" value={String(data?.near_limit_count ?? 0)} delta="Utilization above 80%" tone="warning" />
+        <StatCard label="At limit" value={String(data?.at_limit_count ?? 0)} delta="Utilization above 95%" tone="danger" />
+      </StatGrid>
 
-        <div className="strg-filters" role="search" aria-label="Storage filters">
-          <div className="strg-filters__field strg-filters__field--search">
-            <label className="strg-filters__label" htmlFor="storage-search">Search</label>
-            <Input id="storage-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, email, phone..." autoComplete="off" />
-          </div>
-          <div className="strg-filters__field strg-filters__field--actions">
-            <span className="strg-filters__label strg-filters__label--spacer" aria-hidden="true">&nbsp;</span>
-            <Button variant="secondary" type="button" onClick={() => { setSearch(''); setDebounced(''); setPage(1); }}>Clear filters</Button>
-          </div>
-        </div>
+      <Toolbar
+        search={<SearchInput value={search} placeholder="Search by name, email, phone..." onChange={setSearch} />}
+        filters={<Button variant="secondary" type="button" onClick={() => { setSearch(''); setDebounced(''); setPage(1); }}>Clear filters</Button>}
+      />
 
-        <div className="tl-loading-section-anchor relative">
-          <SectionOverlay show={loading} message="Loading storage…" />
-          <TableOverlay show={!loading && list.isFetching} />
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={list.isPending || list.isFetching}
+        empty={<EmptyState icon={ServerStackIcon} title="No therapists found." description="Try adjusting your search." />}
+      />
 
-          <div className="strg-table-wrap rounded-xl border border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900 overflow-hidden shadow-sm">
-            {!loading && rows.length === 0 ? (
-              <div className="py-12 text-center text-gray-400 dark:text-gray-500">
-                <p className="text-sm font-medium text-gray-900 dark:text-white mb-1.5">No therapists found.</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Try adjusting your search.</p>
-              </div>
-            ) : (
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="bg-gray-50 dark:bg-white/5 border-b border-gray-200 dark:border-white/10">
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">THERAPIST</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">FILES</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">USED</th>
-                    <th className="strg-col-quota px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">QUOTA</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 min-w-[160px]">USAGE</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">STATUS</th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">ACTIONS</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-white/5">
-                  {rows.map((row) => (
-                    <tr key={row.id} className="transition-colors hover:bg-gray-50/75 dark:hover:bg-white/[0.02]">
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-2.5">
-                          <Avatar initial={row.initial} />
-                          <div>
-                            <p className="text-sm font-semibold text-gray-900 dark:text-white">{row.name}</p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">{row.email ?? '—'}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5 text-sm font-medium text-gray-700 dark:text-gray-300">{row.file_count.toLocaleString('en-US')}</td>
-                      <td className="px-4 py-3.5 text-sm font-medium text-gray-700 dark:text-gray-300">{row.used_label}</td>
-                      <td className="strg-col-quota px-4 py-3.5 text-sm text-gray-700 dark:text-gray-300">{row.quota_label}</td>
-                      <td className="px-4 py-3.5 min-w-[160px]">
-                        <Usage percentLabel={row.used_percent_label} status={row.status} percent={row.used_percent} />
-                      </td>
-                      <td className="px-4 py-3.5"><span className={`strg-badge ${row.status}`}>{row.status.toUpperCase()}</span></td>
-                      <td className="px-4 py-3.5 text-right"><RowActions id={row.id} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+      {list.data?.meta ? (
+        <Pagination
+          variant="footer"
+          total={list.data.meta.total}
+          perPage={list.data.meta.per_page}
+          currentPage={list.data.meta.current_page}
+          hasMore={list.data.meta.has_more}
+          hasPrev={list.data.meta.current_page > 1}
+          onNext={() => setPage((current) => current + 1)}
+          onPrev={() => setPage((current) => Math.max(1, current - 1))}
+          label="therapists"
+          busy={list.isFetching}
+        />
+      ) : null}
 
-          <div className="strg-cards-wrap">
-            {rows.length === 0 && !loading ? (
-              <div className="py-12 text-center text-gray-400 dark:text-gray-500">
-                <p className="text-sm font-medium text-gray-900 dark:text-white">No therapists found.</p>
-              </div>
-            ) : rows.map((row) => (
-              <div key={row.id} className="rounded-xl border border-gray-200 bg-white p-4 mb-3 shadow-sm dark:border-white/10 dark:bg-gray-900">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2.5">
-                    <Avatar initial={row.initial} />
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900 dark:text-white">{row.name}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">{row.email ?? '—'}</p>
-                    </div>
-                  </div>
-                  <span className={`strg-badge ${row.status}`}>{row.status.toUpperCase()}</span>
-                </div>
-                <div className="mb-3">
-                  <div className="flex justify-between mb-1">
-                    <span className="text-xs text-gray-700 dark:text-gray-300">{row.used_label} / {row.quota_label}</span>
-                    <span className="text-xs font-semibold text-gray-900 dark:text-white">{row.used_percent_label}%</span>
-                  </div>
-                  <div className="strg-bar-track">
-                    <div className={`strg-bar-fill ${row.status}`} style={{ width: `${Math.min(100, row.used_percent)}%` }} />
-                  </div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-gray-500 dark:text-gray-400">{row.file_count.toLocaleString('en-US')} files</span>
-                  <RowActions id={row.id} />
-                </div>
-              </div>
-            ))}
-          </div>
-          {list.data?.meta && (
-            <Pagination variant="footer"
-              total={list.data.meta.total}
-              perPage={list.data.meta.per_page}
-              currentPage={list.data.meta.current_page}
-              hasMore={list.data.meta.has_more}
-              hasPrev={list.data.meta.current_page > 1}
-              onNext={() => setPage((current) => current + 1)}
-              onPrev={() => setPage((current) => Math.max(1, current - 1))}
-              label="therapists"
-              busy={list.isFetching}
-            />
-          )}
-        </div>
-
-        <FormModal
-          title="Adjust storage quota"
-          subtitle="Therapist: "
-          dialogId="adjust-storage-quota"
-          open={false}
-          onClose={() => undefined} size="narrow"
-          teleport
-        >
-          <fieldset className="tm-form-body">
-            <p className="tm-hint tm-hint--section">Current quota: <strong>0 MB</strong></p>
-            <section className="tm-section">
-              <p className="tm-section__title">Set to</p>
-              <div className="tm-chip-row">
-                {QUOTA_PRESETS.map(([mb, label]) => <Button key={mb} variant="secondary" type="button">{label}</Button>)}
-              </div>
-            </section>
-            <section className="tm-section">
-              <p className="tm-section__title">Add to current</p>
-              <div className="tm-chip-row">
-                <Button variant="secondary" type="button">+1 GB</Button>
-                <Button variant="secondary" type="button">+2 GB</Button>
-                <Button variant="secondary" type="button">+5 GB</Button>
-              </div>
-            </section>
-            <div className="tm-field tm-field--full">
-              <label htmlFor="adjust-storage-quota-mb" className="tm-label">Custom value (MB)</label>
-              <Input id="adjust-storage-quota-mb" type="number" defaultValue="" min={1024} max={102400} step={1024} placeholder="e.g. 5120" readOnly />
-            </div>
-          </fieldset>
-          <div className="tm-footer">
-            <Button variant="secondary" type="button">Cancel</Button>
-            <Button variant="primary" type="button" busy={false} busyLabel="Saving…">Save</Button>
-          </div>
-        </FormModal>
-      </div>
+      <FormModal title="Adjust storage quota" subtitle="Therapist: " dialogId="adjust-storage-quota" open={false} onClose={() => undefined} size="narrow" teleport>
+        <fieldset className="flex flex-col gap-4" disabled>
+          <p>Current quota: <strong>0 MB</strong></p>
+          <SettingsSection title="Set to">
+            <span className="flex flex-wrap gap-2">
+              {QUOTA_PRESETS.map(([mb, label]) => <Button key={mb} variant="secondary" type="button">{label}</Button>)}
+            </span>
+          </SettingsSection>
+          <SettingsSection title="Add to current">
+            <span className="flex flex-wrap gap-2">
+              <Button variant="secondary" type="button">+1 GB</Button>
+              <Button variant="secondary" type="button">+2 GB</Button>
+              <Button variant="secondary" type="button">+5 GB</Button>
+            </span>
+          </SettingsSection>
+          <Field id="adjust-storage-quota-mb" label="Custom value (MB)">
+            <Input id="adjust-storage-quota-mb" type="number" defaultValue="" min={1024} max={102400} step={1024} placeholder="e.g. 5120" readOnly />
+          </Field>
+        </fieldset>
+      </FormModal>
     </Page>
   );
 }
-
-function StatCard({ label, value, meta, tone = 'text-gray-900 dark:text-white' }: { label: string; value: string; meta: string; tone?: string }) {
-  return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-gray-900">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">{label}</p>
-      <p className={`text-2xl font-bold tracking-tight mb-1 ${tone}`}>{value}</p>
-      <p className="text-xs text-gray-500 dark:text-gray-400">{meta}</p>
-    </div>
-  );
-}
-
-function Avatar({ initial }: { initial: string }) {
-  return (
-    <div className="size-9 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 flex items-center justify-center text-xs font-semibold shrink-0">
-      {initial}
-    </div>
-  );
-}
-
-function Usage({ percentLabel, status, percent }: { percentLabel: string; status: string; percent: number }) {
-  return (
-    <>
-      <div className="flex items-center justify-between mb-0.5">
-        <span className="text-xs font-semibold text-gray-900 dark:text-white">{percentLabel}%</span>
-        <span className="text-[11px] text-gray-400 dark:text-gray-500">Utilized</span>
-      </div>
-      <div className="strg-bar-track">
-        <div className={`strg-bar-fill ${status}`} style={{ width: `${Math.min(100, percent)}%` }} />
-      </div>
-    </>
-  );
-}
-
-function RowActions({ id }: { id: string }) {
-  return (
-    <div className="flex items-center justify-end gap-2">
-      <Button variant="secondary" type="button" disabled title="Adjust quota is not available from this page yet">Adjust quota</Button>
-      <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(id)}`} className="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact">
-        <span className="pcd-btn__label">View</span>
-      </PanelLink>
-    </div>
-  );
-}
-
-const STORAGE_PAGE_STYLE = `
-.strg-bar-track {
-    width: 100%; height: 8px; background: #e5e7eb;
-    border-radius: 99px; overflow: hidden; margin-top: 6px;
-}
-.strg-bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
-.strg-bar-fill.normal  { background: #1a7abf; }
-.strg-bar-fill.warning { background: #d97706; }
-.strg-bar-fill.full    { background: #dc2626; }
-.strg-badge {
-    display: inline-block; padding: 2px 10px; border-radius: 99px;
-    font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
-    text-transform: uppercase;
-}
-.strg-badge.normal  { background: #f0fdf4; color: #16a34a; }
-.strg-badge.warning { background: #fffbeb; color: #d97706; }
-.strg-badge.full    { background: #fef2f2; color: #dc2626; }
-.dark .strg-bar-track { background: rgba(148, 163, 184, 0.2); }
-.dark .strg-badge.normal  { background: rgba(22, 163, 74, 0.15); color: #4ade80; }
-.dark .strg-badge.warning { background: rgba(217, 119, 6, 0.15); color: #fbbf24; }
-.dark .strg-badge.full    { background: rgba(220, 38, 38, 0.15); color: #f87171; }
-.strg-quota-input {
-    width: 100%; padding: 8px 12px; border: 1px solid #d1d5db;
-    border-radius: 8px; font-size: 14px; outline: none; box-sizing: border-box;
-}
-.strg-quota-input:focus {
-    border-color: #1a7abf; box-shadow: 0 0 0 3px rgba(26,122,191,0.12);
-}
-@media (max-width: 1024px) {
-    .strg-col-quota { display: none; }
-}
-@media (max-width: 640px) {
-    .strg-table-wrap { display: none; }
-    .strg-cards-wrap { display: block; }
-    .strg-stat-grid  { grid-template-columns: repeat(2, 1fr); }
-}
-@media (min-width: 641px) {
-    .strg-cards-wrap { display: none; }
-}
-`;

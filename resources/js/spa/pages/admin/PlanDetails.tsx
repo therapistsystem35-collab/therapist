@@ -115,7 +115,7 @@ export function PlanDetailsPage() {
     title: plan?.name || 'Plan details',
     breadcrumbs: [{ url: '/admin-dashboard/subscription-plans', label: 'Subscription Plans' }, { url: null, label: plan?.name || 'Plan details' }],
   });
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['admin', 'plan-details', planId] });
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['admin', 'tier-details', planId] });
   const remove = useMutation({
     mutationFn: async () => api.delete(`/admin/subscription-plans/${encodeURIComponent(planId)}`),
     onSuccess: () => { toast({ title: 'Subscription plan deleted', status: 'success' }); void navigate('/admin-dashboard/subscription-plans'); },
