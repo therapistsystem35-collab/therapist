@@ -7,7 +7,6 @@
 @import './app.css';
 @import '../../../../public/css/filament/Admin/Pages/system-activity.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/ai-usage.css' layer(legacy);
-@import '../../../../public/css/filament/Admin/Pages/company-expenses.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/therapist-details.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/exercises.css' layer(legacy);
 @import '../../../../public/css/filament/Admin/Pages/admin-exercise-details.css' layer(legacy);

@@ -1,22 +1,28 @@
-import { Button } from '../../components/ui/Button';
-import { Checkbox } from '../../components/form/Checkbox';
-import { Input } from '../../components/form/Input';
-import { Select } from '../../components/form/Select';
-import { Textarea } from '../../components/form/Textarea';
 import { useState } from 'react';
 import { EyeSlashIcon, PencilSquareIcon, PlusIcon, ReceiptPercentIcon, TagIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { TableOverlay } from '../../components/loading/TableOverlay';
+import { Checkbox } from '../../components/form/Checkbox';
+import { Field } from '../../components/form/Field';
+import { FilterSelect } from '../../components/form/FilterSelect';
+import { Input } from '../../components/form/Input';
+import { Select } from '../../components/form/Select';
+import { Textarea } from '../../components/form/Textarea';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { List, ListRow } from '../../components/ui/List';
 import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
+import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
-import { usePageMeta } from '../../lib/shell/pageMeta';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
+import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 
 type Category = { id: string; name: string; is_active: boolean };
@@ -87,11 +93,12 @@ export function CompanyExpensesPage() {
     })).data,
   });
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['admin', 'company-expenses'] });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.companyExpenses({ ...blankFilters, page: 1 }).slice(0, 2) });
   const categories = query.data?.data.categories ?? [];
   const activeCategories = categories.filter((category) => category.is_active);
   const expenses = query.data?.data.expenses ?? [];
   const meta = query.data?.meta;
+  const filtered = query.data?.data.filters.has_active_filters ?? (applied.category !== 'all' || applied.preset !== 'all');
 
   const createExpense = useMutation({
     mutationFn: async () => (await api.post('/admin/company-expenses', createForm)).data,
@@ -178,232 +185,243 @@ export function CompanyExpensesPage() {
     return current ? [current, ...options] : activeCategories;
   };
 
+  const columns: DataTableColumn<Expense>[] = [
+    {
+      key: 'category',
+      header: 'Category',
+      render: (row) => <Badge tone="neutral">{row.category_name}</Badge>,
+    },
+    {
+      key: 'payee',
+      header: 'Payee',
+      render: (row) => (
+        <span className="flex min-w-0 flex-col gap-1">
+          <strong>{row.payee}</strong>
+          {row.description_short ? <span title={row.description ?? undefined}>{row.description_short}</span> : null}
+        </span>
+      ),
+    },
+    { key: 'amount', header: 'Amount', render: (row) => row.amount_label },
+    { key: 'paid', header: 'Paid', render: (row) => row.paid_at_label },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (row) => (
+        <span className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={`Edit ${row.payee}`}
+            icon={<PencilSquareIcon width={16} height={16} aria-hidden="true" />}
+            onClick={() => {
+              setEditForm({
+                expense_category_id: row.category_id,
+                payee: row.payee,
+                description: row.description ?? '',
+                amount: row.amount,
+                paid_at: row.paid_at,
+              });
+              setEditing(row);
+            }}
+          />
+          <Button type="button" variant="danger" size="sm" aria-label={`Delete ${row.payee}`} icon={<TrashIcon width={16} height={16} aria-hidden="true" />} onClick={() => setDeleting(row)} />
+        </span>
+      ),
+    },
+  ];
+
   return (
     <Page>
-      <div className="company-expenses-page">
-        <PageHeader
-          title="Company Expenses - react"
-          subtitle="Track TheraLink operating costs — hosting, subscriptions, contractors, and more."
-          actions={(
-            <>
-              <Button type="button" variant="ghost" icon={<TagIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />} onClick={() => setCategoriesOpen(true)}>
-                Categories
-              </Button>
-              <Button type="button" variant="primary" icon={<PlusIcon className="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />} onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>
+      <PageHeader
+        title="Company Expenses"
+        subtitle="Track TheraLink operating costs — hosting, subscriptions, contractors, and more."
+        actions={(
+          <>
+            <Button type="button" variant="ghost" icon={<TagIcon width={16} height={16} aria-hidden="true" />} onClick={() => setCategoriesOpen(true)}>
+              Categories
+            </Button>
+            <Button type="button" variant="primary" icon={<PlusIcon width={16} height={16} aria-hidden="true" />} onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>
+              Record expense
+            </Button>
+          </>
+        )}
+      />
+
+      <Toolbar
+        filters={
+          <>
+            <FilterSelect
+              label="Category"
+              value={draft.category}
+              options={[{ value: 'all', label: 'All categories' }, ...activeCategories.map((category) => ({ value: category.id, label: category.name }))]}
+              onChange={(value) => setDraft({ ...draft, category: value })}
+            />
+            <FilterSelect
+              label="Paid date"
+              value={draft.preset}
+              options={[
+                { value: 'all', label: 'All time' },
+                { value: 'last_7', label: 'Last 7 days' },
+                { value: 'last_30', label: 'Last 30 days' },
+                { value: 'last_90', label: 'Last 90 days' },
+                { value: 'custom', label: 'Custom range' },
+              ]}
+              onChange={(value) => setDraft({ ...draft, preset: value })}
+            />
+            {draft.preset === 'custom' ? (
+              <>
+                <Field id="cexp-from" label="From">
+                  <Input id="cexp-from" type="date" value={draft.dateFrom} onChange={(event) => setDraft({ ...draft, dateFrom: event.target.value })} />
+                </Field>
+                <Field id="cexp-to" label="To">
+                  <Input id="cexp-to" type="date" value={draft.dateTo} onChange={(event) => setDraft({ ...draft, dateTo: event.target.value })} />
+                </Field>
+              </>
+            ) : null}
+            <Button type="button" variant="primary" onClick={apply}>Apply</Button>
+            {(applied.category !== 'all' || applied.preset !== 'all') ? (
+              <Button type="button" variant="secondary" onClick={() => { setDraft(blankFilters); setApplied(blankFilters); setPage(1); }}>Clear</Button>
+            ) : null}
+          </>
+        }
+      />
+
+      <DataTable
+        columns={columns}
+        rows={expenses}
+        rowKey={(row) => row.id}
+        loading={query.isFetching}
+        empty={
+          <EmptyState
+            title={filtered ? 'No expenses match these filters' : 'No expenses yet'}
+            description={filtered ? 'Try a different category or date range.' : 'Record your first operating expense to start tracking company costs.'}
+            icon={ReceiptPercentIcon}
+            actions={filtered ? undefined : (
+              <Button type="button" variant="primary" icon={<PlusIcon width={16} height={16} aria-hidden="true" />} onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>
                 Record expense
               </Button>
-            </>
-          )}
+            )}
+          />
+        }
+      />
+
+      {meta ? (
+        <Pagination
+          variant="footer"
+          total={meta.total}
+          perPage={meta.per_page}
+          currentPage={meta.current_page}
+          hasPrev={meta.current_page > 1}
+          hasMore={meta.current_page < meta.last_page}
+          onPrev={() => setPage((current) => Math.max(1, current - 1))}
+          onNext={() => setPage((current) => current + 1)}
+          label="expenses"
+          busy={query.isFetching}
         />
+      ) : null}
 
-        <section className="company-expenses-page__panel" aria-label="Company expenses">
-          <div className="company-expenses-page__toolbar" role="search" aria-label="Expense filters">
-            <div className="company-expenses-page__filterbar">
-              <div className="company-expenses-page__filterbar-left">
-                <div className="company-expenses-page__filter company-expenses-page__filterbar-filter">
-                  <label className="company-expenses-page__label" htmlFor="ce-filter-category">Category</label>
-                  <Select id="ce-filter-category" value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })}>
-                    <option value="all">All categories</option>
-                    {activeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-                  </Select>
-                </div>
-                <div className="company-expenses-page__filter company-expenses-page__filterbar-filter">
-                  <label className="company-expenses-page__label" htmlFor="ce-filter-preset">Paid date</label>
-                  <Select id="ce-filter-preset" value={draft.preset} onChange={(event) => setDraft({ ...draft, preset: event.target.value })}>
-                    <option value="all">All time</option>
-                    <option value="last_7">Last 7 days</option>
-                    <option value="last_30">Last 30 days</option>
-                    <option value="last_90">Last 90 days</option>
-                    <option value="custom">Custom range</option>
-                  </Select>
-                </div>
-                {draft.preset === 'custom' && (
-                  <>
-                    <div className="company-expenses-page__filter">
-                      <label className="company-expenses-page__label" htmlFor="ce-date-from">From</label>
-                      <Input id="ce-date-from" type="date" value={draft.dateFrom} onChange={(event) => setDraft({ ...draft, dateFrom: event.target.value })} />
-                    </div>
-                    <div className="company-expenses-page__filter">
-                      <label className="company-expenses-page__label" htmlFor="ce-date-to">To</label>
-                      <Input id="ce-date-to" type="date" value={draft.dateTo} onChange={(event) => setDraft({ ...draft, dateTo: event.target.value })} />
-                    </div>
-                  </>
-                )}
-              </div>
-              <div className="company-expenses-page__filterbar-actions">
-                <span className="company-expenses-page__label company-expenses-page__label--spacer" aria-hidden="true">&nbsp;</span>
-                <div className="company-expenses-page__filter-actions">
-                  <Button type="button" variant="primary" onClick={apply}>Apply</Button>
-                  {(applied.category !== 'all' || applied.preset !== 'all') && (
-                    <Button type="button" variant="ghost" onClick={() => { setDraft(blankFilters); setApplied(blankFilters); setPage(1); }}>Clear</Button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {query.isSuccess && expenses.length === 0 ? (
-            <div className="company-expenses-page__empty">
-              <div className="company-expenses-page__empty-icon">
-                <ReceiptPercentIcon className="size-8 text-gray-400" />
-              </div>
-              <h3 className="company-expenses-page__empty-title">No expenses yet</h3>
-              <p className="company-expenses-page__empty-copy">
-                {query.data?.data.filters.has_active_filters ? 'No expenses match these filters.' : 'Record your first operating expense to start tracking company costs.'}
-              </p>
-            </div>
-          ) : (
-            <div className="company-expenses-page__table-wrap">
-              <TableOverlay show={query.isFetching} />
-              <table className="company-expenses-page__table">
-                <thead>
-                  <tr>
-                    <th>Category</th>
-                    <th>Payee</th>
-                    <th className="company-expenses-page__col-amount">Amount</th>
-                    <th>Paid</th>
-                    <th className="company-expenses-page__actions-col"><span className="sr-only">Actions</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {expenses.map((expense) => (
-                    <tr key={expense.id}>
-                      <td data-label="Category">
-                        <span className="company-expenses-page__badge company-expenses-page__badge--category">{expense.category_name}</span>
-                      </td>
-                      <td data-label="Payee">
-                        <strong>{expense.payee}</strong>
-                        {expense.description_short && (
-                          <span className="company-expenses-page__description" title={expense.description ?? undefined}>{expense.description_short}</span>
-                        )}
-                      </td>
-                      <td className="company-expenses-page__col-amount" data-label="Amount">{expense.amount_label}</td>
-                      <td data-label="Paid">{expense.paid_at_label}</td>
-                      <td className="company-expenses-page__actions-col" data-label="Actions">
-                        <div className="company-expenses-page__row-actions" role="group" aria-label={`Actions for ${expense.payee}`}>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            aria-label={`Edit ${expense.payee}`}
-                            icon={<PencilSquareIcon className="pcd-icon size-4" aria-hidden="true" />}
-                            onClick={() => {
-                              setEditForm({
-                                expense_category_id: expense.category_id,
-                                payee: expense.payee,
-                                description: expense.description ?? '',
-                                amount: expense.amount,
-                                paid_at: expense.paid_at,
-                              });
-                              setEditing(expense);
-                            }}
-                          />
-                          <Button type="button" variant="danger" aria-label={`Delete ${expense.payee}`} icon={<TrashIcon className="pcd-icon size-4" aria-hidden="true" />} onClick={() => setDeleting(expense)} />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {meta && (
-            <div className="company-expenses-page__pagination">
-              <Pagination variant="footer"
-                total={meta.total}
-                perPage={meta.per_page}
-                currentPage={meta.current_page}
-                hasPrev={meta.current_page > 1}
-                hasMore={meta.current_page < meta.last_page}
-                onPrev={() => setPage((current) => Math.max(1, current - 1))}
-                onNext={() => setPage((current) => current + 1)}
-                label="expenses"
-                busy={query.isFetching}
-              />
-            </div>
-          )}
-        </section>
-      </div>
-
-      <FormModal title="Record expense" subtitle="Log a company operating expense." dialogId="create-company-expense-modal" open={createOpen} locked={createExpense.isPending} onClose={() => { if (!createExpense.isPending) { setCreateOpen(false); setCreateForm(blankExpense()); } }}>
-        <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) createExpense.mutate(); }}>
-          <fieldset className="tm-form-body" disabled={createExpense.isPending}>
-            <ExpenseFields idPrefix="create" form={createForm} categories={activeCategories} error={createExpense.error} onChange={setCreateForm} />
-          </fieldset>
-          <div className="tm-footer">
-            <Button type="button" variant="secondary" disabled={createExpense.isPending} onClick={() => setCreateOpen(false)}>Cancel</Button>
-            <Button variant="primary" type="submit" disabled={createExpense.isPending} busy={createExpense.isPending} busyLabel="Saving…">Record expense</Button>
-          </div>
-        </form>
+      <FormModal
+        title="Record expense"
+        subtitle="Log a company operating expense."
+        dialogId="create-company-expense-modal"
+        open={createOpen}
+        locked={createExpense.isPending}
+        busy={createExpense.isPending}
+        busyLabel="Saving…"
+        submitLabel="Record expense"
+        onClose={() => { if (!createExpense.isPending) { setCreateOpen(false); setCreateForm(blankExpense()); } }}
+        onSubmit={() => createExpense.mutate()}
+      >
+        <ExpenseFields idPrefix="create" form={createForm} categories={activeCategories} error={createExpense.error} onChange={setCreateForm} />
       </FormModal>
 
-      <FormModal title="Edit expense" subtitle="Update this operating expense." dialogId="edit-company-expense-modal" open={editing !== null} locked={updateExpense.isPending} onClose={() => { if (!updateExpense.isPending) setEditing(null); }}>
-        <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) updateExpense.mutate(); }}>
-          <fieldset className="tm-form-body" disabled={updateExpense.isPending}>
-            <ExpenseFields idPrefix="edit" form={editForm} categories={editing ? editCategories(editing) : activeCategories} error={updateExpense.error} onChange={setEditForm} />
-          </fieldset>
-          <div className="tm-footer">
-            <Button type="button" variant="secondary" disabled={updateExpense.isPending} onClick={() => setEditing(null)}>Cancel</Button>
-            <Button variant="primary" type="submit" disabled={updateExpense.isPending} busy={updateExpense.isPending} busyLabel="Saving…">Save changes</Button>
-          </div>
-        </form>
+      <FormModal
+        title="Edit expense"
+        subtitle="Update this operating expense."
+        dialogId="edit-company-expense-modal"
+        open={editing !== null}
+        locked={updateExpense.isPending}
+        busy={updateExpense.isPending}
+        busyLabel="Saving…"
+        submitLabel="Save changes"
+        onClose={() => { if (!updateExpense.isPending) setEditing(null); }}
+        onSubmit={() => updateExpense.mutate()}
+      >
+        <ExpenseFields idPrefix="edit" form={editForm} categories={editing ? editCategories(editing) : activeCategories} error={updateExpense.error} onChange={setEditForm} />
       </FormModal>
 
-      <ConfirmModal title="Delete expense?" dialogId="delete-company-expense-modal" open={deleting !== null} locked={removeExpense.isPending} onClose={() => { if (!removeExpense.isPending) setDeleting(null); }}  onConfirm={() => deleting && removeExpense.mutate(deleting.id)} confirmLabel="Delete" busy={removeExpense.isPending} busyLabel="Deleting…" confirmDisabled={removeExpense.isPending} variant="danger">
-        <p className="tm-confirm-body">
+      <ConfirmModal
+        title="Delete expense?"
+        dialogId="delete-company-expense-modal"
+        open={deleting !== null}
+        locked={removeExpense.isPending}
+        onClose={() => { if (!removeExpense.isPending) setDeleting(null); }}
+        onConfirm={() => deleting && removeExpense.mutate(deleting.id)}
+        confirmLabel="Delete"
+        busy={removeExpense.isPending}
+        busyLabel="Deleting…"
+        confirmDisabled={removeExpense.isPending}
+        variant="alert"
+      >
+        <p>
           Delete expense for <strong>{deleting?.payee}</strong>? This cannot be undone.
         </p>
       </ConfirmModal>
 
-      <FormModal title="Manage categories" subtitle="Add or deactivate expense categories used in the ledger." dialogId="manage-expense-categories-modal" open={categoriesOpen} locked={createCategory.isPending || updateCategory.isPending} onClose={() => { if (!createCategory.isPending && !updateCategory.isPending) { setCategoriesOpen(false); setCategoryName(''); setCategoryEdit(null); } }}>
-        <div className="company-expenses-page__categories">
-          <section className="tm-section">
-            <h3 className="tm-section__title">Add category</h3>
-            <div className="company-expenses-page__category-add">
+      <FormModal
+        title="Manage categories"
+        subtitle="Add or deactivate expense categories used in the ledger."
+        dialogId="manage-expense-categories-modal"
+        open={categoriesOpen}
+        locked={createCategory.isPending || updateCategory.isPending}
+        cancelLabel="Close"
+        onClose={() => { if (!createCategory.isPending && !updateCategory.isPending) { setCategoriesOpen(false); setCategoryName(''); setCategoryEdit(null); } }}
+      >
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <h3>Add category</h3>
+            <div className="flex flex-wrap items-center gap-2">
               <Input type="text" value={categoryName} maxLength={255} placeholder="New category name" onChange={(event) => setCategoryName(event.target.value)} />
               <Button variant="primary" type="button" disabled={createCategory.isPending} onClick={() => createCategory.mutate()} busy={createCategory.isPending} busyLabel="Adding…">Add</Button>
             </div>
-            {firstError(createCategory.error, 'name') && <span className="tm-error">{firstError(createCategory.error, 'name')}</span>}
-          </section>
-          <section className="tm-section">
-            <h3 className="tm-section__title">Existing categories</h3>
-            <ul className="company-expenses-page__category-list">
+            {firstError(createCategory.error, 'name') ? <p>{firstError(createCategory.error, 'name')}</p> : null}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <h3>Existing categories</h3>
+            <List>
               {categories.map((category) => (
-                <li key={category.id} className="company-expenses-page__category-item">
-                  <div className="company-expenses-page__category-main">
-                    <strong>{category.name}</strong>
-                    {!category.is_active && <span className="company-expenses-page__badge company-expenses-page__badge--inactive">Inactive</span>}
-                  </div>
-                  <div className="company-expenses-page__category-actions">
-                    {category.is_active ? (
-                      <>
-                        <Button type="button" variant="ghost" aria-label={`Edit ${category.name}`} icon={<PencilSquareIcon className="pcd-icon size-4" aria-hidden="true" />} onClick={() => setCategoryEdit({ id: category.id, name: category.name, is_active: true })} />
-                        <Button type="button" variant="danger" aria-label={`Deactivate ${category.name}`} icon={<EyeSlashIcon className="pcd-icon size-4" aria-hidden="true" />} onClick={() => deactivateCategory.mutate(category.id)} />
-                      </>
+                <ListRow
+                  key={category.id}
+                  title={category.name}
+                  meta={!category.is_active ? <Badge tone="neutral">Inactive</Badge> : undefined}
+                  trailing={
+                    category.is_active ? (
+                      <span className="flex items-center gap-2">
+                        <Button type="button" variant="ghost" size="sm" aria-label={`Edit ${category.name}`} icon={<PencilSquareIcon width={16} height={16} aria-hidden="true" />} onClick={() => setCategoryEdit({ id: category.id, name: category.name, is_active: true })} />
+                        <Button type="button" variant="danger" size="sm" aria-label={`Deactivate ${category.name}`} icon={<EyeSlashIcon width={16} height={16} aria-hidden="true" />} onClick={() => deactivateCategory.mutate(category.id)} />
+                      </span>
                     ) : (
-                      <Button type="button" variant="ghost" onClick={() => updateCategory.mutate({ id: category.id, name: category.name, is_active: true })}>Reactivate</Button>
-                    )}
-                  </div>
-                </li>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => updateCategory.mutate({ id: category.id, name: category.name, is_active: true })}>Reactivate</Button>
+                    )
+                  }
+                />
               ))}
-            </ul>
-          </section>
-          {categoryEdit && (
-            <div className="company-expenses-page__category-edit">
-              <h4 className="tm-section__title">Edit category</h4>
-              <div className="company-expenses-page__category-add">
+            </List>
+          </div>
+
+          {categoryEdit ? (
+            <div className="flex flex-col gap-2">
+              <h4>Edit category</h4>
+              <div className="flex flex-wrap items-center gap-2">
                 <Input type="text" maxLength={255} value={categoryEdit.name} onChange={(event) => setCategoryEdit({ ...categoryEdit, name: event.target.value })} />
-                <div className="company-expenses-page__toggle">
-                  <Checkbox label="Active" checked={categoryEdit.is_active} onChange={(event) => setCategoryEdit({ ...categoryEdit, is_active: event.target.checked })} />
-                </div>
+                <Checkbox label="Active" checked={categoryEdit.is_active} onChange={(event) => setCategoryEdit({ ...categoryEdit, is_active: event.target.checked })} />
                 <Button type="button" variant="primary" disabled={updateCategory.isPending} onClick={() => updateCategory.mutate(categoryEdit)}>Save</Button>
               </div>
-              {firstError(updateCategory.error, 'name') && <span className="tm-error">{firstError(updateCategory.error, 'name')}</span>}
+              {firstError(updateCategory.error, 'name') ? <p>{firstError(updateCategory.error, 'name')}</p> : null}
             </div>
-          )}
-        </div>
-        <div className="tm-footer">
-          <Button type="button" variant="secondary" onClick={() => setCategoriesOpen(false)}>Close</Button>
+          ) : null}
         </div>
       </FormModal>
     </Page>
@@ -418,38 +436,27 @@ function ExpenseFields({ idPrefix, form, categories, error, onChange }: {
   onChange: (next: ExpenseForm) => void;
 }) {
   return (
-    <section className="tm-section">
-      <h3 className="tm-section__title">Expense details</h3>
-      <div className="tm-grid">
-        <div className="tm-field tm-field--full">
-          <label htmlFor={`${idPrefix}-ce-category`} className="tm-label">Category <span className="tm-required">*</span></label>
-          <Select id={`${idPrefix}-ce-category`} invalid={firstError(error, 'expense_category_id') !== ''} required value={form.expense_category_id} onChange={(event) => onChange({ ...form, expense_category_id: event.target.value })}>
+    <div className="flex flex-col gap-3">
+      <div className="grid gap-3 md:grid-cols-2">
+        <Field id={`${idPrefix}-cexp-category`} label="Category" required error={firstError(error, 'expense_category_id')}>
+          <Select id={`${idPrefix}-cexp-category`} invalid={firstError(error, 'expense_category_id') !== ''} required value={form.expense_category_id} onChange={(event) => onChange({ ...form, expense_category_id: event.target.value })}>
             <option value="">— Select —</option>
             {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
           </Select>
-          {firstError(error, 'expense_category_id') && <span className="tm-error">{firstError(error, 'expense_category_id')}</span>}
-        </div>
-        <div className="tm-field tm-field--full">
-          <label htmlFor={`${idPrefix}-ce-payee`} className="tm-label">Payee <span className="tm-required">*</span></label>
-          <Input id={`${idPrefix}-ce-payee`} type="text" required maxLength={255} invalid={firstError(error, 'payee') !== ''} placeholder="Cloudflare, Twilio, freelancer…" value={form.payee} onChange={(event) => onChange({ ...form, payee: event.target.value })} />
-          {firstError(error, 'payee') && <span className="tm-error">{firstError(error, 'payee')}</span>}
-        </div>
-        <div className="tm-field">
-          <label htmlFor={`${idPrefix}-ce-amount`} className="tm-label">Amount (USD) <span className="tm-required">*</span></label>
-          <Input id={`${idPrefix}-ce-amount`} type="number" required step="0.01" min="0.01" invalid={firstError(error, 'amount') !== ''} value={form.amount} onChange={(event) => onChange({ ...form, amount: event.target.value })} />
-          {firstError(error, 'amount') && <span className="tm-error">{firstError(error, 'amount')}</span>}
-        </div>
-        <div className="tm-field">
-          <label htmlFor={`${idPrefix}-ce-paid-at`} className="tm-label">Paid date <span className="tm-required">*</span></label>
-          <Input id={`${idPrefix}-ce-paid-at`} type="date" required invalid={firstError(error, 'paid_at') !== ''} value={form.paid_at} onChange={(event) => onChange({ ...form, paid_at: event.target.value })} />
-          {firstError(error, 'paid_at') && <span className="tm-error">{firstError(error, 'paid_at')}</span>}
-        </div>
-        <div className="tm-field tm-field--full">
-          <label htmlFor={`${idPrefix}-ce-description`} className="tm-label">Description <span className="tm-hint">Optional</span></label>
-          <Textarea id={`${idPrefix}-ce-description`} rows={3} maxLength={5000} invalid={firstError(error, 'description') !== ''} placeholder="Invoice notes, plan tier, billing period…" value={form.description} onChange={(event) => onChange({ ...form, description: event.target.value })} />
-          {firstError(error, 'description') && <span className="tm-error">{firstError(error, 'description')}</span>}
-        </div>
+        </Field>
+        <Field id={`${idPrefix}-cexp-payee`} label="Payee" required error={firstError(error, 'payee')}>
+          <Input id={`${idPrefix}-cexp-payee`} type="text" required maxLength={255} invalid={firstError(error, 'payee') !== ''} placeholder="Cloudflare, Twilio, freelancer…" value={form.payee} onChange={(event) => onChange({ ...form, payee: event.target.value })} />
+        </Field>
+        <Field id={`${idPrefix}-cexp-amount`} label="Amount (USD)" required error={firstError(error, 'amount')}>
+          <Input id={`${idPrefix}-cexp-amount`} type="number" required step="0.01" min="0.01" invalid={firstError(error, 'amount') !== ''} value={form.amount} onChange={(event) => onChange({ ...form, amount: event.target.value })} />
+        </Field>
+        <Field id={`${idPrefix}-cexp-paid`} label="Paid date" required error={firstError(error, 'paid_at')}>
+          <Input id={`${idPrefix}-cexp-paid`} type="date" required invalid={firstError(error, 'paid_at') !== ''} value={form.paid_at} onChange={(event) => onChange({ ...form, paid_at: event.target.value })} />
+        </Field>
       </div>
-    </section>
+      <Field id={`${idPrefix}-cexp-description`} label="Description" hint="Optional" error={firstError(error, 'description')}>
+        <Textarea id={`${idPrefix}-cexp-description`} rows={3} maxLength={5000} invalid={firstError(error, 'description') !== ''} placeholder="Invoice notes, plan tier, billing period…" value={form.description} onChange={(event) => onChange({ ...form, description: event.target.value })} />
+      </Field>
+    </div>
   );
 }
