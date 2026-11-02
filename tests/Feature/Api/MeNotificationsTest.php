@@ -116,6 +116,81 @@ describe('shared notifications API', function (): void {
             ->assertJsonPath('data.total', 0);
     });
 
+
+    it('filters by tab, period, search, and paginates', function (): void {
+        $user = User::factory()->patient()->create(['is_active' => true]);
+        notificationFor($user, ['title' => 'Unread system', 'type' => 'storage_80']);
+        notificationFor($user, [
+            'title' => 'Older activity',
+            'type' => 'therapist_linked',
+            'status' => 'read',
+            'read_at' => now()->subDay(),
+            'created_at' => now()->subDays(10),
+        ]);
+        notificationFor($user, ['title' => 'Findable phrase XYZ', 'type' => 'therapist_linked']);
+
+        $this->actingAs($user)
+            ->getJson('/api/me/notifications?tab=unread')
+            ->assertOk()
+            ->assertJsonPath('data.counts.unread', 2);
+
+        $this->actingAs($user)
+            ->getJson('/api/me/notifications?tab=system')
+            ->assertOk()
+            ->assertJsonPath('data.rows.0.title', 'Unread system');
+
+        $this->actingAs($user)
+            ->getJson('/api/me/notifications?search=Findable')
+            ->assertOk()
+            ->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.rows.0.title', 'Findable phrase XYZ');
+
+        $this->actingAs($user)
+            ->getJson('/api/me/notifications?range=today')
+            ->assertOk();
+
+        $this->actingAs($user)
+            ->getJson('/api/me/notifications?page=1')
+            ->assertOk()
+            ->assertJsonPath('data.page', 1);
+    });
+
+    it('marks all filtered notifications read and deletes all filtered', function (): void {
+        $user = User::factory()->patient()->create(['is_active' => true]);
+        $keep = notificationFor($user, ['title' => 'Keep me', 'type' => 'storage_80']);
+        $gone = notificationFor($user, ['title' => 'Drop me', 'type' => 'therapist_linked']);
+
+        $this->actingAs($user)
+            ->postJson('/api/me/notifications/read', [
+                'allFiltered' => [
+                    'tab' => 'activity',
+                    'range' => 'all_time',
+                    'from' => null,
+                    'to' => null,
+                    'search' => '',
+                ],
+            ])
+            ->assertNoContent();
+
+        expect($gone->fresh()->read_at)->not->toBeNull()
+            ->and($keep->fresh()->read_at)->toBeNull();
+
+        $this->actingAs($user)
+            ->deleteJson('/api/me/notifications', [
+                'allFiltered' => [
+                    'tab' => 'activity',
+                    'range' => 'all_time',
+                    'from' => null,
+                    'to' => null,
+                    'search' => '',
+                ],
+            ])
+            ->assertNoContent();
+
+        expect(Notification::query()->whereKey($gone->id)->exists())->toBeFalse()
+            ->and(Notification::query()->whereKey($keep->id)->exists())->toBeTrue();
+    });
+
     it('ignores a one-character search', function (): void {
         $user = User::factory()->patient()->create(['is_active' => true]);
         notificationFor($user, ['title' => 'Portal update']);

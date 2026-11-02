@@ -266,7 +266,7 @@ Every page also gets `Page` + `PageHeader` (or `DetailHeader` on detail pages), 
 | [x] | `patient/TherapistDetailPage.tsx` | 193 / 23 / 0 | `Patient/Pages/therapist-detail.css` (111) | `DetailHeader`, `DescriptionList`, `Card`, `Button` | `td-*`. |
 | [x] | `patient/CaseDetailPage.tsx` | 762 / 70 / 1 | `Patient/Pages/case-detail.css` (587), `Patient/Pages/reports.css` (650) | `Tabs`, `Card`, `ChartCard`, `DataTable`, `Timeline`, `Badge`, `FormModal` | `cd-*` 57. The chart canvas stays Chart.js. |
 | [x] | `patient/BookAppointmentPage.tsx` | 382 / 27 / 0 | `Patient/Pages/book-appointment.css` (1) | `Card`, `Field`, `Select`, `DatePicker`, `SegmentedControl` (time slots), `Button` | `ba-*`. |
-| [ ] | `shared/NotificationsPage.tsx` | 582 / 73 / 8 | `shared/notifications.css` (2,164), once Admin `BroadcastModal` is also done | `Tabs`, `Toolbar`, `List`/`ListRow`, `Pagination`, `EmptyState`, `ConfirmModal` | Shared by all three portals. Doing it here fixes all three. `notif-*` 63. |
+| [x] | `shared/NotificationsPage.tsx` | 582 / 73 / 8 | `shared/notifications.css` (2,164), once Admin `BroadcastModal` is also done | `Tabs`, `Toolbar`, `List`/`ListRow`, `Pagination`, `EmptyState`, `ConfirmModal` | Shared by all three portals. Doing it here fixes all three. `notif-*` 63. |
 | [ ] | Patient dark mode | | `Patient/Pages/dark-overrides.css` (138) | tokens only | Delete when every Patient page above is done. Dark becomes a token swap. |
 | [ ] | Patient shell | | `Patient/patient-panel.css` (319), `Patient/laralcn-sidebar.css` (673) | `AppShell`, `MobileNav`, `ThemeSelector` | Done in Stage 3. |
 
