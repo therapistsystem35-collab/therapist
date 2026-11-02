@@ -1,17 +1,21 @@
-import { Button } from '../../components/ui/Button';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
+import { Field } from '../../components/form/Field';
 import { Input } from '../../components/form/Input';
 import { Select } from '../../components/form/Select';
 import { Switch } from '../../components/form/Switch';
 import { Textarea } from '../../components/form/Textarea';
-import { Page } from '../../components/ui/Page';
-import { PageHeader } from '../../components/ui/PageHeader';
 import { ConfirmModal } from '../../components/modal/ConfirmModal';
 import { FormModal } from '../../components/modal/FormModal';
 import { SectionOverlay } from '../../components/loading/SectionOverlay';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { DescriptionList } from '../../components/ui/DescriptionList';
+import { Page } from '../../components/ui/Page';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
@@ -258,201 +262,206 @@ export function BlogPostFormPage() {
 
   return (
     <Page>
-      <PageHeader title={editing ? 'Edit post' : 'Write a post'} subtitle="Write in Markdown. Add pictures from the Inline images card." />
-      <div className="tm-settings-card__actions">
-        <Button type="button" variant="secondary" onClick={() => setImportOpen(true)}>Import article</Button>
-        <PanelLink to="/admin-dashboard/blog-posts" className="pcd-btn pcd-btn--secondary">Back to posts</PanelLink>
-      </div>
-      <form className="blog-form" onSubmit={(event: FormEvent) => { event.preventDefault(); save.mutate(published ? 'save' : 'draft'); }}>
-        <div className="fi-sc">
-          <div className="fi-grid-col">
-            <div className="blog-form__publish">
-              <section className="blog-publish" aria-label="Publish">
-                <div className="blog-publish__status">
-                  <span>{published ? 'Published' : 'Draft'}</span>
-                  <span className="blog-publish__reading">{readingTime} min read</span>
-                </div>
-                <dl className="blog-publish__dates">
-                  <div><dt>First published</dt><dd>{form.published_at ?? 'Not published yet'}</dd></div>
-                  <div><dt>Content updated</dt><dd>{form.content_updated_at ?? (published ? 'Not changed since publishing' : '—')}</dd></div>
-                </dl>
-                {!published && (
-                  <div className="blog-publish__checklist">
-                    <p className="blog-publish__checklist-title" id="blog-checklist-title">Before you publish</p>
-                    <ul aria-labelledby="blog-checklist-title">
-                      {(options?.checklist ?? []).map((item) => {
-                        const done = !missing.some((missingItem) => missingItem.key === item.key);
-                        return <li key={item.key} className={done ? 'is-done' : ''}><span className="blog-check" aria-hidden="true">{done ? '✓' : '○'}</span><span>{item.label}</span></li>;
-                      })}
-                    </ul>
-                  </div>
-                )}
-                <div className="blog-publish__buttons">
-                  {published ? (
-                    <>
-                      <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Update</Button>
-                      <Button type="button" variant="secondary" onClick={() => setConfirm('unpublish')}>Unpublish</Button>
-                    </>
-                  ) : (
-                    <>
-                      <Button variant="secondary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save draft</Button>
-                      <span className="blog-publish__publish-wrap" title={hint}>
-                        <Button type="button" variant="primary" disabled={missing.length > 0 || save.isPending} aria-describedby={missing.length ? 'blog-publish-hint' : undefined} onClick={() => setConfirm('publish')}>Publish</Button>
-                      </span>
-                      {missing.length > 0 && <p className="blog-publish__hint" id="blog-publish-hint">{hint}</p>}
-                    </>
-                  )}
-                  {editing && form.view_url && <a href={form.view_url} target="_blank" rel="noreferrer">View on site</a>}
-                  {editing && form.preview_url && <a href={form.preview_url} target="_blank" rel="noreferrer">Preview</a>}
-                  {!editing && <p className="blog-publish__hint">Save the draft once to unlock Preview.</p>}
-                </div>
-              </section>
-            </div>
-          </div>
-          <div className="fi-grid-col">
-            <div className="blog-form__main">
-              <div className="tm-field blog-title-input">
-                <label className="tm-label" htmlFor="blog-title">Title <span className="tm-required">*</span></label>
-                <Input id="blog-title" invalid={Boolean(errors['data.title'])} required maxLength={255} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.title} onChange={(event) => patch({ title: event.target.value, featured_alt: form.featured_alt || event.target.value })} />
-                {errors['data.title'] && <span className="tm-error">{errors['data.title']}</span>}
+      <PageHeader
+        title={editing ? 'Edit post' : 'Write a post'}
+        subtitle="Write in Markdown. Add pictures from the Inline images card."
+        actions={(
+          <span className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="secondary" onClick={() => setImportOpen(true)}>Import article</Button>
+            <PanelLink to="/admin-dashboard/blog-posts"><Button type="button" variant="secondary">Back to posts</Button></PanelLink>
+          </span>
+        )}
+      />
+      <form className="flex flex-col gap-4" onSubmit={(event: FormEvent) => { event.preventDefault(); save.mutate(published ? 'save' : 'draft'); }}>
+        <div className="flex flex-col gap-4">
+          <Card title="Publish">
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone={published ? 'success' : 'neutral'}>{published ? 'Published' : 'Draft'}</Badge>
+                <span>{readingTime} min read</span>
               </div>
-              <section aria-label="Cover image">
-                <h2>Cover image</h2>
-                <p>Shown at the top of the article, on the blog card and when the page is shared.</p>
-                {form.featured_existing && !replacing && form.featured_url && (
-                  <div className="blog-featured">
-                    <img className="blog-featured__img" src={form.featured_url} alt={form.featured_alt} />
-                    <div className="blog-featured__actions">
-                      <Button type="button" variant="secondary" onClick={() => setReplacing(true)}>Replace</Button>
-                      <Button type="button" variant="secondary" onClick={() => patch({ featured_existing: false, featured_alt: '', featured_url: null })}>Remove</Button>
-                    </div>
-                  </div>
-                )}
-                {(!form.featured_existing || replacing) && (
-                  <Input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Image" onChange={(event) => setFeaturedFile(event.target.files?.[0] ?? null)} />
-                )}
-                <p>JPEG, PNG or WebP. Up to 8 MB and 6000 pixels on the longest side. Best at 16:9 (for example 1600 × 900).</p>
-                <label className="tm-label" htmlFor="blog-alt">Alt text</label>
-                <Input id="blog-alt" invalid={Boolean(errors['data.featured_alt'])} maxLength={125} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.featured_alt} onChange={(event) => patch({ featured_alt: event.target.value })} />
-                <p>Describe the picture for readers who cannot see it. Required to publish.</p>
-                {errors['data.featured_alt'] && <span className="tm-error">{errors['data.featured_alt']}</span>}
-                {errors['data.featured_image'] && <span className="tm-error">{errors['data.featured_image']}</span>}
-              </section>
-              <section aria-label="Body">
-                <h2>Body</h2>
-                <p>Write in Markdown. Add pictures from the Inline images card.</p>
-                <Textarea required rows={6} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} aria-label="Body" value={form.body} onChange={(event) => patch({ body: event.target.value })} />
-                <p>Markdown only. Raw HTML and unsafe links are removed when the post is shown.</p>
-                {errors['data.body'] && <span className="tm-error">{errors['data.body']}</span>}
-              </section>
-              <section className="blog-category-chips" aria-label="Category">
-                <h2>Category</h2>
-                <div role="group" aria-label="Category">
-                  {(options?.categories ?? []).map((category) => (
-                    <Button key={category.id} type="button" variant={form.blog_category_id === category.id ? 'primary' : 'secondary'} aria-pressed={form.blog_category_id === category.id} onClick={() => patch({ blog_category_id: category.id })}>{category.name}</Button>
-                  ))}
+              <DescriptionList
+                items={[
+                  { label: 'First published', value: form.published_at ?? 'Not published yet' },
+                  { label: 'Content updated', value: form.content_updated_at ?? (published ? 'Not changed since publishing' : '—') },
+                ]}
+              />
+              {!published ? (
+                <div className="flex flex-col gap-2">
+                  <p id="post-checklist-title">Before you publish</p>
+                  <ul aria-labelledby="post-checklist-title">
+                    {(options?.checklist ?? []).map((item) => {
+                      const done = !missing.some((missingItem) => missingItem.key === item.key);
+                      return <li key={item.key}>{done ? '✓' : '○'} {item.label}</li>;
+                    })}
+                  </ul>
                 </div>
-                {errors['data.blog_category_id'] && <span className="tm-error">{errors['data.blog_category_id']}</span>}
-                <PanelLink to="/admin-dashboard/blog-categories/create">+ New category</PanelLink>
-              </section>
-              <details>
-                <summary>More options · {filled} filled</summary>
-                <p>Optional publishing, translation, search, image and review details.</p>
-                <label className="tm-label" htmlFor="blog-slug">Slug</label>
-                <Input id="blog-slug" dir="ltr" maxLength={200} readOnly={form.slug_locked} value={form.slug} onChange={(event) => patch({ slug: event.target.value })} />
-                <p className="blog-url-preview" dir="ltr">{slugPreview}</p>
-                <p>Permanent after the post has been published.</p>
-                {options?.arabic_enabled && (
+              ) : null}
+              <div className="flex flex-col gap-2">
+                {published ? (
                   <>
-                    <label className="tm-label" htmlFor="blog-locale">Language</label>
-                    <Select id="blog-locale" value={form.locale} onChange={(event) => patch({ locale: event.target.value })}>
-                      <option value="en">English</option>
-                      <option value="ar">Arabic</option>
-                    </Select>
+                    <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Update</Button>
+                    <Button type="button" variant="secondary" onClick={() => setConfirm('unpublish')}>Unpublish</Button>
+                  </>
+                ) : (
+                  <>
+                    <Button variant="secondary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save draft</Button>
+                    <Button type="button" variant="primary" disabled={missing.length > 0 || save.isPending} aria-describedby={missing.length ? 'post-publish-hint' : undefined} onClick={() => setConfirm('publish')}>Publish</Button>
+                    {missing.length > 0 ? <p id="post-publish-hint">{hint}</p> : null}
                   </>
                 )}
-                <label className="tm-label" htmlFor="blog-excerpt">Excerpt</label>
-                <Textarea id="blog-excerpt" rows={3} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.excerpt} onChange={(event) => patch({ excerpt: event.target.value })} />
-                <p>Optional. If empty, the first plain-text sentences of the body are used (up to 160 characters).</p>
-                <label className="tm-label" htmlFor="blog-summary">Quick answer</label>
-                <Textarea id="blog-summary" rows={3} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.summary} onChange={(event) => patch({ summary: event.target.value })} />
-                <p>Optional. When used, aim for 40 to 60 words; the counter is a warning only.</p>
-                <h3>FAQ</h3>
-                {form.faqs.map((faq, index) => (
-                  <div className="tm-field" key={`faq-${index}`}>
-                    <Input aria-label="Question" maxLength={255} value={faq.question} onChange={(event) => patch({ faqs: form.faqs.map((item, itemIndex) => itemIndex === index ? { ...item, question: event.target.value } : item) })} />
-                    <Textarea aria-label="Answer" rows={3} value={faq.answer} onChange={(event) => patch({ faqs: form.faqs.map((item, itemIndex) => itemIndex === index ? { ...item, answer: event.target.value } : item) })} />
-                    <Button type="button" variant="secondary" onClick={() => patch({ faqs: form.faqs.filter((_, itemIndex) => itemIndex !== index) })}>Remove question</Button>
-                  </div>
+                {editing && form.view_url ? <a href={form.view_url} target="_blank" rel="noreferrer">View on site</a> : null}
+                {editing && form.preview_url ? <a href={form.preview_url} target="_blank" rel="noreferrer">Preview</a> : null}
+                {!editing ? <p>Save the draft once to unlock Preview.</p> : null}
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        <div className="flex flex-col gap-4 min-w-0 w-full">
+          <Field id="post-title" label="Title" required error={errors['data.title']}>
+            <Input id="post-title" invalid={Boolean(errors['data.title'])} required maxLength={255} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.title} onChange={(event) => patch({ title: event.target.value, featured_alt: form.featured_alt || event.target.value })} />
+          </Field>
+
+          <Card title="Cover image" subtitle="Shown at the top of the article, on the blog card and when the page is shared.">
+            <div className="flex flex-col gap-3">
+              {form.featured_existing && !replacing && form.featured_url ? (
+                <div className="flex flex-col gap-2">
+                  <img src={form.featured_url} alt={form.featured_alt} />
+                  <span className="flex items-center gap-2">
+                    <Button type="button" variant="secondary" onClick={() => setReplacing(true)}>Replace</Button>
+                    <Button type="button" variant="secondary" onClick={() => patch({ featured_existing: false, featured_alt: '', featured_url: null })}>Remove</Button>
+                  </span>
+                </div>
+              ) : null}
+              {(!form.featured_existing || replacing) ? (
+                <Input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Image" onChange={(event) => setFeaturedFile(event.target.files?.[0] ?? null)} />
+              ) : null}
+              <p>JPEG, PNG or WebP. Up to 8 MB and 6000 pixels on the longest side. Best at 16:9 (for example 1600 × 900).</p>
+              <Field id="post-alt" label="Alt text" hint="Describe the picture for readers who cannot see it. Required to publish." error={errors['data.featured_alt'] || errors['data.featured_image']}>
+                <Input id="post-alt" invalid={Boolean(errors['data.featured_alt'])} maxLength={125} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.featured_alt} onChange={(event) => patch({ featured_alt: event.target.value })} />
+              </Field>
+            </div>
+          </Card>
+
+          <Card title="Body" subtitle="Write in Markdown. Add pictures from the Inline images card.">
+            <Field id="post-body" label="Body" required error={errors['data.body']} hint="Markdown only. Raw HTML and unsafe links are removed when the post is shown.">
+              <Textarea id="post-body" required rows={6} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} aria-label="Body" value={form.body} onChange={(event) => patch({ body: event.target.value })} />
+            </Field>
+          </Card>
+
+          <Card title="Category">
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Category">
+                {(options?.categories ?? []).map((category) => (
+                  <Button key={category.id} type="button" variant={form.blog_category_id === category.id ? 'primary' : 'secondary'} aria-pressed={form.blog_category_id === category.id} onClick={() => patch({ blog_category_id: category.id })}>{category.name}</Button>
                 ))}
-                <Button type="button" variant="secondary" onClick={() => patch({ faqs: [...form.faqs, { question: '', answer: '' }] })}>Add a question</Button>
-                <h3>Inline images</h3>
-                <p>Pictures used inside the article. Copy the Markdown and paste it into the body.</p>
-                {form.inline_images.map((image, index) => (
-                  <div key={image.uuid}>
-                    {image.preview && <img className="blog-inline-thumb__img" src={image.preview} alt={image.alt} />}
-                    {!image.id && <Input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Image" onChange={(event) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, file: event.target.files?.[0] ?? null } : item) })} />}
-                    <Input aria-label="Alt text" required maxLength={125} value={image.alt} onChange={(event) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, alt: event.target.value } : item) })} />
+              </div>
+              {errors['data.blog_category_id'] ? <p>{errors['data.blog_category_id']}</p> : null}
+              <PanelLink to="/admin-dashboard/blog-categories/create">+ New category</PanelLink>
+            </div>
+          </Card>
+
+          <details>
+            <summary>More options · {filled} filled</summary>
+            <div className="flex flex-col gap-3">
+              <p>Optional publishing, translation, search, image and review details.</p>
+              <Field id="post-slug" label="Slug" hint="Permanent after the post has been published.">
+                <Input id="post-slug" dir="ltr" maxLength={200} readOnly={form.slug_locked} value={form.slug} onChange={(event) => patch({ slug: event.target.value })} />
+              </Field>
+              <p dir="ltr">{slugPreview}</p>
+              {options?.arabic_enabled ? (
+                <Field id="post-locale" label="Language">
+                  <Select id="post-locale" value={form.locale} onChange={(event) => patch({ locale: event.target.value })}>
+                    <option value="en">English</option>
+                    <option value="ar">Arabic</option>
+                  </Select>
+                </Field>
+              ) : null}
+              <Field id="post-excerpt" label="Excerpt" hint="Optional. If empty, the first plain-text sentences of the body are used (up to 160 characters).">
+                <Textarea id="post-excerpt" rows={3} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.excerpt} onChange={(event) => patch({ excerpt: event.target.value })} />
+              </Field>
+              <Field id="post-summary" label="Quick answer" hint="Optional. When used, aim for 40 to 60 words; the counter is a warning only.">
+                <Textarea id="post-summary" rows={3} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.summary} onChange={(event) => patch({ summary: event.target.value })} />
+              </Field>
+              <h3>FAQ</h3>
+              {form.faqs.map((faq, index) => (
+                <div className="flex flex-col gap-2" key={`faq-${index}`}>
+                  <Input aria-label="Question" maxLength={255} value={faq.question} onChange={(event) => patch({ faqs: form.faqs.map((item, itemIndex) => itemIndex === index ? { ...item, question: event.target.value } : item) })} />
+                  <Textarea aria-label="Answer" rows={3} value={faq.answer} onChange={(event) => patch({ faqs: form.faqs.map((item, itemIndex) => itemIndex === index ? { ...item, answer: event.target.value } : item) })} />
+                  <Button type="button" variant="secondary" onClick={() => patch({ faqs: form.faqs.filter((_, itemIndex) => itemIndex !== index) })}>Remove question</Button>
+                </div>
+              ))}
+              <Button type="button" variant="secondary" onClick={() => patch({ faqs: [...form.faqs, { question: '', answer: '' }] })}>Add a question</Button>
+              <h3>Inline images</h3>
+              <p>Pictures used inside the article. Copy the Markdown and paste it into the body.</p>
+              {form.inline_images.map((image, index) => (
+                <div className="flex flex-col gap-2" key={image.uuid}>
+                  {image.preview ? <img src={image.preview} alt={image.alt} /> : null}
+                  {!image.id ? <Input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Image" onChange={(event) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, file: event.target.files?.[0] ?? null } : item) })} /> : null}
+                  <Input aria-label="Alt text" required maxLength={125} value={image.alt} onChange={(event) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, alt: event.target.value } : item) })} />
+                  <span className="flex items-center gap-2">
                     <Button type="button" variant="secondary" onClick={async () => {
                       const markdownImage = `![${image.alt.replace(/[\]\r\n]/g, '')}](${(options?.media_template ?? '').replace('POST_UUID', form.uuid).replace('IMAGE_UUID', image.uuid)})`;
                       await navigator.clipboard.writeText(markdownImage);
                       toast({ title: 'Markdown copied', status: 'success' });
                     }}>Copy Markdown</Button>
                     <Button type="button" variant="danger" onClick={() => patch({ inline_images: form.inline_images.filter((_, itemIndex) => itemIndex !== index) })}>Delete image</Button>
-                  </div>
-                ))}
-                <Button type="button" variant="secondary" onClick={() => patch({ inline_images: [...form.inline_images, { uuid: crypto.randomUUID(), alt: '' }] })}>Add an inline image</Button>
-                <h3>SEO</h3>
-                <label className="tm-label" htmlFor="blog-meta-title">Meta title</label>
-                <Input id="blog-meta-title" maxLength={60} placeholder={form.title || 'Uses the post title'} value={form.meta_title} onChange={(event) => patch({ meta_title: event.target.value })} />
-                <label className="tm-label" htmlFor="blog-meta-description">Meta description</label>
-                <Textarea id="blog-meta-description" maxLength={320} rows={3} placeholder={form.excerpt || 'Uses the post excerpt'} value={form.meta_description} onChange={(event) => patch({ meta_description: event.target.value })} />
-                <div className="blog-serp">
-                  <p className="blog-serp__label">Search preview</p>
-                  <p className="blog-serp__url">{slugPreview}</p>
-                  <p className="blog-serp__title">{form.meta_title || form.title || 'Uses the post title'}</p>
-                  <p className="blog-serp__desc">{form.meta_description || form.excerpt || 'Uses the post excerpt'}</p>
+                  </span>
                 </div>
-                <Switch id="blog-noindex" checked={form.hide_from_search} label="Hide from search engines" onChange={(checked) => patch({ hide_from_search: checked })} />
-                <p>Adds a "noindex" tag so search engines will not list this post. Visitors with the link can still read it.</p>
-                <label className="tm-label" htmlFor="blog-reviewer">Medical reviewer</label>
-                <Input id="blog-reviewer" maxLength={255} value={form.reviewer_name} onChange={(event) => patch({ reviewer_name: event.target.value })} />
-                <label className="tm-label" htmlFor="blog-credentials">Reviewer credentials</label>
-                <Input id="blog-credentials" maxLength={255} value={form.reviewer_credentials} onChange={(event) => patch({ reviewer_credentials: event.target.value })} />
-              </details>
-              {editing && (
-                <section className="blog-danger-zone">
-                  <h2>Danger zone</h2>
-                  <Button type="button" variant="secondary" onClick={() => setConfirm('delete')}>Delete this post</Button>
-                </section>
-              )}
+              ))}
+              <Button type="button" variant="secondary" onClick={() => patch({ inline_images: [...form.inline_images, { uuid: crypto.randomUUID(), alt: '' }] })}>Add an inline image</Button>
+              <h3>SEO</h3>
+              <Field id="post-meta-title" label="Meta title">
+                <Input id="post-meta-title" maxLength={60} placeholder={form.title || 'Uses the post title'} value={form.meta_title} onChange={(event) => patch({ meta_title: event.target.value })} />
+              </Field>
+              <Field id="post-meta-description" label="Meta description">
+                <Textarea id="post-meta-description" maxLength={320} rows={3} placeholder={form.excerpt || 'Uses the post excerpt'} value={form.meta_description} onChange={(event) => patch({ meta_description: event.target.value })} />
+              </Field>
+              <div className="flex flex-col gap-1">
+                <p>Search preview</p>
+                <p dir="ltr">{slugPreview}</p>
+                <p>{form.meta_title || form.title || 'Uses the post title'}</p>
+                <p>{form.meta_description || form.excerpt || 'Uses the post excerpt'}</p>
+              </div>
+              <Field id="post-noindex" label="Hide from search engines" hint={'Adds a "noindex" tag so search engines will not list this post. Visitors with the link can still read it.'}>
+                <Switch id="post-noindex" checked={form.hide_from_search} label="Hide from search engines" onChange={(checked) => patch({ hide_from_search: checked })} />
+              </Field>
+              <Field id="post-reviewer" label="Medical reviewer">
+                <Input id="post-reviewer" maxLength={255} value={form.reviewer_name} onChange={(event) => patch({ reviewer_name: event.target.value })} />
+              </Field>
+              <Field id="post-credentials" label="Reviewer credentials">
+                <Input id="post-credentials" maxLength={255} value={form.reviewer_credentials} onChange={(event) => patch({ reviewer_credentials: event.target.value })} />
+              </Field>
             </div>
-          </div>
+          </details>
+
+          {editing ? (
+            <Card title="Danger zone">
+              <Button type="button" variant="secondary" onClick={() => setConfirm('delete')}>Delete this post</Button>
+            </Card>
+          ) : null}
         </div>
       </form>
-      <ConfirmModal title={confirm === 'delete' ? 'Permanently delete post?' : confirm === 'unpublish' ? 'Return this post to draft?' : 'Publish this post now?'} open={confirm !== null} locked={save.isPending || unpublish.isPending || remove.isPending} onClose={() => setConfirm(null)}  onConfirm={() => {
+      <ConfirmModal title={confirm === 'delete' ? 'Permanently delete post?' : confirm === 'unpublish' ? 'Return this post to draft?' : 'Publish this post now?'} dialogId="post-confirm" open={confirm !== null} locked={save.isPending || unpublish.isPending || remove.isPending} onClose={() => setConfirm(null)} onConfirm={() => {
             if (confirm === 'publish') save.mutate('publish');
             if (confirm === 'unpublish') unpublish.mutate();
             if (confirm === 'delete') remove.mutate();
           }} confirmLabel="Confirm" busy={save.isPending || unpublish.isPending || remove.isPending} busyLabel="Working…">
-        <p className="tm-confirm-text">
+        <p>
           {confirm === 'delete' && 'This deletes the post and every image. It cannot be undone.'}
           {confirm === 'unpublish' && 'Its original publication date will be kept.'}
           {confirm === 'publish' && 'It becomes visible on the blog.'}
         </p>
       </ConfirmModal>
-      <FormModal title="Import article" subtitle="Paste Markdown with YAML front matter. This fills the form only; review it before saving." open={importOpen} onClose={() => { if (!importer.isPending) setImportOpen(false); }}>
-        <label className="tm-label" htmlFor="blog-import">Markdown with YAML front matter</label>
-        <Textarea id="blog-import" rows={6} dir="ltr" required value={markdown} onChange={(event) => setMarkdown(event.target.value)} />
-        <p>Maximum 200 KB. Images are not imported.</p>
-        {errors.markdown && <span className="tm-error">{errors.markdown}</span>}
-        <div className="tm-footer">
-          <Button type="button" variant="secondary" onClick={() => setImportOpen(false)}>Cancel</Button>
-          <Button variant="primary" type="button" disabled={importer.isPending || markdown.trim() === ''} onClick={() => importer.mutate()} busy={importer.isPending} busyLabel="Reading…">Fill form</Button>
-        </div>
+      <FormModal title="Import article" subtitle="Paste Markdown with YAML front matter. This fills the form only; review it before saving." dialogId="post-import" open={importOpen} locked={importer.isPending} busy={importer.isPending} busyLabel="Reading…" submitLabel="Fill form" onClose={() => { if (!importer.isPending) setImportOpen(false); }} onSubmit={() => importer.mutate()}>
+        <Field id="post-import" label="Markdown with YAML front matter" required hint="Maximum 200 KB. Images are not imported." error={errors.markdown}>
+          <Textarea id="post-import" rows={6} dir="ltr" required value={markdown} onChange={(event) => setMarkdown(event.target.value)} />
+        </Field>
       </FormModal>
     </Page>
   );
+
 }
 
 function appendData(form: FormData, prefix: string, value: unknown): void {
