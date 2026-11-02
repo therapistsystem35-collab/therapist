@@ -201,15 +201,15 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
   }
 
   return (
-    <div className="tm-settings-page">
-      <header className="tm-settings-page__header">
+    <div>
+      <header>
         <div>
-          <h1 className="tm-settings-page__title">Settings</h1>
-          <p className="tm-settings-page__subtitle">Manage your profile, appointments, exercise library, categories and security.</p>
+          <h1>Settings</h1>
+          <p>Manage your profile, appointments, exercise library, categories and security.</p>
         </div>
       </header>
-      <div className="tm-settings-shell">
-        <nav ref={tabsRef} className="tm-settings-tabs" role="tablist" aria-label="Settings sections" onKeyDown={onTabKeydown}>
+      <div>
+        <nav ref={tabsRef} role="tablist" aria-label="Settings sections" onKeyDown={onTabKeydown}>
           {payload.tabs.map((tab) => {
             const Icon = ICONS[tab.key] ?? UserCircleIcon;
             const selected = active === tab.key;
@@ -224,40 +224,40 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setTab(tab.key)}
               >
-                <span className="tm-settings-tab__icon" aria-hidden="true"><Icon /></span>
-                <span className="tm-settings-tab__text">
-                  <span className="tm-settings-tab__label">{tab.label}</span>
-                  <span className="tm-settings-tab__hint">{tab.hint}</span>
+                <span aria-hidden="true"><Icon /></span>
+                <span>
+                  <span>{tab.label}</span>
+                  <span>{tab.hint}</span>
                 </span>
               </Button>
             );
           })}
-          <span ref={indicatorRef} className="tm-settings-tabs__indicator" aria-hidden="true" />
+          <span ref={indicatorRef} aria-hidden="true" />
         </nav>
-        <div className="tm-settings-stage" role="tabpanel" data-tab={active} aria-labelledby={`settings-tab-${active}`}>
+        <div role="tabpanel" data-tab={active} aria-labelledby={`settings-tab-${active}`}>
           {active === 'security' && (
-            <div className="tm-settings-panel tm-tab-section">
+            <div>
               <PasswordForm />
             </div>
           )}
           {active === 'reminders' && payload.reminders && (
-            <div className="tm-settings-panel tm-tab-section tm-settings-workspace tm-settings-workspace--appointment appt-settings-layout appt-settings-layout--reminders-only">
+            <div>
               <RemindersForm reminders={payload.reminders} />
             </div>
           )}
           {active === 'practice' && (
-            <div className="tm-settings-panel tm-tab-section tm-stage-locations tm-settings-workspace tm-settings-workspace--appointment appt-settings-layout appt-settings-layout--locations-only">
+            <div>
               <LocationsPanel locations={payload.locations} reminders={payload.reminders_enabled} countries={payload.phone_countries} />
             </div>
           )}
           {active === 'booking' && payload.booking_enabled && (
-            <div className="tm-settings-panel tm-tab-section">
+            <div>
               <BookingPanel />
             </div>
           )}
           {(active === 'profile' || active === 'practice' || active === 'security') && (
-            <div className="tm-settings-panel tm-stage-profile">
-              <div className="tm-settings-workspace tm-settings-workspace--profile">
+            <div>
+              <div>
                 {active === 'profile' && <ProfileForm payload={payload} />}
                 {active === 'practice' && <PracticeForm payload={payload} />}
                 {active === 'security' && <DevicesPanel devices={payload.devices} />}
@@ -265,12 +265,12 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
             </div>
           )}
           {active === 'exercises' && (
-            <div className="tm-settings-panel tm-tab-section stg-exercise-library">
+            <div>
               <LibraryPanel enabled={payload.library_enabled} />
             </div>
           )}
           {active === 'categories' && (
-            <div className="tm-settings-panel tm-tab-section">
+            <div>
               <CategoriesPanel />
             </div>
           )}
@@ -321,23 +321,23 @@ function ProfileForm({ payload }: { payload: SettingsPayload }) {
   }
 
   return (
-    <section className="tm-settings-sheet tm-settings-sheet--split tm-tab-section" aria-labelledby="settings-profile-heading">
-      <header className="tm-settings-sheet__head">
-        <h2 id="settings-profile-heading" className="tm-settings-sheet__title">Profile</h2>
-        <p className="tm-settings-sheet__lede">Name and contact details used on patient records and reminders.</p>
+    <section aria-labelledby="settings-profile-heading">
+      <header>
+        <h2 id="settings-profile-heading">Profile</h2>
+        <p>Name and contact details used on patient records and reminders.</p>
       </header>
-      <div className="tm-settings-sheet__body tm-settings-sheet__body--photo">
-        <div className="tm-settings-form-section pph">
-          <span className="pph__title"><span className="tm-settings-form-section__label">Photo</span></span>
-          <div className="pph__row">
+      <div>
+        <div>
+          <span><span>Photo</span></span>
+          <div>
             {payload.photo_url ? (
-              <span className="pph__avatar-btn"><img className="pph__avatar" src={payload.photo_url} alt="" width={80} height={80} /></span>
+              <span><img src={payload.photo_url} alt="" width={80} height={80} /></span>
             ) : (
-              <label htmlFor="pph-input" className="pph__avatar-btn"><span className="pph__avatar pph__avatar--initials">{payload.initials}</span></label>
+              <label htmlFor="pph-input"><span>{payload.initials}</span></label>
             )}
-            <div className="pph__body">
-              <div className="pph__buttons">
-                <label className="pph__upload">
+            <div>
+              <div>
+                <label>
                   <span>{photo.isPending ? 'Saving…' : payload.photo_url ? 'Change photo' : 'Upload photo'}</span>
                   <Input id="pph-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) photo.mutate(file); event.target.value = ''; }} />
                 </label>
@@ -345,15 +345,15 @@ function ProfileForm({ payload }: { payload: SettingsPayload }) {
                   <Button variant="secondary" type="button" onClick={() => removePhoto.mutate()} disabled={removePhoto.isPending}>Remove</Button>
                 )}
               </div>
-              <span className="tm-hint">JPEG, PNG or WebP, up to 10 MB. Saved automatically.</span>
+              <span>JPEG, PNG or WebP, up to 10 MB. Saved automatically.</span>
             </div>
           </div>
         </div>
       </div>
-      <form className="tm-settings-sheet__body" onSubmit={submit}>
-        <div className="tm-settings-form-section">
-          <p className="tm-settings-form-section__label">Personal details</p>
-          <div className="tm-grid tm-grid--profile-names">
+      <form onSubmit={submit}>
+        <div>
+          <p>Personal details</p>
+          <div>
             <Field id="profile-first-name" label="First name" required error={fieldError(errors, 'first_name')}>
               <Input id="profile-first-name" required maxLength={100} autoComplete="given-name" value={profile.first_name} onChange={(event) => setProfile({ ...profile, first_name: event.target.value })} />
             </Field>
@@ -372,9 +372,9 @@ function ProfileForm({ payload }: { payload: SettingsPayload }) {
             </Field>
           </div>
         </div>
-        <div className="tm-settings-form-section">
-          <p className="tm-settings-form-section__label">Contact information</p>
-          <div className="tm-grid tm-grid--profile-contact">
+        <div>
+          <p>Contact information</p>
+          <div>
             <Field id="profile-email" label="Email" required error={fieldError(errors, 'email')}>
               <Input id="profile-email" type="email" required maxLength={255} autoComplete="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
             </Field>
@@ -383,7 +383,7 @@ function ProfileForm({ payload }: { payload: SettingsPayload }) {
             </Field>
           </div>
         </div>
-        <div className="tm-settings-sheet__actions">
+        <div>
           <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
         </div>
       </form>
@@ -419,73 +419,73 @@ function PracticeForm({ payload }: { payload: SettingsPayload }) {
 
   return (
     <>
-      <section className="tm-settings-sheet tm-settings-sheet--split tm-tab-section" aria-labelledby="settings-currency-heading">
-        <header className="tm-settings-sheet__head">
-          <h2 id="settings-currency-heading" className="tm-settings-sheet__title">Currency</h2>
-          <p className="tm-settings-sheet__lede">Used to convert USD amounts to Lebanese pounds.</p>
+      <section aria-labelledby="settings-currency-heading">
+        <header>
+          <h2 id="settings-currency-heading">Currency</h2>
+          <p>Used to convert USD amounts to Lebanese pounds.</p>
         </header>
-        <form className="tm-settings-sheet__body" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveRate.mutate(); }}>
-          <div className="tm-field">
-            <label htmlFor="settings-lbp-rate" className="tm-label">LBP rate <span className="tm-required">*</span></label>
-            <div className="tm-inline-save">
-              <div className="tm-inline-save__control tm-inline-save__control--short">
-                <span className="tm-inline-save__prefix" aria-hidden="true">1 USD =</span>
+        <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveRate.mutate(); }}>
+          <div>
+            <label htmlFor="settings-lbp-rate">LBP rate <span>*</span></label>
+            <div>
+              <div>
+                <span aria-hidden="true">1 USD =</span>
                 <Input id="settings-lbp-rate" required inputMode="numeric" placeholder="e.g. 89,500" value={rate} onChange={(event) => setRate(event.target.value)} />
-                <span className="tm-inline-save__suffix" aria-hidden="true">L.L</span>
+                <span aria-hidden="true">L.L</span>
               </div>
               <Button variant="primary" type="submit" disabled={saveRate.isPending} busy={saveRate.isPending} busyLabel="Saving…">Save rate</Button>
             </div>
-            {rateError && <span className="tm-error" role="alert">{rateError}</span>}
+            {rateError && <span role="alert">{rateError}</span>}
           </div>
         </form>
       </section>
-      <section className="tm-settings-sheet tm-settings-sheet--split tm-tab-section" aria-labelledby="settings-timezone-heading">
-        <header className="tm-settings-sheet__head">
-          <h2 id="settings-timezone-heading" className="tm-settings-sheet__title">Time zone</h2>
-          <p className="tm-settings-sheet__lede">Sets when reminders are sent.</p>
+      <section aria-labelledby="settings-timezone-heading">
+        <header>
+          <h2 id="settings-timezone-heading">Time zone</h2>
+          <p>Sets when reminders are sent.</p>
         </header>
-        <form className="tm-settings-sheet__body" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveZone.mutate(); }}>
-          <div className="tm-field">
-            <label htmlFor="settings-timezone" className="tm-label">Practice time zone <span className="tm-required">*</span></label>
-            <div className="tm-inline-save">
-              <div className="tm-inline-save__control">
+        <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveZone.mutate(); }}>
+          <div>
+            <label htmlFor="settings-timezone">Practice time zone <span>*</span></label>
+            <div>
+              <div>
                 <Select id="settings-timezone" required value={timezone} onChange={(event) => setTimezone(event.target.value)}>
                   {Object.entries(payload.timezones).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </Select>
               </div>
               <Button variant="primary" type="submit" disabled={saveZone.isPending} busy={saveZone.isPending} busyLabel="Saving…">Save time zone</Button>
             </div>
-            {zoneError && <span className="tm-error" role="alert">{zoneError}</span>}
-            <p className="tm-hint tm-hint--readable">Appointments and reminders are scheduled in this zone. Changing it never moves existing appointments.</p>
+            {zoneError && <span role="alert">{zoneError}</span>}
+            <p>Appointments and reminders are scheduled in this zone. Changing it never moves existing appointments.</p>
           </div>
         </form>
       </section>
       {payload.storage && (
-        <section className="tm-settings-sheet tm-settings-sheet--split tm-tab-section" aria-labelledby="settings-storage-heading">
-          <header className="tm-settings-sheet__head">
-            <h2 id="settings-storage-heading" className="tm-settings-sheet__title">Storage</h2>
-            <p className="tm-settings-sheet__lede">Patient files and documents uploaded to your account.</p>
+        <section aria-labelledby="settings-storage-heading">
+          <header>
+            <h2 id="settings-storage-heading">Storage</h2>
+            <p>Patient files and documents uploaded to your account.</p>
           </header>
-          <div className="tm-settings-sheet__pane">
-            <div className="stg-usage-row">
-              <div className="stg-usage-row__main">
-                <div className="stg-usage-row__labels">
-                  <span className="stg-usage-row__used">{payload.storage.used_label}</span>
-                  <span className="stg-usage-row__percent">{payload.storage.used_percent}%</span>
+          <div>
+            <div>
+              <div>
+                <div>
+                  <span>{payload.storage.used_label}</span>
+                  <span>{payload.storage.used_percent}%</span>
                 </div>
-                <div className="stg-bar-track">
-                  <div className={`stg-bar-fill ${payload.storage.status}`} style={{ width: `${payload.storage.used_percent}%` }} />
+                <div>
+                  <div style={{ width: `${payload.storage.used_percent}%` }} />
                 </div>
               </div>
-              <div className="stg-usage-row__badge"><span className={`stg-badge ${payload.storage.status}`}>{payload.storage.status.toUpperCase()}</span></div>
+              <div><span>{payload.storage.status.toUpperCase()}</span></div>
             </div>
-            <div className="stg-stats-row stg-stats-row--compact">
-              <div className="stg-stat-tile"><p className="stg-stat-label">Used</p><p className="stg-stat-value">{payload.storage.used_compact}</p></div>
-              <div className="stg-stat-tile"><p className="stg-stat-label">Files</p><p className="stg-stat-value">{payload.storage.file_count.toLocaleString()}</p></div>
-              <div className="stg-stat-tile"><p className="stg-stat-label">Remaining</p><p className="stg-stat-value">{payload.storage.remaining_label}</p></div>
+            <div>
+              <div><p>Used</p><p>{payload.storage.used_compact}</p></div>
+              <div><p>Files</p><p>{payload.storage.file_count.toLocaleString()}</p></div>
+              <div><p>Remaining</p><p>{payload.storage.remaining_label}</p></div>
             </div>
-            {payload.storage.status === 'warning' && <div className="stg-alert warning">You are approaching your storage limit. Contact your administrator to increase your quota.</div>}
-            {payload.storage.status === 'full' && <div className="stg-alert full">Your storage is full. New file uploads are blocked. Contact your administrator to increase your quota.</div>}
+            {payload.storage.status === 'warning' && <div>You are approaching your storage limit. Contact your administrator to increase your quota.</div>}
+            {payload.storage.status === 'full' && <div>Your storage is full. New file uploads are blocked. Contact your administrator to increase your quota.</div>}
           </div>
         </section>
       )}
@@ -532,38 +532,38 @@ function LocationsPanel({ locations, reminders, countries }: { locations: Locati
   });
 
   return (
-    <div className="tm-settings-card appt-settings-card tm-settings-card--compact">
-      <header className="tm-settings-card__head appt-settings-head">
+    <div>
+      <header>
         <div>
-          <h2 className="tm-settings-card__title">Clinic locations</h2>
-          {reminders && <p className="tm-hint">The default location&apos;s address, phone and map link are included in patient reminders.</p>}
+          <h2>Clinic locations</h2>
+          {reminders && <p>The default location&apos;s address, phone and map link are included in patient reminders.</p>}
         </div>
         <Button variant="primary" type="button" onClick={() => { setDraft(empty); setErrors({}); setOpen(true); }}>
-          <span className="pcd-btn__label">Add location</span>
+          <span>Add location</span>
         </Button>
       </header>
-      <div className="tm-settings-card__body">
+      <div>
         {locations.length === 0 ? (
-          <EmptyState title="No clinic locations yet" icon={MapPinIcon} actions={<Button variant="secondary" type="button" onClick={() => { setDraft(empty); setOpen(true); }}><span className="pcd-btn__label">Add location</span></Button>} />
+          <EmptyState title="No clinic locations yet" icon={MapPinIcon} actions={<Button variant="secondary" type="button" onClick={() => { setDraft(empty); setOpen(true); }}><span>Add location</span></Button>} />
         ) : (
-          <ul className="appt-location-list">
+          <ul>
             {locations.map((location) => (
-              <li key={location.id} className="appt-location-row">
-                <div className="appt-location-row__main">
-                  <div className="appt-location-row__titleline">
+              <li key={location.id}>
+                <div>
+                  <div>
                     <h3>{location.name}</h3>
-                    {location.is_default && <span className="appt-location-badge">Default</span>}
+                    {location.is_default && <span>Default</span>}
                   </div>
-                  <dl className="appt-location-meta">
+                  <dl>
                     <div><dt>Address</dt><dd className={location.address ? undefined : 'is-unset'}>{location.address || 'Not set'}</dd></div>
                     <div><dt>Phone</dt><dd className={location.phone ? undefined : 'is-unset'}>{location.phone || 'Not set'}</dd></div>
-                    {location.map_url && <div><dt>Map</dt><dd><a className="appt-location-maplink" href={location.map_url} target="_blank" rel="noopener noreferrer"><MapPinIcon className="appt-location-maplink__icon" aria-hidden="true" />View on map</a></dd></div>}
+                    {location.map_url && <div><dt>Map</dt><dd><a href={location.map_url} target="_blank" rel="noopener noreferrer"><MapPinIcon aria-hidden="true" />View on map</a></dd></div>}
                   </dl>
                 </div>
-                <div className="appt-location-row__actions">
-                  {!location.is_default && <Button variant="secondary" type="button" onClick={() => makeDefault.mutate(location)}><span className="pcd-btn__label">Set default</span></Button>}
-                  <Button variant="secondary" type="button" onClick={() => { setDraft(location); setErrors({}); setOpen(true); }}><span className="pcd-btn__label">Edit</span></Button>
-                  <Button variant="danger" type="button" onClick={() => setPendingDelete(location)}><span className="pcd-btn__label">Delete</span></Button>
+                <div>
+                  {!location.is_default && <Button variant="secondary" type="button" onClick={() => makeDefault.mutate(location)}><span>Set default</span></Button>}
+                  <Button variant="secondary" type="button" onClick={() => { setDraft(location); setErrors({}); setOpen(true); }}><span>Edit</span></Button>
+                  <Button variant="danger" type="button" onClick={() => setPendingDelete(location)}><span>Delete</span></Button>
                 </div>
               </li>
             ))}
@@ -571,7 +571,7 @@ function LocationsPanel({ locations, reminders, countries }: { locations: Locati
         )}
       </div>
       <FormModal title={draft.id ? 'Edit location' : 'Add location'} subtitle="Used for clinic appointments." dialogId="physio-location-form" open={open} locked={save.isPending} onClose={() => { if (!save.isPending) setOpen(false); }}>
-        <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
+        <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
           <Field id="location-name" label="Location name" required error={fieldError(errors, 'name')}>
             <Input id="location-name" required minLength={2} maxLength={120} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
           </Field>
@@ -589,14 +589,14 @@ function LocationsPanel({ locations, reminders, countries }: { locations: Locati
               if (pin) setDraft((current) => ({ ...current, latitude: pin.latitude, longitude: pin.longitude }));
             }} />
           </Field>
-          <label className="tm-check"><Checkbox checked={draft.is_default} onChange={(event) => setDraft({ ...draft, is_default: event.target.checked })} /> Default location</label>
-          <div className="tm-footer">
+          <label><Checkbox checked={draft.is_default} onChange={(event) => setDraft({ ...draft, is_default: event.target.checked })} /> Default location</label>
+          <div>
             <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save location</Button>
           </div>
         </form>
       </FormModal>
       <ConfirmModal title="Delete location?" subtitle="This only works when the location is safe to remove." variant="alert" dialogId="physio-location-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel="Delete location" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending}>
-        <p className="tm-confirm-text">Delete <strong>{pendingDelete?.name}</strong>? Existing guard rails will block deletion if it is the last, default, or has future appointments.</p>
+        <p>Delete <strong>{pendingDelete?.name}</strong>? Existing guard rails will block deletion if it is the last, default, or has future appointments.</p>
       </ConfirmModal>
     </div>
   
@@ -623,21 +623,21 @@ function PasswordForm() {
   const match = password.length > 0 && confirmation.length > 0;
 
   return (
-    <div className="tm-settings-workspace tm-settings-workspace--security">
-      <div className="tm-settings-main tm-settings-main--narrow">
-        <article className="tm-settings-card tm-settings-card--split">
-          <header className="tm-settings-card__head">
-            <h2 className="tm-settings-card__title">Change password</h2>
-            <p className="tm-settings-card__subtitle">Update your password to keep your account secure.</p>
+    <div>
+      <div>
+        <article>
+          <header>
+            <h2>Change password</h2>
+            <p>Update your password to keep your account secure.</p>
           </header>
-          <form className="tm-settings-card__body" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
-            <div className="stg-password-stack">
+          <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
+            <div>
               <PasswordField id="current-password" label="Current password" autoComplete="current-password" value={current} shown={show.current} error={fieldError(errors, 'current_password')} onChange={setCurrent} onToggle={() => setShow({ ...show, current: !show.current })} />
               <PasswordField id="new-password" label="New password" autoComplete="new-password" value={password} shown={show.next} minLength={8} hint="At least 8 characters" error={fieldError(errors, 'password')} onChange={setPassword} onToggle={() => setShow({ ...show, next: !show.next })} />
               <PasswordField id="confirm-password" label="Confirm password" autoComplete="new-password" value={confirmation} shown={show.confirm} error={fieldError(errors, 'password_confirmation')} onChange={setConfirmation} onToggle={() => setShow({ ...show, confirm: !show.confirm })} />
-              {match && <span className={`stg-password-match ${password === confirmation ? 'is-match' : 'is-mismatch'}`} aria-live="polite">{password === confirmation ? 'Passwords match' : 'Passwords do not match'}</span>}
+              {match && <span aria-live="polite">{password === confirmation ? 'Passwords match' : 'Passwords do not match'}</span>}
             </div>
-            <div className="tm-settings-card__actions">
+            <div>
               <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Change password</Button>
             </div>
           </form>
@@ -662,24 +662,24 @@ function DevicesPanel({ devices }: { devices: Device[] }) {
   });
 
   return (
-    <section className="tm-settings-sheet tm-settings-sheet--split tm-tab-section" aria-labelledby="settings-devices-heading">
-      <header className="tm-settings-sheet__head">
-        <h2 id="settings-devices-heading" className="tm-settings-sheet__title">Devices</h2>
-        <p className="tm-settings-sheet__lede">{devices.length > 0 ? `${devices.length} active ${devices.length === 1 ? 'device' : 'devices'} — sign out devices you no longer use.` : 'Browsers and devices currently signed in to your account.'}</p>
+    <section aria-labelledby="settings-devices-heading">
+      <header>
+        <h2 id="settings-devices-heading">Devices</h2>
+        <p>{devices.length > 0 ? `${devices.length} active ${devices.length === 1 ? 'device' : 'devices'} — sign out devices you no longer use.` : 'Browsers and devices currently signed in to your account.'}</p>
       </header>
-      {devices.length === 0 ? <p className="dev-empty">No active devices.</p> : (
-        <ul className="dev-device-list">
+      {devices.length === 0 ? <p>No active devices.</p> : (
+        <ul>
           {devices.map((device) => (
-            <li key={device.id} className="dev-device-row">
-              <div className="dev-device-row__main">
-                <div className="dev-device-row__label">
+            <li key={device.id}>
+              <div>
+                <div>
                   {device.label}
-                  {device.is_current && <span className="dev-badge dev-badge--current">This device</span>}
+                  {device.is_current && <span>This device</span>}
                 </div>
               </div>
               {device.is_revocable && (
-                <div className="dev-device-row__action">
-                  <Button variant="danger" type="button" onClick={() => setPending(device)}><span className="pcd-btn__label">Log out</span></Button>
+                <div>
+                  <Button variant="danger" type="button" onClick={() => setPending(device)}><span>Log out</span></Button>
                 </div>
               )}
             </li>
@@ -707,29 +707,29 @@ function RemindersForm({ reminders }: { reminders: NonNullable<SettingsPayload['
   });
 
   return (
-    <section className="tm-settings-card appt-reminder-card tm-settings-card--compact" aria-labelledby="reminder-settings-heading">
-      <header className="tm-settings-card__head"><h2 id="reminder-settings-heading" className="tm-settings-card__title">WhatsApp reminders</h2></header>
-      <form className="tm-settings-card__body appt-reminder-fields" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
-        <div className="appt-reminder-field">
+    <section aria-labelledby="reminder-settings-heading">
+      <header><h2 id="reminder-settings-heading">WhatsApp reminders</h2></header>
+      <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
+        <div>
           <span id="reminder-timing-heading">When to send</span>
-          <div className="appt-template-toggle appt-timing-block__toggle" role="radiogroup" aria-labelledby="reminder-timing-heading">
+          <div role="radiogroup" aria-labelledby="reminder-timing-heading">
             <Button variant="secondary" type="button" role="radio" aria-checked={mode === 'relative'} onClick={() => setMode('relative')}>24 hours before</Button>
             <Button variant="secondary" type="button" role="radio" aria-checked={mode === 'fixed_time'} onClick={() => setMode('fixed_time')}>Fixed daily time</Button>
           </div>
           {mode === 'fixed_time' && (
-            <label className="appt-timing-block__time" htmlFor="reminder-time">
+            <label htmlFor="reminder-time">
               <span>Daily send time</span>
               <Input id="reminder-time" type="time" required value={time} onChange={(event) => setTime(event.target.value)} aria-describedby="reminder-time-zone-hint" />
             </label>
           )}
-          <span id="reminder-time-zone-hint" className="tm-hint">In your practice time zone: {reminders.timezone_label}</span>
-          {fieldError(errors, 'formReminderTime') && <span className="tm-error" role="alert">{fieldError(errors, 'formReminderTime')}</span>}
+          <span id="reminder-time-zone-hint">In your practice time zone: {reminders.timezone_label}</span>
+          {fieldError(errors, 'formReminderTime') && <span role="alert">{fieldError(errors, 'formReminderTime')}</span>}
         </div>
-        <div className="appt-reminder-field">
-          <label htmlFor="reminder-display-name" className="tm-label">Name on the message</label>
+        <div>
+          <label htmlFor="reminder-display-name">Name on the message</label>
           <Input id="reminder-display-name" maxLength={255} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
         </div>
-        <div className="appt-reminder-actions">
+        <div>
           <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save</Button>
         </div>
       </form>
@@ -750,39 +750,39 @@ function LibraryPanel({ enabled }: { enabled: boolean }) {
   });
 
   return (
-    <div className="tm-settings-workspace">
-      <div className="tm-settings-main tm-settings-main--narrow">
-        <article className="tm-settings-card tm-settings-card--split">
-          <header className="tm-settings-card__head">
-            <h2 className="tm-settings-card__title">Exercise library</h2>
-            <p className="tm-settings-card__subtitle">Choose which exercises appear when you assign them to patients.</p>
+    <div>
+      <div>
+        <article>
+          <header>
+            <h2>Exercise library</h2>
+            <p>Choose which exercises appear when you assign them to patients.</p>
           </header>
-          <div className="tm-settings-card__body">
-            <div className="toggle-row stg-exercise-library__row">
-              <div className="stg-exercise-library__copy">
-                <p id="stg-default-library-label" className="toggle-title">Use the default exercise library</p>
-                <p id="stg-default-library-help" className="field-help stg-exercise-library__help">Show the built-in exercises alongside your own.</p>
+          <div>
+            <div>
+              <div>
+                <p id="stg-default-library-label">Use the default exercise library</p>
+                <p id="stg-default-library-help">Show the built-in exercises alongside your own.</p>
               </div>
-              <label className="switch">
+              <label>
                 <Checkbox role="switch" aria-labelledby="stg-default-library-label" aria-describedby="stg-default-library-help" checked={enabled} disabled={toggle.isPending} onChange={(event) => toggle.mutate(event.target.checked)} />
-                <span className="slider" />
+                <span />
               </label>
             </div>
           </div>
         </article>
-        <article className="tm-settings-card tm-settings-card--split">
-          <header className="tm-settings-card__head">
-            <h2 className="tm-settings-card__title">How it works</h2>
-            <p className="tm-settings-card__subtitle">What the switch changes, and what it never touches.</p>
+        <article>
+          <header>
+            <h2>How it works</h2>
+            <p>What the switch changes, and what it never touches.</p>
           </header>
-          <div className="tm-settings-card__body">
-            <ul className="stg-exercise-library__facts">
-              <li><span className="stg-exercise-library__fact-title">Switched off</span> Default exercises are hidden from your library and the assign picker, except ones you activate individually.</li>
-              <li><span className="stg-exercise-library__fact-title">Never affected</span> Your own exercises and existing patient sessions.</li>
-              <li><span className="stg-exercise-library__fact-title">Remembered</span> Exercises you deactivated one by one stay deactivated when you turn the library back on.</li>
+          <div>
+            <ul>
+              <li><span>Switched off</span> Default exercises are hidden from your library and the assign picker, except ones you activate individually.</li>
+              <li><span>Never affected</span> Your own exercises and existing patient sessions.</li>
+              <li><span>Remembered</span> Exercises you deactivated one by one stay deactivated when you turn the library back on.</li>
             </ul>
-            <div className="tm-settings-card__actions">
-              <PanelLink to="/physio-dashboard/exercises" className="pcd-btn pcd-btn--secondary pcd-btn--section-edit"><span className="pcd-btn__label">Open exercise library</span></PanelLink>
+            <div>
+              <PanelLink to="/physio-dashboard/exercises"><span>Open exercise library</span></PanelLink>
             </div>
           </div>
         </article>
@@ -831,28 +831,28 @@ function CategoriesPanel() {
   });
 
   return (
-    <div className="tm-settings-workspace">
-      <div className="tm-settings-main">
-        <div className="is-card is-categories-card">
-          <div className="is-categories-card__header">
+    <div>
+      <div>
+        <div>
+          <div>
             <div>
-              <h2 className="is-card-title">Categories</h2>
-              <p className="is-categories-card__subtitle">Manage income and expense categories used in transactions.</p>
+              <h2>Categories</h2>
+              <p>Manage income and expense categories used in transactions.</p>
             </div>
-            <div className="is-categories-card__actions">
+            <div>
               <Select aria-label="Filter categories by type" value={type} onChange={(event) => { setType(event.target.value === 'expense' ? 'expense' : 'income'); setShowLocked(false); }}>
                 <option value="income">Income</option>
                 <option value="expense">Expense</option>
               </Select>
               <Button variant="secondary" type="button" onClick={() => { setError(''); setDraft({ id: '', name: '' }); }}>
-                <span className="pcd-btn__label">Add category</span>
+                <span>Add category</span>
               </Button>
             </div>
           </div>
-          <p className="is-table-scroll-hint">Swipe horizontally to see all columns</p>
-          <div className="is-table-scroll">
-            <table className="is-table is-categories-table">
-              <thead><tr><th>Name</th><th>Type</th><th>Source</th><th className="is-categories-table__num">Transactions</th><th className="is-categories-table__actions">Actions</th></tr></thead>
+          <p>Swipe horizontally to see all columns</p>
+          <div>
+            <table>
+              <thead><tr><th>Name</th><th>Type</th><th>Source</th><th>Transactions</th><th>Actions</th></tr></thead>
               <tbody>
                 {custom.map((row) => <CategoryRow key={row.id} row={row} type={type} onEdit={() => { setError(''); setDraft({ id: row.id, name: row.name }); }} onDelete={() => setPendingDelete(row)} />)}
                 {preview.map((row) => <CategoryRow key={row.id} row={row} type={type} />)}
@@ -860,19 +860,19 @@ function CategoriesPanel() {
               </tbody>
             </table>
           </div>
-          {overflow.length > 0 && <Button variant="secondary" type="button" onClick={() => setShowLocked((current) => !current)}><span className="pcd-btn__label">{showLocked ? 'Show fewer' : `Show ${overflow.length} more`}</span></Button>}
+          {overflow.length > 0 && <Button variant="secondary" type="button" onClick={() => setShowLocked((current) => !current)}><span>{showLocked ? 'Show fewer' : `Show ${overflow.length} more`}</span></Button>}
         </div>
       </div>
       <FormModal title={draft?.id ? 'Edit category' : 'Add category'} dialogId="physio-category-form" open={draft !== null} locked={save.isPending} onClose={() => { if (!save.isPending) setDraft(null); }}>
-        <form className="tm-form-body" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
+        <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
           <Field id="category-name" label="Name" required error={error}>
             <Input id="category-name" required maxLength={100} value={draft?.name ?? ''} onChange={(event) => setDraft((current) => current ? { ...current, name: event.target.value } : current)} />
           </Field>
-          <div className="tm-footer"><Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save category</Button></div>
+          <div><Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save category</Button></div>
         </form>
       </FormModal>
       <ConfirmModal title="Delete category?" variant="alert" dialogId="physio-category-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending}>
-        <p className="tm-confirm-text">Delete <strong>{pendingDelete?.name}</strong>?</p>
+        <p>Delete <strong>{pendingDelete?.name}</strong>?</p>
       </ConfirmModal>
     </div>
   
@@ -883,15 +883,15 @@ function CategoryRow({ row, type, onEdit, onDelete }: { row: Category; type: str
   const name = row.name.length > 40 ? `${row.name.slice(0, 40)}…` : row.name;
   return (
     <tr>
-      <td className="is-categories-table__name" data-label="Name" title={row.name}>{name}</td>
-      <td data-label="Type"><span className={`is-category-type-pill is-category-type-pill--${type}`}>{type === 'expense' ? 'Expense' : 'Income'}</span></td>
-      <td data-label="Source">{row.isSystem ? <span className="is-category-source-pill is-category-source-pill--system">System</span> : <span className="is-category-source-pill is-category-source-pill--custom">Custom</span>}</td>
-      <td className="is-categories-table__num" data-label="Transactions">{row.transactionCount.toLocaleString()}</td>
-      <td className="is-categories-table__actions" data-label="Actions">
-        {row.isSystem ? <span className="is-categories-table__locked">Locked</span> : (
-          <div className="is-table-actions is-categories-table__action-btns">
-            <Button variant="secondary" type="button" onClick={onEdit}><span className="pcd-btn__label">Edit</span></Button>
-            <Button variant="danger" type="button" onClick={onDelete}><span className="pcd-btn__label">Delete</span></Button>
+      <td data-label="Name" title={row.name}>{name}</td>
+      <td data-label="Type"><span>{type === 'expense' ? 'Expense' : 'Income'}</span></td>
+      <td data-label="Source">{row.isSystem ? <span>System</span> : <span>Custom</span>}</td>
+      <td data-label="Transactions">{row.transactionCount.toLocaleString()}</td>
+      <td data-label="Actions">
+        {row.isSystem ? <span>Locked</span> : (
+          <div>
+            <Button variant="secondary" type="button" onClick={onEdit}><span>Edit</span></Button>
+            <Button variant="danger" type="button" onClick={onDelete}><span>Delete</span></Button>
           </div>
         )}
       </td>
@@ -947,26 +947,26 @@ function BookingPanel() {
   if (!form) return null;
 
   return (
-    <div className="bkset">
-      <header className="bkset__card-head">
-        <h2 id="bkset-heading" className="bkset__card-title">Online appointments</h2>
-        <span className="bkset__master">
-          <label id="bkset-enabled-label" className="bkset__master-label" htmlFor="bkset-enabled">Accept bookings</label>
+    <div>
+      <header>
+        <h2 id="bkset-heading">Online appointments</h2>
+        <span>
+          <label id="bkset-enabled-label" htmlFor="bkset-enabled">Accept bookings</label>
           <Checkbox id="bkset-enabled" role="switch" checked={form.form.enabled} onChange={(event) => setForm({ ...form, form: { ...form.form, enabled: event.target.checked } })} />
         </span>
       </header>
-      <div className="bkset__link-block">
-        <div className="bkset__link-row">
-          <span className="bkset__link" dir="ltr"><span className="bkset__link-url">{form.link.display}</span></span>
-          <div className="bkset__link-buttons">
+      <div>
+        <div>
+          <span dir="ltr"><span>{form.link.display}</span></span>
+          <div>
             <Button variant="secondary" type="button" onClick={() => { void navigator.clipboard.writeText(form.link.url); setCopied(true); window.setTimeout(() => setCopied(false), 2000); }}>{copied ? 'Copied' : 'Copy'}</Button>
-            <a className="bkset__text-btn" href={form.link.url} target="_blank" rel="noopener noreferrer">Open</a>
+            <a href={form.link.url} target="_blank" rel="noopener noreferrer">Open</a>
             <Button variant="secondary" type="button" onClick={() => setResetOpen(true)}>Reset link</Button>
-            <a className="bkset__text-btn" href="/api/physio/settings/booking/qr?format=png">PNG</a>
+            <a href="/api/physio/settings/booking/qr?format=png">PNG</a>
           </div>
         </div>
       </div>
-      <div className="bkset__grid">
+      <div>
         {([
           ['new_duration_min', 'New patient (minutes)'],
           ['returning_duration_min', 'Returning patient (minutes)'],
@@ -976,28 +976,28 @@ function BookingPanel() {
           ['cancel_cutoff_hours', 'Cancel cutoff (hours)'],
           ['max_upcoming_per_phone', 'Upcoming bookings per patient'],
         ] as const).map(([key, label]) => (
-          <label key={key} className="tm-field">
-            <span className="tm-label">{label}</span>
+          <label key={key}>
+            <span>{label}</span>
             <Input type="number" required value={form.form[key]} onChange={(event) => setForm({ ...form, form: { ...form.form, [key]: Number(event.target.value) } })} />
           </label>
         ))}
-        <label className="tm-check"><Checkbox checked={form.form.notify_email} onChange={(event) => setForm({ ...form, form: { ...form.form, notify_email: event.target.checked } })} /> Email me when a patient books</label>
+        <label><Checkbox checked={form.form.notify_email} onChange={(event) => setForm({ ...form, form: { ...form.form, notify_email: event.target.checked } })} /> Email me when a patient books</label>
       </div>
       {form.locations.map((location) => (
-        <section key={location.id} className="bkset__location">
-          <header className="bkset__card-head">
-            <h3 className="bkset__card-title">{location.name}</h3>
-            <label className="tm-check"><Checkbox checked={location.offered} onChange={(event) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, offered: event.target.checked } : row) })} /> Offered</label>
+        <section key={location.id}>
+          <header>
+            <h3>{location.name}</h3>
+            <label><Checkbox checked={location.offered} onChange={(event) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, offered: event.target.checked } : row) })} /> Offered</label>
           </header>
-          <label className="tm-field">
-            <span className="tm-label">Capacity</span>
+          <label>
+            <span>Capacity</span>
             <Input type="number" min={1} value={location.capacity} onChange={(event) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, capacity: Number(event.target.value) } : row) })} />
           </label>
           {WEEKDAYS.map(([day, label]) => (
-            <div key={day} className="bkset__day">
+            <div key={day}>
               <span>{label}</span>
               {(form.hours[location.id]?.[day] ?? []).map((range, index) => (
-                <span key={`${day}-${index}`} className="bkset__range">
+                <span key={`${day}-${index}`}>
                   <Input type="time" value={range.start} onChange={(event) => updateRange(location.id, day, index, 'start', event.target.value)} />
                   <Input type="time" value={range.end} onChange={(event) => updateRange(location.id, day, index, 'end', event.target.value)} />
                 </span>
@@ -1007,23 +1007,23 @@ function BookingPanel() {
           ))}
         </section>
       ))}
-      <div className="bkset__blocks">
-        <Button variant="secondary" type="button" onClick={() => setBlockOpen(true)}><span className="pcd-btn__label">Add time off</span></Button>
+      <div>
+        <Button variant="secondary" type="button" onClick={() => setBlockOpen(true)}><span>Add time off</span></Button>
         <ul>
           {form.blocks.map((block) => (
-            <li key={block.id} className="bkset__block">
+            <li key={block.id}>
               <span>{[block.start_date, block.end_date].filter(Boolean).join(' – ')} {block.label}</span>
               <Button variant="secondary" type="button" onClick={() => removeBlock.mutate(block.id)}>Remove</Button>
             </li>
           ))}
         </ul>
       </div>
-      <div id="bkset-savebar" className="bkset__savebar">
+      <div id="bkset-savebar">
         <Button variant="primary" type="button" disabled={save.isPending} onClick={() => save.mutate()} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
       </div>
       <ConfirmModal title="Reset booking link?" subtitle="The current link will stop working." variant="alert" dialogId="physio-booking-reset" open={resetOpen} onClose={() => setResetOpen(false)}  onConfirm={() => reset.mutate()} confirmLabel="Reset link" busy={reset.isPending} busyLabel="Resetting…" confirmDisabled={reset.isPending} />
       <FormModal title="Add time off" dialogId="physio-booking-block" open={blockOpen} locked={addBlock.isPending} onClose={() => { if (!addBlock.isPending) setBlockOpen(false); }}>
-        <form className="tm-form-body" onSubmit={(event) => {
+        <form onSubmit={(event) => {
           event.preventDefault();
           if (!event.currentTarget.reportValidity()) return;
           const data = new FormData(event.currentTarget);
@@ -1032,7 +1032,7 @@ function BookingPanel() {
           <Field id="block-start" label="Start date" required><Input id="block-start" name="start_date" type="date" required /></Field>
           <Field id="block-end" label="End date"><Input id="block-end" name="end_date" type="date" /></Field>
           <Field id="block-label" label="Label"><Input id="block-label" name="label" maxLength={120} /></Field>
-          <div className="tm-footer"><Button variant="primary" type="submit" disabled={addBlock.isPending} busy={addBlock.isPending} busyLabel="Saving…">Add time off</Button></div>
+          <div><Button variant="primary" type="submit" disabled={addBlock.isPending} busy={addBlock.isPending} busyLabel="Saving…">Add time off</Button></div>
         </form>
       </FormModal>
     </div>
@@ -1056,10 +1056,10 @@ function BookingPanel() {
 
 function Field({ id, label, required, error, children }: { id: string; label: string; required?: boolean; error?: string; children: ReactNode }) {
   return (
-    <div className="tm-field">
-      <label htmlFor={id} className="tm-label">{label}{required && <> <span className="tm-required">*</span></>}</label>
+    <div>
+      <label htmlFor={id}>{label}{required && <> <span>*</span></>}</label>
       {children}
-      {error && <span className="tm-error" role="alert">{error}</span>}
+      {error && <span role="alert">{error}</span>}
     </div>
   
   );
@@ -1067,16 +1067,16 @@ function Field({ id, label, required, error, children }: { id: string; label: st
 
 function PasswordField({ id, label, value, shown, error, hint, minLength, autoComplete, onChange, onToggle }: { id: string; label: string; value: string; shown: boolean; error: string; hint?: string; minLength?: number; autoComplete: string; onChange: (value: string) => void; onToggle: () => void }) {
   return (
-    <div className="tm-field">
-      <label htmlFor={id} className="tm-label">{label} <span className="tm-required">*</span></label>
-      <div className="tm-input-wrap">
+    <div>
+      <label htmlFor={id}>{label} <span>*</span></label>
+      <div>
         <Input id={id} type={shown ? 'text' : 'password'} required minLength={minLength} autoComplete={autoComplete} value={value} onChange={(event) => onChange(event.target.value)} />
         <Button variant="secondary" type="button" aria-label={shown ? 'Hide password' : 'Show password'} aria-pressed={shown} onClick={onToggle}>
           {shown ? <EyeSlashIcon width={18} height={18} /> : <EyeIcon width={18} height={18} />}
         </Button>
       </div>
-      {hint && <span className="tm-hint stg-password-hint">{hint}</span>}
-      {error && <span className="tm-error" role="alert">{error}</span>}
+      {hint && <span>{hint}</span>}
+      {error && <span role="alert">{error}</span>}
     </div>
   
   );
