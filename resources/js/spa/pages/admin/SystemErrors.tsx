@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { SearchInput } from '../../components/form/SearchInput';
+import { ConfirmModal } from '../../components/modal/ConfirmModal';
+import { FormModal } from '../../components/modal/FormModal';
+import { Button } from '../../components/ui/Button';
+import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
+import { DescriptionList } from '../../components/ui/DescriptionList';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Page } from '../../components/ui/Page';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { FormModal } from '../../components/modal/FormModal';
-import { ConfirmModal } from '../../components/modal/ConfirmModal';
-import { SectionOverlay } from '../../components/loading/SectionOverlay';
-import { TableOverlay } from '../../components/loading/TableOverlay';
-import { Input } from '../../components/form/Input';
-import { Button } from '../../components/ui/Button';
+import { Pagination } from '../../components/ui/Pagination';
+import { Toolbar } from '../../components/ui/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -30,9 +32,6 @@ type ErrorPayload = {
   meta: { total: number; per_page: number; current_page: number; last_page: number; from: number | null; to: number | null };
 };
 
-/**
- * System errors. Markup matches system-errors.blade.php, the view modal, and the two confirm dialogs.
- */
 export function SystemErrorsPage() {
   usePageMeta({ title: 'System Errors', breadcrumbs: [{ url: null, label: 'System Errors' }] });
 
@@ -75,7 +74,7 @@ export function SystemErrorsPage() {
       toast({ title: payload.title, status: 'success' });
       setPendingDelete(null);
       setViewing((current) => (current?.id === id ? null : current));
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'system-errors'] });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.admin.systemErrors({ search: '', page: 1 }).slice(0, 2) });
     },
     onError: () => toast({ title: 'Delete failed', body: 'Something went wrong while deleting. Please try again.', status: 'danger' }),
   });
@@ -87,217 +86,108 @@ export function SystemErrorsPage() {
       setClearOpen(false);
       setViewing(null);
       setPage(1);
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'system-errors'] });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.admin.systemErrors({ search: '', page: 1 }).slice(0, 2) });
     },
     onError: () => toast({ title: 'Clear failed', body: 'Something went wrong while clearing errors. Please try again.', status: 'danger' }),
   });
 
-  const loading = list.isPending;
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const filtered = debounced !== '';
-  const busy = list.isFetching || remove.isPending || clearAll.isPending;
+
+  const columns: DataTableColumn<ErrorRow>[] = [
+    { key: 'datetime_full', header: 'When' },
+    { key: 'user', header: 'User' },
+    { key: 'url_preview', header: 'URL' },
+    { key: 'preview', header: 'Preview' },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (row) => (
+        <span className="flex items-center gap-2">
+          <Button type="button" variant="secondary" size="sm" aria-label={`View error ${row.datetime_full}`} onClick={() => setViewing(row)}>View</Button>
+          <Button type="button" variant="danger" size="sm" aria-label={`Delete error ${row.datetime_full}`} onClick={() => setPendingDelete(row)}>Delete</Button>
+        </span>
+      ),
+    },
+  ];
 
   return (
     <Page>
-      <div className="system-errors-page">
-        <PageHeader title="System Errors" subtitle="Operational exceptions and failure events persisted in the application database." />
-
-        <div className="system-errors-page__toolbar">
-          <label className="system-errors-page__search">
-            <span className="sr-only">Search errors</span>
-            <Input
-              type="search"
-              placeholder="Search message or URL…"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
-          <Button
-            type="button"
-            variant="danger"
-            disabled={(meta?.total ?? 0) === 0}
-            onClick={() => setClearOpen(true)}
-          >
+      <PageHeader
+        title="System Errors"
+        subtitle="Operational exceptions and failure events persisted in the application database."
+        actions={
+          <Button type="button" variant="danger" disabled={(meta?.total ?? 0) === 0} onClick={() => setClearOpen(true)}>
             Clear all
           </Button>
-        </div>
+        }
+      />
 
-        <section className="system-errors-page__panel" aria-label="System errors">
-          {loading ? (
-            <SectionOverlay show message="Loading system errors…" />
-          ) : rows.length === 0 ? (
-            <EmptyState
-              title={filtered ? 'No matching system errors' : 'No system errors recorded yet'}
-              description={filtered ? 'Try a different search term.' : 'Uncaught exceptions and operational failures will appear here.'}
-              icon={ExclamationTriangleIcon}
+      <Toolbar search={<SearchInput value={search} placeholder="Search message or URL…" onChange={setSearch} />} />
+
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={list.isPending || list.isFetching}
+        empty={
+          <EmptyState
+            title={filtered ? 'No matching system errors' : 'No system errors recorded yet'}
+            description={filtered ? 'Try a different search term.' : 'Uncaught exceptions and operational failures will appear here.'}
+            icon={ExclamationTriangleIcon}
+          />
+        }
+      />
+
+      {meta && meta.last_page > 1 ? (
+        <Pagination
+          variant="footer"
+          total={meta.total}
+          perPage={meta.per_page}
+          currentPage={meta.current_page}
+          hasMore={meta.current_page < meta.last_page}
+          hasPrev={meta.current_page > 1}
+          onNext={() => setPage(meta.current_page + 1)}
+          onPrev={() => setPage(Math.max(1, meta.current_page - 1))}
+          label="errors"
+          busy={list.isFetching}
+        />
+      ) : null}
+
+      <FormModal
+        title="Error details"
+        subtitle="Full exception message and stack trace for this record."
+        dialogId="ops-fault-view"
+        open={viewing !== null}
+        onClose={() => { if (!remove.isPending) setViewing(null); }}
+        cancelLabel="Close"
+      >
+        {viewing ? (
+          <div className="flex flex-col gap-4">
+            <DescriptionList
+              items={[
+                { label: 'Date / time', value: viewing.datetime_full },
+                { label: 'URL', value: viewing.url },
+                { label: 'User', value: viewing.user },
+              ]}
             />
-          ) : (
-            <>
-              <div className={`system-errors-page__table-wrap${busy ? ' is-loading' : ''}`} role="region" aria-label="System errors table" tabIndex={0}>
-                <TableOverlay show={list.isFetching && !list.isPending} />
-                <table className="system-errors-page__table">
-                  <thead>
-                    <tr>
-                      <th scope="col">When</th>
-                      <th scope="col">User</th>
-                      <th scope="col">URL</th>
-                      <th scope="col">Preview</th>
-                      <th scope="col">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((row) => (
-                      <tr key={row.id}>
-                        <td><span className="system-errors-page__meta">{row.datetime_full}</span></td>
-                        <td>{row.user}</td>
-                        <td><span className="system-errors-page__meta">{row.url_preview}</span></td>
-                        <td><span className="system-errors-page__preview">{row.preview}</span></td>
-                        <td>
-                          <div className="system-errors-page__actions">
-                            <Button type="button" variant="secondary" aria-label={`View error ${row.datetime_full}`} onClick={() => setViewing(row)}>View</Button>
-                            <Button type="button" variant="danger" aria-label={`Delete error ${row.datetime_full}`} onClick={() => setPendingDelete(row)}>Delete</Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {meta && meta.last_page > 1 && meta.from !== null && meta.to !== null && (
-                <div className="system-errors-page__pagination">
-                  <ErrorPagination page={meta.current_page} lastPage={meta.last_page} from={meta.from} to={meta.to} total={meta.total} onPage={setPage} />
-                </div>
-              )}
-            </>
-          )}
-        </section>
-
-        <FormModal title="Error details" subtitle="Full exception message and stack trace for this record." dialogId="system-error-view" open={viewing !== null} onClose={() => { if (!remove.isPending) setViewing(null); }}>
-          {viewing && (
-            <div className="errors-page__view-body">
-              <div className="errors-page__view-meta">
-                <div className="errors-page__view-field">
-                  <span className="errors-page__view-label">Date / time</span>
-                  <span className="errors-page__view-value">{viewing.datetime_full}</span>
-                </div>
-                <div className="errors-page__view-field">
-                  <span className="errors-page__view-label">URL</span>
-                  <span className="errors-page__view-value errors-page__view-value--break">{viewing.url}</span>
-                </div>
-                <div className="errors-page__view-field">
-                  <span className="errors-page__view-label">User</span>
-                  <span className="errors-page__view-value">{viewing.user}</span>
-                </div>
-              </div>
-              <div className="errors-page__view-stack-wrap">
-                <span className="errors-page__view-label">Message & stack trace</span>
-                <pre className="errors-page__view-stack">{viewing.message_stack_trace}</pre>
-              </div>
+            <div className="flex flex-col gap-1">
+              <span>Message & stack trace</span>
+              <pre>{viewing.message_stack_trace}</pre>
             </div>
-          )}
-          <div className="tm-footer">
-            <Button type="button" variant="secondary" onClick={() => { if (!remove.isPending) setViewing(null); }}>Close</Button>
-            {viewing && (
-              <Button type="button" variant="danger" onClick={() => setPendingDelete(viewing)}>Delete</Button>
-            )}
+            <Button type="button" variant="danger" onClick={() => setPendingDelete(viewing)}>Delete</Button>
           </div>
-        </FormModal>
+        ) : null}
+      </FormModal>
 
-        <ConfirmModal title="Delete this error?" dialogId="system-error-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null}>
-          <p className="tm-confirm-text">Remove this system error record? This cannot be undone.</p>
-        </ConfirmModal>
+      <ConfirmModal title="Delete this error?" dialogId="ops-fault-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null}>
+        <p>Remove this system error record? This cannot be undone.</p>
+      </ConfirmModal>
 
-        <ConfirmModal title="Clear all errors?" dialogId="system-error-clear-all" variant="alert" open={clearOpen} locked={clearAll.isPending} onClose={() => { if (!clearAll.isPending) setClearOpen(false); }}  onConfirm={() => clearAll.mutate()} confirmLabel="Clear all" busy={clearAll.isPending} busyLabel="Clearing…" confirmDisabled={clearAll.isPending}>
-          <p className="tm-confirm-text">Delete every system error record? Scheduled prune also removes rows older than the retention window.</p>
-        </ConfirmModal>
-      </div>
+      <ConfirmModal title="Clear all errors?" dialogId="ops-fault-clear-all" variant="alert" open={clearOpen} locked={clearAll.isPending} onClose={() => { if (!clearAll.isPending) setClearOpen(false); }} onConfirm={() => clearAll.mutate()} confirmLabel="Clear all" busy={clearAll.isPending} busyLabel="Clearing…" confirmDisabled={clearAll.isPending}>
+        <p>Delete every system error record? Scheduled prune also removes rows older than the retention window.</p>
+      </ConfirmModal>
     </Page>
   );
-}
-
-function ErrorPagination({ page, lastPage, from, to, total, onPage }: { page: number; lastPage: number; from: number; to: number; total: number; onPage: (page: number) => void }) {
-  const go = (next: number) => {
-    onPage(next);
-    document.querySelector('.system-errors-page')?.scrollIntoView();
-  };
-  const items = pageWindow(page, lastPage);
-
-  return (
-    <nav role="navigation" aria-label="Pagination Navigation" className="flex items-center justify-between">
-      <div className="flex justify-between flex-1 sm:hidden">
-        <span>
-          {page <= 1 ? (
-            <span className="relative inline-flex items-center px-4 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default leading-5 rounded-md">« Previous</span>
-          ) : (
-            <Button type="button" variant="secondary" onClick={() => go(page - 1)}>« Previous</Button>
-          )}
-        </span>
-        <span>
-          {page >= lastPage ? (
-            <span className="relative inline-flex items-center px-4 py-2 ml-3 text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default leading-5 rounded-md">Next »</span>
-          ) : (
-            <Button type="button" variant="secondary" onClick={() => go(page + 1)}>Next »</Button>
-          )}
-        </span>
-      </div>
-      <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-        <p className="text-sm text-gray-700 leading-5">
-          <span>Showing</span> <span className="font-medium">{from}</span> <span>to</span> <span className="font-medium">{to}</span> <span>of</span> <span className="font-medium">{total}</span> <span>results</span>
-        </p>
-        <span className="relative z-0 inline-flex rounded-md shadow-sm">
-          {page <= 1 ? (
-            <span aria-disabled="true" aria-label="« Previous"><span className="relative inline-flex items-center px-2 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default rounded-l-md leading-5" aria-hidden="true"><Chevron direction="left" /></span></span>
-          ) : (
-            <Button type="button" variant="ghost" aria-label="« Previous" icon={<Chevron direction="left" />} onClick={() => go(page - 1)} />
-          )}
-          {items.map((item, index) => (
-            item === '…' ? (
-              <span key={`gap-${index}`} aria-disabled="true"><span className="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 cursor-default leading-5">…</span></span>
-            ) : item === page ? (
-              <span key={item} aria-current="page"><span className="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default leading-5">{item}</span></span>
-            ) : (
-              <Button key={item} type="button" variant="secondary" aria-label={`Go to page ${item}`} onClick={() => go(item)}>{item}</Button>
-            )
-          ))}
-          {page >= lastPage ? (
-            <span aria-disabled="true" aria-label="Next »"><span className="relative inline-flex items-center px-2 py-2 -ml-px text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default rounded-r-md leading-5" aria-hidden="true"><Chevron direction="right" /></span></span>
-          ) : (
-            <Button type="button" variant="ghost" aria-label="Next »" icon={<Chevron direction="right" />} onClick={() => go(page + 1)} />
-          )}
-        </span>
-      </div>
-    </nav>
-  );
-}
-
-function Chevron({ direction }: { direction: 'left' | 'right' }) {
-  const path = direction === 'left'
-    ? 'M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z'
-    : 'M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z';
-  return (
-    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-      <path fillRule="evenodd" d={path} clipRule="evenodd" />
-    </svg>
-  );
-}
-
-function pageWindow(current: number, last: number): Array<number | '…'> {
-  if (last <= 7) {
-    return Array.from({ length: last }, (_, index) => index + 1);
-  }
-  const pages: Array<number | '…'> = [1];
-  const start = Math.max(2, current - 1);
-  const end = Math.min(last - 1, current + 1);
-  if (start > 2) {
-    pages.push('…');
-  }
-  for (let number = start; number <= end; number += 1) {
-    pages.push(number);
-  }
-  if (end < last - 1) {
-    pages.push('…');
-  }
-  pages.push(last);
-  return pages;
 }
