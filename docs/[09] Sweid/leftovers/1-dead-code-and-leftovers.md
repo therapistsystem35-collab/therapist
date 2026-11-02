@@ -376,11 +376,12 @@ git rm config/laralcn-ui.php
 So nobody deletes these by mistake. They look old, but live code still uses them:
 
 - `resources/views/spa*.blade.php`, `spa/partials/*`, `partials/*`, `components/csp-bootstrap`, `heartbeat-loader`, `logo-loader`, `blog-*`, `public/**`, `booking/**`, `errors/**`, `exports/**`, `mail/**`
-- `public/css/errors.css`, `heartbeat-loader.css`, `logo-loader.css` (React imports it), `public-home.css`, `public/css/site/{about,blog,contact,home,policies,waiting-list}.css`, `public/css/public/contact-phone-picker.css`
+- `public/css/errors.css`, `heartbeat-loader.css`, `logo-loader.css` (React imports it), `public-home.css`, `public/css/site/{about,blog,contact,home,manrope,policies,waiting-list}.css`, `public/css/public/contact-phone-picker.css`
 - `resources/js/booking-public.js`, `resources/css/booking-public.css`
 - `config/dompdf.php`, `public/fonts/amiri`, `public/fonts/inter` (PDF fonts)
+- `public/fonts/manrope` (SPA `app.css`, booking, error pages), `public/fonts/ibm-plex-sans-arabic` (home and booking)
 - `lang/*`: every group is still used
-- 82 route **names** that still start with `filament.` (for example `filament.physio.pages.settings`). These are not dead. They are a naming leftover. Rename them in one pass later, together with every `route('filament.…')` and `routeIs('filament.…')`.
+- 79 route **names** that still start with `filament.` (for example `filament.physio.pages.settings`). These are not dead. They are a naming leftover. Rename them in one pass later, together with every `route('filament.…')` and `routeIs('filament.…')`.
 
 ---
 
