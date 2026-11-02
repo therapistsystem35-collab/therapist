@@ -26,6 +26,7 @@ import { api } from '../../../lib/api/client';
 import { queryKeys } from '../../../lib/api/queryKeys';
 import { Page } from '../../../components/ui/Page';
 import { PageHeader } from '../../../components/ui/PageHeader';
+import { Timeline } from '../../../components/ui/Timeline';
 import { Cluster, Grid, Stack } from '../../../components/ui/layout';
 import { PatientRecordNav } from './PatientRecordNav';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
@@ -369,10 +370,10 @@ export function AppointmentsChainPage(): ReactNode {
         ) : null}
 
         {visible.length > 0 ? (
-          <Stack gap="3">
-            {visible.map((appointment) => (
+          <Timeline
+            items={visible}
+            renderItem={(appointment) => (
               <Card
-                key={appointment.id}
                 title={(
                   <Cluster>
                     <time dateTime={appointment.date}>{appointment.date_label}</time>
@@ -400,8 +401,8 @@ export function AppointmentsChainPage(): ReactNode {
                   {appointment.notes ? <Text>{appointment.notes}</Text> : null}
                 </Stack>
               </Card>
-            ))}
-          </Stack>
+            )}
+          />
         ) : null}
 
         <FormModal
