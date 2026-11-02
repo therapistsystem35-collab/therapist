@@ -187,12 +187,12 @@ Rule for every component: **no `tm-`, `fi-`, `laralcn-`, or page prefix inside i
 
 This page proves the method before you repeat it. Write down anything that was missing from the kit.
 
-- [ ] Rebuild `pages/physio/Patients.tsx` with only: `Page`, `PageHeader`, `Toolbar` (`SearchInput`, `FilterSelect`), `DataTable` (with `Avatar` and `Badge` in cells), `Pagination`, `EmptyState`, `FormModal` for “add patient”, and `Field`/`Input`/`PhoneCountryInput`/`NationalitySelect`.
-- [ ] No `physio-*`, `tm-*`, or `patients-*` classes remain in the file.
-- [ ] Delete `public/css/filament/Physio/Pages/patients.css` (2,087 lines) and its `@import`.
-- [ ] The Physio patients API tests (`tests/Feature/Api/...`) still pass. If the add-patient flow has no API test, add one now.
-- [ ] If you needed something not in the kit, **add it to the kit**, not to the page, and to the Stage 2 list.
-- [ ] Standard check. Lower the stored counts in `UiDebtGuardTest`.
+- [x] Rebuild `pages/physio/Patients.tsx` with only: `Page`, `PageHeader`, `Toolbar` (`SearchInput`, `FilterSelect`), `DataTable` (with `Avatar` and `Badge` in cells), `Pagination`, `EmptyState`, `FormModal` for “add patient”, and `Field`/`Input`/`PhoneCountryInput`/`NationalitySelect`.
+- [x] No `physio-*`, `tm-*`, or `patients-*` classes remain in the file.
+- [x] Delete `public/css/filament/Physio/Pages/patients.css` (2,087 lines) and its `@import`.
+- [x] The Physio patients API tests (`tests/Feature/Api/...`) still pass. If the add-patient flow has no API test, add one now.
+- [x] If you needed something not in the kit, **add it to the kit**, not to the page, and to the Stage 2 list.
+- [x] Standard check. Lower the stored counts in `UiDebtGuardTest`.
 
 ### Stages 5–8 — Pages
 
@@ -264,7 +264,7 @@ Every page also gets `Page` + `PageHeader` (or `DetailHeader` on detail pages), 
 | [x] | `patient/HomePage.tsx` | 318 / 39 / 0 | `Patient/treatment-experience.css` (236) | `StatGrid`, `Card`, `List`/`ListRow`, `EmptyState`, `Badge` | `pt-*` 38. Uses `AdminPageHeader` today; switch to `PageHeader`. |
 | [x] | `patient/ProfilePage.tsx` | 656 / 70 / 3 | `Patient/Pages/profile.css` (493) | `SettingsSection`, `Field`/`Input`/`PhoneCountryInput`/`NationalitySelect`, `Avatar`, `Tabs`, `FormModal`, `ConfirmModal` | Largest Patient page (`pt-*` 67). |
 | [x] | `patient/TherapistDetailPage.tsx` | 193 / 23 / 0 | `Patient/Pages/therapist-detail.css` (111) | `DetailHeader`, `DescriptionList`, `Card`, `Button` | `td-*`. |
-| [ ] | `patient/CaseDetailPage.tsx` | 762 / 70 / 1 | `Patient/Pages/case-detail.css` (587), `Patient/Pages/reports.css` (650) | `Tabs`, `Card`, `ChartCard`, `DataTable`, `Timeline`, `Badge`, `FormModal` | `cd-*` 57. The chart canvas stays Chart.js. |
+| [x] | `patient/CaseDetailPage.tsx` | 762 / 70 / 1 | `Patient/Pages/case-detail.css` (587), `Patient/Pages/reports.css` (650) | `Tabs`, `Card`, `ChartCard`, `DataTable`, `Timeline`, `Badge`, `FormModal` | `cd-*` 57. The chart canvas stays Chart.js. |
 | [ ] | `patient/BookAppointmentPage.tsx` | 382 / 27 / 0 | `Patient/Pages/book-appointment.css` (1) | `Card`, `Field`, `Select`, `DatePicker`, `SegmentedControl` (time slots), `Button` | `ba-*`. |
 | [ ] | `shared/NotificationsPage.tsx` | 582 / 73 / 8 | `shared/notifications.css` (2,164), once Admin `BroadcastModal` is also done | `Tabs`, `Toolbar`, `List`/`ListRow`, `Pagination`, `EmptyState`, `ConfirmModal` | Shared by all three portals. Doing it here fixes all three. `notif-*` 63. |
 | [ ] | Patient dark mode | | `Patient/Pages/dark-overrides.css` (138) | tokens only | Delete when every Patient page above is done. Dark becomes a token swap. |
@@ -276,7 +276,7 @@ Every page also gets `Page` + `PageHeader` (or `DetailHeader` on detail pages), 
 
 | ✓ | Page | Size | Old CSS to delete | Build with | Notes |
 |---|---|---|---|---|---|
-| [ ] | `physio/Patients.tsx` | 560 / 115 / 44 | `Physio/Pages/patients.css` (2,087) | (pilot) | Done in Stage 4. |
+| [x] | `physio/Patients.tsx` | 560 / 115 / 44 | `Physio/Pages/patients.css` (2,087) | (pilot) | Done in Stage 4. |
 | [ ] | `physio/DashboardPage.tsx` | 251 / 96 / 0 | `Physio/Pages/dashboard.css` (582), `Physio/daily-briefing.css` (436) | `StatGrid`, `Card`, `List`/`ListRow`, `Avatar`, `EmptyState` | `physio-*` 106. The daily briefing becomes a `Card` with a `List`. |
 | [ ] | `physio/AppointmentsPage.tsx` | 592 / 85 / 30 | `Physio/Pages/appointments.css` (1,286), `Physio/Pages/booking-requests.css` (84) | `Toolbar`, `SegmentedControl` (calendar/list), `DataTable`, `FormModal`, `ConfirmModal`, `Badge` | **Keep** `appointments-fullcalendar.css` (799) as canvas CSS; move it next to `components/calendar/Calendar.tsx`. `appt-*` 41. |
 | [ ] | `physio/AnalysisPage.tsx` | 498 / 138 / 0 | `Physio/Pages/analytics.css` (1,280) | `PeriodPicker`, `StatGrid`, `ChartCard`, `DataTable`, `Avatar` | `analytics-*` 160. Mostly cards and charts. |

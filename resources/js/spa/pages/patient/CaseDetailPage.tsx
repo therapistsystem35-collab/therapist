@@ -1,26 +1,30 @@
-import { Button } from '../../components/ui/Button';
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { CalendarDaysIcon, HeartIcon } from '@heroicons/react/24/outline';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ChartConfiguration } from 'chart.js';
 import axios from 'axios';
-import { Page } from '../../components/ui/Page';
-import { PageHeader } from '../../components/ui/PageHeader';
-import { Breadcrumb } from '../../components/ui/Breadcrumb';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { FormModal } from '../../components/modal/FormModal';
 import { ChartJs } from '../../components/charts/ChartJs';
+import { FormModal } from '../../components/modal/FormModal';
+import { Badge } from '../../components/ui/Badge';
+import { Breadcrumb } from '../../components/ui/Breadcrumb';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { ChartCard } from '../../components/ui/ChartCard';
+import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
+import { DescriptionList } from '../../components/ui/DescriptionList';
+import { DetailHeader } from '../../components/ui/DetailHeader';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Page } from '../../components/ui/Page';
+import { StatCard, StatGrid } from '../../components/ui/StatCard';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
-import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
-import { cn } from '../../lib/cn';
 
 /**
  * Patient case detail — resources/views/filament/patient/pages/case-detail.blade.php.
- * Styles come from the patient panel stylesheet.
+ * Kit components own the look. Chart.js canvas stays.
  */
 
 type PainPoint = {
@@ -252,14 +256,6 @@ function plural(count: number, word: string): string {
   return count === 1 ? word : `${word}s`;
 }
 
-function DownloadIcon({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
-    </svg>
-  );
-}
-
 async function queueExport(url: string): Promise<void> {
   try {
     const { data } = await api.post<{ title: string; message: string }>(url);
@@ -275,6 +271,7 @@ async function queueExport(url: string): Promise<void> {
 }
 
 export function CaseDetailPage() {
+  const navigate = useNavigate();
   const { encryptedInjuryId = '' } = useParams();
   const queryClient = useQueryClient();
   const detailQuery = useQuery({
@@ -354,407 +351,213 @@ export function CaseDetailPage() {
 
   const exercises = exercisesQuery.data;
 
+  const sessionColumns: DataTableColumn<SessionRow>[] = [
+    {
+      key: 'date',
+      header: 'Date',
+      render: (session) => (
+        <span>
+          <span className="sr-only">Pain: {session.painDot}. </span>
+          Session {session.ordinal} · {session.date}
+        </span>
+      ),
+    },
+    {
+      key: 'durationMinutes',
+      header: 'Duration',
+      render: (session) => (session.durationMinutes !== null ? `${session.durationMinutes} min` : '—'),
+    },
+    {
+      key: 'exercises',
+      header: 'Exercises',
+      render: (session) => (session.exercises.length > 0 ? session.exercises.join(', ') : '—'),
+    },
+    {
+      key: 'paid',
+      header: 'Payment',
+      render: (session) => <Badge tone={session.paid ? 'success' : 'warning'}>{session.paid ? 'Paid' : 'Not paid'}</Badge>,
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (session) => <SessionActions session={session} onExercises={() => void openExercises(session.encryptedId)} />,
+    },
+  ];
+
   return (
     <Page>
-      <div className="cd-page">
-        <PanelLink className="pt-back-link" to={therapistHref}>
-          ← Back to treatment cases
-        </PanelLink>
-        <Breadcrumb
-          truncate
-          items={[
-            { label: 'Home', url: '/patient-dashboard' },
-            { label: detail?.therapist.name ?? 'Therapist', url: detail ? therapistHref : null },
-            { label: detail?.case.pageTitle ?? 'Case' },
-          ]}
-        />
+      <Button variant="ghost" type="button" onClick={() => navigate(therapistHref)}>
+        ← Back to treatment cases
+      </Button>
+      <Breadcrumb
+        truncate
+        items={[
+          { label: 'Home', url: '/patient-dashboard' },
+          { label: detail?.therapist.name ?? 'Therapist', url: detail ? therapistHref : null },
+          { label: detail?.case.pageTitle ?? 'Case' },
+        ]}
+      />
 
-        {detail && (
-          <>
-            <PageHeader
-              title={detail.case.title}
-              subtitle={detail.case.subtitle}
-              meta={
-                <span className={cn('admin-page-header__badge', active ? 'admin-page-header__badge--success' : 'admin-page-header__badge--muted')}>
-                  {active ? 'Active' : 'Closed'}
-                </span>
-              }
-            />
-
-            <section className="pt-treatment-summary" aria-label="Treatment activity">
-              <div>
-                <span className="pt-treatment-summary__value">{detail.totalSessions}</span>
-                <span className="pt-treatment-summary__label">{plural(detail.totalSessions, 'Session')} recorded</span>
-              </div>
-              <div>
-                <span className="pt-treatment-summary__value pt-treatment-summary__value--date">{detail.latestSession}</span>
-                <span className="pt-treatment-summary__label">Latest session</span>
-              </div>
-            </section>
-
-            {detail.pain.sessionsWithPainData > 0 && (
-              <section className="cd-progress-section" aria-label="Pain progression">
-                <div className="cd-progress-stats">
-                  <div className="cd-progress-stat">
-                    <span className="cd-progress-stat__value">{detail.pain.sessionsWithPainData}</span>
-                    <span className="cd-progress-stat__label">{plural(detail.pain.sessionsWithPainData, 'Session')} with pain data</span>
-                  </div>
-                  {!active && (
-                    <Button variant="secondary"
-                      type="button"
-
-                      title="Download full case report PDF"
-                      onClick={() => void queueExport(`/patient/exports/case/${encodeURIComponent(encryptedInjuryId)}`)}
-                    >
-                      <DownloadIcon size={14} />
-                      Download case report
-                    </Button>
-                  )}
-                </div>
-                {detail.pain.hasChart && (
-                  <div className="cd-pain-chart-card" ref={chartCardRef}>
-                    <div className="cd-pain-chart-card__head">
-                      <p className="cd-pain-chart-card__label">Pain progression</p>
-                      <p className="cd-pain-chart-card__sub">Before and after pain levels across sessions</p>
-                    </div>
-                    <div className="cd-pain-chart-card__canvas-wrap">
-                      <ChartJs
-                        lazy
-                        config={chartConfig}
-                        role="img"
-                        aria-label="Pain levels before and after across your treatment sessions"
-                      />
-                    </div>
-                  </div>
-                )}
-              </section>
-            )}
-
-            {!active && detail.pain.sessionsWithPainData === 0 && (
-              <div className="cd-case-download-row">
-                <Button variant="secondary"
-                  type="button"
-
-                  title="Download full case report PDF"
-                  onClick={() => void queueExport(`/patient/exports/case/${encodeURIComponent(encryptedInjuryId)}`)}
-                >
-                  <DownloadIcon size={14} />
+      {detail ? (
+        <>
+          <DetailHeader
+            title={detail.case.title}
+            meta={detail.case.subtitle}
+            badges={<Badge tone={active ? 'success' : 'neutral'}>{active ? 'Active' : 'Closed'}</Badge>}
+            actions={
+              !active ? (
+                <Button variant="secondary" type="button" title="Download full case report PDF" onClick={() => void queueExport(`/patient/exports/case/${encodeURIComponent(encryptedInjuryId)}`)}>
                   Download case report
                 </Button>
-              </div>
-            )}
+              ) : undefined
+            }
+          />
 
-            <section className="cd-sessions-section">
-              <div className="pt-section-heading">
-                <h2 className="cd-section-label">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
-                  </svg>
-                  Session history
-                </h2>
-                <span className="pt-section-hint">{detail.capped ? `Newest ${detail.shownSessions} of ${detail.totalSessions}` : 'Newest first'}</span>
-              </div>
+          <StatGrid>
+            <StatCard label={`${plural(detail.totalSessions, 'Session')} recorded`} value={detail.totalSessions} />
+            <StatCard label="Latest session" value={detail.latestSession} />
+            {detail.pain.sessionsWithPainData > 0 ? (
+              <StatCard label={`${plural(detail.pain.sessionsWithPainData, 'Session')} with pain data`} value={detail.pain.sessionsWithPainData} />
+            ) : null}
+          </StatGrid>
 
-              {detail.sessions.length === 0 ? (
-                <EmptyState
-                  title="No sessions yet"
-                  description="Sessions for this case will appear here once your therapist logs them."
-                  icon={CalendarDaysIcon}
-                />
-              ) : (
-                <>
-                  <div className="cd-table-wrap">
-                    <table className="cd-table">
-                      <thead>
-                        <tr>
-                          <th>Date</th>
-                          <th>Duration</th>
-                          <th>Exercises</th>
-                          <th>Payment</th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {detail.sessions.map((session) => (
-                          <tr key={session.encryptedId}>
-                            <td>
-                              <span aria-hidden="true" className={`cd-session-dot cd-session-dot--${session.painDot}`} />
-                              <span className="cd-session-number">Session {session.ordinal}</span>
-                              {session.date}
-                            </td>
-                            <td>{session.durationMinutes !== null ? `${session.durationMinutes} min` : '—'}</td>
-                            <td className="cd-cell-exercises">{session.exercises.length > 0 ? session.exercises.join(', ') : '—'}</td>
-                            <td className="cd-cell-payment">
-                              <PaymentBadge paid={session.paid} />
-                            </td>
-                            <td className="cd-cell-action">
-                              <SessionActions session={session} onExercises={() => void openExercises(session.encryptedId)} />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  <div className="cd-session-cards" aria-label="Session history">
-                    {detail.sessions.map((session, index) => (
-                      <article key={session.encryptedId} className="cd-session-card">
-                        <div className="cd-session-card__head">
-                          <div>
-                            <span className="cd-session-card__label">
-                              <span aria-hidden="true" className={`cd-session-dot cd-session-dot--${session.painDot}`} />
-                              Session {session.ordinal}
-                              {index === 0 ? ' · Latest' : ''}
-                            </span>
-                            <p className="cd-session-card__title">{session.date}</p>
-                          </div>
-                          <PaymentBadge paid={session.paid} />
-                        </div>
-                        <dl className="cd-session-card__details">
-                          <div className="cd-session-card__detail">
-                            <dt>Duration</dt>
-                            <dd>{session.durationMinutes !== null ? `${session.durationMinutes} min` : '—'}</dd>
-                          </div>
-                          <div className="cd-session-card__detail cd-session-card__detail--full">
-                            <dt>Exercises</dt>
-                            <dd>{session.exercises.length > 0 ? session.exercises.join(', ') : '—'}</dd>
-                          </div>
-                        </dl>
-                        <SessionActions
-                          session={session}
-                          onExercises={() => void openExercises(session.encryptedId)}
-                          className="cd-session-card__actions"
-                        />
-                      </article>
-                    ))}
-                  </div>
-                </>
-              )}
-            </section>
-          </>
-        )}
+          {detail.pain.hasChart ? (
+            <div ref={chartCardRef}>
+              <ChartCard title="Pain progression">
+                <p>Before and after pain levels across sessions</p>
+                <ChartJs lazy config={chartConfig} role="img" aria-label="Pain levels before and after across your treatment sessions" />
+              </ChartCard>
+            </div>
+          ) : null}
 
-        <FormModal
-          title="Session exercises"
-          subtitle="Sets, reps, and attachments for this session."
-          dialogId="patient-session-exercises" size="wide"
-          open={exercisesOpen}
-          onClose={() => {
-            setExercisesOpen(false);
-            setViewingSession(null);
-          }}
-        >
-          <div className="cd-exercises-modal-body">
-            {exercises === undefined ? (
-              <EmptyState title="Select a session" description="Choose Exercises on a session row to load details." icon={CalendarDaysIcon} size="compact" />
+          <div className="flex flex-col gap-3">
+            <h2>Session history</h2>
+            <p>{detail.capped ? `Newest ${detail.shownSessions} of ${detail.totalSessions}` : 'Newest first'}</p>
+
+            {detail.sessions.length === 0 ? (
+              <EmptyState title="No sessions yet" description="Sessions for this case will appear here once your therapist logs them." icon={CalendarDaysIcon} />
             ) : (
-              <div className="cd-session-exercises-panel">
-                <p className="cd-session-exercises-date">{exercises.date || 'Session'}</p>
-                {(exercises.notes || exercises.feedback || exercises.treatment) && (
-                  <div className="cd-session-info-block">
-                    {exercises.notes && <InfoField label="Session notes" text={exercises.notes} />}
-                    {exercises.feedback && <InfoField label="Feedback" text={exercises.feedback} />}
-                    {exercises.treatment && <InfoField label="Treatment" text={exercises.treatment} />}
-                  </div>
-                )}
-                {exercises.exercises.length === 0 ? (
-                  <EmptyState title="No exercises yet" description="No exercises recorded for this session." icon={HeartIcon} size="compact" />
-                ) : (
-                  exercises.exercises.map((exercise, index) => (
-                    <article key={`${exercise.name}-${index}`} className="cd-exercise-card">
-                      <h3 className="cd-exercise-card__title">{exercise.name}</h3>
-                      <dl className="cd-exercise-meta">
-                        {exercise.sets !== null && <StatChip label="Sets" value={exercise.sets} unit="sets" icon={<SetsIcon />} />}
-                        {exercise.reps !== null && <StatChip label="Repetitions" value={exercise.reps} unit="reps" icon={<RepsIcon />} />}
-                        {exercise.durationSeconds !== null && (
-                          <StatChip label="Duration" value={exercise.durationSeconds} unit="sec" icon={<DurationIcon />} />
-                        )}
-                        {exercise.weight !== null && <StatChip label="Weight" value={exercise.weight} unit="kg" icon={<WeightIcon />} />}
-                      </dl>
-                      {exercise.equipment && (
-                        <p className="cd-exercise-equipment">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M4 8h16M6 8v8m12-8v8M4 16h16" />
-                          </svg>
-                          <span>{exercise.equipment}</span>
-                        </p>
-                      )}
-                      {exercise.notes && <p className="cd-exercise-notes">{exercise.notes}</p>}
-                      {(exercise.videoUrl || exercise.documents.length > 0) && (
-                        <div className="cd-exercise-attachments">
-                          <p className="cd-exercise-attachments__label">Attachments</p>
-                          <ul className="cd-exercise-attachments__list">
-                            {exercise.videoUrl && (
-                              <li>
-                                <a href={exercise.videoUrl} target="_blank" rel="noopener noreferrer" className="cd-attachment-link cd-attachment-link--video">
-                                  <svg className="cd-attachment-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="9" />
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="m10 8 6 4-6 4V8Z" />
-                                  </svg>
-                                  Watch video
-                                </a>
-                              </li>
-                            )}
-                            {exercise.documents.map((document) => (
-                              <li key={document.id}>
-                                <Button variant="secondary"
-                                  type="button"
-
-                                  onClick={() => void openDocument(document.id, !document.isImage)}
-                                >
-                                  {document.isImage ? <ImageIcon /> : <FileIcon />}
-                                  {document.name}
-                                </Button>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </article>
-                  ))
-                )}
-              </div>
+              <>
+                <div className="hidden md:block">
+                  <DataTable columns={sessionColumns} rows={detail.sessions} rowKey={(row) => row.encryptedId} />
+                </div>
+                <div className="flex flex-col gap-3 md:hidden">
+                  {detail.sessions.map((session, index) => (
+                    <Card
+                      key={session.encryptedId}
+                      title={`Session ${session.ordinal}${index === 0 ? ' · Latest' : ''}`}
+                      subtitle={session.date}
+                      actions={<SessionActions session={session} onExercises={() => void openExercises(session.encryptedId)} />}
+                    >
+                      <div className="flex flex-col gap-2">
+                        <Badge tone={session.paid ? 'success' : 'warning'}>{session.paid ? 'Paid' : 'Not paid'}</Badge>
+                        <DescriptionList
+                          items={[
+                            { label: 'Duration', value: session.durationMinutes !== null ? `${session.durationMinutes} min` : '—' },
+                            { label: 'Exercises', value: session.exercises.length > 0 ? session.exercises.join(', ') : '—' },
+                          ]}
+                        />
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </>
             )}
           </div>
-          <div className="tm-footer">
-            <Button variant="secondary"
-              type="button"
+        </>
+      ) : null}
 
-              onClick={() => {
-                setExercisesOpen(false);
-                setViewingSession(null);
-              }}
-            >
-              Close
-            </Button>
+      <FormModal
+        title="Session exercises"
+        subtitle="Sets, reps, and attachments for this session."
+        dialogId="patient-session-exercises"
+        size="wide"
+        open={exercisesOpen}
+        onClose={() => {
+          setExercisesOpen(false);
+          setViewingSession(null);
+        }}
+      >
+        {exercises === undefined ? (
+          <EmptyState title="Select a session" description="Choose Exercises on a session row to load details." icon={CalendarDaysIcon} size="compact" />
+        ) : (
+          <div className="flex flex-col gap-4">
+            <p>{exercises.date || 'Session'}</p>
+            {(exercises.notes || exercises.feedback || exercises.treatment) && (
+              <DescriptionList
+                items={[
+                  ...(exercises.notes ? [{ label: 'Session notes', value: exercises.notes }] : []),
+                  ...(exercises.feedback ? [{ label: 'Feedback', value: exercises.feedback }] : []),
+                  ...(exercises.treatment ? [{ label: 'Treatment', value: exercises.treatment }] : []),
+                ]}
+              />
+            )}
+            {exercises.exercises.length === 0 ? (
+              <EmptyState title="No exercises yet" description="No exercises recorded for this session." icon={HeartIcon} size="compact" />
+            ) : (
+              exercises.exercises.map((exercise, index) => (
+                <Card key={`${exercise.name}-${index}`} title={exercise.name}>
+                  <div className="flex flex-col gap-3">
+                    <DescriptionList
+                      columns={2}
+                      items={[
+                        ...(exercise.sets !== null ? [{ label: 'Sets', value: String(exercise.sets) }] : []),
+                        ...(exercise.reps !== null ? [{ label: 'Repetitions', value: String(exercise.reps) }] : []),
+                        ...(exercise.durationSeconds !== null ? [{ label: 'Duration (sec)', value: String(exercise.durationSeconds) }] : []),
+                        ...(exercise.weight !== null ? [{ label: 'Weight (kg)', value: exercise.weight }] : []),
+                        ...(exercise.equipment ? [{ label: 'Equipment', value: exercise.equipment }] : []),
+                        ...(exercise.notes ? [{ label: 'Notes', value: exercise.notes }] : []),
+                      ]}
+                    />
+                    {(exercise.videoUrl || exercise.documents.length > 0) && (
+                      <div className="flex flex-wrap gap-2">
+                        {exercise.videoUrl ? (
+                          <a href={exercise.videoUrl} target="_blank" rel="noopener noreferrer">
+                            Watch video
+                          </a>
+                        ) : null}
+                        {exercise.documents.map((document) => (
+                          <Button key={document.id} variant="secondary" type="button" onClick={() => void openDocument(document.id, !document.isImage)}>
+                            {document.name}
+                          </Button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              ))
+            )}
           </div>
-        </FormModal>
-      </div>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => {
+              setExercisesOpen(false);
+              setViewingSession(null);
+            }}
+          >
+            Close
+          </Button>
+        </div>
+      </FormModal>
     </Page>
   );
 }
 
-function PaymentBadge({ paid }: { paid: boolean }) {
+function SessionActions({ session, onExercises }: { session: SessionRow; onExercises: () => void }) {
   return (
-    <span className={cn('cd-payment-badge', paid ? 'cd-payment-badge--paid' : 'cd-payment-badge--unpaid')}>
-      <span className="cd-payment-badge__dot" aria-hidden="true" />
-      {paid ? 'Paid' : 'Not paid'}
-    </span>
-  );
-}
-
-function SessionActions({
-  session,
-  onExercises,
-  className = 'cd-action-group',
-}: {
-  session: SessionRow;
-  onExercises: () => void;
-  className?: string;
-}) {
-  return (
-    <div className={className} aria-label="Session actions">
-      <a href={session.viewPath} target="_blank" rel="noopener noreferrer" className="cd-download-icon-btn" title="View session report" aria-label="View session report">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-        </svg>
-        <span>View report</span>
-      </a>
-      <Button variant="secondary"
-        type="button"
-
-        title="Download session report"
-        aria-label="Download session report"
-        onClick={() => void queueExport(`/patient/exports/session/${encodeURIComponent(session.encryptedId)}`)}
-      >
-        <DownloadIcon size={16} />
-        <span>Download PDF</span>
+    <div className="flex flex-wrap gap-2" aria-label="Session actions">
+      <Button variant="secondary" type="button" onClick={() => window.open(session.viewPath, '_blank', 'noopener,noreferrer')}>
+        View report
       </Button>
-      <Button variant="secondary" type="button" title="View exercises" aria-label="View exercises" onClick={onExercises}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-        </svg>
-        <span>Exercises</span>
+      <Button variant="secondary" type="button" onClick={() => void queueExport(`/patient/exports/session/${encodeURIComponent(session.encryptedId)}`)}>
+        Download PDF
+      </Button>
+      <Button variant="secondary" type="button" onClick={onExercises}>
+        Exercises
       </Button>
     </div>
-  );
-}
-
-function InfoField({ label, text }: { label: string; text: string }) {
-  return (
-    <div className="cd-session-info-field">
-      <p className="cd-session-info-label">{label}</p>
-      <p className="cd-session-info-text">{text}</p>
-    </div>
-  );
-}
-
-function StatChip({ label, value, unit, icon }: { label: string; value: string | number; unit: string; icon: ReactNode }) {
-  return (
-    <div className="cd-stat-chip">
-      <dt className="cd-visually-hidden">{label}</dt>
-      <dd>
-        <span className="cd-stat-chip__icon" aria-hidden="true">
-          {icon}
-        </span>
-        <span className="cd-stat-chip__value">{value}</span>
-        <span className="cd-stat-chip__unit">{unit}</span>
-      </dd>
-    </div>
-  );
-}
-
-function SetsIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <path strokeLinecap="round" strokeLinejoin="round" d="m5 7 7-3 7 3-7 3-7-3Z" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="m5 12 7 3 7-3M5 17l7 3 7-3" />
-    </svg>
-  );
-}
-
-function RepsIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M17 7H7a4 4 0 0 0-4 4" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="m14 4 3 3-3 3M7 17h10a4 4 0 0 0 4-4" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="m10 20-3-3 3-3" />
-    </svg>
-  );
-}
-
-function DurationIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <circle cx="12" cy="13" r="7" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v3l2 2M9 3h6" />
-    </svg>
-  );
-}
-
-function WeightIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M6 9v6M3.5 10.5v3M18 9v6m2.5-4.5v3M6 12h12" />
-    </svg>
-  );
-}
-
-function ImageIcon() {
-  return (
-    <svg className="cd-attachment-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <circle cx="9" cy="10" r="2" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="m5 18 5-5 3 3 2-2 4 4" />
-    </svg>
-  );
-}
-
-function FileIcon() {
-  return (
-    <svg className="cd-attachment-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M6 3h8l4 4v14H6V3Z" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M14 3v5h5M9 13h6M9 17h6" />
-    </svg>
   );
 }

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exports\Enums\PatientExportType;
 use App\Domains\Exports\Models\PatientExportRequest;
 use App\Domains\Injuries\Models\Injury;
@@ -10,9 +12,11 @@ use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @param  array<string, mixed>  $patientOverrides
@@ -119,6 +123,56 @@ describe('patient case detail API', function (): void {
         $this->actingAs($own->user)
             ->postJson(patientCaseUrl((int) $ownCase->id).'/documents/'.rawurlencode(EncryptedId::encode(999999)).'/url', ['download' => true])
             ->assertNotFound();
+    });
+
+    it('returns a temporary URL for an exercise document on the case', function (): void {
+        Storage::fake(PatientDocumentStorage::DISK);
+
+        ['patientUser' => $patientUser, 'patient' => $patient] = patientCaseContext();
+        $case = Injury::factory()->forPatient($patient)->create();
+        $session = WorkoutSession::factory()->create([
+            'injury_id' => $case->id,
+            'therapist_id' => $patient->therapist_id,
+            'session_date' => now()->toDateString(),
+        ]);
+        $exercise = Exercise::query()->create([
+            'user_id' => $patient->therapist_id,
+            'name' => 'Case attachment exercise',
+            'desc' => null,
+            'instructions' => null,
+            'target_munscle' => 'glutes',
+            'body_area' => 'lower_back',
+            'difficulety_klevel' => 'beginner',
+            'equipment_needed' => null,
+            'is_active' => true,
+            'is_default' => false,
+        ]);
+        SessionExercise::factory()->create([
+            'session_id' => $session->id,
+            'exercise_id' => $exercise->id,
+        ]);
+        $path = 'exercises/'.$patient->therapist_id.'/'.$exercise->id.'/note.pdf';
+        Storage::disk(PatientDocumentStorage::DISK)->put($path, 'pdf-bytes');
+        $document = ExerciseDocument::query()->create([
+            'exercise_id' => $exercise->id,
+            'file_path' => $path,
+            'file_name' => 'note.pdf',
+            'file_type' => 'pdf',
+            'file_size' => 9,
+            'formatted_file_size' => '9 B',
+            'file_hash' => hash('sha256', 'pdf-bytes'),
+            'category' => 'pdf',
+            'uploaded_by' => $patient->therapist_id,
+        ]);
+
+        $response = $this->actingAs($patientUser)
+            ->postJson(
+                patientCaseUrl((int) $case->id).'/documents/'.rawurlencode(EncryptedId::encode((int) $document->id)).'/url',
+                ['download' => true],
+            )
+            ->assertOk();
+
+        expect($response->json('data.url'))->toBeString()->not->toBe('');
     });
 
     it('queues a closed case report and a session report, and blocks an active case', function (): void {
