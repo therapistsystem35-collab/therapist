@@ -21,7 +21,8 @@ export function useTurnstile(elementId: string): { token: string; failed: boolea
   const [token, setToken] = useState('');
   const [failed, setFailed] = useState(false);
   const widgetId = useRef<string | null>(null);
-  const siteKey = spaConfig().turnstileSiteKey ?? '';
+  const siteKeyRaw = spaConfig().turnstileSiteKey ?? '';
+  const siteKey = spaConfig().turnstileEnabled !== false && siteKeyRaw !== '' ? siteKeyRaw : '';
 
   useEffect(() => {
     const element = document.getElementById(elementId);

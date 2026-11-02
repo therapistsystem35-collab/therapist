@@ -31,7 +31,9 @@ export type SpaConfig = {
   echo: EchoServerConfig | null;
   /** Web-vitals beacon (filament/shared/web-vitals-rum). `enabled: false` skips the script. */
   rum: { enabled: boolean; endpoint: string; script: string; sample_rate: number };
-  /** Public Cloudflare site key. Present on the login host only. */
+  /** When false, auth/booking skip the Turnstile widget. */
+  turnstileEnabled?: boolean;
+  /** Public Cloudflare site key. Empty when Turnstile is disabled. */
   turnstileSiteKey?: string;
   /** Flash + lockout the Blade login reads on render. Present on the login host only. */
   login?: {

@@ -4,6 +4,7 @@
     'appearance' => null,
 ])
 
+@if (config('services.turnstile.enabled'))
 @php
     $turnstileSiteKey = (string) config('services.turnstile.site_key');
     $turnstileUsesDummyKey = (bool) preg_match('/^[123]x00000000000000000000/', $turnstileSiteKey);
@@ -30,3 +31,4 @@
         role="status"
     ></span>
 </div>
+@endif

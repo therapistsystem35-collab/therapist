@@ -49,7 +49,7 @@
             }
 
             try {
-                sessionStorage.setItem('tl-login-pending', '1');
+                sessionStorage.setItem('tl-auth-pending', '1');
             } catch (e) {}
 
             return;
@@ -67,7 +67,7 @@
         }
 
         try {
-            sessionStorage.removeItem('tl-login-pending');
+            sessionStorage.removeItem('tl-auth-pending');
         } catch (e) {}
 
         if (window.tlPageLoader) {

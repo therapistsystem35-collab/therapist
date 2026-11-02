@@ -4,6 +4,7 @@
 <div class="sr-only" aria-hidden="true">
     <label>Leave this field empty <input type="text" name="website" value="" tabindex="-1" autocomplete="off"></label>
 </div>
+@if (config('services.turnstile.enabled'))
 {{-- Invisible unless Cloudflare needs a click, so no grey "Success!" box in the form; no space is kept for it.
      The status line under it says what the check is doing (a polite live region). --}}
 <div class="tlb-turnstile my-2 [&_.turnstile-status-text]:block [&_.turnstile-status-text]:text-[0.85rem] [&_.turnstile-status-text]:text-tl-muted" data-turnstile-box>
@@ -31,3 +32,4 @@
 @push('head')
     <x-turnstile-scripts :gate="false" :timeout="config('booking.turnstile_timeout_seconds')" />
 @endpush
+@endif

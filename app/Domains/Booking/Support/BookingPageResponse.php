@@ -36,7 +36,10 @@ final class BookingPageResponse
                 'locale_ar' => __('public/nav.locale_ar'),
                 'locale_menu' => __('public/nav.locale_menu_aria_label'),
             ],
-            'turnstile_site_key' => (string) config('services.turnstile.site_key'),
+            'turnstile_enabled' => (bool) config('services.turnstile.enabled'),
+            'turnstile_site_key' => (bool) config('services.turnstile.enabled')
+                ? (string) config('services.turnstile.site_key')
+                : '',
             'props' => BookingViewSerializer::from($rendered->getData()),
         ], $status);
     }

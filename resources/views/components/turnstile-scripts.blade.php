@@ -8,6 +8,7 @@
     'timeout' => null,
 ])
 
+@if (config('services.turnstile.enabled'))
 @php
     use Illuminate\Support\Facades\Vite;
 
@@ -269,3 +270,4 @@
 })();
 </script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer nonce="{{ $cspNonce }}"></script>
+@endif

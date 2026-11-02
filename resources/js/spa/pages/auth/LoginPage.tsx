@@ -85,7 +85,11 @@ function sessionRemove(key: string): void {
 
 export function LoginPage(): ReactNode {
   const boot = spaConfig().login;
-  const siteKey = spaConfig().turnstileSiteKey ?? '';
+  // Off when the flag is false, or when there is no site key (disabled clears the key).
+  // An empty key must not lock the form as "failed".
+  const siteKeyRaw = spaConfig().turnstileSiteKey ?? '';
+  const turnstileEnabled = spaConfig().turnstileEnabled !== false && siteKeyRaw !== '';
+  const siteKey = turnstileEnabled ? siteKeyRaw : '';
   const locale = publicLocale();
   const widgetRef = useRef<HTMLDivElement>(null);
 
@@ -97,8 +101,8 @@ export function LoginPage(): ReactNode {
   const [bannerError, setBannerError] = useState(boot?.error ?? '');
   const bannerStatus = boot?.status ?? '';
   const [submitting, setSubmitting] = useState(false);
-  const [turnstileState, setTurnstileState] = useState<TurnstileState>(siteKey === '' ? 'failed' : 'checking');
-  const [turnstileStatus, setTurnstileStatus] = useState(siteKey === '' ? TURNSTILE_TEXT.failed : TURNSTILE_TEXT.checking);
+  const [turnstileState, setTurnstileState] = useState<TurnstileState>(turnstileEnabled ? 'checking' : 'ready');
+  const [turnstileStatus, setTurnstileStatus] = useState(turnstileEnabled ? TURNSTILE_TEXT.checking : '');
   const [turnstileToken, setTurnstileToken] = useState('');
   const [lockout, setLockout] = useState<LoginLockoutBody | null>(boot?.lockout && (boot.lockout.blocked || boot.lockout.seconds_remaining > 0) ? boot.lockout : null);
 
@@ -132,15 +136,20 @@ export function LoginPage(): ReactNode {
   }, [lockoutActive, lockoutBlocked]);
 
   useEffect(() => {
-    const onPageShow = () => {
+    // Successful login sets these then navigates away without clearing. Same-tab
+    // logout → /login remounts this page without a pageshow, so the flags would
+    // otherwise block every submit until a new tab (fresh sessionStorage).
+    const clearBusy = () => {
       sessionRemove('authFormBusy');
       sessionRemove('tl-auth-form-pending');
+      sessionRemove('tl-auth-pending');
       setSubmitting(false);
     };
 
-    window.addEventListener('pageshow', onPageShow);
+    clearBusy();
+    window.addEventListener('pageshow', clearBusy);
 
-    return () => window.removeEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', clearBusy);
   }, []);
 
   useEffect(() => {
@@ -348,14 +357,16 @@ export function LoginPage(): ReactNode {
           <Link to="/forgot-password">Forgot password?</Link>
         </div>
 
-        <div className="flex w-full flex-col gap-2">
-          <div ref={widgetRef} data-sitekey={siteKey} />
-          {turnstileStatus !== '' ? (
-            <p id="turnstile-status" role="status" aria-live="polite">
-              {turnstileStatus}
-            </p>
-          ) : null}
-        </div>
+        {turnstileEnabled ? (
+          <div className="flex w-full flex-col gap-2">
+            <div ref={widgetRef} data-sitekey={siteKey} />
+            {turnstileStatus !== '' ? (
+              <p id="turnstile-status" role="status" aria-live="polite">
+                {turnstileStatus}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         <Button variant="primary" type="submit" id="loginBtn" disabled={buttonDisabled} busy={submitting} busyLabel="Signing in…">
           {buttonLabel()}

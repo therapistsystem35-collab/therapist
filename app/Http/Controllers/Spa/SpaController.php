@@ -139,7 +139,7 @@ final class SpaController
 
         return view('spa-auth', [
             'spaConfig' => $this->spaConfig(null, [
-                'turnstileSiteKey' => (string) config('services.turnstile.site_key'),
+                ...$this->turnstileSpaConfig(),
                 'login' => $this->loginBootstrap(),
             ]),
         ]);
@@ -194,7 +194,7 @@ final class SpaController
 
         return view('spa-booking', [
             'spaConfig' => $this->spaConfig(null, [
-                'turnstileSiteKey' => (string) config('services.turnstile.site_key'),
+                ...$this->turnstileSpaConfig(),
                 'locale' => $locale,
                 'dir' => $locale === 'ar' ? 'rtl' : 'ltr',
             ]),
@@ -324,7 +324,7 @@ final class SpaController
 
         return view('spa-auth', [
             'spaConfig' => $this->spaConfig(null, [
-                'turnstileSiteKey' => (string) config('services.turnstile.site_key'),
+                ...$this->turnstileSpaConfig(),
                 'auth' => array_merge([
                     'status' => is_string(session('status')) ? session('status') : null,
                     'error' => is_string(session('error')) ? session('error') : null,
@@ -333,6 +333,19 @@ final class SpaController
                 ], $extra),
             ]),
         ]);
+    }
+
+    /**
+     * @return array{turnstileEnabled: bool, turnstileSiteKey: string}
+     */
+    private function turnstileSpaConfig(): array
+    {
+        $enabled = (bool) config('services.turnstile.enabled');
+
+        return [
+            'turnstileEnabled' => $enabled,
+            'turnstileSiteKey' => $enabled ? (string) config('services.turnstile.site_key') : '',
+        ];
     }
 
     /**

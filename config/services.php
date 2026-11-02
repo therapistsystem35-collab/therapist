@@ -99,6 +99,9 @@ return [
     ],
 
     'turnstile' => [
+        // When false, auth and booking skip the widget and server verification.
+        // Use filter_var so TURNSTILE_ENABLED=false is actually false (PHP "(bool) 'false'" is true).
+        'enabled' => filter_var(env('TURNSTILE_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
         'site_key' => env('TURNSTILE_SITE_KEY'),
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
     ],

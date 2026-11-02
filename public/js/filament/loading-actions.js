@@ -31,7 +31,7 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
     /** Below this, hide instantly (cached / already-ready CSS — no floor, no fade). */
     const FAST_RESOLVE_MS = 160;
     const NAV_SHOW_DELAY_MS = 140;
-    const LOGIN_PENDING_KEY = 'tl-login-pending';
+    const LOGIN_PENDING_KEY = 'tl-auth-pending';
     const DEFER_ATTR = 'data-tl-css-defer';
 
     let releaseTimer = null;
