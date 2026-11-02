@@ -44,8 +44,9 @@ $testEnv = [
 // Local Docker Compose: force host, database, and credentials that match the
 // compose network. On CI (GITHUB_ACTIONS), skip these so phpunit.xml and the
 // workflow env block supply theralink_test / theralink.
-// Browser runs use therapist_testing_iso so a Feature migrate:fresh cannot
-// drop tables under an in-flight Playwright request. PEST_DB_DATABASE overrides.
+// Two runs must never share one database: a Feature migrate:fresh drops tables
+// under the other run. Give each agent or job its own name with PEST_DB_DATABASE
+// (therapist_testing_<name>); it is created on first use.
 if (! getenv('GITHUB_ACTIONS')) {
     $testEnv['DB_HOST'] = getenv('PEST_DB_HOST') ?: 'postgres';
     $testEnv['DB_DATABASE'] = getenv('PEST_DB_DATABASE') ?: 'therapist_testing';
@@ -58,13 +59,13 @@ require_once __DIR__.'/Support/assert-test-database.php';
 // Applies to local Docker and CI alike: the effective database must be a test database.
 assertSafeTestDatabase((string) ($testEnv['DB_DATABASE'] ?? getenv('DB_DATABASE') ?: ''));
 
-if (($testEnv['DB_DATABASE'] ?? '') === 'therapist_testing_iso') {
+if (! getenv('GITHUB_ACTIONS')) {
     ensureTestingDatabaseExists(
         (string) $testEnv['DB_HOST'],
         (string) $testEnv['DB_PORT'],
         (string) $testEnv['DB_USERNAME'],
         (string) $testEnv['DB_PASSWORD'],
-        'therapist_testing_iso',
+        (string) $testEnv['DB_DATABASE'],
     );
 }
 

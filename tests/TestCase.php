@@ -14,8 +14,8 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         // Safety guard — abort if tests are about to run against the dev database.
-        // Allowed: therapist_testing, therapist_testing_iso, therapist_testing_booking,
-        // and ParaTest clones (therapist_testing_test_1, …). Never plain `therapist`.
+        // Allowed: therapist_testing and therapist_testing_<name> (per-agent databases and
+        // ParaTest clones such as therapist_testing_iso_test_2). Never plain `therapist`.
         // Skipped on CI where phpunit.xml + the workflow Postgres service are authoritative.
         if (! getenv('GITHUB_ACTIONS')) {
             $currentDb = (string) config('database.connections.pgsql.database');
@@ -80,22 +80,6 @@ abstract class TestCase extends BaseTestCase
      */
     protected function isAllowedLocalTestingDatabase(string $database): bool
     {
-        // therapist_testing_booking: isolated DB for the online-booking feature
-        // branch, so booking STOP-gate runs cannot race another suite on
-        // therapist_testing (see online-booking recon §11.2).
-        $bases = ['therapist_testing', 'therapist_testing_iso', 'therapist_testing_booking'];
-
-        if (in_array($database, $bases, true)) {
-            return true;
-        }
-
-        // ParaTest token DBs: therapist_testing_test_1, therapist_testing_iso_test_2, …
-        foreach ($bases as $base) {
-            if (preg_match('/^'.preg_quote($base, '/').'_test_\d+$/', $database) === 1) {
-                return true;
-            }
-        }
-
-        return false;
+        return preg_match('/^therapist_testing(_[a-z0-9]+)*$/', $database) === 1;
     }
 }
