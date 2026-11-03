@@ -94,6 +94,13 @@ test('dropdown menus are non-modal and take item parts, not a close render prop'
         ->and($hits)->toBe([]);
 });
 
+test('the hand-built focus trap and scroll lock stay deleted from lib/overlay', function (): void {
+    $source = (string) file_get_contents(dirname(__DIR__, 3).'/resources/js/spa/lib/overlay.ts');
+
+    expect($source)->not->toContain('useFocusTrap')
+        ->and($source)->not->toContain('useBodyScrollLock');
+});
+
 test('form modal keeps its close guard, unsaved key, body hook and toast exemption', function (): void {
     $source = overlayPrimitiveSource('modal/FormModal.tsx');
 

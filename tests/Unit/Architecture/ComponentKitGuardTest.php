@@ -62,6 +62,7 @@ function componentKitRequiredNames(): array
         'Textarea',
         'Select',
         'SearchableSelect',
+        'Combobox',
         'FlagSearchableSelect',
         'Checkbox',
         'Switch',

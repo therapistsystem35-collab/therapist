@@ -13,7 +13,7 @@ declare(strict_types=1);
 | components/common  the app kit. Pages, shells and lib import only this.
 |
 | - Nothing outside components/ imports components/ui, radix-ui or lucide-react.
-| - radix-ui is imported only inside components/ui.
+| - radix-ui and cmdk are imported only inside components/ui.
 | - lucide-react is imported only inside components/ui and components/common/icons.
 | - lucide-react is never imported as a namespace (`import * as`), so icons tree-shake.
 |
@@ -84,6 +84,10 @@ function uiLayerViolations(): array
 
             if ($isRadix && ! $inUi) {
                 $violations[] = "{$relative}: {$specifier} (only components/ui imports Radix)";
+            }
+
+            if ($specifier === 'cmdk' && ! $inUi) {
+                $violations[] = "{$relative}: {$specifier} (only components/ui imports cmdk; use components/common/Combobox)";
             }
 
             if ($isLucide && ! $inUi && ! $inIcons) {

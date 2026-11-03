@@ -19,12 +19,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 
 const BUDGETS = {
-  // shadcn plan Phase 5: the Radix overlays (popper, dismissable layer, dialog) and sonner.
-  viteTotalBytes: 4_800_000,
+  // shadcn plan after Phase 5 (Radix overlays + sonner) and Phase 8 (sidebar): 4,611 KB. About +8%.
+  viteTotalBytes: 5_100_000,
   viteSingleFileBytes: 1_750_000,
-  // Every page is a lazy route (shadcn plan Phase 1: main was 635 KB). About +10%, so pages can't creep back in.
-  // Phase 5 adds the shell's Radix overlays (tooltip, menu, sheet, dialog) and sonner to main.
-  mainEntryJsBytes: 800_000,
+  // Every page is a lazy route (shadcn plan Phase 1: main was 635 KB). The shell's Radix overlays
+  // (tooltip, menu, sheet, dialog), sonner (Phase 5) and the sidebar (Phase 8) took it to 777.5 KB.
+  // About +8%, so pages can't creep back in.
+  mainEntryJsBytes: 860_000,
   // Tailwind emits every class in components/ui. Phases 5-8 (overlays, data display, the shell sidebar) took portals from ~89 KB to ~121 KB.
   portalCssBytes: 130_000,
 };
