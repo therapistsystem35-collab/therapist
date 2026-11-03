@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Progress } from '@/components/ui/progress';
 
 export interface UploadProgressProps {
   uploading: boolean;
@@ -29,9 +30,7 @@ export function UploadProgress({
             <p>{uploadingLabel}</p>
             <p>{`${percent}%`}</p>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--muted-foreground)_25%,var(--background))]">
-            <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
-          </div>
+          <Progress value={percent} aria-label="Upload progress" />
         </div>
       )}
       {showSuccess && !uploading && percent === 100 && <div className="text-label text-success">{successMessage}</div>}
