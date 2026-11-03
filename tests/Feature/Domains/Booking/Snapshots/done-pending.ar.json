@@ -44,7 +44,8 @@
                 "duration": 60,
                 "zone": "توقيت بيروت",
                 "location": null,
-                "directions": "https://www.google.com/maps/search/?api=1&query=Hamra%20Street%205%2C%20Beirut"
+                "directions": "https://www.google.com/maps/search/?api=1&query=Hamra%20Street%205%2C%20Beirut",
+                "timeLabel": "10:00 صباحاً"
             },
             "manageUrl": "https://theralink.test/booking/{token}",
             "calendarUrls": null,
@@ -58,6 +59,10 @@
                 "locationCount": 0,
                 "directions": null,
                 "changeUrl": null
+            },
+            "clinicLinks": {
+                "call": "tel:+9611345678",
+                "whatsApp": "https://wa.me/9611345678"
             }
         }
     }

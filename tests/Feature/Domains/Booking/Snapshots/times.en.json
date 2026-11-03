@@ -898,6 +898,10 @@
                 "locationCount": 0,
                 "directions": null,
                 "changeUrl": "/book/{slug}/location"
+            },
+            "clinicLinks": {
+                "call": "tel:+9611345678",
+                "whatsApp": "https://wa.me/9611345678"
             }
         }
     }

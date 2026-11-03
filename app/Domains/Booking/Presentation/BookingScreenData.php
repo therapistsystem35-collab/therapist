@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Presentation;
 
+use App\Domains\Booking\DTO\SlotData;
 use App\Domains\Booking\Enums\BookingScreen;
+use App\Domains\Booking\Support\BookingContactLinks;
+use App\Domains\Booking\Support\BookingPatientDate;
 use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Booking\Support\BookingViewSerializer;
 use App\Domains\Users\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\ViewErrorBag;
 
 /**
  * The JSON document of one public booking screen: what the controller built, plus what every
@@ -17,6 +22,9 @@ use Illuminate\Support\Facades\Vite;
  */
 final class BookingScreenData
 {
+    /** Typed answers sent back after a failed step (never the bot check or the honeypot). */
+    private const array OLD_INPUT = ['full_name', 'phone', 'country', 'file_number'];
+
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -62,6 +70,77 @@ final class BookingScreenData
         }
 
         $data['header'] = app(BookingHeaderData::class)->for($data);
+
+        return self::withSession(self::withDisplay($data));
+    }
+
+    /**
+     * What the screens used to work out while rendering: the clinic's call and WhatsApp links, the
+     * summary time as the patient reads it, and the day heading of each "this time was taken" day.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function withDisplay(array $data): array
+    {
+        $phone = $data['clinicPhone'] ?? null;
+
+        if (is_string($phone) && $phone !== '') {
+            $data['clinicLinks'] = [
+                'call' => BookingContactLinks::tel($phone),
+                'whatsApp' => BookingContactLinks::whatsApp($phone),
+            ];
+        }
+
+        $summary = $data['summary'] ?? null;
+
+        if (is_array($summary) && is_string($summary['time'] ?? null) && $summary['time'] !== '' && ! isset($summary['timeLabel'])) {
+            $data['summary']['timeLabel'] = BookingPatientDate::time($summary['time']);
+        }
+
+        $slots = $data['slots'] ?? null;
+
+        if (is_array($slots) && $slots !== []) {
+            $days = [];
+
+            foreach ($slots as $slot) {
+                if ($slot instanceof SlotData && ! isset($days[$slot->date])) {
+                    $days[$slot->date] = BookingPatientDate::day(CarbonImmutable::parse($slot->date));
+                }
+            }
+
+            $data['slotDays'] = $days;
+        }
+
+        return $data;
+    }
+
+    /**
+     * Flashed state a screen shows after a redirect: field errors, the patient's own typed answers,
+     * and a one-line notice. Only present when there is something to show.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function withSession(array $data): array
+    {
+        $errors = session('errors');
+
+        if ($errors instanceof ViewErrorBag && $errors->any()) {
+            $data['errors'] = $errors->getBag('default')->getMessages();
+        }
+
+        $old = array_intersect_key((array) session()->getOldInput(), array_flip(self::OLD_INPUT));
+
+        if ($old !== []) {
+            $data['old'] = $old;
+        }
+
+        $notice = session('booking_notice');
+
+        if (is_string($notice) && $notice !== '' && ! array_key_exists('notice', $data)) {
+            $data['bookingNotice'] = $notice;
+        }
 
         return $data;
     }

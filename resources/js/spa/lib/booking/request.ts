@@ -1,0 +1,45 @@
+import axios from 'axios';
+import type { BookingPayload } from './types';
+
+/** What a booking URL answered. */
+export type BookingAnswer =
+  | { kind: 'screen'; payload: BookingPayload }
+  | { kind: 'redirect'; to: string; external: boolean }
+  | { kind: 'invalid'; errors: Record<string, string[]> }
+  | { kind: 'failed' };
+
+const client = axios.create({
+  withCredentials: true,
+  withXSRFToken: true,
+  headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+  validateStatus: () => true,
+});
+
+/** Reads one answer: a screen (any status), a redirect (BookingJsonRedirect), or 422 field errors. */
+export function toAnswer(status: number, data: unknown): BookingAnswer {
+  const body = (data ?? {}) as Record<string, unknown>;
+
+  if (typeof body.redirect === 'string') {
+    return { kind: 'redirect', to: body.redirect, external: body.external === true };
+  }
+
+  if (typeof body.screen === 'string' && typeof body.props === 'object' && body.props !== null) {
+    return { kind: 'screen', payload: body as unknown as BookingPayload };
+  }
+
+  if (status === 422 && typeof body.errors === 'object' && body.errors !== null) {
+    return { kind: 'invalid', errors: body.errors as Record<string, string[]> };
+  }
+
+  return { kind: 'failed' };
+}
+
+export async function bookingRequest(method: 'get' | 'post', url: string, body?: Record<string, unknown>): Promise<BookingAnswer> {
+  try {
+    const response = await client.request({ method, url, data: body });
+
+    return toAnswer(response.status, response.data);
+  } catch {
+    return { kind: 'failed' };
+  }
+}

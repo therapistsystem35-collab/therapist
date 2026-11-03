@@ -48,7 +48,8 @@
                 },
                 "directions": "https://www.google.com/maps/search/?api=1&query=Hamra%20Street%205%2C%20Beirut",
                 "patient": "Rami Khoury",
-                "type": "new"
+                "type": "new",
+                "timeLabel": "10:00 صباحاً"
             },
             "changeLinks": {
                 "when": "/book/{slug}/time?date=2026-11-04",

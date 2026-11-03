@@ -17,6 +17,7 @@ import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { BookingShell } from '../../shells/BookingLayout';
+import type { BookingPayload } from '@/lib/booking/types';
 
 type Copy = Record<string, unknown>;
 
@@ -135,10 +136,9 @@ export function BookingManage(): ReactNode {
 
   const copy = payload.copy;
   const props = payload.props ?? {};
-  const locale = payload.locale ?? 'en';
 
   return (
-    <BookingShell locale={locale} nav={payload.nav}>
+    <BookingShell payload={payload as unknown as BookingPayload}>
       <div className="flex flex-col gap-3" data-booking-step>
         {payload.screen === 'manage-confirm' ? (
           <Confirm copy={copy} props={props} pending={pending} onCancel={cancel} />

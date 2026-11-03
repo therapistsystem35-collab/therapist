@@ -32,6 +32,10 @@
                 "locationCount": 2,
                 "directions": null,
                 "changeUrl": null
+            },
+            "clinicLinks": {
+                "call": "tel:+96171123456",
+                "whatsApp": "https://wa.me/96171123456"
             }
         }
     }

@@ -62,6 +62,13 @@
                 "locationCount": 2,
                 "directions": null,
                 "changeUrl": null
+            },
+            "clinicLinks": {
+                "call": "tel:+9611345678",
+                "whatsApp": "https://wa.me/9611345678"
+            },
+            "slotDays": {
+                "2026-11-06": "Friday 6 November"
             }
         }
     }
