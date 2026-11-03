@@ -58,6 +58,7 @@ Q4–Q6 and Q9–Q12 are still open.
 | 4 — Form controls (Batch B) | ✅ Done 2026-11-03. | committed with 2 and 3, see the alignment row |
 | Alignment pass (after 1–4) | ✅ 2026-11-03. Phases 2, 3 and 4 ran in parallel in one working tree and share page files, so they are one commit. Checked each phase against its section below, then fixed what did not line up (notes below). Standard check green: `tsc`, build, budget, Architecture guards (59), full Pest 4,972 passed / 7 skipped. | `917b3ee1` code (Phases 2–4 + alignment) · the next commit updates this plan |
 | 8 — Shell on shadcn `sidebar` | ✅ Done 2026-11-03 (Q7: full adoption). Notes below. Standard check green: `tsc` (only errors: Phase 5's `ui/sonner.tsx`, whose packages are not installed yet), build, budget, Architecture guards (75), full Pest 4,987 passed / 7 skipped. 2 failures were Postgres "out of shared memory" from parallel agents; both files pass alone (71 tests). | see `git log -- resources/js/spa/components/common/layout/Sidebar.tsx` |
+| 6 — Data display | ✅ Done 2026-11-03 (decision: stock shadcn look everywhere). Notes below. Standard check on the Phase 6 HEAD in an isolated worktree: `tsc` clean, build, budget OK. Architecture guards (78) green. Full Pest 4,990 passed / 7 skipped; 1 failure (`PhysioPanelViteCssTest` wants `.tl-toast` in `tokens.css`) comes from Phase 5's uncommitted sonner work in the shared tree, not from Phase 6. | `b3eb1fc0` primitives · `c11307ff` UploadProgress + guard · `6efa9cc0` + `d18c1905` Collapsible · `ed22692f` Breadcrumb · `7a77491d` List · `025008cb` Tabs · `2870613b` Pagination · `c2d734c7` DataTable / Table |
 
 What Phase 0 did differently from the plan below, and what later phases need to know:
 
@@ -160,6 +161,20 @@ What Phase 8 did, and what later phases need to know:
   - the wrapper keeps the three cookie keys and `_desktop_open`
   - the Physio CSS and the Blade bootstrap paint `[data-sidebar="sidebar"]`
   - MobileNav's More panel is the sheet `Drawer`
+
+What Phase 6 did, and what later phases need to know:
+
+- **Decision:** stock shadcn look wins everywhere. Tabs are the grey pill bar (not the old underline), the current page is `outline` (not filled primary), and no `ui/` file has an `// app:` edit from Phase 6.
+- **Adding `item` and `pagination`:** like `sidebar`, `shadcn add` stops silently at "Updating files." because they depend on existing `separator` / `button`. Run `add item pagination --overwrite`, then `git checkout -- components/ui/button.tsx components/ui/separator.tsx` at once. The `cn` fix applies as usual.
+- **Collapsible:** Radix `ui/collapsible`, controlled. The open state comes from `useCollapsiblePersist` (shared with Phase 8's `SidebarCollapsibleGroup`). The content animates with tw-animate-css `animate-collapsible-down/up`. A closed group now unmounts its links, so they leave the tab order (before they were only `aria-hidden`).
+- **Breadcrumb:** `ui/breadcrumb` with `BreadcrumbLink asChild` around `PanelLink` and `BreadcrumbPage` for the current crumb. New props `maxVisible` (middle collapses to `BreadcrumbEllipsis`), `currentOnlyBelowMd`, and `truncate` (per-crumb max width, full label in `title`). `HeaderBreadcrumb` is a thin mapper onto it (`maxVisible={4} currentOnlyBelowMd truncate`); in-page trails now use chevron separators instead of `/`.
+- **List / ListRow:** `ItemGroup` (role=list) inside a `rounded-lg border bg-card` frame, `ItemSeparator` between rows (Tailwind `divide-y` loses to `Item`'s `border-transparent`). Each row is a `role="listitem"` div around `Item size="sm"`; `onClick` rows are `Item asChild` around a `<button>`. `meta` is `ItemDescription` (wraps to 2 lines instead of truncating to 1).
+- **Tabs:** `ui/tabs`. New optional `children` = the active panel, rendered in `TabsContent`, so `aria-controls` points at a real tabpanel. TherapistDetails, Physio Settings, SubjectiveInfo and Physio CaseDetail pass their panels (their own `role="tabpanel"` wrappers are gone). Notifications uses its tabs as a filter and passes none; the dev showcase still passes none (another agent was editing it). `hint` renders as a `Badge`. Arrow keys select (Radix automatic activation). `TabLinks` uses `tabsListVariants()` + `h-9` and a copy of the `TabsTrigger` classes, with `data-state="active"` and `aria-current="page"`.
+- **Pagination:** `ui/pagination` structure (`Pagination` > `PaginationContent` > `PaginationItem`, `PaginationEllipsis` when the window is clipped). Page and step controls are `ui/button` `Button`s (`outline` for the current page, `ghost` otherwise) because `PaginationLink` is an `<a>`. Previous/Next show a chevron plus text from `sm` up, with `aria-label` "Go to previous/next page". Both variants keep every prop. System Activity's own cursor pager is page code and was not touched.
+- **DataTable / Table:** `ui/table` inside shadcn's data-table frame (`overflow-hidden rounded-md border`). Stock cells (`h-10 px-2`, `p-2`, `whitespace-nowrap`), so wide tables scroll sideways. `text-start` is kept explicitly for RTL. `emphasized` rows are `data-state="selected"` (`bg-muted`). Loading rows are `ui/skeleton`.
+- **Budget (Phase 6 alone, measured in a worktree):** the 7 primitives and Collapsible added about 7.8 KB to `main` and about 9.6 KB to each portal sheet, inside Phase 8's raised limits.
+- **Guard:** `DataDisplayPrimitiveGuardTest` checks that each of the 8 files imports its primitive, that none draws the markup the primitive owns (`<table>`/`<tr>`/`<td>`, page and tab `<button>`s, `<nav>`/`<ol>`/`<li>`, `<ul>`/`<li>`, `animate-pulse`), that none has `[color-mix(`, and that `HeaderBreadcrumb` renders `common/Breadcrumb` with no `<nav>`/`<ol>`/`<li>` of its own.
+- **Left:** raw `<table>` markup inside pages (MedicalHistoryPage), usage meters with inline widths (Storage, Subscription, BriefUsageMeter, Analytics) that could use `ui/progress`.
 
 ---
 
@@ -578,7 +593,7 @@ Order: Tooltip (+ `TooltipProvider` in each shell) → Popover / InfoTip → Dro
 **Risk:** unsaved-changes guard (`dirtyKey`), `locked` while saving, nested dialogs (a confirm opened from a form modal), Radix `pointer-events: none` on `<body>` when a dropdown closes into a dialog, z-index (C12), focus return.
 **Must keep:** for each modal type: Esc, overlay click, and × all close, and are blocked when `locked`. A dirty form asks before closing. Focus returns to the trigger. A screen reader announces the title. Toast shows above an open dialog. Mobile: the dialog fits at 390px and the keyboard does not cover the inputs.
 
-#### Phase 6 — Data display
+#### Phase 6 — Data display ✅
 
 Table / DataTable, Pagination (both variants), Tabs, Collapsible (`persistKey`), Breadcrumb (+ shell `HeaderBreadcrumb`), List → `item`, UploadProgress → `progress`.
 **Risk:** DataTable `hideBelow` responsive columns; the Pagination cursor variant.
