@@ -53,7 +53,7 @@ Q4–Q7 and Q9–Q12 are still open.
 | 0 — Setup | ✅ Done 2026-11-03. Standard check green: `tsc`, build, budget, Architecture guards (52), full Pest 4,965 passed / 7 skipped. | `3e30f73f` visualizer (0.2) · `c45c582b` `@/` alias (0.3) · `4dec6a42` kit move (0.4) · `9a697b06` tokens (0.5) · `44d10dcb` shadcn setup (0.6) · `3eb6edad` guards (0.7) |
 | 1 — Route code-splitting | ✅ Done 2026-11-03. `main` 1,558.9 KB → 615.9 KB. | see `git log -- resources/js/spa/router.tsx` |
 | 2 — Icons | ✅ Done 2026-11-03. | committed with 3 and 4, see the alignment row |
-| 3 — Batch A primitives | ✅ Done 2026-11-03. Notes below (written in the alignment pass; the Phase 3 agent left none). | committed with 2 and 4, see the alignment row |
+| 3 — Batch A primitives | ✅ Done 2026-11-03. Notes below. Phase 3's own check: `tsc`, build, budget, Architecture guards (56), full Pest 4,977 passed / 2 skipped. | committed with 2 and 4, see the alignment row |
 | 4 — Form controls (Batch B) | ✅ Done 2026-11-03. | committed with 2 and 3, see the alignment row |
 | Alignment pass (after 1–4) | ✅ 2026-11-03. Phases 2, 3 and 4 ran in parallel in one working tree and share page files, so they are one commit. Checked each phase against its section below, then fixed what did not line up (notes below). Standard check green: `tsc`, build, budget, Architecture guards (59), full Pest 4,972 passed / 7 skipped. | `917b3ee1` code (Phases 2–4 + alignment) · the next commit updates this plan |
 
@@ -106,6 +106,9 @@ What Phase 3 did, and what later phases need to know (read from the code in the 
 - **Radius:** `rounded-sm/md/lg/xl` = `--radius` −4px / −2px / ±0 / +4px. `--radius-control` (= md) and `--radius-card` (= lg) stay as aliases until Phase 9.
 - **One focus ring:** `--shadow-focus` is now the same ring as shadcn's `ring-[3px] ring-ring/50`, so kit parts not yet on `ui/` (Drawer, FormModal, ConfirmModal, List, RowButton, …) match the primitives.
 - **Base border:** `app.css` sets `border-color: var(--border)` in the base layer (shadcn's default), so a bare `border` uses the token.
+- **`cn()` knows the app tokens.** `lib/cn.ts` uses `extendTailwindMerge` with `text: control/label/error`, `radius: control/card`, `shadow: control/card/overlay/focus`. Without it, tailwind-merge reads `text-label` as a *color* and drops `text-foreground` (or the reverse). Add any new app-only theme step there.
+- **Outside Batch A, to delete `control.ts`:** `DatePicker` is now `<Input type="date">`; `PhoneCountryInput`'s number field is `Input`; `SearchableSelect`'s trigger is `buttonVariants({ variant: 'outline' })` (the shadcn combobox trigger) and its search box is `ui/input`. Phase 7 replaces both comboboxes anyway. Flag thumbnails went `rounded-sm` → `rounded-xs`, because the mapped `rounded-sm` is 8px.
+- **Behavior notes:** `Textarea` adds `field-sizing-fixed`, so `rows` 3/6 still sets the height (shadcn's default grows with content). `Badge` tones are shadcn's solid pills now (neutral = `secondary`), not the old 16% tints. `Alert` stacks the title above the message and wraps the message in one `<div>`, so inline links stay on one line inside the description grid. `Avatar` is Radix, so a broken `src` falls back to the letter.
 
 What the alignment pass found and fixed (after Phases 1–4 ran in parallel):
 
