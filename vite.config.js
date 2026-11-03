@@ -5,6 +5,7 @@ import laravel from 'laravel-vite-plugin';
 import tailwindcss from "@tailwindcss/vite";
 import react from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
+import { fileURLToPath } from 'node:url';
 
 // `ANALYZE=1 npm run build` writes a treemap of every chunk to storage/bundle-stats.html (not served).
 const analyze = process.env.ANALYZE === '1';
@@ -38,6 +39,12 @@ export default defineConfig({
         tailwindcss(),
         analyze && visualizer({ filename: 'storage/bundle-stats.html', gzipSize: true, brotliSize: true, template: 'treemap' }),
     ],
+    resolve: {
+        // `@/` is the SPA root (same as tsconfig `paths`). Overrides laravel-vite-plugin's default `@` → resources/js.
+        alias: {
+            '@': fileURLToPath(new URL('./resources/js/spa', import.meta.url)),
+        },
+    },
     server: {
         cors: true,
         watch: {

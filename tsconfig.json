@@ -14,7 +14,10 @@
         "noUnusedLocals": true,
         "noUnusedParameters": true,
         "noFallthroughCasesInSwitch": true,
-        "types": ["vite/client"]
+        "types": ["vite/client"],
+        "paths": {
+            "@/*": ["./resources/js/spa/*"]
+        }
     },
     "include": ["resources/js/spa"]
 }
