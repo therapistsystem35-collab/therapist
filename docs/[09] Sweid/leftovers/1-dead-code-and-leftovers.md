@@ -11,6 +11,8 @@
 
 **How to use it:** work through the sections in order. Each one has a checklist and a copy-paste block. After each section, run the standard check (`npx tsc --noEmit && npm run build && php artisan test --compact`) and commit that section alone.
 
+**Status:** sections 1–8 and 10 are done. Still open: the history purge and token rotation in section 0, section 9, and the few items marked **kept** (two Blog policies, `AdminAnalyticsDailySnapshot`, three artisan commands).
+
 Confidence tags:
 - **sure**: nothing references it.
 - **check**: probably dead, but look once before you delete it. For example, it may be a one-off command, or something only tests use.
@@ -21,9 +23,13 @@ Confidence tags:
 
 | ✓ | What | Why |
 |---|---|---|
-| [ ] | `theralink-prod-20260926-184725.sql` (1.4 MB) | A **production database dump** committed in `afb21588 soem docs`. It holds patient data (PHI) and activation token hashes. |
-| [ ] | `theralink-prod-20260926-185045.json` (2 MB) | Same data as JSON. |
-| [ ] | `.env.vps-notes` (local, git-ignored) | It holds a GitHub PAT in plain text, and its own comment says "rotate if leaked". **Rotate the token** and delete the file. |
+| partly | `theralink-prod-20260926-184725.sql` (1.4 MB) | A **production database dump** committed in `afb21588 soem docs`. It holds patient data (PHI) and activation token hashes. |
+| partly | `theralink-prod-20260926-185045.json` (2 MB) | Same data as JSON. |
+| partly | `.env.vps-notes` (local, git-ignored) | It holds a GitHub PAT in plain text, and its own comment says "rotate if leaked". **Rotate the token** and delete the file. |
+
+**State:** the dumps are out of the working tree, `theralink-prod-*` is in `.gitignore`, and `work/from-play` history was rewritten without them. `.env.vps-notes` is deleted. **Still open:**
+- `afb21588` is still on GitHub (`origin/main`, `origin/dev`, `origin/play`, `origin/feat/react-frontend`, `origin/fix/ci-appointment-clock-zone`, `origin/booking-appointment`, `origin/whatsapp-meta`), on the local branches `dev`, `play`, `feat/react-frontend`, `fix/ci-appointment-clock-zone`, `merge/play-into-dev`, `chore/php-8427-docker-pull`, and in `refs/stash`. Purge every branch, force-push, and have everyone re-clone.
+- Confirm the GitHub PAT was rotated.
 
 ```bash
 git rm --cached theralink-prod-20260926-184725.sql theralink-prod-20260926-185045.json
@@ -62,15 +68,17 @@ Nothing live renders these. React replaced every one of them.
 
 | ✓ | Path | Replaced by |
 |---|---|---|
-| [ ] | `resources/views/components/laralcn/` (37 files) | React shells (`shells/*`) |
-| [ ] | `resources/views/auth/` (10 files: login, activate, activate-consumed, activate-expired, confirm-password, forgot-password, reset-password, two-factor-challenge, verify-email, verify-reset-otp) | `spa-auth` + `pages/auth/*`. Fortify points at `SpaController` now. |
-| [ ] | `resources/views/components/ui/` (all 24 files) | `components/ui/*` |
-| [ ] | `resources/views/components/loading/` (8 files) | `components/loading/*` |
-| [ ] | `resources/views/components/admin/` (analytics-card, analytics-heatmap) | `pages/admin/Analytics.tsx` |
-| [ ] | `resources/views/components/physio/` (export-form, icon, push-pin) | React pages |
-| [ ] | `resources/views/login/login.css` | A stray CSS file inside the views folder |
+| [x] | `resources/views/components/laralcn/` (37 files) | React shells (`shells/*`) |
+| [x] | `resources/views/auth/` (10 files: login, activate, activate-consumed, activate-expired, confirm-password, forgot-password, reset-password, two-factor-challenge, verify-email, verify-reset-otp) | `spa-auth` + `pages/auth/*`. Fortify points at `SpaController` now. |
+| [x] | `resources/views/components/ui/` (all 24 files) | `components/ui/*` |
+| [x] | `resources/views/components/loading/` (8 files) | `components/loading/*` |
+| [x] | `resources/views/components/admin/` (analytics-card, analytics-heatmap) | `pages/admin/Analytics.tsx` |
+| [x] | `resources/views/components/physio/` (export-form, icon, push-pin) | React pages |
+| [x] | `resources/views/login/login.css` | A stray CSS file inside the views folder |
 
 ### 2.2 Single files: sure
+
+Done (`ab227b85`, together with 2.1).
 
 ```
 resources/views/welcome.blade.php
@@ -154,10 +162,10 @@ Everything below is either referenced by nothing, or referenced only by a dead v
 
 | ✓ | Path | Note |
 |---|---|---|
-| [ ] | `public/fonts/filament/` (21 files) | Filament's Inter webfont |
-| [ ] | `public/fonts/literata/` | 0 refs |
-| [ ] | `public/Images/black%20icon.png`, `public/Images/white%20icon.png` | URL-encoded duplicates of `black icon.png` / `white icon.png` |
-| [ ] | `public/Images/black-logo.png`, `icon-png-preview.png`, `icon-svg-preview.png`, `icon.svg`, `start-today-fill.svg` | 0 refs |
+| [x] | `public/fonts/filament/` (21 files) | Filament's Inter webfont |
+| [x] | `public/fonts/literata/` | 0 refs |
+| [x] | `public/Images/black%20icon.png`, `public/Images/white%20icon.png` | URL-encoded duplicates of `black icon.png` / `white icon.png` |
+| [x] | `public/Images/black-logo.png`, `icon-png-preview.png`, `icon-svg-preview.png`, `icon.svg`, `start-today-fill.svg` | 0 refs |
 
 **Keep:** `public/Images/spin-images/*`. `public/home.blade.php` loads them by a dynamic name (`'spin-images/'.$feature['image']`).
 
@@ -170,10 +178,10 @@ git rm public/css/site/surveyjs-physio.css public/css/site/appointments-{day,wee
 git rm "public/Images/black%20icon.png" "public/Images/white%20icon.png" public/Images/{black-logo.png,icon-png-preview.png,icon-svg-preview.png,icon.svg,start-today-fill.svg}
 ```
 
-Then:
-- delete `config/vendor-assets.php`
-- remove the `chartJs:` line from `resources/views/components/csp-bootstrap.blade.php` (React never reads it)
-- update `tests/Unit/Architecture/DeadVendorAssetGuardTest.php`
+Then (all done):
+- [x] delete `config/vendor-assets.php`
+- [x] remove the `chartJs:` line from `resources/views/components/csp-bootstrap.blade.php` (React never reads it)
+- [x] update `tests/Unit/Architecture/DeadVendorAssetGuardTest.php`
 
 ---
 
@@ -181,10 +189,11 @@ Then:
 
 | ✓ | Path | Why |
 |---|---|---|
-| [ ] | `resources/js/filament/appointments-calendar.js` | A Vite entry that no view loads. React has `components/calendar/Calendar.tsx`. |
-| [ ] | `resources/js/filament/filament-realtime.js` | A Vite entry that no view loads. React has `lib/realtime/*`. `CspAndAssetUrlFixesTest` already asserts it is **not** on the page. |
-| [ ] | `resources/js/filament/physio/template-survey-preview.js` | Only used by the dead `survey-js-assets` component |
-| [ ] | Those 3 lines in `vite.config.js` `input` | |
+| [x] | `resources/js/filament/appointments-calendar.js` | A Vite entry that no view loads. React has `components/calendar/Calendar.tsx`. |
+| [x] | `resources/js/filament/filament-realtime.js` | A Vite entry that no view loads. React has `lib/realtime/*`. `CspAndAssetUrlFixesTest` already asserts it is **not** on the page. |
+| [x] | `resources/js/filament/physio/template-survey-preview.js` | Only used by the dead `survey-js-assets` component |
+| [x] | Those 3 lines in `vite.config.js` `input` | |
+| [x] | `resources/css/public-exercise-share.css` and its `vite.config.js` line | See the note below |
 
 **Keep for now:** `resources/js/booking-public.js`, `resources/css/booking-public.css`, `resources/css/public-exercise-share.css`. `booking/layout.blade.php` and the booking tests still use them. They go in plan 8, Phase 3.
 
@@ -215,9 +224,9 @@ git rm -r resources/js/filament resources/css/public-exercise-share.css
 
 | ✓ | Symbol | File |
 |---|---|---|
-| [ ] | `panelHref` | `lib/navigation/PanelLink.tsx` |
-| [ ] | `joinOnline` | `lib/realtime/echo.ts` |
-| [ ] | `SETTINGS_ICONS` | `pages/physio/settings/types.ts` |
+| [x] | `panelHref` | `lib/navigation/PanelLink.tsx` |
+| [x] | `joinOnline` | `lib/realtime/echo.ts` |
+| [x] | `SETTINGS_ICONS` | `pages/physio/settings/types.ts` |
 
 (Exported `…Props` types nothing imports are fine. Leave them.)
 
@@ -228,6 +237,8 @@ About 15 TSX files start with `/* React port of resources/views/… + public/js/
 ```bash
 grep -rn "port of\|public/js/filament\|resources/js/filament\|\.blade\.php" resources/js/spa | grep -v node_modules
 ```
+
+Done. 6 matches remain, and each one names a file that still exists (`spa.blade.php`, the theme-bootstrap partials, `logo-loader.blade.php`, `web-vitals-rum.js`, `flag-searchable-select.js`), so they are accurate.
 
 ```bash
 git rm resources/js/spa/components/form/Form.tsx resources/js/spa/components/survey/SurveyCreator.tsx \
@@ -270,31 +281,33 @@ app/Domains/Therapists/Interface/Repositories/ITherapistLocationRepository.php
 app/Http/Middleware/RejectContactHoneypot.php
 ```
 
+Done, except `BlogCategoryPolicy` and `BlogPostPolicy`. They are **kept** and still unregistered. Every sensitive model needs a registered policy, so register them with `Gate::policy()` rather than deleting them.
+
 ### 6.2 Only their own tests use them (check)
 
 Production code never calls these. Delete the class **and** its test. The exception is when the class is a feature you meant to wire up and never did. Then wire it instead.
 
 | ✓ | Class | Its test |
 |---|---|---|
-| [ ] | `Core/AgenticAi/Actions/CompareCaseAgentBriefAction` | `tests/Unit/Core/AgenticAi/CompareCaseAgentBriefActionTest.php` |
-| [ ] | `Core/Audit/Services/ActivityDescriptionResolver` | used inside `PatientAppointmentRemindersTest` |
-| [ ] | `Core/Logging/FilterApplyDebugLogger` (+ `filter_debug_logging` in `config/app.php`, `FILTER_DEBUG_LOGGING` env) | `FilterApplyDebugLoggerTest`. It was built for "Filament list screens". |
-| [ ] | `Domains/Analytics/Admin/Models/AdminAnalyticsDailySnapshot` | `AdminAnalyticsSnapshotTest` (**check**: the capture command may write the table without the model) |
-| [ ] | `Domains/Automation/Support/PortalPasswordGenerator` | `ActivationScaffoldingTest` |
-| [ ] | `Domains/Booking/Actions/CreateBlockAndRejectRequestsAction` | `BookingRequestsSheetTest` |
-| [ ] | `Domains/Booking/Actions/ResetStrikesAction` | `StrikesTest` |
-| [ ] | `Domains/Booking/Services/BookingLinkStatsService` | only the architecture allowlist |
-| [ ] | `Domains/Booking/Services/BookingPageStatusService` | `BookingPageStatusTest` |
-| [ ] | `Domains/Finance/Support/TransactionsTableDateRangeResolver` | `IncomeStatementPeriodResolverTest` |
-| [ ] | `Domains/Injuries/Actions/CloseCaseAction` | `CloseCaseActionTest`, `CaseClosedReportEmailTest`. **check**: does the React close (`PhysioCaseDetailController@close`) still send the case-closed email? |
-| [ ] | `Domains/Injuries/Services/PhysioSessionOwnershipContext` | `PhysioSessionOwnershipContextTest` |
-| [ ] | `Domains/Injuries/Support/PhysiotherapyCaseCauses`, `PhysiotherapyCaseTitles`, `PhysiotherapyInjuryTypes` (+ `database/data/case-causes.json`, `physiotherapy_case_titles.json`, `physiotherapy_injury_types.json` if nothing else reads them) | one test each |
-| [ ] | `Domains/Patients/Requests/PatientSleepPatternRules` | `PatientMedicalHistoryRulesTest` |
-| [ ] | `Domains/Patients/Support/SectionPaginationHelper` | `SectionPaginationHelperTest` |
-| [ ] | `Domains/Subscriptions/Addons/Services/AddonAccessService` | `AddonAccessServiceTest` |
-| [ ] | `Domains/Templates/Services/TemplateResponseService` | `TemplateResponseServiceTest` |
-| [ ] | `Domains/Therapists/Actions/CheckTherapistDeletableAction` | `CheckTherapistDeletableActionTest` |
-| [ ] | `Domains/Appointments/Actions/ResolveAppointmentPatientSelectionAction` | its own test + allowlist |
+| [x] | `Core/AgenticAi/Actions/CompareCaseAgentBriefAction` | `tests/Unit/Core/AgenticAi/CompareCaseAgentBriefActionTest.php` |
+| [x] | `Core/Audit/Services/ActivityDescriptionResolver` | used inside `PatientAppointmentRemindersTest` |
+| [x] | `Core/Logging/FilterApplyDebugLogger` (+ `filter_debug_logging` in `config/app.php`, `FILTER_DEBUG_LOGGING` env) | `FilterApplyDebugLoggerTest`. It was built for "Filament list screens". |
+| kept | `Domains/Analytics/Admin/Models/AdminAnalyticsDailySnapshot` | `AdminAnalyticsSnapshotTest` (**check**: the capture command may write the table without the model) |
+| [x] | `Domains/Automation/Support/PortalPasswordGenerator` | `ActivationScaffoldingTest` |
+| [x] | `Domains/Booking/Actions/CreateBlockAndRejectRequestsAction` | `BookingRequestsSheetTest` |
+| [x] | `Domains/Booking/Actions/ResetStrikesAction` | `StrikesTest` |
+| [x] | `Domains/Booking/Services/BookingLinkStatsService` | only the architecture allowlist |
+| [x] | `Domains/Booking/Services/BookingPageStatusService` | `BookingPageStatusTest` |
+| [x] | `Domains/Finance/Support/TransactionsTableDateRangeResolver` | `IncomeStatementPeriodResolverTest` |
+| [x] | `Domains/Injuries/Actions/CloseCaseAction` | `CloseCaseActionTest`, `CaseClosedReportEmailTest`. **check**: does the React close (`PhysioCaseDetailController@close`) still send the case-closed email? |
+| [x] | `Domains/Injuries/Services/PhysioSessionOwnershipContext` | `PhysioSessionOwnershipContextTest` |
+| [x] | `Domains/Injuries/Support/PhysiotherapyCaseCauses`, `PhysiotherapyCaseTitles`, `PhysiotherapyInjuryTypes` (+ `database/data/case-causes.json`, `physiotherapy_case_titles.json`, `physiotherapy_injury_types.json` if nothing else reads them) | one test each |
+| [x] | `Domains/Patients/Requests/PatientSleepPatternRules` | `PatientMedicalHistoryRulesTest` |
+| [x] | `Domains/Patients/Support/SectionPaginationHelper` | `SectionPaginationHelperTest` |
+| [x] | `Domains/Subscriptions/Addons/Services/AddonAccessService` | `AddonAccessServiceTest` |
+| [x] | `Domains/Templates/Services/TemplateResponseService` | `TemplateResponseServiceTest` |
+| [x] | `Domains/Therapists/Actions/CheckTherapistDeletableAction` | `CheckTherapistDeletableActionTest` |
+| [x] | `Domains/Appointments/Actions/ResolveAppointmentPatientSelectionAction` | its own test + allowlist |
 
 After this section, remove the deleted names from `tests/Unit/Architecture/Support/cross-domain-category-e-allowlist.php`.
 
@@ -320,6 +333,8 @@ EncryptExistingPatientData               MigratePhoneToUsers
 NormalizeInjuryDocumentPaths             ReconcilePatientLimitNotificationsCommand
 BlogDemoClearCommand                     BookingRegenerateCodesCommand
 ```
+
+Done for 9 of the 12. **Kept:** `BackfillAdminAnalyticsSnapshotsCommand` (`AdminAnalyticsSnapshotTest`), `BackfillTherapistLeadLinksCommand` (`AdminAnalyticsCaptureTest`), and `BlogDemoClearCommand` (`BlogDemoSeederTest`, `scripts/check-one-off-commands.php`). Delete them with their tests once you confirm they ran in production.
 
 ---
 
@@ -349,14 +364,14 @@ git rm config/laralcn-ui.php
 
 | ✓ | Path | Why | Confidence |
 |---|---|---|---|
-| [ ] | `logbull-data/` (empty, root-owned), `logbull-override/start-wrapper.sh` | No compose file or Dockerfile mentions logbull | sure |
-| [ ] | `bin/` (empty, untracked) | Empty | sure |
-| [ ] | `env/.env.example`, `env/.env.testing.example` | A second copy of the root `.env.example`, and it differs from it. Keep one place. | check |
-| [ ] | `docker/nginx/host-8080.conf`, `docker/fix-wsl-port-8080.sh`, `docker/SETUP.txt` | Referenced nowhere. A one-time WSL workaround. | check |
-| [ ] | `scripts/trace-logo-dashboards-svg.mjs`, `scripts/regenerate-favicons.php` | One-off asset scripts with 0 refs | check |
-| [ ] | `skills-lock.json` | 0 refs. Keep it only if a tool you use reads it. | check |
-| [ ] | `.claude/settings.json`, `.cursor/*` | Tracked even though `.gitignore` ignores both folders. Untrack them with `git rm --cached` (or remove them from `.gitignore` if you want them shared). | check |
-| [ ] | `database/scripts/` (tinker seed scripts + `seed-patient-export-demo.php`) | Not referenced. The seeders and `admin/26-seeds` already cover this. | check |
+| [x] | `logbull-data/` (empty, root-owned), `logbull-override/start-wrapper.sh` | No compose file or Dockerfile mentions logbull | sure |
+| [x] | `bin/` (empty, untracked) | Empty | sure |
+| [x] | `env/.env.example`, `env/.env.testing.example` | A second copy of the root `.env.example`, and it differs from it. Keep one place. | check |
+| [x] | `docker/nginx/host-8080.conf`, `docker/fix-wsl-port-8080.sh`, `docker/SETUP.txt` | Referenced nowhere. A one-time WSL workaround. | check |
+| [x] | `scripts/trace-logo-dashboards-svg.mjs`, `scripts/regenerate-favicons.php` | One-off asset scripts with 0 refs | check |
+| [x] | `skills-lock.json` | 0 refs. Keep it only if a tool you use reads it. | check |
+| kept | `.claude/settings.json`, `.cursor/*` | Tracked even though `.gitignore` ignores both folders. Untrack them with `git rm --cached` (or remove them from `.gitignore` if you want them shared). Now tracked on purpose: `80729259` stopped ignoring the shared agent config. | check |
+| [x] | `database/scripts/` (tinker seed scripts + `seed-patient-export-demo.php`) | Not referenced. The seeders and `admin/26-seeds` already cover this. | check |
 
 ---
 
