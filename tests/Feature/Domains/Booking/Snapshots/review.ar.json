@@ -58,7 +58,19 @@
             "cutoffHours": 12,
             "idempotencyKey": "{uuid}",
             "cspNonce": "{nonce}",
-            "therapistName": "Dr. Margarete Carter"
+            "therapistName": "Dr. Margarete Carter",
+            "header": {
+                "mode": "chosen",
+                "photoUrl": null,
+                "location": {
+                    "id": "{id}",
+                    "name": "Hamra Clinic",
+                    "address": "Hamra Street 5, Beirut"
+                },
+                "locationCount": 0,
+                "directions": null,
+                "changeUrl": null
+            }
         }
     }
 }

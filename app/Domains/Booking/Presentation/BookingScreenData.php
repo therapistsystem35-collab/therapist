@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Vite;
 
 /**
  * The JSON document of one public booking screen: what the controller built, plus what every
- * screen carries (locale, copy, nav labels, Turnstile, the therapist's display name). No view
- * is rendered.
+ * screen carries (locale, copy, nav labels, Turnstile, the therapist's display name, the header).
+ * No view is rendered.
  */
 final class BookingScreenData
 {
@@ -60,6 +60,8 @@ final class BookingScreenData
         if ($therapist instanceof User && ! array_key_exists('therapistName', $data)) {
             $data['therapistName'] = BookingTherapistName::for($therapist);
         }
+
+        $data['header'] = app(BookingHeaderData::class)->for($data);
 
         return $data;
     }

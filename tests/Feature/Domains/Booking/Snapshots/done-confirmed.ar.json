@@ -52,7 +52,15 @@
             },
             "clinicPhone": "+961 1 345 678",
             "cspNonce": "{nonce}",
-            "therapistName": "Dr. Margarete Carter"
+            "therapistName": "Dr. Margarete Carter",
+            "header": {
+                "mode": "none",
+                "photoUrl": null,
+                "location": null,
+                "locationCount": 0,
+                "directions": null,
+                "changeUrl": null
+            }
         }
     }
 }

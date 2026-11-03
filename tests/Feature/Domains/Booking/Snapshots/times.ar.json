@@ -886,7 +886,19 @@
             "clinicPhone": "+961 1 345 678",
             "notice": null,
             "cspNonce": "{nonce}",
-            "therapistName": "Dr. Margarete Carter"
+            "therapistName": "Dr. Margarete Carter",
+            "header": {
+                "mode": "chosen",
+                "photoUrl": null,
+                "location": {
+                    "id": "{id}",
+                    "name": "Hamra Clinic",
+                    "address": "Hamra Street 5, Beirut"
+                },
+                "locationCount": 0,
+                "directions": null,
+                "changeUrl": "/book/{slug}/location"
+            }
         }
     }
 }
