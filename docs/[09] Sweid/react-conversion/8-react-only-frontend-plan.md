@@ -1,25 +1,43 @@
 # React-only frontend — the full plan
 
-**Date:** 2026-11-02
-**Status:** Not started. Starts after `7-real-react-ui-plan.md` is done (F1–F9), including Stage 12 (Blade cleanup). Stage 13 (data consistency) is strongly recommended first.
+**Date:** 2026-11-02 (restructured 2026-11-03 for parallel agents)
+**Status:** Not started. Its prerequisites are done: plan 7 (the React portals on the Tailwind kit) and the shadcn/ui + lucide-react migration. Their rules now live in `.cursor/rules/theralink.mdc` (**SPA UI rules**).
 **Goal:** Every pixel a person sees is React: the three portals, auth, booking, the marketing site, the blog, error pages, emails, and PDFs. Laravel is only the backend: API, auth sessions, jobs, webhooks, files, and the data for each page. React stays in this repo, built by Vite. It is **not** split into a separate app.
-**Verification:** automated only, like plan 7. No screenshots and no manual walkthroughs. Every step ends with the standard check (section 3.1).
+**Verification:** automated only. No browser, no screenshots, no manual walkthroughs. Every step ends with the standard check (section 3.1).
+
+## How to run this plan
+
+1. **One agent runs the shared phases S0 → S4, in order.** They build everything the tracks depend on, and they make every change that would otherwise collide: package installs, Docker, tokens, route files, the renderer registry, translation files, and test scaffolds.
+2. **After S4 is committed, up to six agents run tracks A–F at the same time,** one track each. A track touches only the files it owns (section 6). No track waits for another.
+3. **One agent runs the final phase Z** when every track is ✅.
+
+```
+S0 → S1 → S2 → S3 → S4 ──┬── A  Booking data off Blade
+                          ├── B  Marketing pages
+                          ├── C  Blog
+                          ├── D  Error pages
+                          ├── E  Emails
+                          └── F  PDFs
+                                     └── (all ✅) → Z  Final cleanup
+```
 
 ---
 
-## 1. Where you will be when plan 7 is done
+## 1. Where you are today
 
-- The portals, auth, booking, and the public app pages are React on the Tailwind kit.
-- **Blade is still used for:**
-  - the 4 SPA host documents (`spa.blade.php`, `spa-auth`, `spa-booking`, `spa-public`, plus `spa/partials/*`)
-  - **booking data:** `BookingPageResponse` renders `booking.*` views on every JSON request just to collect the data, then throws the HTML away
-  - **marketing:** `public/home`, `about`, `contact`, `policies`, and the `partials/public-*` nav, footer, locale switcher, and plans
-  - **blog:** `public/blog/*`, `layouts/blog`, and the `components/blog-*` SEO and JSON-LD components
-  - **error pages:** `errors/401…503` and `errors/layout`
-  - **emails:** 7 Mailables in `mail/*` (HTML and text versions), plus 2 notifications that use Laravel's `MailMessage`/markdown
-  - **PDFs:** 11 classes call dompdf with `exports/*` views (case report, patient record, analytics, income statement, exercise program, …), including the `arabic-text` workaround
+- The portals, auth, booking, and the public app pages are React on the shadcn kit (`resources/js/spa`, `components/ui` + `components/common`).
+- **Blade is still used for** (`resources/views`, 101 files):
+  - **SPA host documents (4 + `spa/` 4):** `spa.blade.php`, `spa-auth`, `spa-booking`, `spa-public`, and `spa/partials/*`
+  - **booking data (27):** `BookingPageResponse` renders `booking.*` views on every JSON request just to collect the data, then throws the HTML away
+  - **marketing (`public/`, 14 with blog):** `public/home`, `about`, `contact`, `policies`, `public/partials/*`, plus `partials/public-*` (nav, footer, locale switcher, i18n script, plans) and `partials/favicon`
+  - **blog:** `public/blog/*`, `layouts/blog`, and `components/blog-*` (SEO head, JSON-LD, image)
+  - **error pages (9):** `errors/401…503` and `errors/layout`
+  - **emails (9):** 7 Mailables in `mail/*` (HTML and text), plus 2 notifications on Laravel's `MailMessage`/markdown
+  - **PDFs (15):** 11 classes call dompdf with `exports/*` views, including the `arabic-text` workaround
+  - **shared Blade components (11):** `csp-bootstrap`, `heartbeat-loader`, `logo-loader`, `phone-country-input-static`, `turnstile-scripts`, `turnstile-widget`, and the 5 `blog-*`
 - **Two CSS systems:** the Tailwind kit for the app, and plain CSS for the marketing site, errors, and login loaders (`public/css/public`, `public-home.css`, `errors.css`, `login.css`, `heartbeat-loader.css`, `logo-loader.css`, and `resources/css/*.css`).
 - **Translations live in two places:** Laravel's `lang/en` and `lang/ar` for Blade and emails, and `lib/i18n` for React.
+- **Routes:** marketing and blog routes are both in `routes/web.php`.
 
 ## 2. What “done” means (the ending flags)
 
@@ -27,7 +45,7 @@
 |---|---|---|
 | R1 | `resources/views` does not exist. No PHP code calls `view()`, `response()->view()`, `View::make()`, `Route::view()`, `View::composer()`, or `Pdf::loadView()`. | `BladeFreeGuardTest` |
 | R2 | Every HTML document is built from Vite-built HTML templates. Laravel fills them with data. It does not lay anything out. | `SpaDocumentTest` + `BladeFreeGuardTest` |
-| R3 | Marketing and blog pages return full HTML before any JavaScript runs: title, meta description, canonical, hreflang, OG, JSON-LD, `<h1>`, and the body text. | `PublicSeoHtmlTest` |
+| R3 | Marketing and blog pages return full HTML before any JavaScript runs: title, meta description, canonical, hreflang, OG, JSON-LD, `<h1>`, and the body text. | `MarketingSeoHtmlTest` + `BlogSeoHtmlTest` |
 | R4 | Every email is a React Email template. Each Mailable gets its HTML and text from the renderer. | `MailRenderContractTest` |
 | R5 | Every PDF is a React print template rendered by headless Chromium. `barryvdh/laravel-dompdf` is not installed. | `PdfRenderContractTest` + `composer show barryvdh/laravel-dompdf` fails |
 | R6 | One design system: the marketing site, blog, emails, and PDFs read the same tokens as the app. No CSS outside the kit, the token files, and the domain canvases (FullCalendar, SurveyJS, pain map, Chart.js). `public/css/` does not exist. | `UiDebtGuardTest` + `PortalTokenGuardTest` (extended to `site/`, `mail/`, `print/`) |
@@ -41,13 +59,13 @@ When R1–R9 all pass, the frontend is React only.
 
 1. **Same repo, one Vite build.** React stays under `resources/js`. Nothing moves to its own repo or deploy. Auth stays Laravel session cookies (no tokens, no CORS).
 2. **One Node renderer service for everything rendered on the server.** One small Node process, `resources/js/renderer/server.ts`, built with Vite's SSR build. It runs as its own container next to PHP, reachable only on the internal network. It has 3 endpoints:
-   - `POST /page`: render a React page to HTML (marketing, blog)
+   - `POST /page`: render a React page to HTML (marketing, blog, errors)
    - `POST /mail`: render a React Email template to `{ html, text, subject }`
    - `POST /pdf`: render a React print template to HTML, then to PDF with headless Chromium (Puppeteer)
 
-   Laravel calls it through one class, `App\Core\Render\Renderer`, with a timeout, retries, and a health check. One service means one place to deploy, monitor, and test.
+   Laravel calls it through one class, `App\Core\Render\Renderer`, with a timeout, retries, and a health check.
 3. **Templates live in the same repo and use the same tokens and kit:**
-   - `resources/js/site/`: marketing and blog pages and the `components/site` kit
+   - `resources/js/site/`: marketing, blog and error pages, and the `site/components` kit
    - `resources/js/mail/`: React Email templates
    - `resources/js/print/`: PDF templates
 4. **Laravel prepares data, React lays it out.** A controller, Mailable, or export action builds a plain props array (validated by a PHP DTO or Resource) and passes it to the renderer or the host document. No HTML in PHP.
@@ -55,10 +73,11 @@ When R1–R9 all pass, the frontend is React only.
    - **Prerendered at build:** about, policies, the 500/502/503 pages, and the marketing home if its content is static.
    - **Server-rendered on request:** blog, contact, and home if it shows live plans. The HTML is cached and invalidated when a post or plan changes.
 6. **If the renderer is down, nothing is lost:**
-   - **Pages:** Laravel returns the same HTML document with the props embedded, and React renders on the client. The page loses only the server-rendered body for that request.
+   - **Pages:** Laravel returns the same HTML document with the props embedded, and React renders on the client.
    - **Mail and PDF jobs:** they are queued and retried.
    - **Health:** a check alerts when the renderer is down.
-7. **One page or template at a time, then delete its Blade view and CSS in the same commit.** Same rhythm as plan 7.
+7. **One page, mail, or export per commit, and delete its Blade view and CSS in the same commit.**
+8. **Kit rules:** everything new follows the SPA UI rules in `.cursor/rules/theralink.mdc` (shadcn token names, no `className`/`style` props on kit components, Lucide icons through `common/icons`, no hand-built overlays).
 
 ### 3.1 The standard check
 
@@ -68,159 +87,156 @@ npm run build                                   # app + site + renderer SSR bund
 npm run budget
 npm run test:renderer                           # renderer contract suite (Vitest, against the built bundle)
 php artisan test --compact tests/Unit/Architecture
-php artisan test --compact                      # full Pest
+PEST_DB_DATABASE=therapist_testing_<your-name> php artisan test --compact --parallel   # full Pest, your own DB
 ```
 
 A step is done when all six pass. In Pest, the renderer is replaced by `FakeRenderer` (it returns the props as JSON in a stable wrapper), except in the `Renderer` contract group, which CI runs against the real container.
 
+Node runs in the `vite-build` compose service: `docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm --no-deps vite-build sh -c "…"`. If `npm run build` fails with `EACCES` on `public/build`, another agent built as root: build as root too. If Pest fails with Postgres `out of shared memory`, re-run that folder without `--parallel` before treating it as a real failure.
+
+**During the parallel tracks:** other agents' half-done files are in the same working tree. Check your work as **HEAD + only your files** in a throwaway copy (`git archive HEAD` into the `vite-build` container's `/tmp`, then copy your changed files over), so someone else's broken file cannot fail your check or move your budget.
+
 ### 3.2 The tests this plan adds
 
-| Test | Where | What it fails on |
-|---|---|---|
-| `BladeFreeGuardTest` | `tests/Unit/Architecture/` | Report mode first: the number of `.blade.php` files or view calls goes **up**. Strict at Phase 10: any `.blade.php`, any view call, or `resources/views` existing. Replaces `BladeViewAllowlistGuardTest` from plan 7. |
-| `PublicSeoHtmlTest` | `tests/Feature/Site/` | For each marketing URL, one blog index, one category, and one article, in `en` and `ar`: no 200; `<title>`, `meta[name=description]`, canonical, hreflang, or JSON-LD missing or wrong; the `<h1>` or a known body sentence missing from the raw HTML. Uses a recorded renderer response, plus the real renderer in the contract group. |
-| `MailRenderContractTest` | `tests/Feature/Mail/` | A Mailable without a React template, a template that throws on its fixture props, empty HTML or text, an HTML part with no inlined styles, or a `dir="rtl"` missing on Arabic. |
-| `PdfRenderContractTest` | `tests/Feature/Exports/` | Each export: no `application/pdf`; the page count or a known string (checked with `pdftotext`, Arabic included) missing; dompdf still referenced. |
-| `RendererContractTest` | `resources/js/renderer/*.test.ts` | Each registered page, mail, and print template renders its fixture props without throwing and matches its stored structure snapshot (not a visual snapshot). |
-| `TranslationSourceGuardTest` | `tests/Unit/Architecture/` | A translation string hard-coded in `resources/js/**` instead of `t()`, a key used in React that does not exist in `lang/en` and `lang/ar`, or a JSON locale file committed by hand. |
-| `ErrorPagesBuildTest` | `tests/Feature/Errors/` | `public/build/errors/{500,502,503}.html` missing after build, or containing a script the page needs to show its message. |
+Each test is created in S0 as **its own file per area**, so tracks never edit the same test file.
 
-## 4. Phase overview
-
-| Phase | What | Rough size |
-|---|---|---|
-| 0 | Baseline counts and guards in report mode | ½ day |
-| 1 | The renderer service | 2–3 days |
-| 2 | SPA host documents without Blade | 1–2 days |
-| 3 | Booking data off Blade | 2–3 days |
-| 4 | One design system and one translation source for the site | 2–3 days |
-| 5 | Marketing pages to React (server-rendered) | 4–6 days |
-| 6 | Blog to React (server-rendered) | 3–5 days |
-| 7 | Error pages to React | 1 day |
-| 8 | Emails to React Email | 3–4 days |
-| 9 | PDFs to React + Chromium, remove dompdf | 4–6 days |
-| 10 | Delete the last Blade and CSS, make every guard strict | 1 day |
-
-Work in this order. Phases 1 and 4 are foundations. Do not start a page, mail, or PDF before them, or you will build one-off styles again.
+| Test | Where | Area | What it fails on |
+|---|---|---|---|
+| `BladeFreeGuardTest` | `tests/Unit/Architecture/` | all | Report mode: the number of `.blade.php` files or view calls goes **up** (ceilings stored in S0, lowered only in Z). Strict in Z: any `.blade.php`, any view call, or `resources/views` existing. |
+| `MarketingSeoHtmlTest` | `tests/Feature/Site/` | B | For each marketing URL in `en` and `ar`: no 200; `<title>`, `meta[name=description]`, canonical, hreflang, or JSON-LD missing or wrong; the `<h1>` or a known body sentence missing from the raw HTML. |
+| `BlogSeoHtmlTest` | `tests/Feature/Site/` | C | Same, for one blog index, one category, and one article. |
+| `MailRenderContractTest` | `tests/Feature/Mail/` | E | A Mailable without a React template, a template that throws on its fixture props, empty HTML or text, no inlined styles, or a `dir="rtl"` missing on Arabic. |
+| `PdfRenderContractTest` | `tests/Feature/Exports/` | F | Each export: no `application/pdf`; the page count or a known string (checked with `pdftotext`, Arabic included) missing; dompdf still referenced. |
+| `RendererContractTest` | `resources/js/renderer/*.test.ts` | all | Each registered page, mail, and print template renders its fixture props without throwing and matches its stored structure snapshot (not a visual snapshot). One test file per registry file. |
+| `TranslationSourceGuardTest` | `tests/Unit/Architecture/` | all | A string hard-coded in `resources/js/**` instead of `t()`, a key used in React that is missing from `lang/en` and `lang/ar`, or a JSON locale file committed by hand. |
+| `ErrorPagesBuildTest` | `tests/Feature/Errors/` | D | `public/build/errors/{500,502,503}.html` missing after build, or needing a script to show its message. |
 
 ---
 
-## 5. Phases in detail
+## 4. Shared phases (one agent, in order)
 
-### Phase 0 — Baseline and guards
+### S0 — Baseline, guards, and fixtures
 
-- [ ] **0.1** Extend `scripts/ui-debt.sh` with:
+- [ ] **S0.1** Extend `scripts/ui-debt.sh` with:
   - `blade_views`: files under `resources/views`
   - `view_calls`: `view(`, `->view(`, `View::make(`, `Route::view(`, `View::composer(`, `loadView(` in `app/` and `routes/`
   - `site_css_lines`: lines in `public/css/**` and `resources/css/**`
   - `dompdf_refs`
   - `hardcoded_strings`: the count `TranslationSourceGuardTest` reports
-- [ ] **0.2** Add `BladeFreeGuardTest` in report mode with today's ceilings. Add `TranslationSourceGuardTest`, `PublicSeoHtmlTest`, `MailRenderContractTest`, and `PdfRenderContractTest` in report mode.
-- [ ] **0.3** Record what the current Blade output does, so you can prove the React version matches:
-  - **SEO:** for every public URL, store the current `<head>` facts (title, description, canonical, hreflang, OG, JSON-LD types) as fixtures for `PublicSeoHtmlTest`.
-  - **Mail:** for every Mailable, store the current subject, recipients, the text part, and the list of links.
-  - **PDF:** for every export, store the current page count and 3–5 key strings (from `pdftotext`).
-- [ ] **0.4** Standard check. Record the counts in section 7.
+- [ ] **S0.2** Add every test in section 3.2, in report mode, with today's ceilings. These are the only edits to their ceilings until Z.
+- [ ] **S0.3** Record what the current Blade output does, so each track can prove its React version matches. Put each area's fixtures in **its own folder**:
+  - **SEO** (`tests/Fixtures/seo/marketing/`, `tests/Fixtures/seo/blog/`): for every public URL, the `<head>` facts (title, description, canonical, hreflang, OG, JSON-LD types)
+  - **Mail** (`tests/Fixtures/mail/`): for every Mailable, the subject, recipients, text part, and links
+  - **PDF** (`tests/Fixtures/pdf/`): for every export, the page count and 3–5 key strings (from `pdftotext`)
+  - **Booking** (`tests/Feature/Booking/Snapshots/`): today's exact JSON for every booking screen (see Track A)
+- [ ] **S0.4** Standard check. Record the counts in section 8.
 
-### Phase 1 — The renderer service
+### S1 — The renderer service
 
-- [ ] **1.1** Add `resources/js/renderer/`:
-  - `server.ts`: a small HTTP server on `node:http` with no framework. It has `POST /page`, `/mail`, `/pdf`, and `GET /health`.
-  - `registry.ts`: maps a template name to its component and its props schema (`zod`). Unknown names return 404, and props that fail the schema return 422.
-  - Every request carries `locale` and `dir`. It renders with `react-dom/server` `renderToString` (pages) or React Email's `render` (mail).
-- [ ] **1.2** Build: add a Vite SSR build target (`vite build --ssr resources/js/renderer/server.ts`) to `npm run build`. Output goes to `bootstrap/ssr/renderer.mjs`. Client assets keep their manifest, so the server HTML links the right hashed files.
-- [ ] **1.3** PDF: Puppeteer with one browser kept open and a fresh page per job. A job renders the print template to HTML, loads it with `waitUntil: 'networkidle0'` and the print CSS, and calls `page.pdf({ format: 'A4', printBackground: true, displayHeaderFooter })`. Fonts (Manrope and an Arabic font) come from local files, never the network.
-- [ ] **1.4** Docker: add a `renderer` service to `docker-compose*.yml` (Node 22, Chromium, the fonts). It has no public port, a health check, and memory and CPU limits. Update `Dockerfile.prod` and `4-docker-build-deploy.md`.
-- [ ] **1.5** Laravel side: `App\Core\Render\Renderer` (interface) with `HttpRenderer` (timeout 5 s for pages and 30 s for PDFs, 2 retries, circuit breaker) and `FakeRenderer` for tests. Configure it in `config/renderer.php` (`RENDERER_URL`). Add it to the app health check.
-- [ ] **1.6** Add `RendererContractTest` and `npm run test:renderer`, starting with a `_health` template.
-- [ ] **1.7** Standard check.
+- [ ] **S1.1** Add `resources/js/renderer/`:
+  - `server.ts`: a small HTTP server on `node:http`, no framework, with `POST /page`, `/mail`, `/pdf`, and `GET /health`.
+  - **The registry is split per track,** so tracks never edit the same file: `registry/index.ts` merges `registry/marketing.ts` (B), `registry/blog.ts` (C), `registry/errors.ts` (D), `registry/mail.ts` (E), and `registry/print.ts` (F). Each starts as an empty map. An entry maps a template name to its component, its props schema (`zod`), and `static: true` when it is prerendered. Unknown names return 404; props that fail the schema return 422.
+  - Every request carries `locale` and `dir`. Pages render with `react-dom/server` `renderToString`, mail with React Email's `render`.
+- [ ] **S1.2** Build: add the Vite SSR target (`vite build --ssr resources/js/renderer/server.ts`) to `npm run build`, output `bootstrap/ssr/renderer.mjs`. Client assets keep their manifest, so the server HTML links the right hashed files.
+- [ ] **S1.3** PDF: Puppeteer with one browser kept open and a fresh page per job (`waitUntil: 'networkidle0'`, print CSS, `page.pdf({ format: 'A4', printBackground: true, displayHeaderFooter })`). Fonts (Manrope and an Arabic font) come from local files, never the network.
+- [ ] **S1.4** **Install every package the tracks will need, now:** `puppeteer`, `@react-email/components`, `@react-email/render`, `vitest`, and anything else a track lists. Tracks must not touch `package.json` or the lockfile.
+- [ ] **S1.5** Docker: add a `renderer` service to `docker-compose*.yml` (Node 22, Chromium, the fonts), with no public port, a health check, and memory and CPU limits. Update `Dockerfile.prod` and `4-docker-build-deploy.md`.
+- [ ] **S1.6** Laravel side: `App\Core\Render\Renderer` (interface) with `HttpRenderer` (timeout 5 s for pages and 30 s for PDFs, 2 retries, circuit breaker) and `FakeRenderer` for tests. Configure it in `config/renderer.php` (`RENDERER_URL`) and add it to the app health check.
+- [ ] **S1.7** Add `RendererContractTest` (one `*.test.ts` per registry file) and `npm run test:renderer`, starting with a `_health` template.
+- [ ] **S1.8** Standard check.
 
-### Phase 2 — SPA host documents without Blade
+### S2 — Host documents without Blade
 
-- [ ] **2.1** Replace `spa.blade.php`, `spa-auth`, `spa-booking`, `spa-public`, and `spa/partials/*` with Vite HTML entries under `resources/js/documents/`: `app.html`, `auth.html`, `booking.html`, `public.html`. Each has fixed placeholders: `<!--app-head-->`, `<!--app-body-->`, and `<script type="application/json" id="app-bootstrap"><!--app-data--></script>`.
-- [ ] **2.2** Move the inline bootstrap logic (`css-gate-critical`, `patient-theme-bootstrap`, `physio-theme-bootstrap`, `head-styles`) into a small `documents/boot.ts` that Vite inlines. It reads `data-portal` and `data-theme` from `app-bootstrap`.
-- [ ] **2.3** Add `App\Core\Spa\SpaDocument`. It loads the built HTML (cached in memory per deploy) and fills the placeholders with:
-  - the escaped bootstrap JSON (what `SpaShellBuilder` returns today)
-  - the CSP nonce on every inline script (replaces the `csp-bootstrap` component)
-  - `lang`, `dir`, `data-portal`, and `data-theme`
-  - the preload links from the Vite manifest
+- [ ] **S2.1** Replace `spa.blade.php`, `spa-auth`, `spa-booking`, `spa-public`, and `spa/partials/*` with Vite HTML entries under `resources/js/documents/`: `app.html`, `auth.html`, `booking.html`, `public.html`, plus `site.html` for the tracks' server-rendered pages. Each has fixed placeholders: `<!--app-head-->`, `<!--app-body-->`, and `<script type="application/json" id="app-bootstrap"><!--app-data--></script>`.
+- [ ] **S2.2** Move the inline bootstrap logic (`css-gate-critical`, `patient-theme-bootstrap`, `physio-theme-bootstrap`, `head-styles`) into a small `documents/boot.ts` that Vite inlines. It reads `data-portal` and `data-theme` from `app-bootstrap`.
+- [ ] **S2.3** Add `App\Core\Spa\SpaDocument`. It loads the built HTML (cached per deploy) and fills the placeholders with the escaped bootstrap JSON (what `SpaShellBuilder` returns today), the CSP nonce on every inline script (replaces the `csp-bootstrap` component), `lang`, `dir`, `data-portal`, `data-theme`, and the preload links from the Vite manifest. `SpaController` returns `SpaDocument::make(...)` instead of `view(...)`.
+- [ ] **S2.4** `SpaDocumentTest` gains: no Blade view is rendered (`View::shouldReceive('make')->never()`), the nonce is on every inline script, and the JSON is escaped (a `</script>` in the data cannot break out).
+- [ ] **S2.5** Delete the 4 `spa*.blade.php` files, `spa/partials/*`, and `components/csp-bootstrap`.
+- [ ] **S2.6** Standard check.
 
-  `SpaController` returns `SpaDocument::make(...)` instead of `view(...)`.
-- [ ] **2.4** `SpaDocumentTest` stays and gains: no Blade view is rendered (use `View::shouldReceive('make')->never()`), the nonce is present on every inline script, and the JSON is escaped (a `</script>` in the data cannot break out).
-- [ ] **2.5** Delete the 4 `spa*.blade.php` files and `spa/partials/*`. Lower the counts.
-- [ ] **2.6** Standard check.
+### S3 — One design system and one translation source for the site
 
-### Phase 3 — Booking data off Blade
+- [ ] **S3.1** Tokens: the site uses the app's tokens (`tokens.css`, shadcn names). Add **now** everything marketing, blog, mail, and print need that the app lacks (display font sizes, section spacing, the hero gradient, print page tokens). **Tracks must not edit `tokens.css`.**
+- [ ] **S3.2** Build `resources/js/site/components/` on the kit, following the SPA UI rules:
+  - **layout:** `SiteLayout`, `SiteNav` (with `LocaleSwitcher`), `SiteFooter`
+  - **sections:** `Hero`, `Section`, `FeatureGrid`, `ClinicalRecordShowcase`, `ClosingCta`, `WaitingListForm`
+  - **reused from the app:** `PlanComparison` on `PricingCard` and `ComparisonTable`
+  - **content:** `Prose` (blog and policies body), `BlogCard`, `BlogToc`, `BlogPagination`, `ArticleMeta`
+  - **head:** `Seo` (title, description, canonical, hreflang, OG, Twitter) and `JsonLd` (Organization, WebSite, BlogPosting, CollectionPage, BreadcrumbList)
+  - **mail and print shells:** `mail/MailLayout` and `print/PrintLayout` (A4, margins, `DocumentHeader`, `Logo`, `FooterFixed`, `FooterConfidential`), with print variants of `Table`, `DescriptionList` and `Badge`
+- [ ] **S3.3** Add `site/`, `mail/`, and `print/` to `DesignSystemContractGuardTest`, `ComponentKitGuardTest`, and `PortalTokenGuardTest`, strict from the start (all new code).
+- [ ] **S3.4** Translations: `npm run i18n:build` turns `lang/{en,ar}/*.php` into `resources/js/generated/i18n/{en,ar}.json` with `php artisan i18n:export`. It runs inside `npm run build` and is git-ignored. `lib/i18n` loads those files. Move every React-only string that is not in `lang/` yet into `lang/`, then delete the React copies.
+- [ ] **S3.5** **Create one translation file per track,** empty: `lang/{en,ar}/site.php` (shared nav and footer strings go here now), `marketing.php` (B), `blog.php` (C), `errors.php` (D), `mail.php` (E), `print.php` (F). A track adds keys only to its own file.
+- [ ] **S3.6** `TranslationSourceGuardTest` strict for `site/`, `mail/`, and `print/`; report mode for `spa/`.
+- [ ] **S3.7** Standard check.
+
+### S4 — Shared render paths and route split
+
+- [ ] **S4.1** Server-render path: `App\Core\Render\SitePage` calls `Renderer::page($name, $props)`, puts the result into `documents/site.html`, and the client hydrates with `hydrateRoot`. It caches the HTML per URL and locale (`SitePageCache`, with `forget(...)`). If the renderer is down, it returns the document with the props embedded and the client renders it.
+- [ ] **S4.2** Prerender path: `npm run build` runs `renderer/prerender.ts` for every registry entry with `static: true` (from all registry files) and writes `public/build/site/{locale}/{page}.html` or `public/build/errors/{code}.html`. Laravel or nginx serves them. Tracks add pages by adding registry entries, not by editing `prerender.ts`.
+- [ ] **S4.3** Split `routes/web.php` so each track owns its own route file: `routes/site.php` (marketing, B), `routes/blog.php` (C), and the booking routes in `routes/booking.php` (A), each loaded from `bootstrap/app.php`. No behavior change; `php artisan route:list` is identical before and after (compare the output).
+- [ ] **S4.4** Mail and PDF bases: `App\Core\Mail\ReactMailable` (abstract; `template()` + `props()`, `content()` calls `Renderer::mail(...)`) and `App\Core\Pdf\PdfRenderer` (`Renderer::pdf(...)` returns the bytes). Tracks E and F only subclass and call them.
+- [ ] **S4.5** Add the dev-only previews `/_dev/mail/{template}` and `/_dev/print/{template}`, which render each registered template with its fixture props. Not exposed in production.
+- [ ] **S4.6** Standard check. **Commit, then tell the track agents to start.**
+
+---
+
+## 5. Parallel tracks (one agent each, all at the same time after S4)
+
+Every track follows the same loop for each item: build it from the kit, register it in **its own** registry file, add its strings to **its own** `lang` file, prove it against its S0 fixture, delete its Blade views and CSS, standard check, commit (one item per commit, `git commit -- <your paths>`).
+
+### Track A — Booking data off Blade
 
 Today `BookingPageResponse::make()` renders `booking.*` views so the composers run, then serializes the view data with `BookingViewSerializer`. The views are the real source of the data. Turn that around.
 
-- [ ] **3.1** For each booking screen (landing, location, time, times, details, code, review, done, closed, inactive, taken, notice, manage, manage-confirm, manage-gone, manage-limited), write a test that records today's JSON response exactly. These tests must pass before **and** after this phase.
-- [ ] **3.2** Move what `BookingHeaderComposer` and the view composers add into `App\Domains\Booking\Presentation\BookingScreenData` (one method per screen, returning a typed array). `BookingPageResponse` calls it directly, with no `view()`.
-- [ ] **3.3** For non-JSON requests, return `SpaDocument::make('booking', …)` with the same data embedded, so the first paint needs no extra request.
-- [ ] **3.4** Delete `View::composer('booking.layout', …)`, `BookingHeaderComposer`, every `resources/views/booking/**` file, and the Blade-only parts of `BookingViewSerializer`.
-- [ ] **3.5** Run the same check for `BookingManageController`, `AppointmentLinkController`, and `ExerciseShareController`. Any `view()` left there goes the same way.
-- [ ] **3.6** Standard check. `tests/Feature/Booking` must stay green without changes.
+- [ ] **A.1** The S0 snapshot tests for every booking screen (landing, location, time, times, details, code, review, done, closed, inactive, taken, notice, manage, manage-confirm, manage-gone, manage-limited) pass before you start and after every commit.
+- [ ] **A.2** Move what `BookingHeaderComposer` and the view composers add into `App\Domains\Booking\Presentation\BookingScreenData` (one method per screen, returning a typed array). `BookingPageResponse` calls it directly, with no `view()`.
+- [ ] **A.3** For non-JSON requests, return `SpaDocument::make('booking', …)` with the same data embedded, so the first paint needs no extra request.
+- [ ] **A.4** Delete `View::composer('booking.layout', …)`, `BookingHeaderComposer`, every `resources/views/booking/**` file, and the Blade-only parts of `BookingViewSerializer`.
+- [ ] **A.5** Do the same for `BookingManageController`, `AppointmentLinkController`, and `ExerciseShareController`.
+- [ ] **A.6** Standard check. `tests/Feature/Booking` stays green without changes.
 
-### Phase 4 — One design system and one translation source for the site
-
-- [ ] **4.1** Tokens: the marketing site uses the same `@theme` tokens as the app. Add only what marketing really needs and the app does not (display font sizes, section spacing, and the hero gradient as a token). Put them in `tokens.css`, not in a site file.
-- [ ] **4.2** Build `resources/js/site/components/` on the kit, following the same rules: no `className` or `style` props, Tailwind inside, tokens only.
-  - **layout:** `SiteLayout`, `SiteNav` (with `LocaleSwitcher`), `SiteFooter`
-  - **sections:** `Hero`, `Section`, `FeatureGrid`, `ClinicalRecordShowcase`, `ClosingCta`, `WaitingListForm`
-  - **reused from the app:** `PlanComparison` reuses `PricingCard` and `ComparisonTable`
-  - **content:** `Prose` (blog and policies body), `BlogCard`, `BlogToc`, `BlogPagination`, `ArticleMeta`
-  - **head:** `Seo` (title, description, canonical, hreflang, OG, Twitter) and `JsonLd` (Organization, WebSite, BlogPosting, CollectionPage, BreadcrumbList)
-- [ ] **4.3** Add `site/` to `DesignSystemContractGuardTest`, `ComponentKitGuardTest`, and `PortalTokenGuardTest`, strict from the start (it is all new code).
-- [ ] **4.4** Translations: `npm run i18n:build` turns `lang/{en,ar}/*.php` into `resources/js/generated/i18n/{en,ar}.json` with a small PHP script (`php artisan i18n:export`). It runs as part of `npm run build` and is git-ignored. `lib/i18n` loads those files. Move every React-only string that is not in `lang/` yet into `lang/`, then delete the React copies.
-- [ ] **4.5** Add `TranslationSourceGuardTest` strict for `site/`, `mail/`, and `print/`, and in report mode for `spa/`.
-- [ ] **4.6** Standard check.
-
-### Phase 5 — Marketing pages to React
-
-For **each page**: build it in `site/pages/` from `site/components`, register it in the renderer, and switch the route to the server-render path. Then prove the SEO facts match the Phase 0 fixtures, delete the Blade view, its partials, and its CSS, and commit (one page per commit).
+### Track B — Marketing pages
 
 | ✓ | URL | Blade today | Render | CSS to delete | Notes |
 |---|---|---|---|---|---|
-| [ ] | `/{locale}/about` | `public/about` | Prerendered at build | its part of `public/css/public/*` | `Route::view` becomes a static file Laravel serves with the right headers. |
+| [ ] | `/{locale}/about` | `public/about` | Prerendered (`static: true`) | its part of `public/css/public/*` | `Route::view` becomes a static file served with the right headers. |
 | [ ] | `/{locale}/policies` | `public/policies` | Prerendered | `policies.css` | Long text goes through `Prose`. |
-| [ ] | `/{locale}/home` | `public/home`, `partials/public-subscription-plans`, `public/partials/clinical-record`, `closing-cta`, `waiting-list-section`, `organization-json-ld`, `site-verification` | Server-rendered, cached | `public-home.css`, `home.css`, `waiting-list.css` | Plans come from the DB, so cache the HTML and clear it when a plan changes. The waiting-list form posts to the existing route as JSON. |
-| [ ] | `/{locale}/contact` | `public/contact` | Server-rendered (CSRF and Turnstile) | `contact.css`, `contact-phone-picker.css` | The form posts JSON to `contact.store`. 422 errors go through the shared helper. The phone picker is the kit's `PhoneCountryInput`. |
-| [ ] | Shared nav, footer, locale switcher, favicon, i18n script | `partials/public-nav`, `public-footer`, `public-locale-switcher`, `public-i18n-script`, `favicon` | Part of `SiteLayout` | the rest of `public/css/public/*` | The favicon tags move into the HTML template. |
+| [ ] | `/{locale}/home` | `public/home`, `partials/public-subscription-plans`, `public/partials/clinical-record`, `closing-cta`, `waiting-list-section`, `organization-json-ld`, `site-verification` | Server-rendered, cached | `public-home.css`, `home.css`, `waiting-list.css` | Plans come from the DB: clear the cache when a plan changes. The waiting-list form posts to the existing route as JSON. |
+| [ ] | `/{locale}/contact` | `public/contact` | Server-rendered (CSRF and Turnstile) | `contact.css`, `contact-phone-picker.css` | Posts JSON to `contact.store`; 422 errors through the shared helper; the phone picker is the kit's `PhoneCountryInput`. |
+| [ ] | Shared nav, footer, locale switcher, favicon, i18n script | `partials/public-nav`, `public-footer`, `public-locale-switcher`, `public-i18n-script`, `favicon` | Part of `SiteLayout` (built in S3) | the rest of `public/css/public/*` | Delete the partials when the last marketing page stops using them. |
 
-- [ ] **5.1** Server-render path: `App\Core\Render\SitePage` calls `Renderer::page($name, $props)`, puts the result into `documents/site.html` (with the same placeholders as Phase 2), and the client hydrates it with `hydrateRoot`. It caches the HTML per URL and locale. If the renderer is down, it returns the document with the props embedded, and the client renders it.
-- [ ] **5.2** Prerender path: `npm run build` runs `renderer/prerender.ts` for every page marked `static` and writes `public/build/site/{locale}/{page}.html`. Laravel or nginx serves those files.
-- [ ] **5.3** Sitemap, `llms.txt`, and the feed stay in `BlogSeoController`. They already return strings, not views.
-- [ ] **5.4** After the last page: `PublicSeoHtmlTest` is strict for marketing. Standard check.
+- [ ] **B.1** Sitemap, `llms.txt`, and the feed stay in `BlogSeoController`; they return strings, not views (no change needed).
+- [ ] **B.2** After the last page: `MarketingSeoHtmlTest` strict. Standard check.
 
-### Phase 6 — Blog to React
+### Track C — Blog
 
 | ✓ | URL | Blade today | Notes |
 |---|---|---|---|
-| [ ] | `/{locale}/blog` | `public/blog/index`, `partials/card`, `partials/pagination`, `layouts/blog`, `components/blog-collection-json-ld`, `blog-seo-head` | `BlogCard`, `BlogPagination`, `JsonLd` CollectionPage. Cache per page and clear it on publish. |
+| [ ] | `/{locale}/blog` | `public/blog/index`, `partials/card`, `partials/pagination`, `layouts/blog`, `components/blog-collection-json-ld`, `blog-seo-head` | `BlogCard`, `BlogPagination`, `JsonLd` CollectionPage. Cache per page, clear on publish. |
 | [ ] | `/{locale}/blog/category/{slug}` | same views | Same page with a category filter. Breadcrumb JSON-LD. |
 | [ ] | `/{locale}/blog/{slug}` | `public/blog/show`, `partials/toc`, `components/blog-article-json-ld`, `blog-json-ld`, `blog-image` | `Prose`, `BlogToc`, `ArticleMeta`, `JsonLd` BlogPosting. Responsive images through `BlogImage` with the same `srcset` and the `blog.media` route. |
-| [ ] | Blog preview (`blog.preview`, `blog.preview.open`) | `public/blog/show` | Same page component with `noindex` and no cache. |
+| [ ] | Blog preview (`blog.preview`, `blog.preview.open`) | `public/blog/show` | Same page component, `noindex`, no cache. |
 
-- [ ] **6.1** `BlogController` builds props through an API Resource (`BlogArticleResource`, `BlogIndexResource`) and returns `SitePage::make(...)`. The article body is stored HTML today, so render it through `Prose` with the same sanitizer the Blade view uses. Do not add a second sanitizer.
-- [ ] **6.2** Clear the cache when a blog post or category is saved, published, or deleted (model events → `SitePageCache::forget(...)`).
-- [ ] **6.3** Delete `public/blog/**`, `layouts/blog`, `components/blog-*`, and `blog.css`.
-- [ ] **6.4** `PublicSeoHtmlTest` is strict for the blog. Standard check.
+- [ ] **C.1** `BlogController` builds props through API Resources (`BlogArticleResource`, `BlogIndexResource`) and returns `SitePage::make(...)`. The article body is stored HTML, so render it through `Prose` with the same sanitizer the Blade view uses. Do not add a second sanitizer.
+- [ ] **C.2** Clear the cache when a post or category is saved, published, or deleted (model events → `SitePageCache::forget(...)`).
+- [ ] **C.3** Delete `public/blog/**`, `layouts/blog`, `components/blog-*`, and `blog.css`.
+- [ ] **C.4** `BlogSeoHtmlTest` strict. Standard check.
 
-### Phase 7 — Error pages to React
+### Track D — Error pages
 
-- [ ] **7.1** React's `ErrorPage` (already the SPA page for `/errors/{code}`) becomes the only error UI. Move it to `site/pages/ErrorPage.tsx`, or share it between `site/` and `spa/`, with one component per code group (4xx, 419, 429, 5xx, 503 maintenance).
-- [ ] **7.2** HTML errors that Laravel can still render (401, 402, 403, 404, 419, 429): in `bootstrap/app.php`, `withExceptions(...)->render(...)` returns `SpaDocument::make('public', ['error' => $code])` with the right status. JSON and API requests keep the JSON error.
-- [ ] **7.3** 500, 502, and 503 cannot depend on PHP or the renderer, so they are prerendered at build into `public/build/errors/{500,502,503}.html` with inline CSS and no JS needed to read the message. Point the nginx `error_page` directives at them. Laravel's own 500 handler returns the same file.
-- [ ] **7.4** Maintenance mode: `php artisan down` must not use `--render` (it needs a Blade view). Run `php artisan down` without it, and have nginx serve `503.html` while `storage/framework/down` exists. Write this down in `4-docker-build-deploy.md`.
-- [ ] **7.5** Delete `resources/views/errors/**`, `public/css/errors.css`, `heartbeat-loader.css`, `logo-loader.css`, and `login.css` (check that React does not import them first).
-- [ ] **7.6** `ErrorPagesBuildTest` and `tests/Feature/Errors` green. Standard check.
+- [ ] **D.1** React's `ErrorPage` becomes the only error UI. Move it to `site/pages/ErrorPage.tsx` (the SPA's `/errors/{code}` route imports it from there), with one component per code group (4xx, 419, 429, 5xx, 503 maintenance).
+- [ ] **D.2** HTML errors Laravel can still render (401, 402, 403, 404, 419, 429): in `bootstrap/app.php`, `withExceptions(...)->render(...)` returns `SpaDocument::make('public', ['error' => $code])` with the right status. JSON and API requests keep the JSON error.
+- [ ] **D.3** 500, 502, and 503 must not depend on PHP or the renderer: register them in `registry/errors.ts` with `static: true`, so S4's prerender writes `public/build/errors/{500,502,503}.html` with inline CSS and no JS needed to read the message. Point the nginx `error_page` directives at them; Laravel's own 500 handler returns the same file.
+- [ ] **D.4** Maintenance mode: `php artisan down` without `--render` (it needs a Blade view); nginx serves `503.html` while `storage/framework/down` exists. Write the deploy note in this track's progress row; Z copies it into `4-docker-build-deploy.md`.
+- [ ] **D.5** Delete `resources/views/errors/**`, `public/css/errors.css`, `heartbeat-loader.css`, `logo-loader.css`, and `login.css` (check React does not import them first), and the `heartbeat-loader` / `logo-loader` Blade components if nothing else uses them (otherwise leave them for Z).
+- [ ] **D.6** `ErrorPagesBuildTest` and `tests/Feature/Errors` green. Standard check.
 
-### Phase 8 — Emails to React Email
+### Track E — Emails
 
-Add `@react-email/components` and `@react-email/render`. Templates live in `resources/js/mail/`. Each has a `zod` props schema and fixture props, and uses `MailLayout` (logo, footer, `dir`, the tokens turned into inline styles by React Email's Tailwind support).
+Templates live in `resources/js/mail/`, registered in `registry/mail.ts`. Each has a `zod` props schema and fixture props, and uses `MailLayout`.
 
-- [ ] **8.1** `App\Core\Mail\ReactMailable` (abstract) extends `Mailable`. A subclass implements `template(): string` and `props(): array`. `content()` calls `Renderer::mail(...)` and sets HTML, text, and subject from the result. Mailables are already queued, so a renderer outage means a retry, not a lost email.
-- [ ] **8.2** Convert one per commit, and check each against its Phase 0 fixture (subject, recipients, links, and the text part):
+- [ ] **E.1** Convert one per commit to `ReactMailable`, checked against its S0 fixture (subject, recipients, links, text part):
 
 | ✓ | Mailable | Blade today |
 |---|---|---|
@@ -228,66 +244,90 @@ Add `@react-email/components` and `@react-email/render`. Templates live in `reso
 | [ ] | Contact form received | `mail/contact-form-received`, `-text` |
 | [ ] | Contact submission (to admin) | `mail/contact-submission` |
 | [ ] | Monthly neglected cases report | `mail/monthly-neglected-cases-report`, `-text` |
-| [ ] | `PatientCaseReportMail` (with the PDF attachment from Phase 9) | `mail/patient-case-report`, `-text` |
-| [ ] | The 2 notifications on `MailMessage`/markdown (find them with `grep -rn "new MailMessage\|->markdown(" app`) | Laravel's vendor mail views |
-| [ ] | Appointment reminder preview (`components/appointment-reminder-preview`) | Preview in Physio settings. It becomes a kit component in the app that renders the same text the reminder sends. |
+| [ ] | `PatientCaseReportMail` | `mail/patient-case-report`, `-text` |
+| [ ] | The 2 notifications on `MailMessage`/markdown (`grep -rn "new MailMessage\|->markdown(" app`) | Laravel's vendor mail views |
+| [ ] | Appointment reminder preview (`components/appointment-reminder-preview`) | A kit component in the app that renders the same text the reminder sends. |
 
-- [ ] **8.3** Add a dev-only mail preview: `/_dev/mail/{template}` renders each template with its fixture, next to `/_components`. It is not exposed in production.
-- [ ] **8.4** Delete `resources/views/mail/**`. Set `config/mail.php` `markdown.paths` to an empty array, so nothing can fall back to Laravel's markdown mail views. `MailRenderContractTest` is strict.
-- [ ] **8.5** Standard check.
+  `PatientCaseReportMail` keeps attaching the PDF by calling the same export action as today. Track F changes how that action renders; this track changes only the email body. Neither waits for the other.
+- [ ] **E.2** Delete `resources/views/mail/**`. Set `config/mail.php` `markdown.paths` to `[]`, so nothing can fall back to Laravel's markdown mail views. `MailRenderContractTest` strict.
+- [ ] **E.3** Standard check.
 
-### Phase 9 — PDFs to React + Chromium
+### Track F — PDFs
 
-Templates live in `resources/js/print/`. They use `PrintLayout` (A4, margins, `DocumentHeader`, `Logo`, `FooterFixed`, `FooterConfidential`), print CSS from the same tokens, and the kit's `Table`, `DescriptionList`, and `Badge` in print variants. Chromium shapes Arabic natively, so `exports/partials/arabic-text` and its PHP helper go away.
+Templates live in `resources/js/print/`, registered in `registry/print.ts`, on `PrintLayout`. Chromium shapes Arabic natively, so `exports/partials/arabic-text` and its PHP helper go away.
 
-- [ ] **9.1** `App\Core\Pdf\PdfRenderer` calls `Renderer::pdf($template, $props, $options)` and returns the bytes. Every export action builds props instead of passing models to a view.
-- [ ] **9.2** Convert one export per commit and check it against its Phase 0 fixture (page count within ±1, key strings, and Arabic strings):
+- [ ] **F.1** Every export action builds props and calls `PdfRenderer` instead of passing models to a view. Convert one per commit, checked against its S0 fixture (page count within ±1, key strings, Arabic strings). List all 11 call sites first with `grep -rn "Pdf::\|loadView" app`; some share a template.
 
 | ✓ | Export | Blade today |
 |---|---|---|
 | [ ] | Physio analytics report (`ExportPhysioAnalyticsPdfAction`) | `exports/analytics-report` |
 | [ ] | Income statement report | `exports/income-statement-report` |
 | [ ] | Case report | `exports/case-report` |
-| [ ] | Patient case report (also attached to `PatientCaseReportMail`) | `exports/patient-case-report` |
+| [ ] | Patient case report (also attached by `PatientCaseReportMail`) | `exports/patient-case-report` |
 | [ ] | Therapist export case report | `exports/therapist-export-case-report` |
 | [ ] | Patient record | `exports/patient-record` |
 | [ ] | Patient session report | `exports/patient-session-report` |
 | [ ] | Exercise program (with exercise images) | `exports/exercise-program` |
 
-  Start by listing all 11 call sites with `grep -rn "Pdf::\|loadView" app`. Some actions share a template.
-- [ ] **9.3** Large exports (patient record, analytics) stay queued, as they are today with `tests/Feature/Exports` and `ExportDownloadUrlController`. Only the render call changes.
-- [ ] **9.4** `composer remove barryvdh/laravel-dompdf`. Delete `config/dompdf.php`, `resources/views/exports/**`, and the dompdf font cache. `PdfRenderContractTest` is strict.
-- [ ] **9.5** Standard check.
-
-### Phase 10 — Final
-
-- [ ] **10.1** Delete what is left:
-  - `resources/views` (should be empty) and `public/css/`
-  - `resources/css/booking-public.css`, `public-exercise-share.css`, `filament-panel.css`, `theralink-theme.css` (if plan 7 Stage 9 did not already)
-  - their Vite inputs
-- [ ] **10.2** Make strict: `BladeFreeGuardTest`, `TranslationSourceGuardTest` (all of `resources/js`), and every count in `scripts/ui-debt.sh` at 0.
-- [ ] **10.3** Check that `config/view.php` and the `view:cache` step in the Docker build still work with no views (Laravel needs the config; it does not need any views). Remove the `view:cache` step if it fails on an empty folder.
-- [ ] **10.4** Update the docs:
-  - `2-repo-structure-backend-frontend.md`: "Laravel = API, sessions, jobs, webhooks, files, page data. React = every UI, including site, mail, and print."
-  - `4-docker-build-deploy.md`: the renderer service, Chromium, fonts, and the prerendered error pages.
-- [ ] **10.5** Standard check passes in CI. Mark this file **Done**.
+- [ ] **F.2** Large exports (patient record, analytics) stay queued, as today (`tests/Feature/Exports`, `ExportDownloadUrlController`). Only the render call changes.
+- [ ] **F.3** `composer remove barryvdh/laravel-dompdf` (the only composer change any track makes). Delete `config/dompdf.php`, `resources/views/exports/**`, and the dompdf font cache. `PdfRenderContractTest` strict.
+- [ ] **F.4** Standard check.
 
 ---
 
-## 6. Rules while you work
+## 6. File ownership during the tracks
 
-- **Never** add a `.blade.php` file. `BladeFreeGuardTest` counts only go down.
-- **Never** put HTML in PHP strings to get around the rule. A PHP class prepares data, and React renders it.
-- A mail, PDF, or site block that looks like an app block reuses the kit component (with a `print` or `mail` variant if needed). It does not copy it.
-- Every string a person reads comes from `lang/`. Never hard-code it in a template.
-- Before changing a page, mail, or PDF, its Phase 0 fixture must exist and pass against the old Blade version.
-- One page, mail, or export per commit. The commit message names the Blade view and the CSS deleted.
-- Verification is the standard check only. No screenshots and no manual walkthroughs.
+A track edits only the files in its row. If it needs something from a shared file, it does not edit it: it adds a **new** file in its own area, or writes the request in its progress row for Z. New files never conflict.
 
-## 7. Progress log
+| Owner | Owns |
+|---|---|
+| **A** | `app/Domains/Booking/**`, `BookingPageResponse`, `BookingManageController`, `AppointmentLinkController`, `ExerciseShareController`, `routes/booking.php`, `resources/views/booking/**`, `tests/Feature/Booking/**` |
+| **B** | `resources/js/site/pages/marketing/**`, `renderer/registry/marketing.ts`, `routes/site.php`, marketing controllers, `lang/*/marketing.php`, `resources/views/public/` (not `blog/`), `partials/public-*`, `partials/favicon`, the marketing CSS, `tests/Feature/Site/MarketingSeoHtmlTest.php` |
+| **C** | `resources/js/site/pages/blog/**`, `renderer/registry/blog.ts`, `routes/blog.php`, `BlogController`, blog Resources and model cache events, `lang/*/blog.php`, `resources/views/public/blog/**`, `layouts/blog`, `components/blog-*`, `blog.css`, `tests/Feature/Site/BlogSeoHtmlTest.php` |
+| **D** | `resources/js/site/pages/ErrorPage.tsx` (+ the SPA route's import), `renderer/registry/errors.ts`, the exception render in `bootstrap/app.php`, nginx `error_page`, `lang/*/errors.php`, `resources/views/errors/**`, the error and loader CSS, `tests/Feature/Errors/**` |
+| **E** | `resources/js/mail/**`, `renderer/registry/mail.ts`, `app/Mail/**`, the 2 mail notifications, `config/mail.php`, `lang/*/mail.php`, `resources/views/mail/**`, `tests/Feature/Mail/**` |
+| **F** | `resources/js/print/**`, `renderer/registry/print.ts`, the export actions, `composer.json` (dompdf removal only), `config/dompdf.php`, `lang/*/print.php`, `resources/views/exports/**`, `tests/Feature/Exports/**` |
+| **Shared (S0–S4 and Z only)** | `package.json` and lockfile, Docker files, `tokens.css`, `site/components/**`, `mail/MailLayout`, `print/PrintLayout`, `renderer/server.ts`, `renderer/registry/index.ts`, `renderer/prerender.ts`, `documents/**`, `SpaDocument`, `SitePage`, `Renderer`, `routes/web.php`, `bootstrap/app.php` (except D's exception render), every guard ceiling, `scripts/ui-debt.sh`, `4-docker-build-deploy.md`, Blade files used by more than one track (`turnstile-*`, `phone-country-input-static`, `heartbeat-loader`, `logo-loader` when shared) |
 
-Fill this in at the end of each phase with the output of `scripts/ui-debt.sh`.
+**Rules for every track agent:**
 
-| Date | Phase | `blade_views` | `view_calls` | `site_css_lines` | `dompdf_refs` | `hardcoded_strings` | Notes |
-|---|---|---|---|---|---|---|---|
-| | 0 | | | | | | |
+- Work only in your track. Commit with `git commit -- <your paths>`, never a bare `git commit`: the index is shared.
+- Do not lower guard ceilings or edit `scripts/ui-debt.sh`. A count going down never fails a report-mode guard; Z sets the final numbers.
+- Do not run `npm install`, `composer require`, or `npx shadcn add`. If a package or primitive is missing, write it in your progress row and stop that item.
+- Run Pest on your own database (`PEST_DB_DATABASE=therapist_testing_<track>`), and check builds as HEAD + your files (section 3.1).
+- Update only your own row in section 8.
+
+---
+
+## 7. Final phase Z (one agent, after every track is ✅)
+
+- [ ] **Z.1** Delete what is left:
+  - the Blade components several tracks used (`turnstile-*`, `phone-country-input-static`, and the loaders if still there), then `resources/views` (should now be empty) and `public/css/`
+  - `resources/css/booking-public.css` and `public-exercise-share.css`, and their Vite inputs
+- [ ] **Z.2** Make strict: `BladeFreeGuardTest`, `TranslationSourceGuardTest` (all of `resources/js`), and every count in `scripts/ui-debt.sh` at 0.
+- [ ] **Z.3** Check that `config/view.php` and the `view:cache` step in the Docker build still work with no views. Remove `view:cache` if it fails on an empty folder.
+- [ ] **Z.4** Apply what the tracks wrote down for shared files (section 8 rows), then update the docs:
+  - `2-repo-structure-backend-frontend.md`: "Laravel = API, sessions, jobs, webhooks, files, page data. React = every UI, including site, mail, and print."
+  - `4-docker-build-deploy.md`: the renderer service, Chromium, fonts, the prerendered error pages, and Track D's maintenance-mode note.
+- [ ] **Z.5** Standard check passes in CI. Mark this file **Done**.
+
+---
+
+## 8. Progress log
+
+Each agent updates only its own row. Counts are the output of `scripts/ui-debt.sh`.
+
+| Phase / track | Status | Agent / date | `blade_views` | `view_calls` | `site_css_lines` | `dompdf_refs` | `hardcoded_strings` | Notes and requests for Z |
+|---|---|---|---|---|---|---|---|---|
+| S0 Baseline | | | | | | | | |
+| S1 Renderer | | | | | | | | |
+| S2 Host documents | | | | | | | | |
+| S3 Design system + i18n | | | | | | | | |
+| S4 Render paths + routes | | | | | | | | |
+| A Booking data | | | | | | | | |
+| B Marketing | | | | | | | | |
+| C Blog | | | | | | | | |
+| D Error pages | | | | | | | | |
+| E Emails | | | | | | | | |
+| F PDFs | | | | | | | | |
+| Z Final | | | | | | | | |
