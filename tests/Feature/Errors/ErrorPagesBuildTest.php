@@ -13,7 +13,7 @@ declare(strict_types=1);
 | their CSS inline, and show their message with no script: nginx serves them
 | when PHP or the renderer is down.
 |
-| Skipped until Track D registers the error pages with static: true.
+| registry/errors.ts registers them with static: true and hydrate: false (Track D).
 |
 */
 
@@ -35,4 +35,4 @@ test('the error page is prerendered at build and readable without javascript', f
         ->and($document->querySelector('link[rel="stylesheet"]'))->toBeNull()
         ->and(trim((string) $document->querySelector('h1')?->textContent))->not->toBe('')
         ->and($document->body?->textContent ?? '')->toContain($code);
-})->with('prerendered error pages')->skip('Track D of 8-react-only-frontend-plan.md');
+})->with('prerendered error pages');
