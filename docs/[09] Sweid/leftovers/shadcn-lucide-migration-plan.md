@@ -1,9 +1,35 @@
 # shadcn/ui + lucide-react migration plan
 
 **Date:** 2026-11-03
-**Status:** Plan only. Nothing has been installed, moved, or deleted.
+**Status:** In progress. See **Progress** below for which phases are done.
 **Read with:** `react-conversion/6-design-system-plan.md` (the component contract) and `react-conversion/7-real-react-ui-plan.md` (the Tailwind kit rebuild, stages 0–10 done).
 **Read from:** branch `work/from-play`, working tree as of today. That includes the uncommitted icon work (`components/icons/` added, `ui/Icon.tsx` + `ui/iconPaths.ts` + `shells/shared/RawSvg.tsx` deleted).
+
+## Rules for every agent working on a phase (read first)
+
+**Verification is automated only.** This applies to every phase and every step, and it overrides any wording further down that mentions screenshots, visual checks, clicking through, or checking a page.
+
+**Do not:**
+
+- open Chromium or any other browser (headless included)
+- run Playwright, Lighthouse, or any browser-automation tool
+- start a dev server (`npm run dev`, the `vite` service) to look at pages
+- take screenshots or compare images
+- do manual or live testing (clicking through pages, logging in, reloading routes)
+
+**Do, at the end of every step:**
+
+1. `npx tsc --noEmit`
+2. `npm run build`
+3. `npm run budget`
+4. `php artisan test --compact tests/Unit/Architecture` (the guard tests)
+5. The full Pest suite on your own test database: `PEST_DB_DATABASE=therapist_testing_<your-name> php artisan test --compact --parallel`
+
+Node is not installed on the host or in the `app` container. Run steps 1–3 in the `vite-build` service:
+`docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm --no-deps vite-build sh -c "npx tsc --noEmit && npm run build && npm run budget"`.
+Run steps 4–5 with `docker compose exec -T app …`.
+
+A step is done when all five pass. A **Must keep** list in a phase is a code-review list: read the diff for it. Where a behavior can be covered by a Pest test (API, guard, or a source-level check), add that test **before** changing the code.
 
 ## Decisions (2026-11-03)
 
