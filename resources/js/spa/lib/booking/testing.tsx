@@ -68,6 +68,12 @@ export async function mountBookingScreen(payload: BookingPayload, actions: Parti
   const { act } = await import('react');
   const { createRoot } = await import('react-dom/client');
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  // Radix measures some controls (the checkbox); jsdom has no ResizeObserver.
+  (globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  };
 
   const container = document.createElement('div');
   document.body.append(container);

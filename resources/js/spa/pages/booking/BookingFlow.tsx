@@ -9,6 +9,7 @@ import { CodeScreen } from './screens/CodeScreen';
 import { DetailsScreen } from './screens/DetailsScreen';
 import { LandingScreen } from './screens/LandingScreen';
 import { LocationScreen } from './screens/LocationScreen';
+import { ReviewScreen } from './screens/ReviewScreen';
 import { StatusScreen } from './screens/StatusScreen';
 import { TimeScreen } from './screens/TimeScreen';
 
@@ -72,6 +73,8 @@ function ScreenBody({ payload }: { payload: BookingPayload }): ReactNode {
       return <DetailsScreen payload={payload} />;
     case 'code':
       return <CodeScreen payload={payload} />;
+    case 'review':
+      return <ReviewScreen payload={payload} />;
     default:
       return <StatusScreen payload={payload} />;
   }
