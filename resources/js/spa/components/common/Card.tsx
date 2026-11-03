@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
+import { Card as UiCard, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 
-/** Surface card. Title, subtitle, body, and actions. */
+/** Surface card, on shadcn's Card. Title, subtitle, body, and actions, with the app's dense padding. */
 export function Card({
   title,
   subtitle,
@@ -13,15 +14,19 @@ export function Card({
   children?: ReactNode;
 }) {
   return (
-    <section className="rounded-card border border-border bg-surface shadow-card">
+    <UiCard className="gap-0 py-0">
       {(title !== undefined || subtitle !== undefined) && (
-        <div className="border-b border-border px-4 py-3">
-          {title !== undefined && <h2 className="text-base font-semibold text-foreground">{title}</h2>}
-          {subtitle !== undefined && <p className="mt-1 text-control text-muted-foreground">{subtitle}</p>}
-        </div>
+        <CardHeader className="gap-1 border-b px-4 py-3 [.border-b]:pb-3">
+          {title !== undefined && (
+            <CardTitle>
+              <h2 className="text-base leading-snug">{title}</h2>
+            </CardTitle>
+          )}
+          {subtitle !== undefined && <CardDescription>{subtitle}</CardDescription>}
+        </CardHeader>
       )}
-      {children !== undefined && children !== null && children !== false ? <div className="px-4 py-3">{children}</div> : null}
-      {actions !== undefined && <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">{actions}</div>}
-    </section>
+      {children !== undefined && children !== null && children !== false ? <CardContent className="px-4 py-3">{children}</CardContent> : null}
+      {actions !== undefined && <CardFooter className="flex-wrap gap-2 border-t px-4 py-3 [.border-t]:pt-3">{actions}</CardFooter>}
+    </UiCard>
   );
 }

@@ -27,7 +27,7 @@ export function LibraryPanel({ enabled }: { enabled: boolean }) {
             <p id="default-library-help">Show the built-in exercises alongside your own.</p>
           </div>
           <label>
-            <Checkbox role="switch" aria-labelledby="default-library-label" aria-describedby="default-library-help" checked={enabled} disabled={toggle.isPending} onChange={(event) => toggle.mutate(event.target.checked)} />
+            <Checkbox role="switch" aria-labelledby="default-library-label" aria-describedby="default-library-help" checked={enabled} disabled={toggle.isPending} onCheckedChange={(checked) => toggle.mutate(checked)} />
           </label>
         </div>
       </SettingsSection>

@@ -224,7 +224,7 @@ export function TherapistCreateModal({
           </Grid>
         ) : null}
         {plan?.discount && !fields.duration_months.startsWith('d:') && !fields.duration_months.startsWith('c:') ? (
-          <Checkbox checked={fields.include_discount === '1'} label={`Apply discount (${plan.discount.label})`} onChange={(event) => set('include_discount', event.target.checked ? '1' : '0')} />
+          <Checkbox checked={fields.include_discount === '1'} label={`Apply discount (${plan.discount.label})`} onCheckedChange={(checked) => set('include_discount', checked ? '1' : '0')} />
         ) : null}
         <FormFieldError field="include_discount" error={errors.include_discount} />
       </Stack>

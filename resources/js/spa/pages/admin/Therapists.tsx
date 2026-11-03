@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircleIcon, CheckIcon, ClipboardIcon, ClockIcon, EyeIcon, Icon, PlusIcon, TrashIcon, UsersIcon } from '@/components/common/icons';
+import { CheckIcon, CircleCheckIcon, ClipboardIcon, ClockIcon, EyeIcon, Icon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -169,7 +169,7 @@ export function TherapistsPage() {
             <PanelLink to={href} aria-label="View">
               <Icon icon={EyeIcon} size="md" />
             </PanelLink>
-            <Button type="button" variant="danger" size="sm" iconOnly aria-label="Delete" icon={<Icon icon={TrashIcon} size="md" />} onClick={() => setPendingDelete({ id: row.id, name: row.name })} />
+            <Button type="button" variant="danger" size="sm" iconOnly aria-label="Delete" icon={<Icon icon={Trash2Icon} size="md" />} onClick={() => setPendingDelete({ id: row.id, name: row.name })} />
           </span>
         );
       },
@@ -182,7 +182,7 @@ export function TherapistsPage() {
 
       <StatGrid>
         <StatCard label="Total Therapists" value={(stats?.total ?? 0).toLocaleString()} delta="All therapists on the platform" icon={<Icon icon={UsersIcon} size="md" />} />
-        <StatCard label="Active Therapists" value={(stats?.active ?? 0).toLocaleString()} delta="Accounts currently active" tone="success" icon={<Icon icon={CheckCircleIcon} size="md" />} />
+        <StatCard label="Active Therapists" value={(stats?.active ?? 0).toLocaleString()} delta="Accounts currently active" tone="success" icon={<Icon icon={CircleCheckIcon} size="md" />} />
         <StatCard label="Expiring Soon" value={(stats?.expiring_soon ?? 0).toLocaleString()} delta="Subscriptions expiring within 30 days" tone="warning" icon={<Icon icon={ClockIcon} size="md" />} />
       </StatGrid>
 

@@ -28,7 +28,7 @@ export function ListRow({
   const body = (
     <>
       {unread ? <span className="sr-only">Unread. </span> : null}
-      {leading !== undefined && leading !== null ? <span className="shrink-0">{leading}</span> : null}
+      {leading !== undefined && leading !== null ? <span className="shrink-0 [&_svg:not([class*='size-'])]:size-5">{leading}</span> : null}
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className="flex items-center gap-2">
           {unread ? <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" /> : null}

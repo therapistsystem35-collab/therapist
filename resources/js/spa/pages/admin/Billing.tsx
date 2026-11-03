@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import { useEffect, useState } from 'react';
-import { BanknotesIcon, Icon, PencilIcon } from '@/components/common/icons';
+import { BanknoteIcon, Icon, PencilIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Field } from '@/components/common/Field';
@@ -144,7 +144,7 @@ export function BillingPage() {
     <Page>
       <PageHeader title="Billing" subtitle="Track therapist payments and subscription charges across the platform." />
       <StatGrid>
-        <StatCard label="Total paid" value={stats?.total_paid_formatted ?? '—'} icon={<Icon icon={BanknotesIcon} size="md" />} />
+        <StatCard label="Total paid" value={stats?.total_paid_formatted ?? '—'} icon={<Icon icon={BanknoteIcon} size="md" />} />
         <StatCard label="Paid payments" value={stats ? stats.paid_count.toLocaleString() : '—'} tone="success" />
         <StatCard label="Failed payments" value={stats ? stats.failed_count.toLocaleString() : '—'} tone="danger" />
         <StatCard label="Outstanding" value={stats ? stats.outstanding_count.toLocaleString() : '—'} tone="warning" />
@@ -212,7 +212,7 @@ export function BillingPage() {
         loading={list.isFetching}
         empty={
           <EmptyState
-            icon={BanknotesIcon}
+            icon={BanknoteIcon}
             title={(meta?.unfiltered ?? 0) === 0 ? 'No payments yet' : 'No payments match the selected filters'}
             description={(meta?.unfiltered ?? 0) === 0 ? 'Payments will appear here once therapists are billed.' : 'Try adjusting or clearing your filters.'}
           />

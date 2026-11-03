@@ -44,7 +44,7 @@ type FooterProps = {
 export type PaginationProps = NumberedProps | FooterProps;
 
 const pageButton = 'inline-flex h-8 min-w-8 items-center justify-center rounded-control border border-border bg-surface px-2 text-control text-foreground disabled:opacity-50';
-const pageButtonActive = 'border-primary bg-primary text-white';
+const pageButtonActive = 'border-primary bg-primary text-primary-foreground';
 
 /** Page control. `numbered` is the page list. `footer` is the previous / next summary. */
 export function Pagination(props: PaginationProps) {

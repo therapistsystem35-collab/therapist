@@ -1,13 +1,94 @@
 /**
- * The one place the SPA gets icons from. Heroicons only: outline by default,
- * solid through the `*SolidIcon` names below.
+ * The one place the SPA gets icons from: Lucide, re-exported by name (never `export *`),
+ * so only the icons listed here reach the bundle. Add a name here before using it.
+ * `*SolidIcon` are the filled "on" states (pinned, bookmarked).
  */
-export * from '@heroicons/react/24/outline';
-export { BookmarkIcon as BookmarkSolidIcon, MapPinIcon as MapPinSolidIcon } from '@heroicons/react/24/solid';
+export {
+  ArchiveIcon,
+  ArrowUpDownIcon,
+  ArrowUpRightIcon,
+  BanIcon,
+  BanknoteIcon,
+  BellIcon,
+  BellOffIcon,
+  Building2Icon,
+  CalendarDaysIcon,
+  CalendarIcon,
+  ChartColumnIcon,
+  ChartPieIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CircleHelpIcon,
+  CircleMinusIcon,
+  CircleUserIcon,
+  CircleXIcon,
+  ClipboardCopyIcon,
+  ClipboardIcon,
+  ClipboardListIcon,
+  ClockIcon,
+  CpuIcon,
+  DatabaseIcon,
+  DownloadIcon,
+  EllipsisIcon,
+  EllipsisVerticalIcon,
+  EyeIcon,
+  EyeOffIcon,
+  FileIcon,
+  FileTextIcon,
+  FolderIcon,
+  FunnelIcon,
+  HeartIcon,
+  HouseIcon,
+  InboxIcon,
+  InfoIcon,
+  LayersIcon,
+  ListIcon,
+  LockIcon,
+  LogOutIcon,
+  MailIcon,
+  MapPinIcon,
+  MegaphoneIcon,
+  MessagesSquareIcon,
+  NewspaperIcon,
+  PanelLeftIcon,
+  PaperclipIcon,
+  PartyPopperIcon,
+  PencilIcon,
+  PhoneIcon,
+  PhoneOutgoingIcon,
+  PlusIcon,
+  ReceiptTextIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  SendIcon,
+  ServerIcon,
+  SettingsIcon,
+  Share2Icon,
+  ShieldCheckIcon,
+  SignalIcon,
+  SlidersHorizontalIcon,
+  SparklesIcon,
+  SquarePenIcon,
+  TableIcon,
+  TagIcon,
+  Trash2Icon,
+  TriangleAlertIcon,
+  TrophyIcon,
+  UnlinkIcon,
+  UploadIcon,
+  UserPlusIcon,
+  UsersIcon,
+  UsersRoundIcon,
+  WrenchIcon,
+  XIcon,
+} from 'lucide-react';
+export { BookmarkSolidIcon, MapPinSolidIcon } from './solid';
 
 export { ICON_NAMES, OUTLINE_ICONS, SOLID_ICONS, resolveIcon } from './registry';
-export type { HeroIcon, IconName, SolidIconName } from './registry';
-export { ICON_SIZE_CLASS, Icon, UiIcon } from './UiIcon';
-export type { IconSize } from './UiIcon';
-export { PhysioIcon } from './PhysioIcon';
-export type { PhysioIconName } from './PhysioIcon';
+export type { IconComponent, IconName, SolidIconName } from './registry';
+export { ICON_SIZE_CLASS, Icon, UiIcon } from './Icon';
+export type { IconSize } from './Icon';

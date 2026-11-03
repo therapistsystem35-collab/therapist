@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { DocumentTextIcon, Icon, PencilSquareIcon, PlusIcon } from '@/components/common/icons';
+import { FileTextIcon, Icon, PlusIcon, SquarePenIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -62,7 +62,7 @@ export function TemplatesPage() {
         actions={<Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => setOpen(true)}>Create template</Button>}
       />
       {rows.length === 0 && !list.isLoading ? (
-        <EmptyState icon={DocumentTextIcon} title="No templates yet" description="Click Create template to add the first form template." />
+        <EmptyState icon={FileTextIcon} title="No templates yet" description="Click Create template to add the first form template." />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label="Template library">
           {rows.map((row) => (
@@ -75,7 +75,7 @@ export function TemplatesPage() {
                 </span>
               )}
               subtitle={row.desc}
-              actions={<Button type="button" variant="secondary" icon={<Icon icon={PencilSquareIcon} />} onClick={() => setEditing(row)}>Edit template</Button>}
+              actions={<Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditing(row)}>Edit template</Button>}
             >
               <DescriptionList
                 columns={2}
@@ -156,8 +156,8 @@ function TemplateModal({ open, title, subtitle, options, formId, initial, onClos
                 {(options?.types ?? []).map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
               </Select>
             </Field>
-            <Checkbox checked={fields.applies_to_case} label="Case" onChange={(event) => set({ applies_to_case: event.target.checked })} />
-            <Checkbox checked={fields.applies_to_session} label="Session" onChange={(event) => set({ applies_to_session: event.target.checked })} />
+            <Checkbox checked={fields.applies_to_case} label="Case" onCheckedChange={(checked) => set({ applies_to_case: checked })} />
+            <Checkbox checked={fields.applies_to_session} label="Session" onCheckedChange={(checked) => set({ applies_to_session: checked })} />
             {errors.applies_to_case ? <p>{errors.applies_to_case}</p> : null}
           </div>
         </SettingsSection>

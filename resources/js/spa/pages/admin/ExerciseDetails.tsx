@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { HeartIcon, Icon, MagnifyingGlassIcon, PencilSquareIcon, TrashIcon } from '@/components/common/icons';
+import { HeartIcon, Icon, SearchIcon, SquarePenIcon, Trash2Icon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -117,8 +117,8 @@ export function ExerciseDetailsPage() {
         ) : null}
         actions={row ? (
           <span className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="secondary" icon={<Icon icon={PencilSquareIcon} />} onClick={() => setEditing(true)}>Edit</Button>
-            <Button type="button" variant="danger" icon={<Icon icon={TrashIcon} />} disabled={!row.can_delete} title={row.can_delete ? 'Delete this exercise' : 'Cannot delete: this exercise is used in one or more workout sessions'} onClick={() => row.can_delete && setDeleting(true)}>Delete</Button>
+            <Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditing(true)}>Edit</Button>
+            <Button type="button" variant="danger" icon={<Icon icon={Trash2Icon} />} disabled={!row.can_delete} title={row.can_delete ? 'Delete this exercise' : 'Cannot delete: this exercise is used in one or more workout sessions'} onClick={() => row.can_delete && setDeleting(true)}>Delete</Button>
           </span>
         ) : null}
       />
@@ -209,7 +209,7 @@ export function ExerciseDetailsPage() {
                   rowKey={(item, index) => `${item.therapist_name}-${item.date}-${index}`}
                   empty={
                     !usage.isFetching ? (
-                      <EmptyState icon={filteredUsage ? MagnifyingGlassIcon : HeartIcon} title={filteredUsage ? 'No rows match the current filters' : 'No session usage yet'} description={filteredUsage ? 'Try adjusting or clearing your filters.' : 'This exercise is not assigned to any workout session yet.'} />
+                      <EmptyState icon={filteredUsage ? SearchIcon : HeartIcon} title={filteredUsage ? 'No rows match the current filters' : 'No session usage yet'} description={filteredUsage ? 'Try adjusting or clearing your filters.' : 'This exercise is not assigned to any workout session yet.'} />
                     ) : null
                   }
                 />

@@ -14,7 +14,7 @@ import { Button } from '@/components/common/Button';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { BuildingOffice2Icon, CalendarDaysIcon, ClockIcon, DocumentTextIcon, HomeIcon, Icon, InformationCircleIcon } from '@/components/common/icons';
+import { Building2Icon, CalendarDaysIcon, ClockIcon, FileTextIcon, HouseIcon, Icon, InfoIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Alert } from '@/components/common/Alert';
@@ -316,7 +316,7 @@ export function AppointmentsChainPage(): ReactNode {
 
               <PopoverAnchor ref={legendRef}>
                 <Button variant="secondary" type="button" aria-expanded={legendOpen} aria-controls="chain-legend-panel" aria-label="Appointment legends" onClick={() => { setFilterOpen(false); setLegendOpen((open) => !open); }}>
-                  <Icon icon={InformationCircleIcon} />
+                  <Icon icon={InfoIcon} />
                 </Button>
                 {legendOpen ? (
                   <PopoverPanel id="chain-legend-panel" role="dialog" label="Appointment legends">
@@ -332,8 +332,8 @@ export function AppointmentsChainPage(): ReactNode {
                       <LegendGroup
                         title="Location"
                         items={[
-                          { key: 'clinic', label: <><Icon icon={BuildingOffice2Icon} /> Clinic</> },
-                          { key: 'private', label: <><Icon icon={HomeIcon} /> Private</> },
+                          { key: 'clinic', label: <><Icon icon={Building2Icon} /> Clinic</> },
+                          { key: 'private', label: <><Icon icon={HouseIcon} /> Private</> },
                         ]}
                       />
                     </Stack>
@@ -395,8 +395,8 @@ export function AppointmentsChainPage(): ReactNode {
                 <Stack gap="2">
                   <Cluster>
                     {appointment.duration ? <MetaItem icon={ClockIcon}>{appointment.duration} min</MetaItem> : null}
-                    <MetaItem icon={appointment.is_private ? HomeIcon : BuildingOffice2Icon}>{appointment.location_label}</MetaItem>
-                    {appointment.injury_title ? <MetaItem icon={DocumentTextIcon}>{appointment.injury_title}</MetaItem> : null}
+                    <MetaItem icon={appointment.is_private ? HouseIcon : Building2Icon}>{appointment.location_label}</MetaItem>
+                    {appointment.injury_title ? <MetaItem icon={FileTextIcon}>{appointment.injury_title}</MetaItem> : null}
                   </Cluster>
                   {appointment.notes ? <Text>{appointment.notes}</Text> : null}
                 </Stack>

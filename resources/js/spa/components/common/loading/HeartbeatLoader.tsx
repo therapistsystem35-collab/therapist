@@ -9,7 +9,7 @@ const SIZE = {
 /** ECG trace used on auth and submit waits. */
 export function HeartbeatLoader({ size = 'md', variant }: { size?: 'sm' | 'md' | 'lg'; variant?: 'on-primary' }) {
   const sizeKey = size === 'sm' || size === 'lg' ? size : 'md';
-  const color = variant === 'on-primary' ? 'text-white' : 'text-success';
+  const color = variant === 'on-primary' ? 'text-primary-foreground' : 'text-success';
 
   return (
     <div className={`inline-flex items-center justify-center ${SIZE[sizeKey]} ${color}`} role="status">

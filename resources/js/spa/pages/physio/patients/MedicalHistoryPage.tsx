@@ -6,7 +6,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowDownTrayIcon, PencilIcon, TrashIcon } from '@/components/common/icons';
+import { DownloadIcon, PencilIcon, Trash2Icon } from '@/components/common/icons';
 import { EmptyState } from '@/components/common/EmptyState';
 import { api } from '../../../lib/api/client';
 import { queryKeys } from '../../../lib/api/queryKeys';
@@ -235,7 +235,7 @@ function NamedSection({
                   <td data-label="Actions">
                     <div>
                       <Button variant="secondary" type="button" aria-label={`Edit ${row.name}`} onClick={() => { setEditing(row.id); setAdding(false); setForm({ name: row.name, since: row.since ?? '', notes: row.notes ?? '' }); }}><PencilIcon /></Button>
-                      <Button variant="danger" type="button" aria-label={`Delete ${row.name}`} onClick={() => setDeleting(row.id)}><TrashIcon /></Button>
+                      <Button variant="danger" type="button" aria-label={`Delete ${row.name}`} onClick={() => setDeleting(row.id)}><Trash2Icon /></Button>
                     </div>
                   </td>
                 </tr>
@@ -541,9 +541,9 @@ function DocumentsSection({ rows, categories, patientId, onSaved }: { rows: Docu
                     <td>
                       {editing?.id === row.id ? <RowSave busy={save.isPending} onSave={() => save.mutate()} onCancel={() => setEditing(null)} /> : (
                         <div>
-                          <Button variant="secondary" type="button" aria-label={`Download ${row.file_name}`} onClick={() => void download(row)}><ArrowDownTrayIcon /></Button>
+                          <Button variant="secondary" type="button" aria-label={`Download ${row.file_name}`} onClick={() => void download(row)}><DownloadIcon /></Button>
                           <Button variant="secondary" type="button" aria-label={`Edit ${row.file_name}`} onClick={() => { setEditing(row); setStem(row.stem); setEditCategory(row.category ?? ''); }}><PencilIcon /></Button>
-                          <Button variant="danger" type="button" aria-label={`Delete ${row.file_name}`} onClick={() => remove.mutate(row.id)}><TrashIcon /></Button>
+                          <Button variant="danger" type="button" aria-label={`Delete ${row.file_name}`} onClick={() => remove.mutate(row.id)}><Trash2Icon /></Button>
                         </div>
                       )}
                     </td>
@@ -588,7 +588,7 @@ function RowActions({ label, onEdit, onDelete }: { label: string; onEdit: () => 
   return (
     <div>
       <Button variant="secondary" type="button" aria-label={`Edit ${label}`} onClick={onEdit}><PencilIcon /></Button>
-      <Button variant="danger" type="button" aria-label={`Delete ${label}`} onClick={onDelete}><TrashIcon /></Button>
+      <Button variant="danger" type="button" aria-label={`Delete ${label}`} onClick={onDelete}><Trash2Icon /></Button>
     </div>
   
   );

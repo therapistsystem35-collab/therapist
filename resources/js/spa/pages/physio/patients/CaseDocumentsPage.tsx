@@ -6,7 +6,7 @@ import { Button } from '@/components/common/Button';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowDownTrayIcon, ArrowUpTrayIcon, Icon, PaperClipIcon, TrashIcon } from '@/components/common/icons';
+import { DownloadIcon, Icon, PaperclipIcon, Trash2Icon, UploadIcon } from '@/components/common/icons';
 import { Alert } from '@/components/common/Alert';
 import { Card } from '@/components/common/Card';
 import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
@@ -134,7 +134,7 @@ export function CaseDocumentsPage(): ReactNode {
   });
 
   if (patientId === '' || caseId === '') {
-    return <Page><EmptyState title="Documents" description="Open documents from a case." icon={PaperClipIcon} /></Page>;
+    return <Page><EmptyState title="Documents" description="Open documents from a case." icon={PaperclipIcon} /></Page>;
   }
 
   if (query.isPending || !query.data) {
@@ -192,7 +192,7 @@ export function CaseDocumentsPage(): ReactNode {
               aria-label={`Download ${document.file_name}`}
               title="Download"
               onClick={() => download.mutate(document.id)}
-              icon={<Icon icon={ArrowDownTrayIcon} />}
+              icon={<Icon icon={DownloadIcon} />}
             >
               Download
             </Button>
@@ -205,7 +205,7 @@ export function CaseDocumentsPage(): ReactNode {
                 aria-label={`Delete ${document.file_name}`}
                 title="Delete"
                 onClick={() => setDeletingId(document.id)}
-                icon={<Icon icon={TrashIcon} />}
+                icon={<Icon icon={Trash2Icon} />}
               >
                 Delete
               </Button>
@@ -226,7 +226,7 @@ export function CaseDocumentsPage(): ReactNode {
           subtitle={`Files attached to ${data.title || 'this case'}`}
           actions={
             !data.closed && !uploadOpen ? (
-              <Button variant="secondary" type="button" onClick={() => { setError(''); setUploadOpen(true); }} icon={<Icon icon={ArrowUpTrayIcon} />}>
+              <Button variant="secondary" type="button" onClick={() => { setError(''); setUploadOpen(true); }} icon={<Icon icon={UploadIcon} />}>
                 Upload doc
               </Button>
             ) : undefined
@@ -272,7 +272,7 @@ export function CaseDocumentsPage(): ReactNode {
           columns={columns}
           rows={data.documents}
           rowKey={(row) => row.id}
-          empty={<EmptyState title="No documents yet" description="Upload X-rays, referrals, or other case files." icon={PaperClipIcon} size="compact" />}
+          empty={<EmptyState title="No documents yet" description="Upload X-rays, referrals, or other case files." icon={PaperclipIcon} size="compact" />}
         />
       </Stack>
     </Page>

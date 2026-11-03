@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import { Badge } from '@/components/common/Badge';
 import { Collapsible, useCollapsibleOpen } from '@/components/common/Collapsible';
+import { ChevronRightIcon } from '@/components/common/icons';
 import { Tooltip } from '@/components/common/Tooltip';
 import { filamentPath, isActivePath } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
@@ -52,9 +53,7 @@ export function SidebarNavGroups({ shell }: { shell: ShellData }) {
 function GroupChevron() {
   const open = useCollapsibleOpen();
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`ml-auto size-3.5 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true">
-      <path d="m9 18 6-6-6-6" />
-    </svg>
+    <ChevronRightIcon className={`ml-auto size-3.5 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
   );
 }
 

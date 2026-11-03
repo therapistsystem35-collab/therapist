@@ -1,4 +1,4 @@
-import { LockClosedIcon } from './icons';
+import { LockIcon } from './icons';
 import { Input } from './Input';
 import { Textarea } from './Textarea';
 
@@ -12,7 +12,7 @@ export function LockedValue({ id, value, multiline = false }: { id: string; valu
         <Input id={id} type="text" value={value} placeholder="—" readOnly tabIndex={-1} aria-readonly="true" />
       )}
       <span className="pointer-events-none absolute end-3 top-2.5 text-muted-foreground" title="Locked" aria-hidden="true">
-        <LockClosedIcon className="size-4" />
+        <LockIcon className="size-4" />
       </span>
     </div>
   );

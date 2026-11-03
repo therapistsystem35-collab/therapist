@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon, RectangleStackIcon, TagIcon } from '@/components/common/icons';
+import { Icon, LayersIcon, TagIcon } from '@/components/common/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Badge } from '@/components/common/Badge';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -38,7 +38,7 @@ export function SubscriptionPlansViewModePage() {
         onChange={(value) => setMonths(Number(value))}
       />
       {plans.length === 0 && !preview.isLoading ? (
-        <EmptyState icon={RectangleStackIcon} title="No active plans to preview" description="Activate a subscription plan in management mode to see it here." />
+        <EmptyState icon={LayersIcon} title="No active plans to preview" description="Activate a subscription plan in management mode to see it here." />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-live="polite">
           {plans.map((plan) => {

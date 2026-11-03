@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
+import { RadioGroup as RadioGroupPrimitive, RadioGroupItem } from '@/components/ui/radio-group';
 
 export interface RadioOption {
   value: string;
@@ -6,7 +7,7 @@ export interface RadioOption {
   disabled?: boolean;
 }
 
-/** One of many. The group owns the layout of its options. */
+/** One of many. Arrow keys move between options. The group owns the layout of its options. */
 export function RadioGroup({
   name,
   value,
@@ -20,22 +21,20 @@ export function RadioGroup({
   disabled?: boolean;
   onChange: (value: string) => void;
 }) {
+  const baseId = useId();
+
   return (
-    <div role="radiogroup" className="flex flex-col gap-2">
-      {options.map((option) => (
-        <label key={option.value} className="inline-flex items-center gap-2 text-control text-foreground">
-          <input
-            type="radio"
-            name={name}
-            value={option.value}
-            className="size-4 accent-primary"
-            checked={value === option.value}
-            disabled={disabled || option.disabled}
-            onChange={() => onChange(option.value)}
-          />
-          {option.label}
-        </label>
-      ))}
-    </div>
+    <RadioGroupPrimitive name={name} value={value} disabled={disabled} onValueChange={onChange} className="flex flex-col gap-2">
+      {options.map((option, index) => {
+        const itemId = `${baseId}-${index}`;
+
+        return (
+          <label key={option.value} htmlFor={itemId} className="inline-flex items-center gap-2 text-sm text-foreground">
+            <RadioGroupItem id={itemId} value={option.value} disabled={option.disabled} />
+            {option.label}
+          </label>
+        );
+      })}
+    </RadioGroupPrimitive>
   );
 }

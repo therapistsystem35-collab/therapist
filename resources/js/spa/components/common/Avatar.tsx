@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import { Avatar as UiAvatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { cn } from '@/lib/cn';
 
-/** Account image, or the first letter when there is no image. */
+/** Account image, on shadcn's Avatar. Shows the first letter until the image loads, or when it fails. */
 export function Avatar({
   src,
   alt = '',
@@ -16,21 +18,14 @@ export function Avatar({
   size?: 'sm' | 'md';
   tone?: 'neutral' | 'primary';
 }) {
-  const radius = shape === 'rounded' ? 'rounded-lg' : 'rounded-full';
-  const box = size === 'md' ? 'size-10' : 'size-8';
-  const fill = tone === 'primary'
-    ? 'bg-[color-mix(in_srgb,var(--primary)_16%,var(--background))] text-control font-semibold text-primary'
-    : 'bg-[color-mix(in_srgb,var(--muted-foreground)_20%,var(--background))] text-sm font-medium text-foreground';
+  const radius = shape === 'rounded' ? 'rounded-lg' : undefined;
 
   return (
-    <span className={`relative flex ${box} shrink-0 overflow-hidden ${radius}`}>
-      {src ? (
-        <img src={src} alt={alt} className="aspect-square size-full object-cover" />
-      ) : (
-        <span className={`flex size-full items-center justify-center ${fill} ${radius}`} aria-hidden="true">
-          {fallback}
-        </span>
-      )}
-    </span>
+    <UiAvatar size={size === 'md' ? 'lg' : 'default'} className={radius}>
+      {src ? <AvatarImage src={src} alt={alt} className="object-cover" /> : null}
+      <AvatarFallback aria-hidden="true" className={cn(radius, tone === 'primary' && 'bg-primary/15 font-semibold text-primary')}>
+        {fallback}
+      </AvatarFallback>
+    </UiAvatar>
   );
 }

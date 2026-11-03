@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ArrowRightOnRectangleIcon, EllipsisHorizontalIcon, Icon, XMarkIcon } from '@/components/common/icons';
+import { EllipsisIcon, Icon, LogOutIcon, XIcon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';
 import { filamentPath, isActivePath, pathMatches } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
@@ -72,7 +72,7 @@ export function MobileNav({
         {mode === 'more' && (
           <span className="flex min-w-0 flex-1 items-center justify-center">
             <Button variant={moreActive ? 'primary' : 'ghost'} size="sm" aria-expanded={moreOpen} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
-              <Icon icon={EllipsisHorizontalIcon} size="md" />
+              <Icon icon={EllipsisIcon} size="md" />
               <span>More</span>
             </Button>
           </span>
@@ -84,7 +84,7 @@ export function MobileNav({
           <div role="dialog" aria-label="More" className="max-h-[80vh] w-full overflow-auto rounded-t-card border border-border bg-surface p-4 shadow-overlay" onClick={(event) => event.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-control font-medium text-foreground">More</h2>
-              <Button variant="ghost" size="sm" iconOnly aria-label="Close More menu" onClick={() => setMoreOpen(false)} icon={<Icon icon={XMarkIcon} />}>
+              <Button variant="ghost" size="sm" iconOnly aria-label="Close More menu" onClick={() => setMoreOpen(false)} icon={<Icon icon={XIcon} />}>
                 Close
               </Button>
             </div>
@@ -105,7 +105,7 @@ export function MobileNav({
             </div>
             <div className="mt-3 border-t border-border pt-3">
               <LogoutForm action={shell.urls.logout}>
-                <Button variant="secondary" size="sm" type="submit" icon={<Icon icon={ArrowRightOnRectangleIcon} />}>
+                <Button variant="secondary" size="sm" type="submit" icon={<Icon icon={LogOutIcon} />}>
                   Sign out
                 </Button>
               </LogoutForm>

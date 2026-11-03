@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AdjustmentsHorizontalIcon, ArrowDownTrayIcon, BellIcon, ExclamationTriangleIcon, Icon, MegaphoneIcon } from '@/components/common/icons';
+import { BellIcon, DownloadIcon, Icon, MegaphoneIcon, SlidersHorizontalIcon, TriangleAlertIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Input } from '@/components/common/Input';
@@ -285,7 +285,7 @@ export function NotificationsPage() {
                 variant="secondary"
                 type="button"
                 iconOnly
-                icon={<AdjustmentsHorizontalIcon aria-hidden="true" />}
+                icon={<SlidersHorizontalIcon aria-hidden="true" />}
                 aria-expanded={filtersOpen}
                 aria-controls="notifications-filters-panel"
                 aria-label="Open notification filters"
@@ -382,7 +382,7 @@ export function NotificationsPage() {
             <h2>{group.label}</h2>
             {index === 0 && rows.length > 0 ? (
               <label className="flex items-center gap-2">
-                <Checkbox id="notifications-select-all" aria-label="Select all notifications" checked={selectAll} onChange={toggleSelectAll} />
+                <Checkbox id="notifications-select-all" aria-label="Select all notifications" checked={selectAll} onCheckedChange={toggleSelectAll} />
                 {selectAll ? `All ${inbox?.total ?? 0} selected` : `Select all ${inbox?.total ?? 0} notifications`}
               </label>
             ) : null}
@@ -511,13 +511,13 @@ function NotificationRow({
       unread={row.unread}
       leading={
         <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-          <Checkbox aria-label="Select notification" checked={picked} onClick={(event) => event.stopPropagation()} onChange={onToggle} />
+          <Checkbox aria-label="Select notification" checked={picked} onClick={(event) => event.stopPropagation()} onCheckedChange={onToggle} />
           {viewing ? <span className="sr-only">Currently viewing. </span> : null}
         </span>
       }
       title={
         <>
-          {(row.exportReady || row.exportFailed) && (row.exportReady ? <Icon icon={ArrowDownTrayIcon} size="md" /> : <Icon icon={ExclamationTriangleIcon} size="md" />)} {row.from}: {row.title}
+          {(row.exportReady || row.exportFailed) && (row.exportReady ? <Icon icon={DownloadIcon} size="md" /> : <Icon icon={TriangleAlertIcon} size="md" />)} {row.from}: {row.title}
         </>
       }
       meta={row.preview}

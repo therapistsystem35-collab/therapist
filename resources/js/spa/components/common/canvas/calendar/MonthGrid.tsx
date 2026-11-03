@@ -51,7 +51,7 @@ export function MonthGrid({
             key={`${cell.key}-${cell.inMonth ? 'in' : 'out'}`}
             type="button"
             role="gridcell"
-            className={`flex min-h-10 flex-col items-center justify-center rounded-control text-label ${cell.inMonth ? 'text-foreground' : 'text-muted-foreground'} ${cell.isSelected ? 'bg-primary text-white' : cell.isToday ? 'border border-primary' : 'hover:bg-[color-mix(in_srgb,var(--muted-foreground)_12%,var(--background))]'}`}
+            className={`flex min-h-10 flex-col items-center justify-center rounded-control text-label ${cell.inMonth ? 'text-foreground' : 'text-muted-foreground'} ${cell.isSelected ? 'bg-primary text-primary-foreground' : cell.isToday ? 'border border-primary' : 'hover:bg-[color-mix(in_srgb,var(--muted-foreground)_12%,var(--background))]'}`}
             aria-pressed={cell.isSelected}
             aria-label={cellLabel(cell)}
             onClick={() => onPick(cell.key)}

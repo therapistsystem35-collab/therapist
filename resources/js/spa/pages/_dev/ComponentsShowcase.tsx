@@ -1,5 +1,5 @@
 import { Component, useMemo, useState, type ErrorInfo, type ReactNode } from 'react';
-import { ICON_NAMES, InboxIcon, MagnifyingGlassIcon, UiIcon } from '@/components/common/icons';
+import { ICON_NAMES, InboxIcon, SearchIcon, UiIcon } from '@/components/common/icons';
 import type { ChartConfiguration } from 'chart.js';
 
 import { FormModal } from '@/components/common/modal/FormModal';
@@ -203,7 +203,7 @@ function DesignContract() {
           />
         </ContractRow>
 
-        <ContractRow name="Checkbox" allowed="id, checked, disabled, onChange">
+        <ContractRow name="Checkbox" allowed="id, checked, disabled, invalid, label, onCheckedChange">
           <Checkbox id="contract-consent" label="Consent to contact" defaultChecked />
         </ContractRow>
 
@@ -525,7 +525,7 @@ export function ComponentsShowcase() {
         <EmptyState
           title="No patients match your filters"
           description="Try a different search or clear the filters."
-          icon={MagnifyingGlassIcon}
+          icon={SearchIcon}
           size="compact"
         />
         <EmptyState

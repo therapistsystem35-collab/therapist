@@ -1,6 +1,6 @@
 import { useId } from 'react';
-import { cn } from '@/lib/cn';
-import { controlClass } from './control';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 /** One option in a status, period, or type filter. */
 export interface FilterOption {
@@ -30,24 +30,24 @@ export function FilterSelect({
           {label}
         </label>
       ) : null}
-      <select
+      <NativeSelect
         id={id}
         value={value}
         aria-label={label === undefined ? accessibleName : undefined}
         onChange={(event) => onChange(event.target.value)}
-        className={cn(controlClass, 'w-auto min-w-44')}
+        className="min-w-44"
       >
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <NativeSelectOption key={option.value} value={option.value}>
             {option.label}
-          </option>
+          </NativeSelectOption>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   );
 }
 
-/** The same choice as chips. Props: value, options, onChange. */
+/** The same choice as chips. Arrow keys move between chips. Props: value, options, onChange. */
 export function FilterChips({
   value,
   options,
@@ -60,26 +60,28 @@ export function FilterChips({
   label?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
-      {options.map((option) => {
-        const selected = option.value === value;
-
-        return (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={selected}
-            onClick={() => onChange(option.value)}
-            className={
-              selected
-                ? 'h-control rounded-full bg-primary px-3 text-sm font-medium text-white focus-visible:shadow-focus'
-                : 'h-control rounded-full border border-border bg-surface px-3 text-sm font-medium focus-visible:shadow-focus'
-            }
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      spacing={2}
+      aria-label={label}
+      value={value}
+      onValueChange={(next) => {
+        if (next !== '') {
+          onChange(next);
+        }
+      }}
+      className="flex-wrap"
+    >
+      {options.map((option) => (
+        <ToggleGroupItem
+          key={option.value}
+          value={option.value}
+          className="rounded-full bg-background data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+        >
+          {option.label}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }

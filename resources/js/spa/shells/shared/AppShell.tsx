@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
 import { ContentLoader } from '@/components/common/loading/ContentLoader';
 import { Button } from '@/components/common/Button';
+import { Icon, PanelLeftIcon } from '@/components/common/icons';
 import { Separator } from '@/components/common/Separator';
 import { headerCrumbs, useCurrentPageMeta } from '../../lib/shell/pageMeta';
 import type { ShellData } from '../../lib/shell/types';
@@ -14,8 +15,6 @@ import { ShellChrome, useShellChrome } from './shellChrome';
 import { SidebarAccountFooter } from './SidebarAccountFooter';
 import { SidebarBrandHeader } from './SidebarBrandHeader';
 import { SidebarNavGroups } from './SidebarNavGroups';
-import { SidebarTabIcon } from './SidebarTabIcon';
-
 const COOKIE: Record<Panel, string> = {
   admin: 'admin_sidebar_state',
   physio: 'sidebar_state',
@@ -132,7 +131,7 @@ function AppShellLayout(props: {
           {showHeader && (
             <header data-shell-header className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-4 py-3 md:px-6">
               <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                <Button variant="ghost" size="sm" iconOnly aria-label="Toggle sidebar" onClick={toggleSidebar} icon={<SidebarTabIcon />}>
+                <Button variant="ghost" size="sm" iconOnly aria-label="Toggle sidebar" onClick={toggleSidebar} icon={<Icon icon={PanelLeftIcon} />}>
                   Toggle sidebar
                 </Button>
                 <Separator orientation="vertical" />

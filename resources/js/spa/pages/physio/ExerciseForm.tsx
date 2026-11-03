@@ -103,7 +103,7 @@ export function ExerciseFormModal({ idPrefix, fields, onChange, options, legacy 
               <div>
                 <label htmlFor={`${idPrefix}-active`}>Status</label>
                 <label htmlFor={`${idPrefix}-active`}>
-                  <Checkbox id={`${idPrefix}-active`} checked={fields.is_active} onChange={(event) => set({ is_active: event.target.checked })} />
+                  <Checkbox id={`${idPrefix}-active`} checked={fields.is_active} onCheckedChange={(checked) => set({ is_active: checked })} />
                   <span aria-hidden="true" />
                   <span>{fields.is_active ? 'Active' : 'Inactive'}</span>
                 </label>

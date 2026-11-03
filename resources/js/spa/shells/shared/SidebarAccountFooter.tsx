@@ -1,4 +1,4 @@
-import { ArrowRightOnRectangleIcon, Icon } from '@/components/common/icons';
+import { Icon, LogOutIcon } from '@/components/common/icons';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
 import type { ShellData } from '../../lib/shell/types';
@@ -36,11 +36,11 @@ export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
 
         <LogoutForm action={urls.logout}>
           {collapsed ? (
-            <Button variant="ghost" size="sm" iconOnly type="submit" aria-label="Sign out" icon={<Icon icon={ArrowRightOnRectangleIcon} />}>
+            <Button variant="ghost" size="sm" iconOnly type="submit" aria-label="Sign out" icon={<Icon icon={LogOutIcon} />}>
               Sign out
             </Button>
           ) : (
-            <Button variant="ghost" size="sm" type="submit" aria-label="Sign out" icon={<Icon icon={ArrowRightOnRectangleIcon} />}>
+            <Button variant="ghost" size="sm" type="submit" aria-label="Sign out" icon={<Icon icon={LogOutIcon} />}>
               Sign out
             </Button>
           )}

@@ -64,7 +64,7 @@ export function BookingPanel() {
       <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
         <label id="booking-enabled-label" htmlFor="booking-enabled">Accept bookings</label>
-        <Checkbox id="booking-enabled" role="switch" checked={form.form.enabled} onChange={(event) => setForm({ ...form, form: { ...form.form, enabled: event.target.checked } })} />
+        <Checkbox id="booking-enabled" role="switch" checked={form.form.enabled} onCheckedChange={(checked) => setForm({ ...form, form: { ...form.form, enabled: checked } })} />
       </div>
       <div>
         <div>
@@ -92,13 +92,13 @@ export function BookingPanel() {
             <Input type="number" required value={form.form[key]} onChange={(event) => setForm({ ...form, form: { ...form.form, [key]: Number(event.target.value) } })} />
           </label>
         ))}
-        <label><Checkbox checked={form.form.notify_email} onChange={(event) => setForm({ ...form, form: { ...form.form, notify_email: event.target.checked } })} /> Email me when a patient books</label>
+        <label><Checkbox checked={form.form.notify_email} onCheckedChange={(checked) => setForm({ ...form, form: { ...form.form, notify_email: checked } })} /> Email me when a patient books</label>
       </div>
       {form.locations.map((location) => (
         <section key={location.id}>
           <header>
             <h3>{location.name}</h3>
-            <label><Checkbox checked={location.offered} onChange={(event) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, offered: event.target.checked } : row) })} /> Offered</label>
+            <label><Checkbox checked={location.offered} onCheckedChange={(checked) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, offered: checked } : row) })} /> Offered</label>
           </header>
           <label>
             <span>Capacity</span>

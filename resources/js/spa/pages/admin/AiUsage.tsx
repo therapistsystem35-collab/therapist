@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChartBarIcon, ChartPieIcon, CpuChipIcon } from '@/components/common/icons';
+import { ChartColumnIcon, ChartPieIcon, CpuIcon } from '@/components/common/icons';
 import { useQuery } from '@tanstack/react-query';
 import type { ChartConfiguration } from 'chart.js';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
@@ -291,7 +291,7 @@ export function AiUsagePage() {
         <div className="grid gap-4 lg:grid-cols-3">
           <ChartCard title="Tokens over time">
             {!query.isSuccess ? <p>Loading chart…</p> : tokenChart ? <ChartJs id="aiu-daily-tokens" config={tokenChart} role="img" aria-label="Line chart of input and output tokens" /> : (
-              <EmptyState title={filtered ? 'No tokens in this period' : 'No token history yet'} description={filtered ? 'Try a wider date range or clear the request filters.' : 'Charts appear after the first case brief generate.'} icon={ChartBarIcon} />
+              <EmptyState title={filtered ? 'No tokens in this period' : 'No token history yet'} description={filtered ? 'Try a wider date range or clear the request filters.' : 'Charts appear after the first case brief generate.'} icon={ChartColumnIcon} />
             )}
           </ChartCard>
           <ChartCard title="By request">
@@ -301,7 +301,7 @@ export function AiUsagePage() {
           </ChartCard>
           <ChartCard title="Requests over time">
             {!query.isSuccess ? <p>Loading chart…</p> : requestChart ? <ChartJs id="aiu-daily-requests" config={requestChart} role="img" aria-label="Bar chart of request counts" /> : (
-              <EmptyState title={filtered ? 'No requests in this period' : 'No request history yet'} description={filtered ? 'Try a wider date range or clear the request filters.' : 'Bars appear after the first case brief generate.'} icon={ChartBarIcon} />
+              <EmptyState title={filtered ? 'No requests in this period' : 'No request history yet'} description={filtered ? 'Try a wider date range or clear the request filters.' : 'Bars appear after the first case brief generate.'} icon={ChartColumnIcon} />
             )}
           </ChartCard>
         </div>
@@ -321,7 +321,7 @@ export function AiUsagePage() {
             <EmptyState
               title={query.data?.data.has_any_requests ? 'No requests in this period' : 'No AI requests yet'}
               description={query.data?.data.has_any_requests ? 'Try a wider date range or clear the request filters.' : 'Case brief OpenAI calls will appear here after a generate.'}
-              icon={CpuChipIcon}
+              icon={CpuIcon}
             />
           }
         />

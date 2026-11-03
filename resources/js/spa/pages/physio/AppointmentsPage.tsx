@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import type { EventClickArg, EventDropArg, EventInput } from '@fullcalendar/core';
 import type { DateClickArg, EventResizeDoneArg } from '@fullcalendar/interaction';
-import { ChevronLeftIcon, ChevronRightIcon, FunnelIcon, InboxIcon, InformationCircleIcon } from '@/components/common/icons';
+import { ChevronLeftIcon, ChevronRightIcon, FunnelIcon, InboxIcon, InfoIcon } from '@/components/common/icons';
 import { Calendar } from '@/components/common/canvas/calendar/Calendar';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
@@ -359,7 +359,7 @@ export function AppointmentsPage(): ReactNode {
             </Button>
           ) : null}
           <Button variant="secondary" type="button" aria-label="View legends" title="View legends">
-            <InformationCircleIcon aria-hidden="true" />
+            <InfoIcon aria-hidden="true" />
           </Button>
         </div>
         <div>

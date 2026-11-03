@@ -2,7 +2,7 @@ import { Button } from '@/components/common/Button';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarIcon, CheckCircleIcon } from '@/components/common/icons';
+import { CalendarIcon, CircleCheckIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { Card } from '@/components/common/Card';
 import { Drawer } from '@/components/common/Drawer';
@@ -206,7 +206,7 @@ function DailyBriefing({ autoOpen }: { autoOpen: boolean }) {
 
             <Card title="Needs attention" actions={<ShellLink href={b.urls.patients}>Patients</ShellLink>}>
               {b.follow_ups.length === 0 ? (
-                <EmptyState title="No follow-ups due" description="Nothing needs attention right now." icon={CheckCircleIcon} size="compact" />
+                <EmptyState title="No follow-ups due" description="Nothing needs attention right now." icon={CircleCheckIcon} size="compact" />
               ) : (
                 <div className="flex flex-col gap-2">
                   <List label="Follow-ups">

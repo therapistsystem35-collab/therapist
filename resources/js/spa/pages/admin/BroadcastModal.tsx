@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Icon, XMarkIcon } from '@/components/common/icons';
+import { Icon, XIcon } from '@/components/common/icons';
 import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
@@ -224,7 +224,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                           size="sm"
                           iconOnly
                           aria-label={`Remove ${user.name}`}
-                          icon={<Icon icon={XMarkIcon} />}
+                          icon={<Icon icon={XIcon} />}
                           onClick={() => setSelected((current) => current.filter((item) => item.id !== user.id))}
                         />
                       </li>

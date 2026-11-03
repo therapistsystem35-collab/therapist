@@ -1,5 +1,6 @@
-import { MagnifyingGlassIcon } from './icons';
+import { SearchIcon } from './icons';
 import type { KeyboardEvent } from 'react';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 
 /** Search field. Props: value, placeholder, onChange, onSubmit. */
 export function SearchInput({
@@ -22,17 +23,18 @@ export function SearchInput({
   }
 
   return (
-    <label className="relative block">
-      <span className="sr-only">{placeholder}</span>
-      <MagnifyingGlassIcon className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-      <input
+    <InputGroup>
+      <InputGroupAddon>
+        <SearchIcon aria-hidden="true" />
+      </InputGroupAddon>
+      <InputGroupInput
         type="search"
         value={value}
         placeholder={placeholder}
+        aria-label={placeholder}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={onKeyDown}
-        className="h-control w-full rounded-control border border-border bg-surface ps-9 pe-3 text-control outline-none placeholder:text-muted-foreground focus:border-primary focus:shadow-focus"
       />
-    </label>
+    </InputGroup>
   );
 }

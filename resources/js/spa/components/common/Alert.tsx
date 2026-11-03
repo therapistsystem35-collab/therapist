@@ -1,20 +1,26 @@
 import type { ReactNode } from 'react';
+import { Alert as UiAlert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export type AlertTone = 'neutral' | 'success' | 'warning' | 'danger';
 
-const TONE: Record<AlertTone, string> = {
-  neutral: 'border-border text-foreground',
-  success: 'border-success text-foreground',
-  warning: 'border-warning text-foreground',
-  danger: 'border-danger text-danger',
-};
+const VARIANT = {
+  neutral: 'default',
+  success: 'success',
+  warning: 'warning',
+  danger: 'destructive',
+} as const satisfies Record<AlertTone, string>;
 
-/** Notice. Tone, title, and the message. */
+/** Notice, on shadcn's Alert. Tone, title, and the message. */
 export function Alert({ tone = 'neutral', title, children }: { tone?: AlertTone; title?: ReactNode; children?: ReactNode }) {
   return (
-    <p role="alert" className={`rounded-control border bg-surface px-3 py-2 text-control ${TONE[tone]}`}>
-      {title !== undefined && title !== null && title !== '' && <strong>{title} </strong>}
-      {children}
-    </p>
+    <UiAlert variant={VARIANT[tone]}>
+      {title !== undefined && title !== null && title !== '' && <AlertTitle>{title}</AlertTitle>}
+      {children !== undefined && children !== null && children !== false && (
+        <AlertDescription>
+          {/* One grid item, so inline text and links in the message stay on one line. */}
+          <div>{children}</div>
+        </AlertDescription>
+      )}
+    </UiAlert>
   );
 }

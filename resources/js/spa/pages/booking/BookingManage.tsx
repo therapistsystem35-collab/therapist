@@ -3,14 +3,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import {
   CalendarDaysIcon,
-  CheckCircleIcon,
-  ClipboardDocumentIcon,
+  CircleCheckIcon,
+  CircleMinusIcon,
+  CircleXIcon,
+  ClipboardCopyIcon,
   ClockIcon,
-  LinkSlashIcon,
-  MinusCircleIcon,
   PhoneIcon,
-  ShareIcon,
-  XCircleIcon,
+  Share2Icon,
+  UnlinkIcon,
 } from '@/components/common/icons';
 import { Input } from '@/components/common/Input';
 import { Alert } from '@/components/common/Alert';
@@ -231,7 +231,7 @@ function Status({ copy, screen }: { copy: Copy | undefined; screen: string }): R
 
   return (
     <div className="flex w-full flex-col items-center gap-3">
-      <span aria-hidden="true">{limited ? <ClockIcon /> : <LinkSlashIcon />}</span>
+      <span aria-hidden="true">{limited ? <ClockIcon /> : <UnlinkIcon />}</span>
       <h1>{limited ? text(copy, 'notice.rate_limited_slots_title') : text(copy, 'manage.gone_title')}</h1>
       <p>{limited ? text(copy, 'notice.rate_limited_slots_lead') : text(copy, 'manage.gone_lead')}</p>
     </div>
@@ -348,10 +348,10 @@ function KeepLink({ copy, url }: { copy: Copy | undefined; url: string }): React
 
   return (
     <div className="flex flex-col gap-3" data-keep-link>
-      <Button variant="secondary" type="button" icon={<ClipboardDocumentIcon aria-hidden="true" />} onClick={() => void copyLink()}>
+      <Button variant="secondary" type="button" icon={<ClipboardCopyIcon aria-hidden="true" />} onClick={() => void copyLink()}>
         {copied ? text(copy, 'done.copied') : text(copy, 'done.copy_link')}
       </Button>
-      <Button variant="secondary" type="button" icon={<ShareIcon aria-hidden="true" />} onClick={() => void share()}>
+      <Button variant="secondary" type="button" icon={<Share2Icon aria-hidden="true" />} onClick={() => void share()}>
         {text(copy, 'done.share')}
       </Button>
       <div className="w-full">
@@ -377,7 +377,7 @@ function CancelLink({ token, kind, label }: { token: string; kind: string; label
 
 function StatusIcon({ tone }: { tone: string }): ReactNode {
   if (tone === 'wait') return <ClockIcon aria-hidden="true" />;
-  if (tone === 'ok') return <CheckCircleIcon aria-hidden="true" />;
-  if (tone === 'no') return <XCircleIcon aria-hidden="true" />;
-  return <MinusCircleIcon aria-hidden="true" />;
+  if (tone === 'ok') return <CircleCheckIcon aria-hidden="true" />;
+  if (tone === 'no') return <CircleXIcon aria-hidden="true" />;
+  return <CircleMinusIcon aria-hidden="true" />;
 }

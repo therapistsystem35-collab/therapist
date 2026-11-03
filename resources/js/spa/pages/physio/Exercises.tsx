@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { EllipsisVerticalIcon, PlusIcon, QueueListIcon } from '@/components/common/icons';
+import { EllipsisVerticalIcon, ListIcon, PlusIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '@/components/common/Checkbox';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -271,7 +271,7 @@ export function ExercisesPage() {
       header: <span className="sr-only">Select</span>,
       render: (exercise) => (
         exercise.can_toggle_active && selectMode ? (
-          <Checkbox checked={selected.includes(exercise.id)} aria-label={`Select ${exercise.name}`} onChange={() => toggle(exercise.id)} />
+          <Checkbox checked={selected.includes(exercise.id)} aria-label={`Select ${exercise.name}`} onCheckedChange={() => toggle(exercise.id)} />
         ) : null
       ),
     },
@@ -443,7 +443,7 @@ export function ExercisesPage() {
                       <Checkbox
                         checked={selected.includes(exercise.id)}
                         aria-label={`Select ${exercise.name}`}
-                        onChange={() => toggle(exercise.id)}
+                        onCheckedChange={() => toggle(exercise.id)}
                       />
                     ) : null}
                     <Badge tone={exercise.is_default ? 'neutral' : 'success'}>{exercise.is_default ? 'Library' : 'Mine'}</Badge>
@@ -476,12 +476,12 @@ export function ExercisesPage() {
           <EmptyState
             title="No exercises found"
             description="Try changing your search or filters to see more exercises."
-            icon={QueueListIcon}
+            icon={ListIcon}
             actions={advanced ? <Button variant="secondary" type="button" onClick={clearFilters}>Reset filters</Button> : undefined}
           />
         ) : null}
         {!list.isLoading && rows.length === 0 && (stats?.total ?? 0) === 0 ? (
-          <EmptyState title="No exercises found" description="Create your first exercise using the New Exercise button." icon={QueueListIcon} />
+          <EmptyState title="No exercises found" description="Create your first exercise using the New Exercise button." icon={ListIcon} />
         ) : null}
       </div>
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { EyeIcon, FunnelIcon, Icon, PencilSquareIcon, PlusIcon, RectangleStackIcon, SparklesIcon } from '@/components/common/icons';
+import { EyeIcon, FunnelIcon, Icon, LayersIcon, PlusIcon, SparklesIcon, SquarePenIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -114,7 +114,7 @@ export function SubscriptionPlansPage() {
         />
       ) : null}
 
-      {!hasAny && !list.isLoading ? <EmptyState icon={RectangleStackIcon} title="No subscription plans yet" description="Click Add plan to create the first tier." /> : null}
+      {!hasAny && !list.isLoading ? <EmptyState icon={LayersIcon} title="No subscription plans yet" description="Click Add plan to create the first tier." /> : null}
       {hasAny && rows.length === 0 && !list.isLoading ? <EmptyState icon={FunnelIcon} title="No plans match this filter" description="Adjust the filters to see matching plans." /> : null}
 
       {rows.length > 0 ? (
@@ -142,7 +142,7 @@ export function SubscriptionPlansPage() {
                   <PanelLink to={`/admin-dashboard/plan-details?plan_id=${encodeURIComponent(plan.id)}`}>
                     <Button type="button" variant="secondary" size="sm" icon={<Icon icon={EyeIcon} />}>View</Button>
                   </PanelLink>
-                  <Button type="button" variant="secondary" size="sm" icon={<Icon icon={PencilSquareIcon} />} onClick={() => setEditing(plan)}>Edit</Button>
+                  <Button type="button" variant="secondary" size="sm" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditing(plan)}>Edit</Button>
                 </span>
               }
             />
@@ -174,7 +174,7 @@ export function SubscriptionPlansPage() {
                   'Monthly add-on for the physio AI chat widget.',
                   `Catalog key: ${item.addon_key}`,
                 ]}
-                action={<Button type="button" variant="secondary" icon={<Icon icon={PencilSquareIcon} />} onClick={() => setAddon(item)}>Edit pricing</Button>}
+                action={<Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => setAddon(item)}>Edit pricing</Button>}
               />
             ))}
           </div>
@@ -234,9 +234,9 @@ function PlanModal({ open, title, planId, initial, onClose, onSaved }: { open: b
         <Field id={`${prefix}-tier-days`} label="Duration in days">
           <Input id={`${prefix}-tier-days`} type="number" min={1} value={fields.duration_days ?? ''} onChange={(event) => set({ duration_days: event.target.value === '' ? null : Number(event.target.value) })} />
         </Field>
-        <Checkbox checked={fields.is_active} label="Active" onChange={(event) => set({ is_active: event.target.checked })} />
-        <Checkbox checked={fields.has_1_month} label="1 month" onChange={(event) => set({ has_1_month: event.target.checked })} />
-        <Checkbox checked={fields.has_12_month} label="12 months" onChange={(event) => set({ has_12_month: event.target.checked })} />
+        <Checkbox checked={fields.is_active} label="Active" onCheckedChange={(checked) => set({ is_active: checked })} />
+        <Checkbox checked={fields.has_1_month} label="1 month" onCheckedChange={(checked) => set({ has_1_month: checked })} />
+        <Checkbox checked={fields.has_12_month} label="12 months" onCheckedChange={(checked) => set({ has_12_month: checked })} />
         {errors.has_12_month ? <p>{errors.has_12_month}</p> : null}
       </div>
     </FormModal>
@@ -269,7 +269,7 @@ function AddonModal({ addon, onClose, onSaved }: { addon: Addon | null; onClose:
         <Field id="addon-price" label="Price">
           <Input id="addon-price" required inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} />
         </Field>
-        <Checkbox checked={active} label="Active" onChange={(event) => setActive(event.target.checked)} />
+        <Checkbox checked={active} label="Active" onCheckedChange={(checked) => setActive(checked)} />
       </div>
     </FormModal>
   );

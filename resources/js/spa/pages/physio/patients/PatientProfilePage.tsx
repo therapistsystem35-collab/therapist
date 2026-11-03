@@ -11,7 +11,7 @@ import { List, ListRow } from '@/components/common/List';
 import { Fieldset } from '@/components/common/Fieldset';
 import { Alert } from '@/components/common/Alert';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownTrayIcon, BellIcon, BellSlashIcon, CalendarDaysIcon, CheckIcon, ClipboardDocumentIcon, EllipsisVerticalIcon, EyeIcon, FolderIcon, Icon, LinkSlashIcon, MagnifyingGlassIcon, PaperAirplaneIcon, PencilIcon, PlusIcon } from '@/components/common/icons';
+import { BellIcon, BellOffIcon, CalendarDaysIcon, CheckIcon, ClipboardCopyIcon, DownloadIcon, EllipsisVerticalIcon, EyeIcon, FolderIcon, Icon, PencilIcon, PlusIcon, SearchIcon, SendIcon, UnlinkIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -319,7 +319,7 @@ export function PatientProfilePage() {
                       window.setTimeout(() => setCopied(false), 1500);
                     });
                   }}
-                  icon={copied ? <Icon icon={CheckIcon} /> : <Icon icon={ClipboardDocumentIcon} />}
+                  icon={copied ? <Icon icon={CheckIcon} /> : <Icon icon={ClipboardCopyIcon} />}
                 >
                   {copied ? 'Copied' : 'Copy'}
                 </Button>
@@ -353,16 +353,16 @@ export function PatientProfilePage() {
                     <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setDocsOpen(true); }} icon={<Icon icon={FolderIcon} />}>
                       Global documents
                     </Button>
-                    <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setExportOpen(true); }} icon={<Icon icon={ArrowDownTrayIcon} />}>
+                    <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setExportOpen(true); }} icon={<Icon icon={DownloadIcon} />}>
                       Export record
                     </Button>
                     {data.reminders_enabled ? (
-                      <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setRemindersNext(false); setRemindersOpen(true); }} icon={<Icon icon={BellSlashIcon} />}>
+                      <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setRemindersNext(false); setRemindersOpen(true); }} icon={<Icon icon={BellOffIcon} />}>
                         Turn off appointment reminders
                       </Button>
                     ) : data.reminders_locked_by ? (
                       <div className="flex items-center gap-2">
-                        <Icon icon={BellSlashIcon} />
+                        <Icon icon={BellOffIcon} />
                         <Text as="span" tone="muted" size="label">Turned off by {data.reminders_locked_by}</Text>
                       </div>
                     ) : (
@@ -371,12 +371,12 @@ export function PatientProfilePage() {
                       </Button>
                     )}
                     {data.activation.can_send || data.activation.can_resend ? (
-                      <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setActivationOpen(true); }} icon={<Icon icon={PaperAirplaneIcon} />}>
+                      <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setActivationOpen(true); }} icon={<Icon icon={SendIcon} />}>
                         {data.activation.can_resend ? 'Resend activation link' : 'Send activation link'}
                       </Button>
                     ) : null}
                     {data.can_remove ? (
-                      <Button variant="danger" type="button" role="menuitem" onClick={() => { close(); setDeleteText(''); setDeleteOpen(true); }} icon={<Icon icon={LinkSlashIcon} />}>
+                      <Button variant="danger" type="button" role="menuitem" onClick={() => { close(); setDeleteText(''); setDeleteOpen(true); }} icon={<Icon icon={UnlinkIcon} />}>
                         Remove from list
                       </Button>
                     ) : null}
@@ -453,7 +453,7 @@ export function PatientProfilePage() {
                     <EmptyState
                       title="No cases match your search"
                       description="Try a different title or clear the search field."
-                      icon={MagnifyingGlassIcon}
+                      icon={SearchIcon}
                       size="compact"
                     />
                   )

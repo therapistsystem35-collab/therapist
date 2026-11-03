@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ExclamationTriangleIcon } from '@/components/common/icons';
+import { TriangleAlertIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SearchInput } from '@/components/common/SearchInput';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -135,7 +135,7 @@ export function SystemErrorsPage() {
           <EmptyState
             title={filtered ? 'No matching system errors' : 'No system errors recorded yet'}
             description={filtered ? 'Try a different search term.' : 'Uncaught exceptions and operational failures will appear here.'}
-            icon={ExclamationTriangleIcon}
+            icon={TriangleAlertIcon}
           />
         }
       />

@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
+import { Badge as UiBadge } from '@/components/ui/badge';
 
-/** Status pill. Tone is the only color choice. */
+/** Status pill, on shadcn's Badge. Tone is the only color choice. */
 export type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger';
 
-const TONE: Record<BadgeTone, string> = {
-  neutral: 'bg-[color-mix(in_srgb,var(--muted-foreground)_16%,var(--background))] text-muted-foreground',
-  success: 'bg-[color-mix(in_srgb,var(--success)_16%,var(--background))] text-success',
-  warning: 'bg-[color-mix(in_srgb,var(--warning)_16%,var(--background))] text-warning',
-  danger: 'bg-[color-mix(in_srgb,var(--destructive)_16%,var(--background))] text-danger',
-};
+const VARIANT = {
+  neutral: 'secondary',
+  success: 'success',
+  warning: 'warning',
+  danger: 'destructive',
+} as const satisfies Record<BadgeTone, string>;
 
 export function Badge({ tone = 'neutral', children }: { tone?: BadgeTone; children?: ReactNode }) {
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-label font-medium ${TONE[tone]}`}>{children}</span>;
+  return <UiBadge variant={VARIANT[tone]}>{children}</UiBadge>;
 }

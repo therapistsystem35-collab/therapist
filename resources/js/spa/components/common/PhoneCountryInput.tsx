@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { controlClass } from './control';
 import { FlagSearchableSelect } from './FlagSearchableSelect';
 import { fieldA11y } from './FormFieldError';
+import { Input } from './Input';
 import {
   clampLocalDigits,
   e164For,
@@ -116,10 +116,9 @@ export function PhoneCountryInput({
         }}
       />
       <div className="min-w-0 flex-1">
-        <input
+        <Input
           id={`${id}-local`}
           type="tel"
-          className={controlClass}
           aria-invalid={invalid || localError ? true : undefined}
           disabled={disabled}
           placeholder={placeholder}

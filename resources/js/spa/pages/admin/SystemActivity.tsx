@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState, type ComponentType, type SVGProps } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowDownTrayIcon,
   ArrowUpRightIcon,
-  ArrowUpTrayIcon,
   BellIcon,
   CalendarDaysIcon,
   ChevronDownIcon,
-  ClipboardDocumentListIcon,
-  ExclamationCircleIcon,
-  PencilSquareIcon,
+  CircleAlertIcon,
+  ClipboardListIcon,
+  DownloadIcon,
+  type IconComponent,
   ShieldCheckIcon,
+  SquarePenIcon,
+  UploadIcon,
   UserPlusIcon,
 } from '@/components/common/icons';
 import { useQuery } from '@tanstack/react-query';
@@ -82,7 +83,7 @@ const DATE_PRESETS: Option[] = [
 
 const PER_PAGE_OPTIONS = [100, 200, 500];
 
-type IconType = ComponentType<SVGProps<SVGSVGElement>>;
+type IconType = IconComponent;
 
 /**
  * Ops activity feed. Custom From/To do not filter until Apply.
@@ -375,9 +376,9 @@ export function SystemActivityPage() {
               loading={list.isFetching}
               empty={
                 active ? (
-                  <EmptyState title="No activity matches your filters" description="Try another search or clear your filters to see more events." icon={ClipboardDocumentListIcon} actions={<Button type="button" variant="secondary" onClick={clearFilters}>Clear filters</Button>} />
+                  <EmptyState title="No activity matches your filters" description="Try another search or clear your filters to see more events." icon={ClipboardListIcon} actions={<Button type="button" variant="secondary" onClick={clearFilters}>Clear filters</Button>} />
                 ) : (
-                  <EmptyState title="No activity recorded yet" description="Events will appear here as people use the app and scheduled tasks run." icon={ClipboardDocumentListIcon} />
+                  <EmptyState title="No activity recorded yet" description="Events will appear here as people use the app and scheduled tasks run." icon={ClipboardListIcon} />
                 )
               }
             />
@@ -598,16 +599,16 @@ function iconFor(action: string): IconType {
     return ShieldCheckIcon;
   }
   if (category === 'danger') {
-    return ExclamationCircleIcon;
+    return CircleAlertIcon;
   }
   if (category === 'export') {
-    return ArrowDownTrayIcon;
+    return DownloadIcon;
   }
   if (category === 'automation') {
     return BellIcon;
   }
   if (value.includes('uploaded')) {
-    return ArrowUpTrayIcon;
+    return UploadIcon;
   }
   if (value.startsWith('appointment.')) {
     return CalendarDaysIcon;
@@ -616,9 +617,9 @@ function iconFor(action: string): IconType {
     return UserPlusIcon;
   }
   if (category === 'update') {
-    return PencilSquareIcon;
+    return SquarePenIcon;
   }
-  return ClipboardDocumentListIcon;
+  return ClipboardListIcon;
 }
 
 function categoryFor(action: string): string {

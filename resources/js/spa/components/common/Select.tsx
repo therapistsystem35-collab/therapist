@@ -1,18 +1,13 @@
-import { forwardRef, type ReactNode, type SelectHTMLAttributes } from 'react';
-import { controlClass } from './control';
+import type { ComponentProps } from 'react';
+import { NativeSelect } from '@/components/ui/native-select';
 
-type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className' | 'style'> & {
+type SelectProps = Omit<ComponentProps<typeof NativeSelect>, 'className' | 'style' | 'size'> & {
   invalid?: boolean;
-  children?: ReactNode;
 };
 
-/** Choice field. Same height and focus as Input. */
-export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select({ invalid = false, children, ...rest }, ref) {
+/** Choice field. Native select element, so phones keep their own picker. Same height and focus as Input. */
+export function Select({ invalid = false, ...rest }: SelectProps) {
   const ariaInvalid = invalid || rest['aria-invalid'] === true || rest['aria-invalid'] === 'true';
 
-  return (
-    <select ref={ref} className={controlClass} {...rest} aria-invalid={ariaInvalid || undefined}>
-      {children}
-    </select>
-  );
-});
+  return <NativeSelect {...rest} aria-invalid={ariaInvalid || undefined} />;
+}

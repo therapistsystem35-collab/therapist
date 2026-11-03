@@ -1,4 +1,4 @@
-import { XMarkIcon } from './icons';
+import { XIcon } from './icons';
 import { useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useBodyScrollLock, useEscapeKey, useFocusTrap } from '@/lib/overlay';
@@ -35,7 +35,7 @@ export function Drawer({ open, title, onClose, children }: { open: boolean; titl
             aria-label="Close"
             className="inline-flex size-10 items-center justify-center rounded-control text-muted-foreground hover:bg-primary/10 hover:text-primary focus-visible:shadow-focus"
           >
-            <XMarkIcon className="size-5" aria-hidden="true" />
+            <XIcon className="size-5" aria-hidden="true" />
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>

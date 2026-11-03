@@ -1,4 +1,4 @@
-import { ArrowUpTrayIcon } from './icons';
+import { UploadIcon } from './icons';
 import { useId, useState } from 'react';
 
 /**
@@ -49,7 +49,7 @@ export function UploadZone({
             : 'grid cursor-pointer justify-items-center gap-1 rounded-card border border-dashed border-border bg-surface px-4 py-8 text-center focus-within:border-primary focus-within:shadow-focus'
         }
       >
-        <ArrowUpTrayIcon className="size-6 text-muted-foreground" aria-hidden="true" />
+        <UploadIcon className="size-6 text-muted-foreground" aria-hidden="true" />
         <span className="text-sm font-medium">Upload a file</span>
         <span className="text-sm text-muted-foreground">Drop it here, or choose a file</span>
         <input

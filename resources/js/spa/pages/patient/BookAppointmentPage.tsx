@@ -322,7 +322,7 @@ export function BookAppointmentPage() {
             {time ? (
               <div className="flex flex-col gap-3">
                 <label className="flex items-center gap-2">
-                  <Checkbox checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+                  <Checkbox checked={consent} onCheckedChange={(checked) => setConsent(checked)} />
                   <span>{copy.consent}</span>
                 </label>
                 <Button variant="primary" type="button" busy={booking} onClick={() => void confirm()}>

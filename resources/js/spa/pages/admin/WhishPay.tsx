@@ -1,5 +1,5 @@
 import { Button } from '@/components/common/Button';
-import { BanknotesIcon, InboxIcon } from '@/components/common/icons';
+import { BanknoteIcon, InboxIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useSearchParams } from 'react-router-dom';
@@ -128,7 +128,7 @@ export function WhishPayPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Recent intents">
           {(data?.intents.length ?? 0) === 0 && !page.isLoading ? (
-            <EmptyState icon={BanknotesIcon} size="compact" title="No Whish intents yet" description="Start with Pay $1 to create the first intent." />
+            <EmptyState icon={BanknoteIcon} size="compact" title="No Whish intents yet" description="Start with Pay $1 to create the first intent." />
           ) : (
             <List label="Recent Whish intents">
               {(data?.intents ?? []).map((intent) => (

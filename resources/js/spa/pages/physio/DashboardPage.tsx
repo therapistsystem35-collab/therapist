@@ -3,9 +3,9 @@ import {
   BellIcon,
   CalendarDaysIcon,
   CalendarIcon,
-  CheckCircleIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
   ClockIcon,
-  ExclamationCircleIcon,
   UserPlusIcon,
   UsersIcon,
 } from '@/components/common/icons';
@@ -88,7 +88,7 @@ export function PhysioDashboardPage() {
         </Card>
         <Card title="Pending follow-ups" subtitle="Open cases without a session in more than 30 days.">
           {data && data.follow_ups.length === 0 ? (
-            <EmptyState title="No pending follow-ups" description="Every open case has a recent session." size="compact" icon={CheckCircleIcon} />
+            <EmptyState title="No pending follow-ups" description="Every open case has a recent session." size="compact" icon={CircleCheckIcon} />
           ) : (
             <List label="Pending follow-ups">
               {data?.follow_ups.map((followUp) => (
@@ -97,7 +97,7 @@ export function PhysioDashboardPage() {
                   leading={<Avatar fallback={followUp.initials.toUpperCase()} />}
                   title={<PanelLink to={`/physio-dashboard/patients/case?patient_id=${encodeURIComponent(followUp.patient_id)}&case_id=${encodeURIComponent(followUp.case_id)}`}>{followUp.patient_name}</PanelLink>}
                   meta={`${followUp.case_title} · ${followUp.last_session_date ? `Last session ${followUp.last_session_date}` : 'No sessions recorded'}`}
-                  trailing={<Badge tone={followUp.last_session_date === null ? 'danger' : 'warning'}>{followUp.last_session_date === null ? <><ExclamationCircleIcon /> Never</> : `${followUp.days_since_last_session} days ago`}</Badge>}
+                  trailing={<Badge tone={followUp.last_session_date === null ? 'danger' : 'warning'}>{followUp.last_session_date === null ? <><CircleAlertIcon /> Never</> : `${followUp.days_since_last_session} days ago`}</Badge>}
                 />
               ))}
             </List>

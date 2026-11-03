@@ -16,7 +16,7 @@ export function Tooltip({ label, side = 'top', children }: { label: string; side
       {children}
       <span
         role="tooltip"
-        className={`pointer-events-none absolute z-50 hidden w-fit whitespace-nowrap rounded-control bg-primary px-3 py-1.5 text-label text-white group-hover:block group-focus-within:block ${SIDE[side]}`}
+        className={`pointer-events-none absolute z-50 hidden w-fit whitespace-nowrap rounded-control bg-primary px-3 py-1.5 text-label text-primary-foreground group-hover:block group-focus-within:block ${SIDE[side]}`}
       >
         {label}
       </span>

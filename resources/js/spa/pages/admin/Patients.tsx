@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EyeIcon, Icon, PencilSquareIcon, PlusIcon, TrashIcon, UsersIcon, XCircleIcon } from '@/components/common/icons';
+import { CircleXIcon, EyeIcon, Icon, PlusIcon, SquarePenIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
@@ -170,9 +170,9 @@ export function PatientsPage() {
         return (
           <span className="flex items-center gap-2">
             <PanelLink to={href} aria-label="View details"><Icon icon={EyeIcon} size="md" /></PanelLink>
-            <PanelLink to={`${href}&edit=identity`} aria-label="Edit"><Icon icon={PencilSquareIcon} size="md" /></PanelLink>
-            <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={TrashIcon} size="md" />} aria-label="Unlink from therapist" onClick={() => { setUnlink(row); setUnlinkText(''); }} />
-            <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={XCircleIcon} />} aria-label="Permanently delete patient account" title="Permanently delete patient account" onClick={() => { setHard(row); setHardText(''); setGuardianAck(false); }} />
+            <PanelLink to={`${href}&edit=identity`} aria-label="Edit"><Icon icon={SquarePenIcon} size="md" /></PanelLink>
+            <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={Trash2Icon} size="md" />} aria-label="Unlink from therapist" onClick={() => { setUnlink(row); setUnlinkText(''); }} />
+            <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={CircleXIcon} />} aria-label="Permanently delete patient account" title="Permanently delete patient account" onClick={() => { setHard(row); setHardText(''); setGuardianAck(false); }} />
           </span>
         );
       },
@@ -316,7 +316,7 @@ export function PatientsPage() {
         <p>Delete <strong>{hard?.name}</strong> and the records listed below.</p>
         <ul>{(deletion.data?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
         {deletion.data?.requires_guardian_ack ? (
-          <Checkbox checked={guardianAck} onChange={(event) => setGuardianAck(event.target.checked)} label="This person is a guardian of other patients." />
+          <Checkbox checked={guardianAck} onCheckedChange={(checked) => setGuardianAck(checked)} label="This person is a guardian of other patients." />
         ) : null}
         <Input value={hardText} onChange={(event) => setHardText(event.target.value)} placeholder="DELETE" aria-label="Type DELETE to confirm" />
       </ConfirmModal>

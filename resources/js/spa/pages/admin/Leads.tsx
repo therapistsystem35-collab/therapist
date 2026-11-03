@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Icon, PencilIcon, PhoneArrowUpRightIcon, PlusIcon, TrashIcon } from '@/components/common/icons';
+import { Icon, PencilIcon, PhoneOutgoingIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -240,7 +240,7 @@ export function LeadsPage() {
       render: (row) => (
         <span className="flex items-center gap-2" role="group" aria-label={`Actions for ${row.name}`}>
           <Button variant="ghost" type="button" size="sm" iconOnly icon={<Icon icon={PencilIcon} />} aria-label={`Edit ${row.name}`} onClick={() => setEditing(row)} />
-          <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={TrashIcon} />} aria-label={`Delete ${row.name}`} onClick={() => setDeleting(row)} />
+          <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={Trash2Icon} />} aria-label={`Delete ${row.name}`} onClick={() => setDeleting(row)} />
         </span>
       ),
     },
@@ -274,7 +274,7 @@ export function LeadsPage() {
               options={[{ value: 'all', label: 'All sources' }, ...sourceOptions]}
               onChange={setDraftSource}
             />
-            <Checkbox id="leads-overdue" checked={draftOverdue} onChange={(event) => setDraftOverdue(event.target.checked)} label="Overdue only" />
+            <Checkbox id="leads-overdue" checked={draftOverdue} onCheckedChange={(checked) => setDraftOverdue(checked)} label="Overdue only" />
             <Button variant="secondary" type="button" disabled={query.isFetching} onClick={apply}>Apply</Button>
             <Button variant="secondary" type="button" disabled={query.isFetching} onClick={clear}>Clear</Button>
           </>
@@ -290,7 +290,7 @@ export function LeadsPage() {
         loading={query.isFetching}
         empty={
           <EmptyState
-            icon={PhoneArrowUpRightIcon}
+            icon={PhoneOutgoingIcon}
             title={filtered ? 'No leads match your filters.' : 'Nothing here yet'}
             description={filtered
               ? 'Try adjusting your filters or clear them to see all leads.'

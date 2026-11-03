@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Icon, MagnifyingGlassIcon, XMarkIcon } from '@/components/common/icons';
+import { Icon, SearchIcon, XIcon } from '@/components/common/icons';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -104,7 +104,7 @@ export function PanelPageSearch({ shell }: { shell: ShellData }) {
         Search pages
       </label>
       <div className="flex items-center gap-2">
-        <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <SearchIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <Input
           id={id}
           ref={inputRef}
@@ -140,7 +140,7 @@ export function PanelPageSearch({ shell }: { shell: ShellData }) {
             size="sm"
             iconOnly
             aria-label="Clear search"
-            icon={<Icon icon={XMarkIcon} />}
+            icon={<Icon icon={XIcon} />}
             onClick={() => {
               setQuery('');
               setActiveIndex(0);
@@ -158,7 +158,7 @@ export function PanelPageSearch({ shell }: { shell: ShellData }) {
 
       {open && (filteredPages.length > 0 || query.trim() !== '') && (
         <div className="absolute left-0 right-0 z-50 mt-2 max-h-80 overflow-auto rounded-card border border-border bg-surface p-1 shadow-overlay">
-          {filteredPages.length === 0 && <EmptyState title="No pages match" description="Try a different search term." icon={MagnifyingGlassIcon} size="compact" />}
+          {filteredPages.length === 0 && <EmptyState title="No pages match" description="Try a different search term." icon={SearchIcon} size="compact" />}
           <ul role="listbox">
             {filteredPages.map((page, index) => (
               <li role="presentation" key={page.url}>

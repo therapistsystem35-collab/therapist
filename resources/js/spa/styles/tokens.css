@@ -32,7 +32,7 @@
     --border: #e5e7eb;
     --input: #e5e7eb;
     --ring: var(--primary);
-    /* shadcn base radius. The rounded-sm/md/lg/xl scale is mapped to it in Phase 3, not before. */
+    /* shadcn base radius. rounded-sm/md/lg/xl and the control/card radii derive from it. */
     --radius: 0.75rem;
 
     --chart-1: var(--chart-panel-primary);
@@ -83,10 +83,13 @@
 @theme {
     --font-sans: "Manrope", "Segoe UI", system-ui, sans-serif;
 
-    --radius-control: 0.6rem;
-    --radius-card: 0.75rem;
-
-    --spacing-control: 2.5rem;
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+    /* Old names (= rounded-md and rounded-lg), kept until Phase 9. Plain CSS reads them too. */
+    --radius-control: calc(var(--radius) - 2px);
+    --radius-card: var(--radius);
 
     --text-control: 0.875rem;
     --text-control--line-height: 1.25rem;
@@ -98,7 +101,8 @@
     --shadow-control: 0 1px 2px rgb(15 23 42 / 6%);
     --shadow-card: 0 1px 3px rgb(15 23 42 / 6%), 0 1px 2px rgb(15 23 42 / 4%);
     --shadow-overlay: 0 8px 24px rgb(15 23 42 / 12%);
-    --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
+    /* Same ring as shadcn's focus-visible:ring-[3px] ring-ring/50, for kit parts not yet on ui/. */
+    --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
 }
 
 :root {

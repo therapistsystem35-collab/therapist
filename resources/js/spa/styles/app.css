@@ -21,6 +21,25 @@
 /* dark: follows the stored panel theme (html[data-theme="dark"]), not the OS. shadcn's dark: classes use this. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* shadcn base: a bare `border` (Card, Alert, outline Button) uses the border token, not currentColor. */
+@layer base {
+    *, ::after, ::before, ::backdrop, ::file-selector-button {
+        border-color: var(--border);
+    }
+
+    /*
+     * Lucide draws width/height="24" by default. An icon left at that default follows
+     * its text (1em) instead. An explicit size={n} prop (other than 24), any size-*
+     * utility, an <Icon size>, or a kit slot such as Button's [&_svg]:size-4 still
+     * wins: this rule is in the base layer and only matches the default.
+     */
+    svg.lucide[width="24"] {
+        width: 1em;
+        height: 1em;
+        flex-shrink: 0;
+    }
+}
+
 html {
     font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
 }

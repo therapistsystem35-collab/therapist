@@ -3,20 +3,20 @@ import type { Chart } from 'chart.js';
 import { loadChart } from '@/components/common/canvas/charts/loadChart';
 import { cssVar } from '../../lib/theme/cssVar';
 import {
-  ArrowsUpDownIcon,
-  BanknotesIcon,
+  ArrowUpDownIcon,
+  BanknoteIcon,
   CalendarDaysIcon,
-  ChartBarIcon,
+  ChartColumnIcon,
   ChartPieIcon,
-  ChatBubbleLeftRightIcon,
-  CheckCircleIcon,
   CheckIcon,
+  CircleCheckIcon,
   ClockIcon,
-  CpuChipIcon,
+  CpuIcon,
   FunnelIcon,
   Icon,
-  RectangleStackIcon,
-  TableCellsIcon,
+  LayersIcon,
+  MessagesSquareIcon,
+  TableIcon,
   TrophyIcon,
   UsersIcon,
 } from '@/components/common/icons';
@@ -141,7 +141,7 @@ function PanelChart({
   empty?: boolean;
   emptyTitle: string;
   emptyText: string;
-  icon: typeof ChartBarIcon;
+  icon: typeof ChartColumnIcon;
   actions?: ReactNode;
   children?: ReactNode;
 }) {
@@ -348,7 +348,7 @@ export function AnalyticsPage() {
                       </ul>
                     )}
                   </div>
-                  <Checkbox checked={draft.compare} label="Compare with previous" onChange={(event) => setDraft({ ...draft, compare: event.target.checked })} />
+                  <Checkbox checked={draft.compare} label="Compare with previous" onCheckedChange={(checked) => setDraft({ ...draft, compare: checked })} />
                   <Button type="button" variant="primary" icon={<Icon icon={CheckIcon} />} onClick={() => setApplied(draft)}>
                     Apply
                   </Button>
@@ -445,7 +445,7 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
       {!data ? (
         <StatGrid>{Array.from({ length: 8 }, (_, index) => <StatCard key={index} label="Loading" value="—" loading />)}</StatGrid>
       ) : data.empty ? (
-        <EmptyState title="No recurring revenue yet" description="No therapist has a real paid subscription for these filters. Demo payments do not count, so a test setup that only uses the demo provider shows nothing here." icon={BanknotesIcon} size="compact" />
+        <EmptyState title="No recurring revenue yet" description="No therapist has a real paid subscription for these filters. Demo payments do not count, so a test setup that only uses the demo provider shows nothing here." icon={BanknoteIcon} size="compact" />
       ) : (
         <>
           <StatGrid>
@@ -472,7 +472,7 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
           </StatGrid>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="flex flex-col gap-4">
-              <PanelChart title="MRR movements" description="What changed recurring revenue in each bucket. Gains above the line, losses below, MRR at the end of each bucket as the line." ready empty={data.movements.empty} emptyTitle="No MRR movement" emptyText="No paid subscription started, changed or ended in this period." icon={ArrowsUpDownIcon}>
+              <PanelChart title="MRR movements" description="What changed recurring revenue in each bucket. Gains above the line, losses below, MRR at the end of each bucket as the line." ready empty={data.movements.empty} emptyTitle="No MRR movement" emptyText="No paid subscription started, changed or ended in this period." icon={ArrowUpDownIcon}>
                 <ChartBody height={320}><canvas data-aa-chart="mrr" data-section="revenue" role="img" aria-label="MRR movements and MRR over time" /></ChartBody>
               </PanelChart>
             </div>
@@ -500,7 +500,7 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
             </Card>
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
-            <PanelChart title="Plan mix" description="Paying therapists and MRR by plan and billing period, as of now." ready empty={data.plan_mix.rows.length === 0} emptyTitle="No paying therapists" emptyText="Nobody is on a paid plan right now." icon={RectangleStackIcon}>
+            <PanelChart title="Plan mix" description="Paying therapists and MRR by plan and billing period, as of now." ready empty={data.plan_mix.rows.length === 0} emptyTitle="No paying therapists" emptyText="Nobody is on a paid plan right now." icon={LayersIcon}>
               <div className="flex flex-col gap-2">
                 {data.plan_mix.rows.map((row: any) => (
                   <div key={`${row.plan}-${row.billing}`} className="flex flex-col gap-1">
@@ -516,7 +516,7 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
                 ))}
               </div>
             </PanelChart>
-            <PanelChart title="Retention and conversion" description="How the therapists paying at the start of the period did, and how this period's trials converted." ready empty={false} emptyTitle="" emptyText="" icon={ChartBarIcon}>
+            <PanelChart title="Retention and conversion" description="How the therapists paying at the start of the period did, and how this period's trials converted." ready empty={false} emptyTitle="" emptyText="" icon={ChartColumnIcon}>
               <StatGrid>
                 <StatCard label="Net revenue retention" value={data.retention.nrr === null ? '—' : `${formatCount(data.retention.nrr, 1)}%`} delta="Includes upgrades and downgrades" />
                 <StatCard label="Gross revenue retention" value={data.retention.grr === null ? '—' : `${formatCount(data.retention.grr, 1)}%`} delta="Upgrades left out; 100% means nothing lost" />
@@ -525,7 +525,7 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
               </StatGrid>
             </PanelChart>
           </div>
-          <PanelChart title="Paid cohorts" description="Therapists grouped by the month of their first payment, and the share still paying at the end of each later month. Last 12 months; the date range does not apply." ready empty={data.cohorts.rows.length === 0} emptyTitle="No paid cohorts" emptyText="No therapist made a first payment in the last 12 months." icon={TableCellsIcon}>
+          <PanelChart title="Paid cohorts" description="Therapists grouped by the month of their first payment, and the share still paying at the end of each later month. Last 12 months; the date range does not apply." ready empty={data.cohorts.rows.length === 0} emptyTitle="No paid cohorts" emptyText="No therapist made a first payment in the last 12 months." icon={TableIcon}>
             <div className="w-full min-w-0" role="region" aria-label="Paid cohort retention" tabIndex={0}>
               <table className="w-full">
                 <thead>
@@ -568,7 +568,7 @@ const GrowthSection = memo(function GrowthSection({ data, chartsReady }: { data:
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
-          <PanelChart title="Platform growth" description="Cumulative therapists and patients (lines) and new patients per bucket (bars)." ready={data != null} empty={data?.growth?.empty} emptyTitle="No growth data" emptyText="Nothing was recorded in this period." icon={ChartBarIcon}>
+          <PanelChart title="Platform growth" description="Cumulative therapists and patients (lines) and new patients per bucket (bars)." ready={data != null} empty={data?.growth?.empty} emptyTitle="No growth data" emptyText="Nothing was recorded in this period." icon={ChartColumnIcon}>
             <ChartBody height={320}><canvas data-aa-chart="growth" data-section="growth" role="img" aria-label="Platform growth: cumulative therapists, cumulative patients and new patients per bucket" /></ChartBody>
           </PanelChart>
         </div>
@@ -712,7 +712,7 @@ const ChannelsSection = memo(function ChannelsSection({ data, chartsReady }: { d
         <p>WhatsApp messages and AI requests, which are also the main running costs.</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <PanelChart title="WhatsApp messages" description="Messages handed to WhatsApp, delivered and failed, by template." ready={data != null} empty={data?.whatsapp?.empty} emptyTitle="No messages" emptyText="No WhatsApp message was sent in this period." icon={ChatBubbleLeftRightIcon} actions={<Switcher name="whatsapp" label="Template group" options={WHATSAPP_OPTIONS} />}>
+        <PanelChart title="WhatsApp messages" description="Messages handed to WhatsApp, delivered and failed, by template." ready={data != null} empty={data?.whatsapp?.empty} emptyTitle="No messages" emptyText="No WhatsApp message was sent in this period." icon={MessagesSquareIcon} actions={<Switcher name="whatsapp" label="Template group" options={WHATSAPP_OPTIONS} />}>
           {data && (
             <>
               <ChartBody><canvas data-aa-chart="whatsapp" data-section="usage" role="img" aria-label="WhatsApp messages sent, delivered and failed over time" /></ChartBody>
@@ -724,7 +724,7 @@ const ChannelsSection = memo(function ChannelsSection({ data, chartsReady }: { d
             </>
           )}
         </PanelChart>
-        <PanelChart title="AI usage" description="Case-brief requests per bucket (bars, failed in red) and total tokens (line)." ready={data != null} empty={data?.ai?.empty} emptyTitle="No AI requests" emptyText="No AI request was made in this period." icon={CpuChipIcon}>
+        <PanelChart title="AI usage" description="Case-brief requests per bucket (bars, failed in red) and total tokens (line)." ready={data != null} empty={data?.ai?.empty} emptyTitle="No AI requests" emptyText="No AI request was made in this period." icon={CpuIcon}>
           <ChartBody><canvas data-aa-chart="ai" data-section="usage" role="img" aria-label="AI requests and tokens over time" /></ChartBody>
         </PanelChart>
       </div>
@@ -773,7 +773,7 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
           })}
         </PanelChart>
       )}
-      <PanelChart title="Needs attention" description="Therapists who need a follow-up, with the highest-priority reason first." ready={attention != null} empty={attention?.rows?.length === 0} emptyTitle="Nothing needs attention" emptyText="No therapist matches an attention rule right now." icon={CheckCircleIcon}>
+      <PanelChart title="Needs attention" description="Therapists who need a follow-up, with the highest-priority reason first." ready={attention != null} empty={attention?.rows?.length === 0} emptyTitle="Nothing needs attention" emptyText="No therapist matches an attention rule right now." icon={CircleCheckIcon}>
         {attention && (
           <div className="flex flex-col gap-3">
             <div className="w-full min-w-0" role="region" aria-label="Therapists needing attention" tabIndex={0} data-aa-attention="">

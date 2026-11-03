@@ -1,6 +1,6 @@
 import { Text } from '@/components/common/Text';
 import { useMemo, useState } from 'react';
-import { ArchiveBoxIcon, ArrowPathIcon, ChartBarIcon, DocumentTextIcon, EllipsisHorizontalIcon, EyeIcon, Icon, MagnifyingGlassIcon, PlusIcon, TrashIcon } from '@/components/common/icons';
+import { ArchiveIcon, ChartColumnIcon, EllipsisIcon, EyeIcon, FileTextIcon, Icon, PlusIcon, RefreshCwIcon, SearchIcon, Trash2Icon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SearchInput } from '@/components/common/SearchInput';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -119,11 +119,11 @@ export function TemplatesPage() {
         <Toolbar search={<SearchInput value={search} placeholder="Search templates…" onChange={setSearch} />} />
 
         {list.isSuccess && templates.length === 0 ? (
-          <EmptyState title="No templates yet" description="Create a reusable intake or assessment form to get started." icon={DocumentTextIcon} />
+          <EmptyState title="No templates yet" description="Create a reusable intake or assessment form to get started." icon={FileTextIcon} />
         ) : null}
 
         {templates.length > 0 && query !== '' && visible.length === 0 ? (
-          <EmptyState title="No templates match your search" description="Try a different name or clear the search field." icon={MagnifyingGlassIcon} />
+          <EmptyState title="No templates match your search" description="Try a different name or clear the search field." icon={SearchIcon} />
         ) : null}
 
         {visible.length > 0 ? (
@@ -133,7 +133,7 @@ export function TemplatesPage() {
                 <Stack gap="3">
                   <div className="flex items-start justify-between gap-3">
                     <IconTile>
-                      {template.icon === 'chart-bar' ? <Icon icon={ChartBarIcon} size="md" /> : <Icon icon={DocumentTextIcon} size="md" />}
+                      {template.icon === 'chart-bar' ? <Icon icon={ChartColumnIcon} size="md" /> : <Icon icon={FileTextIcon} size="md" />}
                     </IconTile>
                     <Cluster>
                       <ButtonLink
@@ -150,7 +150,7 @@ export function TemplatesPage() {
                       <DropdownMenu
                         align="end"
                         trigger={(
-                          <Button variant="secondary" size="sm" iconOnly type="button" aria-label="More actions" icon={<Icon icon={EllipsisHorizontalIcon} />}>
+                          <Button variant="secondary" size="sm" iconOnly type="button" aria-label="More actions" icon={<Icon icon={EllipsisIcon} />}>
                             More actions
                           </Button>
                         )}
@@ -165,9 +165,9 @@ export function TemplatesPage() {
                               setPending(template);
                             }}
                             icon={
-                              template.action === 'Delete' ? <Icon icon={TrashIcon} />
-                                : template.action === 'Activate' ? <Icon icon={ArrowPathIcon} />
-                                  : <Icon icon={ArchiveBoxIcon} />
+                              template.action === 'Delete' ? <Icon icon={Trash2Icon} />
+                                : template.action === 'Activate' ? <Icon icon={RefreshCwIcon} />
+                                  : <Icon icon={ArchiveIcon} />
                             }
                           >
                             {template.action}

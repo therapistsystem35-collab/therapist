@@ -1,11 +1,11 @@
 import { useEffect, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import {
-  ExclamationTriangleIcon,
-  NoSymbolIcon,
-  QuestionMarkCircleIcon,
-  ServerStackIcon,
-  WrenchScrewdriverIcon,
+  BanIcon,
+  CircleHelpIcon,
+  ServerIcon,
+  TriangleAlertIcon,
+  WrenchIcon,
 } from '@/components/common/icons';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
@@ -17,7 +17,7 @@ type ErrorCopy = {
   title: string;
   heading: string;
   message: string;
-  icon: typeof ExclamationTriangleIcon;
+  icon: typeof TriangleAlertIcon;
 };
 
 const PAGES: Record<string, ErrorCopy> = {
@@ -25,49 +25,49 @@ const PAGES: Record<string, ErrorCopy> = {
     title: '401 - Unauthorized',
     heading: 'Unauthorized',
     message: 'You need to be authenticated to access this resource.',
-    icon: ExclamationTriangleIcon,
+    icon: TriangleAlertIcon,
   },
   '402': {
     title: '402 - Payment Required',
     heading: 'Payment Required',
     message: 'This resource requires payment or subscription to access.',
-    icon: ExclamationTriangleIcon,
+    icon: TriangleAlertIcon,
   },
   '403': {
     title: '403 - Forbidden',
     heading: 'Forbidden',
     message: "You don't have permission to access this resource.",
-    icon: NoSymbolIcon,
+    icon: BanIcon,
   },
   '404': {
     title: '404 - Page Not Found',
     heading: 'Page Not Found',
     message: "The page you're looking for doesn't exist or has been moved.",
-    icon: QuestionMarkCircleIcon,
+    icon: CircleHelpIcon,
   },
   '419': {
     title: '419 - Page Expired',
     heading: 'Page Expired',
     message: 'This page’s security token expired. Refresh to continue — you are usually still signed in.',
-    icon: ExclamationTriangleIcon,
+    icon: TriangleAlertIcon,
   },
   '429': {
     title: '429 - Too Many Requests',
     heading: 'Too Many Requests',
     message: "You've made too many requests. Please wait a moment before trying again.",
-    icon: ExclamationTriangleIcon,
+    icon: TriangleAlertIcon,
   },
   '500': {
     title: '500 - Server Error',
     heading: 'Server Error',
     message: "Something went wrong on our end. We're working to fix it. Please try again later.",
-    icon: ServerStackIcon,
+    icon: ServerIcon,
   },
   '503': {
     title: '503 - Service Unavailable',
     heading: 'Service Unavailable',
     message: "We're temporarily down for maintenance. We'll be back shortly.",
-    icon: WrenchScrewdriverIcon,
+    icon: WrenchIcon,
   },
 };
 

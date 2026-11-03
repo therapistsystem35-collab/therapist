@@ -7,7 +7,7 @@ import { LockedValue } from '@/components/common/LockedValue';
 import { Button } from '@/components/common/Button';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { DocumentTextIcon } from '@/components/common/icons';
+import { FileTextIcon } from '@/components/common/icons';
 import { useSearchParams } from 'react-router-dom';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { NationalitySelect } from '@/components/common/NationalitySelect';
@@ -172,7 +172,7 @@ export function SubjectiveInfoPage(): ReactNode {
   if (patientId === '') {
     return (
       <Page>
-        <EmptyState title="Choose a patient" description="Open subjective info from a patient profile." size="compact" icon={DocumentTextIcon} />
+        <EmptyState title="Choose a patient" description="Open subjective info from a patient profile." size="compact" icon={FileTextIcon} />
       </Page>
     );
   }
@@ -184,7 +184,7 @@ export function SubjectiveInfoPage(): ReactNode {
   if (!data) {
     return (
       <Page>
-        <EmptyState title="No record" description="This patient is not on your list." size="compact" icon={DocumentTextIcon} />
+        <EmptyState title="No record" description="This patient is not on your list." size="compact" icon={FileTextIcon} />
       </Page>
     );
   }

@@ -107,7 +107,7 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
               if (pin) setDraft((current) => ({ ...current, latitude: pin.latitude, longitude: pin.longitude }));
             }} />
           </Field>
-          <label><Checkbox checked={draft.is_default} onChange={(event) => setDraft({ ...draft, is_default: event.target.checked })} /> Default location</label>
+          <label><Checkbox checked={draft.is_default} onCheckedChange={(checked) => setDraft({ ...draft, is_default: checked })} /> Default location</label>
           <div>
             <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save location</Button>
           </div>

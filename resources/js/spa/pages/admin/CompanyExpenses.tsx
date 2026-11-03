@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EyeSlashIcon, Icon, PencilSquareIcon, PlusIcon, ReceiptPercentIcon, TagIcon, TrashIcon } from '@/components/common/icons';
+import { EyeOffIcon, Icon, PlusIcon, ReceiptTextIcon, SquarePenIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -213,7 +213,7 @@ export function CompanyExpensesPage() {
             variant="ghost"
             size="sm"
             aria-label={`Edit ${row.payee}`}
-            icon={<Icon icon={PencilSquareIcon} />}
+            icon={<Icon icon={SquarePenIcon} />}
             onClick={() => {
               setEditForm({
                 expense_category_id: row.category_id,
@@ -225,7 +225,7 @@ export function CompanyExpensesPage() {
               setEditing(row);
             }}
           />
-          <Button type="button" variant="danger" size="sm" aria-label={`Delete ${row.payee}`} icon={<Icon icon={TrashIcon} />} onClick={() => setDeleting(row)} />
+          <Button type="button" variant="danger" size="sm" aria-label={`Delete ${row.payee}`} icon={<Icon icon={Trash2Icon} />} onClick={() => setDeleting(row)} />
         </span>
       ),
     },
@@ -296,7 +296,7 @@ export function CompanyExpensesPage() {
           <EmptyState
             title={filtered ? 'No expenses match these filters' : 'No expenses yet'}
             description={filtered ? 'Try a different category or date range.' : 'Record your first operating expense to start tracking company costs.'}
-            icon={ReceiptPercentIcon}
+            icon={ReceiptTextIcon}
             actions={filtered ? undefined : (
               <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>
                 Record expense
@@ -399,8 +399,8 @@ export function CompanyExpensesPage() {
                   trailing={
                     category.is_active ? (
                       <span className="flex items-center gap-2">
-                        <Button type="button" variant="ghost" size="sm" aria-label={`Edit ${category.name}`} icon={<Icon icon={PencilSquareIcon} />} onClick={() => setCategoryEdit({ id: category.id, name: category.name, is_active: true })} />
-                        <Button type="button" variant="danger" size="sm" aria-label={`Deactivate ${category.name}`} icon={<Icon icon={EyeSlashIcon} />} onClick={() => deactivateCategory.mutate(category.id)} />
+                        <Button type="button" variant="ghost" size="sm" aria-label={`Edit ${category.name}`} icon={<Icon icon={SquarePenIcon} />} onClick={() => setCategoryEdit({ id: category.id, name: category.name, is_active: true })} />
+                        <Button type="button" variant="danger" size="sm" aria-label={`Deactivate ${category.name}`} icon={<Icon icon={EyeOffIcon} />} onClick={() => deactivateCategory.mutate(category.id)} />
                       </span>
                     ) : (
                       <Button type="button" variant="ghost" size="sm" onClick={() => updateCategory.mutate({ id: category.id, name: category.name, is_active: true })}>Reactivate</Button>
@@ -416,7 +416,7 @@ export function CompanyExpensesPage() {
               <h4>Edit category</h4>
               <div className="flex flex-wrap items-center gap-2">
                 <Input type="text" maxLength={255} value={categoryEdit.name} onChange={(event) => setCategoryEdit({ ...categoryEdit, name: event.target.value })} />
-                <Checkbox label="Active" checked={categoryEdit.is_active} onChange={(event) => setCategoryEdit({ ...categoryEdit, is_active: event.target.checked })} />
+                <Checkbox label="Active" checked={categoryEdit.is_active} onCheckedChange={(checked) => setCategoryEdit({ ...categoryEdit, is_active: checked })} />
                 <Button type="button" variant="primary" disabled={updateCategory.isPending} onClick={() => updateCategory.mutate(categoryEdit)}>Save</Button>
               </div>
               {firstError(updateCategory.error, 'name') ? <p>{firstError(updateCategory.error, 'name')}</p> : null}

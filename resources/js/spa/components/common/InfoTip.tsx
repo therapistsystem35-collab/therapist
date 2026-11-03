@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { useClickOutside } from '@/lib/overlay';
+import { Icon, InfoIcon } from './icons';
 
 /** Click, tap, or keyboard popover. Content stays in the DOM so screen readers can reach it. */
 export function InfoTip({ label = 'More info', id, children }: { label?: string; id?: string; children: ReactNode }) {
@@ -29,11 +30,7 @@ export function InfoTip({ label = 'More info', id, children }: { label?: string;
         aria-expanded={open ? 'true' : 'false'}
         onClick={() => setOpen((value) => !value)}
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 11v5" />
-          <path d="M12 8h.01" />
-        </svg>
+        <Icon icon={InfoIcon} />
       </button>
       <span
         id={tipId}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DocumentTextIcon, EnvelopeIcon, PhoneIcon, UserGroupIcon } from '@/components/common/icons';
+import { FileTextIcon, MailIcon, PhoneIcon, UsersRoundIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Alert } from '@/components/common/Alert';
@@ -153,7 +153,7 @@ export function HomePage() {
       {home && home.relationships.length > 0 ? (
         <div className="flex flex-col gap-4">
           <h2>
-            <UserGroupIcon aria-hidden="true" /> Your care team
+            <UsersRoundIcon aria-hidden="true" /> Your care team
           </h2>
           <div className="grid gap-4 md:grid-cols-2">
             {home.relationships.map((relationship) => (
@@ -173,7 +173,7 @@ export function HomePage() {
         <EmptyState
           title="No reports yet"
           description="Your therapist hasn't shared any reports with you yet. Reports will appear here once they're available."
-          icon={DocumentTextIcon}
+          icon={FileTextIcon}
           actions={<Badge tone="warning">Waiting for therapist</Badge>}
         />
       ) : null}
@@ -218,7 +218,7 @@ function TherapistCard({
       {therapist.email ? (
         <a href={`mailto:${therapist.email}`}>
           <span className="sr-only">Email: </span>
-          <EnvelopeIcon aria-hidden="true" /> {therapist.email}
+          <MailIcon aria-hidden="true" /> {therapist.email}
         </a>
       ) : null}
     </div>

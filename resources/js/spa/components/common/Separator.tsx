@@ -1,6 +1,6 @@
-/** Hairline divider. Vertical is the short header rule. */
-export function Separator({ orientation = 'horizontal' }: { orientation?: 'horizontal' | 'vertical' }) {
-  const base = orientation === 'vertical' ? 'mx-1 h-4 w-px' : 'h-px w-full';
+import { Separator as UiSeparator } from '@/components/ui/separator';
 
-  return <div role="separator" aria-orientation={orientation} className={`shrink-0 bg-border ${base}`} />;
+/** Hairline divider, on shadcn's Separator. Vertical is the short header rule. */
+export function Separator({ orientation = 'horizontal' }: { orientation?: 'horizontal' | 'vertical' }) {
+  return <UiSeparator orientation={orientation} className={orientation === 'vertical' ? 'mx-1 data-[orientation=vertical]:h-4' : undefined} />;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Icon, ServerStackIcon } from '@/components/common/icons';
+import { Icon, ServerIcon } from '@/components/common/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
@@ -134,7 +134,7 @@ export function StoragePage() {
       <PageHeader title="Storage" subtitle="Monitor file storage usage across all therapists." />
 
       <StatGrid>
-        <StatCard label="Total used" value={data?.total_used_label ?? '0 B'} delta={`Across ${data?.total_therapists ?? 0} therapists`} icon={<Icon icon={ServerStackIcon} size="md" />} />
+        <StatCard label="Total used" value={data?.total_used_label ?? '0 B'} delta={`Across ${data?.total_therapists ?? 0} therapists`} icon={<Icon icon={ServerIcon} size="md" />} />
         <StatCard label="Near limit" value={String(data?.near_limit_count ?? 0)} delta="Utilization above 80%" tone="warning" />
         <StatCard label="At limit" value={String(data?.at_limit_count ?? 0)} delta="Utilization above 95%" tone="danger" />
       </StatGrid>
@@ -149,7 +149,7 @@ export function StoragePage() {
         rows={rows}
         rowKey={(row) => row.id}
         loading={list.isPending || list.isFetching}
-        empty={<EmptyState icon={ServerStackIcon} title="No therapists found." description="Try adjusting your search." />}
+        empty={<EmptyState icon={ServerIcon} title="No therapists found." description="Try adjusting your search." />}
       />
 
       {list.data?.meta ? (

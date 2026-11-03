@@ -102,7 +102,7 @@ export function BlogCategoriesPage() {
     {
       key: 'active',
       header: 'Active',
-      render: (row) => <Checkbox aria-label={`Active ${row.name_en}`} checked={row.is_active} onChange={() => toggle.mutate(row)} />,
+      render: (row) => <Checkbox aria-label={`Active ${row.name_en}`} checked={row.is_active} onCheckedChange={() => toggle.mutate(row)} />,
     },
     {
       key: 'order',

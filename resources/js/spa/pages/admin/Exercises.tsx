@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Icon, PencilSquareIcon, PlusIcon, QueueListIcon } from '@/components/common/icons';
+import { Icon, ListIcon, PlusIcon, SquarePenIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -166,7 +166,7 @@ export function ExercisesPage() {
                 />
                 <span className="flex items-center gap-2">
                   <PanelLink to={`/admin-dashboard/exercise-details?exercise=${encodeURIComponent(row.id)}`}>View</PanelLink>
-                  <Button variant="secondary" type="button" size="sm" icon={<Icon icon={PencilSquareIcon} />} onClick={() => setEditId(row.id)}>Edit</Button>
+                  <Button variant="secondary" type="button" size="sm" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditId(row.id)}>Edit</Button>
                 </span>
               </div>
             ))}
@@ -178,7 +178,7 @@ export function ExercisesPage() {
       ) : null}
 
       {!list.isLoading && rows.length === 0 ? (
-        <EmptyState icon={QueueListIcon} title={filtered || (stats?.total ?? 0) > 0 ? 'No exercises match' : 'No exercises yet'} description={filtered || (stats?.total ?? 0) > 0 ? 'Try clearing filters or changing your search.' : 'There are no exercises in the database yet.'} />
+        <EmptyState icon={ListIcon} title={filtered || (stats?.total ?? 0) > 0 ? 'No exercises match' : 'No exercises yet'} description={filtered || (stats?.total ?? 0) > 0 ? 'Try clearing filters or changing your search.' : 'There are no exercises in the database yet.'} />
       ) : null}
 
       <ExerciseModal open={createOpen} title="Add exercise" options={options.data ?? EMPTY_OPTIONS} onClose={() => setCreateOpen(false)} onSaved={refresh} />

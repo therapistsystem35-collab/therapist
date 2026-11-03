@@ -5,7 +5,7 @@ export type ShellNavItem = {
   label: string;
   /** null only for the ghost "Upgrading" item. */
   url: string | null;
-  /** Heroicon name (`heroicon-o-*`), resolved by `components/common/icons`. */
+  /** Heroicons-style name (`heroicon-o-*`), mapped to a Lucide icon by `components/common/icons/registry.ts`. */
   icon: string | null;
   new_tab: boolean;
   ghost: boolean;

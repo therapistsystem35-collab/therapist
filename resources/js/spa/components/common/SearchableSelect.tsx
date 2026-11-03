@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useClickOutside, useEscapeKey } from '@/lib/overlay';
+import { buttonVariants } from '@/components/ui/button';
+import { Input as UiInput } from '@/components/ui/input';
+import { cn } from '@/lib/cn';
 import { onFlagError, optionMatchesQuery } from '@/lib/phone';
-import { controlClass } from './control';
 
 /**
  * Shared core of FlagSearchableSelect (variant "flag") and TimezoneSelect (variant "timezone").
@@ -109,7 +111,7 @@ export function SearchableSelect<T extends SearchableOption>({
     <div className="relative w-full" ref={rootRef}>
       <button
         type="button"
-        className={`${controlClass} flex items-center justify-between`}
+        className={cn(buttonVariants({ variant: 'outline' }), 'w-full justify-between px-3 font-normal')}
         disabled={disabled}
         aria-invalid={invalid || undefined}
         onClick={toggle}
@@ -119,7 +121,7 @@ export function SearchableSelect<T extends SearchableOption>({
         {selected ? (
           <span className="flex min-w-0 items-center gap-2">
             {(!isTimezone || selected.flag) && (
-              <img className="h-4 w-6 shrink-0 rounded-sm object-cover" src={selected.flag} alt={selected.name} loading="lazy" decoding="async" onError={onFlagError} />
+              <img className="h-4 w-6 shrink-0 rounded-xs object-cover" src={selected.flag} alt={selected.name} loading="lazy" decoding="async" onError={onFlagError} />
             )}
             {isTimezone ? (
               <span className="truncate">{selected.label}</span>
@@ -136,10 +138,10 @@ export function SearchableSelect<T extends SearchableOption>({
 
       {open && (
         <div className="absolute z-50 mt-1 max-h-64 w-full overflow-auto rounded-control border border-border bg-surface shadow-card" ref={panelRef}>
-          <input
+          <UiInput
             ref={searchRef}
             type="search"
-            className={`${controlClass} rounded-none border-0 border-b`}
+            className="rounded-none border-0 border-b shadow-none focus-visible:ring-0"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={searchPlaceholder}
@@ -160,7 +162,7 @@ export function SearchableSelect<T extends SearchableOption>({
                 onClick={() => choose(option)}
               >
                 {(!isTimezone || option.flag) && (
-                  <img className="h-4 w-6 shrink-0 rounded-sm object-cover" src={option.flag} alt={option.name} loading="lazy" decoding="async" onError={onFlagError} />
+                  <img className="h-4 w-6 shrink-0 rounded-xs object-cover" src={option.flag} alt={option.name} loading="lazy" decoding="async" onError={onFlagError} />
                 )}
                 <span className="min-w-0 flex-1 truncate">{option.name}</span>
                 {isTimezone ? (

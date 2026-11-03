@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ClipboardDocumentListIcon, EyeIcon, Icon, PencilSquareIcon, PlusIcon, TagIcon, TrashIcon } from '@/components/common/icons';
+import { ClipboardListIcon, EyeIcon, Icon, PlusIcon, SquarePenIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -182,8 +182,8 @@ export function PlanDetailsPage() {
         subtitle="Review limits, pricing, subscriptions, and discounts for this plan."
         actions={plan ? (
           <span className="flex flex-wrap items-center gap-2" aria-label="Plan actions">
-            <Button variant="secondary" type="button" icon={<Icon icon={PencilSquareIcon} />} onClick={() => setEditing(true)}>Edit</Button>
-            <Button variant="secondary" type="button" icon={<Icon icon={TrashIcon} />} disabled={!plan.can_delete} title={plan.can_delete ? 'Delete this subscription plan' : 'Remove or reassign all subscriptions before deleting this plan.'} onClick={() => plan.can_delete && setDeleting(true)}>Delete</Button>
+            <Button variant="secondary" type="button" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditing(true)}>Edit</Button>
+            <Button variant="secondary" type="button" icon={<Icon icon={Trash2Icon} />} disabled={!plan.can_delete} title={plan.can_delete ? 'Delete this subscription plan' : 'Remove or reassign all subscriptions before deleting this plan.'} onClick={() => plan.can_delete && setDeleting(true)}>Delete</Button>
           </span>
         ) : undefined}
       />
@@ -207,7 +207,7 @@ export function PlanDetailsPage() {
 
           <Card title="Subscriptions">
             {plan.subscriptions.length === 0 ? (
-              <EmptyState icon={ClipboardDocumentListIcon} size="compact" title="No subscriptions yet" description="No subscriptions use this plan yet." />
+              <EmptyState icon={ClipboardListIcon} size="compact" title="No subscriptions yet" description="No subscriptions use this plan yet." />
             ) : (
               <div className="flex flex-col gap-3">
                 <DataTable columns={subscriptionColumns} rows={plan.subscriptions} rowKey={(row, index) => `${row.therapist_email}-${index}`} />
@@ -304,9 +304,9 @@ function EditPlanModal({ open, planId, initial, onClose, onSaved }: { open: bool
         <Field id="pd-patients" label="Max patients"><Input id="pd-patients" type="number" min={0} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} /></Field>
         <Field id="pd-storage" label="Max storage (GB)"><Input id="pd-storage" type="number" min={0} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} /></Field>
         <Field id="pd-desc" label="Description"><Textarea id="pd-desc" rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} /></Field>
-        <Checkbox checked={fields.is_active} onChange={(event) => set({ is_active: event.target.checked })} label="Active" />
-        <Checkbox checked={fields.has_1_month} onChange={(event) => set({ has_1_month: event.target.checked })} label="1 month" />
-        <Checkbox checked={fields.has_12_month} onChange={(event) => set({ has_12_month: event.target.checked })} label="12 months" />
+        <Checkbox checked={fields.is_active} onCheckedChange={(checked) => set({ is_active: checked })} label="Active" />
+        <Checkbox checked={fields.has_1_month} onCheckedChange={(checked) => set({ has_1_month: checked })} label="1 month" />
+        <Checkbox checked={fields.has_12_month} onCheckedChange={(checked) => set({ has_12_month: checked })} label="12 months" />
         {errors.has_12_month ? <p>{errors.has_12_month}</p> : null}
       </div>
     </FormModal>
@@ -337,8 +337,8 @@ function DiscountModal({ open, planId, types, onClose, onSaved }: { open: boolea
         <Field id="pd-discount-expiry" label="Expiry date" error={errors.expiry_date}>
           <Input id="pd-discount-expiry" type="date" value={fields.expiry_date} onChange={(event) => set({ expiry_date: event.target.value })} />
         </Field>
-        <Checkbox checked={fields.has_1_month} onChange={(event) => set({ has_1_month: event.target.checked })} label="1 month" />
-        <Checkbox checked={fields.has_12_month} onChange={(event) => set({ has_12_month: event.target.checked })} label="12 months" />
+        <Checkbox checked={fields.has_1_month} onCheckedChange={(checked) => set({ has_1_month: checked })} label="1 month" />
+        <Checkbox checked={fields.has_12_month} onCheckedChange={(checked) => set({ has_12_month: checked })} label="12 months" />
         {errors.has_1_month ? <p>{errors.has_1_month}</p> : null}
       </div>
     </FormModal>

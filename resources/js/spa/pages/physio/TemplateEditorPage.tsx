@@ -142,9 +142,9 @@ export function TemplateEditorPage() {
         <Input id="tpl-name" value={name} disabled={source.read_only} onChange={(event) => setName(event.target.value)} />
         <label htmlFor="tpl-desc">Description</label>
         <Textarea id="tpl-desc" value={description} disabled={source.read_only} onChange={(event) => setDescription(event.target.value)} />
-        <label><Checkbox checked={appliesCase} disabled={source.read_only} onChange={(event) => setAppliesCase(event.target.checked)} /> Case</label>
-        <label><Checkbox checked={appliesSession} disabled={source.read_only} onChange={(event) => setAppliesSession(event.target.checked)} /> Session</label>
-        <label><Checkbox checked={allowsRepeat} disabled={source.read_only} onChange={(event) => setAllowsRepeat(event.target.checked)} /> Allow repeat</label>
+        <label><Checkbox checked={appliesCase} disabled={source.read_only} onCheckedChange={(checked) => setAppliesCase(checked)} /> Case</label>
+        <label><Checkbox checked={appliesSession} disabled={source.read_only} onCheckedChange={(checked) => setAppliesSession(checked)} /> Session</label>
+        <label><Checkbox checked={allowsRepeat} disabled={source.read_only} onCheckedChange={(checked) => setAllowsRepeat(checked)} /> Allow repeat</label>
         {errors.newTemplate_appliesToCase ? <p role="alert">{errors.newTemplate_appliesToCase}</p> : null}
       </div>
       <section aria-label="Questions">
@@ -156,7 +156,7 @@ export function TemplateEditorPage() {
               <Select value={field.type} disabled={source.read_only || frozen} aria-label="Type" onChange={(event) => updateField(field.uid, { type: event.target.value })}>
                 {source.type_options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
               </Select>
-              <label><Checkbox checked={field.required} disabled={source.read_only} onChange={(event) => updateField(field.uid, { required: event.target.checked })} /> Required</label>
+              <label><Checkbox checked={field.required} disabled={source.read_only} onCheckedChange={(checked) => updateField(field.uid, { required: checked })} /> Required</label>
               {source.option_types.includes(field.type) ? (
                 <Input value={field.options.join(', ')} disabled={source.read_only || frozen} aria-label="Options" onChange={(event) => updateField(field.uid, { options: event.target.value.split(',').map((item) => item.trim()).filter((item) => item !== '') })} />
               ) : null}

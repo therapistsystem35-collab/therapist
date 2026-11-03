@@ -1,9 +1,11 @@
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { Field as UiField, FieldDescription } from '@/components/ui/field';
+import { cn } from '@/lib/cn';
 import { FormFieldError, fieldErrorId } from './FormFieldError';
 import { Label } from './Label';
 
 /**
- * The only place a label, hint, and error are attached to a control.
+ * The only place a label, hint, and error are attached to a control, on shadcn's Field.
  * Sets aria-invalid and aria-describedby on the child control.
  * `full` spans both columns of Grid.
  */
@@ -36,15 +38,15 @@ export function Field({
     : children;
 
   return (
-    <div className={`flex flex-col gap-1 ${full ? 'sm:col-span-2' : ''}`}>
+    <UiField data-invalid={invalid || undefined} className={cn('gap-1', full && 'sm:col-span-2')}>
       {label !== undefined && (
         <Label htmlFor={id} required={required}>
           {label}
         </Label>
       )}
       {control}
-      {hint !== undefined && hint !== null && hint !== '' && <p className="text-label text-muted-foreground">{hint}</p>}
+      {hint !== undefined && hint !== null && hint !== '' && <FieldDescription className="text-label nth-last-2:mt-0">{hint}</FieldDescription>}
       {id !== undefined && <FormFieldError field={id} error={error} />}
-    </div>
+    </UiField>
   );
 }

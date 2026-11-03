@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
-import { Icon, PencilIcon, PlusIcon, TrashIcon, UsersIcon } from '@/components/common/icons';
+import { Icon, PencilIcon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
@@ -241,7 +241,7 @@ export function AdminsPage() {
       render: (row) => (
         <span className="flex items-center gap-2" role="group" aria-label={`Actions for ${row.name}`}>
           <Button type="button" variant="ghost" size="sm" iconOnly icon={<Icon icon={PencilIcon} />} onClick={() => openEdit(row)} aria-label={`Edit ${row.name}`} />
-          <Button type="button" variant="danger" size="sm" iconOnly icon={<Icon icon={TrashIcon} />} disabled title="Delete is not available yet" aria-label={`Delete ${row.name} (not available yet)`} />
+          <Button type="button" variant="danger" size="sm" iconOnly icon={<Icon icon={Trash2Icon} />} disabled title="Delete is not available yet" aria-label={`Delete ${row.name} (not available yet)`} />
         </span>
       ),
     },

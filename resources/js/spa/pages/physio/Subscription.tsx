@@ -2,7 +2,7 @@ import { Text } from '@/components/common/Text';
 import { Select } from '@/components/common/Select';
 import { Button } from '@/components/common/Button';
 import { useMemo, useState } from 'react';
-import { CheckCircleIcon, ChevronDownIcon, CircleStackIcon, MagnifyingGlassIcon, RectangleStackIcon, UsersIcon } from '@/components/common/icons';
+import { CheckIcon, ChevronDownIcon, CircleCheckIcon, DatabaseIcon, LayersIcon, SearchIcon, UsersIcon, XIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
@@ -291,7 +291,7 @@ export function SubscriptionPage() {
                         <p>Storage</p>
                         <p>{storage?.summary_label}</p>
                       </div>
-                      <span aria-hidden="true"><CircleStackIcon /></span>
+                      <span aria-hidden="true"><DatabaseIcon /></span>
                     </div>
                     {storage?.is_unlimited ? <p>No storage limit on your account.</p> : storage?.percent !== null && storage ? (
                       <>
@@ -329,8 +329,8 @@ export function SubscriptionPage() {
               {history.isFetching && <div role="status"><span aria-hidden="true" /><span>Updating history…</span></div>}
               {(history.data?.rows.length ?? 0) === 0 && !history.isLoading ? (
                 (history.data?.history_total ?? 0) === 0
-                  ? <EmptyState title="No subscription history yet" description="Your plan changes, renewals, and bonus days will appear here." icon={RectangleStackIcon} />
-                  : <EmptyState title="No records match" description="Try adjusting or clearing your filters." icon={MagnifyingGlassIcon} />
+                  ? <EmptyState title="No subscription history yet" description="Your plan changes, renewals, and bonus days will appear here." icon={LayersIcon} />
+                  : <EmptyState title="No records match" description="Try adjusting or clearing your filters." icon={SearchIcon} />
               ) : (
                 <div>
                   <table>
@@ -385,7 +385,7 @@ export function SubscriptionPage() {
               ))}
             </div>
           </div>
-          {(data?.plans.length ?? 0) === 0 ? <EmptyState title="No plans available" description="Paid subscription plans will appear here when they are available." icon={RectangleStackIcon} /> : (
+          {(data?.plans.length ?? 0) === 0 ? <EmptyState title="No plans available" description="Paid subscription plans will appear here when they are available." icon={LayersIcon} /> : (
             <div aria-live="polite">
               {data?.plans.map((plan) => {
                 const period = periodOf(plan, months);
@@ -419,7 +419,7 @@ export function SubscriptionPage() {
                     <ul aria-label={`${plan.name} plan features`}>
                       {plan.features.map((feature) => (
                         <li key={feature.text}>
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">{feature.tone === 'unavailable' ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="m5 12 4 4L19 6" />}</svg>
+                          {feature.tone === 'unavailable' ? <XIcon aria-hidden="true" /> : <CheckIcon aria-hidden="true" />}
                           <span>{feature.text}</span>
                         </li>
                       ))}
@@ -492,7 +492,7 @@ export function SubscriptionPage() {
       <ConfirmModal title="Thank you!" subtitle="Your subscription is active." dialogId="subscribe-thank-you" variant="celebration" open={thankYou !== null} onClose={() => setThankYou(null)}  onConfirm={() => setThankYou(null)}>
         {thankYou && (
           <div>
-            <div aria-hidden="true"><CheckCircleIcon /></div>
+            <div aria-hidden="true"><CircleCheckIcon /></div>
             <p>Thanks for subscribing to <strong>{thankYou.planName || 'your plan'}</strong>. Your access is ready to use.</p>
             <div>
               <div><span>Plan</span><span>{thankYou.planName}</span></div>

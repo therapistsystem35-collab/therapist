@@ -1,20 +1,21 @@
-import { useEffect, useState, type ComponentType, type SVGProps } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  BanknotesIcon,
-  ChatBubbleLeftRightIcon,
-  CheckCircleIcon,
+  BanknoteIcon,
   ChevronRightIcon,
-  ClipboardDocumentListIcon,
+  CircleCheckIcon,
+  ClipboardListIcon,
   ClockIcon,
-  Cog6ToothIcon,
-  DocumentTextIcon,
-  ExclamationTriangleIcon,
+  FileTextIcon,
   HeartIcon,
   Icon,
-  ServerStackIcon,
+  type IconComponent,
+  MessagesSquareIcon,
+  ServerIcon,
+  SettingsIcon,
   SignalIcon,
-  UserGroupIcon,
+  TriangleAlertIcon,
   UsersIcon,
+  UsersRoundIcon,
 } from '@/components/common/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Page } from '@/components/common/layout/Page';
@@ -235,7 +236,7 @@ function Metrics({
         <StatCard
           label="Active subscriptions"
           value={formatNumber(data.subscription_stats.active_count)}
-          icon={<Icon icon={CheckCircleIcon} size="md" />}
+          icon={<Icon icon={CircleCheckIcon} size="md" />}
         />
         <StatCard
           label="Monthly revenue"
@@ -250,13 +251,13 @@ function Metrics({
               'No prior-month data yet'
             )
           }
-          icon={<Icon icon={BanknotesIcon} size="md" />}
+          icon={<Icon icon={BanknoteIcon} size="md" />}
         />
         <StatCard
           label="Total storage used"
           value={data.storage_labels.total}
           delta={`${data.storage_labels.average} avg · Across ${formatNumber(data.storage_therapist_count)} therapists`}
-          icon={<Icon icon={ServerStackIcon} size="md" />}
+          icon={<Icon icon={ServerIcon} size="md" />}
         />
         <StatCard
           label="Subscriptions expiring in 7 days"
@@ -273,7 +274,7 @@ function Metrics({
           label="WhatsApp messages (24h)"
           value={formatNumber(data.whatsapp_stats.total)}
           delta={`${formatNumber(data.whatsapp_stats.activation)} activation · ${formatNumber(data.whatsapp_stats.reminders)} reminders`}
-          icon={<Icon icon={ChatBubbleLeftRightIcon} size="md" />}
+          icon={<Icon icon={MessagesSquareIcon} size="md" />}
         />
       </StatGrid>
       {data.therapist_stats.total === 0 ? (
@@ -318,12 +319,12 @@ function AttentionBlock({ stats }: { stats: Attention }) {
   );
 }
 
-const QUICK: Array<{ to: string; label: string; icon: ComponentType<SVGProps<SVGSVGElement>> }> = [
-  { to: '/admin-dashboard/therapists', label: 'Review therapists', icon: UserGroupIcon },
-  { to: '/admin-dashboard/billing', label: 'View billing', icon: BanknotesIcon },
-  { to: '/admin-dashboard/system-errors', label: 'System errors', icon: ExclamationTriangleIcon },
-  { to: '/admin-dashboard/system-activity', label: 'System activity', icon: DocumentTextIcon },
-  { to: '/admin-dashboard/settings', label: 'Open settings', icon: Cog6ToothIcon },
+const QUICK: Array<{ to: string; label: string; icon: IconComponent }> = [
+  { to: '/admin-dashboard/therapists', label: 'Review therapists', icon: UsersRoundIcon },
+  { to: '/admin-dashboard/billing', label: 'View billing', icon: BanknoteIcon },
+  { to: '/admin-dashboard/system-errors', label: 'System errors', icon: TriangleAlertIcon },
+  { to: '/admin-dashboard/system-activity', label: 'System activity', icon: FileTextIcon },
+  { to: '/admin-dashboard/settings', label: 'Open settings', icon: SettingsIcon },
 ];
 
 function Lower({ activity }: { activity: Activity[] }) {
@@ -334,7 +335,7 @@ function Lower({ activity }: { activity: Activity[] }) {
           <EmptyState
             title="No activity yet"
             description="Audit events will appear here as admins and therapists use the platform."
-            icon={ClipboardDocumentListIcon}
+            icon={ClipboardListIcon}
             size="compact"
           />
         ) : (

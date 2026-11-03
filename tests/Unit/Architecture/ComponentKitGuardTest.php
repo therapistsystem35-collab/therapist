@@ -88,8 +88,8 @@ function componentKitRequiredNames(): array
         'Tooltip',
         'InfoTip',
         'Popover',
+        'Icon',
         'UiIcon',
-        'PhysioIcon',
         'Stack',
         'Grid',
         'Cluster',
@@ -254,4 +254,35 @@ test('stage 2b components exist and accept no className or style prop', function
 test('every stage 2 component exists and no component accepts a className or style prop', function (): void {
     expect(componentKitMissingNames())->toBe([])
         ->and(componentKitEscapeHatches())->toBe([]);
+});
+
+/*
+| shadcn migration, Phase 3: controls use shadcn's 36px height (h-9, size-9).
+| The old 40px control scale (--spacing-control, h-control, size-control) and
+| the shared controlClass string are gone; controls build on components/ui.
+*/
+test('the old control height and the shared control class do not come back', function (): void {
+    $spa = dirname(__DIR__, 3).'/resources/js/spa/';
+    $hits = [];
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($spa, FilesystemIterator::SKIP_DOTS));
+
+    foreach ($iterator as $file) {
+        if (! $file->isFile() || ! in_array($file->getExtension(), ['ts', 'tsx', 'css'], true)) {
+            continue;
+        }
+
+        $relative = str_replace($spa, '', str_replace('\\', '/', $file->getPathname()));
+        $source = (string) file_get_contents($file->getPathname());
+
+        if (preg_match_all('/(?<![\w-])(?:h-control|size-control|--spacing-control|controlClass)(?![\w-])/', $source, $matches) > 0) {
+            foreach (array_unique($matches[0]) as $token) {
+                $hits[] = "{$relative}: {$token}";
+            }
+        }
+    }
+
+    sort($hits);
+
+    expect(is_file($spa.'components/common/control.ts'))->toBeFalse()
+        ->and($hits)->toBe([]);
 });

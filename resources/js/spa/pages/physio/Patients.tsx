@@ -536,14 +536,14 @@ export function PhysioPatientsPage() {
                     <label className="flex items-center gap-2">
                       <Checkbox
                         checked={form.addForm_isClinicPatient}
-                        onChange={(event) => setForm({ ...form, addForm_isClinicPatient: event.target.checked })}
+                        onCheckedChange={(checked) => setForm({ ...form, addForm_isClinicPatient: checked })}
                       />
                       Clinic
                     </label>
                     <label className="flex items-center gap-2">
                       <Checkbox
                         checked={form.addForm_isPrivatePatient}
-                        onChange={(event) => setForm({ ...form, addForm_isPrivatePatient: event.target.checked })}
+                        onCheckedChange={(checked) => setForm({ ...form, addForm_isPrivatePatient: checked })}
                       />
                       Private
                     </label>
@@ -554,7 +554,7 @@ export function PhysioPatientsPage() {
                   <label className="flex items-center gap-2">
                     <Checkbox
                       checked={form.addForm_hasGuardian}
-                      onChange={(event) => setForm({ ...form, addForm_hasGuardian: event.target.checked })}
+                      onCheckedChange={(checked) => setForm({ ...form, addForm_hasGuardian: checked })}
                     />
                     Include guardian details
                   </label>

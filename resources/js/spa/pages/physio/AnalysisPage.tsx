@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import axios from 'axios';
-import { CalendarDaysIcon, LockClosedIcon } from '@/components/common/icons';
+import { CalendarDaysIcon, LockIcon } from '@/components/common/icons';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { Input } from '@/components/common/Input';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
@@ -77,7 +77,7 @@ function LockedInsight({ plan }: { plan: string | null }) {
       title={plan ? `Available on ${plan} plan` : 'Not included in your plan'}
       description={plan ? 'Upgrade your subscription to unlock this insight.' : 'Contact support if you need this insight.'}
       size="compact"
-      icon={LockClosedIcon}
+      icon={LockIcon}
     />
   );
 }

@@ -131,7 +131,7 @@ export function ExerciseForm({
 
       <div className="flex flex-col gap-2">
         <h3>Visibility and library</h3>
-        <Checkbox label="Active" checked={fields.is_active} onChange={(event) => set({ is_active: event.target.checked })} />
+        <Checkbox label="Active" checked={fields.is_active} onCheckedChange={(checked) => set({ is_active: checked })} />
         <p>Default library: {fields.is_default ? 'Yes' : 'No'}. Auto: on for you, off for therapist.</p>
       </div>
     </div>

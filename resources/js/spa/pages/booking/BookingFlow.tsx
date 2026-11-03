@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useTurnstile } from '../auth/AuthScreen';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { CalendarDaysIcon, MapPinIcon, UserCircleIcon, UserPlusIcon } from '@/components/common/icons';
+import { CalendarDaysIcon, CircleUserIcon, MapPinIcon, UserPlusIcon } from '@/components/common/icons';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
@@ -208,7 +208,7 @@ function Landing({
       ) : null}
       <div className="grid gap-3 md:grid-cols-2">
         <Choice icon={<UserPlusIcon aria-hidden="true" />} title={text(copy, 'landing.new')} hint={text(copy, 'landing.new_hint')} next={typeNext.new} copy={copy} disabled={pending || props.newPaused === true} onClick={() => choose('new')} />
-        <Choice icon={<UserCircleIcon aria-hidden="true" />} title={text(copy, 'landing.returning')} hint={text(copy, 'landing.returning_hint')} next={typeNext.returning} copy={copy} disabled={pending} onClick={() => choose('returning')} />
+        <Choice icon={<CircleUserIcon aria-hidden="true" />} title={text(copy, 'landing.returning')} hint={text(copy, 'landing.returning_hint')} next={typeNext.returning} copy={copy} disabled={pending} onClick={() => choose('returning')} />
       </div>
     </div>
   );
