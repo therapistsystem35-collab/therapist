@@ -24,7 +24,7 @@ export function Table({
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column.key} className="border-b border-border px-3 py-2 text-label font-medium text-muted">
+              <th key={column.key} className="border-b border-border px-3 py-2 text-label font-medium text-muted-foreground">
                 {column.header}
               </th>
             ))}
@@ -33,7 +33,7 @@ export function Table({
         <tbody>
           {rows.length === 0 ? (
             <tr>
-              <td className="px-3 py-4 text-muted" colSpan={columns.length}>
+              <td className="px-3 py-4 text-muted-foreground" colSpan={columns.length}>
                 {empty}
               </td>
             </tr>

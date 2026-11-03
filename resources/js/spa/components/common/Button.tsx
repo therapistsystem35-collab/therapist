@@ -9,10 +9,10 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
 export type ButtonSize = 'sm' | 'md';
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
-  primary: 'border-primary bg-primary text-white hover:bg-[color-mix(in_srgb,var(--color-primary)_82%,black)]',
-  secondary: 'border-border bg-surface text-foreground hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,var(--color-surface))]',
-  danger: 'border-danger bg-danger text-white hover:bg-[color-mix(in_srgb,var(--color-danger)_88%,black)]',
-  ghost: 'border-transparent bg-transparent text-foreground hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,transparent)]',
+  primary: 'border-primary bg-primary text-white hover:bg-[color-mix(in_srgb,var(--primary)_82%,black)]',
+  secondary: 'border-border bg-surface text-foreground hover:bg-[color-mix(in_srgb,var(--muted-foreground)_12%,var(--background))]',
+  danger: 'border-danger bg-danger text-white hover:bg-[color-mix(in_srgb,var(--destructive)_88%,black)]',
+  ghost: 'border-transparent bg-transparent text-foreground hover:bg-[color-mix(in_srgb,var(--muted-foreground)_12%,transparent)]',
 };
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style'> & {

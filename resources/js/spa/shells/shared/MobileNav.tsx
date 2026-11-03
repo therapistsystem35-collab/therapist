@@ -93,7 +93,7 @@ export function MobileNav({
                 <ShellLink
                   key={item.url}
                   href={item.url}
-                  className={`flex items-center gap-2 rounded-control px-3 py-2 text-control ${isActive(item) ? 'bg-[color-mix(in_srgb,var(--color-primary)_12%,var(--color-surface))] text-primary' : 'text-foreground'}`}
+                  className={`flex items-center gap-2 rounded-control px-3 py-2 text-control ${isActive(item) ? 'bg-[color-mix(in_srgb,var(--primary)_12%,var(--background))] text-primary' : 'text-foreground'}`}
                   aria-current={isActive(item) ? 'page' : undefined}
                   target={item.new_tab ? '_blank' : undefined}
                   rel={item.new_tab ? 'noopener noreferrer' : undefined}
@@ -123,5 +123,5 @@ function pin(items: Item[], primaryUrls: string[] | undefined): Item[] {
 }
 
 function linkClass(active: boolean): string {
-  return `flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-label ${active ? 'text-primary' : 'text-muted'}`;
+  return `flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-label ${active ? 'text-primary' : 'text-muted-foreground'}`;
 }

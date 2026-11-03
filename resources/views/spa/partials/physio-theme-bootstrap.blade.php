@@ -23,7 +23,7 @@
         --sidebar: #2080be;
         --sidebar-border: rgba(255, 255, 255, 0.18);
         --sidebar-foreground: #ffffff;
-        --color-surface: #ffffff;
+        --background: #ffffff;
     }
 
     html[data-theme='white'] {
@@ -32,7 +32,7 @@
         --sidebar: #ffffff;
         --sidebar-border: #e5e7eb;
         --sidebar-foreground: #0f172a;
-        --color-surface: #ffffff;
+        --background: #ffffff;
     }
 
     html[data-theme='dark'] {
@@ -41,12 +41,12 @@
         --sidebar: #111827;
         --sidebar-border: rgba(255, 255, 255, 0.08);
         --sidebar-foreground: #f8fafc;
-        --color-surface: #0f172a;
+        --background: #0f172a;
     }
 
     html[data-portal="physio"],
     body {
-        background-color: var(--color-surface, #ffffff) !important;
+        background-color: var(--background, #ffffff) !important;
         color-scheme: light;
     }
 
@@ -57,7 +57,7 @@
 
     /* Shell canvas = surface (header + main column). Never paint the brand gradient here. */
     [data-shell] {
-        background: var(--color-surface, #ffffff) !important;
+        background: var(--background, #ffffff) !important;
     }
 
     /* Only the sidebar takes the colored / theme chrome. */
@@ -77,7 +77,7 @@
 
     [data-shell-main],
     [data-shell-header] {
-        background: var(--color-surface, #ffffff) !important;
+        background: var(--background, #ffffff) !important;
     }
 </style>
 <script nonce="{{ $cspNonce }}" data-navigate-once>

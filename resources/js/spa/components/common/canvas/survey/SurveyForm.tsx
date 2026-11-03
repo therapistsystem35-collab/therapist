@@ -57,10 +57,10 @@ function themeFrom(host: HTMLElement | null) {
     }
     return fallback !== '' ? styles.getPropertyValue(fallback).trim() : '';
   };
-  const accent = token('--sjs-form-accent', '--color-primary');
+  const accent = token('--sjs-form-accent', '--primary');
   const accentHover = token('--sjs-form-accent-hover');
   const accentSoft = token('--sjs-form-accent-soft');
-  const onAccent = token('--sjs-primary-forecolor', '--color-surface');
+  const onAccent = token('--sjs-primary-forecolor', '--background');
 
   return {
     cssVariables: {
@@ -72,13 +72,13 @@ function themeFrom(host: HTMLElement | null) {
       '--sjs-primary-forecolor': onAccent,
       '--sjs-primary-forecolor-light': accent,
       '--sjs-secondary-backcolor': accent,
-      '--sjs-general-backcolor': token('--sjs-general-backcolor', '--color-surface'),
+      '--sjs-general-backcolor': token('--sjs-general-backcolor', '--background'),
       '--sjs-general-backcolor-dim': token('--sjs-form-surface'),
-      '--sjs-questionpanel-backcolor': token('--sjs-questionpanel-backcolor', '--color-surface'),
+      '--sjs-questionpanel-backcolor': token('--sjs-questionpanel-backcolor', '--background'),
       '--sjs-general-forecolor': token('--sjs-general-forecolor'),
-      '--sjs-general-forecolor-light': token('--sjs-general-forecolor-light', '--color-muted'),
-      '--sjs-border-default': token('--sjs-border-default', '--color-border'),
-      '--sjs-special-red': token('--physio-danger', '--color-danger'),
+      '--sjs-general-forecolor-light': token('--sjs-general-forecolor-light', '--muted-foreground'),
+      '--sjs-border-default': token('--sjs-border-default', '--border'),
+      '--sjs-special-red': token('--physio-danger', '--destructive'),
     },
   };
 }

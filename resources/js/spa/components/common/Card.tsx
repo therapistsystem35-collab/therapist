@@ -17,7 +17,7 @@ export function Card({
       {(title !== undefined || subtitle !== undefined) && (
         <div className="border-b border-border px-4 py-3">
           {title !== undefined && <h2 className="text-base font-semibold text-foreground">{title}</h2>}
-          {subtitle !== undefined && <p className="mt-1 text-control text-muted">{subtitle}</p>}
+          {subtitle !== undefined && <p className="mt-1 text-control text-muted-foreground">{subtitle}</p>}
         </div>
       )}
       {children !== undefined && children !== null && children !== false ? <div className="px-4 py-3">{children}</div> : null}

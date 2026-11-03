@@ -10,7 +10,7 @@ declare(strict_types=1);
 | Source: docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md (section 3.2)
 |
 | No hex, rgb(), or hsl() color in resources/js/spa tsx files or in
-| component CSS, and no --color-primary declaration outside the token file
+| component CSS, and no --primary (or old --color-primary) declaration outside the token file
 | and the portal stylesheets. Every count must be 0.
 |
 */
@@ -153,7 +153,7 @@ function portalTokenCounts(): array
 
     $primary = 0;
     foreach (portalTokenPrimaryFiles() as $file) {
-        $found = preg_match_all('/--color-primary[\'"]?\s*:/', (string) file_get_contents($file));
+        $found = preg_match_all('/(?<![\w-])--(?:color-)?primary[\'"]?\s*:/', (string) file_get_contents($file));
         $primary += $found === false ? 0 : $found;
     }
 

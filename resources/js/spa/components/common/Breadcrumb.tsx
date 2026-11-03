@@ -9,7 +9,7 @@ export interface BreadcrumbItem {
 export function Breadcrumb({ items, truncate = false }: { items: BreadcrumbItem[]; truncate?: boolean }) {
   return (
     <nav aria-label="Breadcrumb">
-      <ol className={`flex items-center gap-1 text-label text-muted ${truncate ? 'min-w-0' : ''}`}>
+      <ol className={`flex items-center gap-1 text-label text-muted-foreground ${truncate ? 'min-w-0' : ''}`}>
         {items.map((item, index) => {
           const isCurrent = item.url === undefined || item.url === null || item.url === '';
           return (

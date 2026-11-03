@@ -1,19 +1,87 @@
 /*
- * Design-system tokens. Tailwind reads @theme.
- * Portals set --color-primary (and Physio themes set surface tokens).
+ * Design-system tokens, shadcn/ui layout (Tailwind v4).
+ *
+ * Raw variables live on :root. Portals override --primary on [data-portal];
+ * Physio themes override surface variables on [data-theme]. Utilities read the
+ * raw variable through @theme inline, so an override on any element (the
+ * Physio colored sidebar, the SurveyJS designer) recolors what is inside it.
+ * Override and read the raw names (`--primary`, `var(--background)`), never `--color-*`.
  */
+
+:root {
+    --background: #ffffff;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --card-foreground: #0f172a;
+    --popover: #ffffff;
+    --popover-foreground: #0f172a;
+    --primary: #3e6ab3;
+    --primary-foreground: #ffffff;
+    --secondary: #f3f4f6;
+    --secondary-foreground: #0f172a;
+    --muted: #f3f4f6;
+    --muted-foreground: #6b7280;
+    --accent: #f3f4f6;
+    --accent-foreground: #0f172a;
+    --destructive: #dc2626;
+    --destructive-foreground: #ffffff;
+    --success: #639922;
+    --success-foreground: #ffffff;
+    --warning: #d97706;
+    --warning-foreground: #ffffff;
+    --border: #e5e7eb;
+    --input: #e5e7eb;
+    --ring: var(--primary);
+    /* shadcn base radius. The rounded-sm/md/lg/xl scale is mapped to it in Phase 3, not before. */
+    --radius: 0.75rem;
+
+    --chart-1: var(--chart-panel-primary);
+    --chart-2: var(--chart-panel-success);
+    --chart-3: var(--chart-amber);
+    --chart-4: var(--chart-slate);
+    --chart-5: var(--chart-danger);
+}
+
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+
+    /* Old names, kept until Phase 9 so today's classes render unchanged. */
+    --color-surface: var(--background);
+    --color-danger: var(--destructive);
+}
 
 @theme {
     --font-sans: "Manrope", "Segoe UI", system-ui, sans-serif;
-
-    --color-primary: #3e6ab3;
-    --color-surface: #ffffff;
-    --color-foreground: #0f172a;
-    --color-border: #e5e7eb;
-    --color-muted: #6b7280;
-    --color-success: #639922;
-    --color-danger: #dc2626;
-    --color-warning: #d97706;
 
     --radius-control: 0.6rem;
     --radius-card: 0.75rem;
@@ -30,7 +98,7 @@
     --shadow-control: 0 1px 2px rgb(15 23 42 / 6%);
     --shadow-card: 0 1px 3px rgb(15 23 42 / 6%), 0 1px 2px rgb(15 23 42 / 4%);
     --shadow-overlay: 0 8px 24px rgb(15 23 42 / 12%);
-    --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
+    --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
 }
 
 :root {
@@ -67,18 +135,18 @@
     gap: 0.75rem;
     padding: 0.75rem 1rem;
     border-radius: var(--radius-control);
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
+    border: 1px solid var(--border);
+    background: var(--background);
     color: #0f172a;
     box-shadow: var(--shadow-overlay);
 }
-.tl-toast--success { border-color: var(--color-success); }
-.tl-toast--warning { border-color: var(--color-warning); }
-.tl-toast--danger { border-color: var(--color-danger); }
-.tl-toast--info, .tl-toast--neutral { border-color: var(--color-primary); }
+.tl-toast--success { border-color: var(--success); }
+.tl-toast--warning { border-color: var(--warning); }
+.tl-toast--danger { border-color: var(--destructive); }
+.tl-toast--info, .tl-toast--neutral { border-color: var(--primary); }
 .tl-toast__copy { min-width: 0; flex: 1; }
 .tl-toast__title { margin: 0; font-size: var(--text-control); font-weight: 700; }
-.tl-toast__description { margin: 0.15rem 0 0; font-size: var(--text-label); color: var(--color-muted); }
+.tl-toast__description { margin: 0.15rem 0 0; font-size: var(--text-label); color: var(--muted-foreground); }
 .tl-toast__close {
     border: 0;
     background: transparent;

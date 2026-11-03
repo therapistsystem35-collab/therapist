@@ -24,7 +24,7 @@ export function MediaCard({
     <div className="grid gap-1 p-4">
       {badges !== undefined && badges !== null ? <div className="flex flex-wrap items-center gap-2">{badges}</div> : null}
       <h3 className="text-base font-semibold">{title}</h3>
-      {meta !== undefined && meta !== null && meta !== '' ? <p className="text-sm text-muted">{meta}</p> : null}
+      {meta !== undefined && meta !== null && meta !== '' ? <p className="text-sm text-muted-foreground">{meta}</p> : null}
     </div>
   );
 

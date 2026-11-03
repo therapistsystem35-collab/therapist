@@ -1,5 +1,5 @@
 @import './app.css';
 
 [data-portal="admin"] {
-    --color-primary: #3e6ab3;
+    --primary: #3e6ab3;
 }

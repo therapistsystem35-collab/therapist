@@ -110,7 +110,7 @@ function AppShellLayout(props: {
 
         <aside
           data-shell-sidebar
-          className={`flex h-full shrink-0 flex-col border-r border-[color:var(--sidebar-border,var(--color-border))] bg-[var(--sidebar,var(--color-surface))] text-[var(--sidebar-foreground,inherit)] ${
+          className={`flex h-full shrink-0 flex-col border-r border-[color:var(--sidebar-border,var(--border))] bg-[var(--sidebar,var(--background))] text-[var(--sidebar-foreground,inherit)] ${
             isMobile ? `fixed inset-y-0 left-0 z-40 w-72 ${openMobile ? 'translate-x-0' : '-translate-x-full'}` : collapsed ? 'w-12' : 'w-64'
           }`}
         >

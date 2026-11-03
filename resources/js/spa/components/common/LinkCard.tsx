@@ -9,7 +9,7 @@ export function LinkCard({ to, title, badge, description }: { to: string; title:
         <span className="font-medium text-foreground">{title}</span>
         {badge}
       </span>
-      {description !== undefined && description !== null && description !== '' ? <span className="text-label text-muted">{description}</span> : null}
+      {description !== undefined && description !== null && description !== '' ? <span className="text-label text-muted-foreground">{description}</span> : null}
     </PanelLink>
   );
 }

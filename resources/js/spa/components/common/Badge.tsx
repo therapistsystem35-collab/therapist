@@ -4,10 +4,10 @@ import type { ReactNode } from 'react';
 export type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger';
 
 const TONE: Record<BadgeTone, string> = {
-  neutral: 'bg-[color-mix(in_srgb,var(--color-muted)_16%,var(--color-surface))] text-muted',
-  success: 'bg-[color-mix(in_srgb,var(--color-success)_16%,var(--color-surface))] text-success',
-  warning: 'bg-[color-mix(in_srgb,var(--color-warning)_16%,var(--color-surface))] text-warning',
-  danger: 'bg-[color-mix(in_srgb,var(--color-danger)_16%,var(--color-surface))] text-danger',
+  neutral: 'bg-[color-mix(in_srgb,var(--muted-foreground)_16%,var(--background))] text-muted-foreground',
+  success: 'bg-[color-mix(in_srgb,var(--success)_16%,var(--background))] text-success',
+  warning: 'bg-[color-mix(in_srgb,var(--warning)_16%,var(--background))] text-warning',
+  danger: 'bg-[color-mix(in_srgb,var(--destructive)_16%,var(--background))] text-danger',
 };
 
 export function Badge({ tone = 'neutral', children }: { tone?: BadgeTone; children?: ReactNode }) {

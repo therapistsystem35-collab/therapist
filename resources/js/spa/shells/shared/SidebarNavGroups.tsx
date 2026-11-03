@@ -60,7 +60,7 @@ function GroupChevron() {
 
 function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell: ShellData; active: boolean; collapsed: boolean }) {
   const row = `flex min-w-0 items-center gap-2 rounded-control px-2 py-2 text-control ${
-    active ? 'bg-[color-mix(in_srgb,var(--color-primary)_12%,var(--color-surface))] text-primary' : 'text-foreground hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,transparent)]'
+    active ? 'bg-[color-mix(in_srgb,var(--primary)_12%,var(--background))] text-primary' : 'text-foreground hover:bg-[color-mix(in_srgb,var(--muted-foreground)_12%,transparent)]'
   } ${collapsed ? 'justify-center' : ''}`;
 
   const body = (
@@ -73,7 +73,7 @@ function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell
   );
 
   const link = item.ghost ? (
-    <span className={`${row} text-muted`} aria-disabled="true" data-nav-ghost="upgrading">
+    <span className={`${row} text-muted-foreground`} aria-disabled="true" data-nav-ghost="upgrading">
       {body}
       {collapsed ? null : <Badge>Upgrading</Badge>}
     </span>

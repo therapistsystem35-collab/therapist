@@ -31,14 +31,14 @@ export function Tabs({
             type="button"
             role="tab"
             id={`${baseId}-${tab.id}`}
-            className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-control ${selected ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted'}`}
+            className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-control ${selected ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted-foreground'}`}
             aria-selected={selected ? 'true' : 'false'}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.id)}
           >
             <span className="flex flex-col items-start">
               <span>{tab.label}</span>
-              {tab.hint !== undefined && <span className="text-label text-muted">{tab.hint}</span>}
+              {tab.hint !== undefined && <span className="text-label text-muted-foreground">{tab.hint}</span>}
             </span>
           </button>
         );
@@ -63,7 +63,7 @@ export function TabLinks({ tabs, current, label = 'Sections' }: { tabs: TabLinkI
           <PanelLink
             key={tab.id}
             to={tab.to}
-            className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-control ${active ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted hover:text-foreground'}`}
+            className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-control ${active ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
             {...(active ? { 'aria-current': 'page' as const } : {})}
           >
             {tab.label}

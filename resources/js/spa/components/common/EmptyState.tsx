@@ -22,18 +22,18 @@ export function EmptyState({ title, description, size = 'default', icon: IconCom
   return (
     <div role="status" className={`flex flex-col items-center gap-2 text-center ${padding}`}>
       {iconSlot ? (
-        <div className="text-muted" aria-hidden="true">
+        <div className="text-muted-foreground" aria-hidden="true">
           {iconSlot}
         </div>
       ) : (
         IconComponent && (
-          <div className="text-muted" aria-hidden="true">
+          <div className="text-muted-foreground" aria-hidden="true">
             <IconComponent className="size-8" />
           </div>
         )
       )}
       <h3 className="text-base font-semibold text-foreground">{title}</h3>
-      {hasDescription && <p className="max-w-md text-control text-muted">{description}</p>}
+      {hasDescription && <p className="max-w-md text-control text-muted-foreground">{description}</p>}
       {actionSlot !== undefined && actionSlot !== null && <div className="mt-2">{actionSlot}</div>}
     </div>
   );

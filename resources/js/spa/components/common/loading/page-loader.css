@@ -59,7 +59,7 @@
 }
 
 .tl-page-loader {
-    --tl-page-loader-bg: var(--color-surface);
+    --tl-page-loader-bg: var(--background);
     --tl-page-loader-top: 0px;
     --tl-page-loader-left: 0px;
     --tl-page-loader-width: 100%;
@@ -74,7 +74,7 @@
     padding: 1.5rem;
     box-sizing: border-box;
     background: var(--tl-page-loader-bg);
-    color: var(--color-primary);
+    color: var(--primary);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;

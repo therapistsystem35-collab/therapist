@@ -85,10 +85,10 @@ html[data-theme='dark'] .tpl-designer {
     --tpl-space-4: 1rem;
     --tpl-radius-sm: 0.4rem;
     --tpl-radius-md: 0.625rem;
-    --color-primary: var(--sjs-form-accent, var(--physio-primary, #1a6b9e));
-    --color-surface: var(--physio-surface, #ffffff);
-    --color-border: var(--physio-border, #d0d9e4);
-    --color-muted: var(--physio-muted, #64748b);
+    --primary: var(--sjs-form-accent, var(--physio-primary, #1a6b9e));
+    --background: var(--physio-surface, #ffffff);
+    --border: var(--physio-border, #d0d9e4);
+    --muted-foreground: var(--physio-muted, #64748b);
     --radius-card: var(--tpl-radius-md);
     --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
     position: relative;
@@ -106,9 +106,9 @@ html[data-theme='dark'] .tpl-designer {
 }
 
 .dark .tpl-designer {
-    --color-surface: #0f172a;
-    --color-border: rgba(148, 163, 184, 0.32);
-    --color-muted: #94a3b8;
+    --background: #0f172a;
+    --border: rgba(148, 163, 184, 0.32);
+    --muted-foreground: #94a3b8;
 }
 
 html[data-theme='dark'] .tpl-designer__canvas {
@@ -128,7 +128,7 @@ html[data-theme='dark'] .tpl-designer-card.is-locked {
     max-width: 100%;
     min-width: 0;
     padding: var(--tpl-space-2, 0.5rem);
-    border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
     border-radius: var(--radius-card);
     background: color-mix(in srgb, var(--physio-surface-muted, #f8fafc) 88%, #ffffff);
     box-sizing: border-box;
@@ -172,15 +172,15 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
     font-weight: 700;
     letter-spacing: 0.13em;
     text-transform: uppercase;
-    color: var(--color-muted);
+    color: var(--muted-foreground);
 }
 
 .tpl-designer__tool {
     width: 100%;
     text-align: left;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--border);
     border-radius: 0.45rem;
-    background: var(--color-surface);
+    background: var(--background);
     color: var(--physio-text, #0f172a);
     padding: 0.32rem 0.5rem;
     font-size: 0.72rem;
@@ -189,16 +189,16 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
 }
 
 .tpl-designer__tool:hover {
-    border-color: var(--color-primary);
+    border-color: var(--primary);
 }
 
 .tpl-designer__canvas {
     min-width: 0;
     min-height: 18rem;
     padding: var(--tpl-space-3, 0.75rem);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--border);
     border-radius: var(--radius-card);
-    background: var(--color-surface, #ffffff);
+    background: var(--background, #ffffff);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     overflow: auto;
     touch-action: pan-y;
@@ -213,7 +213,7 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
     min-height: 12rem;
     padding: 1.5rem 1.25rem;
     text-align: center;
-    color: var(--color-muted);
+    color: var(--muted-foreground);
 }
 
 .tpl-designer__empty-icon {
@@ -222,8 +222,8 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
     width: 2.5rem;
     height: 2.5rem;
     border-radius: 0.75rem;
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    color: var(--color-primary);
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    color: var(--primary);
     font-size: 1.35rem;
     font-weight: 600;
     line-height: 1;
@@ -253,9 +253,9 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
 
 .tpl-designer__empty-chip {
     min-height: 2.25rem;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--border);
     border-radius: 999px;
-    background: var(--color-surface);
+    background: var(--background);
     color: var(--physio-text, #0f172a);
     padding: 0.35rem 0.85rem;
     font-size: 0.75rem;
@@ -265,8 +265,8 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
 }
 
 .tpl-designer__empty-chip:hover {
-    border-color: color-mix(in srgb, var(--color-primary) 55%, var(--color-border));
-    background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
+    border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+    background: color-mix(in srgb, var(--primary) 8%, var(--background));
 }
 
 .tpl-designer-live {
@@ -285,12 +285,12 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
     --sjs-form-surface: transparent;
     --sjs2-color-utility-surface-survey: transparent;
     --sjs-general-backcolor-dim: transparent;
-    --sjs-questionpanel-backcolor: var(--color-surface, #ffffff);
-    --tpl-q-card-accent: var(--color-primary, #1a6b9e);
+    --sjs-questionpanel-backcolor: var(--background, #ffffff);
+    --tpl-q-card-accent: var(--primary, #1a6b9e);
     margin-bottom: 0.85rem;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--border);
     border-radius: var(--radius-card);
-    background: var(--color-surface);
+    background: var(--background);
     box-shadow: var(--shadow-card);
     overflow: hidden;
     transition: border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease, transform 0.18s ease;
@@ -325,20 +325,20 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
 }
 
 .tpl-designer-card.is-selected {
-    border-color: color-mix(in srgb, var(--color-primary) 70%, #94a3b8);
+    border-color: color-mix(in srgb, var(--primary) 70%, #94a3b8);
     box-shadow: none;
 }
 
 .tpl-designer-card.is-drop-target {
-    border-color: var(--color-primary);
+    border-color: var(--primary);
 }
 
 .tpl-designer-card.is-drop-before {
-    box-shadow: inset 0 3px 0 0 var(--color-primary), 0 0 0 1px color-mix(in srgb, var(--color-primary) 25%, transparent);
+    box-shadow: inset 0 3px 0 0 var(--primary), 0 0 0 1px color-mix(in srgb, var(--primary) 25%, transparent);
 }
 
 .tpl-designer-card.is-drop-after {
-    box-shadow: inset 0 -3px 0 0 var(--color-primary), 0 0 0 1px color-mix(in srgb, var(--color-primary) 25%, transparent);
+    box-shadow: inset 0 -3px 0 0 var(--primary), 0 0 0 1px color-mix(in srgb, var(--primary) 25%, transparent);
 }
 
 .tpl-designer-card.is-dragging {
@@ -346,8 +346,8 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
 }
 
 .tpl-designer-card[aria-grabbed='true'] .tpl-designer-card__handle {
-    background: color-mix(in srgb, var(--color-primary) 16%, transparent);
-    color: var(--color-primary);
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    color: var(--primary);
 }
 
 .tpl-designer__canvas.is-reordering .tpl-designer-card__widget {
@@ -359,7 +359,7 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
 }
 
 .tpl-designer-card.is-invalid {
-    border-color: color-mix(in srgb, var(--physio-danger, #dc2626) 55%, var(--color-border));
+    border-color: color-mix(in srgb, var(--physio-danger, #dc2626) 55%, var(--border));
 }
 
 .tpl-designer-card__header {
@@ -386,7 +386,7 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
     cursor: grab;
     border: 0;
     background: transparent;
-    color: var(--color-muted);
+    color: var(--muted-foreground);
     letter-spacing: -0.12em;
     font-size: 0.95rem;
     line-height: 1;
@@ -401,12 +401,12 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
 }
 
 .tpl-designer-card__handle:hover {
-    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-    color: var(--color-primary);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    color: var(--primary);
 }
 
 .tpl-designer-card__handle:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--color-primary) 55%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent);
     outline-offset: 1px;
 }
 
@@ -452,15 +452,15 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
 }
 
 .tpl-designer-card__title-input:hover:not(:disabled) {
-    border-color: var(--color-border);
-    background: color-mix(in srgb, var(--color-surface) 88%, var(--color-primary));
+    border-color: var(--border);
+    background: color-mix(in srgb, var(--background) 88%, var(--primary));
 }
 
 .tpl-designer-card__title-input:focus {
     outline: none;
-    border-color: color-mix(in srgb, var(--color-primary) 55%, #94a3b8);
-    background: var(--color-surface);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 18%, transparent);
+    border-color: color-mix(in srgb, var(--primary) 55%, #94a3b8);
+    background: var(--background);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 18%, transparent);
     white-space: normal;
     text-overflow: clip;
 }
@@ -475,7 +475,7 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
 }
 
 .tpl-designer-card__title-input::placeholder {
-    color: var(--color-muted);
+    color: var(--muted-foreground);
     font-weight: 500;
 }
 
@@ -516,7 +516,7 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
     line-height: 1;
     padding: 0.25rem 0.35rem;
     border-radius: var(--tpl-radius-sm, 0.4rem);
-    color: var(--color-muted);
+    color: var(--muted-foreground);
 }
 
 .tpl-designer-card__action--icon {
@@ -610,7 +610,7 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
 .tpl-designer--patient-view .tpl-designer-native textarea.tpl-designer-underline {
     min-height: 2rem;
     padding: 0.3rem 0.55rem;
-    border: 1px solid var(--color-border, #d0d9e4) !important;
+    border: 1px solid var(--border, #d0d9e4) !important;
     border-radius: 0.45rem !important;
     background-color: #ffffff;
     background-image: none;
@@ -634,9 +634,9 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
     align-items: center;
     gap: 0.65rem;
     padding: 0.55rem 0.75rem;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--border);
     border-radius: 0.75rem;
-    background: var(--color-surface, #ffffff);
+    background: var(--background, #ffffff);
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
     animation: tpl-designer-card-in 0.18s ease-out;
 }
@@ -650,8 +650,8 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
 .tpl-designer-undo__btn {
     border: 0;
     border-radius: 0.45rem;
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    color: var(--color-primary);
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    color: var(--primary);
     padding: 0.3rem 0.55rem;
     font-size: 0.75rem;
     font-weight: 700;
@@ -659,7 +659,7 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
 }
 
 .tpl-designer-undo__btn:hover {
-    background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+    background: color-mix(in srgb, var(--primary) 18%, transparent);
 }
 
 .tpl-designer-native .tpl-fillout-input,
@@ -668,7 +668,7 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
     padding: 0.3rem 0.55rem;
     font-size: 0.8125rem;
     border-radius: 0.45rem;
-    border: 1px solid var(--color-border, #d0d9e4);
+    border: 1px solid var(--border, #d0d9e4);
     background: #ffffff;
     color: #0f172a;
     width: 100%;
@@ -719,7 +719,7 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
     width: 2.15rem;
     height: 2.15rem;
     padding: 0;
-    border: 1px solid var(--color-border, #d0d9e4);
+    border: 1px solid var(--border, #d0d9e4);
     border-radius: 0.4rem;
     background: #ffffff;
     color: #475569;
@@ -750,7 +750,7 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
 .tpl-designer-native .tpl-fillout-grid-table th,
 .tpl-designer-native .tpl-fillout-grid-table td {
     padding: 0.35rem;
-    border: 1px solid var(--color-border, #d0d9e4);
+    border: 1px solid var(--border, #d0d9e4);
     text-align: center;
 }
 
@@ -767,7 +767,7 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
     width: 100%;
     min-width: 3.5rem;
     padding: 0.15rem 0.35rem;
-    border: 1px solid var(--color-border, #d0d9e4);
+    border: 1px solid var(--border, #d0d9e4);
     border-radius: 0.35rem;
     background: #ffffff;
     box-sizing: border-box;
@@ -939,13 +939,13 @@ html[data-theme='dark'][data-portal='physio'] .tpl-designer-native :is(.tpl-desi
     margin: 0;
     font-size: 0.8125rem;
     line-height: 1.5;
-    color: var(--color-muted);
+    color: var(--muted-foreground);
 }
 
 .tpl-designer__hint--locked {
     padding: 0.45rem 0.55rem;
     border-radius: 0.5rem;
-    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
     color: var(--physio-text, #0f172a);
     font-size: 0.75rem;
 }
@@ -969,14 +969,14 @@ html[data-theme='dark'][data-portal='physio'] .tpl-designer-native :is(.tpl-desi
     border: 0;
     border-radius: 0.5rem;
     background: transparent;
-    color: var(--color-muted);
+    color: var(--muted-foreground);
     font-size: 1.35rem;
     line-height: 1;
     cursor: pointer;
 }
 
 .tpl-designer__props-close:hover {
-    background: color-mix(in srgb, var(--color-muted) 12%, transparent);
+    background: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
     color: var(--physio-text, #0f172a);
 }
 
@@ -985,7 +985,7 @@ html[data-theme='dark'][data-portal='physio'] .tpl-designer-native :is(.tpl-desi
     flex-direction: column;
     gap: 0.35rem;
     padding-top: 0.35rem;
-    border-top: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
 }
 
 .tpl-designer__group:first-of-type {
@@ -999,7 +999,7 @@ html[data-theme='dark'][data-portal='physio'] .tpl-designer-native :is(.tpl-desi
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--color-muted);
+    color: var(--muted-foreground);
 }
 
 .tpl-designer-card__lock {
@@ -1012,15 +1012,15 @@ html[data-theme='dark'][data-portal='physio'] .tpl-designer-native :is(.tpl-desi
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
-    color: var(--color-primary);
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
+    color: var(--primary);
 }
 
 .tpl-designer__input {
     width: 100%;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--border);
     border-radius: 0.5rem;
-    background: var(--color-surface);
+    background: var(--background);
     color: var(--physio-text, #0f172a);
     min-height: 2rem;
     padding: 0.3rem 0.55rem;
@@ -1049,7 +1049,7 @@ html[data-theme='dark'][data-portal='physio'] .tpl-designer-native :is(.tpl-desi
     margin: 0.15rem 0 0.35rem;
     font-size: 0.68rem;
     line-height: 1.35;
-    color: var(--color-muted);
+    color: var(--muted-foreground);
 }
 
 .tpl-designer__counter {
@@ -1057,7 +1057,7 @@ html[data-theme='dark'][data-portal='physio'] .tpl-designer-native :is(.tpl-desi
     font-size: 0.65rem;
     font-weight: 600;
     line-height: 1.3;
-    color: var(--color-muted);
+    color: var(--muted-foreground);
     text-align: right;
 }
 
@@ -1125,13 +1125,13 @@ html[data-theme='dark'][data-portal='physio'] .tpl-designer-native :is(.tpl-desi
 }
 
 .tpl-designer__link {
-    color: var(--color-primary);
+    color: var(--primary);
     text-align: left;
     padding: 0.2rem 0;
 }
 
 .tpl-designer__ghost {
-    color: var(--color-muted);
+    color: var(--muted-foreground);
 }
 
 .tpl-designer__danger {
@@ -2044,8 +2044,8 @@ html[data-theme='dark'] .tpl-survey-details-host .sd-element--html.sd-element--w
         max-height: min(70vh, 28rem);
         border-radius: 1rem 1rem 0.75rem 0.75rem;
         box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.12);
-        background: var(--color-surface, #ffffff);
-        border-color: var(--color-border);
+        background: var(--background, #ffffff);
+        border-color: var(--border);
     }
 
     .tpl-designer__props.is-open {
@@ -2100,15 +2100,15 @@ html[data-theme='dark'] .tpl-survey-details-host .sd-element--html.sd-element--w
     .tpl-designer__prop-actions .tpl-designer__danger {
         min-height: 2.75rem;
         border-radius: 0.5rem;
-        border: 1px solid var(--color-border);
-        background: var(--color-surface);
+        border: 1px solid var(--border);
+        background: var(--background);
         padding: 0.4rem 0.55rem;
         font-size: 0.8125rem;
     }
 
     .tpl-designer__prop-actions .tpl-designer__danger {
         grid-column: 1 / -1;
-        border-color: color-mix(in srgb, var(--physio-danger, #dc2626) 35%, var(--color-border));
+        border-color: color-mix(in srgb, var(--physio-danger, #dc2626) 35%, var(--border));
     }
 
     .tpl-designer__empty-chip {

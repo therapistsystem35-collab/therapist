@@ -47,16 +47,16 @@ export function SettingsSaveConfirmModal({
       <p className="text-control text-foreground">
         Apply changes to <strong className="font-semibold">{pendingSectionLabel || 'this section'}</strong>?
       </p>
-      <p className="mt-2 text-label text-muted">{hint}</p>
+      <p className="mt-2 text-label text-muted-foreground">{hint}</p>
       {timezoneHint && isTimezoneSave && upcomingScheduledCount > 0 && (
-        <p className="mt-2 text-label text-muted">
+        <p className="mt-2 text-label text-muted-foreground">
           You have <span>{upcomingScheduledCount}</span> upcoming appointment
           <span>{upcomingScheduledCount === 1 ? '' : 's'}</span>. Their times will not change. Reminders not yet sent
           will follow the new time zone.
         </p>
       )}
       {timezoneHint && isTimezoneSave && completedOnZoneChangeCount > 0 && (
-        <p className="mt-2 text-label text-muted">
+        <p className="mt-2 text-label text-muted-foreground">
           <span>{completedOnZoneChangeCount}</span> appointment
           <span>{completedOnZoneChangeCount === 1 ? '' : 's'}</span> will be marked completed, because{' '}
           <span>{completedOnZoneChangeCount === 1 ? 'it has' : 'they have'}</span> already ended in the new time zone.

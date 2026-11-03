@@ -15,7 +15,7 @@ const ICON_TONE: Record<StatTone, string> = {
 };
 
 const DELTA_TONE: Record<StatTone, string> = {
-  neutral: 'text-muted',
+  neutral: 'text-muted-foreground',
   primary: 'text-primary',
   success: 'text-success',
   warning: 'text-warning',
@@ -48,7 +48,7 @@ export function StatCard({ label, value, delta, tone = 'neutral', icon, loading 
       ) : (
         <div className="flex items-start justify-between gap-3">
           <div className="grid min-w-0 gap-1">
-            <p className="text-label text-muted">{label}</p>
+            <p className="text-label text-muted-foreground">{label}</p>
             <p className="text-2xl font-semibold tracking-tight">{value}</p>
             {showDelta ? <p className={`text-sm font-medium ${DELTA_TONE[tone]}`}>{delta}</p> : null}
           </div>

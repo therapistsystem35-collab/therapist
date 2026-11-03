@@ -34,9 +34,9 @@ export function ListRow({
           {unread ? <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" /> : null}
           <span className={unread ? 'truncate font-semibold' : 'truncate font-medium'}>{title}</span>
         </span>
-        {meta !== undefined && meta !== null && meta !== '' ? <span className="truncate text-sm text-muted">{meta}</span> : null}
+        {meta !== undefined && meta !== null && meta !== '' ? <span className="truncate text-sm text-muted-foreground">{meta}</span> : null}
       </span>
-      {trailing !== undefined && trailing !== null ? <span className="shrink-0 text-sm text-muted">{trailing}</span> : null}
+      {trailing !== undefined && trailing !== null ? <span className="shrink-0 text-sm text-muted-foreground">{trailing}</span> : null}
     </>
   );
 

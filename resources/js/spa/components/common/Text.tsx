@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 const TONE = {
   default: 'text-foreground',
-  muted: 'text-muted',
+  muted: 'text-muted-foreground',
   primary: 'text-primary',
   danger: 'text-danger',
   inherit: '',

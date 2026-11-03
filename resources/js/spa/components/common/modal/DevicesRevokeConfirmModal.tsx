@@ -34,7 +34,7 @@ export function DevicesRevokeConfirmModal({
       <p className="text-control text-foreground">
         Log out <strong className="font-semibold">{pendingRevokeLabel || 'this device'}</strong>?
       </p>
-      <p className="mt-2 text-label text-muted">
+      <p className="mt-2 text-label text-muted-foreground">
         This immediately ends that device&apos;s session. It stays logged out until it signs in again, and this does
         not affect your current session.
       </p>

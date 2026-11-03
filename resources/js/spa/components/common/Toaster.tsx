@@ -65,9 +65,9 @@ function ToastCard({ id, tone, title, description, duration }: { id: string; ton
     <div className={`pointer-events-auto flex items-start gap-3 rounded-control border bg-surface p-3 text-foreground shadow-overlay ${TONE[tone] ?? 'border-primary'}`} role="status" hidden={phase === 'leave'}>
       <div className="min-w-0 flex-1">
         <p className="text-control font-semibold">{title}</p>
-        {description ? <p className="mt-0.5 text-label text-muted">{description}</p> : null}
+        {description ? <p className="mt-0.5 text-label text-muted-foreground">{description}</p> : null}
       </div>
-      <button type="button" className="text-muted" aria-label="Dismiss" onClick={close}>
+      <button type="button" className="text-muted-foreground" aria-label="Dismiss" onClick={close}>
         ×
       </button>
     </div>

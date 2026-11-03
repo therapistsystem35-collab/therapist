@@ -25,11 +25,11 @@ export function UploadProgress({
       {children}
       {uploading && (
         <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-between text-label text-muted">
+          <div className="flex items-center justify-between text-label text-muted-foreground">
             <p>{uploadingLabel}</p>
             <p>{`${percent}%`}</p>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--color-muted)_25%,var(--color-surface))]">
+          <div className="h-1.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--muted-foreground)_25%,var(--background))]">
             <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
           </div>
         </div>

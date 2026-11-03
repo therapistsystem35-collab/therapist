@@ -43,7 +43,7 @@ export function Field({
         </Label>
       )}
       {control}
-      {hint !== undefined && hint !== null && hint !== '' && <p className="text-label text-muted">{hint}</p>}
+      {hint !== undefined && hint !== null && hint !== '' && <p className="text-label text-muted-foreground">{hint}</p>}
       {id !== undefined && <FormFieldError field={id} error={error} />}
     </div>
   );

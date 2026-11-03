@@ -17,7 +17,7 @@ export function DescriptionList({ items, columns = 1 }: { items: DescriptionItem
     <dl className={`grid gap-4 ${COLUMNS[columns]}`}>
       {items.map((item, index) => (
         <div key={index} className="min-w-0">
-          <dt className="text-label text-muted">{item.label}</dt>
+          <dt className="text-label text-muted-foreground">{item.label}</dt>
           <dd className="m-0 mt-1 text-sm font-medium">{item.value}</dd>
         </div>
       ))}

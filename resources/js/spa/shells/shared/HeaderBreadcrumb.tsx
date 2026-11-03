@@ -20,7 +20,7 @@ export function HeaderBreadcrumb({ crumbs, relabel = (label) => label }: { crumb
 
   return (
     <nav aria-label="breadcrumb" className="min-w-0 flex-1 overflow-hidden">
-      <ol className="flex min-w-0 items-center gap-1.5 overflow-hidden text-control text-muted">
+      <ol className="flex min-w-0 items-center gap-1.5 overflow-hidden text-control text-muted-foreground">
         {visible.map((crumb, index) => {
           const ancestor = index < visible.length - 1;
           const key = crumb.kind === 'ellipsis' ? `ellipsis-${index}` : `${index}-${crumb.label}`;
@@ -34,7 +34,7 @@ export function HeaderBreadcrumb({ crumbs, relabel = (label) => label }: { crumb
               )}
               {crumb.kind === 'ellipsis' ? (
                 <li className="hidden shrink-0 md:inline-flex" aria-hidden="true">
-                  <span className="px-0.5 text-muted">…</span>
+                  <span className="px-0.5 text-muted-foreground">…</span>
                 </li>
               ) : (
                 <li className={`min-w-0 ${ancestor ? `hidden md:inline-flex ${CRUMB_MAX}` : `inline-flex min-w-0 ${CRUMB_MAX}`}`}>

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 export function LegendGroup({ title, items }: { title: ReactNode; items: { key: string; label: ReactNode }[] }) {
   return (
     <div className="grid gap-1">
-      <p className="text-label font-medium text-muted">{title}</p>
+      <p className="text-label font-medium text-muted-foreground">{title}</p>
       <ul className="grid gap-1 text-control text-foreground">
         {items.map((item) => (
           <li key={item.key} className="flex items-center gap-2">{item.label}</li>

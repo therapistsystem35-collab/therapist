@@ -337,17 +337,23 @@ test('legacy stylesheets do not lock control shape with important', function ():
     expect($violations)->toBe([]);
 });
 
-test('tokens.css defines the theme scale without an important lock', function (): void {
+test('tokens.css defines the shadcn tokens and the theme scale without an important lock', function (): void {
     $css = (string) file_get_contents(dirname(__DIR__, 3).'/resources/js/spa/styles/tokens.css');
 
-    expect($css)->toContain('@theme')
-        ->and($css)->toContain('--color-primary:')
-        ->and($css)->toContain('--color-surface:')
-        ->and($css)->toContain('--color-border:')
-        ->and($css)->toContain('--color-muted:')
-        ->and($css)->toContain('--color-success: #639922;')
-        ->and($css)->toContain('--color-danger:')
-        ->and($css)->toContain('--color-warning:')
+    foreach ([
+        '--background:', '--foreground:', '--card:', '--popover:',
+        '--primary:', '--primary-foreground:', '--secondary:', '--muted:', '--muted-foreground:',
+        '--accent:', '--destructive:', '--border:', '--input:', '--ring:', '--radius:',
+        '--success: #639922;', '--warning:',
+    ] as $raw) {
+        expect($css)->toContain($raw);
+    }
+
+    expect($css)->toContain('@theme inline')
+        ->and($css)->toContain('--color-primary: var(--primary);')
+        ->and($css)->toContain('--color-muted-foreground: var(--muted-foreground);')
+        ->and($css)->toContain('--color-surface: var(--background);')
+        ->and($css)->toContain('--color-danger: var(--destructive);')
         ->and($css)->toContain('--radius-control:')
         ->and($css)->toContain('--radius-card:')
         ->and($css)->toContain('--spacing-control:')
@@ -356,9 +362,15 @@ test('tokens.css defines the theme scale without an important lock', function ()
         ->and($css)->toContain('--text-error:')
         ->and($css)->toContain('--shadow-card:')
         ->and($css)->toContain('--shadow-focus:')
-        ->and($css)->not->toContain('--primary: var(--color-primary);')
+        ->and($css)->not->toMatch('/--color-(primary|surface|border|muted|danger):\s*#/')
         ->and($css)->not->toContain('--tl-control-height:')
         ->and($css)->not->toContain('!important');
+});
+
+test('the dark variant follows the stored panel theme', function (): void {
+    $app = (string) file_get_contents(dirname(__DIR__, 3).'/resources/js/spa/styles/app.css');
+
+    expect($app)->toContain('@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));');
 });
 
 test('panel stylesheets import the spa entry without a legacy layer', function (): void {
@@ -378,30 +390,31 @@ test('panel stylesheets import the spa entry without a legacy layer', function (
 
 test('each portal sets only its primary color, and physio themes swap surfaces', function (): void {
     $root = dirname(__DIR__, 3).'/resources/js/spa/styles';
+    $oldName = '/--color-[a-z-]+\s*:/';
 
     $admin = (string) file_get_contents($root.'/admin.css');
     expect($admin)->toContain('[data-portal="admin"]')
-        ->and($admin)->toContain('--color-primary: #3e6ab3;')
-        ->and($admin)->not->toContain('--primary:')
-        ->and($admin)->not->toContain('--color-surface:');
+        ->and($admin)->toContain('--primary: #3e6ab3;')
+        ->and($admin)->not->toContain('--background:')
+        ->and($admin)->not->toMatch($oldName);
 
     $patient = (string) file_get_contents($root.'/patient.css');
     expect($patient)->toContain('[data-portal="patient"]')
-        ->and($patient)->toContain('--color-primary: #0ea5e9;')
-        ->and($patient)->not->toContain('--primary:')
-        ->and($patient)->not->toContain('--color-surface:');
+        ->and($patient)->toContain('--primary: #0ea5e9;')
+        ->and($patient)->not->toContain('--background:')
+        ->and($patient)->not->toMatch($oldName);
 
     $physio = (string) file_get_contents($root.'/physio.css');
-    expect($physio)->toContain('--color-primary: #1a6b9e;')
+    expect($physio)->toContain('--primary: #1a6b9e;')
         ->and($physio)->toContain('[data-theme="colored"]')
         ->and($physio)->toContain('[data-theme="white"]')
         ->and($physio)->toContain('[data-theme="dark"]')
-        ->and($physio)->toContain('--color-primary: #5ba4e0;')
-        ->and($physio)->toContain('--color-surface: #ffffff;')
-        ->and($physio)->toContain('--color-surface: #0f172a;')
-        ->and($physio)->toContain('--color-border:')
-        ->and($physio)->toContain('--color-muted:')
-        ->and($physio)->not->toContain('--primary:')
+        ->and($physio)->toContain('--primary: #5ba4e0;')
+        ->and($physio)->toContain('--background: #ffffff;')
+        ->and($physio)->toContain('--background: #0f172a;')
+        ->and($physio)->toContain('--border:')
+        ->and($physio)->toContain('--muted-foreground:')
+        ->and($physio)->not->toMatch($oldName)
         ->and($physio)->not->toContain('--radius-')
         ->and($physio)->not->toContain('--spacing-');
 });

@@ -49,9 +49,9 @@ export function UploadZone({
             : 'grid cursor-pointer justify-items-center gap-1 rounded-card border border-dashed border-border bg-surface px-4 py-8 text-center focus-within:border-primary focus-within:shadow-focus'
         }
       >
-        <ArrowUpTrayIcon className="size-6 text-muted" aria-hidden="true" />
+        <ArrowUpTrayIcon className="size-6 text-muted-foreground" aria-hidden="true" />
         <span className="text-sm font-medium">Upload a file</span>
-        <span className="text-sm text-muted">Drop it here, or choose a file</span>
+        <span className="text-sm text-muted-foreground">Drop it here, or choose a file</span>
         <input
           id={inputId}
           type="file"
@@ -66,7 +66,7 @@ export function UploadZone({
       </label>
       {percent !== null ? (
         <div className="grid gap-1">
-          <p className="text-label text-muted">Uploading {percent}%</p>
+          <p className="text-label text-muted-foreground">Uploading {percent}%</p>
           <div className="h-1.5 overflow-hidden rounded-full bg-border">
             <div role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-full rounded-full bg-primary" style={{ width }} />
           </div>

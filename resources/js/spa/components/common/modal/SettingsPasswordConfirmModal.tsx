@@ -39,7 +39,7 @@ export function SettingsPasswordConfirmModal({
       onConfirm={onConfirm}
     >
       <p className="text-control text-foreground">{body}</p>
-      <p className="mt-2 text-label text-muted">{hint}</p>
+      <p className="mt-2 text-label text-muted-foreground">{hint}</p>
     </ConfirmModal>
   );
 }

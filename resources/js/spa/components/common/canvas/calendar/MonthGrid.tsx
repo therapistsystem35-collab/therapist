@@ -43,7 +43,7 @@ export function MonthGrid({
         </Button>
       </div>
       <div className="grid grid-cols-7 gap-1" aria-hidden="true">
-        {WEEKDAYS.map((label) => <span key={label} className="text-center text-label text-muted">{label}</span>)}
+        {WEEKDAYS.map((label) => <span key={label} className="text-center text-label text-muted-foreground">{label}</span>)}
       </div>
       <div className="grid grid-cols-7 gap-1" role="grid" aria-label="Month days">
         {cells.map((cell) => (
@@ -51,7 +51,7 @@ export function MonthGrid({
             key={`${cell.key}-${cell.inMonth ? 'in' : 'out'}`}
             type="button"
             role="gridcell"
-            className={`flex min-h-10 flex-col items-center justify-center rounded-control text-label ${cell.inMonth ? 'text-foreground' : 'text-muted'} ${cell.isSelected ? 'bg-primary text-white' : cell.isToday ? 'border border-primary' : 'hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,var(--color-surface))]'}`}
+            className={`flex min-h-10 flex-col items-center justify-center rounded-control text-label ${cell.inMonth ? 'text-foreground' : 'text-muted-foreground'} ${cell.isSelected ? 'bg-primary text-white' : cell.isToday ? 'border border-primary' : 'hover:bg-[color-mix(in_srgb,var(--muted-foreground)_12%,var(--background))]'}`}
             aria-pressed={cell.isSelected}
             aria-label={cellLabel(cell)}
             onClick={() => onPick(cell.key)}
@@ -61,7 +61,7 @@ export function MonthGrid({
           </button>
         ))}
       </div>
-      {hint !== undefined ? <p className="text-label text-muted">{hint}</p> : null}
+      {hint !== undefined ? <p className="text-label text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }

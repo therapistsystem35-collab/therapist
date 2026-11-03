@@ -104,7 +104,7 @@ export function PanelPageSearch({ shell }: { shell: ShellData }) {
         Search pages
       </label>
       <div className="flex items-center gap-2">
-        <MagnifyingGlassIcon className="size-4 shrink-0 text-muted" aria-hidden="true" />
+        <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <Input
           id={id}
           ref={inputRef}
@@ -151,7 +151,7 @@ export function PanelPageSearch({ shell }: { shell: ShellData }) {
             Clear search
           </Button>
         )}
-        <kbd className="hidden shrink-0 text-label text-muted xl:inline" aria-hidden="true">
+        <kbd className="hidden shrink-0 text-label text-muted-foreground xl:inline" aria-hidden="true">
           ⌘K
         </kbd>
       </div>
@@ -164,14 +164,14 @@ export function PanelPageSearch({ shell }: { shell: ShellData }) {
               <li role="presentation" key={page.url}>
                 <ShellLink
                   href={page.url}
-                  className={`flex items-center justify-between gap-3 rounded-control px-3 py-2 text-control ${index === activeIndex ? 'bg-[color-mix(in_srgb,var(--color-primary)_12%,var(--color-surface))] text-primary' : 'text-foreground'}`}
+                  className={`flex items-center justify-between gap-3 rounded-control px-3 py-2 text-control ${index === activeIndex ? 'bg-[color-mix(in_srgb,var(--primary)_12%,var(--background))] text-primary' : 'text-foreground'}`}
                   role="option"
                   aria-selected={index === activeIndex}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={close}
                 >
                   <span className="truncate">{page.label}</span>
-                  {page.group ? <span className="shrink-0 text-label text-muted">{page.group}</span> : null}
+                  {page.group ? <span className="shrink-0 text-label text-muted-foreground">{page.group}</span> : null}
                 </ShellLink>
               </li>
             ))}

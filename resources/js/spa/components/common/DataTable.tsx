@@ -116,7 +116,7 @@ export function DataTable<Row>({
                     <th
                       key={column.key}
                       scope="col"
-                      className={`px-4 py-3 text-label font-medium text-muted ${alignClass(column.align)} ${hideBelowClass(column.hideBelow)}`.trim()}
+                      className={`px-4 py-3 text-label font-medium text-muted-foreground ${alignClass(column.align)} ${hideBelowClass(column.hideBelow)}`.trim()}
                     >
                       {column.header}
                     </th>
@@ -171,7 +171,7 @@ export function DataTable<Row>({
             </table>
           </div>
         ) : (
-          <div className="px-4 py-6">{empty ?? <p className="text-center text-sm text-muted">Nothing to show.</p>}</div>
+          <div className="px-4 py-6">{empty ?? <p className="text-center text-sm text-muted-foreground">Nothing to show.</p>}</div>
         )}
       </div>
       {pagination !== undefined ? <Pagination page={pagination.page} lastPage={pagination.lastPage} onPage={pagination.onPage} /> : null}

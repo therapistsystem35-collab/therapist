@@ -94,12 +94,12 @@ export function ConfirmModal({
               <h2 id={`${dialogId}-title`} className="text-base font-semibold text-foreground">
                 {title}
               </h2>
-              {subtitle !== undefined && subtitle !== null && subtitle !== '' && <p className="mt-1 text-control text-muted">{subtitle}</p>}
+              {subtitle !== undefined && subtitle !== null && subtitle !== '' && <p className="mt-1 text-control text-muted-foreground">{subtitle}</p>}
             </div>
           </div>
           <button
             type="button"
-            className="rounded-control p-1 text-muted outline-none focus-visible:shadow-focus disabled:opacity-60"
+            className="rounded-control p-1 text-muted-foreground outline-none focus-visible:shadow-focus disabled:opacity-60"
             onClick={(event) => {
               event.stopPropagation();
               requestClose();

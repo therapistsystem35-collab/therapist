@@ -112,7 +112,7 @@ export function FormModal({
               {hasHelp && (
                 <button
                   type="button"
-                  className="inline-flex size-6 items-center justify-center rounded-full text-muted"
+                  className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground"
                   onClick={() => setHelpOpen((value) => !value)}
                   aria-expanded={helpOpen ? 'true' : 'false'}
                   aria-controls={helpId}
@@ -124,17 +124,17 @@ export function FormModal({
             </div>
             {hasHelp ? (
               <div id={helpId} role="region" aria-label="Form guidance" hidden={!helpOpen}>
-                <p className="mt-1 text-control text-muted">{titleHelp}</p>
+                <p className="mt-1 text-control text-muted-foreground">{titleHelp}</p>
               </div>
             ) : (
-              subtitle !== undefined && subtitle !== null && subtitle !== '' && <p className="mt-1 text-control text-muted">{subtitle}</p>
+              subtitle !== undefined && subtitle !== null && subtitle !== '' && <p className="mt-1 text-control text-muted-foreground">{subtitle}</p>
             )}
           </div>
           <div className="flex items-center gap-2">
             {headerTrailing}
             <button
               type="button"
-              className="rounded-control p-1 text-muted outline-none focus-visible:shadow-focus disabled:opacity-60"
+              className="rounded-control p-1 text-muted-foreground outline-none focus-visible:shadow-focus disabled:opacity-60"
               onClick={(event) => {
                 event.stopPropagation();
                 requestClose();

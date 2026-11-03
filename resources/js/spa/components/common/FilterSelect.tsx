@@ -26,7 +26,7 @@ export function FilterSelect({
   return (
     <div className="grid gap-1">
       {label !== undefined ? (
-        <label htmlFor={id} className="text-label text-muted">
+        <label htmlFor={id} className="text-label text-muted-foreground">
           {label}
         </label>
       ) : null}

@@ -29,9 +29,9 @@ export function SectionOverlay({ show, variant = 'spinner', message, role = 'sta
       {variant === 'skeleton' && (
         <>
           <div className="flex w-full max-w-xs flex-col gap-2" aria-hidden="true">
-            <div className="h-3 w-full animate-pulse rounded-control bg-[color-mix(in_srgb,var(--color-muted)_25%,var(--color-surface))]" />
-            <div className="h-3 w-2/3 animate-pulse rounded-control bg-[color-mix(in_srgb,var(--color-muted)_25%,var(--color-surface))]" />
-            <div className="h-3 w-1/2 animate-pulse rounded-control bg-[color-mix(in_srgb,var(--color-muted)_25%,var(--color-surface))]" />
+            <div className="h-3 w-full animate-pulse rounded-control bg-[color-mix(in_srgb,var(--muted-foreground)_25%,var(--background))]" />
+            <div className="h-3 w-2/3 animate-pulse rounded-control bg-[color-mix(in_srgb,var(--muted-foreground)_25%,var(--background))]" />
+            <div className="h-3 w-1/2 animate-pulse rounded-control bg-[color-mix(in_srgb,var(--muted-foreground)_25%,var(--background))]" />
           </div>
           {message && <span className="sr-only">{message}</span>}
         </>

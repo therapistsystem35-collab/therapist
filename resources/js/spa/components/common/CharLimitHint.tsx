@@ -6,7 +6,7 @@ export function CharLimitHint({ value = '', max = 255 }: { value?: string; max?:
   const maxLength = Math.max(1, Math.trunc(max));
   const isNearLimit = length >= Math.floor(maxLength * 0.9);
   const isAtLimit = length >= maxLength;
-  const tone = isAtLimit ? 'text-danger' : isNearLimit ? 'text-warning' : 'text-muted';
+  const tone = isAtLimit ? 'text-danger' : isNearLimit ? 'text-warning' : 'text-muted-foreground';
 
   return (
     <p className={`text-label ${tone}`} aria-live="polite">

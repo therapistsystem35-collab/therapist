@@ -130,7 +130,7 @@ export function SearchableSelect<T extends SearchableOption>({
             )}
           </span>
         ) : (
-          <span className="text-muted">{placeholder}</span>
+          <span className="text-muted-foreground">{placeholder}</span>
         )}
       </button>
 
@@ -155,7 +155,7 @@ export function SearchableSelect<T extends SearchableOption>({
               <button
                 key={String(option[valueKey])}
                 type="button"
-                className={`flex w-full items-center gap-2 px-3 py-2 text-left text-control hover:bg-[color-mix(in_srgb,var(--color-muted)_12%,var(--color-surface))] ${!isTimezone && showPinnedDivider(option) ? 'border-b border-border' : ''}`}
+                className={`flex w-full items-center gap-2 px-3 py-2 text-left text-control hover:bg-[color-mix(in_srgb,var(--muted-foreground)_12%,var(--background))] ${!isTimezone && showPinnedDivider(option) ? 'border-b border-border' : ''}`}
                 aria-selected={isTimezone ? String(option[valueKey]) === value : undefined}
                 onClick={() => choose(option)}
               >
@@ -164,9 +164,9 @@ export function SearchableSelect<T extends SearchableOption>({
                 )}
                 <span className="min-w-0 flex-1 truncate">{option.name}</span>
                 {isTimezone ? (
-                  <span className="text-label text-muted">{option.meta}</span>
+                  <span className="text-label text-muted-foreground">{option.meta}</span>
                 ) : (
-                  renderDial && <span className="text-label text-muted">{`+${option.dial ?? ''}`}</span>
+                  renderDial && <span className="text-label text-muted-foreground">{`+${option.dial ?? ''}`}</span>
                 )}
               </button>
             ))}

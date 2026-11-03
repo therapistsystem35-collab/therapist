@@ -79,7 +79,7 @@ function NumberedPager({
   return (
     <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="Pagination">
       {summary && (
-        <p className="text-control text-muted">
+        <p className="text-control text-muted-foreground">
           {count === 0 ? (
             `No ${label} found`
           ) : (
@@ -132,7 +132,7 @@ function FooterPager({ total, perPage, currentPage, hasMore, hasPrev, onNext, on
       <button type="button" className={pageButton} onClick={hasPrev ? onPrev : undefined} disabled={!hasPrev || busy}>
         ← Prev
       </button>
-      <p className="text-control text-muted">
+      <p className="text-control text-muted-foreground">
         Showing <strong className="text-foreground">{`${formatNumber(from)}–${formatNumber(to)}`}</strong> of{' '}
         <strong className="text-foreground">{formatNumber(total)}</strong> {label}
         <span aria-hidden="true"> · </span>

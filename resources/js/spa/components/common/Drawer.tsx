@@ -33,7 +33,7 @@ export function Drawer({ open, title, onClose, children }: { open: boolean; titl
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="inline-flex size-10 items-center justify-center rounded-control text-muted hover:bg-primary/10 hover:text-primary focus-visible:shadow-focus"
+            className="inline-flex size-10 items-center justify-center rounded-control text-muted-foreground hover:bg-primary/10 hover:text-primary focus-visible:shadow-focus"
           >
             <XMarkIcon className="size-5" aria-hidden="true" />
           </button>

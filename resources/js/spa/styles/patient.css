@@ -1,5 +1,5 @@
 @import './app.css';
 
 [data-portal="patient"] {
-    --color-primary: #0ea5e9;
+    --primary: #0ea5e9;
 }

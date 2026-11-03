@@ -9,7 +9,7 @@ import { Card } from '@/components/common/Card';
  */
 export function AuthLayout() {
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[color-mix(in_srgb,var(--color-primary)_8%,var(--color-surface))] px-4 py-8">
+    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[color-mix(in_srgb,var(--primary)_8%,var(--background))] px-4 py-8">
       <Outlet />
     </div>
   );
@@ -68,7 +68,7 @@ export function AuthFrame({
         </div>
       </Card>
       {footer !== undefined && footer !== null && footer !== false ? (
-        <div className="w-full text-center text-control text-muted">{footer}</div>
+        <div className="w-full text-center text-control text-muted-foreground">{footer}</div>
       ) : null}
     </div>
   );

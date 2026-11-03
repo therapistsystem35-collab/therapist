@@ -19,8 +19,8 @@ export function Avatar({
   const radius = shape === 'rounded' ? 'rounded-lg' : 'rounded-full';
   const box = size === 'md' ? 'size-10' : 'size-8';
   const fill = tone === 'primary'
-    ? 'bg-[color-mix(in_srgb,var(--color-primary)_16%,var(--color-surface))] text-control font-semibold text-primary'
-    : 'bg-[color-mix(in_srgb,var(--color-muted)_20%,var(--color-surface))] text-sm font-medium text-foreground';
+    ? 'bg-[color-mix(in_srgb,var(--primary)_16%,var(--background))] text-control font-semibold text-primary'
+    : 'bg-[color-mix(in_srgb,var(--muted-foreground)_20%,var(--background))] text-sm font-medium text-foreground';
 
   return (
     <span className={`relative flex ${box} shrink-0 overflow-hidden ${radius}`}>

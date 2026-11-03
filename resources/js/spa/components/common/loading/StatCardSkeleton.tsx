@@ -1,4 +1,4 @@
-const bar = 'animate-pulse rounded-control bg-[color-mix(in_srgb,var(--color-muted)_25%,var(--color-surface))]';
+const bar = 'animate-pulse rounded-control bg-[color-mix(in_srgb,var(--muted-foreground)_25%,var(--background))]';
 
 /** Placeholder for one summary card. */
 export function StatCardSkeleton() {

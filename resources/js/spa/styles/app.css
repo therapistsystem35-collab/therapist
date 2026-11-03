@@ -16,8 +16,8 @@
 @import './tokens.css';
 @import './chart-palette.css';
 
-/* dark: follows .dark, not the OS. */
-@custom-variant dark (&:where(.dark, .dark *));
+/* dark: follows the stored panel theme (html[data-theme="dark"]), not the OS. shadcn's dark: classes use this. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 html {
     font-family: "Manrope", "Segoe UI", system-ui, sans-serif;

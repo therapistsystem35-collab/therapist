@@ -23,7 +23,7 @@ export function InfoTip({ label = 'More info', id, children }: { label?: string;
     >
       <button
         type="button"
-        className="inline-flex size-6 items-center justify-center rounded-full text-muted outline-none focus-visible:shadow-focus"
+        className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground outline-none focus-visible:shadow-focus"
         aria-label={label}
         aria-controls={tipId}
         aria-expanded={open ? 'true' : 'false'}
