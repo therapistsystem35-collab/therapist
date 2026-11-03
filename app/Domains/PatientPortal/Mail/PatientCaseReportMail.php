@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Mail;
 
+use App\Core\Mail\ReactMailable;
 use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
-use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-final class PatientCaseReportMail extends Mailable
+/**
+ * The patient's case report, the PDF attached (resources/js/mail/CaseReportMail.tsx). Always in English, as before.
+ */
+final class PatientCaseReportMail extends ReactMailable
 {
     use Queueable;
     use SerializesModels;
@@ -21,19 +23,13 @@ final class PatientCaseReportMail extends Mailable
         public readonly string $patientName,
         public readonly string $pdfData,
         public readonly string $filename,
-    ) {}
+    ) {
+        $this->locale('en');
+    }
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Your TheraLink case report');
-    }
-
-    public function content(): Content
-    {
-        return new Content(
-            view: 'mail.patient-case-report',
-            text: 'mail.patient-case-report-text',
-        );
+        return new Envelope(subject: __('mail.case_report.subject', [], 'en'));
     }
 
     /** @return list<Attachment> */
@@ -44,6 +40,22 @@ final class PatientCaseReportMail extends Mailable
                 fn (): string => $this->pdfData,
                 $this->filename,
             )->withMime('application/pdf'),
+        ];
+    }
+
+    protected function template(): string
+    {
+        return 'case-report';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function props(): array
+    {
+        return [
+            'recipientName' => $this->recipientName,
+            'patientName' => $this->patientName,
         ];
     }
 }

@@ -2,6 +2,14 @@
 
 // React Email templates (resources/js/mail). The booking emails read booking_mail.php.
 return [
+    'case_report' => [
+        'subject' => 'Your TheraLink case report',
+        'title' => 'Your TheraLink case report',
+        'greeting' => 'Hello :name,',
+        'attached' => 'The case report for :patient is attached as a PDF.',
+        'private' => 'Please keep this medical document private and store it securely.',
+        'sign_off' => 'TheraLink',
+    ],
     'neglected_report' => [
         'subject' => 'TheraLink neglected cases report — :month',
         'title' => 'Monthly neglected cases report',

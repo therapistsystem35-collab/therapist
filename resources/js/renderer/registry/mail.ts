@@ -2,6 +2,7 @@ import { BookingTherapistMail, bookingLine, bookingTherapistFixture, bookingTher
 import { ContactReceivedMail, contactReceivedFixture, contactReceivedSchema } from '@mail/ContactReceivedMail';
 import { ContactSubmissionMail, contactSubmissionFixture, contactSubmissionSchema } from '@mail/ContactSubmissionMail';
 import { NeglectedReportMail, neglectedReportFixture, neglectedReportSchema } from '@mail/NeglectedReportMail';
+import { CaseReportMail, caseReportFixture, caseReportSchema } from '@mail/CaseReportMail';
 import { mailTranslator } from '@mail/translate';
 import { defineEntry, type Registry } from './types';
 
@@ -30,5 +31,11 @@ export const registry: Registry = {
         schema: neglectedReportSchema,
         fixture: neglectedReportFixture,
         subject: (props, locale) => mailTranslator(locale).t('mail.neglected_report.subject', { month: props.monthLabel }),
+    }),
+    'case-report': defineEntry({
+        component: CaseReportMail,
+        schema: caseReportSchema,
+        fixture: caseReportFixture,
+        subject: (_props, locale) => mailTranslator(locale).t('mail.case_report.subject'),
     }),
 };

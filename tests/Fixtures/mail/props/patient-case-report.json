@@ -1,0 +1,8 @@
+{
+    "template": "case-report",
+    "locale": "en",
+    "props": {
+        "recipientName": "Rami Haddad",
+        "patientName": "Rami Haddad"
+    }
+}
