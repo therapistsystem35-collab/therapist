@@ -1,0 +1,18 @@
+{
+    "subject": "حجز Rami Haddad موعداً يوم الأربعاء 4 تشرين الثاني الساعة 10:00",
+    "from": [
+        "\"TheraLink\" <hello@theralink.test>"
+    ],
+    "reply_to": [],
+    "to": [
+        "recipient@theralink.test"
+    ],
+    "cc": [],
+    "bcc": [],
+    "attachments": [],
+    "text": "مرحباً Rana Khoury،\n\nحجز Rami Haddad موعداً يوم الأربعاء 4 تشرين الثاني الساعة 10:00 في Hamra Clinic. الموعد في تقويمك.\n\nالموعد: الأربعاء 4 تشرين الثاني, 10:00\nالمدة: 45 دقيقة\nالمكان: Hamra Clinic\nالمريض: مريض سابق\n\nافتح التقويم: https://theralink.test/physio/appointments",
+    "html_text": "مرحباً Rana Khoury، حجز Rami Haddad موعداً يوم الأربعاء 4 تشرين الثاني الساعة 10:00 في Hamra Clinic. الموعد في تقويمك. الموعدالأربعاء 4 تشرين الثاني, 10:00 المدة45 دقيقة المكانHamra Clinic المريضمريض سابق افتح التقويم",
+    "links": [
+        "https://theralink.test/physio/appointments"
+    ]
+}

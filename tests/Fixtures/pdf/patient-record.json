@@ -1,0 +1,15 @@
+{
+    "export": "patient-record",
+    "pages": 2,
+    "strings": [
+        "Rana",
+        "Saleh",
+        "Left knee rehabilitation",
+        "Maya Haddad",
+        "Wall squat hold"
+    ],
+    "arabic": [
+        "التواء في الركبة اليسرى",
+        "علي"
+    ]
+}

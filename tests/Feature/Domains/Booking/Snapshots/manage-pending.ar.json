@@ -1,0 +1,99 @@
+{
+    "status": 200,
+    "json": {
+        "screen": "manage",
+        "locale": "ar",
+        "dir": "rtl",
+        "copy": "{copy}",
+        "nav": {
+            "logo_alt": "TheraLink",
+            "locale_en": "English",
+            "locale_ar": "العربية",
+            "locale_menu": "اختر اللغة"
+        },
+        "turnstile_enabled": true,
+        "turnstile_site_key": "1x00000000000000000000AA",
+        "props": {
+            "token": "{token}",
+            "view": {
+                "state": "pending",
+                "therapist": {
+                    "id": "{id}",
+                    "name": "Margarete Carter",
+                    "initials": "MC"
+                },
+                "location": {
+                    "id": "{id}",
+                    "name": "Hamra Clinic",
+                    "address": "Hamra Street 5, Beirut"
+                },
+                "canCancelRequest": true,
+                "canCancelAppointment": false,
+                "insideCutoff": false,
+                "cutoffHours": 12,
+                "date": {
+                    "date": "2026-11-04",
+                    "day": "الأربعاء 4 تشرين الثاني",
+                    "day_with_year": "الأربعاء 4 تشرين الثاني 2026"
+                },
+                "time": "10:00",
+                "durationMin": 60,
+                "zone": "Asia/Beirut"
+            },
+            "screen": {
+                "tone": "wait",
+                "showDetails": true,
+                "keepLink": true,
+                "cancelRequest": true,
+                "cancelAppointment": false,
+                "insideCutoff": false,
+                "bookAgain": false,
+                "addToCalendar": false
+            },
+            "therapist": {
+                "id": "{id}",
+                "name": "Dr. Margarete Carter",
+                "initials": "MC"
+            },
+            "headerMode": "none",
+            "headerLocation": {
+                "id": "{id}",
+                "name": "Hamra Clinic",
+                "address": "Hamra Street 5, Beirut"
+            },
+            "showDetails": true,
+            "dateCarbon": {
+                "date": "2026-11-04",
+                "day": "الأربعاء 4 تشرين الثاني",
+                "day_with_year": "الأربعاء 4 تشرين الثاني 2026"
+            },
+            "summary": {
+                "therapist": "Dr. Margarete Carter",
+                "date": {
+                    "date": "2026-11-04",
+                    "day": "الأربعاء 4 تشرين الثاني",
+                    "day_with_year": "الأربعاء 4 تشرين الثاني 2026"
+                },
+                "time": "10:00",
+                "timeLabel": "10:00 صباحاً",
+                "duration": 60,
+                "zone": "توقيت بيروت",
+                "location": {
+                    "id": "{id}",
+                    "name": "Hamra Clinic",
+                    "address": "Hamra Street 5, Beirut"
+                },
+                "directions": "https://www.google.com/maps/search/?api=1&query=Hamra%20Street%205%2C%20Beirut"
+            },
+            "clinicPhone": "+961 1 345 678",
+            "callUrl": "tel:+9611345678",
+            "whatsAppUrl": "https://wa.me/9611345678",
+            "manageUrl": "https://theralink.test/booking/{token}",
+            "bookUrl": "/book/{slug}",
+            "calendarUrls": null,
+            "notice": null,
+            "cspNonce": "{nonce}",
+            "therapistName": "Dr. Margarete Carter"
+        }
+    }
+}

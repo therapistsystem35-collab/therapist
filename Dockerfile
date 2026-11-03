@@ -46,9 +46,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Runtime libs for the imagick extension, installed explicitly so the purge above cannot take them away.
 # The -extra package carries the WebP delegate used to read animated exercise media.
+# poppler-utils (pdftotext, pdfinfo) is for the PDF contract tests only.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libgomp1 \
     libmagickcore-6.q16-6-extra \
+    poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

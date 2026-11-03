@@ -152,6 +152,9 @@ jobs:
       - name: Install Node Dependencies
         run: npm i
 
+      - name: Install pdftotext (PDF contract tests)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
+
       - name: Add Flux Credentials Loaded From ENV
         run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
 

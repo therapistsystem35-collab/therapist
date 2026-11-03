@@ -1,0 +1,37 @@
+{
+    "url": "/en/blog/returning-to-running-after-a-knee-injury",
+    "status": 200,
+    "title": "Returning to running after a knee injury",
+    "description": "A staged plan that helps runners rebuild load safely after a knee injury, with clear checkpoints at each step.",
+    "robots": "index,follow",
+    "canonical": "https://theralink.test/en/blog/returning-to-running-after-a-knee-injury",
+    "hreflang": {
+        "ar": "https://theralink.test/ar/blog/al-awda-ila-al-rakd",
+        "en": "https://theralink.test/en/blog/returning-to-running-after-a-knee-injury",
+        "x-default": "https://theralink.test/en/blog/returning-to-running-after-a-knee-injury"
+    },
+    "og": {
+        "og:description": "A staged plan that helps runners rebuild load safely after a knee injury, with clear checkpoints at each step.",
+        "og:image": "https://theralink.test/media/blog/6f1c2a3e-4b5d-4c6e-8f70-1a2b3c4d5e01/6f1c2a3e-4b5d-4c6e-8f70-1a2b3c4d5e02/hero.webp",
+        "og:image:height": "1067",
+        "og:image:width": "1600",
+        "og:locale": "en_US",
+        "og:site_name": "TheraLink",
+        "og:title": "Returning to running after a knee injury",
+        "og:type": "article",
+        "og:url": "https://theralink.test/en/blog/returning-to-running-after-a-knee-injury"
+    },
+    "twitter": {
+        "twitter:card": "summary_large_image",
+        "twitter:description": "A staged plan that helps runners rebuild load safely after a knee injury, with clear checkpoints at each step.",
+        "twitter:image": "https://theralink.test/media/blog/6f1c2a3e-4b5d-4c6e-8f70-1a2b3c4d5e01/6f1c2a3e-4b5d-4c6e-8f70-1a2b3c4d5e02/hero.webp",
+        "twitter:title": "Returning to running after a knee injury"
+    },
+    "jsonld_types": [
+        "BlogPosting",
+        "BreadcrumbList",
+        "Organization"
+    ],
+    "h1": "Returning to running after a knee injury",
+    "body_sentence": "A staged plan that helps runners rebuild load safely after a knee injury, with clear checkpoints at each step."
+}

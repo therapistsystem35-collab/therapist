@@ -1,0 +1,39 @@
+{
+    "url": "/en/home",
+    "status": 200,
+    "title": "Physiotherapy Practice Management Software | TheraLink",
+    "description": "TheraLink is physiotherapy practice management software for clinics in Lebanon. Organise records, appointments, sessions, and progress in one connected workspace.",
+    "robots": null,
+    "canonical": "https://theralink.test/en/home",
+    "hreflang": {
+        "ar": "https://theralink.test/ar/home",
+        "en": "https://theralink.test/en/home",
+        "x-default": "https://theralink.test/en/home"
+    },
+    "og": {
+        "og:description": "TheraLink is physiotherapy practice management software for clinics in Lebanon. Organise records, appointments, sessions, and progress in one connected workspace.",
+        "og:image": "https://theralink.test/Images/homepage.webp",
+        "og:image:height": "941",
+        "og:image:width": "1672",
+        "og:locale": "en_US",
+        "og:locale:alternate": "ar_SA",
+        "og:site_name": "TheraLink",
+        "og:title": "Physiotherapy Practice Management Software | TheraLink",
+        "og:type": "website",
+        "og:url": "https://theralink.test/en/home"
+    },
+    "twitter": {
+        "twitter:card": "summary_large_image",
+        "twitter:description": "TheraLink is physiotherapy practice management software for clinics in Lebanon. Organise records, appointments, sessions, and progress in one connected workspace.",
+        "twitter:image": "https://theralink.test/Images/homepage.webp",
+        "twitter:title": "Physiotherapy Practice Management Software | TheraLink"
+    },
+    "jsonld_types": [
+        "FAQPage",
+        "Organization",
+        "SoftwareApplication",
+        "WebSite"
+    ],
+    "h1": "More time for care. Less time for admin.",
+    "body_sentence": "Identity, history, medications, notes, and documents in one clinical folder per patient."
+}

@@ -1,0 +1,20 @@
+{
+    "status": 404,
+    "json": {
+        "screen": "manage-gone",
+        "locale": "en",
+        "dir": "ltr",
+        "copy": "{copy}",
+        "nav": {
+            "logo_alt": "TheraLink",
+            "locale_en": "English",
+            "locale_ar": "Arabic",
+            "locale_menu": "Select language"
+        },
+        "turnstile_enabled": true,
+        "turnstile_site_key": "1x00000000000000000000AA",
+        "props": {
+            "cspNonce": "{nonce}"
+        }
+    }
+}

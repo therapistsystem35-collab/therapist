@@ -1,0 +1,12 @@
+{
+    "export": "patient-session-report",
+    "pages": 1,
+    "strings": [
+        "Left knee rehabilitation",
+        "Wall squat hold",
+        "Rana",
+        "Saleh",
+        "Maya Haddad"
+    ],
+    "arabic": []
+}

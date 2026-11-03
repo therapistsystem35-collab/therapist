@@ -1,0 +1,18 @@
+{
+    "subject": "Rami Haddad booked an appointment on Wednesday 4 November at 10:00",
+    "from": [
+        "\"TheraLink\" <hello@theralink.test>"
+    ],
+    "reply_to": [],
+    "to": [
+        "recipient@theralink.test"
+    ],
+    "cc": [],
+    "bcc": [],
+    "attachments": [],
+    "text": "Hello Rana Khoury,\n\nRami Haddad booked an appointment on Wednesday 4 November at 10:00 at Hamra Clinic. It&#039;s in your calendar.\n\nWhen: Wednesday 4 November, 10:00\nLength: 45 min\nLocation: Hamra Clinic\nPatient: New patient\n\nOpen your calendar: https://theralink.test/physio/appointments",
+    "html_text": "Hello Rana Khoury, Rami Haddad booked an appointment on Wednesday 4 November at 10:00 at Hamra Clinic. It's in your calendar. WhenWednesday 4 November, 10:00 Length45 min LocationHamra Clinic PatientNew patient Open your calendar",
+    "links": [
+        "https://theralink.test/physio/appointments"
+    ]
+}

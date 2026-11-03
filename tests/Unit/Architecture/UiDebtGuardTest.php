@@ -22,6 +22,10 @@ declare(strict_types=1);
 | A page-prefix token preceded by "/" is a URL, not a class. pt-4 / pt-px
 | is Tailwind spacing, not the patient pt- prefix.
 |
+| The script also prints the React-only counts (blade_views, view_calls,
+| site_css_lines, dompdf_refs, hardcoded_strings). They are not 0 yet;
+| BladeFreeGuardTest and TranslationSourceGuardTest hold them to ceilings.
+|
 */
 
 function uiDebtRoot(): string

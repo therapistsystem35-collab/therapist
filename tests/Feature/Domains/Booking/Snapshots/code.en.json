@@ -1,0 +1,40 @@
+{
+    "status": 200,
+    "json": {
+        "screen": "code",
+        "locale": "en",
+        "dir": "ltr",
+        "copy": "{copy}",
+        "nav": {
+            "logo_alt": "TheraLink",
+            "locale_en": "English",
+            "locale_ar": "Arabic",
+            "locale_menu": "Select language"
+        },
+        "turnstile_enabled": true,
+        "turnstile_site_key": "1x00000000000000000000AA",
+        "props": {
+            "slug": "{slug}",
+            "progress": {
+                "step": 4,
+                "total": 5,
+                "back": "/book/{slug}/details"
+            },
+            "therapist": {
+                "id": "{id}",
+                "name": "Dr. Margarete Carter",
+                "initials": "MC"
+            },
+            "headerMode": "chosen",
+            "headerLocation": {
+                "id": "{id}",
+                "name": "Hamra Clinic",
+                "address": "Hamra Street 5, Beirut"
+            },
+            "cooldown": 60,
+            "clinicPhone": "+961 1 345 678",
+            "cspNonce": "{nonce}",
+            "therapistName": "Dr. Margarete Carter"
+        }
+    }
+}

@@ -1,7 +1,7 @@
 # React-only frontend — the full plan
 
 **Date:** 2026-11-02 (restructured 2026-11-03 for parallel agents)
-**Status:** Not started. Its prerequisites are done: plan 7 (the React portals on the Tailwind kit) and the shadcn/ui + lucide-react migration. Their rules now live in `.cursor/rules/theralink.mdc` (**SPA UI rules**).
+**Status:** In progress: S0 done (2026-11-03), S1 next. Its prerequisites are done: plan 7 (the React portals on the Tailwind kit) and the shadcn/ui + lucide-react migration. Their rules now live in `.cursor/rules/theralink.mdc` (**SPA UI rules**).
 **Goal:** Every pixel a person sees is React: the three portals, auth, booking, the marketing site, the blog, error pages, emails, and PDFs. Laravel is only the backend: API, auth sessions, jobs, webhooks, files, and the data for each page. React stays in this repo, built by Vite. It is **not** split into a separate app.
 **Verification:** automated only. No browser, no screenshots, no manual walkthroughs. Every step ends with the standard check (section 3.1).
 
@@ -26,17 +26,17 @@ S0 → S1 → S2 → S3 → S4 ──┬── A  Booking data off Blade
 ## 1. Where you are today
 
 - The portals, auth, booking, and the public app pages are React on the shadcn kit (`resources/js/spa`, `components/ui` + `components/common`).
-- **Blade is still used for** (`resources/views`, 101 files):
+- **Blade is still used for** (`resources/views`, 100 files at S0):
   - **SPA host documents (4 + `spa/` 4):** `spa.blade.php`, `spa-auth`, `spa-booking`, `spa-public`, and `spa/partials/*`
   - **booking data (27):** `BookingPageResponse` renders `booking.*` views on every JSON request just to collect the data, then throws the HTML away
   - **marketing (`public/`, 14 with blog):** `public/home`, `about`, `contact`, `policies`, `public/partials/*`, plus `partials/public-*` (nav, footer, locale switcher, i18n script, plans) and `partials/favicon`
   - **blog:** `public/blog/*`, `layouts/blog`, and `components/blog-*` (SEO head, JSON-LD, image)
   - **error pages (9):** `errors/401…503` and `errors/layout`
-  - **emails (9):** 7 Mailables in `mail/*` (HTML and text), plus 2 notifications on Laravel's `MailMessage`/markdown
-  - **PDFs (15):** 11 classes call dompdf with `exports/*` views, including the `arabic-text` workaround
+  - **emails (9):** 7 Mailables (classes in `app/Domains/*/Mail`, views in `mail/*`, HTML and text), plus 2 notifications on Laravel's `MailMessage`/markdown (`ResetPasswordNotification`, `AccountLockedNotification`)
+  - **PDFs (15):** 8 export actions call `Pdf::loadView` with `exports/*` views, including the `arabic-text` workaround
   - **shared Blade components (11):** `csp-bootstrap`, `heartbeat-loader`, `logo-loader`, `phone-country-input-static`, `turnstile-scripts`, `turnstile-widget`, and the 5 `blog-*`
 - **Two CSS systems:** the Tailwind kit for the app, and plain CSS for the marketing site, errors, and login loaders (`public/css/public`, `public-home.css`, `errors.css`, `login.css`, `heartbeat-loader.css`, `logo-loader.css`, and `resources/css/*.css`).
-- **Translations live in two places:** Laravel's `lang/en` and `lang/ar` for Blade and emails, and `lib/i18n` for React.
+- **Translations:** Laravel's `lang/en` and `lang/ar` serve Blade and emails. React has no i18n layer yet (no `lib/i18n`, no `t()`): booking copy comes from the server (`BookingPageResponse` sends `trans('booking')`), and the rest is hard-coded (`hardcoded_strings` in section 8). S3.4 adds `lib/i18n`.
 - **Routes:** marketing and blog routes are both in `routes/web.php`.
 
 ## 2. What “done” means (the ending flags)
@@ -107,7 +107,8 @@ Each test is created in S0 as **its own file per area**, so tracks never edit th
 | `BlogSeoHtmlTest` | `tests/Feature/Site/` | C | Same, for one blog index, one category, and one article. |
 | `MailRenderContractTest` | `tests/Feature/Mail/` | E | A Mailable without a React template, a template that throws on its fixture props, empty HTML or text, no inlined styles, or a `dir="rtl"` missing on Arabic. |
 | `PdfRenderContractTest` | `tests/Feature/Exports/` | F | Each export: no `application/pdf`; the page count or a known string (checked with `pdftotext`, Arabic included) missing; dompdf still referenced. |
-| `RendererContractTest` | `resources/js/renderer/*.test.ts` | all | Each registered page, mail, and print template renders its fixture props without throwing and matches its stored structure snapshot (not a visual snapshot). One test file per registry file. |
+| `RendererContractTest` | `resources/js/renderer/*.test.ts` | all | Each registered page, mail, and print template renders its fixture props without throwing and matches its stored structure snapshot (not a visual snapshot). One test file per registry file. Created in S1.7 (it needs Vitest and the registry). |
+| `BookingSnapshotTest` | `tests/Feature/Domains/Booking/` | A | Any booking screen's JSON (status, props, copy) differs from its S0 snapshot in `tests/Feature/Domains/Booking/Snapshots/`. |
 | `TranslationSourceGuardTest` | `tests/Unit/Architecture/` | all | A string hard-coded in `resources/js/**` instead of `t()`, a key used in React that is missing from `lang/en` and `lang/ar`, or a JSON locale file committed by hand. |
 | `ErrorPagesBuildTest` | `tests/Feature/Errors/` | D | `public/build/errors/{500,502,503}.html` missing after build, or needing a script to show its message. |
 
@@ -117,19 +118,19 @@ Each test is created in S0 as **its own file per area**, so tracks never edit th
 
 ### S0 — Baseline, guards, and fixtures
 
-- [ ] **S0.1** Extend `scripts/ui-debt.sh` with:
+- [x] **S0.1** Extend `scripts/ui-debt.sh` with (same counts in PHP: `tests/Support/ReactOnlyDebt.php`):
   - `blade_views`: files under `resources/views`
-  - `view_calls`: `view(`, `->view(`, `View::make(`, `Route::view(`, `View::composer(`, `loadView(` in `app/` and `routes/`
+  - `view_calls`: `view(`, `response()->view(`, `View::make|composer|share|first(`, `Route::view(`, `loadView(` in `app/`, `routes/` and `bootstrap/*.php` (not `function view(`, `->overview(`, `$this->view(` or regex text)
   - `site_css_lines`: lines in `public/css/**` and `resources/css/**`
-  - `dompdf_refs`
-  - `hardcoded_strings`: the count `TranslationSourceGuardTest` reports
-- [ ] **S0.2** Add every test in section 3.2, in report mode, with today's ceilings. These are the only edits to their ceilings until Z.
-- [ ] **S0.3** Record what the current Blade output does, so each track can prove its React version matches. Put each area's fixtures in **its own folder**:
-  - **SEO** (`tests/Fixtures/seo/marketing/`, `tests/Fixtures/seo/blog/`): for every public URL, the `<head>` facts (title, description, canonical, hreflang, OG, JSON-LD types)
-  - **Mail** (`tests/Fixtures/mail/`): for every Mailable, the subject, recipients, text part, and links
-  - **PDF** (`tests/Fixtures/pdf/`): for every export, the page count and 3–5 key strings (from `pdftotext`)
-  - **Booking** (`tests/Feature/Booking/Snapshots/`): today's exact JSON for every booking screen (see Track A)
-- [ ] **S0.4** Standard check. Record the counts in section 8.
+  - `dompdf_refs`: `dompdf` (any case) and `Pdf::` in `app/`, `config/`, `routes/`, `tests/` (not the guards) and `composer.json`
+  - `hardcoded_strings`: JSX text and literal `placeholder|title|aria-label|alt|label|description="…"` props in `resources/js/**/*.tsx`
+- [x] **S0.2** Add every test in section 3.2, in report mode, with today's ceilings (`tests/Unit/Architecture/react-only-ceilings.php`). These are the only edits to their ceilings until Z. Strict and React-only checks are written and skipped with the track that unskips them.
+- [x] **S0.3** Record what the current Blade output does, so each track can prove its React version matches. Put each area's fixtures in **its own folder**. Each test has a `records …` case that only runs with `RECORD_FIXTURES=1` (`tests/Support/Fixtures.php`):
+  - **SEO** (`tests/Fixtures/seo/marketing/`, `tests/Fixtures/seo/blog/`): for every public URL, the `<head>` facts (title, description, robots, canonical, hreflang, OG, Twitter, JSON-LD types), the `<h1>` and a body sentence
+  - **Mail** (`tests/Fixtures/mail/`): for every Mailable and mail notification, the subject, from, reply-to, recipients, attachments, text part, visible HTML text, and links
+  - **PDF** (`tests/Fixtures/pdf/`): for every export, the page count and 3–5 key strings (from `pdftotext`), plus the Arabic strings Track F must make readable. `poppler-utils` is in the app image and the CI feature job.
+  - **Booking** (`tests/Feature/Domains/Booking/Snapshots/`): today's exact JSON for every booking screen in `en` and `ar` (see Track A); `copy.{lang}.json` holds the `trans('booking')` copy every screen carries
+- [x] **S0.4** Standard check. Record the counts in section 8.
 
 ### S1 — The renderer service
 
@@ -189,12 +190,12 @@ Every track follows the same loop for each item: build it from the kit, register
 
 Today `BookingPageResponse::make()` renders `booking.*` views so the composers run, then serializes the view data with `BookingViewSerializer`. The views are the real source of the data. Turn that around.
 
-- [ ] **A.1** The S0 snapshot tests for every booking screen (landing, location, time, times, details, code, review, done, closed, inactive, taken, notice, manage, manage-confirm, manage-gone, manage-limited) pass before you start and after every commit.
+- [ ] **A.1** The S0 snapshot test for every booking screen (`tests/Feature/Domains/Booking/BookingSnapshotTest.php`: landing, location, time, times, details new/returning/no match/code step, code, review, done pending/confirmed, closed, inactive, taken, notice, manage pending/confirmed, manage-confirm, manage-gone, manage-limited) passes before you start and after every commit.
 - [ ] **A.2** Move what `BookingHeaderComposer` and the view composers add into `App\Domains\Booking\Presentation\BookingScreenData` (one method per screen, returning a typed array). `BookingPageResponse` calls it directly, with no `view()`.
 - [ ] **A.3** For non-JSON requests, return `SpaDocument::make('booking', …)` with the same data embedded, so the first paint needs no extra request.
 - [ ] **A.4** Delete `View::composer('booking.layout', …)`, `BookingHeaderComposer`, every `resources/views/booking/**` file, and the Blade-only parts of `BookingViewSerializer`.
 - [ ] **A.5** Do the same for `BookingManageController`, `AppointmentLinkController`, and `ExerciseShareController`.
-- [ ] **A.6** Standard check. `tests/Feature/Booking` stays green without changes.
+- [ ] **A.6** Standard check. `tests/Feature/Domains/Booking` stays green without changes.
 
 ### Track B — Marketing pages
 
@@ -256,7 +257,7 @@ Templates live in `resources/js/mail/`, registered in `registry/mail.ts`. Each h
 
 Templates live in `resources/js/print/`, registered in `registry/print.ts`, on `PrintLayout`. Chromium shapes Arabic natively, so `exports/partials/arabic-text` and its PHP helper go away.
 
-- [ ] **F.1** Every export action builds props and calls `PdfRenderer` instead of passing models to a view. Convert one per commit, checked against its S0 fixture (page count within ±1, key strings, Arabic strings). List all 11 call sites first with `grep -rn "Pdf::\|loadView" app`; some share a template.
+- [ ] **F.1** Every export action builds props and calls `PdfRenderer` instead of passing models to a view. Convert one per commit, checked against its S0 fixture (page count within ±1, key strings, Arabic strings). There are 8 call sites (`grep -rn "Pdf::\|loadView" app`), one per row below; `PdfRenderContractTest` fails if one is added without a fixture case.
 
 | ✓ | Export | Blade today |
 |---|---|---|
@@ -281,11 +282,11 @@ A track edits only the files in its row. If it needs something from a shared fil
 
 | Owner | Owns |
 |---|---|
-| **A** | `app/Domains/Booking/**`, `BookingPageResponse`, `BookingManageController`, `AppointmentLinkController`, `ExerciseShareController`, `routes/booking.php`, `resources/views/booking/**`, `tests/Feature/Booking/**` |
+| **A** | `app/Domains/Booking/**` (except `Mail/`), `BookingPageResponse`, `BookingManageController`, `AppointmentLinkController`, `ExerciseShareController`, `routes/booking.php`, `resources/views/booking/**`, `tests/Feature/Domains/Booking/**` |
 | **B** | `resources/js/site/pages/marketing/**`, `renderer/registry/marketing.ts`, `routes/site.php`, marketing controllers, `lang/*/marketing.php`, `resources/views/public/` (not `blog/`), `partials/public-*`, `partials/favicon`, the marketing CSS, `tests/Feature/Site/MarketingSeoHtmlTest.php` |
 | **C** | `resources/js/site/pages/blog/**`, `renderer/registry/blog.ts`, `routes/blog.php`, `BlogController`, blog Resources and model cache events, `lang/*/blog.php`, `resources/views/public/blog/**`, `layouts/blog`, `components/blog-*`, `blog.css`, `tests/Feature/Site/BlogSeoHtmlTest.php` |
 | **D** | `resources/js/site/pages/ErrorPage.tsx` (+ the SPA route's import), `renderer/registry/errors.ts`, the exception render in `bootstrap/app.php`, nginx `error_page`, `lang/*/errors.php`, `resources/views/errors/**`, the error and loader CSS, `tests/Feature/Errors/**` |
-| **E** | `resources/js/mail/**`, `renderer/registry/mail.ts`, `app/Mail/**`, the 2 mail notifications, `config/mail.php`, `lang/*/mail.php`, `resources/views/mail/**`, `tests/Feature/Mail/**` |
+| **E** | `resources/js/mail/**`, `renderer/registry/mail.ts`, the Mailables in `app/Domains/*/Mail/**`, the 2 mail notifications, `config/mail.php`, `lang/*/mail.php`, `resources/views/mail/**`, `tests/Feature/Mail/**` |
 | **F** | `resources/js/print/**`, `renderer/registry/print.ts`, the export actions, `composer.json` (dompdf removal only), `config/dompdf.php`, `lang/*/print.php`, `resources/views/exports/**`, `tests/Feature/Exports/**` |
 | **Shared (S0–S4 and Z only)** | `package.json` and lockfile, Docker files, `tokens.css`, `site/components/**`, `mail/MailLayout`, `print/PrintLayout`, `renderer/server.ts`, `renderer/registry/index.ts`, `renderer/prerender.ts`, `documents/**`, `SpaDocument`, `SitePage`, `Renderer`, `routes/web.php`, `bootstrap/app.php` (except D's exception render), every guard ceiling, `scripts/ui-debt.sh`, `4-docker-build-deploy.md`, Blade files used by more than one track (`turnstile-*`, `phone-country-input-static`, `heartbeat-loader`, `logo-loader` when shared) |
 
@@ -319,7 +320,7 @@ Each agent updates only its own row. Counts are the output of `scripts/ui-debt.s
 
 | Phase / track | Status | Agent / date | `blade_views` | `view_calls` | `site_css_lines` | `dompdf_refs` | `hardcoded_strings` | Notes and requests for Z |
 |---|---|---|---|---|---|---|---|---|
-| S0 Baseline | | | | | | | | |
+| S0 Baseline | ✅ | agent / 2026-11-03 | 100 | 33 | 11969 | 108 | 2209 | Ceilings in `tests/Unit/Architecture/react-only-ceilings.php`. Re-record a fixture only when its output is meant to change: `RECORD_FIXTURES=1 php artisan test --filter=records <test>` (`tests/Support/Fixtures.php`). For F: `patient-record` and `patient-case-report` print Arabic as `??????` today; the other exports print it in visual order. `RendererContractTest` is created in S1.7. |
 | S1 Renderer | | | | | | | | |
 | S2 Host documents | | | | | | | | |
 | S3 Design system + i18n | | | | | | | | |

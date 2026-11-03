@@ -1,0 +1,32 @@
+{
+    "url": "/ar/blog",
+    "status": 200,
+    "title": "رؤى العلاج الفيزيائي | مدونة ثيرالينك",
+    "description": "مقالات عملية حول العلاج الفيزيائي وإدارة العيادات ورعاية المرضى من ثيرالينك.",
+    "robots": "index,follow",
+    "canonical": "https://theralink.test/ar/blog",
+    "hreflang": {
+        "ar": "https://theralink.test/ar/blog",
+        "en": "https://theralink.test/en/blog",
+        "x-default": "https://theralink.test/en/blog"
+    },
+    "og": {
+        "og:description": "مقالات عملية حول العلاج الفيزيائي وإدارة العيادات ورعاية المرضى من ثيرالينك.",
+        "og:locale": "ar_LB",
+        "og:site_name": "TheraLink",
+        "og:title": "رؤى العلاج الفيزيائي | مدونة ثيرالينك",
+        "og:type": "website",
+        "og:url": "https://theralink.test/ar/blog"
+    },
+    "twitter": {
+        "twitter:card": "summary",
+        "twitter:description": "مقالات عملية حول العلاج الفيزيائي وإدارة العيادات ورعاية المرضى من ثيرالينك.",
+        "twitter:title": "رؤى العلاج الفيزيائي | مدونة ثيرالينك"
+    },
+    "jsonld_types": [
+        "CollectionPage",
+        "Organization"
+    ],
+    "h1": "أفكار عملية لرعاية أفضل في العلاج الفيزيائي",
+    "body_sentence": "مقالات عملية حول العلاج الفيزيائي وإدارة العيادات ورعاية المرضى من ثيرالينك."
+}

@@ -1,0 +1,20 @@
+{
+    "subject": "New TheraLink website contact submission",
+    "from": [
+        "\"TheraLink\" <hello@theralink.test>"
+    ],
+    "reply_to": [
+        "\"Lina Saad\" <lina@example.test>"
+    ],
+    "to": [
+        "recipient@theralink.test"
+    ],
+    "cc": [],
+    "bcc": [],
+    "attachments": [],
+    "text": null,
+    "html_text": "New website contact submission Name: Lina Saad Email: lina@example.test Message I would like to know more about the clinic plan. Can you call me?",
+    "links": [
+        "mailto:lina@example.test"
+    ]
+}

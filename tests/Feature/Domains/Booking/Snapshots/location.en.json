@@ -1,0 +1,60 @@
+{
+    "status": 200,
+    "json": {
+        "screen": "location",
+        "locale": "en",
+        "dir": "ltr",
+        "copy": "{copy}",
+        "nav": {
+            "logo_alt": "TheraLink",
+            "locale_en": "English",
+            "locale_ar": "Arabic",
+            "locale_menu": "Select language"
+        },
+        "turnstile_enabled": true,
+        "turnstile_site_key": "1x00000000000000000000AA",
+        "props": {
+            "soonestId": null,
+            "slug": "{slug}",
+            "progress": {
+                "step": 1,
+                "total": 4,
+                "back": "/book/{slug}"
+            },
+            "therapist": {
+                "id": "{id}",
+                "name": "Dr. Margarete Carter",
+                "initials": "MC"
+            },
+            "rows": [
+                {
+                    "location": {
+                        "id": "{id}",
+                        "name": "Hamra Clinic",
+                        "address": "Hamra Street 5, Beirut"
+                    },
+                    "nextDate": "2026-11-02",
+                    "nextTime": "13:00",
+                    "nextText": "Today, 1:00 PM"
+                },
+                {
+                    "location": {
+                        "id": "{id}",
+                        "name": "Achrafieh Clinic",
+                        "address": "Sassine Square, Achrafieh"
+                    },
+                    "nextDate": "2026-11-02",
+                    "nextTime": "13:00",
+                    "nextText": "Today, 1:00 PM"
+                }
+            ],
+            "directions": {
+                "{location:0}": "https://www.google.com/maps/search/?api=1&query=Hamra%20Street%205%2C%20Beirut",
+                "{location:1}": "https://www.google.com/maps/search/?api=1&query=Sassine%20Square%2C%20Achrafieh"
+            },
+            "selected": null,
+            "cspNonce": "{nonce}",
+            "therapistName": "Dr. Margarete Carter"
+        }
+    }
+}

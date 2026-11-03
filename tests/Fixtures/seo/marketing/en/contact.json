@@ -1,0 +1,36 @@
+{
+    "url": "/en/contact",
+    "status": 200,
+    "title": "Contact Us | TheraLink",
+    "description": "Contact TheraLink about platform access, plans, account help, product questions, privacy, security, or feedback.",
+    "robots": null,
+    "canonical": "https://theralink.test/en/contact",
+    "hreflang": {
+        "ar": "https://theralink.test/ar/contact",
+        "en": "https://theralink.test/en/contact",
+        "x-default": "https://theralink.test/en/contact"
+    },
+    "og": {
+        "og:description": "Contact TheraLink about platform access, plans, account help, product questions, privacy, security, or feedback.",
+        "og:image": "https://theralink.test/Images/homepage.webp",
+        "og:image:height": "941",
+        "og:image:width": "1672",
+        "og:locale": "en_US",
+        "og:locale:alternate": "ar_SA",
+        "og:site_name": "TheraLink",
+        "og:title": "Contact Us | TheraLink",
+        "og:type": "website",
+        "og:url": "https://theralink.test/en/contact"
+    },
+    "twitter": {
+        "twitter:card": "summary_large_image",
+        "twitter:description": "Contact TheraLink about platform access, plans, account help, product questions, privacy, security, or feedback.",
+        "twitter:image": "https://theralink.test/Images/homepage.webp",
+        "twitter:title": "Contact Us | TheraLink"
+    },
+    "jsonld_types": [
+        "Organization"
+    ],
+    "h1": "How can we help?",
+    "body_sentence": "Send a message about access, plans, or the platform. We read every enquiry."
+}

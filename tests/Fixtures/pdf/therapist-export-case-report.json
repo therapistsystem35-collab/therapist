@@ -1,0 +1,14 @@
+{
+    "export": "therapist-export-case-report",
+    "pages": 1,
+    "strings": [
+        "Left knee rehabilitation",
+        "Rana",
+        "Saleh",
+        "Maya Haddad",
+        "Football tackle"
+    ],
+    "arabic": [
+        "التواء في الركبة اليسرى"
+    ]
+}

@@ -16,6 +16,21 @@
 # A token inside a URL (/admin-dashboard/…) is not a class. Tailwind spacing
 # (pt-4, pt-px) is not the patient pt- prefix.
 #
+# React-only frontend counters (8-react-only-frontend-plan.md). These are not
+# held at 0 yet: BladeFreeGuardTest and TranslationSourceGuardTest compare them
+# with tests/Unit/Architecture/react-only-ceilings.php, computed the same way in
+# tests/Support/ReactOnlyDebt.php.
+#
+# blade_views        *.blade.php files under resources/views
+# view_calls         view(), response()->view(), View::make|composer|share|first(),
+#                    Route::view(), loadView() in app/ and routes/ (*.php) and bootstrap/*.php
+# site_css_lines     newline count of *.css under public/css/ and resources/css/
+# dompdf_refs        dompdf (any case) and Pdf:: in app/, config/, routes/ and
+#                    tests/ (*.php, except tests/Unit/Architecture and
+#                    tests/Support/ReactOnlyDebt.php) plus composer.json
+# hardcoded_strings  JSX text with a letter, and literal placeholder|title|
+#                    aria-label|alt|label|description="…" props, in resources/js/**/*.tsx
+#
 # Requires GNU grep (grep -P).
 
 set -euo pipefail
@@ -75,9 +90,58 @@ for file in resources/js/spa/styles/*.css; do
     done < "$file"
 done
 
+# Whole-file PCRE match count (grep -z reads each file as one record, so \s spans lines).
+count_matches_z() {
+    local pattern="$1"
+    shift
+    if [[ $# -eq 0 ]]; then
+        echo 0
+        return
+    fi
+    grep -h -a -o -z -P -e "$pattern" -- "$@" | tr -cd '\0' | wc -c | tr -d ' ' || true
+}
+
+# Same patterns as tests/Support/ReactOnlyDebt.php.
+view_call_re='(?<!function )(?<![\w$>:|])view\(|response\(\)\s*->view\(|View::(?:make|composer|share|first)\(|Route::view\(|loadView\('
+dompdf_re='(?i:dompdf)|\bPdf::'
+jsx_text_re='(?<![=\-])>([^<>{}();=]*[A-Za-z][^<>{}();=]*)</?[A-Za-z]'
+literal_prop_re='\b(?:placeholder|title|aria-label|alt|label|description)="[^"]*[A-Za-z][^"]*"'
+
+blade_views=0
+if [[ -d resources/views ]]; then
+    blade_views=$(find resources/views -type f -name '*.blade.php' | wc -l | tr -d ' ')
+fi
+
+mapfile -d '' view_files < <(
+    { find app routes -type f -name '*.php' -print0; find bootstrap -maxdepth 1 -type f -name '*.php' -print0; } 2>/dev/null
+)
+view_calls=$(count_matches_z "$view_call_re" "${view_files[@]}")
+
+site_css_lines=0
+while IFS= read -r -d '' file; do
+    site_css_lines=$((site_css_lines + $(wc -l < "$file")))
+done < <(find public/css resources/css -type f -name '*.css' -print0 2>/dev/null)
+
+mapfile -d '' dompdf_files < <(
+    {
+        find app config routes -type f -name '*.php' -print0
+        find tests -type f -name '*.php' -not -path 'tests/Unit/Architecture/*' -not -path 'tests/Support/ReactOnlyDebt.php' -print0
+        [[ -f composer.json ]] && printf '%s\0' composer.json
+    } 2>/dev/null
+)
+dompdf_refs=$(count_matches_z "$dompdf_re" "${dompdf_files[@]}")
+
+mapfile -d '' tsx_files < <(find resources/js -type f -name '*.tsx' -print0 2>/dev/null)
+hardcoded_strings=$(( $(count_matches_z "$jsx_text_re" "${tsx_files[@]}") + $(count_matches_z "$literal_prop_re" "${tsx_files[@]}") ))
+
 printf 'css_lines %s\n' "$css_lines"
 printf 'tm %s\n' "$tm"
 printf 'fi %s\n' "$fi"
 printf 'laralcn %s\n' "$laralcn"
 printf 'page_prefixes %s\n' "$page_prefixes"
 printf 'filament_imports %s\n' "$filament_imports"
+printf 'blade_views %s\n' "$blade_views"
+printf 'view_calls %s\n' "$view_calls"
+printf 'site_css_lines %s\n' "$site_css_lines"
+printf 'dompdf_refs %s\n' "$dompdf_refs"
+printf 'hardcoded_strings %s\n' "$hardcoded_strings"

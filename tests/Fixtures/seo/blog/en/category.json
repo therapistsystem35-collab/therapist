@@ -1,0 +1,32 @@
+{
+    "url": "/en/blog/category/patient-care",
+    "status": 200,
+    "title": "Patient care | Physiotherapy insights | TheraLink Blog",
+    "description": "Practical physiotherapy, clinic management, and patient-care insights from TheraLink.",
+    "robots": "index,follow",
+    "canonical": "https://theralink.test/en/blog/category/patient-care",
+    "hreflang": {
+        "ar": "https://theralink.test/ar/blog/category/patient-care",
+        "en": "https://theralink.test/en/blog/category/patient-care",
+        "x-default": "https://theralink.test/en/blog/category/patient-care"
+    },
+    "og": {
+        "og:description": "Practical physiotherapy, clinic management, and patient-care insights from TheraLink.",
+        "og:locale": "en_US",
+        "og:site_name": "TheraLink",
+        "og:title": "Patient care | Physiotherapy insights | TheraLink Blog",
+        "og:type": "website",
+        "og:url": "https://theralink.test/en/blog/category/patient-care"
+    },
+    "twitter": {
+        "twitter:card": "summary",
+        "twitter:description": "Practical physiotherapy, clinic management, and patient-care insights from TheraLink.",
+        "twitter:title": "Patient care | Physiotherapy insights | TheraLink Blog"
+    },
+    "jsonld_types": [
+        "CollectionPage",
+        "Organization"
+    ],
+    "h1": "Patient care",
+    "body_sentence": "Practical physiotherapy, clinic management, and patient-care insights from TheraLink."
+}

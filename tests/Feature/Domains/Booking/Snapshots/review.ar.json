@@ -1,0 +1,64 @@
+{
+    "status": 200,
+    "json": {
+        "screen": "review",
+        "locale": "ar",
+        "dir": "rtl",
+        "copy": "{copy}",
+        "nav": {
+            "logo_alt": "TheraLink",
+            "locale_en": "English",
+            "locale_ar": "العربية",
+            "locale_menu": "اختر اللغة"
+        },
+        "turnstile_enabled": true,
+        "turnstile_site_key": "1x00000000000000000000AA",
+        "props": {
+            "slug": "{slug}",
+            "progress": {
+                "step": 4,
+                "total": 4,
+                "back": "/book/{slug}/details"
+            },
+            "therapist": {
+                "id": "{id}",
+                "name": "Dr. Margarete Carter",
+                "initials": "MC"
+            },
+            "headerMode": "chosen",
+            "headerLocation": {
+                "id": "{id}",
+                "name": "Hamra Clinic",
+                "address": "Hamra Street 5, Beirut"
+            },
+            "summary": {
+                "therapist": "Dr. Margarete Carter",
+                "date": {
+                    "date": "2026-11-04",
+                    "day": "الأربعاء 4 تشرين الثاني",
+                    "day_with_year": "الأربعاء 4 تشرين الثاني 2026"
+                },
+                "time": "10:00",
+                "duration": 60,
+                "zone": "توقيت بيروت",
+                "location": {
+                    "id": "{id}",
+                    "name": "Hamra Clinic",
+                    "address": "Hamra Street 5, Beirut"
+                },
+                "directions": "https://www.google.com/maps/search/?api=1&query=Hamra%20Street%205%2C%20Beirut",
+                "patient": "Rami Khoury",
+                "type": "new"
+            },
+            "changeLinks": {
+                "when": "/book/{slug}/time?date=2026-11-04",
+                "where": "/book/{slug}/location",
+                "patient": "/book/{slug}/details"
+            },
+            "cutoffHours": 12,
+            "idempotencyKey": "{uuid}",
+            "cspNonce": "{nonce}",
+            "therapistName": "Dr. Margarete Carter"
+        }
+    }
+}

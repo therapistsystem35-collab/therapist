@@ -1,0 +1,36 @@
+{
+    "status": 200,
+    "json": {
+        "screen": "landing",
+        "locale": "ar",
+        "dir": "rtl",
+        "copy": "{copy}",
+        "nav": {
+            "logo_alt": "TheraLink",
+            "locale_en": "English",
+            "locale_ar": "العربية",
+            "locale_menu": "اختر اللغة"
+        },
+        "turnstile_enabled": true,
+        "turnstile_site_key": "1x00000000000000000000AA",
+        "props": {
+            "slug": "{slug}",
+            "therapist": {
+                "id": "{id}",
+                "name": "Dr. Margarete Carter",
+                "initials": "MC"
+            },
+            "locationCount": 2,
+            "nextAvailable": "أقرب موعد متاح: اليوم، 1:00 مساءً، Hamra Clinic",
+            "typeNext": {
+                "new": "اليوم، 1:00 مساءً",
+                "returning": "اليوم، 1:00 مساءً"
+            },
+            "newPaused": false,
+            "clinicPhone": "+961 71 123 456",
+            "chosen": null,
+            "cspNonce": "{nonce}",
+            "therapistName": "Dr. Margarete Carter"
+        }
+    }
+}

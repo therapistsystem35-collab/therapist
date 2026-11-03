@@ -1,0 +1,18 @@
+{
+    "subject": "TheraLink neglected cases report — September 2026",
+    "from": [
+        "\"TheraLink\" <hello@theralink.test>"
+    ],
+    "reply_to": [],
+    "to": [
+        "recipient@theralink.test"
+    ],
+    "cc": [],
+    "bcc": [],
+    "attachments": [
+        "neglected-cases-2026-09.pdf (application/pdf)"
+    ],
+    "text": "Hello Rana Khoury,\n\nAttached is your TheraLink neglected cases report for September 2026.\nIt contains 3 cases with no session activity for more than 30 days, including open cases that have never had a session.\n\nPlease handle the attachment as confidential patient information.",
+    "html_text": "Hello Rana Khoury, Attached is your TheraLink neglected cases report for September 2026. It contains 3 cases with no session activity for more than 30 days, including open cases that have never had a session. Please handle the attachment as confidential patient information.",
+    "links": []
+}
