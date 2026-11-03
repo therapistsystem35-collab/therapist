@@ -104,7 +104,7 @@ export function Combobox<T>({
       <PopoverContent
         align="start"
         className="w-(--radix-popover-trigger-width) min-w-64 p-0"
-        // A modal around the combobox listens for Escape on window; stop it there so Esc closes only the list.
+        // Window-level Escape listeners (lib/overlay useEscapeKey, the shell page search) must not also act on the Esc that closes the list.
         onEscapeKeyDown={(event) => event.stopPropagation()}
       >
         <Command shouldFilter={false}>
