@@ -1,0 +1,329 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`registry/errors.ts (page) > errors.401 renders its fixture (ar) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        rect[height rx ry width x y]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.401 renders its fixture (en) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        rect[height rx ry width x y]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.402 renders its fixture (ar) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        rect[height rx width x y]
+        circle[cx cy r]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.402 renders its fixture (en) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        rect[height rx width x y]
+        circle[cx cy r]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.403 renders its fixture (ar) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        circle[cx cy r]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.403 renders its fixture (en) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        circle[cx cy r]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.404 renders its fixture (ar) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        circle[cx cy r]
+        path[d]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.404 renders its fixture (en) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        circle[cx cy r]
+        path[d]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.419 renders its fixture (ar) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        circle[cx cy r]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.419 renders its fixture (en) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        circle[cx cy r]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.429 renders its fixture (ar) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        path[d]
+        path[d]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.429 renders its fixture (en) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        path[d]
+        path[d]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.500 renders its fixture (ar) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        rect[height rx ry width x y]
+        rect[height rx ry width x y]
+        line[x1 x2 y1 y2]
+        line[x1 x2 y1 y2]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.500 renders its fixture (en) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        rect[height rx ry width x y]
+        rect[height rx ry width x y]
+        line[x1 x2 y1 y2]
+        line[x1 x2 y1 y2]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.502 renders its fixture (ar) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        rect[height rx ry width x y]
+        rect[height rx ry width x y]
+        line[x1 x2 y1 y2]
+        line[x1 x2 y1 y2]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.502 renders its fixture (en) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        rect[height rx ry width x y]
+        rect[height rx ry width x y]
+        line[x1 x2 y1 y2]
+        line[x1 x2 y1 y2]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.503 renders its fixture (ar) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]
+      a[class data-slot href]"
+`;
+
+exports[`registry/errors.ts (page) > errors.503 renders its fixture (en) 1`] = `
+"title
+meta[content name]
+div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]
+      a[class data-slot href]"
+`;

@@ -1,0 +1,43 @@
+import { z } from 'zod';
+
+/** Every status with its own error page (renderer/registry/errors.ts registers `errors.{code}`). */
+export const ERROR_CODES = ['401', '402', '403', '404', '419', '429', '500', '502', '503'] as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+/**
+ * Props of the error pages, built by App\Http\Errors\ErrorPageResponder (and by the SPA's
+ * /errors/{code} route). Every URL comes from Laravel; the prerendered 5xx pages use root-relative ones.
+ */
+export const errorPageSchema = z.object({
+  code: z.enum(ERROR_CODES),
+  appName: z.string().min(1),
+  signedIn: z.boolean(),
+  /** The signed-in user's dashboard, if they have one. */
+  homePath: z.string().nullable(),
+  logoutUrl: z.string().nullable(),
+  /** Only with a session; the sign-out form needs it. */
+  csrfToken: z.string().nullable(),
+  loginUrl: z.string(),
+  /** The URL that failed ('' reloads the current page). */
+  currentUrl: z.string(),
+  /** The failed URL with a cache-busting `retry` query. */
+  retryUrl: z.string(),
+});
+
+export type ErrorPageProps = z.infer<typeof errorPageSchema>;
+
+/** A signed-out visitor: the fixture, and the props of the prerendered 5xx pages. */
+export function guestErrorProps(code: ErrorCode): ErrorPageProps {
+  return {
+    code,
+    appName: 'TheraLink',
+    signedIn: false,
+    homePath: null,
+    logoutUrl: null,
+    csrfToken: null,
+    loginUrl: '/login',
+    currentUrl: '',
+    retryUrl: '',
+  };
+}
