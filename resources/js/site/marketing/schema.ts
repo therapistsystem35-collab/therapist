@@ -69,6 +69,26 @@ export const homePageSchema = marketingPageSchema.extend({
     .nullable(),
 });
 
+const stringRecord = z.preprocess((value) => (Array.isArray(value) && value.length === 0 ? {} : value), z.record(z.string(), z.string()));
+
+/** `form` props of /{locale}/contact (App\Http\Resources\Site\Marketing\ContactPageProps). */
+export const contactPageSchema = marketingPageSchema.extend({
+  form: z.object({
+    action: z.string(),
+    token: z.string(),
+    enquiryTypes: z.array(z.string()),
+    contactEmail: z.string(),
+    privacyUrl: z.string(),
+    phoneCountriesUrl: z.string(),
+    values: stringRecord,
+    errors: stringRecord,
+    success: z.string().nullable(),
+    error: z.string().nullable(),
+  }),
+});
+
+export type ContactPageProps = z.infer<typeof contactPageSchema>;
+
 export type HomePlan = z.infer<typeof homePlanSchema>;
 export type HomeProps = z.infer<typeof homePageSchema> & { waitingList: NonNullable<z.infer<typeof homePageSchema>['waitingList']> };
 export type HomePageProps = z.infer<typeof homePageSchema>;

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Render\Interface\IRenderer;
 use App\Domains\PublicIntake\Submissions\Jobs\SendContactFormMailJob;
 use App\Domains\PublicIntake\Submissions\Mail\ContactFormReceived;
 use App\Domains\PublicIntake\Submissions\Models\ContactSubmission;
@@ -13,17 +14,24 @@ use Illuminate\Support\Facades\Queue;
 /**
  * @return array<string, mixed>
  */
+function contactFormToken(): string
+{
+    $response = test()->get(route('contact.show', ['locale' => 'en']))->assertOk();
+    $token = spaDocumentBootstrap($response)['document']['site']['props']['form']['token'] ?? null;
+
+    expect($token)->toBeString()->not->toBeEmpty();
+
+    return $token;
+}
+
 function validContactPayload(array $overrides = []): array
 {
-    $html = test()->get(route('contact.show', ['locale' => 'en']))->assertOk()->getContent();
-
-    preg_match('/name="_contact_token" value="([^"]+)"/', $html, $matches);
-    expect($matches[1] ?? null)->toBeString()->not->toBeEmpty();
+    $token = contactFormToken();
 
     test()->travel(ContactFormProtection::MINIMUM_AGE_SECONDS + 1)->seconds();
 
     return array_merge([
-        '_contact_token' => html_entity_decode($matches[1], ENT_QUOTES),
+        '_contact_token' => $token,
         'website' => '',
         'name' => 'Jane Therapist',
         'email' => 'jane@example.com',
@@ -157,11 +165,8 @@ it('silently discards invalid and implausibly fast timing tokens', function (): 
         '_contact_token' => 'invalid-token',
     ]))->assertStatus(303);
 
-    $html = $this->get(route('contact.show', ['locale' => 'en']))->assertOk()->getContent();
-    preg_match('/name="_contact_token" value="([^"]+)"/', $html, $matches);
-
     $this->post(route('contact.store', ['locale' => 'en']), [
-        '_contact_token' => html_entity_decode($matches[1], ENT_QUOTES),
+        '_contact_token' => contactFormToken(),
         'website' => '',
         'name' => 'Fast Bot',
         'email' => 'bot@example.com',
@@ -201,10 +206,41 @@ it('limits normalized email addresses to five submissions per hour', function ()
 
     $response
         ->assertStatus(429)
-        ->assertHeader('Retry-After')
-        ->assertSee(ContactController::rateLimitMessage())
-        ->assertSee('href="'.route('contact.show', ['locale' => 'en']).'"', false);
+        ->assertHeader('Retry-After');
+
+    app(IRenderer::class)->assertRendered('marketing.contact', fn (array $props): bool => $props['form']['error'] === ContactController::rateLimitMessage()
+        && $props['chrome']['links']['contact'] === route('contact.show', ['locale' => 'en']));
     Queue::assertPushed(SendContactFormMailJob::class, 5);
+});
+
+it('answers the React form with json: success with a fresh token, 422 on bad input, a neutral reload for bots', function (): void {
+    Queue::fake();
+    $headers = ['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest'];
+
+    $response = $this->postJson(route('contact.store', ['locale' => 'en']), validContactPayload(), $headers)->assertOk();
+
+    expect($response->json('ok'))->toBeTrue()
+        ->and($response->json('message'))->toBe('Thank you. Your message has been received by the TheraLink team.')
+        ->and($response->json('token'))->toBeString()->not->toBeEmpty();
+
+    $this->postJson(route('contact.store', ['locale' => 'en']), validContactPayload(['name' => 'J', 'message' => 'Too short']), $headers)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['name', 'message']);
+
+    $this->postJson(route('contact.store', ['locale' => 'en']), validContactPayload(['website' => 'https://spam.example']), $headers)
+        ->assertOk()
+        ->assertExactJson(['ok' => false, 'reload' => true]);
+
+    Queue::assertPushed(SendContactFormMailJob::class, 1);
+});
+
+it('renders the contact page with its form token, enquiry types and the no-JS flash', function (): void {
+    $this->withSession(['contact_success' => 'Sent.'])->get(route('contact.show', ['locale' => 'en']))->assertOk();
+
+    app(IRenderer::class)->assertRendered('marketing.contact', fn (array $props): bool => $props['form']['success'] === 'Sent.'
+        && $props['form']['enquiryTypes'] === array_keys(App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType::options())
+        && $props['form']['contactEmail'] === config('contact.to_email')
+        && $props['form']['token'] !== '');
 });
 
 it('limits a trusted client IP to twenty submissions per day', function (): void {

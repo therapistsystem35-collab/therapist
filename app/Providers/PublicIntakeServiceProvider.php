@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Domains\PublicIntake\Submissions\Support\ContactPageData;
 use App\Http\Controllers\PublicSite\ContactController;
 use App\Http\Controllers\PublicSite\WaitingListController;
 use App\Support\Localization\PublicLocale;
@@ -27,14 +26,14 @@ class PublicIntakeServiceProvider extends ServiceProvider
 
             $response = function (Request $limitedRequest, array $headers) {
                 $locale = PublicLocale::normalize((string) $limitedRequest->route('locale'));
-                $data = app(ContactPageData::class)->make(
-                    $limitedRequest,
-                    $limitedRequest->all(),
-                    ContactController::rateLimitMessage($locale),
-                );
 
-                return response()
-                    ->view('public.contact', $data, 429)
+                if ($limitedRequest->expectsJson()) {
+                    return response()
+                        ->json(['ok' => false, 'message' => ContactController::rateLimitMessage($locale)], 429)
+                        ->withHeaders($headers);
+                }
+
+                return ContactController::page($limitedRequest, $limitedRequest->all(), ContactController::rateLimitMessage($locale), 429)
                     ->withHeaders($headers);
             };
 

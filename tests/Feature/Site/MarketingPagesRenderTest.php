@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Core\Render\Interface\IRenderer;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Http\Controllers\PublicSite\ContactController;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -170,6 +171,34 @@ it('keeps the language menu with the sign-in action, after the page links', func
     expect($links)->not->toBeFalse()
         ->and($locale)->toBeGreaterThan($links)
         ->and($signIn)->toBeGreaterThan($locale);
+})->group('renderer');
+
+it('renders the contact form, its side card and the Arabic copy', function (): void {
+    $html = (string) $this->get('/en/contact')->assertOk()->getContent();
+    $text = marketingPageText($html);
+
+    expect(substr_count($html, '<h1'))->toBe(1)
+        ->and($html)->toContain('id="contact-phone-local"')
+        ->and($html)->toContain('type="tel"')
+        ->and($html)->toContain('name="enquiry_type"')
+        ->and($html)->toContain('href="mailto:'.config('contact.to_email').'"');
+
+    foreach (['page_title', 'header_lead', 'name_label', 'email_label', 'phone_label', 'enquiry_type_label', 'subject_label', 'message_label', 'submit_label', 'aside_heading', 'aside_email_title', 'aside_access_title', 'aside_response_title', 'enquiry_type_plans_and_pricing'] as $key) {
+        expect($text)->toContain(marketingTrans("marketing.contact.{$key}"));
+    }
+
+    $arabic = (string) $this->get('/ar/contact')->assertOk()->getContent();
+
+    expect($arabic)->toContain('dir="rtl"')
+        ->and(marketingPageText($arabic))->toContain('كيف يمكننا المساعدة؟');
+})->group('renderer');
+
+it('shows a contact error with the email to write to instead', function (): void {
+    $message = ContactController::rateLimitMessage('en');
+    $html = (string) $this->withSession(['contact_error' => $message])->get('/en/contact')->assertOk()->getContent();
+
+    expect(marketingPageText($html))->toContain($message)
+        ->and(marketingPageText($html))->toContain(marketingTrans('marketing.contact.error_email_prefix'));
 })->group('renderer');
 
 it('presents the complete connected-care story on About', function (): void {

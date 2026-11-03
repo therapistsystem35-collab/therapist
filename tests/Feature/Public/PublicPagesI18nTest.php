@@ -78,16 +78,3 @@ it('preserves the current page when building the nav locale toggle url', functio
         'ar' => url('/ar/about').'?ref=nav',
     ]);
 });
-
-it('isolates phone dial codes for rtl rendering on the contact page', function (): void {
-    $this->get('/ar/contact')
-        ->assertOk()
-        ->assertSee('data-static-dial dir="ltr"', false)
-        ->assertSee('+961', false);
-});
-
-it('renders verified arabic copy on the localized contact page', function (): void {
-    $this->get('/ar/contact')
-        ->assertOk()
-        ->assertSee('كيف يمكننا المساعدة؟', false);
-});
