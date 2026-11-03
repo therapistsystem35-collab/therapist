@@ -13,6 +13,8 @@
  * SPA entry. Portal sheets import this, then set [data-portal] tokens.
  */
 @import 'tailwindcss';
+/* Enter/exit animations used by the shadcn overlays (dialog, popover, dropdown, sheet). */
+@import 'tw-animate-css';
 @import './tokens.css';
 @import './chart-palette.css';
 
