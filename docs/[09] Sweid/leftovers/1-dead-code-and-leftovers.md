@@ -381,7 +381,7 @@ git rm config/laralcn-ui.php
 |---|---|---|
 | [ ] | `docs/temp/` (`play-to-dev-staging.md`, `prod-release-from-dev.md`, `section/UnifiedSection.tsx`, `section/unified-section.css`) | "temp" by name. A `.tsx` and a `.css` in docs drift from the real kit. |
 | [ ] | `docs/[09] Sweid/react-conversion/pages/**` (60+ per-page files) + `inspect-page.sh` | Per-page conversion notes. The conversion is done, so archive or delete them. |
-| [ ] | `docs/[09] Sweid/react-conversion/1-…`, `5-phase-7-checklist.md`, `6-design-system-plan.md`, `6-design-system-violations.md` | Finished plans. Keep `7-` (until Stage 11) and `8-` (not started). |
+| [ ] | `docs/[09] Sweid/react-conversion/1-…`, `5-phase-7-checklist.md`, `6-design-system-plan.md` | Finished plans. Keep `7-` (until Stage 11) and `8-` (not started). |
 | [ ] | `docs/[08] najdi/` | Empty folder. The real one is `docs/najdi/`. |
 
 ---

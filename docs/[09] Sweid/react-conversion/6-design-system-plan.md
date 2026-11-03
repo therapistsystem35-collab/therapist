@@ -83,7 +83,7 @@ No visual change to the product. Done 2026-11-01.
 
 - [x] This file is the source of truth. `5-phase-7-checklist.md` points here.
 - [x] Every allowed prop is listed on the dev showcase (`resources/js/spa/pages/_dev/ComponentsShowcase.tsx`, the Contract section), next to the live component. Where today's component still accepts more than the contract, the row says so.
-- [x] `tests/Unit/Architecture/DesignSystemContractGuardTest.php` scans `resources/js/spa/pages/**` and `shells/**` for a raw `<button>`, `<input>`, `<select>`, or `<textarea>`, a `fi-btn` or `tm-btn` class, or `className` on a design-system component. The result is the warning list `6-design-system-violations.md`. The test fails when that file and the code disagree. It does not fail because the list is non-empty. It becomes a failure for each portal at the end of Phases 5, 6, and 7.
+- [x] `tests/Unit/Architecture/DesignSystemContractGuardTest.php` scans `resources/js/spa/pages/**` and `shells/**` for a raw `<button>`, `<input>`, `<select>`, or `<textarea>`, a `fi-btn` or `tm-btn` class, or `className` on a design-system component. The result is the warning list `6-design-system-violations.md`. The test fails when that file and the code disagree. It does not fail because the list is non-empty. It becomes a failure for each portal at the end of Phases 5, 6, and 7. Since Stage 11 of `7-real-react-ui-plan.md` the list must be empty everywhere, and the warning-list file is deleted.
 
 **Done when:** the allowed-props table above and the showcase page name the same components, and the guard report lists every current violation.
 
