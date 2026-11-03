@@ -26,6 +26,7 @@ function dataDisplayPrimitiveMap(): array
         'Breadcrumb.tsx' => ['@/components/ui/breadcrumb'],
         'List.tsx' => ['@/components/ui/item'],
         'Tabs.tsx' => ['@/components/ui/tabs'],
+        'Pagination.tsx' => ['@/components/ui/pagination', '@/components/ui/button'],
     ];
 }
 
@@ -39,6 +40,7 @@ function dataDisplayRawTagMap(): array
         'Breadcrumb.tsx' => '/<(nav|ol|li)\b/',
         'List.tsx' => '/<(ul|li)\b/',
         'Tabs.tsx' => '/<button\b|role="tab/',
+        'Pagination.tsx' => '/<(button|nav|ul|li)\b/',
     ];
 }
 

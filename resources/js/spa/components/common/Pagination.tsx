@@ -1,3 +1,10 @@
+import {
+  Pagination as PaginationNav,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+} from '@/components/ui/pagination';
+import { Button } from '@/components/ui/button';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { formatNumber } from '@/lib/format';
 
@@ -43,9 +50,6 @@ type FooterProps = {
 
 export type PaginationProps = NumberedProps | FooterProps;
 
-const pageButton = 'inline-flex h-8 min-w-8 items-center justify-center rounded-control border border-border bg-surface px-2 text-control text-foreground disabled:opacity-50';
-const pageButtonActive = 'border-primary bg-primary text-primary-foreground';
-
 /** Page control. `numbered` is the page list. `footer` is the previous / next summary. */
 export function Pagination(props: PaginationProps) {
   if (props.variant === 'footer') {
@@ -53,6 +57,35 @@ export function Pagination(props: PaginationProps) {
   }
 
   return <NumberedPager {...props} />;
+}
+
+/** The shadcn PaginationPrevious / PaginationNext look, as a button that calls back instead of a link. */
+function StepButton({ direction, disabled, onClick }: { direction: 'previous' | 'next'; disabled: boolean; onClick: () => void }) {
+  const previous = direction === 'previous';
+
+  return (
+    <Button
+      variant="ghost"
+      type="button"
+      className={previous ? 'gap-1 px-2.5 sm:pl-2.5' : 'gap-1 px-2.5 sm:pr-2.5'}
+      aria-label={previous ? 'Go to previous page' : 'Go to next page'}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {previous ? <ChevronLeftIcon aria-hidden="true" /> : null}
+      <span className="hidden sm:block">{previous ? 'Previous' : 'Next'}</span>
+      {previous ? null : <ChevronRightIcon aria-hidden="true" />}
+    </Button>
+  );
+}
+
+function Summary({ from, to, total, label }: { from: number; to: number; total: number; label: string }) {
+  return (
+    <>
+      Showing <strong className="text-foreground">{`${formatNumber(from)}–${formatNumber(to)}`}</strong> of{' '}
+      <strong className="text-foreground">{formatNumber(total)}</strong> {label}
+    </>
+  );
 }
 
 function NumberedPager({
@@ -77,43 +110,46 @@ function NumberedPager({
   const summary = showSummary ?? variant === 'numbered';
 
   return (
-    <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="Pagination">
+    <PaginationNav className="flex-wrap items-center justify-between gap-3">
       {summary && (
-        <p className="text-control text-muted-foreground">
-          {count === 0 ? (
-            `No ${label} found`
-          ) : (
-            <>
-              Showing <strong className="text-foreground">{`${formatNumber(from)}–${formatNumber(to)}`}</strong> of{' '}
-              <strong className="text-foreground">{formatNumber(count)}</strong> {label}
-            </>
-          )}
-        </p>
+        <p className="text-sm text-muted-foreground">{count === 0 ? `No ${label} found` : <Summary from={from} to={to} total={count} label={label} />}</p>
       )}
 
       {last > 1 && (
-        <div className="flex items-center gap-1" role="navigation" aria-label="Page navigation">
-          <button type="button" className={pageButton} aria-label="Previous page" onClick={() => onPage(Math.max(1, current - 1))} disabled={busy || current <= 1}>
-            <ChevronLeftIcon className="size-4" />
-          </button>
+        <PaginationContent>
+          <PaginationItem>
+            <StepButton direction="previous" disabled={busy || current <= 1} onClick={() => onPage(Math.max(1, current - 1))} />
+          </PaginationItem>
+          {pages[0] > 1 && (
+            <PaginationItem>
+              <PaginationEllipsis />
+            </PaginationItem>
+          )}
           {pages.map((pageNumber) => (
-            <button
-              key={pageNumber}
-              type="button"
-              className={`${pageButton} ${pageNumber === current ? pageButtonActive : ''}`}
-              onClick={() => onPage(pageNumber)}
-              disabled={busy}
-              aria-current={pageNumber === current ? 'page' : undefined}
-            >
-              {pageNumber}
-            </button>
+            <PaginationItem key={pageNumber}>
+              <Button
+                variant={pageNumber === current ? 'outline' : 'ghost'}
+                size="icon"
+                type="button"
+                onClick={() => onPage(pageNumber)}
+                disabled={busy}
+                aria-current={pageNumber === current ? 'page' : undefined}
+              >
+                {pageNumber}
+              </Button>
+            </PaginationItem>
           ))}
-          <button type="button" className={pageButton} aria-label="Next page" onClick={() => onPage(Math.min(last, current + 1))} disabled={busy || current >= last}>
-            <ChevronRightIcon className="size-4" />
-          </button>
-        </div>
+          {pages[pages.length - 1] < last && (
+            <PaginationItem>
+              <PaginationEllipsis />
+            </PaginationItem>
+          )}
+          <PaginationItem>
+            <StepButton direction="next" disabled={busy || current >= last} onClick={() => onPage(Math.min(last, current + 1))} />
+          </PaginationItem>
+        </PaginationContent>
       )}
-    </nav>
+    </PaginationNav>
   );
 }
 
@@ -128,19 +164,22 @@ function FooterPager({ total, perPage, currentPage, hasMore, hasPrev, onNext, on
   }
 
   return (
-    <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="Pagination">
-      <button type="button" className={pageButton} onClick={hasPrev ? onPrev : undefined} disabled={!hasPrev || busy}>
-        ← Prev
-      </button>
-      <p className="text-control text-muted-foreground">
-        Showing <strong className="text-foreground">{`${formatNumber(from)}–${formatNumber(to)}`}</strong> of{' '}
-        <strong className="text-foreground">{formatNumber(total)}</strong> {label}
-        <span aria-hidden="true"> · </span>
-        Page <strong className="text-foreground">{currentPage}</strong> of <strong className="text-foreground">{pages}</strong>
-      </p>
-      <button type="button" className={pageButton} onClick={hasMore ? onNext : undefined} disabled={!hasMore || busy}>
-        Next →
-      </button>
-    </nav>
+    <PaginationNav>
+      <PaginationContent className="w-full flex-wrap justify-between gap-3">
+        <PaginationItem>
+          <StepButton direction="previous" disabled={!hasPrev || busy} onClick={onPrev} />
+        </PaginationItem>
+        <PaginationItem>
+          <p className="text-sm text-muted-foreground">
+            <Summary from={from} to={to} total={total} label={label} />
+            <span aria-hidden="true"> · </span>
+            Page <strong className="text-foreground">{currentPage}</strong> of <strong className="text-foreground">{pages}</strong>
+          </p>
+        </PaginationItem>
+        <PaginationItem>
+          <StepButton direction="next" disabled={!hasMore || busy} onClick={onNext} />
+        </PaginationItem>
+      </PaginationContent>
+    </PaginationNav>
   );
 }
