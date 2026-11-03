@@ -50,7 +50,7 @@ export function installAdminAnalytics() {
     function destroyAll() {
         Object.keys(A.charts).forEach(function (k) { if (A.charts[k]) { A.charts[k].destroy(); } });
         A.charts = {};
-        // Charts whose canvas Livewire already replaced are not in A.charts any more; sweep the registry too.
+        // Charts whose canvas React already replaced are not in A.charts any more; sweep the registry too.
         if (typeof Chart !== 'undefined' && Chart.instances) {
             Object.keys(Chart.instances).forEach(function (id) {
                 var chart = Chart.instances[id];
@@ -571,11 +571,6 @@ export function installAdminAnalytics() {
         document.addEventListener('change', function (event) {
             var select = event.target.closest('[data-aa-switch-select]');
             if (select) { window.__adminAnalytics.setSwitch(select.closest('[data-aa-switch]').dataset.aaSwitch, select.value); }
-        });
-
-        // Destroy charts before Livewire swaps the page so no orphaned instance (or its tooltip) survives navigation.
-        ['livewire:navigate', 'livewire:navigating'].forEach(function (name) {
-            document.addEventListener(name, function () { window.__adminAnalytics.destroy(); });
         });
 
         // Sidebar open/collapse and viewport changes resize the page container: resize every chart with it.

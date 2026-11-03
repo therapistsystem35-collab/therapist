@@ -11,7 +11,7 @@ use App\Domains\Users\Models\User;
 
 /**
  * Sidebar, header, and page search for the React shells.
- * The item list is the panel navigation the Filament pages registered
+ * The item list is the panel navigation the portal pages registered
  * (groups, order, icons, lockout visibility, and active paths).
  */
 final class SpaShellBuilder

@@ -170,7 +170,7 @@ export function IncomeStatementPage() {
           } : undefined}
         />
       ) : null}
-      {view === 'accounting' ? <EmptyState title="Quick entry stays on the current income page" description="Create, edit, and delete transactions from the Filament income statement while this preview is in use." /> : null}
+      {view === 'accounting' ? <EmptyState title="Transaction entry is not available yet" description="Adding, editing, and deleting transactions will come to this tab." /> : null}
     </Page>
   );
 }

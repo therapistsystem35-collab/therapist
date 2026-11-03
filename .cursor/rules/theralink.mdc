@@ -5,12 +5,12 @@ alwaysApply: true
 
 # TheraLink
 
-Physiotherapy SaaS. Laravel 12 · PHP ^8.2 · Filament v4 · Livewire 3 · Tailwind 4 · Pest. Frontend is migrating page by page to a React SPA (see **React SPA**).
+Physiotherapy SaaS. Laravel 12 · PHP ^8.2 · React 19 + TypeScript (Vite) · Tailwind 4 · shadcn/ui · Pest. Laravel is the backend (API, sessions, jobs, webhooks, files, page data); every screen is React (see **React frontend**). Filament, Livewire and Alpine are gone.
 **Authority:** this file overrides older habits when they conflict. Current frontend plan: `docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md`.
 
 ## Vision
 
-Thin UI. Fat domain. One pattern per concern. No starter-kit leftovers (no Volt, Flux, ApexCharts, Filament Resources/Widgets, Spatie Permission/Shield).
+Thin UI. Fat domain. One pattern per concern. No starter-kit leftovers (no Volt, Flux, ApexCharts, Filament, Livewire, Alpine, Spatie Permission/Shield).
 
 ---
 
@@ -20,22 +20,17 @@ How work is split (from the consistency audit). Drift here causes most mess.
 
 | Layer | Owns | Must not own |
 |-------|------|----------------|
-| **Laravel Domain + Core** | Business rules, Actions, DTOs, Services, Repos, Events/Listeners, Policies, encryption, jobs/mail/PDF, Fortify/Core auth, middleware | HTML, Alpine flags, modal/loading chrome, chart drawing |
-| **Filament (shell)** | Panels, nav, theme tokens, page registration, panel auth gates | Domain rules, fat Eloquent workflows, competing form systems |
-| **Filament Page (thin)** | Validate → DTO → Action; authorize; notify; modal flags | Calculations, quotas, report assembly, cross-domain orchestration |
-| **Livewire islands** | Heavy interactive slices (still validate → Action) | Duplicate domain logic |
-| **Blade + Alpine** | Markup, Pattern A open/close only | Persistence, authz, clinical rules |
-| **HTTP Controllers** | Public site, webhooks, downloads, narrow JSON islands | Panel CRUD (that is Page → Action) |
+| **Laravel Domain + Core** | Business rules, Actions, DTOs, Services, Repos, Events/Listeners, Policies, encryption, jobs/mail/PDF dispatch, Fortify/Core auth, middleware | HTML, modal/loading chrome, chart drawing |
+| **HTTP Controllers (thin)** | JSON API (`/api/{admin,physio,patient}`): authorize → `*Rules` → DTO → Action → `JsonResource`; site pages via `SitePage` / `SpaDocument`; webhooks; downloads | Calculations, quotas, report assembly, cross-domain orchestration |
+| **React (`resources/js`)** | Portals, auth, booking, marketing, blog, error pages (`spa/`, `site/`), emails (`mail/`), print (`print/`) | Persistence, authz, clinical rules |
 | **Models** | `fillable`, `casts`, relations, scopes | Workflows, display formatting, clinical algorithms |
 
 **Happy path:** UI (validate + authorize) → readonly DTO → Action → Service/Repo → DB → Event (cross-domain, end of Action).
 
-**Rule of thumb:** survives a UI rewrite → Domain. Dies with the Blade → Presentation.
+**Rule of thumb:** survives a UI rewrite → Domain. Dies with the React page → Presentation.
 
-**Panels:** `Admin` · `Physio` · `Patient` · Public. Custom Pages only — **no** Filament Resources/Widgets.  
-**Auth:** Fortify + `app/Core/Auth` + `resources/views/auth/*` + `login.css` (no starter Livewire/Flux auth).
-
-**One runtime owner:** a workflow Concern lives on the Page *or* a Livewire child — never both (no dual-host trait mirroring / Pest-bridge forever).
+**Panels:** `Admin` · `Physio` · `Patient` · Public.  
+**Auth:** Fortify + `app/Core/Auth` + the React auth pages (`resources/js/spa/pages/auth`).
 
 ---
 
@@ -48,13 +43,13 @@ How work is split (from the consistency audit). Drift here causes most mess.
 - **Validation bags:** `*Rules` under `Requests/` — not Domain FormRequests.
 - **Cross-domain:** Events + Listeners (or documented ports/orchestrators). No direct cross-domain service calls. Guard: `CrossDomainImportTest`.
 - **Events:** `final readonly`; scalar IDs/primitives only (no Eloquent on queued events); dispatch after the originating transaction commits; `ShouldQueue` when the listener does I/O; listener failure must not roll back the write. Assert user-visible effect **and** `Event::assertDispatched`.
-- **Policies:** every sensitive Model + `Gate::policy()` in the same change. Authorize before work (Page/Controller — never “Action will notice”).
+- **Policies:** every sensitive Model + `Gate::policy()` in the same change. Authorize before work (Controller — never “Action will notice”).
 - **RBAC:** `UserRole` enum + panel middleware + Policies. No permission packages.
 - **Models:** `fillable`, `casts`, relations, scopes only. No queries in accessors. Presentation → Presenters; mutations → Actions/Services. Observers = technical only (index/cache). Guards: `ModelResponsibilityGuardTest`, `ObserverArchitectureGuardTest`.
 - **IDs:** integer PKs; public params via `EncryptedId`. EncryptedId ≠ authorization.
-- **Security:** encrypt clinical data; therapist tenant scoping; uploads max **20 MB**; never swallow exceptions in Pages/Listeners.
+- **Security:** encrypt clinical data; therapist tenant scoping; uploads max **20 MB**; never swallow exceptions in Controllers/Listeners.
 - **Tenant belonging:** case/session/export guards must require `injuries.therapist_id === actingTherapistId` (patient-user alone is not enough). Prefer one shared guard for UI + export + jobs.
-- **Livewire state:** never public Eloquent models as component state. Use `#[Locked]` IDs; resolve via Service + `authorize('view'|…)` on mount **and** each section load.
+- **Client ids:** never trust ids from the client. Decode `EncryptedId`, resolve via Service, and `authorize('view'|…)` on every request, including each section load.
 - **Errors:** uncaught → `UncaughtExceptionReporter` → `system_errors` (skip 4xx/auth/validation noise).
 - **Perf:** eager-load; queries in repos; cache dashboards; queue mail/PDF/notifications. Prefer SQL-bounded search/`LIMIT` — do not cache full global `User` collections or hydrate-all-then-filter in PHP for analytics.
 - **Tests:** Pest. Architecture guards are law — do not weaken them.
@@ -65,86 +60,39 @@ How work is split (from the consistency audit). Drift here causes most mess.
 
 ## UI (one pattern each)
 
-### Forms — Pattern A (mandatory)
-
-`<x-form-modal>` / `<x-confirm-modal>` + `tm-*` + `form-modal.css`. Alpine open/close only. Always mounted (no `@if` mount). Shared shells already trap focus (`x-trap.noscroll`).
-
-```
-Validate → DTO → Action. Page stays thin.
-```
-
-- Create: `wire:model.blur` + `validateOnly`; owner toggles use `.live`.
-- Card/list **edit:** Alpine draft (`editDraft` + `x-model`, `wire:ignore`) — submit via `$wire.*FromClient`; **no** Livewire on open.
-- Submit: Alpine `*Submitting` + `<x-loading.busy-button>` + `lock-when` — **not** `wire:loading` on modal primaries. Idle labels: sentence case (`Save changes`).
-- Errors: `<x-form-field-error>` + `FormFieldA11y::toHtml` on controls; validation failure must **not** dispatch close.
-- No `novalidate`, plan-modal, Pattern B (`$showModal`), or Filament form schemas for new modals.
-- Specialized **bodies** inside Pattern A chrome are OK (SurveyJS, pain-map, appointment `dc-*`) — do not fork overlay chrome.
-
-### Loading — pick a case
+The rules live in **React frontend** and **SPA UI rules** below. In short: dialogs are `FormModal` / `ConfirmModal` (validation failure keeps them open), empty states are `EmptyState` (different copy for true-empty vs filtered no-results; no CTA while filters are active), and loading uses the kit:
 
 | Action | Use |
 |--------|-----|
-| Save / delete / confirm | `busy-button` + Alpine `*Submitting` |
-| Nav | delayed `#tl-css-gate` / `tlPageLoader` |
-| Filter / search / paginate | `table-overlay` |
-| Async section | `section-overlay` |
-| Upload | `upload-progress` |
-| Export / PDF | busy-button (`Generating…`) |
-| Toggle / status switch | inline control loader |
-| Prefetch then open modal | busy on **trigger** |
-| Auth POST | login CSS + `tlPageLoader` handoff |
-| Wizard / 2FA panel | `section-overlay` `pulse` |
-| First paint FOUC | `#tl-css-gate` via PanelProvider (`css-gate-critical`) |
+| Save / delete / confirm | `BusyButton` (React Query `isPending`) |
+| Nav / first paint | `CssGate` |
+| Filter / search / paginate | `TableOverlay` |
+| Async section | `SectionOverlay` |
+| Upload | `UploadProgress` |
+| Export / PDF | `BusyButton` (`Generating…`) |
 
-Components under `resources/views/components/loading/`. CSS: `page-loader.css` (gate) + `loading.css` (Pattern A cases).
-
-### Filters
-
-| Surface | Pattern |
-|---------|---------|
-| Tables (patients, therapists, payments…) | **A** — Livewire props → repo DTO → `resetPage()` |
-| Card libraries / big grids | **B1** — Alpine → JSON fetch; root `wire:ignore` |
-| Tiny catalogs | **B2** — in-memory Alpine/Livewire slice |
-| Analytics / income dates | **C** — period pills live; custom range needs **Apply** |
-| Appointments calendar | **D** — Livewire filters + refresh dispatch |
-| Notifications | **E** — Livewire tabs/chips + load-more |
-
-No decorative filters. No Alpine `$watch` → `$wire.fetch*` without ignore island.
-
-### Design tokens
-
-- Tailwind utilities + scoped CSS in `public/css/filament/`. CSS variables for theme. Shells: Filament tokens + laralcn sidebars + `tm-*` modals.
-- **Icons:** Heroicons only. **Charts:** Chart.js 4.4.1 via `<x-chart-js-script />` (domain supplies series; `wire:ignore` on canvas). **Calendar:** FullCalendar 6 where used.
-- **Empty:** `<x-ui.empty-state>` — different copy for true-empty vs filtered no-results; omit CTA when filters are active. Guard: `EmptyStateComponentGuardTest`.
-- **No** inline `style=""` in panel UI. Exempt: `resources/views/exports/**`, appointment `*-print` + `pdf-header`, `resources/views/mail/**`. Runtime allowlist: Alpine `x-cloak`, interpolated metric `width`/`height`, CSS vars like `--sidebar-width`. Guard: `InlineStylesGuardTest`.
-- **Colors:** Admin `#3E6AB3` · Physio `#1A6B9E` · Patient `#0EA5E9`. Success stays olive `#639922`, separate from the panel accent.
-- No Vue/Bootstrap. React only inside the SPA migration (see **React SPA** below). Premium SaaS bar — not generic admin chrome.
+No decorative filters. Analytics and income date ranges: period pills apply at once; a custom range needs **Apply**. **Charts:** Chart.js 4.4.1. **Calendar:** FullCalendar 6. **Forms builder:** SurveyJS 3.0.2.
 
 ---
 
-## React SPA (migration in progress)
+## React frontend
 
-Plan: `docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md`. The per-page conversion specs were deleted once the conversion was done (history in git). Base branch `play`. Filament/Livewire stay live until a panel is cut over; everything above still applies to Blade pages not yet migrated.
+Plan: `docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md`. The portals, auth, booking, marketing, blog, error pages and emails are React. PDFs still render through Blade + dompdf (`resources/views/exports`) until Track F moves them to `resources/js/print`; no other Blade view may be added (`BladeFreeGuardTest`).
 
-**Stack:** React + TypeScript · React Router (basename from `window.__theralinkSpa`, `/next` until cutover) · TanStack Query · Axios (`lib/api/client.ts`, Sanctum cookie + XSRF) · React Hook Form + Zod · Tailwind 4 · Chart.js 4.4.1 · FullCalendar 6 · SurveyJS 3.0.2 · Laravel Echo → Reverb.
+**Stack:** React 19 + TypeScript · React Router 7 (basename from `window.__theralinkSpa`) · TanStack Query · Axios (`lib/api/client.ts`, Sanctum cookie + XSRF) · Zod · Tailwind 4 · Chart.js 4.4.1 · FullCalendar 6 · SurveyJS 3.0.2 · Laravel Echo → Reverb · React Email (`resources/js/mail`) · the Node renderer (`resources/js/renderer`) for server HTML, mail and PDF.
 
 **Layout** (`resources/js/spa/`, entry `main.tsx`, routes `router.tsx`):
 
 | Folder | Holds |
 |--------|-------|
 | `shells/` | `AdminShell` · `PhysioShell` · `PatientShell` · `AuthLayout` · `PublicLayout` · `BookingLayout`, plus `shared/` and `physio/` · `patient/` chrome |
-| `pages/{admin,physio,physio/patients,patient,auth,booking,public}/` | one module per Filament page; URL mirrors today's path |
+| `pages/{admin,physio,physio/patients,patient,auth,booking,public}/` | one module per page; URL mirrors the panel path |
 | `components/common/` | the app kit (Button, Input, Card, …) plus `layout/` · `modal/` · `loading/` · `icons/` · `canvas/{calendar,charts,survey,pain-map}`. Pages and shells import **only** from here, as `@/components/common/...` |
 | `components/ui/` | shadcn/ui primitives (`npx shadcn add …`), used only inside `components/common`. Never import from pages or shells (`UiLayerImportGuardTest`). Rules: **SPA UI rules** below |
 | `lib/` | `api/` · `auth/` · `theme/` · `i18n/` · `realtime/` · `toast/` · `shell/` · `styles/` · `uiPrefs/` · `navigation/` |
 | `styles/` | `admin|physio|patient|public.css` — `@import` lists |
 
-**Golden rule — same look, no redesign:**
-- **Reuse the existing CSS unchanged** (`public/css/**`, Filament theme, laralcn tokens). Same files, same order: `styles/base/{panel}.css` + `styles/{panel}.css` (host view `spa.partials.head-styles`); page CSS + registry bundles via `usePageStyles({ page, bundles })` (`lib/styles/`), never as Vite CSS imports in page modules.
-- **Copy the expanded Blade markup:** same tags and classes (incl. `fi-*`, `tm-*`, `tl-*`). Expand every `<x-…>` / Filament component to its view before porting. `class` → `className`; `wire:*` / `x-*` → React state + handlers.
-- No restyling or CSS cleanup during migration (Phase 7 only). Check each page side by side: old URL vs `/next` URL, desktop + mobile, three Physio themes, plus a CSS-leak check after visiting other pages.
-
-**Components:** one shared component per Blade component. Pattern A modals → `<FormModal>` / `<ConfirmModal>` (always mounted, `.is-open`, focus trap, Esc/overlay close, `lockWhen`, validation failure keeps it open). Loading → the same cases as the **Loading** table above (`BusyButton`, `TableOverlay`, `SectionOverlay`, `UploadProgress`, `CssGate`); busy state from React Query `isPending` / `isFetching`. Empty → `<EmptyState>` with true-empty vs filtered-empty copy. Icons → Lucide, only from `@/components/common/icons`. Colors → shadcn token names (`bg-background`, `text-muted-foreground`, `var(--primary)`); never `--color-*` in CSS or `text-muted`. Physio UI prefs keep today's localStorage and cookie keys (`useUiPref`). Form drafts and the unsaved-changes guard arrive with the first Physio page that needs them; `FormModal` already takes `dirtyKey` and `beforeClose`.
+**Components:** modals → `<FormModal>` / `<ConfirmModal>` (always mounted, `.is-open`, focus trap, Esc/overlay close, `lockWhen`, validation failure keeps it open). Loading → the cases in the table under **UI** (`BusyButton`, `TableOverlay`, `SectionOverlay`, `UploadProgress`, `CssGate`); busy state from React Query `isPending` / `isFetching`. Empty → `<EmptyState>` with true-empty vs filtered-empty copy. Icons → Lucide, only from `@/components/common/icons`. Colors → shadcn token names (`bg-background`, `text-muted-foreground`, `var(--primary)`); never `--color-*` in CSS or `text-muted`. Physio UI prefs keep today's localStorage and cookie keys (`useUiPref`). Form drafts and the unsaved-changes guard arrive with the first Physio page that needs them; `FormModal` already takes `dirtyKey` and `beforeClose`.
 
 ### SPA UI rules (shadcn kit)
 
@@ -164,19 +112,17 @@ The shadcn/ui + lucide-react migration is finished (plan deleted afterwards; his
 **Backend for the SPA (thin):**
 - `routes/api.php` grouped `/api/{admin,physio,patient}` with `auth:sanctum` + the same role / subscription middleware as the panel.
 - Controllers in `app/Http/Controllers/Api/{Admin,Physio,Patient}/`: authorize → `*Rules` → DTO → **existing Action** → `JsonResource` (`app/Http/Resources/`). No domain logic in controllers; no new Actions that duplicate existing ones.
-- 422 errors keep today's field names. `EncryptedId` in URLs and params. Exports, PDFs, mail and print views stay Blade on the server.
+- 422 errors keep stable field names. `EncryptedId` in URLs and params. Mail is a `ReactMailable` with a template in `resources/js/mail`; PDFs go through `PdfRenderer` once Track F lands.
 - Every endpoint gets Pest tests: auth, policy (other therapist → 403), validation, response shape.
 
-**Per page:** spec ✅ → API + tests → markup → CSS → interactions → states → side-by-side + flow checks → mark done in the plan tracker. One page (plus its nested pages) per PR into `play`. Freeze UI features on a page while it is being migrated; once migrated, new UI ships only in React.
-
-**Blade guard tests** (`InlineStylesGuardTest`, `EmptyStateComponentGuardTest`, …) stay until their Blade views are deleted. `tsc --noEmit` must be clean.
+`tsc --noEmit` must be clean.
 
 ---
 
 ## Working style
 
-1. Prefer extract-to-Action/Service/island over growing Page LOC. One vertical slice per PR; keep Blade method names stable (or update Blade in the same PR); no UI redesign inside extraction PRs.
+1. Prefer extract-to-Action/Service/island over growing Page LOC. One vertical slice per PR; no UI redesign inside extraction PRs.
 2. Preserve cache contracts (document keys; bust on the same mutations).
-3. Touch a leftover → migrate it (Pattern A, busy-button, empty-state, Locked IDs, repo query) — don’t extend debt.
+3. Touch a leftover → migrate it (kit components, `EncryptedId`, repo query) — don’t extend debt.
 4. Accept documented orchestrators (provisioning, briefing, exports) — don’t Event-wash them.
 5. When unsure: follow the audit + existing reference pages (`Therapists`, `Exercises`, Analytics filters).

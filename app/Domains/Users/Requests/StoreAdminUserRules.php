@@ -9,7 +9,7 @@ use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
 
 /**
- * Create-admin field rules. Same constraints and messages as Filament Admin\Pages\Admins::createRules().
+ * Create-admin field rules.
  */
 final class StoreAdminUserRules
 {

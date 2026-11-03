@@ -1,7 +1,7 @@
 /**
- * First-party Web Vitals RUM for Filament panels (P9-01).
+ * First-party Web Vitals RUM for the React portals (P9-01), loaded by resources/js/spa/lib/rum.ts.
  * Collects LCP / CLS / INP / TTFB via PerformanceObserver and POSTs to /rum/web-vitals.
- * Re-arms after Livewire SPA navigations (wire:navigate / livewire:navigated).
+ * Re-arms after each client-side route change (theralink:navigated, dispatched by lib/rum.ts).
  */
 (function () {
     'use strict';
@@ -219,7 +219,7 @@
         window.addEventListener('load', bootWhenReady, { once: true });
     }
 
-    document.addEventListener('livewire:navigated', () => {
+    document.addEventListener('theralink:navigated', () => {
         startCollection('spa');
     });
 })();

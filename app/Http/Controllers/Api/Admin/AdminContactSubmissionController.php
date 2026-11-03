@@ -13,7 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Admin contact submissions (Filament ContactSubmissions).
+ * Admin contact submissions.
  *
  * GET    /api/admin/contact-submissions
  * GET    /api/admin/contact-submissions/{submission}   EncryptedId, marks viewed

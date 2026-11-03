@@ -130,5 +130,5 @@ it('leaves panel pages on the existing policy', function (): void {
     $response = $this->actingAs($user)->get('/physio-dashboard/analysis')->assertSuccessful();
 
     expect($response->headers->has('Content-Security-Policy'))->toBeFalse()
-        ->and((string) $response->headers->get('Content-Security-Policy-Report-Only'))->toContain("'unsafe-eval'");
+        ->and((string) $response->headers->get('Content-Security-Policy-Report-Only'))->toContain("'nonce-");
 });

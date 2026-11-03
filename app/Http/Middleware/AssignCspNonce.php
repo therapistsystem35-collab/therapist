@@ -10,10 +10,10 @@ use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Generates a per-request CSP nonce and wires it into Laravel Vite + Livewire.
+ * Generates a per-request CSP nonce and wires it into Laravel Vite.
  *
- * Livewire reads Vite::cspNonce() for script/style tags; Vite @vite entries
- * receive the same nonce. Views use the shared $cspNonce variable.
+ * Vite entries and the React host documents receive the nonce through
+ * Vite::cspNonce(). The remaining export views use the shared $cspNonce variable.
  */
 final class AssignCspNonce
 {

@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Admin exercise "creater" decision: who owns the row, and whether it is a default.
- * The Filament page and the admin JSON API both call this. Encrypted ids are decoded
+ * The admin JSON API calls this. Encrypted ids are decoded
  * by the caller before {@see self::prepare()}.
  */
 final class AdminExerciseCreater

@@ -55,7 +55,7 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * Physio patient profile (F8): header, cases, reminders, activation, unlink, and global files.
- * Case fields stay caseForm.* so a 422 matches the Livewire modals.
+ * Case fields stay caseForm.* so a 422 matches the React modals.
  */
 final class PhysioPatientProfileController
 {

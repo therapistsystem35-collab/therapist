@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Physio subscription page (Filament Subscription + SubscriptionHistoryTable).
+ * Physio subscription page.
  */
 final class PhysioSubscriptionController
 {

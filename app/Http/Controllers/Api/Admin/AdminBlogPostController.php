@@ -30,9 +30,9 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Admin blog posts (Filament BlogPostResource).
+ * Admin blog posts.
  *
- * 422 keys stay on `data.*`, matching the Filament form state.
+ * 422 keys stay on `data.*`, matching the React form state.
  * Preview and "view on site" stay the existing public routes.
  */
 final class AdminBlogPostController

@@ -23,7 +23,7 @@ const FIELDS: FieldName[] = ['name', 'email', 'phone', 'enquiry_type', 'subject'
 
 const PANEL = 'min-w-0 rounded-[0.875rem] border border-foreground/10 bg-background shadow-card';
 
-/** The browser checks of public/js/filament/public/contact.js, with its messages. */
+/** The browser checks of the contact form, with their messages. */
 function fieldSchemas(t: (key: string) => string): Record<FieldName, z.ZodType<string>> {
   return {
     name: z.string().trim().min(2, t('marketing.contact.js.name_min')),

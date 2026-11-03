@@ -14,7 +14,7 @@ use App\Domains\Storage\Models\FileUsage;
 final class DocumentFileUsageGuard
 {
     /**
-     * @param  callable(string, mixed): void  $authorize  Livewire/Filament authorize callback
+     * @param  callable(string, mixed): void  $authorize  authorize callback
      */
     public static function authorizeDeleteIfPresent(string $filePath, callable $authorize): void
     {

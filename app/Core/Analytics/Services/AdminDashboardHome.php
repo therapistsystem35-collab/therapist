@@ -13,7 +13,7 @@ use App\Domains\Subscriptions\Support\AdminDashboardMetricFormatter;
 use App\Domains\Therapists\Services\TherapistService;
 
 /**
- * One read for the admin home. The API resource and the Filament page both use it.
+ * One read for the admin home. The API resource uses it.
  */
 final class AdminDashboardHome
 {

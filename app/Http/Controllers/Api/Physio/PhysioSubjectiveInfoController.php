@@ -31,7 +31,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Physio subjective info (F10). The same profile actions the Livewire sections call.
+ * Physio subjective info (F10). Uses the domain profile actions.
  * Field names stay profileForm.* so a 422 matches the Blade form.
  */
 final class PhysioSubjectiveInfoController

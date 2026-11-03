@@ -91,7 +91,7 @@ final class AdminExportController extends Controller
     }
 
     /**
-     * The Filament form posts integer ids. The React page posts EncryptedId.
+     * Older clients post integer ids. The React page posts EncryptedId.
      * Both become the integer the export payload already stores.
      */
     private function decryptFilterIds(Request $request): void

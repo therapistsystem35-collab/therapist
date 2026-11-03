@@ -29,7 +29,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Patient profile (Filament Patient/Pages/Profile). Authorize, validate, then the existing actions.
+ * Patient profile. Authorize, validate, then the existing actions.
  * Only fields that differ from the user row are passed to UpdateSharedPatientIdentityAction.
  */
 final class PatientProfileController

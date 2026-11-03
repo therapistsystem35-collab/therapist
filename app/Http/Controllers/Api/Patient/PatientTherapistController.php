@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * Patient therapist detail (Filament Patient/Pages/TherapistDetail). Read-only.
+ * Patient therapist detail. Read-only.
  */
 final class PatientTherapistController
 {

@@ -11,11 +11,11 @@ declare(strict_types=1);
 | Auth is the normal web session (Sanctum stateful, same domain), so the Blade login works here.
 |
 | Conventions:
-| - Each panel group uses the same role middleware as its Filament panel. Physio also enforces the
+| - Each panel group uses the same role middleware as its web panel. Physio also enforces the
 |   subscription lockout (EnsureUserIsPhysioTherapist answers 403 JSON when locked out).
 | - Controllers live in app/Http/Controllers/Api/{Admin,Physio,Patient} (Shared for endpoints used by
 |   every panel) and stay thin: authorize → *Rules validation → DTO → existing Action → JsonResource.
-| - Validation errors use Laravel's default 422 shape with the same field names as the Livewire forms.
+| - Validation errors use Laravel's default 422 shape with the field names the React forms use.
 | - Record IDs in paths and payloads are EncryptedId strings, never raw database ids.
 | - Exports, PDFs and print views stay server-rendered; the SPA only calls their existing routes.
 |
@@ -91,7 +91,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
  * Shell endpoints every panel has (Phase 1.6): sidebar/header data, unread badge, export auto-download.
- * `panel` default tells ShellController which Filament panel's navigation to read.
+ * `panel` default tells ShellController which panel's navigation to read.
  */
 $shellRoutes = static function (string $panel): void {
     Route::get('/shell', ShellController::class)->defaults('panel', $panel)->name('shell');

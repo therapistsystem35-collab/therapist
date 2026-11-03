@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Analytics\DTO;
 
 /**
- * Figures for the admin home. The API and the Filament page both read this.
+ * Figures for the admin home. The API reads this.
  */
 final readonly class AdminDashboardHomeData
 {

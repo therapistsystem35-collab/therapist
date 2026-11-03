@@ -1,12 +1,11 @@
 import type { CSSProperties } from 'react';
 import { cn } from '@/lib/cn';
-import '../../../../../../public/css/logo-loader.css';
+import './logo-loader.css';
 import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
- * LogoLoader — React port of resources/views/components/logo-loader.blade.php.
- * The Blade pushes css/logo-loader.css once (@once); the import above does the same.
- * `srLabel` = the Blade's __('marketing.hero.loading') (pass the translated string on public pages).
+ * LogoLoader — the logo reveal loader (styles in ./logo-loader.css).
+ * Pass `srLabel` with the translated string on public pages (marketing.hero.loading).
  */
 const PRESET_WIDTHS: Record<'sm' | 'md' | 'lg', string> = {
   sm: '1.375rem',

@@ -13,8 +13,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The Physio global popups mounted on every page (today: BODY_END Livewire components
- * PhysioReferralGiftModal, PhysioExpiryNoticeModal, PhysioDailyBriefing).
+ * The Physio global popups shown on every page: the referral gift, the expiry notice,
+ * and the daily briefing.
  *
  * Priority stays: referral gift → expiry notice → daily briefing, never two at once. The SPA shows the first
  * pending one and refetches this state after each dismiss.

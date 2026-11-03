@@ -128,25 +128,6 @@ it('bypasses asset-like paths explicitly', function (): void {
         ->and($response->headers->get('X-Robots-Tag'))->toBeNull();
 });
 
-it('covers livewire update requests used for panel exports and updates', function (): void {
-    $middleware = new PreventSensitiveResponseCaching;
-    $request = Request::create('/livewire/update', 'POST');
-
-    $response = $middleware->handle($request, static fn () => response()->json(['ok' => true]));
-
-    $cacheControl = strtolower((string) $response->headers->get('Cache-Control'));
-
-    expect($cacheControl)->toContain('no-store')
-        ->and($cacheControl)->toContain('no-cache')
-        ->and($cacheControl)->toContain('must-revalidate')
-        ->and($cacheControl)->toContain('private')
-        ->and($response->headers->get('Pragma'))->toBe('no-cache')
-        ->and($response->headers->get('X-Robots-Tag'))->toBeNull();
-
-    $expires = (string) $response->headers->get('Expires');
-    expect($expires === '0' || strtotime($expires) <= time())->toBeTrue();
-});
-
 it('adds X-Robots-Tag on auth paths via middleware unit path', function (): void {
     $middleware = new PreventSensitiveResponseCaching;
     $request = Request::create('/activate/example-token', 'GET');

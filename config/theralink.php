@@ -10,7 +10,7 @@ return [
     | Rate limits
     |--------------------------------------------------------------------------
     |
-    | Production defaults match historical throttle:60,1 / Livewire helpers.
+    | Production defaults match historical throttle:60,1.
     | phpunit.xml lowers these in testing so rate-limit Feature tests stay
     | meaningful without dozens of API/HTTP round-trips.
     |

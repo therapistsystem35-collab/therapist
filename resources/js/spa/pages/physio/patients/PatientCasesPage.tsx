@@ -4,7 +4,7 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 
 /**
- * F11. The Filament page does not list cases. It sends the bookmark
+ * F11. The old panel page did not list cases. It sends the bookmark
  * /physio-dashboard/patients/cases to the profile cases section.
  */
 export function PatientCasesPage(): ReactNode {

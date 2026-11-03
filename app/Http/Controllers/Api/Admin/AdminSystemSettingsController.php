@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
- * Admin system settings (Filament SystemSettings, slug settings).
+ * Admin system settings.
  *
  * Notifications stay read-only: the page disables those toggles and the Save button.
  * The database backup streams the existing encrypted dump.

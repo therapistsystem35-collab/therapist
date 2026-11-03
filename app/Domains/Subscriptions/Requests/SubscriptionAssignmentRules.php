@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Requests;
 
 /**
- * Plan assignment, manual days, and referral-note rules shared by the
- * Filament therapist page and the admin JSON API.
+ * Plan assignment, manual days, and referral-note rules for the admin JSON API.
  *
- * An empty prefix yields flat request keys. Livewire passes its public
- * property name (`planSubscriptionData`, `manualDaysData`, `referralGiftData`).
+ * An empty prefix yields flat request keys; a prefix nests them
+ * (`planSubscriptionData`, `manualDaysData`, `referralGiftData`).
  */
 final class SubscriptionAssignmentRules
 {

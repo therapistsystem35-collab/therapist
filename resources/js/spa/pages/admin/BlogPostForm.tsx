@@ -90,7 +90,7 @@ type ListPayload = { options: Options };
 
 /**
  * Write / edit a blog post. Layout uses blog-form so the publish card sits in the sidebar.
- * The body is Markdown in a textarea; Filament's editor widget is not part of the SPA yet.
+ * The body is Markdown in a textarea; there is no rich-text editor yet.
  */
 export function BlogPostFormPage() {
   const { postId } = useParams();

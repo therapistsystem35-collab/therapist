@@ -1,7 +1,7 @@
 # React-only frontend — the full plan
 
 **Date:** 2026-11-02 (restructured 2026-11-03 for parallel agents)
-**Status:** In progress: S0–S4 done (2026-11-03); Tracks A–F may start. Its prerequisites are done: plan 7 (the React portals on the Tailwind kit) and the shadcn/ui + lucide-react migration. Their rules now live in `.cursor/rules/theralink.mdc` (**SPA UI rules**).
+**Status:** In progress: S0–S4 done; Tracks A, B, C, D and E done (2026-11-03); Track F open, then Z. Its prerequisites are done: plan 7 (the React portals on the Tailwind kit) and the shadcn/ui + lucide-react migration. Their rules now live in `.cursor/rules/theralink.mdc` (**SPA UI rules**).
 **Goal:** Every pixel a person sees is React: the three portals, auth, booking, the marketing site, the blog, error pages, emails, and PDFs. Laravel is only the backend: API, auth sessions, jobs, webhooks, files, and the data for each page. React stays in this repo, built by Vite. It is **not** split into a separate app.
 **Verification:** automated only. No browser, no screenshots, no manual walkthroughs. Every step ends with the standard check (section 3.1).
 
@@ -202,14 +202,14 @@ Before this track, `BookingPageResponse::make()` rendered `booking.*` views so t
 
 | ✓ | URL | Blade today | Render | CSS to delete | Notes |
 |---|---|---|---|---|---|
-| [ ] | `/{locale}/about` | `public/about` | Prerendered (`static: true`) | its part of `public/css/public/*` | `Route::view` becomes a static file served with the right headers. |
-| [ ] | `/{locale}/policies` | `public/policies` | Prerendered | `policies.css` | Long text goes through `Prose`. |
-| [ ] | `/{locale}/home` | `public/home`, `partials/public-subscription-plans`, `public/partials/clinical-record`, `closing-cta`, `waiting-list-section`, `organization-json-ld`, `site-verification` | Server-rendered, cached | `public-home.css`, `home.css`, `waiting-list.css` | Plans come from the DB: clear the cache when a plan changes. The waiting-list form posts to the existing route as JSON. |
-| [ ] | `/{locale}/contact` | `public/contact` | Server-rendered (CSRF and Turnstile) | `contact.css`, `contact-phone-picker.css` | Posts JSON to `contact.store`; 422 errors through the shared helper; the phone picker is the kit's `PhoneCountryInput`. |
-| [ ] | Shared nav, footer, locale switcher, favicon, i18n script | `partials/public-nav`, `public-footer`, `public-locale-switcher`, `public-i18n-script`, `favicon` | Part of `SiteLayout` (built in S3) | the rest of `public/css/public/*` | Delete the partials when the last marketing page stops using them. |
+| [x] | `/{locale}/about` | `public/about` | Server-rendered, cached (not prerendered: the head needs request-time `APP_URL` and verification config) | `about.css`, `about-connection-map.js` | Page `marketing.about` (`MarketingPageController`). Connection map ported (`site/marketing/about/`). B.1, `5da6ff18`. |
+| [x] | `/{locale}/policies` | `public/policies` | Server-rendered, cached | `policies.css` | Page `marketing.policies`. Structured sections, not `Prose` (no stored HTML). FAQPage JSON-LD. B.2, `d2f1bd90`. |
+| [x] | `/{locale}/home` | `public/home`, `partials/public-subscription-plans`, `public/partials/clinical-record`, `closing-cta`, `waiting-list-section`, `organization-json-ld`, `site-verification` | Server-rendered, cached | `public-home.css`, `home.css`, `waiting-list.css`, `public-home.js` | Page `marketing.home`. `MarketingHomeCache` forgets it when the plans or the waiting-list switch change. Hero thread, feature wheel, testimonials, plans (`PlanComparison`), waiting list (`WaitingListForm`, JSON) ported. B.3, `3ec72411`. |
+| [x] | `/{locale}/contact` | `public/contact` | Server-rendered, never cached (one-time token) | `contact.css`, `contact-phone-picker.css`, `contact.js` | Page `marketing.contact`. Posts JSON to `contact.store` (fresh token on success, neutral `reload` for bots, 429 page or JSON); 422 through `lib/api/errors.ts`; the kit's `PhoneCountryInput`. B.4, `b3c4a3d0`. |
+| [x] | Shared nav, footer, locale switcher, favicon, i18n script | `partials/public-nav`, `public-footer`, `public-locale-switcher`, `public-i18n-script`, `favicon` | Part of `SiteLayout` (built in S3) | `home.css`, `manrope.css`, `public-nav.js` | Deleted in B.5 (`5839b2cf`), with `public/partials/site-verification`. Kept for Z: `partials/favicon` and `public/partials/organization-json-ld` (see B's row). |
 
-- [ ] **B.1** Sitemap, `llms.txt`, and the feed stay in `BlogSeoController`; they return strings, not views (no change needed).
-- [ ] **B.2** After the last page: `MarketingSeoHtmlTest` strict. Standard check.
+- [x] **B.1** Sitemap, `llms.txt`, and the feed stay in `BlogSeoController`; they return strings, not views (no change needed).
+- [x] **B.2** After the last page: `MarketingSeoHtmlTest` strict (`renderer` group, all 8 fixtures match the real renderer), with the markup checks in `MarketingPagesRenderTest` (`renderer` group) and props checks under `FakeRenderer` in `tests/Feature/Public/*`. Standard check.
 
 ### Track C — Blog
 
@@ -284,7 +284,7 @@ A track edits only the files in its row. If it needs something from a shared fil
 | Owner | Owns |
 |---|---|
 | **A** | `app/Domains/Booking/**` (except `Mail/`), `BookingPageResponse`, `BookingManageController`, `AppointmentLinkController`, `ExerciseShareController`, `routes/booking.php`, `lang/*/booking.php`, `lang/*/booking_portal.php`, `lang/*/appointment_links.php`, `resources/views/booking/**`, `tests/Feature/Domains/Booking/**` |
-| **B** | `resources/js/site/pages/marketing/**`, `renderer/registry/marketing.ts`, `routes/site.php`, marketing controllers, `lang/*/marketing.php`, `resources/views/public/` (not `blog/`), `partials/public-*`, `partials/favicon`, the marketing CSS, `tests/Feature/Site/MarketingSeoHtmlTest.php` |
+| **B** | `resources/js/site/pages/marketing/**`, `resources/js/site/marketing/**`, `renderer/registry/marketing.ts` (+ test, snapshot), `routes/site.php`, marketing controllers, `app/Http/Resources/Site/Marketing/**`, `ProtectContactForm`, `lang/*/marketing.php`, `resources/views/public/` (not `blog/`), `partials/public-*`, `partials/favicon`, the marketing CSS, `tests/Feature/Site/Marketing*`, the marketing tests in `tests/Feature/Public`, `tests/Feature/Contact/**`, `tests/Feature/WaitingList/**` |
 | **C** | `resources/js/site/pages/blog/**`, `renderer/registry/blog.ts`, `routes/blog.php`, `BlogController`, blog Resources and model cache events, `lang/*/blog.php`, `resources/views/public/blog/**`, `layouts/blog`, `components/blog-*`, `blog.css`, `tests/Feature/Site/BlogSeoHtmlTest.php` |
 | **D** | `resources/js/site/pages/ErrorPage.tsx` (+ the SPA route's import), `renderer/registry/errors.ts`, the exception render in `bootstrap/app.php`, nginx `error_page`, `lang/*/errors.php`, `resources/views/errors/**`, the error and loader CSS, `tests/Feature/Errors/**` |
 | **E** | `resources/js/mail/**`, `renderer/registry/mail.ts`, the Mailables in `app/Domains/*/Mail/**`, the 2 mail notifications, `config/mail.php`, `lang/*/mail.php`, `lang/*/booking_mail.php`, `resources/views/mail/**`, `tests/Feature/Mail/**` |

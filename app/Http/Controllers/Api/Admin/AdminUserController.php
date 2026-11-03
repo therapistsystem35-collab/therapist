@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Administrator accounts (Filament Admin\Pages\Admins).
+ * Administrator accounts.
  *
  * GET  /api/admin/admins
  * POST /api/admin/admins

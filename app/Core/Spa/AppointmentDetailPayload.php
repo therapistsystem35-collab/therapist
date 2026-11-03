@@ -18,7 +18,7 @@ use App\Domains\Patients\Support\PhoneDisplayFormatter;
  * View payload for the shared appointment detail overlay.
  *
  * The overlay renders entirely client-side from this array so opening it
- * costs no Livewire round-trip; it is shipped with the data that already
+ * costs no extra round-trip; it is shipped with the data that already
  * renders the calendar events / appointment chain.
  */
 final class AppointmentDetailPayload

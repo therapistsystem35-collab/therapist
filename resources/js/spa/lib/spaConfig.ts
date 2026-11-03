@@ -30,7 +30,7 @@ export type SpaConfig = {
   basename: string;
   /** null when Reverb is not configured (no REVERB_APP_KEY). */
   echo: EchoServerConfig | null;
-  /** Web-vitals beacon (filament/shared/web-vitals-rum). `enabled: false` skips the script. */
+  /** Web-vitals beacon (public/js/web-vitals-rum.js). `enabled: false` skips the script. */
   rum: { enabled: boolean; endpoint: string; script: string; sample_rate: number };
   /** When false, auth/booking skip the Turnstile widget. */
   turnstileEnabled?: boolean;

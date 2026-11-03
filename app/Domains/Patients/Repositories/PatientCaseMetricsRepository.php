@@ -93,7 +93,7 @@ class PatientCaseMetricsRepository
     /**
      * Lapsed cases for the monthly neglected-cases mail job only.
      *
-     * Do not call from Filament / Livewire / HTTP controllers — use
+     * Do not call from HTTP controllers — use
      * {@see findPendingFollowUpsForTherapist()} with an explicit limit for UI.
      * Soft-capped so a pathological therapist caseload cannot blow mail/Excel memory.
      *

@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Admin storage overview (Filament StoragePage).
+ * Admin storage overview.
  *
  * GET /api/admin/storage
  *

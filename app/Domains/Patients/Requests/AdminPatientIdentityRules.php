@@ -51,42 +51,6 @@ final class AdminPatientIdentityRules
     /**
      * @return array<string, mixed>
      */
-    public static function livewire(): array
-    {
-        return self::rules(
-            firstName: 'editFirstName',
-            lastName: 'editLastName',
-            middleName: 'editMiddleName',
-            dateOfBirth: 'editDob',
-            gender: 'editGender',
-            email: 'editEmail',
-            phone: 'editPhone',
-            nationality: 'editNationality',
-            bloodType: 'editBloodType',
-            address: 'editAddress',
-            password: 'editPassword',
-            passwordConfirmation: 'editPasswordConfirmation',
-        );
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public static function livewireMessages(): array
-    {
-        return self::messages(
-            firstName: 'editFirstName',
-            lastName: 'editLastName',
-            middleName: 'editMiddleName',
-            phone: 'editPhone',
-            password: 'editPassword',
-            passwordConfirmation: 'editPasswordConfirmation',
-        );
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
     private static function rules(
         string $firstName,
         string $lastName,

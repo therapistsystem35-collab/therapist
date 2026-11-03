@@ -15,7 +15,7 @@ class ExportIncomeStatementAction
 {
     /**
      * Build a PDF for the income statement.
-     * The caller (Filament Page) wraps it in response()->streamDownload(...).
+     * The caller wraps it in response()->streamDownload(...).
      * Authorization is the caller's responsibility.
      */
     public function execute(

@@ -41,7 +41,7 @@ export function headerCrumbs(meta: PageMeta, panelLabel: string): Breadcrumb[] {
   return [{ url: null, label: meta.title && meta.title.trim() !== '' ? meta.title.trim() : panelLabel }];
 }
 
-/** `{title} - {brand}` like the Filament base layout (brand only when there is no title). */
+/** `{title} - {brand}` like the old panel layout (brand only when there is no title). */
 export function documentTitle(title: string | undefined, brand: string): string {
   return title && title.trim() !== '' ? `${title.trim()} - ${brand}` : brand;
 }

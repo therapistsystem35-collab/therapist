@@ -10,7 +10,7 @@ use App\Domains\Sessions\Models\WorkoutSession;
 
 /**
  * Result of one authorize+load pass for a physio session island tree.
- * Stored in RequestMemo so nested Livewire mounts reuse the same row set.
+ * Stored in RequestMemo so nested callers reuse the same row set.
  */
 final readonly class ResolvedPhysioSessionOwnership
 {

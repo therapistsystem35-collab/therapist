@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { EllipsisIcon, Icon, LogOutIcon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';
 import { Drawer } from '@/components/common/Drawer';
-import { filamentPath, isActivePath, pathMatches } from '../../lib/shell/paths';
+import { shellPath, isActivePath, pathMatches } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { LogoutForm } from './LogoutForm';
 import { NotificationBadge } from './NavBadges';
@@ -27,7 +27,7 @@ export function MobileNav({
   primaryUrls?: string[];
   homeLabel?: string;
 }) {
-  const currentPath = filamentPath(useLocation().pathname);
+  const currentPath = shellPath(useLocation().pathname);
   const [moreOpen, setMoreOpen] = useState(false);
   const items = shell.navigation.flatMap((group) => group.items).filter((item): item is Item => !item.ghost && item.url !== null);
 

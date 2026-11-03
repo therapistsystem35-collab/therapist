@@ -8,9 +8,7 @@ use App\Domains\Notifications\Enums\BroadcastAudience;
 use Illuminate\Validation\Rule;
 
 /**
- * Broadcast constraints shared by the Filament notifications page and the admin JSON API.
- * The two forms use different keys: Livewire nests title under `broadcastData` and
- * selected users under `broadcastSelectedUsers`; the API sends flat `title` and `user_ids`.
+ * Broadcast constraints for the admin JSON API (flat `title`, `message`, `user_ids`, `plan_id`).
  */
 final class BroadcastNotificationRules
 {
@@ -48,46 +46,6 @@ final class BroadcastNotificationRules
     public static function message(): array
     {
         return ['required', 'string', 'min:1', 'max:5000'];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public static function livewire(string $audience): array
-    {
-        return [
-            'broadcastData.audience' => self::audience(),
-            'broadcastData.title' => self::title(),
-            'broadcastData.message' => self::message(),
-            'broadcastSelectedUsers' => [
-                Rule::requiredIf($audience === BroadcastAudience::SpecificUser->value),
-                'array',
-                Rule::when($audience === BroadcastAudience::SpecificUser->value, ['min:1']),
-            ],
-            'broadcastSelectedUsers.*.id' => ['integer', 'min:1'],
-            'broadcastData.plan_id' => [
-                Rule::requiredIf($audience === BroadcastAudience::TherapistsByPlan->value),
-                'nullable',
-                'integer',
-                'exists:subscription_plans,id',
-            ],
-        ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public static function livewireMessages(): array
-    {
-        return [
-            'broadcastData.audience.required' => self::AUDIENCE_REQUIRED,
-            'broadcastData.title.required' => self::TITLE_REQUIRED,
-            'broadcastData.message.required' => self::MESSAGE_REQUIRED,
-            'broadcastSelectedUsers.required' => self::USERS_REQUIRED,
-            'broadcastSelectedUsers.min' => self::USERS_REQUIRED,
-            'broadcastData.plan_id.required' => self::PLAN_REQUIRED,
-            'broadcastData.plan_id.exists' => self::PLAN_INVALID,
-        ];
     }
 
     /**

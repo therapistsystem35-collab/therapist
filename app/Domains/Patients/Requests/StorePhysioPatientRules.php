@@ -12,9 +12,9 @@ use Closure;
 use Illuminate\Validation\Rule;
 
 /**
- * Livewire rule bag for Admin / Physio "Add Patient" modals (not an HTTP FormRequest).
+ * Rule bag for Admin / Physio "Add Patient" modals (not an HTTP FormRequest).
  *
- * Wire paths use `addForm_*` to match Filament page properties.
+ * Wire paths use `addForm_*` to match the React form fields.
  * Panel differences are parameters — not copy-pasted rule arrays.
  */
 final class StorePhysioPatientRules

@@ -7,7 +7,7 @@
  *
  * Exit 1 when a hard limit is exceeded. Always prints a size table.
  *
- * Stage 9: Filament critical CSS is gone. Portal sheets must stay thin;
+ * Stage 9: the old panel critical CSS is gone. Portal sheets must stay thin;
  * the SurveyJS TemplateEditor chunk is large but lazy, so only `main` has a tight limit.
  */
 

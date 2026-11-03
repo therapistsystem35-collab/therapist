@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Applies what the post form collected about images. Files are held in Livewire temporary
+ * Applies what the post form collected about images. Uploaded files are held in temporary
  * storage until the post is saved, then pass through BlogImageService (the only write path).
  */
 final class BlogPostImageSyncService

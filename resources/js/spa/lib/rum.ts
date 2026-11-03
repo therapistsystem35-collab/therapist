@@ -1,6 +1,6 @@
 /**
- * Web-vitals RUM — sets window.__theralinkRum and loads public/js/filament/web-vitals-rum.js (LCP / CLS / INP / TTFB → POST /rum/web-vitals). That script
- * re-arms on `livewire:navigated`, so the shells dispatch that event after each route change.
+ * Web-vitals RUM — sets window.__theralinkRum and loads public/js/web-vitals-rum.js (LCP / CLS / INP / TTFB → POST /rum/web-vitals). That script
+ * re-arms on `theralink:navigated`, so the shells dispatch that event after each route change.
  *
  * The host view passes the config (enabled flag, sample rate, endpoint) in window.__theralinkSpa.rum.
  */
@@ -41,10 +41,10 @@ export function bootRum(panel: string): void {
   document.head.appendChild(script);
 }
 
-/** After a client-side route change: let the RUM script re-arm (it listens for livewire:navigated). */
+/** After a client-side route change: let the RUM script re-arm (it listens for theralink:navigated). */
 export function notifyRumNavigation(path: string): void {
   if (window.__theralinkRum) {
     window.__theralinkRum.path = path;
   }
-  document.dispatchEvent(new Event('livewire:navigated'));
+  document.dispatchEvent(new Event('theralink:navigated'));
 }

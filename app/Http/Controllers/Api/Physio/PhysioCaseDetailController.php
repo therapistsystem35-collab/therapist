@@ -46,7 +46,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Physio case detail (F18). Field names stay the Livewire names so a 422 matches the Blade modals.
+ * Physio case detail (F18). Field names are kept stable so a 422 matches the React modals.
  */
 final class PhysioCaseDetailController
 {

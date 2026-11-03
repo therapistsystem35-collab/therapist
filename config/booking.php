@@ -164,7 +164,7 @@ return [
     |---------------------------------------------------------------------------
     |
     | Enforced by the Actions through BookingRateLimits, because the patient
-    | portal calls them from Livewire, where route throttles never run.
+    | portal calls them from its own API actions, where route throttles never run.
     |
     | "Created" limits count requests and bookings that were actually made. A
     | submit takes its place in the counter first and gives it back when it

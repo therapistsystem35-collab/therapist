@@ -29,7 +29,7 @@ final class BookingConfigGuard
         'route:cache', 'route:clear', 'view:cache', 'view:clear', 'event:cache', 'event:clear',
         'migrate', 'migrate:status', 'migrate:rollback',
         'down', 'up',
-        'key:generate', 'package:discover', 'filament:upgrade', 'storage:link', 'vendor:publish',
+        'key:generate', 'package:discover', 'storage:link', 'vendor:publish',
         'queue:restart',
     ];
 

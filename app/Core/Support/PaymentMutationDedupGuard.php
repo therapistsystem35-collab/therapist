@@ -12,7 +12,7 @@ final class PaymentMutationDedupGuard
     private const int LOCK_SECONDS = 15;
 
     /**
-     * Reject duplicate payment mutations within a short window (double-click / Livewire retry).
+     * Reject duplicate payment mutations within a short window (double-click / client retry).
      *
      * @throws DuplicatePaymentMutationException
      */

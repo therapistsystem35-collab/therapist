@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 /**
- * Admin system errors (Filament SystemErrors).
+ * Admin system errors.
  *
  * GET    /api/admin/system-errors
  * DELETE /api/admin/system-errors/{error}

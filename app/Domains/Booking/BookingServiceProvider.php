@@ -62,7 +62,7 @@ use Illuminate\Support\ServiceProvider;
  * and the rest) resolve through the container.
  *
  * Rate limits are enforced by the Actions themselves through BookingRateLimits, because the portal
- * calls them from Livewire, where route throttles never run. The public booking routes also carry the
+ * calls them from its own API actions, where route throttles never run. The public booking routes also carry the
  * generous `booking-public` throttle as a backstop in front of those.
  */
 final class BookingServiceProvider extends ServiceProvider

@@ -9,7 +9,7 @@ use RuntimeException;
 
 /**
  * Booking rate limits (spec 15.2). The Actions enforce these directly because the portal calls them
- * from Livewire, where route throttles never run. Every number lives in config/booking.php.
+ * from its own API actions, where route throttles never run. Every number lives in config/booking.php.
  *
  * Submit limits count what was created, not what was tried. A submit takes its place in the counter
  * first (an atomic increment) and gives it back when it ends in anything but a created request, so

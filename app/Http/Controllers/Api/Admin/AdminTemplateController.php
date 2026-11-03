@@ -20,7 +20,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Admin template library (Filament Templates).
+ * Admin template library.
  */
 final class AdminTemplateController
 {

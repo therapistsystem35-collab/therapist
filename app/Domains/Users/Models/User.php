@@ -149,7 +149,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Physio Filament panel: therapists whose profile type is Physical Therapist.
+     * Physio panel: therapists whose profile type is Physical Therapist.
      */
     public function isPhysioTherapist(): bool
     {

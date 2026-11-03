@@ -1,6 +1,6 @@
 import type { Panel } from '../spaConfig';
 
-/** GET /api/{panel}/shell — App\Core\Filament\SpaShellBuilder. All URLs are root-relative Filament paths. */
+/** GET /api/{panel}/shell — App\Core\Spa\SpaShellBuilder. All URLs are root-relative panel paths. */
 export type ShellNavItem = {
   label: string;
   /** null only for the ghost "Upgrading" item. */
@@ -10,7 +10,7 @@ export type ShellNavItem = {
   new_tab: boolean;
   ghost: boolean;
   badge: 'notifications' | 'contact-submissions' | null;
-  /** Path globs (`*` = one or more path chars) for which Filament marks the item active. */
+  /** Path globs (`*` = one or more path chars) for which the item is marked active. */
   active_paths: string[];
 };
 

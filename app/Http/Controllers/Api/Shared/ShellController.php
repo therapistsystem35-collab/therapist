@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * GET /api/{admin|physio|patient}/shell — sidebar, header, page search and brand data for the React shells
- * (migration Phase 1.6). Same values the Filament shell-open views compute per request today.
+ * (migration Phase 1.6).
  */
 final class ShellController
 {

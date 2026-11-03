@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Physio case documents (F12). The same upload and delete actions the Livewire page calls.
+ * Physio case documents (F12). Uses the domain upload and delete actions.
  * Field names stay caseUploadFile / caseUploadCategory so a 422 matches the Blade form.
  */
 final class PhysioCaseDocumentsController

@@ -9,7 +9,7 @@ import {
   SidebarMenuItem,
   useSidebarCollapsed,
 } from '@/components/common/layout/Sidebar';
-import { filamentPath, isActivePath } from '../../lib/shell/paths';
+import { shellPath, isActivePath } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { ContactSubmissionBadge, NotificationBadge } from './NavBadges';
 import { NavIcon } from './NavIcon';
@@ -20,7 +20,7 @@ import { ShellLink } from './ShellLink';
  * On the collapsed rail every group renders open, so every item keeps its icon.
  */
 export function SidebarNavGroups({ shell }: { shell: ShellData }) {
-  const currentPath = filamentPath(useLocation().pathname);
+  const currentPath = shellPath(useLocation().pathname);
   const collapsed = useSidebarCollapsed();
 
   return (

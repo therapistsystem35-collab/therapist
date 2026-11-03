@@ -1,6 +1,6 @@
 <?php
 
-// The Cloudflare Turnstile bot check (components/turnstile-scripts, booking/partials/turnstile).
+// The Cloudflare Turnstile bot check (React: lib/auth/useTurnstile.ts).
 return [
     // On the submit button until the check is done (booking pages).
     'checking' => 'Checking…',

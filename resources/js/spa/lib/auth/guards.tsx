@@ -12,7 +12,7 @@ import { isAxiosError } from 'axios';
 import { useMe } from './useMe';
 import type { Panel } from '../spaConfig';
 
-/** Panel roots of the Filament panels; the login page redirects by role from here. */
+/** Panel roots; the login page redirects by role from here. */
 const PANEL_HOME: Record<Panel, string> = {
   admin: '/admin-dashboard',
   physio: '/physio-dashboard',

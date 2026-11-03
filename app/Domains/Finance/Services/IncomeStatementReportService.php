@@ -11,7 +11,7 @@ use App\Domains\Finance\Support\IncomeStatementPeriodResolver;
 
 /**
  * Assembles Physio Income Statement stats + chart series for a period.
- * Uses cached stat cards (same path as the Livewire page historically).
+ * Uses cached stat cards (same path as the API page).
  */
 final class IncomeStatementReportService
 {

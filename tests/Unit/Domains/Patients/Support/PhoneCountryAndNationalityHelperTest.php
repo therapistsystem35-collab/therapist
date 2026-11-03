@@ -42,19 +42,6 @@ it('pads a composed +961 seven-digit local that is not a 03 landline', function 
         ->and($split['local'])->toBe('01844622');
 });
 
-it('exports theralinkReadPhoneE164 that prefers alpine e164 over a wiped hidden input', function (): void {
-    $js = (string) file_get_contents(public_path('js/shared/flag-searchable-select.js'));
-
-    expect($js)->toContain('function readPhoneE164')
-        ->and($js)->toContain('window.theralinkReadPhoneE164 = readPhoneE164')
-        ->and($js)->toContain('Alpine.$data(root)')
-        ->and($js)->toContain('livewire:morph.updated')
-        ->and($js)->toContain('function stripLebanonTrunkZero')
-        ->and($js)->toContain('function padLebanonLocalDisplay')
-        ->and($js)->toContain("digits.length === 7 && digits.charAt(0) !== '0'")
-        ->and($js)->toContain("digits.charAt(0) === '0'");
-});
-
 it('includes flagcdn.com flag urls in phone and nationality options', function (): void {
     $phone = PhoneCountryHelper::options()[0] ?? null;
     $nationality = NationalityHelper::options()[0] ?? null;

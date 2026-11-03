@@ -7,7 +7,7 @@ namespace App\Domains\Patients\Support;
 /**
  * Column allow-lists for Physio patient-profile section saves.
  *
- * Each section persist must write only these keys so empty/stale Livewire
+ * Each section persist must write only these keys so empty/stale client
  * props in other cards cannot null unrelated columns.
  */
 final class PatientProfileSectionAttributes

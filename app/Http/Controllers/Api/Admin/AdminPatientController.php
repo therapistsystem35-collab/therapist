@@ -45,7 +45,7 @@ use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
- * Admin patients directory and detail (Filament Patients + PatientDetail + AdminPatientModal).
+ * Admin patients directory and detail.
  */
 final class AdminPatientController
 {

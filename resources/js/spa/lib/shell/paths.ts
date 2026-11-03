@@ -6,8 +6,8 @@ import { spaConfig } from '../spaConfig';
  */
 export { isMigrated } from '../navigation/PanelLink';
 
-/** location.pathname without the SPA basename → the Filament path. */
-export function filamentPath(pathname: string): string {
+/** location.pathname without the SPA basename → the panel path (/physio-dashboard/…). */
+export function shellPath(pathname: string): string {
   const base = spaConfig().basename.replace(/\/+$/, '');
   const stripped = base !== '' && pathname.startsWith(base) ? pathname.slice(base.length) : pathname;
   return stripped === '' ? '/' : stripped;

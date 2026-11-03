@@ -49,7 +49,7 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Admin therapist directory and profile (Filament Therapist/Therapists + TherapistDetails).
+ * Admin therapist directory and profile.
  */
 final class AdminTherapistController
 {

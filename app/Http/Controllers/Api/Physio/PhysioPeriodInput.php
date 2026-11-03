@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Period + custom From/To shared by Income Statement and Analysis.
- * Field names stay dateFrom / dateTo so a 422 matches the Livewire pages.
+ * Field names stay dateFrom / dateTo so a 422 matches the React pages.
  */
 final class PhysioPeriodInput
 {

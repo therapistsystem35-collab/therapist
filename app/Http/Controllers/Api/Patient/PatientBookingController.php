@@ -26,7 +26,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Patient "Book appointment" (Filament Patient/Pages/BookAppointment).
+ * Patient "Book appointment".
  * Copy is translated on the server so en/ar stay the booking_portal strings.
  */
 final class PatientBookingController

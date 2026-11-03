@@ -43,7 +43,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Admin exercise library and detail (Filament Exercises + ExerciseDetails).
+ * Admin exercise library and detail.
  */
 final class AdminExerciseController
 {

@@ -17,8 +17,8 @@ it('does not ship self-hosted vendor bundles the SPA imports from npm', function
         ->and(public_path('js/awcodes'))->not->toBeDirectory();
 });
 
-it('keeps only the public-site scripts under public/js/filament', function (): void {
-    $files = collect(File::allFiles(public_path('js/filament')))
+it('keeps only the web-vitals beacon under public/js', function (): void {
+    $files = collect(File::allFiles(public_path('js')))
         ->map(fn (SplFileInfo $file): string => str_replace('\\', '/', $file->getRelativePathname()))
         ->sort()
         ->values()

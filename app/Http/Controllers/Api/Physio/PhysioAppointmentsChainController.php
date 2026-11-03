@@ -30,7 +30,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Physio appointment chain (F13). List and detail come from the same payload the Blade page embeds.
- * Booking field names stay booking* so a 422 matches the Livewire modal.
+ * Booking field names stay booking* so a 422 matches the React modal.
  */
 final class PhysioAppointmentsChainController
 {

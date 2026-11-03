@@ -11,7 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Admin portal home (Filament Admin\Pages\Dashboard).
+ * Admin portal home.
  *
  * GET  /api/admin/dashboard
  * POST /api/admin/dashboard/online-accounts  { ids: presence member ids }

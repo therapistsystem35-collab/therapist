@@ -9,7 +9,7 @@ use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
 
 /**
- * Edit-admin field rules. Same constraints and messages as Filament Admin\Pages\Admins::editRules().
+ * Edit-admin field rules.
  * A blank password keeps the current one.
  */
 final class UpdateAdminUserRules

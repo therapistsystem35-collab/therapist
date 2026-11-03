@@ -10,7 +10,7 @@ use Database\Seeders\SubscriptionPlanSeeder;
 
 /**
  * Whitelisted catalog seeders runnable from the admin Seeds page.
- * Never accept free-form seeder class names from Livewire.
+ * Never accept free-form seeder class names from the client.
  */
 enum CatalogSeederKey: string
 {

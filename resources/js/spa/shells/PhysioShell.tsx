@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Icon, SparklesIcon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';
-import { filamentPath, pathMatches } from '../lib/shell/paths';
+import { shellPath, pathMatches } from '../lib/shell/paths';
 import type { ShellData } from '../lib/shell/types';
 import { useTheme } from '../lib/theme/useTheme';
 import { bindFirstLetterCapitalize } from '../lib/uiPrefs/firstLetterCapitalize';
@@ -22,7 +22,7 @@ export function PhysioShell() {
 }
 
 function PhysioChrome({ shell }: { shell: ShellData }) {
-  const path = filamentPath(useLocation().pathname);
+  const path = shellPath(useLocation().pathname);
   const { theme } = useTheme('physio');
   const immersive = pathMatches('/physio-dashboard/appointments', path) || pathMatches('/physio-dashboard/templates/create', path);
   const patientFlow = pathMatches('/physio-dashboard/patients', path) || pathMatches('/physio-dashboard/patients/*', path);

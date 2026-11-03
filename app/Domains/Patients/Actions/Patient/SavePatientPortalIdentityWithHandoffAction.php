@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
  * Persist portal identity (and optional overview profile attrs) with guardian
  * phone-handoff confirmation + activation side effects.
  *
- * Caller (Filament Concern) owns authorize, Livewire validation, locked-field
+ * Caller owns authorize, validation, locked-field
  * gates, and UI (modal open / notifications / ValidationException remapping).
  *
  * Behaviour freeze: when handoff is required and `$skipHandoffConfirm` is false,

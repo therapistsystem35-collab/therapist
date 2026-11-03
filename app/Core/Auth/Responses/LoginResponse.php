@@ -32,7 +32,7 @@ class LoginResponse implements LoginResponseContract
      * Therapist specialization lives on therapist_profiles; panel access is enforced by middleware.
      *
      * - admin    → /admin-dashboard
-     * - therapist → /physio-dashboard (wrong specialization still yields 403 via Filament auth)
+     * - therapist → /physio-dashboard (wrong specialization still yields 403 via the panel middleware)
      * - patient  → /patient-dashboard
      */
     public static function redirectPathForUser(?User $user): ?string

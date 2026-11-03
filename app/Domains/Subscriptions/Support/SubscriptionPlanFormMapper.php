@@ -33,7 +33,7 @@ final class SubscriptionPlanFormMapper
     }
 
     /**
-     * Shared numeric / textual constraints for UI hints and Livewire/JS validators.
+     * Shared numeric / textual constraints for UI hints and client validators.
      *
      * @return array<string, int|float|string>
      */

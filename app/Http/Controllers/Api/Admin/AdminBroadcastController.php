@@ -23,7 +23,7 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
- * Admin notification broadcast (Filament Admin\Pages\Notifications).
+ * Admin notification broadcast.
  *
  * GET  /api/admin/notifications/broadcast
  * GET  /api/admin/notifications/broadcast/users

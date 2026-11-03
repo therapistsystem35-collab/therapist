@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Admin catalog seeds (Filament Seeds).
+ * Admin catalog seeds.
  *
  * GET  /api/admin/seeds
  * POST /api/admin/seeds

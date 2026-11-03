@@ -518,7 +518,7 @@ final class AppointmentService
     // ─── Internal guards ─────────────────────────────────────────────────────
 
     /**
-     * A therapist_location_id is client-editable (Livewire property), so the
+     * A therapist_location_id is client-editable, so the
      * UI-level scoping (dropdown listing only the therapist's own locations)
      * is not sufficient on its own — re-verify ownership here before persist.
      */

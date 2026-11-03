@@ -88,7 +88,7 @@ import { BookmarkSolidIcon, MapPinSolidIcon } from './solid';
 export type IconComponent = LucideIcon;
 
 /**
- * Icons reachable by name. Keys are the Heroicons names, so the Filament form
+ * Icons reachable by name. Keys are the Heroicons names, so the stored
  * `heroicon-o-{key}` from the shell payload (SpaShellBuilder) resolves without a
  * backend change. Static JSX imports the component from `components/common/icons` instead.
  */

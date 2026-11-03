@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 /**
- * Patient home (Filament Patient/Pages/Reports). Authorize, then the existing portal service.
+ * Patient home. Authorize, then the existing portal service.
  */
 final class PatientHomeController
 {

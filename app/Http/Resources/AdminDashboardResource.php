@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * GET /api/admin/dashboard — the same figures the Filament admin home renders.
+ * GET /api/admin/dashboard — the admin home figures.
  *
  * @mixin array<string, mixed>
  */

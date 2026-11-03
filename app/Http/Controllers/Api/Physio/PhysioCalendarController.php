@@ -37,8 +37,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Physio appointments calendar (F14). Events come from the same feed as the Filament page.
- * Booking field names stay new* so a 422 matches the Livewire modal.
+ * Physio appointments calendar (F14).
+ * Booking field names stay new* so a 422 matches the React booking modal.
  */
 final class PhysioCalendarController
 {

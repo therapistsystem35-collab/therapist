@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\DTO;
 
 /**
- * Admin plan-modal payload after Livewire field validation (blank extras nulled).
+ * Admin plan-modal payload after field validation (blank extras nulled).
  */
 final readonly class AssignPlanSubscriptionWithOptionalExtraDaysData
 {

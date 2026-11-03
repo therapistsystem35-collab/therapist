@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
  * The public patient pages (online booking, the manage link, the /map and /contact pages behind
  * WhatsApp buttons) get a strict policy instead, enforced (config csp.strict_report_only): scripts
  * only from the app and Turnstile and inline only with the nonce, no eval, no plugins, no framing,
- * forms only to the app. They run no Alpine or Livewire, so they need no 'unsafe-eval'.
+ * forms only to the app.
  */
 final class ApplyContentSecurityPolicy
 {
@@ -179,8 +179,6 @@ final class ApplyContentSecurityPolicy
             "'self'",
             "'nonce-{$nonce}'",
             'https://challenges.cloudflare.com',
-            // Livewire 3.8 @script blocks execute via Alpine.evaluate() — requires unsafe-eval.
-            "'unsafe-eval'",
         ];
 
         if (app()->environment('local')) {

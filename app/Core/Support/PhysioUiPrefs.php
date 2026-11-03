@@ -7,7 +7,7 @@ namespace App\Core\Support;
 use Illuminate\Support\Facades\Cookie;
 
 /**
- * Therapist panel UI preferences backed by cookies (readable in Livewire mount).
+ * Therapist panel UI preferences backed by cookies (readable on the server per request).
  */
 final class PhysioUiPrefs
 {

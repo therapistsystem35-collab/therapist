@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /**
- * Shared inbox (Filament Shared/Pages/BaseNotificationsPage) for every panel.
+ * Shared inbox for every panel.
  * GET/POST/DELETE /api/me/notifications.
  */
 final class MeNotificationsController

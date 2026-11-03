@@ -49,7 +49,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Physio medical history (F9). Field names stay the Livewire form names.
+ * Physio medical history (F9). Field names are kept stable for the React form.
  * Record ids in the JSON are EncryptedIds.
  */
 final class PhysioMedicalHistoryController

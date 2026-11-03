@@ -23,7 +23,7 @@ use Throwable;
 
 /**
  * Physio template editor (F20). The designer is the custom field builder; SurveyJS renders the preview.
- * Field names stay newTemplate_* so a 422 matches the Livewire editor.
+ * Field names stay newTemplate_* so a 422 matches the React editor.
  */
 final class PhysioTemplateEditorController
 {

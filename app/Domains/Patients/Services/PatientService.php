@@ -441,7 +441,7 @@ class PatientService
         //      is owned by the patient or admin flow; silently ignore.
         //   3. No other users row may already use that email
         //      (uniqueness). On violation, silently skip the write —
-        //      this is the server-side defense in depth. The Livewire
+        //      this is the server-side defense in depth. The client
         //      validation layer surfaces this case as a form error
         //      before the request ever reaches the service.
         $candidateEmail = trim((string) ($data->email ?? ''));
@@ -561,7 +561,7 @@ class PatientService
 
     /**
      * Uniqueness check used by the email-add guard above. Lives in the
-     * Service layer (not in the Livewire component) so the rule cannot be
+     * Service layer (not in the controller) so the rule cannot be
      * bypassed by anything calling the service directly.
      */
     private function emailTakenByAnotherUser(string $email, int $excludeUserId): bool

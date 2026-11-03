@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 use InvalidArgumentException;
 
 /**
- * Patient case detail (Filament Patient/Pages/CaseDetail).
+ * Patient case detail.
  */
 final class PatientCaseController
 {

@@ -21,7 +21,7 @@ export default defineConfig(({ isSsrBuild }) => ({
             input: [
                 // React SPA (migration Phase 1.2).
                 'resources/js/spa/main.tsx',
-                // SPA panel CSS (Phase 1.3): base = Filament layers, then the panel list.
+                // SPA panel CSS (Phase 1.3): base layers, then the panel list.
                 // Linked separately by the host view so page CSS can sit between them.
                 'resources/js/spa/styles/admin.css',
                 'resources/js/spa/styles/physio.css',

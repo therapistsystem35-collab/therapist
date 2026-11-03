@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Admin blog categories (Filament BlogCategoryResource).
+ * Admin blog categories.
  *
  * Field names match the resource form: name_en, name_ar, description_en, description_ar, is_active, sort_order.
  */

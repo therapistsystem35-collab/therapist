@@ -102,7 +102,7 @@ final class NotificationRepository
 
         // Cap deep OFFSET so inbox pages stay index-friendly with
         // (to_user_id|user_id, created_at). Full keyset can follow when the
-        // Livewire page drops numbered totals.
+        // The inbox drops numbered totals.
         $maxOffset = 2000;
         $offset = min(max(0, $filters->offset), $maxOffset);
 

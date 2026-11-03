@@ -1,5 +1,5 @@
 /**
- * Geometry of the About hero connection map (was public/js/filament/public/about-connection-map.js):
+ * Geometry of the About hero connection map (ported from the old about-connection-map.js):
  * one curved arm from the hub's edge to each node's edge, bowed away from the hub.
  */
 export interface Box {

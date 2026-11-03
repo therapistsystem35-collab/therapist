@@ -405,20 +405,20 @@ final class SpaController
     }
 
     /**
-     * Same beacon config as filament/shared/web-vitals-rum.blade.php. The shell loads the script
-     * (lib/rum.ts) and re-arms it on each React route change.
+     * Web-vitals beacon config. The shell loads public/js/web-vitals-rum.js (lib/rum.ts) and
+     * re-arms it on each React route change.
      *
      * @return array{enabled: bool, endpoint: string, script: string, sample_rate: float}
      */
     private function rumConfig(): array
     {
-        $path = public_path('js/filament/web-vitals-rum.js');
+        $path = public_path('js/web-vitals-rum.js');
         $version = is_file($path) ? (string) filemtime($path) : (string) time();
 
         return [
             'enabled' => (bool) config('theralink.rum.enabled', true),
             'endpoint' => url('/rum/web-vitals'),
-            'script' => asset('js/filament/web-vitals-rum.js').'?v='.$version,
+            'script' => asset('js/web-vitals-rum.js').'?v='.$version,
             'sample_rate' => (float) config('theralink.rum.sample_rate', 1.0),
         ];
     }

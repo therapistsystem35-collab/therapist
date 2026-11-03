@@ -15,7 +15,7 @@ use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Facades\Crypt;
 
 /**
- * Admin system activity (Filament SystemActivity).
+ * Admin system activity.
  *
  * GET /api/admin/system-activity
  *

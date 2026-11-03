@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 
-/** F19 bookmark. The Filament page redirects into case detail with the session selected. */
+/** F19 bookmark. The old panel page redirected into case detail with the session selected. */
 export function PatientSessionPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();

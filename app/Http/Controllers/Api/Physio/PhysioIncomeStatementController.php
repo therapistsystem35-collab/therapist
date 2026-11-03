@@ -25,7 +25,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Physio income statement (F15). Statement totals come from IncomeStatementReportService.
- * The transactions list is the same cursor page the Livewire table loads.
+ * The transactions list is a cursor page.
  */
 final class PhysioIncomeStatementController
 {

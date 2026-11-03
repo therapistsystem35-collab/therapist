@@ -29,7 +29,7 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Admin exercise library import, cover backfill, and wipe (Filament ExerciseLibraryImport).
+ * Admin exercise library import, cover backfill, and wipe.
  */
 final class AdminExerciseLibraryImportController
 {

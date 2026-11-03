@@ -123,10 +123,10 @@ class PhysioPatientListRepository
      *     `orderBy('patients.id')` only. Cursors need a stable unique
      *     tiebreaker — `patients.id` always remains last in the order.
      *
-     *  4. `$cursor` is passed in by the caller (the Livewire page) and
+     *  4. `$cursor` is passed in by the caller (the API controller) and
      *     forwarded as the 4th argument of cursorPaginate(). Letting
      *     cursorPaginate() pull it from the request would build the
-     *     "next" URL from the current request path — inside a Livewire
+     *     "next" URL from the current request path — inside an API
      *     update that path already includes `/physio-dashboard/...`,
      *     so href-based Next links double the prefix and 404. Keeping
      *     the cursor in component state instead avoids URL generation

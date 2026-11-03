@@ -33,7 +33,6 @@ final class PreventSensitiveResponseCaching
         // React SPA JSON API carries the same data as the panels.
         'api',
         'api/*',
-        'livewire/update',
     ];
 
     private const AUTH_NOINDEX_PATHS = [

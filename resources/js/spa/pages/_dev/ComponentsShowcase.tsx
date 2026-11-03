@@ -61,7 +61,7 @@ import { SurveyForm, type SurveySchema } from '@/components/common/canvas/survey
 import type { PhoneCountryOption } from '../../lib/phone';
 import type { TimezoneOption } from '@/components/common/TimezoneSelect';
 
-/* Kit showcase uses the panel Vite stylesheet from the SPA host; no legacy filament CSS. */
+/* Kit showcase uses the panel Vite stylesheet from the SPA host. */
 
 /**
  * /_components — dev-only showcase of every shared component with its states.

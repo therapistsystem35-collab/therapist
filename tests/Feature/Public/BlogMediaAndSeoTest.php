@@ -149,11 +149,6 @@ it('invalidates every seo cache document whenever blog content is saved or delet
     }
 });
 
-it('keeps the existing organization schema partial byte-identical', function (): void {
-    expect(hash_file('sha256', resource_path('views/public/partials/organization-json-ld.blade.php')))
-        ->toBe('585e76922d45d6c7c65c66706d65438f58b6a27df2fc26d71523a8c0094df027');
-});
-
 it('keeps robots rules open for blog feeds media and llms while retaining the sitemap line', function (): void {
     $robots = file_get_contents(public_path('robots.txt'));
     expect($robots)->toContain('Sitemap: https://theralink.cloud/sitemap.xml')

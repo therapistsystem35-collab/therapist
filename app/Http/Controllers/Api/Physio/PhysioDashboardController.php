@@ -19,7 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Physio home (F17). Same reads as the Filament dashboard. Patient and case ids are EncryptedIds.
+ * Physio home (F17). Patient and case ids are EncryptedIds.
  */
 final class PhysioDashboardController
 {

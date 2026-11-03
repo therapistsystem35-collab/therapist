@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Physio analysis (F16). First paint and charts use the same gates as the Filament page.
+ * Physio analysis (F16). First paint and charts use the same gates.
  */
 final class PhysioAnalysisController
 {
