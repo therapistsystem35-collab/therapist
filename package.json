@@ -7,6 +7,7 @@
         "build": "vite build",
         "dev": "vite",
         "budget": "node scripts/check-build-budget.mjs",
+        "analyze": "ANALYZE=1 vite build",
         "lighthouse:baseline": "bash scripts/run-lighthouse-baseline.sh"
     },
     "dependencies": {
@@ -44,6 +45,7 @@
         "@types/react-dom": "^19.3.0",
         "@vitejs/plugin-react": "^5.2.0",
         "playwright": "^1.63.0",
+        "rollup-plugin-visualizer": "^6.0.11",
         "typescript": "^7.0.2"
     }
 }

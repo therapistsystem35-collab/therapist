@@ -18,6 +18,7 @@
 !.env.testing.example
 
 /storage/*.key
+/storage/bundle-stats.html
 /storage/logs
 /storage/framework
 /storage/framework/cache

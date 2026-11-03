@@ -4,6 +4,10 @@ import {
 import laravel from 'laravel-vite-plugin';
 import tailwindcss from "@tailwindcss/vite";
 import react from '@vitejs/plugin-react';
+import { visualizer } from 'rollup-plugin-visualizer';
+
+// `ANALYZE=1 npm run build` writes a treemap of every chunk to storage/bundle-stats.html (not served).
+const analyze = process.env.ANALYZE === '1';
 
 export default defineConfig({
     define: {
@@ -32,6 +36,7 @@ export default defineConfig({
         }),
         react(),
         tailwindcss(),
+        analyze && visualizer({ filename: 'storage/bundle-stats.html', gzipSize: true, brotliSize: true, template: 'treemap' }),
     ],
     server: {
         cors: true,
