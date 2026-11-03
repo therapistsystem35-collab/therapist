@@ -6,8 +6,7 @@ const CHIP =
   'inline-flex h-9 shrink-0 items-center rounded-full border border-border bg-card px-4 text-control font-medium text-foreground hover:border-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground';
 
 /**
- * The category row (`.tl-blog-categories`). On a phone it scrolls sideways; the current chip is
- * scrolled to the middle once, as public/js/blog.js did.
+ * The category row. On a phone it scrolls sideways; the current chip is scrolled to the middle once.
  */
 export function CategoryNav({ categories }: { categories: BlogIndexProps['categories'] }) {
   const { t } = useT();

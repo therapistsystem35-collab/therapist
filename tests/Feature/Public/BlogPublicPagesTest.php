@@ -97,7 +97,7 @@ it('renders the index category and article in English and Arabic', function (): 
     $article = blogRenderedProps('blog.article');
     expect($article['title'])->toBe($english->title)
         ->and($article['contactUrl'])->toBe(route('contact.show', ['locale' => 'en']))
-        ->and($article['byline']['author'])->toBe('Maya Haddad')
+        ->and($article['byline']['author'])->toBe($author->getDisplayName())
         ->and($article['chrome']['current'])->toBe('blog');
 
     $this->get('/ar/blog/'.$arabic->slug)->assertOk();

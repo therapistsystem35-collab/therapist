@@ -3,8 +3,8 @@ export type JsonLdNode = { '@type': string } & Record<string, unknown>;
 
 /**
  * JSON for a <script type="application/ld+json"> body, safe to inline: `<`, `>`, `&` and `'`
- * become \u escapes (same as JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS in
- * components/blog-json-ld), so a `</script>` inside the data cannot end the element.
+ * become \u escapes (like PHP's JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS), so a `</script>`
+ * inside the data cannot end the element.
  */
 export function jsonLdString(node: JsonLdNode): string {
   return JSON.stringify({ '@context': 'https://schema.org', ...node }, (_key, value: unknown) => (value === null ? undefined : value))

@@ -20,7 +20,7 @@ export interface SeoProps {
 }
 
 /**
- * The page head facts (components/blog-seo-head): title, description, robots, canonical,
+ * The page head facts: title, description, robots, canonical,
  * hreflang, Open Graph and Twitter. React 19 hoists these elements into <head>.
  */
 export function Seo({ title, description, canonical, locale, siteName, alternates = {}, robots = 'index,follow', type = 'website', image = null }: SeoProps) {

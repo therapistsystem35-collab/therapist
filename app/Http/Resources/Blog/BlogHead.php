@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\Blog;
 
 /**
- * The `head` props of a blog page: what layouts/blog and components/blog-seo-head printed
- * (title, description, robots, canonical, hreflang, Open Graph, Twitter, theme color, site
- * verification, the RSS link and the font preloads).
+ * The `head` props of a blog page: title, description, robots, canonical, hreflang, Open Graph,
+ * Twitter, theme color, site verification, the RSS link and the font preloads.
  */
 final class BlogHead
 {

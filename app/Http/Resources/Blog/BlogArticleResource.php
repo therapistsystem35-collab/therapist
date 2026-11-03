@@ -97,7 +97,7 @@ final class BlogArticleResource
     }
 
     /**
-     * Same nodes as components/blog-article-json-ld.
+     * BlogPosting, BreadcrumbList and, when the post has FAQs, FAQPage.
      *
      * @param  array<string, mixed>|null  $image
      * @param  list<array{name: string, url: string}>  $breadcrumbs

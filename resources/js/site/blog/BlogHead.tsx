@@ -4,9 +4,8 @@ import { Seo } from '@site/components/head/Seo';
 import type { BlogHeadProps, SiteChromeProps } from './schema';
 
 /**
- * The head of a blog page, as layouts/blog + components/blog-seo-head printed it: verification,
- * theme color, the Seo facts, the RSS link, the font preloads, the page's structured data and the
- * Organization block. React 19 hoists the tags into <head>.
+ * The head of a blog page: verification, theme color, the Seo facts, the RSS link, the font
+ * preloads, the page's structured data and the Organization block. React 19 hoists the tags into <head>.
  */
 export function BlogHead({ head, jsonLd, chrome }: { head: BlogHeadProps; jsonLd: JsonLdNode[]; chrome: SiteChromeProps }) {
   const { locale } = useLocale();

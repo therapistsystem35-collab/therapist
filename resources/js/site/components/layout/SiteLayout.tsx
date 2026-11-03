@@ -4,8 +4,7 @@ import { SiteFooter } from './SiteFooter';
 import { SiteNav } from './SiteNav';
 
 /**
- * The frame of every marketing, blog and site error page (layouts/blog + the public partials):
- * favicon links (React hoists them into <head>), nav, the <main id="main-content"> landmark, footer.
+ * The frame of every marketing, blog and site error page: favicon links (React hoists them into <head>), nav, the <main id="main-content"> landmark, footer.
  * The document root carries data-portal="site" (SpaDocument), which sets the site tokens.
  */
 export function SiteLayout({ links, contact, current = null, assetVersion, children }: SiteChrome & { children?: ReactNode }) {

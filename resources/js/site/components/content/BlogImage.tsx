@@ -9,7 +9,7 @@ export interface BlogImageData {
   alt: string;
 }
 
-/** Responsive blog image (components/blog-image): same srcset, sizes and loading rules. */
+/** Responsive blog image: 800w and 1600w variants, lazy unless `eager` (then high fetch priority). */
 export function BlogImage({ image, sizes = '(max-width: 768px) 100vw, 50vw', eager = false }: { image: BlogImageData; sizes?: string; eager?: boolean }) {
   return (
     <img

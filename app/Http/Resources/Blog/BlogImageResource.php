@@ -10,7 +10,6 @@ use App\Domains\Blog\Services\BlogContentRenderer;
 /**
  * One blog image for resources/js/site/components/content/BlogImage (BlogImageData): the 1600w
  * hero and 800w card variants on the `blog.media` route, the hero size, and the alt text.
- * Same values components/blog-image printed.
  */
 final class BlogImageResource
 {
