@@ -2,16 +2,18 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Booking\Support;
+namespace App\Http\Responses;
 
 use App\Domains\Booking\Enums\BookingScreen;
 use App\Domains\Booking\Presentation\BookingScreenData;
+use App\Http\Controllers\Spa\SpaController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 /**
- * A JSON client (the React booking pages) gets the screen's data from BookingScreenData.
- * Browsers still get the Blade page until the React pages take over.
+ * One public booking screen. A JSON client (the React booking pages) gets BookingScreenData.
+ * A browser gets the React host document with the same data embedded when
+ * `booking.react_pages` is on, and the Blade page otherwise.
  */
 final class BookingPageResponse
 {
@@ -22,6 +24,12 @@ final class BookingPageResponse
     {
         if (request()->expectsJson()) {
             return response()->json(BookingScreenData::payload($screen, $data), $status);
+        }
+
+        if ((bool) config('booking.react_pages')) {
+            return app(SpaController::class)
+                ->booking(BookingScreenData::payload($screen, $data))
+                ->setStatusCode($status);
         }
 
         return response()->view($screen->bladeView(), $data, $status);

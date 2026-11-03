@@ -29,7 +29,7 @@ use App\Domains\Booking\Services\BookingOtpService;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingFlowState;
 use App\Domains\Booking\Support\BookingNextAvailable;
-use App\Domains\Booking\Support\BookingPageResponse;
+use App\Http\Responses\BookingPageResponse;
 use App\Domains\Booking\Support\BookingPatientDate;
 use App\Domains\Booking\Support\BookingPhoneFormatter;
 use App\Domains\Booking\Support\BookingRateLimits;

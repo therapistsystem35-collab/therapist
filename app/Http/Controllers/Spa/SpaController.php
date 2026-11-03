@@ -195,8 +195,13 @@ final class SpaController
         ]);
     }
 
-    /** Public booking flow (X2). The step data is GET /book/{slug} with Accept: application/json. */
-    public function booking(): Response
+    /**
+     * Public booking and manage pages. `$payload` is the screen's BookingScreenData, embedded so the
+     * first paint needs no request; later steps are the same URLs with Accept: application/json.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function booking(array $payload = []): Response
     {
         $locale = app()->getLocale();
         $direction = $locale === 'ar' ? 'rtl' : 'ltr';
@@ -206,7 +211,7 @@ final class SpaController
             dir: $direction,
             portal: 'booking',
             theme: null,
-            title: 'Book — TheraLink',
+            title: __('booking.meta_title'),
             bodyClass: null,
             viteEntries: ['resources/js/spa/styles/booking.css', self::MAIN_ENTRY],
             favicon: 'site',
@@ -214,6 +219,7 @@ final class SpaController
                 ...$this->turnstileSpaConfig(),
                 'locale' => $locale,
                 'dir' => $direction,
+                ...($payload !== [] ? ['booking' => $payload] : []),
             ]),
         ));
     }
