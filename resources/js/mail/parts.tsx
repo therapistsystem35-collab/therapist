@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Button, Link, Section, Text } from '@react-email/components';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { mailTokens, type MailPortal } from './tokens';
@@ -20,11 +20,24 @@ export function MailText({ children, strong = false, muted = false, portal = 'si
   );
 }
 
-/** Text that keeps the visitor's line breaks (messages typed into a form). */
-export function MailPreformatted({ children, portal = 'site' }: { children: ReactNode; portal?: MailPortal }) {
+/**
+ * Text that keeps the visitor's line breaks (messages typed into a form). Breaks become `<br>`: the
+ * plain-text part ignores `white-space`.
+ */
+export function MailPreformatted({ text, portal = 'site' }: { text: string; portal?: MailPortal }) {
   const tokens = mailTokens(portal);
+  const lines = text.split(/\r?\n/);
 
-  return <Text style={{ ...TEXT, margin: 0, color: tokens.foreground, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{children}</Text>;
+  return (
+    <Text style={{ ...TEXT, margin: 0, color: tokens.foreground, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+      {lines.map((line, index) => (
+        <Fragment key={index}>
+          {index > 0 ? <br /> : null}
+          {line}
+        </Fragment>
+      ))}
+    </Text>
+  );
 }
 
 export interface MailDetail {
