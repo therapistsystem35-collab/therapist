@@ -25,6 +25,7 @@ function overlayPrimitiveMap(): array
         'Tooltip.tsx' => ['@/components/ui/tooltip'],
         'Popover.tsx' => ['@/components/ui/popover'],
         'DropdownMenu.tsx' => ['@/components/ui/dropdown-menu'],
+        'Drawer.tsx' => ['@/components/ui/sheet'],
     ];
 }
 

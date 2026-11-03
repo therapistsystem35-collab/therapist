@@ -1,47 +1,39 @@
+import type { ReactNode } from 'react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { cn } from '@/lib/cn';
+import { Button } from './Button';
 import { XIcon } from './icons';
-import { useId, useRef, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { useBodyScrollLock, useEscapeKey, useFocusTrap } from '@/lib/overlay';
 
-/** Side panel. Props: open, title, onClose, children. */
-export function Drawer({ open, title, onClose, children }: { open: boolean; title: ReactNode; onClose: () => void; children?: ReactNode }) {
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const titleId = useId();
+const SIDE = {
+  right: 'w-full sm:max-w-md',
+  bottom: 'max-h-[85vh] rounded-t-card',
+} as const;
 
-  useFocusTrap(overlayRef, open);
-  useBodyScrollLock(open);
-  useEscapeKey(open, onClose);
-
-  if (!open || typeof document === 'undefined') {
-    return null;
-  }
-
-  return createPortal(
-    <div ref={overlayRef} className="fixed inset-0 z-[80]">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className="absolute inset-y-0 end-0 z-10 flex h-full w-full max-w-md flex-col bg-surface shadow-overlay"
-      >
-        <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-          <h2 id={titleId} className="min-w-0 flex-1 text-base font-semibold">
-            {title}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="inline-flex size-10 items-center justify-center rounded-control text-muted-foreground hover:bg-primary/10 hover:text-primary focus-visible:shadow-focus"
-          >
-            <XIcon className="size-5" aria-hidden="true" />
-          </button>
-        </div>
+/** Side panel (Radix: focus trap, scroll lock, Esc and overlay close). Props: open, title, onClose, side, children. */
+export function Drawer({
+  open,
+  title,
+  onClose,
+  side = 'right',
+  children,
+}: {
+  open: boolean;
+  title: ReactNode;
+  onClose: () => void;
+  side?: keyof typeof SIDE;
+  children?: ReactNode;
+}) {
+  return (
+    <Sheet open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <SheetContent side={side} showCloseButton={false} aria-describedby={undefined} className={cn('gap-0 bg-surface p-0 shadow-overlay', SIDE[side])}>
+        <SheetHeader className="flex-row items-center gap-3 border-b border-border px-4 py-3">
+          <SheetTitle className="min-w-0 flex-1 text-base font-semibold">{title}</SheetTitle>
+          <Button variant="ghost" iconOnly onClick={onClose} icon={<XIcon className="size-5" aria-hidden="true" />}>
+            Close
+          </Button>
+        </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
-      </div>
-      <button type="button" aria-label="Close panel" onClick={onClose} className="absolute inset-0 bg-black/40" />
-    </div>,
-    document.body,
+      </SheetContent>
+    </Sheet>
   );
 }
