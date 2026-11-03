@@ -1,4 +1,5 @@
 import { AboutPage } from '@site/pages/marketing/AboutPage';
+import { PoliciesPage } from '@site/pages/marketing/PoliciesPage';
 import { marketingPageSchema, type MarketingPageProps } from '@site/marketing/schema';
 import { defineEntry, type Registry } from './types';
 
@@ -41,4 +42,5 @@ export function marketingFixture(page: MarketingPage): MarketingPageProps {
 /** Track B: marketing pages (8-react-only-frontend-plan.md). Server-rendered by SitePage::make. */
 export const registry: Registry = {
     'marketing.about': defineEntry({ component: AboutPage, schema: marketingPageSchema, fixture: marketingFixture('about') }),
+    'marketing.policies': defineEntry({ component: PoliciesPage, schema: marketingPageSchema, fixture: marketingFixture('policies') }),
 };

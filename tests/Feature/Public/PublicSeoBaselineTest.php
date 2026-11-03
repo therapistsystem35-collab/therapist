@@ -32,12 +32,7 @@ it('exposes entity-aligned schema and visible faqs on home', function (): void {
         ->toContain(__('marketing.home.faq_1_question'), __('marketing.home.faq_7_question'));
 });
 
-it('shows policies last-updated and keeps llms entity facts aligned', function (): void {
-    $policies = $this->get('/en/policies')->assertOk()->getContent();
-    expect($policies)
-        ->toContain(__('marketing.policies.last_updated_label'))
-        ->toContain(__('marketing.policies.last_updated_date'));
-
+it('keeps llms entity facts aligned', function (): void {
     $llms = $this->get('/llms.txt')->assertOk()->getContent();
     expect($llms)
         ->toContain(trans('site.entity.one_line', [], 'en'))

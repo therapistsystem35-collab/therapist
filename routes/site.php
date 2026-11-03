@@ -30,7 +30,7 @@ Route::middleware('web')->group(function (): void {
         ->group(function (): void {
             Route::get('/home', HomeController::class)->name('public.home');
             Route::get('/about', [MarketingPageController::class, 'about'])->name('about');
-            Route::view('/policies', 'public.policies')->name('policies');
+            Route::get('/policies', [MarketingPageController::class, 'policies'])->name('policies');
             Route::get('/contact', [ContactController::class, 'show'])->name('contact.show');
             Route::post('/contact', [ContactController::class, 'store'])
                 ->middleware([ProtectContactForm::class, 'throttle:contact'])

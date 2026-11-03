@@ -85,6 +85,42 @@ it('renders the verified Arabic About copy right to left', function (): void {
         ->and(marketingPageText($html))->toContain('الرعاية تكون أفضل عندما يبقى كل شيء مترابطاً.');
 })->group('renderer');
 
+it('renders the Policies summary, contact facts and a single heading', function (): void {
+    $html = (string) $this->get('/en/policies')->assertOk()->getContent();
+    $text = marketingPageText($html);
+
+    expect(seoFacts($html)['title'])->toBe(marketingTrans('marketing.policies.meta_title'))
+        ->and(substr_count($html, '<h1'))->toBe(1)
+        ->and($html)->toContain('href="mailto:'.config('contact.to_email').'"');
+
+    foreach (['glance_heading', 'glance_1_title', 'glance_2_title', 'glance_3_title', 'glance_4_title', 'contact_heading', 'last_updated_label', 'last_updated_date'] as $key) {
+        expect($text)->toContain(marketingTrans("marketing.policies.{$key}"));
+    }
+
+    expect($text)->toContain(config('contact.to_email'))
+        ->and($text)->toContain(__('site.nav.contact'))
+        ->and($text)->toContain(__('site.nav.back_to_home'));
+})->group('renderer');
+
+it('does not render the long-form legal document sections on Policies', function (): void {
+    $html = (string) $this->get('/en/policies')->assertOk()->getContent();
+    $text = marketingPageText($html);
+
+    foreach (['Document guide', 'What data we collect', 'Rules for using TheraLink', 'Policies table of contents'] as $removed) {
+        expect($text)->not->toContain($removed);
+    }
+
+    expect($html)->not->toContain('id="terms-of-service"')
+        ->and($html)->not->toContain('id="information-we-collect"');
+})->group('renderer');
+
+it('renders the verified Arabic Policies copy and its FAQPage', function (): void {
+    $html = (string) $this->get('/ar/policies')->assertOk()->getContent();
+
+    expect(marketingPageText($html))->toContain('الالتزامات الأكثر أهمية.')
+        ->and(collect(marketingJsonLd($html))->firstWhere('@type', 'FAQPage')['mainEntity'])->toHaveCount(4);
+})->group('renderer');
+
 it('shows the About FAQ and publishes it as FAQPage', function (): void {
     $html = (string) $this->get('/en/about')->assertOk()->getContent();
     $schemas = collect(marketingJsonLd($html));

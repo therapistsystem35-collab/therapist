@@ -102,12 +102,8 @@ it('isolates phone dial codes for rtl rendering on the contact page', function (
         ->assertSee('+961', false);
 });
 
-it('renders verified arabic copy on localized contact and policies pages', function (): void {
+it('renders verified arabic copy on the localized contact page', function (): void {
     $this->get('/ar/contact')
         ->assertOk()
         ->assertSee('كيف يمكننا المساعدة؟', false);
-
-    $this->get('/ar/policies')
-        ->assertOk()
-        ->assertSee('الالتزامات الأكثر أهمية.', false);
 });
