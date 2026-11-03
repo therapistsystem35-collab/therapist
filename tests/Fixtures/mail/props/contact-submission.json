@@ -1,0 +1,9 @@
+{
+    "template": "contact-submission",
+    "locale": "en",
+    "props": {
+        "name": "Lina Saad",
+        "email": "lina@example.test",
+        "message": "I would like to know more about the clinic plan.\nCan you call me?"
+    }
+}

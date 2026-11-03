@@ -20,7 +20,9 @@ use App\Core\Render\Interface\IRenderer;
 | Re-recording (RECORD_FIXTURES=1) when a mail moves from Blade to React: the
 | text part is now generated from the HTML, so `text` and `html_text` are written
 | anew, but only when every other fact is unchanged and every line of the old
-| text part still appears in the new one (mailContractMissingLines()).
+| text part still appears in the new one (mailContractMissingLines()); a mail
+| that had no text part keeps every word of its old visible text, in order
+| (mailContractMissingWords()).
 |
 */
 
@@ -52,7 +54,9 @@ it('renders the mail with the facts of its fixture', function (string $name): vo
 
     if (recordingFixtures() && ($facts['text'] !== $fixture['text'] || $facts['html_text'] !== $fixture['html_text'])) {
         expect(array_diff_key($facts, array_flip(['text', 'html_text'])))->toBe(array_diff_key($fixture, array_flip(['text', 'html_text'])))
-            ->and(mailContractMissingLines((string) $fixture['text'], (string) $facts['text']))->toBe([]);
+            ->and($fixture['text'] === null
+                ? mailContractMissingWords((string) $fixture['html_text'], (string) $facts['text'])
+                : mailContractMissingLines((string) $fixture['text'], (string) $facts['text']))->toBe([]);
 
         writeJsonFixture("tests/Fixtures/mail/{$name}.json", $facts);
         $fixture = $facts;

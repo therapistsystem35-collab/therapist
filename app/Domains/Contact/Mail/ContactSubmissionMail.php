@@ -4,22 +4,27 @@ declare(strict_types=1);
 
 namespace App\Domains\Contact\Mail;
 
+use App\Core\Mail\ReactMailable;
 use App\Domains\Contact\DTO\ContactSubmissionData;
 use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
-use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-final class ContactSubmissionMail extends Mailable
+/**
+ * A website contact message to the TheraLink inbox (resources/js/mail/ContactSubmissionMail.tsx).
+ * Always in English: the team reads it.
+ */
+final class ContactSubmissionMail extends ReactMailable
 {
     use Queueable;
     use SerializesModels;
 
     public function __construct(
         public readonly ContactSubmissionData $submission,
-    ) {}
+    ) {
+        $this->locale('en');
+    }
 
     public function envelope(): Envelope
     {
@@ -35,14 +40,7 @@ final class ContactSubmissionMail extends Mailable
             replyTo: [
                 new Address($this->submission->email, $this->submission->name),
             ],
-            subject: 'New TheraLink website contact submission',
-        );
-    }
-
-    public function content(): Content
-    {
-        return new Content(
-            view: 'mail.contact-submission',
+            subject: __('mail.contact_submission.subject', [], 'en'),
         );
     }
 
@@ -52,5 +50,22 @@ final class ContactSubmissionMail extends Mailable
     public function attachments(): array
     {
         return [];
+    }
+
+    protected function template(): string
+    {
+        return 'contact-submission';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function props(): array
+    {
+        return [
+            'name' => $this->submission->name,
+            'email' => $this->submission->email,
+            'message' => $this->submission->message,
+        ];
     }
 }

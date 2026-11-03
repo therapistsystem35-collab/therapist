@@ -2,6 +2,13 @@
 
 // React Email templates (resources/js/mail). The booking emails read booking_mail.php.
 return [
+    'contact_submission' => [
+        'subject' => 'رسالة تواصل جديدة من موقع TheraLink',
+        'title' => 'رسالة تواصل جديدة من الموقع',
+        'name' => 'الاسم',
+        'email' => 'البريد الإلكتروني',
+        'message' => 'الرسالة',
+    ],
     'contact_received' => [
         'subject' => '[تواصل TheraLink] :type — :subject',
         'title' => 'استفسار تواصل TheraLink',

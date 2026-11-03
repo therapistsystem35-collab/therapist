@@ -264,6 +264,37 @@ if (! function_exists('mailContractCases')) {
     }
 
     /**
+     * For a mail that had no text part: the words of its old visible HTML text that the new text part
+     * lacks, read in order (each word must come after the one before it).
+     *
+     * @return list<string>
+     */
+    function mailContractMissingWords(string $oldHtmlText, string $new): array
+    {
+        $plain = static fn (string $text): string => mb_strtolower(str_replace(['**', ':', ',', '،'], ' ', html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+        $haystack = $plain($new);
+        $offset = 0;
+        $missing = [];
+
+        foreach (preg_split('/\s+/u', trim($plain($oldHtmlText))) ?: [] as $word) {
+            if ($word === '') {
+                continue;
+            }
+
+            $at = mb_strpos($haystack, $word, $offset);
+            if ($at === false) {
+                $missing[] = $word;
+
+                continue;
+            }
+
+            $offset = $at + mb_strlen($word);
+        }
+
+        return $missing;
+    }
+
+    /**
      * The lines of the old text part the new one lost.
      *
      * @return list<string>
