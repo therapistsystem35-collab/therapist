@@ -1,11 +1,20 @@
-import type { ReactNode } from 'react';
+import { Children, Fragment, isValidElement, type ReactNode } from 'react';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemSeparator, ItemTitle } from '@/components/ui/item';
+import { cn } from '@/lib/cn';
 
 /** A stack of rows (notifications, inbox, documents). */
 export function List({ children, label }: { children?: ReactNode; label?: string }) {
+  const rows = Children.toArray(children);
+
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface" aria-label={label}>
-      {children}
-    </ul>
+    <ItemGroup className="overflow-hidden rounded-lg border bg-card" aria-label={label}>
+      {rows.map((row, index) => (
+        <Fragment key={isValidElement(row) && row.key !== null ? row.key : index}>
+          {index > 0 && <ItemSeparator />}
+          {row}
+        </Fragment>
+      ))}
+    </ItemGroup>
   );
 }
 
@@ -28,27 +37,32 @@ export function ListRow({
   const body = (
     <>
       {unread ? <span className="sr-only">Unread. </span> : null}
-      {leading !== undefined && leading !== null ? <span className="shrink-0 [&_svg:not([class*='size-'])]:size-5">{leading}</span> : null}
-      <span className="grid min-w-0 flex-1 gap-0.5">
-        <span className="flex items-center gap-2">
+      {leading !== undefined && leading !== null ? <ItemMedia className="[&_svg:not([class*='size-'])]:size-5">{leading}</ItemMedia> : null}
+      <ItemContent className="min-w-0">
+        <ItemTitle className={unread ? 'font-semibold' : undefined}>
           {unread ? <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" /> : null}
-          <span className={unread ? 'truncate font-semibold' : 'truncate font-medium'}>{title}</span>
-        </span>
-        {meta !== undefined && meta !== null && meta !== '' ? <span className="truncate text-sm text-muted-foreground">{meta}</span> : null}
-      </span>
-      {trailing !== undefined && trailing !== null ? <span className="shrink-0 text-sm text-muted-foreground">{trailing}</span> : null}
+          {title}
+        </ItemTitle>
+        {meta !== undefined && meta !== null && meta !== '' ? <ItemDescription>{meta}</ItemDescription> : null}
+      </ItemContent>
+      {trailing !== undefined && trailing !== null ? <ItemActions className="text-muted-foreground">{trailing}</ItemActions> : null}
     </>
   );
+  const rowClass = cn('rounded-none', unread && 'bg-primary/5');
 
   return (
-    <li className={unread ? 'bg-primary/5' : undefined}>
+    <div role="listitem">
       {onClick !== undefined ? (
-        <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-start focus-visible:shadow-focus">
-          {body}
-        </button>
+        <Item asChild size="sm" className={cn(rowClass, 'w-full text-start hover:bg-accent/50')}>
+          <button type="button" onClick={onClick}>
+            {body}
+          </button>
+        </Item>
       ) : (
-        <div className="flex items-center gap-3 px-4 py-3">{body}</div>
+        <Item size="sm" className={rowClass}>
+          {body}
+        </Item>
       )}
-    </li>
+    </div>
   );
 }

@@ -24,6 +24,7 @@ function dataDisplayPrimitiveMap(): array
         'loading/UploadProgress.tsx' => ['@/components/ui/progress'],
         'Collapsible.tsx' => ['@/components/ui/collapsible'],
         'Breadcrumb.tsx' => ['@/components/ui/breadcrumb'],
+        'List.tsx' => ['@/components/ui/item'],
     ];
 }
 
@@ -35,6 +36,7 @@ function dataDisplayRawTagMap(): array
     return [
         'Collapsible.tsx' => '/<button\b/',
         'Breadcrumb.tsx' => '/<(nav|ol|li)\b/',
+        'List.tsx' => '/<(ul|li)\b/',
     ];
 }
 
