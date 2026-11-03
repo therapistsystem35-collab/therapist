@@ -21,6 +21,7 @@ Q4–Q7 and Q9–Q12 are still open.
 | Phase | Status | Commits |
 |---|---|---|
 | 0 — Setup | ✅ Done 2026-11-03. Standard check green: `tsc`, build, budget, Architecture guards (52), full Pest 4,965 passed / 7 skipped. | `3e30f73f` visualizer (0.2) · `c45c582b` `@/` alias (0.3) · `4dec6a42` kit move (0.4) · `9a697b06` tokens (0.5) · `44d10dcb` shadcn setup (0.6) · `3eb6edad` guards (0.7) |
+| 1 — Route code-splitting | ✅ Done 2026-11-03. `main` 1,558.9 KB → 615.9 KB. | see `git log -- resources/js/spa/router.tsx` |
 
 What Phase 0 did differently from the plan below, and what later phases need to know:
 
@@ -32,6 +33,16 @@ What Phase 0 did differently from the plan below, and what later phases need to 
 - **Installed:** `radix-ui` 1.8.1, `class-variance-authority` 0.7.1, `lucide-react` 1.67.0, `tw-animate-css` 1.4.0 (imported in `app.css`), `rollup-plugin-visualizer` 6 (`npm run analyze` → `storage/bundle-stats.html`, git-ignored).
 - **New and changed guards:** `UiLayerImportGuardTest` (no `components/ui`, Radix or `lucide-react` outside the kit; no `import * as` from Lucide). `ComponentKitGuardTest` scans `components/common` only. `DesignSystemTokenGuardTest` checks the shadcn token block, the `data-theme` dark variant, and rejects `text-muted` / `--color-*` outside `tokens.css`. `PortalTokenGuardTest` counts stray `--primary:` declarations.
 - **Phase 1 already started elsewhere:** Chart.js now loads on first use (`09273e10`, another agent). `main` is still 1,521.7 KB because the routes are not lazy yet.
+
+What Phase 1 did, and what later phases need to know:
+
+- **Result:** `main-*.js` 1,558.9 KB → **615.9 KB**. Every page is a lazy route and is its own chunk (FullCalendar `AppointmentsPage` 270.8 KB, `Analytics` 56.9 KB, `TemplateEditorPage` 1,576 KB, most pages 2–30 KB). Total `/build` 4,329 KB.
+- **Shells stay eager** (`AdminShell`, `PhysioShell`, `PatientShell`, `AuthLayout`), so the shell-data request starts at once instead of waiting for a chunk.
+- **Fallbacks:** React Router renders a `HydrateFallback` *in place of* its route, so the pages of each panel sit under a pathless route with `HydrateFallback` = `SectionOverlay` (inside the shell's `<Outlet />`). Auth, booking and public routes use a blank fallback (those hosts have no CSS gate). The auth routes now share one pathless `AuthLayout` parent.
+- **Navigation:** the location changes only after the chunk loads, so `ContentLoader` also treats `useNavigation().state !== 'idle'` as pending. `main.tsx` checks the pending location for the cross-host reload, so a link out of a panel reloads before downloading the target chunk.
+- **Budget:** `viteSingleFileBytes` cannot drop to `main` + 10% while the lazy SurveyJS chunk is 1.58 MB, so `check-build-budget.mjs` has a new `mainEntryJsBytes` limit of 700,000 for `main-*.js` only.
+- **Side effect for Phase 2:** each Heroicon used only by pages is now its own ~0.5 KB chunk. Lucide named imports will be split the same way. That is expected, not a regression.
+- **Verified:** `tsc` (no errors in Phase 1 files), build, budget, Architecture guards (52), the SPA, views, booking and analytics suites (1,374 passed). A cold `/login` loads only `main` + `LoginPage`; going to Forgot password loads `AuthPages` on demand. Panel deep links were not clicked through (needs a login; Q8).
 - **Running Node:** not on the host or in `app`. Use the `vite-build` service: `docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm --no-deps vite-build sh -c "npx tsc --noEmit && npm run build"`. Run Pest with `PEST_DB_DATABASE=therapist_testing_<name>`.
 
 ---
@@ -419,11 +430,11 @@ Every phase ends with the **standard check** from plan 7 (`npx tsc --noEmit`, `n
 | ✅ 0.6 `npx shadcn@latest init` with `components.json` (`style: new-york`, `tsx: true`, `rsc: false`, `tailwind.css: resources/js/spa/styles/app.css`, `tailwind.config: ""`, `iconLibrary: lucide`, aliases `components: @/components`, `ui: @/components/ui`, `utils: @/lib/cn`, `lib: @/lib`, `hooks: @/lib/hooks`). Adds `radix-ui`, `class-variance-authority`, `tw-animate-css`, `lucide-react`. **Review the CSS diff the CLI writes into `app.css` and keep only what section 2.2 says.** | `components.json`, `package.json`, `app.css` | The CLI overwrites the token block with its defaults | The `app.css` diff only adds lines; build green |
 | ✅ 0.7 Guards: add `UiLayerImportGuardTest` (pages and shells must not import `components/ui/**` or `lucide-react`). Scope `ComponentKitGuardTest`'s no-`className` rule to `common/**` (C7). Retarget `SpaIconImportGuardTest` paths. | `tests/Unit/Architecture/*` | — | Architecture suite green |
 
-#### Phase 1 — Route code-splitting (performance, independent of shadcn)
+#### Phase 1 — Route code-splitting (performance, independent of shadcn) ✅
 
 | Step | Files | Risk | Verify |
 |---|---|---|---|
-| Convert the router's eager page imports to `lazy: async () => ({ Component: (await import(...)).X })`. Today **only 2 of ~70 routes** are lazy (`TemplateEditorPage`, `_components`). Priority: `physio/AppointmentsPage` (FullCalendar), `physio/patients/CaseDetailPage` (SurveyJS), `admin/Analytics`, `admin/AiUsage`, `physio/AnalysisPage`, `physio/IncomeStatementPage`, `patient/CaseDetailPage` (Chart.js). Then the rest of each portal, so a patient does not download Admin pages. | `router.tsx` | Loading flash on navigation. Use the existing `ContentLoader` / `SectionOverlay` as the route `HydrateFallback`. | `main-*.js` drops well below 1.50 MB. Record per-chunk sizes. Click through one route of each kind; deep-link reload works. |
+| ✅ Convert the router's eager page imports to `lazy: async () => ({ Component: (await import(...)).X })`. Today **only 2 of ~70 routes** are lazy (`TemplateEditorPage`, `_components`). Priority: `physio/AppointmentsPage` (FullCalendar), `physio/patients/CaseDetailPage` (SurveyJS), `admin/Analytics`, `admin/AiUsage`, `physio/AnalysisPage`, `physio/IncomeStatementPage`, `patient/CaseDetailPage` (Chart.js). Then the rest of each portal, so a patient does not download Admin pages. | `router.tsx` | Loading flash on navigation. Use the existing `ContentLoader` / `SectionOverlay` as the route `HydrateFallback`. | `main-*.js` drops well below 1.50 MB. Record per-chunk sizes. Click through one route of each kind; deep-link reload works. |
 
 #### Phase 2 — Icons
 

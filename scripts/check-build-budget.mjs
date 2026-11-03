@@ -8,7 +8,7 @@
  * Exit 1 when a hard limit is exceeded. Always prints a size table.
  *
  * Stage 9: Filament critical CSS is gone. Portal sheets must stay thin;
- * SurveyJS / TemplateEditor chunks are large until a later code-split pass.
+ * the SurveyJS TemplateEditor chunk is large but lazy, so only `main` has a tight limit.
  */
 
 import fs from 'node:fs';
@@ -21,6 +21,8 @@ const root = path.resolve(__dirname, '..');
 const BUDGETS = {
   viteTotalBytes: 4_500_000,
   viteSingleFileBytes: 1_750_000,
+  // Every page is a lazy route (shadcn plan Phase 1: main was 635 KB). About +10%, so pages can't creep back in.
+  mainEntryJsBytes: 700_000,
   portalCssBytes: 120_000,
 };
 
@@ -81,6 +83,23 @@ if (viteTotal > BUDGETS.viteTotalBytes) {
   failures.push(
     `Vite total ${kb(viteTotal)} KB exceeds ${kb(BUDGETS.viteTotalBytes)} KB`,
   );
+}
+
+console.log('');
+console.log('SPA entry (pages must stay lazy)');
+console.log('--------------------------------');
+const mainJs = assets.filter((asset) => /^main-.*\.js$/.test(asset.name));
+if (mainJs.length === 0) {
+  failures.push('No main-*.js entry found under public/build/assets');
+}
+for (const asset of mainJs) {
+  const over = asset.bytes > BUDGETS.mainEntryJsBytes ? '  FAIL' : '';
+  console.log(`  ${kb(asset.bytes).padStart(7)} KB  ${asset.rel}${over}`);
+  if (asset.bytes > BUDGETS.mainEntryJsBytes) {
+    failures.push(
+      `${asset.rel} is ${kb(asset.bytes)} KB (main entry limit ${kb(BUDGETS.mainEntryJsBytes)} KB)`,
+    );
+  }
 }
 
 console.log('');

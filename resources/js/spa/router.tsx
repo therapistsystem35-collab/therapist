@@ -1,171 +1,170 @@
+import type { ComponentType } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
+import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
 import { AdminShell } from './shells/AdminShell';
 import { PhysioShell } from './shells/PhysioShell';
 import { PatientShell } from './shells/PatientShell';
 import { AuthLayout } from './shells/AuthLayout';
-import { LoginPage } from './pages/auth/LoginPage';
-import { ActivatePage, ConfirmPasswordPage, ForgotPasswordPage, ResetPasswordPage, TwoFactorChallengePage, VerifyEmailPage, VerifyResetOtpPage } from './pages/auth/AuthPages';
-import { BookingFlow } from './pages/booking/BookingFlow';
-import { AppointmentLinkPage } from './pages/public/AppointmentLinkPage';
-import { ErrorPage } from './pages/public/ErrorPage';
-import { ExerciseSharePage } from './pages/public/ExerciseSharePage';
-import { BookingManage } from './pages/booking/BookingManage';
-import { AdminDashboard } from './pages/admin/Dashboard';
-import { AdminsPage } from './pages/admin/Admins';
-import { TherapistsPage } from './pages/admin/Therapists';
-import { TherapistDetailsPage } from './pages/admin/TherapistDetails';
-import { PatientsPage } from './pages/admin/Patients';
-import { PatientDetailPage } from './pages/admin/PatientDetail';
-import { ExercisesPage } from './pages/admin/Exercises';
-import { ExerciseDetailsPage } from './pages/admin/ExerciseDetails';
-import { ExerciseLibraryImportPage } from './pages/admin/ExerciseLibraryImport';
-import { TemplatesPage } from './pages/admin/Templates';
-import { SubscriptionPlansPage } from './pages/admin/SubscriptionPlans';
-import { SubscriptionPlansViewModePage } from './pages/admin/SubscriptionPlansViewMode';
-import { PlanDetailsPage } from './pages/admin/PlanDetails';
-import { BillingPage } from './pages/admin/Billing';
-import { WhishPayPage } from './pages/admin/WhishPay';
-import { CompanyExpensesPage } from './pages/admin/CompanyExpenses';
-import { AnalyticsPage } from './pages/admin/Analytics';
-import { AiUsagePage } from './pages/admin/AiUsage';
-import { CaseBriefLimitsPage } from './pages/admin/CaseBriefLimits';
-import { LeadsPage } from './pages/admin/Leads';
-import { ContactSubmissionsPage } from './pages/admin/ContactSubmissions';
-import { StoragePage } from './pages/admin/Storage';
-import { SystemActivityPage } from './pages/admin/SystemActivity';
-import { SystemErrorsPage } from './pages/admin/SystemErrors';
-import { SystemSettingsPage } from './pages/admin/SystemSettings';
-import { SeedsPage } from './pages/admin/Seeds';
-import { BlogPostsPage } from './pages/admin/BlogPosts';
-import { BlogPostFormPage } from './pages/admin/BlogPostForm';
-import { BlogCategoriesPage, BlogCategoryFormPage } from './pages/admin/BlogCategories';
-import { ExerciseDetailsPage as PhysioExerciseDetailsPage } from './pages/physio/ExerciseDetails';
-import { ExercisesPage as PhysioExercisesPage } from './pages/physio/Exercises';
-import { SettingsPage as PhysioSettingsPage } from './pages/physio/Settings';
-import { SubscriptionPage as PhysioSubscriptionPage } from './pages/physio/Subscription';
-import { PhysioAnalysisPage } from './pages/physio/AnalysisPage';
-import { AppointmentsPage } from './pages/physio/AppointmentsPage';
-import { PhysioDashboardPage } from './pages/physio/DashboardPage';
-import { IncomeStatementPage } from './pages/physio/IncomeStatementPage';
-import { PhysioPatientsPage } from './pages/physio/Patients';
-import { TemplatesPage as PhysioTemplatesPage } from './pages/physio/Templates';
-import { AppointmentsChainPage } from './pages/physio/patients/AppointmentsChainPage';
-import { MedicalHistoryPage } from './pages/physio/patients/MedicalHistoryPage';
-import { PatientProfilePage } from './pages/physio/patients/PatientProfilePage';
-import { CaseDocumentsPage } from './pages/physio/patients/CaseDocumentsPage';
-import { CaseDetailPage as PhysioCaseDetailPage } from './pages/physio/patients/CaseDetailPage';
-import { PatientSessionPage } from './pages/physio/patients/PatientSessionPage';
-import { PatientCasesPage } from './pages/physio/patients/PatientCasesPage';
-import { SubjectiveInfoPage } from './pages/physio/patients/SubjectiveInfoPage';
-import { ProfilePage } from './pages/patient/ProfilePage';
-import { HomePage } from './pages/patient/HomePage';
-import { TherapistDetailPage } from './pages/patient/TherapistDetailPage';
-import { CaseDetailPage } from './pages/patient/CaseDetailPage';
-import { BookAppointmentPage } from './pages/patient/BookAppointmentPage';
-import { NotificationsPage } from './pages/shared/NotificationsPage';
 import { spaConfig } from './lib/spaConfig';
+
+/**
+ * Lazy route for a page module's named export. Each page is its own chunk, so a portal
+ * downloads only the pages it opens (FullCalendar, Chart.js, SurveyJS stay off `main`).
+ */
+function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+  return async () => ({ Component: (await load())[name] });
+}
+
+/** First load of a lazy page inside a shell: the shell paints, the content area waits. */
+function PageFallback() {
+  return <SectionOverlay show variant="spinner" />;
+}
+
+/** Hosts without a shell (auth, booking, public) paint nothing until the page chunk arrives. */
+function BlankFallback() {
+  return null;
+}
 
 /**
  * One route table. Paths are the live panel URLs (`/physio-dashboard/patients`).
  * basename comes from the server (SpaController → window.__theralinkSpa) and is empty.
+ *
+ * Shells stay eager so they start their shell-data request at once. Pages sit under a pathless
+ * route whose HydrateFallback renders inside the shell's <Outlet /> (React Router renders the
+ * fallback in place of the nearest route that has one).
  */
 export const router = createBrowserRouter(
   [
-    { path: '/login', element: <AuthLayout />, children: [{ index: true, element: <LoginPage /> }] },
-    { path: '/forgot-password', element: <AuthLayout />, children: [{ index: true, element: <ForgotPasswordPage /> }] },
-    { path: '/verify-reset-otp', element: <AuthLayout />, children: [{ index: true, element: <VerifyResetOtpPage /> }] },
-    { path: '/reset-password/:token', element: <AuthLayout />, children: [{ index: true, element: <ResetPasswordPage /> }] },
-    { path: '/two-factor-challenge', element: <AuthLayout />, children: [{ index: true, element: <TwoFactorChallengePage /> }] },
-    { path: '/activate/:token', element: <AuthLayout />, children: [{ index: true, element: <ActivatePage /> }] },
-    { path: '/user/confirm-password', element: <AuthLayout />, children: [{ index: true, element: <ConfirmPasswordPage /> }] },
-    { path: '/email/verify', element: <AuthLayout />, children: [{ index: true, element: <VerifyEmailPage /> }] },
-    { path: '/book/:slug/:step?', element: <BookingFlow /> },
-    { path: '/map/:code', element: <AppointmentLinkPage purpose="map" /> },
-    { path: '/contact/:code', element: <AppointmentLinkPage purpose="contact" /> },
-    { path: '/e/:token', element: <ExerciseSharePage /> },
-    { path: '/errors/:code', element: <ErrorPage /> },
-    { path: '/booking/:token/cancel/:kind', element: <BookingManage /> },
-    { path: '/booking/:token', element: <BookingManage /> },
+    {
+      element: <AuthLayout />,
+      HydrateFallback: BlankFallback,
+      children: [
+        { path: '/login', lazy: page(() => import('./pages/auth/LoginPage'), 'LoginPage') },
+        { path: '/forgot-password', lazy: page(() => import('./pages/auth/AuthPages'), 'ForgotPasswordPage') },
+        { path: '/verify-reset-otp', lazy: page(() => import('./pages/auth/AuthPages'), 'VerifyResetOtpPage') },
+        { path: '/reset-password/:token', lazy: page(() => import('./pages/auth/AuthPages'), 'ResetPasswordPage') },
+        { path: '/two-factor-challenge', lazy: page(() => import('./pages/auth/AuthPages'), 'TwoFactorChallengePage') },
+        { path: '/activate/:token', lazy: page(() => import('./pages/auth/AuthPages'), 'ActivatePage') },
+        { path: '/user/confirm-password', lazy: page(() => import('./pages/auth/AuthPages'), 'ConfirmPasswordPage') },
+        { path: '/email/verify', lazy: page(() => import('./pages/auth/AuthPages'), 'VerifyEmailPage') },
+      ],
+    },
+    { path: '/book/:slug/:step?', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/booking/BookingFlow'), 'BookingFlow') },
+    {
+      path: '/map/:code',
+      HydrateFallback: BlankFallback,
+      lazy: async () => {
+        const { AppointmentLinkPage } = await import('./pages/public/AppointmentLinkPage');
+        return { element: <AppointmentLinkPage purpose="map" /> };
+      },
+    },
+    {
+      path: '/contact/:code',
+      HydrateFallback: BlankFallback,
+      lazy: async () => {
+        const { AppointmentLinkPage } = await import('./pages/public/AppointmentLinkPage');
+        return { element: <AppointmentLinkPage purpose="contact" /> };
+      },
+    },
+    { path: '/e/:token', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/public/ExerciseSharePage'), 'ExerciseSharePage') },
+    { path: '/errors/:code', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/public/ErrorPage'), 'ErrorPage') },
+    { path: '/booking/:token/cancel/:kind', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/booking/BookingManage'), 'BookingManage') },
+    { path: '/booking/:token', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/booking/BookingManage'), 'BookingManage') },
     {
       path: '/admin-dashboard',
       element: <AdminShell />,
       children: [
-        { index: true, element: <AdminDashboard /> },
-        { path: 'admins', element: <AdminsPage /> },
-        { path: 'therapists', element: <TherapistsPage /> },
-        { path: 'therapist-details', element: <TherapistDetailsPage /> },
-        { path: 'patients', element: <PatientsPage /> },
-        { path: 'patient-detail', element: <PatientDetailPage /> },
-        { path: 'exercises', element: <ExercisesPage /> },
-        { path: 'exercise-details', element: <ExerciseDetailsPage /> },
-        { path: 'exercise-library-import', element: <ExerciseLibraryImportPage /> },
-        { path: 'templates', element: <TemplatesPage /> },
-        { path: 'subscription-plans', element: <SubscriptionPlansPage /> },
-        { path: 'subscription-plans/view-mode', element: <SubscriptionPlansViewModePage /> },
-        { path: 'plan-details', element: <PlanDetailsPage /> },
-        { path: 'billing', element: <BillingPage /> },
-        { path: 'whish-pay', element: <WhishPayPage /> },
-        { path: 'company-expenses', element: <CompanyExpensesPage /> },
-        { path: 'analytics', element: <AnalyticsPage /> },
-        { path: 'ai-usage', element: <AiUsagePage /> },
-        { path: 'ai-brief-limits', element: <CaseBriefLimitsPage /> },
-        { path: 'leads', element: <LeadsPage /> },
-        { path: 'contact-submissions', element: <ContactSubmissionsPage /> },
-        { path: 'storage', element: <StoragePage /> },
-        { path: 'system-activity', element: <SystemActivityPage /> },
-        { path: 'system-errors', element: <SystemErrorsPage /> },
-        { path: 'settings', element: <SystemSettingsPage /> },
-        { path: 'seeds', element: <SeedsPage /> },
-        { path: 'blog-posts', element: <BlogPostsPage /> },
-        { path: 'blog-posts/create', element: <BlogPostFormPage /> },
-        { path: 'blog-posts/:postId/edit', element: <BlogPostFormPage /> },
-        { path: 'blog-categories', element: <BlogCategoriesPage /> },
-        { path: 'blog-categories/create', element: <BlogCategoryFormPage /> },
-        { path: 'blog-categories/:categoryId/edit', element: <BlogCategoryFormPage /> },
-        { path: 'notifications', element: <NotificationsPage /> },
+        {
+          HydrateFallback: PageFallback,
+          children: [
+            { index: true, lazy: page(() => import('./pages/admin/Dashboard'), 'AdminDashboard') },
+            { path: 'admins', lazy: page(() => import('./pages/admin/Admins'), 'AdminsPage') },
+            { path: 'therapists', lazy: page(() => import('./pages/admin/Therapists'), 'TherapistsPage') },
+            { path: 'therapist-details', lazy: page(() => import('./pages/admin/TherapistDetails'), 'TherapistDetailsPage') },
+            { path: 'patients', lazy: page(() => import('./pages/admin/Patients'), 'PatientsPage') },
+            { path: 'patient-detail', lazy: page(() => import('./pages/admin/PatientDetail'), 'PatientDetailPage') },
+            { path: 'exercises', lazy: page(() => import('./pages/admin/Exercises'), 'ExercisesPage') },
+            { path: 'exercise-details', lazy: page(() => import('./pages/admin/ExerciseDetails'), 'ExerciseDetailsPage') },
+            { path: 'exercise-library-import', lazy: page(() => import('./pages/admin/ExerciseLibraryImport'), 'ExerciseLibraryImportPage') },
+            { path: 'templates', lazy: page(() => import('./pages/admin/Templates'), 'TemplatesPage') },
+            { path: 'subscription-plans', lazy: page(() => import('./pages/admin/SubscriptionPlans'), 'SubscriptionPlansPage') },
+            { path: 'subscription-plans/view-mode', lazy: page(() => import('./pages/admin/SubscriptionPlansViewMode'), 'SubscriptionPlansViewModePage') },
+            { path: 'plan-details', lazy: page(() => import('./pages/admin/PlanDetails'), 'PlanDetailsPage') },
+            { path: 'billing', lazy: page(() => import('./pages/admin/Billing'), 'BillingPage') },
+            { path: 'whish-pay', lazy: page(() => import('./pages/admin/WhishPay'), 'WhishPayPage') },
+            { path: 'company-expenses', lazy: page(() => import('./pages/admin/CompanyExpenses'), 'CompanyExpensesPage') },
+            { path: 'analytics', lazy: page(() => import('./pages/admin/Analytics'), 'AnalyticsPage') },
+            { path: 'ai-usage', lazy: page(() => import('./pages/admin/AiUsage'), 'AiUsagePage') },
+            { path: 'ai-brief-limits', lazy: page(() => import('./pages/admin/CaseBriefLimits'), 'CaseBriefLimitsPage') },
+            { path: 'leads', lazy: page(() => import('./pages/admin/Leads'), 'LeadsPage') },
+            { path: 'contact-submissions', lazy: page(() => import('./pages/admin/ContactSubmissions'), 'ContactSubmissionsPage') },
+            { path: 'storage', lazy: page(() => import('./pages/admin/Storage'), 'StoragePage') },
+            { path: 'system-activity', lazy: page(() => import('./pages/admin/SystemActivity'), 'SystemActivityPage') },
+            { path: 'system-errors', lazy: page(() => import('./pages/admin/SystemErrors'), 'SystemErrorsPage') },
+            { path: 'settings', lazy: page(() => import('./pages/admin/SystemSettings'), 'SystemSettingsPage') },
+            { path: 'seeds', lazy: page(() => import('./pages/admin/Seeds'), 'SeedsPage') },
+            { path: 'blog-posts', lazy: page(() => import('./pages/admin/BlogPosts'), 'BlogPostsPage') },
+            { path: 'blog-posts/create', lazy: page(() => import('./pages/admin/BlogPostForm'), 'BlogPostFormPage') },
+            { path: 'blog-posts/:postId/edit', lazy: page(() => import('./pages/admin/BlogPostForm'), 'BlogPostFormPage') },
+            { path: 'blog-categories', lazy: page(() => import('./pages/admin/BlogCategories'), 'BlogCategoriesPage') },
+            { path: 'blog-categories/create', lazy: page(() => import('./pages/admin/BlogCategories'), 'BlogCategoryFormPage') },
+            { path: 'blog-categories/:categoryId/edit', lazy: page(() => import('./pages/admin/BlogCategories'), 'BlogCategoryFormPage') },
+            { path: 'notifications', lazy: page(() => import('./pages/shared/NotificationsPage'), 'NotificationsPage') },
+          ],
+        },
       ],
     },
     {
       path: '/physio-dashboard',
       element: <PhysioShell />,
       children: [
-        { index: true, element: <PhysioDashboardPage /> },
-        { path: 'income-statement', element: <IncomeStatementPage /> },
-        { path: 'analysis', element: <PhysioAnalysisPage /> },
-        { path: 'notifications', element: <NotificationsPage /> },
-        { path: 'subscription', element: <PhysioSubscriptionPage /> },
-        { path: 'settings', element: <PhysioSettingsPage /> },
-        { path: 'exercises/details', element: <PhysioExerciseDetailsPage /> },
-        { path: 'exercises', element: <PhysioExercisesPage /> },
-        { path: 'templates/create', lazy: async () => ({ Component: (await import('./pages/physio/TemplateEditorPage')).TemplateEditorPage }) },
-        { path: 'templates', element: <PhysioTemplatesPage /> },
-        { path: 'patients/medical-history', element: <MedicalHistoryPage /> },
-        { path: 'patients/profile', element: <PatientProfilePage /> },
-        { path: 'patients', element: <PhysioPatientsPage /> },
-        { path: 'patients/subjective-info', element: <SubjectiveInfoPage /> },
-        { path: 'patients/cases', element: <PatientCasesPage /> },
-        { path: 'patients/case', element: <PhysioCaseDetailPage /> },
-        { path: 'patients/session', element: <PatientSessionPage /> },
-        { path: 'patients/case-documents', element: <CaseDocumentsPage /> },
-        { path: 'patients/appointments', element: <AppointmentsChainPage /> },
-        { path: 'appointments', element: <AppointmentsPage /> },
+        {
+          HydrateFallback: PageFallback,
+          children: [
+            { index: true, lazy: page(() => import('./pages/physio/DashboardPage'), 'PhysioDashboardPage') },
+            { path: 'income-statement', lazy: page(() => import('./pages/physio/IncomeStatementPage'), 'IncomeStatementPage') },
+            { path: 'analysis', lazy: page(() => import('./pages/physio/AnalysisPage'), 'PhysioAnalysisPage') },
+            { path: 'notifications', lazy: page(() => import('./pages/shared/NotificationsPage'), 'NotificationsPage') },
+            { path: 'subscription', lazy: page(() => import('./pages/physio/Subscription'), 'SubscriptionPage') },
+            { path: 'settings', lazy: page(() => import('./pages/physio/Settings'), 'SettingsPage') },
+            { path: 'exercises/details', lazy: page(() => import('./pages/physio/ExerciseDetails'), 'ExerciseDetailsPage') },
+            { path: 'exercises', lazy: page(() => import('./pages/physio/Exercises'), 'ExercisesPage') },
+            { path: 'templates/create', lazy: page(() => import('./pages/physio/TemplateEditorPage'), 'TemplateEditorPage') },
+            { path: 'templates', lazy: page(() => import('./pages/physio/Templates'), 'TemplatesPage') },
+            { path: 'patients/medical-history', lazy: page(() => import('./pages/physio/patients/MedicalHistoryPage'), 'MedicalHistoryPage') },
+            { path: 'patients/profile', lazy: page(() => import('./pages/physio/patients/PatientProfilePage'), 'PatientProfilePage') },
+            { path: 'patients', lazy: page(() => import('./pages/physio/Patients'), 'PhysioPatientsPage') },
+            { path: 'patients/subjective-info', lazy: page(() => import('./pages/physio/patients/SubjectiveInfoPage'), 'SubjectiveInfoPage') },
+            { path: 'patients/cases', lazy: page(() => import('./pages/physio/patients/PatientCasesPage'), 'PatientCasesPage') },
+            { path: 'patients/case', lazy: page(() => import('./pages/physio/patients/CaseDetailPage'), 'CaseDetailPage') },
+            { path: 'patients/session', lazy: page(() => import('./pages/physio/patients/PatientSessionPage'), 'PatientSessionPage') },
+            { path: 'patients/case-documents', lazy: page(() => import('./pages/physio/patients/CaseDocumentsPage'), 'CaseDocumentsPage') },
+            { path: 'patients/appointments', lazy: page(() => import('./pages/physio/patients/AppointmentsChainPage'), 'AppointmentsChainPage') },
+            { path: 'appointments', lazy: page(() => import('./pages/physio/AppointmentsPage'), 'AppointmentsPage') },
+          ],
+        },
       ],
     },
     {
       path: '/patient-dashboard',
       element: <PatientShell />,
       children: [
-        { index: true, element: <HomePage /> },
-        { path: 'profile', element: <ProfilePage /> },
-        { path: 'notifications', element: <NotificationsPage /> },
-        { path: 'therapist/:encryptedPatientId', element: <TherapistDetailPage /> },
-        { path: 'case/:encryptedInjuryId', element: <CaseDetailPage /> },
-        { path: 'book-appointment', element: <BookAppointmentPage /> },
+        {
+          HydrateFallback: PageFallback,
+          children: [
+            { index: true, lazy: page(() => import('./pages/patient/HomePage'), 'HomePage') },
+            { path: 'profile', lazy: page(() => import('./pages/patient/ProfilePage'), 'ProfilePage') },
+            { path: 'notifications', lazy: page(() => import('./pages/shared/NotificationsPage'), 'NotificationsPage') },
+            { path: 'therapist/:encryptedPatientId', lazy: page(() => import('./pages/patient/TherapistDetailPage'), 'TherapistDetailPage') },
+            { path: 'case/:encryptedInjuryId', lazy: page(() => import('./pages/patient/CaseDetailPage'), 'CaseDetailPage') },
+            { path: 'book-appointment', lazy: page(() => import('./pages/patient/BookAppointmentPage'), 'BookAppointmentPage') },
+          ],
+        },
       ],
     },
     // Dev-only showcase of the shared components (/_components). Lazy and gated on Vite dev.
     ...(import.meta.env.DEV
-      ? [{ path: '/_components', lazy: async () => ({ Component: (await import('./pages/_dev/ComponentsShowcase')).ComponentsShowcase }) }]
+      ? [{ path: '/_components', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/_dev/ComponentsShowcase'), 'ComponentsShowcase') }]
       : []),
   ],
   { basename: spaConfig().basename },

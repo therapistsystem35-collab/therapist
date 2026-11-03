@@ -1,7 +1,7 @@
 import './page-loader.css';
 import { useEffect, useRef, useState } from 'react';
 import { useIsFetching } from '@tanstack/react-query';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigation } from 'react-router-dom';
 import { cn } from '@/lib/cn';
 import { BrandMark } from './BrandMark';
 
@@ -51,6 +51,8 @@ export function ContentLoader() {
 function useRouteLoaderState(): LoaderState {
   const location = useLocation();
   const fetching = useIsFetching();
+  // Lazy routes: the location only changes once the page chunk has loaded.
+  const navigating = useNavigation().state !== 'idle';
   const [pending, setPending] = useState(false);
   const [state, setState] = useState<LoaderState>('hidden');
   const firstRoute = useRef(true);
@@ -65,16 +67,20 @@ function useRouteLoaderState(): LoaderState {
   }, [location.pathname, location.search]);
 
   useEffect(() => {
+    if (navigating) setPending(true);
+  }, [navigating]);
+
+  useEffect(() => {
     if (!pending) return undefined;
     const cap = window.setTimeout(() => setPending(false), MAX_PENDING_MS);
     return () => window.clearTimeout(cap);
   }, [pending]);
 
   useEffect(() => {
-    if (!pending || fetching > 0) return undefined;
+    if (!pending || navigating || fetching > 0) return undefined;
     const timer = window.setTimeout(() => setPending(false), SETTLE_MS);
     return () => window.clearTimeout(timer);
-  }, [pending, fetching]);
+  }, [pending, navigating, fetching]);
 
   useEffect(() => {
     if (pending) {

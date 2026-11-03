@@ -5,8 +5,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { reloadIfDocumentHostChanged } from './lib/navigation/documentHost';
 import { router } from './router';
 
+// Check the pending location too, so a cross-host link reloads before its lazy page chunk downloads.
 router.subscribe((state) => {
-  const { pathname, search, hash } = state.location;
+  const { pathname, search, hash } = state.navigation.location ?? state.location;
   reloadIfDocumentHostChanged(pathname, search, hash);
 });
 
