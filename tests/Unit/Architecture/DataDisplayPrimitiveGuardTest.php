@@ -22,6 +22,7 @@ function dataDisplayPrimitiveMap(): array
 {
     return [
         'loading/UploadProgress.tsx' => ['@/components/ui/progress'],
+        'Collapsible.tsx' => ['@/components/ui/collapsible'],
     ];
 }
 
@@ -30,7 +31,9 @@ function dataDisplayPrimitiveMap(): array
  */
 function dataDisplayRawTagMap(): array
 {
-    return [];
+    return [
+        'Collapsible.tsx' => '/<button\b/',
+    ];
 }
 
 function dataDisplaySource(string $file): string
