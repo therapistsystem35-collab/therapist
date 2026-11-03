@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Render\Interface\IRenderer;
 use Illuminate\Support\Facades\Cache;
 
 /*
@@ -16,44 +17,60 @@ use Illuminate\Support\Facades\Cache;
 | and the same <h1> as the S0 fixtures in tests/Fixtures/seo/marketing, and its
 | known body sentence is in the raw HTML before any JavaScript runs.
 |
-| Report mode: today's Blade pages must keep matching. Track B makes it strict
-| (the page is not rendered by Blade) after its last page.
+| A React page (SitePage) is real HTML only from the Node renderer, so its check
+| is in the `renderer` group (CI's renderer-contract job). Pages still on Blade
+| keep the default run until Track B moves them.
 |
 */
 
 require_once dirname(__DIR__, 2).'/Support/SeoFacts.php';
+
+/** Marketing pages already served by SitePage. */
+const MARKETING_REACT_PAGES = ['about'];
 
 beforeEach(function (): void {
     Cache::flush();
     pinFixtureAppUrl();
 });
 
-dataset('marketing pages', function (): array {
+/**
+ * @param  list<string>  $pages
+ * @return array<string, array{string, string}>
+ */
+function marketingSeoCases(array $pages): array
+{
     $cases = [];
     foreach (['en', 'ar'] as $locale) {
-        foreach (['home', 'about', 'policies', 'contact'] as $page) {
+        foreach ($pages as $page) {
             $cases["{$locale} {$page}"] = [$locale, $page];
         }
     }
 
     return $cases;
-});
+}
 
-test('records the marketing seo fixtures', function (string $locale, string $page): void {
-    $url = "/{$locale}/{$page}";
-    $response = $this->get($url);
+dataset('react marketing pages', fn (): array => marketingSeoCases(MARKETING_REACT_PAGES));
 
-    writeJsonFixture(
-        "tests/Fixtures/seo/marketing/{$locale}/{$page}.json",
-        seoRecord($url, $response->getStatusCode(), (string) $response->getContent()),
-    );
+dataset('blade marketing pages', fn (): array => marketingSeoCases(array_values(array_diff(['home', 'policies', 'contact'], MARKETING_REACT_PAGES))));
 
-    expect($response->getStatusCode())->toBe(200);
-})->with('marketing pages')->skip(fn (): bool => ! recordingFixtures(), 'Set RECORD_FIXTURES=1 to record.');
-
-test('marketing page html matches its seo fixture', function (string $locale, string $page): void {
+test('marketing page html matches its seo fixture (blade)', function (string $locale, string $page): void {
     $fixture = readJsonFixture("tests/Fixtures/seo/marketing/{$locale}/{$page}.json");
     $response = $this->get($fixture['url']);
 
     assertSeoMatchesFixture($response->getStatusCode(), (string) $response->getContent(), $fixture);
-})->with('marketing pages');
+})->with('blade marketing pages');
+
+test('marketing page html matches its seo fixture (react)', function (string $locale, string $page): void {
+    if ((string) config('renderer.token') === '') {
+        $this->markTestSkipped('RENDERER_TOKEN is not set: no renderer to test against.');
+    }
+
+    config(['renderer.fake' => false]);
+    app()->forgetInstance(IRenderer::class);
+    $this->withoutVite();
+
+    $fixture = readJsonFixture("tests/Fixtures/seo/marketing/{$locale}/{$page}.json");
+    $response = $this->get($fixture['url']);
+
+    assertSeoMatchesFixture($response->getStatusCode(), (string) $response->getContent(), $fixture);
+})->with('react marketing pages')->group('renderer');

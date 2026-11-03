@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\PublicSite\ContactController;
 use App\Http\Controllers\PublicSite\HomeController;
+use App\Http\Controllers\PublicSite\MarketingPageController;
 use App\Http\Controllers\PublicSite\WaitingListController;
 use App\Http\Middleware\ProtectContactForm;
 use App\Http\Middleware\RedirectArabicBlog;
@@ -28,7 +29,7 @@ Route::middleware('web')->group(function (): void {
         ->middleware([RedirectArabicBlog::class, SetPublicLocale::class])
         ->group(function (): void {
             Route::get('/home', HomeController::class)->name('public.home');
-            Route::view('/about', 'public.about')->name('about');
+            Route::get('/about', [MarketingPageController::class, 'about'])->name('about');
             Route::view('/policies', 'public.policies')->name('policies');
             Route::get('/contact', [ContactController::class, 'show'])->name('contact.show');
             Route::post('/contact', [ContactController::class, 'store'])

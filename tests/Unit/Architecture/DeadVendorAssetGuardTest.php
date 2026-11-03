@@ -25,7 +25,6 @@ it('keeps only the public-site scripts under public/js/filament', function (): v
         ->all();
 
     expect($files)->toBe([
-        'public/about-connection-map.js',
         'public/contact.js',
         'public/public-nav.js',
         'web-vitals-rum.js',

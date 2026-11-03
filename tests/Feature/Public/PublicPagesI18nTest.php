@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Render\Interface\IRenderer;
 use App\Support\Localization\PublicLocale;
 use App\Support\Localization\PublicTranslator;
 
@@ -70,9 +71,12 @@ it('keeps english and arabic public translation keys in parity for all public se
 });
 
 it('preserves the current page when building the nav locale toggle url', function (): void {
-    $this->get('/en/about')
-        ->assertOk()
-        ->assertSee('href="'.url('/ar/about').'"', false);
+    $this->get('/en/about?ref=nav')->assertOk();
+
+    app(IRenderer::class)->assertRendered('marketing.about', fn (array $props): bool => $props['chrome']['links']['locales'] === [
+        'en' => url('/en/about').'?ref=nav',
+        'ar' => url('/ar/about').'?ref=nav',
+    ]);
 });
 
 it('keeps the locale toggle grouped away from the logo in nav markup', function (): void {
@@ -98,11 +102,7 @@ it('isolates phone dial codes for rtl rendering on the contact page', function (
         ->assertSee('+961', false);
 });
 
-it('renders verified arabic copy on localized about contact and policies pages', function (): void {
-    $this->get('/ar/about')
-        ->assertOk()
-        ->assertSee('الرعاية تكون أفضل عندما يبقى كل شيء مترابطاً.', false);
-
+it('renders verified arabic copy on localized contact and policies pages', function (): void {
     $this->get('/ar/contact')
         ->assertOk()
         ->assertSee('كيف يمكننا المساعدة؟', false);

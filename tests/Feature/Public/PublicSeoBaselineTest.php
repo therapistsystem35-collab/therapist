@@ -9,7 +9,7 @@ beforeEach(function (): void {
     config(['app.url' => 'https://theralink.test']);
 });
 
-it('exposes entity-aligned schema and visible faqs on home and about', function (): void {
+it('exposes entity-aligned schema and visible faqs on home', function (): void {
     $home = $this->get('/en/home')->assertOk();
     $homeHtml = $home->getContent();
 
@@ -30,15 +30,6 @@ it('exposes entity-aligned schema and visible faqs on home and about', function 
     expect($faq['mainEntity'])->toHaveCount(7)
         ->and(collect($faq['mainEntity'])->pluck('name')->all())
         ->toContain(__('marketing.home.faq_1_question'), __('marketing.home.faq_7_question'));
-
-    $aboutHtml = $this->get('/en/about')->assertOk()->getContent();
-    preg_match_all('#<script type="application/ld\+json"[^>]*>(.*?)</script>#s', $aboutHtml, $aboutMatches);
-    $aboutSchemas = collect($aboutMatches[1])->map(fn (string $json) => json_decode($json, true, 512, JSON_THROW_ON_ERROR));
-    expect($aboutHtml)
-        ->toContain('id="faq"')
-        ->toContain(__('marketing.about.faq_1_question'))
-        ->toContain(__('marketing.about.faq_4_question'))
-        ->and($aboutSchemas->pluck('@type')->all())->toContain('FAQPage');
 });
 
 it('shows policies last-updated and keeps llms entity facts aligned', function (): void {
