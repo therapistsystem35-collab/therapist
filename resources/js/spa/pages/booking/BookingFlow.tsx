@@ -7,10 +7,12 @@ import type { BookingPayload } from '@/lib/booking/types';
 import type { Translator } from '@/lib/i18n/translator';
 import { CodeScreen } from './screens/CodeScreen';
 import { DetailsScreen } from './screens/DetailsScreen';
+import { DoneScreen } from './screens/DoneScreen';
 import { LandingScreen } from './screens/LandingScreen';
 import { LocationScreen } from './screens/LocationScreen';
 import { ReviewScreen } from './screens/ReviewScreen';
 import { StatusScreen } from './screens/StatusScreen';
+import { TakenScreen } from './screens/TakenScreen';
 import { TimeScreen } from './screens/TimeScreen';
 
 /** Copy groups every booking screen reads. */
@@ -75,6 +77,10 @@ function ScreenBody({ payload }: { payload: BookingPayload }): ReactNode {
       return <CodeScreen payload={payload} />;
     case 'review':
       return <ReviewScreen payload={payload} />;
+    case 'done':
+      return <DoneScreen payload={payload} />;
+    case 'taken':
+      return <TakenScreen payload={payload} />;
     default:
       return <StatusScreen payload={payload} />;
   }
