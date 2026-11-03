@@ -406,9 +406,12 @@ test('each portal sets only its primary color, and physio themes swap surfaces',
         ->and($admin)->not->toMatch($oldName);
 
     $patient = (string) file_get_contents($root.'/patient.css');
+    preg_match('/\[data-portal="patient"\]\s*\{([^}]*)\}/', $patient, $patientBase);
     expect($patient)->toContain('[data-portal="patient"]')
         ->and($patient)->toContain('--primary: #0ea5e9;')
-        ->and($patient)->not->toContain('--background:')
+        ->and($patientBase[1] ?? '')->not->toContain('--background:')
+        ->and($patient)->toContain('[data-portal="patient"][data-theme="dark"]')
+        ->and($patient)->toContain('--background: #0f172a;')
         ->and($patient)->not->toMatch($oldName);
 
     $physio = (string) file_get_contents($root.'/physio.css');
@@ -469,4 +472,81 @@ test('code uses the shadcn token names, not the pre-shadcn ones', function (): v
     }
 
     expect($violations)->toBe([]);
+});
+
+/** The hex value of `$name` declared directly in the `$selector { … }` block of `$css`, or null. */
+function designSystemTokenValue(string $css, string $selector, string $name): ?string
+{
+    if (preg_match('/'.preg_quote($selector, '/').'\s*\{([^}]*)\}/', $css, $block) !== 1) {
+        return null;
+    }
+
+    return preg_match('/(?<![\w-])'.preg_quote($name, '/').':\s*(#[0-9a-fA-F]{6})\s*;/', $block[1], $value) === 1
+        ? strtolower($value[1])
+        : null;
+}
+
+/** WCAG 2.x contrast ratio of two #rrggbb colors. */
+function designSystemContrast(string $a, string $b): float
+{
+    $luminance = function (string $hex): float {
+        $channels = array_map(
+            fn (string $pair): float => hexdec($pair) / 255,
+            str_split(ltrim($hex, '#'), 2),
+        );
+        $linear = array_map(
+            fn (float $c): float => $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4,
+            $channels,
+        );
+
+        return 0.2126 * $linear[0] + 0.7152 * $linear[1] + 0.0722 * $linear[2];
+    };
+
+    $high = max($luminance($a), $luminance($b));
+    $low = min($luminance($a), $luminance($b));
+
+    return ($high + 0.05) / ($low + 0.05);
+}
+
+test('text on the primary color meets WCAG AA in every portal and theme (Q6)', function (): void {
+    $root = dirname(__DIR__, 3).'/resources/js/spa/styles';
+    $css = fn (string $sheet): string => (string) file_get_contents("{$root}/{$sheet}.css");
+    $defaultForeground = designSystemTokenValue($css('tokens'), ':root', '--primary-foreground');
+
+    // [label, sheet, selector that sets --primary, selector that sets --primary-foreground (null = :root default)]
+    $pairs = [
+        ['admin', 'admin', '[data-portal="admin"]', null],
+        ['auth', 'auth', "[data-portal='auth']", null],
+        ['booking', 'booking', "[data-portal='booking']", null],
+        ['public', 'public', "[data-portal='public']", null],
+        ['patient (all themes)', 'patient', '[data-portal="patient"]', '[data-portal="patient"]'],
+        ['physio', 'physio', '[data-portal="physio"]', null],
+        ['physio dark', 'physio', '[data-portal="physio"][data-theme="dark"]', '[data-portal="physio"][data-theme="dark"]'],
+        ['physio colored rail', 'physio', '[data-portal="physio"][data-theme="colored"] [data-sidebar="sidebar"]', '[data-portal="physio"][data-theme="colored"] [data-sidebar="sidebar"]'],
+    ];
+
+    $failures = [];
+    foreach ($pairs as [$label, $sheet, $primarySelector, $foregroundSelector]) {
+        $primary = designSystemTokenValue($css($sheet), $primarySelector, '--primary');
+        $foreground = $foregroundSelector === null
+            ? $defaultForeground
+            : designSystemTokenValue($css($sheet), $foregroundSelector, '--primary-foreground');
+
+        if ($primary === null || $foreground === null) {
+            $failures[] = "{$label}: --primary or --primary-foreground not found";
+
+            continue;
+        }
+
+        $ratio = designSystemContrast($primary, $foreground);
+        if ($ratio < 4.5) {
+            $failures[] = sprintf('%s: %s on %s is %.2f:1', $label, $foreground, $primary, $ratio);
+        }
+    }
+
+    // Patient dark keeps the sky accent and its navy text; it must not switch either back.
+    $patientDark = '[data-portal="patient"][data-theme="dark"]';
+    expect(designSystemTokenValue($css('patient'), $patientDark, '--primary'))->toBeNull()
+        ->and(designSystemTokenValue($css('patient'), $patientDark, '--primary-foreground'))->toBeNull()
+        ->and($failures)->toBe([]);
 });

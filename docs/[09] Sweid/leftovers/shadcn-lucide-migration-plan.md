@@ -43,9 +43,11 @@ A step is done when all five pass. A **Must keep** list in a phase is a code-rev
 | Q2 | Icon stroke | **Lucide default (2).** No `strokeWidth` override in `Icon`. |
 | Q3 | Select | **shadcn `native-select`.** The 31 call sites keep `onChange(event)`. |
 | Q7 | Shell | **shadcn `sidebar`, fully** (Phase 8). The hand-built aside and `shellChrome.tsx` are gone; the shell sits on `common/layout/Sidebar`. |
+| Q5 | Patient dark mode | **Defined.** `patient.css` `[data-portal="patient"][data-theme="dark"]` uses Physio dark's surface and sidebar values, keeps `--primary: #0ea5e9`, and sets `color-scheme: dark`. "System" resolves to it on a dark OS (bootstrap script, unchanged). |
+| Q6 | Text on primary | **Navy `#0f172a`** for `--primary-foreground` on Patient (all themes, 6.4:1) and Physio dark (6.7:1); white elsewhere. Brand colors unchanged. Guarded by a WCAG ratio check in `DesignSystemTokenGuardTest`. |
 | Q8 | Visual verification | **No screenshots.** Verification is the automated standard check only, as in plan 7. The "Must keep" lists in each phase are what a reviewer reads in the diff. |
 
-Q4–Q6 and Q9–Q12 are still open.
+Q4 and Q9–Q12 are still open.
 
 ## Progress
 
@@ -724,8 +726,8 @@ Expected effect of shadcn itself: small. Radix parts are per-component (`radix-u
 | The Phase 0 move collides with open branches | Land it on a quiet day; it is a mechanical commit easy to replay with a codemod |
 | shadcn component availability: `field`, `empty`, `item`, `spinner`, `input-group`, `native-select` are the newer registry items | ✅ Confirmed in Phase 0.6: all six exist in the registry. (Was: confirm with the installed CLI; if one is missing, build the same parts in `common/` on plain Tailwind.) |
 | No screenshots (Q8): a visual regression can only be caught by people using the app | Small commits (one component each), the "Must keep" lists in review, and the guard tests that block raw colors and `className` on pages |
-| Patient dark/system theme: stored and applied by the bootstrap script, but the SPA has no Patient dark tokens | Q5 |
-| Contrast: white text on Patient `#0ea5e9` (2.8:1) and Physio dark `#5ba4e0` (2.7:1) fails WCAG AA; `--primary-foreground` makes this explicit | Q6 |
+| Patient dark/system theme: stored and applied by the bootstrap script, but the SPA has no Patient dark tokens | ✅ Q5 decided: `patient.css` has a `[data-theme="dark"]` block (Physio dark's surfaces, the sky accent kept, `color-scheme: dark`). Before this, shadcn's `dark:` classes already switched on for a dark-theme patient over light tokens. |
+| Contrast: white text on Patient `#0ea5e9` (2.8:1) and Physio dark `#5ba4e0` (2.7:1) fails WCAG AA; `--primary-foreground` makes this explicit | ✅ Q6 decided: navy `#0f172a` on both (6.4:1 / 6.7:1). `DesignSystemTokenGuardTest` computes the ratio for every portal and theme and fails below 4.5:1. Still open: sky **text** on white (`text-primary` in the Patient light themes) is 2.8:1; fixing it means a darker text shade of the brand color. |
 
 ## Open questions (product decisions; none blocks the migration)
 
@@ -733,8 +735,8 @@ Expected effect of shadcn itself: small. Radix parts are per-component (`radix-u
 2. ✅ **Icon stroke:** Lucide default 2.
 3. ✅ **Select:** shadcn `native-select`.
 4. **Date picker:** (today: native `type=date` through kit `Input`, since Phase 3) keep the native `type=date`, or adopt shadcn `calendar` + `popover` (adds `react-day-picker` + `date-fns`)?
-5. **Patient dark mode:** (today: still no Patient dark token block) the stored `dark` / `system` themes have no SPA tokens today. Define Patient dark now (same values as Physio dark?) or drop the option?
-6. **Primary text contrast:** (today: `--primary-foreground` is white everywhere) may `--primary-foreground` be dark on Patient sky and Physio dark, or should the Patient primary darken (for example #0284c7 gives 4.1:1 and #0369a1 gives 5.9:1 with white)?
+5. ✅ **Patient dark mode:** define it, with Physio dark's surface values and the Patient sky accent kept.
+6. ✅ **Primary text contrast:** keep the brand colors; `--primary-foreground` is navy `#0f172a` on Patient (every theme) and Physio dark. White stays on Admin (5.4:1), Physio light / white / auth / booking / public (5.8:1). The Physio colored rail, where `--primary` is remapped to white, uses the brand blue (5.8:1).
 7. ✅ **Shell:** shadcn `sidebar`, fully (Phase 8).
 8. ✅ **Visual verification:** no screenshots. Automated standard check only.
 9. **Nav icon names:** (today: `heroicon-o-*` keys mapped to Lucide in `registry.ts`) keep the backend sending `heroicon-o-*` and map them on the front (no backend change), or switch `SpaShellBuilder` to app keys like `nav.patients`?

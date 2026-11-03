@@ -2,4 +2,33 @@
 
 [data-portal="patient"] {
     --primary: #0ea5e9;
+    /* Text on the sky accent: white is 2.8:1 (fails WCAG AA); navy is 6.4:1 (Q6). */
+    --primary-foreground: #0f172a;
+}
+
+/* Dark (also "system" on a dark OS): Physio dark's surfaces, the Patient sky accent kept (Q5). */
+[data-portal="patient"][data-theme="dark"] {
+    color-scheme: dark;
+    --background: #0f172a;
+    --foreground: #f8fafc;
+    --card: #0f172a;
+    --card-foreground: #f8fafc;
+    --popover: #0f172a;
+    --popover-foreground: #f8fafc;
+    --secondary: #1e293b;
+    --secondary-foreground: #f8fafc;
+    --muted: #1e293b;
+    --accent: #1e293b;
+    --accent-foreground: #f8fafc;
+    --border: rgba(148, 163, 184, 0.15);
+    --input: rgba(148, 163, 184, 0.15);
+    --muted-foreground: #94a3b8;
+    --sidebar: #111827;
+    --sidebar-border: rgba(255, 255, 255, 0.08);
+    --sidebar-foreground: #f8fafc;
+    --sidebar-primary: color-mix(in srgb, var(--primary) 12%, var(--background));
+    --sidebar-primary-foreground: var(--primary);
+    --sidebar-accent: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-ring: var(--ring);
 }

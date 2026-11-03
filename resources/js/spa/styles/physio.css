@@ -46,6 +46,8 @@
 
 [data-portal="physio"][data-theme="dark"] {
     --primary: #5ba4e0;
+    /* Text on the dark-theme accent: white is 2.7:1 (fails WCAG AA); navy is 6.7:1 (Q6). */
+    --primary-foreground: #0f172a;
     --background: #0f172a;
     --foreground: #f8fafc;
     --card: #0f172a;
@@ -92,6 +94,8 @@
     background-image: var(--tl-panel-frame-gradient);
     /* Remap kit text tokens so kit parts in the header and footer stay readable on the brand fill. */
     --primary: #ffffff;
+    /* A primary fill on the rail is white, so its text is the brand blue, not the default white. */
+    --primary-foreground: #1a6b9e;
     --foreground: #ffffff;
     --background: #2080be;
     --muted-foreground: rgba(255, 255, 255, 0.85);
