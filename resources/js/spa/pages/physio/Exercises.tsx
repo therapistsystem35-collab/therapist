@@ -9,7 +9,7 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
-import { DropdownMenu } from '@/components/common/DropdownMenu';
+import { DropdownMenu, DropdownMenuItem, DropdownMenuLinkItem } from '@/components/common/DropdownMenu';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
@@ -231,34 +231,24 @@ export function ExercisesPage() {
               </Button>
             )}
           >
-            {(close) => (
-              <>
-                {exercise.can_pin ? (
-                  <Button
-                    variant="secondary"
-                    type="button"
-                    role="menuitem"
-                    disabled={pin.isPending || (!exercise.is_pinned && pinsAtLimit)}
-                    title={exercise.is_pinned ? 'Unpin exercise' : pinsAtLimit ? 'Maximum 15 pinned exercises' : 'Pin exercise'}
-                    onClick={() => { close(); pin.mutate(exercise.id); }}
-                  >
-                    {exercise.is_pinned ? 'Unpin' : 'Pin'}
-                  </Button>
-                ) : null}
-                {exercise.can_edit && exercise.can_toggle_active ? (
-                  <Button
-                    variant="secondary"
-                    type="button"
-                    role="menuitem"
-                    disabled={active.isPending}
-                    title={activeTitle(exercise)}
-                    onClick={() => { close(); active.mutate({ id: exercise.id, isActive: !exercise.is_active }); }}
-                  >
-                    {exercise.is_active ? 'Deactivate' : 'Activate'}
-                  </Button>
-                ) : null}
-              </>
-            )}
+            {exercise.can_pin ? (
+              <DropdownMenuItem
+                disabled={pin.isPending || (!exercise.is_pinned && pinsAtLimit)}
+                title={exercise.is_pinned ? 'Unpin exercise' : pinsAtLimit ? 'Maximum 15 pinned exercises' : 'Pin exercise'}
+                onSelect={() => pin.mutate(exercise.id)}
+              >
+                {exercise.is_pinned ? 'Unpin' : 'Pin'}
+              </DropdownMenuItem>
+            ) : null}
+            {exercise.can_edit && exercise.can_toggle_active ? (
+              <DropdownMenuItem
+                disabled={active.isPending}
+                title={activeTitle(exercise)}
+                onSelect={() => active.mutate({ id: exercise.id, isActive: !exercise.is_active })}
+              >
+                {exercise.is_active ? 'Deactivate' : 'Activate'}
+              </DropdownMenuItem>
+            ) : null}
           </DropdownMenu>
         ) : null}
       </div>
@@ -329,11 +319,11 @@ export function ExercisesPage() {
                 </Button>
               )}
             >
-              {(close) => (
-                <PanelLink to="/physio-dashboard/settings?section=exercises" onClick={close}>
+              <DropdownMenuLinkItem>
+                <PanelLink to="/physio-dashboard/settings?section=exercises">
                   Manage library
                 </PanelLink>
-              )}
+              </DropdownMenuLinkItem>
             </DropdownMenu>
           </div>
         )}

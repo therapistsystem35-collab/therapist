@@ -24,6 +24,7 @@ function overlayPrimitiveMap(): array
     return [
         'Tooltip.tsx' => ['@/components/ui/tooltip'],
         'Popover.tsx' => ['@/components/ui/popover'],
+        'DropdownMenu.tsx' => ['@/components/ui/dropdown-menu'],
     ];
 }
 
@@ -66,6 +67,27 @@ test('overlays bring back no hand-built portal, focus trap or scroll lock', func
     }
 
     expect($hits)->toBe([]);
+});
+
+test('dropdown menus are non-modal and take item parts, not a close render prop', function (): void {
+    $spa = dirname(__DIR__, 3).'/resources/js/spa/';
+    $hits = [];
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($spa, FilesystemIterator::SKIP_DOTS));
+
+    foreach ($iterator as $file) {
+        $relative = str_replace($spa, '', str_replace('\\', '/', $file->getPathname()));
+        if (! $file->isFile() || $file->getExtension() !== 'tsx' || str_starts_with($relative, 'components/ui/')) {
+            continue;
+        }
+
+        $source = (string) file_get_contents($file->getPathname());
+        if (preg_match('/<DropdownMenu\b[^>]*>\s*\{\s*\(\s*close\s*\)\s*=>/s', $source) === 1) {
+            $hits[] = $relative;
+        }
+    }
+
+    expect(overlayPrimitiveSource('DropdownMenu.tsx'))->toContain('modal={false}')
+        ->and($hits)->toBe([]);
 });
 
 test('the page-owned popover parts stay deleted and InfoTip is a Popover', function (): void {

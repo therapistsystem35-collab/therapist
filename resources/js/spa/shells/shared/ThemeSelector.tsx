@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { Button } from '@/components/common/Button';
+import { DropdownMenu, DropdownMenuRadioGroup } from '@/components/common/DropdownMenu';
 import { api } from '../../lib/api/client';
-import { useClickOutside, useEscapeKey } from '../../lib/overlay';
 import { PANEL_THEMES, useTheme, type PanelTheme } from '../../lib/theme/useTheme';
 import { toast } from '../../lib/toast/toast';
 
 /**
- * One theme control for Physio (Colored / White / Dark) and Patient (System / Light / Dark / Colored).
+ * One theme control for Physio (Colored / White / Dark, its own header menu) and Patient
+ * (System / Light / Dark / Colored, a radio group inside the account menu).
  * The visual theme is written to `document.documentElement[data-theme]` as colored, white, or dark.
  */
 
@@ -71,15 +72,9 @@ export function ThemeSelector({ panel }: { panel: 'physio' | 'patient' }) {
 
 function PhysioThemeSelector() {
   const { theme, setTheme } = useTheme('physio');
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useClickOutside(rootRef, open, () => setOpen(false));
-  useEscapeKey(open, () => setOpen(false));
 
   const apply = (value: PanelTheme) => {
     const previous = theme;
-    setOpen(false);
     if (value === previous) {
       return;
     }
@@ -95,21 +90,25 @@ function PhysioThemeSelector() {
   };
 
   return (
-    <div className="relative" aria-label="Panel theme" ref={rootRef}>
-      <Button variant="secondary" size="sm" type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-haspopup="menu">
-        {PHYSIO_LABELS[theme] ?? 'Colored'}
-      </Button>
-      {open && (
-        <div className="absolute right-0 z-50 mt-2 min-w-40 rounded-control border border-border bg-surface p-1 shadow-card" role="menu">
-          {PANEL_THEMES.map((value) => (
-            <Button key={value} variant={theme === value ? 'primary' : 'ghost'} size="sm" type="button" onClick={() => apply(value)} role="menuitemradio" aria-checked={theme === value}>
-              <span className={`size-3 shrink-0 rounded-full ${SWATCH[value]}`} aria-hidden="true" />
-              {PHYSIO_LABELS[value]}
-            </Button>
-          ))}
-        </div>
+    <DropdownMenu
+      align="end"
+      label="Panel theme"
+      trigger={(
+        <Button variant="secondary" size="sm" type="button">
+          {PHYSIO_LABELS[theme] ?? 'Colored'}
+        </Button>
       )}
-    </div>
+    >
+      <DropdownMenuRadioGroup
+        value={theme}
+        onChange={apply}
+        options={PANEL_THEMES.map((value) => ({
+          value,
+          label: PHYSIO_LABELS[value],
+          leading: <span className={`size-3 shrink-0 rounded-full ${SWATCH[value]}`} aria-hidden="true" />,
+        }))}
+      />
+    </DropdownMenu>
   );
 }
 
@@ -153,13 +152,5 @@ function PatientThemeSelector() {
     });
   };
 
-  return (
-    <div className="grid grid-cols-2 gap-1 p-1" role="group" aria-label="Theme">
-      {PATIENT_OPTIONS.map((option) => (
-        <Button key={option.value} variant={preference === option.value ? 'primary' : 'secondary'} size="sm" type="button" aria-pressed={preference === option.value} onClick={() => apply(option.value)}>
-          {option.label}
-        </Button>
-      ))}
-    </div>
-  );
+  return <DropdownMenuRadioGroup label="Theme" value={preference} onChange={apply} options={PATIENT_OPTIONS} />;
 }

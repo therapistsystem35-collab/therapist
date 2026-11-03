@@ -1,3 +1,4 @@
+import { DropdownMenuLinkItem } from '@/components/common/DropdownMenu';
 import type { ShellData } from '../lib/shell/types';
 import { useTheme } from '../lib/theme/useTheme';
 import { AppShell } from './shared/AppShell';
@@ -38,9 +39,9 @@ function PatientChrome({ shell }: { shell: ShellData }) {
         <>
           <ThemeSelector panel="patient" />
           {shell.urls.settings ? (
-            <ShellLink href={shell.urls.settings} role="menuitem" className="block rounded-control px-3 py-2 text-control text-foreground hover:bg-[color-mix(in_srgb,var(--muted-foreground)_12%,transparent)]">
-              Profile & appearance
-            </ShellLink>
+            <DropdownMenuLinkItem>
+              <ShellLink href={shell.urls.settings}>Profile & appearance</ShellLink>
+            </DropdownMenuLinkItem>
           ) : null}
         </>
       }

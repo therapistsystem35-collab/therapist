@@ -49,7 +49,7 @@ import { Toaster } from '@/components/common/Toaster';
 import { toast } from '../../lib/toast/toast';
 import { Avatar } from '@/components/common/Avatar';
 import { Collapsible } from '@/components/common/Collapsible';
-import { DropdownMenu } from '@/components/common/DropdownMenu';
+import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
 import { Separator } from '@/components/common/Separator';
 import { Skeleton } from '@/components/common/Skeleton';
 import { Page } from '@/components/common/layout/Page';
@@ -658,11 +658,7 @@ export function ComponentsShowcase() {
         <Button size="sm" variant="secondary">Small</Button>
         <Button size="sm" iconOnly variant="secondary" aria-label="Toolbar icon" icon={<span aria-hidden="true">+</span>}>Add</Button>
         <DropdownMenu align="end" trigger={<Button variant="secondary">Account ▾</Button>}>
-          {(close) => (
-            <Button type="button" variant="ghost" onClick={close}>
-              Sign out
-            </Button>
-          )}
+          <DropdownMenuItem>Sign out</DropdownMenuItem>
         </DropdownMenu>
         <div style={{ width: 240 }}>
           <Collapsible defaultOpen persistKey="laralcn.demo.collapsible">

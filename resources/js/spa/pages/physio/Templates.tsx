@@ -8,7 +8,7 @@ import { Badge } from '@/components/common/Badge';
 import { Button, ButtonLink } from '@/components/common/Button';
 import { IconTile } from '@/components/common/IconTile';
 import { Card } from '@/components/common/Card';
-import { DropdownMenu } from '@/components/common/DropdownMenu';
+import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Cluster, Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
@@ -155,24 +155,17 @@ export function TemplatesPage() {
                           </Button>
                         )}
                       >
-                        {(close) => (
-                          <Button
-                            variant={template.action === 'Delete' ? 'danger' : 'ghost'}
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              close();
-                              setPending(template);
-                            }}
-                            icon={
-                              template.action === 'Delete' ? <Icon icon={Trash2Icon} />
-                                : template.action === 'Activate' ? <Icon icon={RefreshCwIcon} />
-                                  : <Icon icon={ArchiveIcon} />
-                            }
-                          >
-                            {template.action}
-                          </Button>
-                        )}
+                        <DropdownMenuItem
+                          tone={template.action === 'Delete' ? 'danger' : 'default'}
+                          onSelect={() => setPending(template)}
+                          icon={
+                            template.action === 'Delete' ? <Icon icon={Trash2Icon} />
+                              : template.action === 'Activate' ? <Icon icon={RefreshCwIcon} />
+                                : <Icon icon={ArchiveIcon} />
+                          }
+                        >
+                          {template.action}
+                        </DropdownMenuItem>
                       </DropdownMenu>
                     </Cluster>
                   </div>

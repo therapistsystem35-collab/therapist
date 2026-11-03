@@ -23,7 +23,8 @@ import { Card } from '@/components/common/Card';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { DetailHeader } from '@/components/common/layout/DetailHeader';
-import { DropdownMenu } from '@/components/common/DropdownMenu';
+import { DropdownMenu, DropdownMenuItem, DropdownMenuLinkItem } from '@/components/common/DropdownMenu';
+import { PanelLink } from '@/lib/navigation/PanelLink';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
 import { Toolbar } from '@/components/common/layout/Toolbar';
@@ -345,43 +346,41 @@ export function PatientProfilePage() {
                   </Button>
                 )}
               >
-                {(close) => (
-                  <Stack gap="2">
-                    <ButtonLink to={data.links.appointments} variant="ghost" role="menuitem" onClick={close} icon={<Icon icon={CalendarDaysIcon} />}>
-                      Appointment chain
-                    </ButtonLink>
-                    <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setDocsOpen(true); }} icon={<Icon icon={FolderIcon} />}>
-                      Global documents
-                    </Button>
-                    <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setExportOpen(true); }} icon={<Icon icon={DownloadIcon} />}>
-                      Export record
-                    </Button>
-                    {data.reminders_enabled ? (
-                      <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setRemindersNext(false); setRemindersOpen(true); }} icon={<Icon icon={BellOffIcon} />}>
-                        Turn off appointment reminders
-                      </Button>
-                    ) : data.reminders_locked_by ? (
-                      <div className="flex items-center gap-2">
-                        <Icon icon={BellOffIcon} />
-                        <Text as="span" tone="muted" size="label">Turned off by {data.reminders_locked_by}</Text>
-                      </div>
-                    ) : (
-                      <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setRemindersNext(true); setRemindersOpen(true); }} icon={<Icon icon={BellIcon} />}>
-                        Turn on appointment reminders
-                      </Button>
-                    )}
-                    {data.activation.can_send || data.activation.can_resend ? (
-                      <Button variant="ghost" type="button" role="menuitem" onClick={() => { close(); setActivationOpen(true); }} icon={<Icon icon={SendIcon} />}>
-                        {data.activation.can_resend ? 'Resend activation link' : 'Send activation link'}
-                      </Button>
-                    ) : null}
-                    {data.can_remove ? (
-                      <Button variant="danger" type="button" role="menuitem" onClick={() => { close(); setDeleteText(''); setDeleteOpen(true); }} icon={<Icon icon={UnlinkIcon} />}>
-                        Remove from list
-                      </Button>
-                    ) : null}
-                  </Stack>
+                <DropdownMenuLinkItem>
+                  <PanelLink to={data.links.appointments}>
+                    <Icon icon={CalendarDaysIcon} />
+                    Appointment chain
+                  </PanelLink>
+                </DropdownMenuLinkItem>
+                <DropdownMenuItem onSelect={() => setDocsOpen(true)} icon={<Icon icon={FolderIcon} />}>
+                  Global documents
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setExportOpen(true)} icon={<Icon icon={DownloadIcon} />}>
+                  Export record
+                </DropdownMenuItem>
+                {data.reminders_enabled ? (
+                  <DropdownMenuItem onSelect={() => { setRemindersNext(false); setRemindersOpen(true); }} icon={<Icon icon={BellOffIcon} />}>
+                    Turn off appointment reminders
+                  </DropdownMenuItem>
+                ) : data.reminders_locked_by ? (
+                  <DropdownMenuItem disabled icon={<Icon icon={BellOffIcon} />}>
+                    Turned off by {data.reminders_locked_by}
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem onSelect={() => { setRemindersNext(true); setRemindersOpen(true); }} icon={<Icon icon={BellIcon} />}>
+                    Turn on appointment reminders
+                  </DropdownMenuItem>
                 )}
+                {data.activation.can_send || data.activation.can_resend ? (
+                  <DropdownMenuItem onSelect={() => setActivationOpen(true)} icon={<Icon icon={SendIcon} />}>
+                    {data.activation.can_resend ? 'Resend activation link' : 'Send activation link'}
+                  </DropdownMenuItem>
+                ) : null}
+                {data.can_remove ? (
+                  <DropdownMenuItem tone="danger" onSelect={() => { setDeleteText(''); setDeleteOpen(true); }} icon={<Icon icon={UnlinkIcon} />}>
+                    Remove from list
+                  </DropdownMenuItem>
+                ) : null}
               </DropdownMenu>
             </Cluster>
           )}
