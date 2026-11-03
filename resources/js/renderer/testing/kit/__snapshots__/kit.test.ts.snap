@@ -292,6 +292,40 @@ div[class data-site-layout]
         p[class]"
 `;
 
+exports[`registry/_kit.ts (page) > _kit_status renders its fixture (ar) 1`] = `
+"div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        path[d]
+        path[d]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]
+      a[class data-slot href]"
+`;
+
+exports[`registry/_kit.ts (page) > _kit_status renders its fixture (en) 1`] = `
+"div[class]
+  main[class id]
+    span[aria-hidden class]
+      svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+        path[d]
+        path[d]
+        path[d]
+    div[class]
+      p[class]
+      h1[class]
+      p[class]
+    div[class]
+      a[class data-slot href]
+      a[class data-slot href]"
+`;
+
 exports[`registry/_kit.ts (pdf) > _kit_print renders its fixture (ar) 1`] = `
 "html[dir=rtl lang=ar]
   head

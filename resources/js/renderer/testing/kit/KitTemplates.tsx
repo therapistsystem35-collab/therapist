@@ -9,6 +9,9 @@ import { Prose } from '@site/components/content/Prose';
 import { JsonLd, organizationJsonLd } from '@site/components/head/JsonLd';
 import { Seo } from '@site/components/head/Seo';
 import { SiteLayout } from '@site/components/layout/SiteLayout';
+import { StatusLayout } from '@site/components/layout/StatusLayout';
+import { ButtonAnchor } from '@/components/common/Button';
+import { TriangleAlertIcon } from '@/components/common/icons';
 import { Section } from '@site/components/sections/Section';
 import type { SiteChrome } from '@site/components/types';
 
@@ -42,6 +45,25 @@ export function KitSite({ heading, body }: KitProps) {
         <BlogCard post={{ url: '/en/blog/kit', title: heading, excerpt: body, published: { iso: '2026-11-03', label: 'Nov 3, 2026' }, minutes: 3 }} />
       </Section>
     </SiteLayout>
+  );
+}
+
+/** StatusLayout (error and maintenance pages) with router-free ButtonAnchor actions. */
+export function KitStatus({ heading, body }: KitProps) {
+  return (
+    <StatusLayout
+      icon={TriangleAlertIcon}
+      tone="warning"
+      code="419"
+      title={heading}
+      message={body}
+      actions={(
+        <>
+          <ButtonAnchor href="/en/home">{heading}</ButtonAnchor>
+          <ButtonAnchor href="/login" variant="secondary">{body}</ButtonAnchor>
+        </>
+      )}
+    />
   );
 }
 

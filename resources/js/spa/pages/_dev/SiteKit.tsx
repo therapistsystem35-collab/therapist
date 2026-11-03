@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Button, ButtonLink } from '@/components/common/Button';
+import { Button, ButtonAnchor, ButtonLink } from '@/components/common/Button';
 import { ComparisonTable } from '@/components/common/ComparisonTable';
-import { CalendarDaysIcon, Icon, UsersIcon } from '@/components/common/icons';
+import { CalendarDaysIcon, Icon, TriangleAlertIcon, UsersIcon } from '@/components/common/icons';
 import { useT, useTranslationGroups } from '@/lib/i18n/I18nProvider';
 import { ArticleMeta } from '@site/components/content/ArticleMeta';
 import { BlogCard } from '@site/components/content/BlogCard';
@@ -9,6 +9,7 @@ import { BlogPagination } from '@site/components/content/BlogPagination';
 import { BlogToc } from '@site/components/content/BlogToc';
 import { Prose } from '@site/components/content/Prose';
 import { SiteLayout } from '@site/components/layout/SiteLayout';
+import { StatusLayout } from '@site/components/layout/StatusLayout';
 import { PlanComparison } from '@site/components/PlanComparison';
 import { ClinicalRecordShowcase } from '@site/components/sections/ClinicalRecordShowcase';
 import { ClosingCta } from '@site/components/sections/ClosingCta';
@@ -45,6 +46,7 @@ const DEMO = {
     { id: 'three', title: 'Third heading' },
   ],
   plan: { name: 'Basic', price: '$29', feature: 'Unlimited sessions' },
+  status: { code: '419', title: 'Page expired', message: 'Refresh to continue.', primary: 'Refresh page', secondary: 'Go to login' },
 };
 
 /** /_components: the site/ kit, so S3 components can be looked at before a track uses them. */
@@ -108,6 +110,19 @@ export function SiteKit() {
           actions={<ButtonLink to={CHROME.links.contact}>{t('marketing.features.contact_us')}</ButtonLink>}
         />
       </SiteLayout>
+      <StatusLayout
+        icon={TriangleAlertIcon}
+        tone="warning"
+        code={DEMO.status.code}
+        title={DEMO.status.title}
+        message={DEMO.status.message}
+        actions={(
+          <>
+            <ButtonAnchor href="#">{DEMO.status.primary}</ButtonAnchor>
+            <ButtonAnchor href={CHROME.links.signIn} variant="secondary">{DEMO.status.secondary}</ButtonAnchor>
+          </>
+        )}
+      />
       <WaitingListForm
         open={waitlistOpen}
         onClose={() => setWaitlistOpen(false)}
