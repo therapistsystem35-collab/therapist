@@ -23,6 +23,7 @@ function dataDisplayPrimitiveMap(): array
     return [
         'loading/UploadProgress.tsx' => ['@/components/ui/progress'],
         'Collapsible.tsx' => ['@/components/ui/collapsible'],
+        'Breadcrumb.tsx' => ['@/components/ui/breadcrumb'],
     ];
 }
 
@@ -33,6 +34,7 @@ function dataDisplayRawTagMap(): array
 {
     return [
         'Collapsible.tsx' => '/<button\b/',
+        'Breadcrumb.tsx' => '/<(nav|ol|li)\b/',
     ];
 }
 
@@ -67,6 +69,13 @@ test('data display components draw none of the markup their primitive owns', fun
     }
 
     expect($raw)->toBe([]);
+});
+
+test('the shell header breadcrumb renders the kit Breadcrumb, not its own trail', function (): void {
+    $source = (string) file_get_contents(dirname(__DIR__, 3).'/resources/js/spa/shells/shared/HeaderBreadcrumb.tsx');
+
+    expect($source)->toContain("from '@/components/common/Breadcrumb'")
+        ->and(preg_match('/<(nav|ol|li)\b/', $source))->toBe(0);
 });
 
 test('data display components use theme tokens, not color-mix tints', function (): void {
