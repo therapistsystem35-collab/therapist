@@ -5,6 +5,7 @@ import { BookingActionsProvider, useBookingActions } from '@/lib/booking/Booking
 import { useBookingPayload } from '@/lib/booking/useBookingPayload';
 import type { BookingPayload } from '@/lib/booking/types';
 import type { Translator } from '@/lib/i18n/translator';
+import { LandingScreen } from './screens/LandingScreen';
 import { StatusScreen } from './screens/StatusScreen';
 
 /** Copy groups every booking screen reads. */
@@ -56,6 +57,8 @@ export function BookingScreen({ payload }: { payload: BookingPayload }): ReactNo
 
 function ScreenBody({ payload }: { payload: BookingPayload }): ReactNode {
   switch (payload.screen) {
+    case 'landing':
+      return <LandingScreen payload={payload} />;
     default:
       return <StatusScreen payload={payload} />;
   }

@@ -60,6 +60,49 @@ export function renderBookingScreen(payload: BookingPayload, actions: Partial<Bo
   );
 }
 
+/**
+ * Mounts a screen in the DOM (a test file with `@vitest-environment jsdom`), so a test can press its
+ * controls and read what it sent. Returns the container and an unmount.
+ */
+export async function mountBookingScreen(payload: BookingPayload, actions: Partial<BookingActions> = {}): Promise<{ root: HTMLElement; unmount: () => void }> {
+  const { act } = await import('react');
+  const { createRoot } = await import('react-dom/client');
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+
+  await act(async () => {
+    root.render(
+      <I18nProvider locale={payload.locale} dir={payload.dir} catalog={catalog(payload.locale)}>
+        <BookingActionsProvider value={{ ...noBookingActions, ...actions }}>
+          <BookingScreen payload={payload} />
+        </BookingActionsProvider>
+      </I18nProvider>,
+    );
+  });
+
+  return {
+    root: container,
+    unmount: () => {
+      root.unmount();
+      container.remove();
+    },
+  };
+}
+
+/** Clicks an element inside act(). */
+export async function press(element: Element | null): Promise<void> {
+  if (!(element instanceof HTMLElement)) {
+    throw new Error('Nothing to press.');
+  }
+  const { act } = await import('react');
+  await act(async () => {
+    element.click();
+  });
+}
+
 /** The visible text of rendered HTML, whitespace collapsed (for "the screen says …" checks). */
 export function textOf(html: string): string {
   return html
