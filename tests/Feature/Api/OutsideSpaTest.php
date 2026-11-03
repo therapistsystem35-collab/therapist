@@ -31,15 +31,15 @@ it('returns the otp step as JSON and keeps the browser redirect', function (): v
         ->assertJsonPath('redirect', '/verify-reset-otp');
 });
 
-it('returns the booking landing as JSON and keeps the html page', function (): void {
+it('returns the booking landing as JSON and keeps the html host', function (): void {
     [, , $slug] = publicFlowSetUp();
 
-    $this->get("/book/{$slug}")->assertOk()->assertSee('tlb-choice', false);
+    expect(bookingScreen($this->get("/book/{$slug}")->assertOk())['screen'])->toBe('landing');
 
     $this->getJson("/book/{$slug}")
         ->assertOk()
         ->assertJsonPath('screen', 'landing')
-        ->assertJsonStructure(['copy' => ['landing'], 'props']);
+        ->assertJsonStructure(['props' => ['header']]);
 });
 
 it('returns the next booking step as JSON instead of following the redirect', function (): void {

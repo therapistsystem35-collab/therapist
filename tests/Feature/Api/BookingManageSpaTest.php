@@ -3,10 +3,11 @@
 declare(strict_types=1);
 
 /**
- * The manage link stays the rendered page. JSON is opt-in via Accept: application/json.
+ * The manage link is the React booking host with the screen embedded. JSON is opt-in via Accept: application/json.
  */
 
 require_once __DIR__.'/../Domains/Booking/Support/CreateRequestTestHelpers.php';
+require_once __DIR__.'/../Domains/Booking/Support/BookingScreenTestHelpers.php';
 
 beforeEach(function (): void {
     $this->withoutVite();
@@ -18,7 +19,7 @@ it('keeps the manage page as html and returns the same screen as JSON', function
     createRequestPhone($therapist);
     $token = createRequestSubmit($therapist, $locations[0])->plainToken;
 
-    $this->get("/booking/{$token}")->assertOk()->assertSee('data-state="pending"', false);
+    expect(bookingProps($this->get("/booking/{$token}")->assertOk())['view']['state'])->toBe('pending');
 
     $this->getJson("/booking/{$token}")
         ->assertOk()
@@ -57,5 +58,5 @@ it('serves the manage host on its real URL', function (): void {
     createRequestPhone($therapist);
     $token = createRequestSubmit($therapist, $locations[0])->plainToken;
 
-    $this->get("/booking/{$token}")->assertOk()->assertSee('data-state="pending"', false);
+    expect(bookingProps($this->get("/booking/{$token}")->assertOk())['view']['state'])->toBe('pending');
 });

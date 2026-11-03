@@ -68,9 +68,13 @@ it('enforces the strict policy on every step of the public booking flow', functi
     $details = $this->get("/book/{$slug}/details")->assertOk();
     assertStrictCsp($details);
 
-    // The details step carries the Turnstile scripts, both with the nonce.
-    expect($details->getContent())->toContain('https://challenges.cloudflare.com/turnstile/v0/api.js')
-        ->and(substr_count((string) $details->getContent(), '<script'))->toBeGreaterThanOrEqual(3);
+    // The details step loads Turnstile from React (lib/auth/useTurnstile.ts): the policy allows its host,
+    // and the script takes the request's nonce from the csp-nonce meta.
+    $policy = (string) $details->headers->get('Content-Security-Policy');
+    preg_match("/'nonce-([A-Za-z0-9+\/=_-]+)'/", $policy, $nonce);
+    expect(bookingScreen($details)['turnstile_enabled'])->toBeTrue()
+        ->and($policy)->toMatch('#script-src [^;]*https://challenges\.cloudflare\.com#')
+        ->and($details->getContent())->toContain('<meta name="csp-nonce" content="'.$nonce[1].'"');
 
     publicFlowNewDetails($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
     assertStrictCsp($this->get("/book/{$slug}/review")->assertOk());
