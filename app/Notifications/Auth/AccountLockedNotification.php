@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Notifications\Auth;
 
+use App\Notifications\Auth\Mail\AccountLockedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 final class AccountLockedNotification extends Notification implements ShouldQueue
@@ -24,14 +24,8 @@ final class AccountLockedNotification extends Notification implements ShouldQueu
     /**
      * @param  mixed  $notifiable
      */
-    public function toMail($notifiable): MailMessage
+    public function toMail($notifiable): AccountLockedMail
     {
-        return (new MailMessage)
-            ->subject('Your TheraLink account was temporarily locked')
-            ->greeting('Hello,')
-            ->line('We noticed repeated failed login attempts on your TheraLink account.')
-            ->line('For your protection, sign-in has been temporarily locked.')
-            ->line('If this was you, wait a few minutes and try again. If not, contact your administrator.')
-            ->salutation('— The TheraLink Team');
+        return (new AccountLockedMail)->to($notifiable->routeNotificationFor('mail', $this));
     }
 }

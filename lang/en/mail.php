@@ -2,6 +2,25 @@
 
 // React Email templates (resources/js/mail). The booking emails read booking_mail.php.
 return [
+    // The account emails (password reset code, account locked).
+    'auth' => [
+        'brand' => 'TheraLink',
+        'greeting' => 'Hello,',
+        'sign_off' => '— The TheraLink Team',
+        'copyright' => '© :year TheraLink. All rights reserved.',
+    ],
+    'reset_code' => [
+        'subject' => 'Your TheraLink Verification Code',
+        'code' => 'Your TheraLink password reset code is:',
+        'expires' => 'This code expires in 10 minutes. Do not share it with anyone.',
+        'ignore' => 'If you did not request this, ignore this message.',
+    ],
+    'account_locked' => [
+        'subject' => 'Your TheraLink account was temporarily locked',
+        'attempts' => 'We noticed repeated failed login attempts on your TheraLink account.',
+        'locked' => 'For your protection, sign-in has been temporarily locked.',
+        'advice' => 'If this was you, wait a few minutes and try again. If not, contact your administrator.',
+    ],
     'case_report' => [
         'subject' => 'Your TheraLink case report',
         'title' => 'Your TheraLink case report',

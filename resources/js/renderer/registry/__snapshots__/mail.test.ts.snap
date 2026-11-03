@@ -1,5 +1,81 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`registry/mail.ts (mail) > account-locked renders its fixture (ar) 1`] = `
+"html[dir=rtl lang=ar]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                            p[style]
+                            p[style]
+                            p[style]
+                            p[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                              a[href style target]
+                            p[style]"
+`;
+
+exports[`registry/mail.ts (mail) > account-locked renders its fixture (en) 1`] = `
+"html[dir=ltr lang=en]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                            p[style]
+                            p[style]
+                            p[style]
+                            p[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                              a[href style target]
+                            p[style]"
+`;
+
 exports[`registry/mail.ts (mail) > booking-therapist renders its fixture (ar) 1`] = `
 "html[dir=rtl lang=ar]
   head
@@ -471,5 +547,83 @@ exports[`registry/mail.ts (mail) > neglected-report renders its fixture (en) 1`]
                             p[style]
                             p[style]
                             p[style]
+                            p[style]"
+`;
+
+exports[`registry/mail.ts (mail) > reset-code renders its fixture (ar) 1`] = `
+"html[dir=rtl lang=ar]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                            p[style]
+                              strong
+                            p[style]
+                            p[style]
+                            p[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                              a[href style target]
+                            p[style]"
+`;
+
+exports[`registry/mail.ts (mail) > reset-code renders its fixture (en) 1`] = `
+"html[dir=ltr lang=en]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                            p[style]
+                              strong
+                            p[style]
+                            p[style]
+                            p[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                              a[href style target]
                             p[style]"
 `;

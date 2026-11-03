@@ -77,8 +77,10 @@ test('every mailable and mail notification has a fixture case', function (): voi
     }
     sort($classes);
 
+    // The two auth notifications send AccountLockedMail and ResetPasswordCodeMail (their fixture cases
+    // are account-locked-notification and reset-password-notification).
     expect($classes)->toBe([
-        'AccountLockedNotification',
+        'AccountLockedMail',
         'BookingCancelledByPatientMail',
         'BookingConfirmedMail',
         'BookingRequestMail',
@@ -86,7 +88,7 @@ test('every mailable and mail notification has a fixture case', function (): voi
         'ContactSubmissionMail',
         'MonthlyNeglectedCasesReportMail',
         'PatientCaseReportMail',
-        'ResetPasswordNotification',
+        'ResetPasswordCodeMail',
     ]);
 });
 

@@ -1,0 +1,8 @@
+{
+    "template": "account-locked",
+    "locale": "en",
+    "props": {
+        "appUrl": "https://theralink.test",
+        "year": 2026
+    }
+}

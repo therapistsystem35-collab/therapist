@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Notifications\Auth;
 
+use App\Notifications\Auth\Mail\ResetPasswordCodeMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class ResetPasswordNotification extends Notification
@@ -27,14 +27,8 @@ class ResetPasswordNotification extends Notification
     /**
      * @param  mixed  $notifiable
      */
-    public function toMail($notifiable): MailMessage
+    public function toMail($notifiable): ResetPasswordCodeMail
     {
-        return (new MailMessage)
-            ->subject('Your TheraLink Verification Code')
-            ->greeting('Hello,')
-            ->line("Your TheraLink password reset code is: **{$this->otp}**")
-            ->line('This code expires in 10 minutes. Do not share it with anyone.')
-            ->line('If you did not request this, ignore this message.')
-            ->salutation('— The TheraLink Team');
+        return (new ResetPasswordCodeMail($this->otp))->to($notifiable->routeNotificationFor('mail', $this));
     }
 }
