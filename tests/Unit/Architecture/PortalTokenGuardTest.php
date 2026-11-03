@@ -167,3 +167,55 @@ function portalTokenCounts(): array
 test('portals use tokens: no color literals and no stray primary declarations', function (): void {
     expect(portalTokenCounts())->toBe(['hex' => 0, 'functional' => 0, 'primary' => 0]);
 });
+
+/**
+ * @return list<string>
+ */
+function portalTokenSidebarNames(): array
+{
+    return [
+        '--sidebar',
+        '--sidebar-foreground',
+        '--sidebar-border',
+        '--sidebar-primary',
+        '--sidebar-primary-foreground',
+        '--sidebar-accent',
+        '--sidebar-accent-foreground',
+        '--sidebar-ring',
+    ];
+}
+
+/**
+ * Token blocks (a dark-theme selector whose body declares custom properties) that miss a sidebar token.
+ *
+ * @return list<string> "file: selector: --token"
+ */
+function portalTokenDarkSidebarGaps(): array
+{
+    $styles = dirname(__DIR__, 3).'/resources/js/spa/styles';
+    $gaps = [];
+
+    foreach (glob($styles.'/*.css') ?: [] as $file) {
+        preg_match_all('/([^{}]*data-theme="dark"[^{}]*)\{([^{}]*)\}/', (string) file_get_contents($file), $blocks, PREG_SET_ORDER);
+
+        foreach ($blocks as [, $selector, $body]) {
+            if (preg_match('/^\s*--[\w-]+\s*:/m', $body) !== 1) {
+                continue;
+            }
+
+            foreach (portalTokenSidebarNames() as $token) {
+                if (preg_match('/(?<![\w-])'.preg_quote($token, '/').'\s*:/', $body) !== 1) {
+                    $gaps[] = basename($file).': '.trim($selector).': '.$token;
+                }
+            }
+        }
+    }
+
+    sort($gaps);
+
+    return $gaps;
+}
+
+test('every dark token block defines every sidebar token', function (): void {
+    expect(portalTokenDarkSidebarGaps())->toBe([]);
+});

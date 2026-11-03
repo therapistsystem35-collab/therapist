@@ -32,6 +32,18 @@
     --border: #e5e7eb;
     --input: #e5e7eb;
     --ring: var(--primary);
+    /*
+     * Shell sidebar. sidebar-accent is the hover row; sidebar-primary is the active row
+     * (in this app, not shadcn's brand tile). Physio themes override all of them.
+     */
+    --sidebar: var(--background);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+    --sidebar-primary: color-mix(in srgb, var(--primary) 12%, var(--background));
+    --sidebar-primary-foreground: var(--primary);
+    --sidebar-accent: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-ring: var(--ring);
     /* shadcn base radius. rounded-sm/md/lg/xl and the control/card radii derive from it. */
     --radius: 0.75rem;
 
@@ -74,6 +86,11 @@
     --color-sidebar: var(--sidebar);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-ring: var(--sidebar-ring);
 
     /* Old names, kept until Phase 9 so today's classes render unchanged. */
     --color-surface: var(--background);

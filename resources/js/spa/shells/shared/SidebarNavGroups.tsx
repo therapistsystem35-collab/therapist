@@ -1,96 +1,97 @@
 import { useLocation } from 'react-router-dom';
 import { Badge } from '@/components/common/Badge';
-import { Collapsible, useCollapsibleOpen } from '@/components/common/Collapsible';
-import { ChevronRightIcon } from '@/components/common/icons';
-import { Tooltip } from '@/components/common/Tooltip';
+import {
+  SidebarCollapsibleGroup,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebarCollapsed,
+} from '@/components/common/layout/Sidebar';
 import { filamentPath, isActivePath } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { ContactSubmissionBadge, NotificationBadge } from './NavBadges';
 import { NavIcon } from './NavIcon';
 import { ShellLink } from './ShellLink';
-import { useShellChrome } from './shellChrome';
 
-/** Sidebar groups. A collapsible group stays open while one of its items is the current page. */
+/**
+ * Sidebar groups. A collapsible group stays open while one of its items is the current page.
+ * On the collapsed rail every group renders open, so every item keeps its icon.
+ */
 export function SidebarNavGroups({ shell }: { shell: ShellData }) {
   const currentPath = filamentPath(useLocation().pathname);
-  const { collapsed } = useShellChrome();
+  const collapsed = useSidebarCollapsed();
 
   return (
-    <div className="flex flex-col gap-1 px-2 py-1">
+    <>
       {shell.navigation.map((group, index) => {
         const groupIsActive = group.items.some((item) => isActivePath(item.active_paths, currentPath));
         const menu = (
-          <ul className="flex flex-col gap-0.5">
+          <SidebarMenu>
             {group.items.map((item) => (
               <NavItem key={`${item.url ?? 'ghost'}${item.label}`} item={item} shell={shell} active={isActivePath(item.active_paths, currentPath)} collapsed={collapsed} />
             ))}
-          </ul>
+          </SidebarMenu>
         );
 
-        if (collapsed || !group.collapsible) {
+        if (collapsed || !group.collapsible || !group.label) {
           return (
-            <div key={group.label ?? `group-${index}`}>
-              {!collapsed && group.label ? <p className="truncate px-2 py-1 text-label font-medium text-foreground/80">{group.label}</p> : null}
+            <SidebarGroup key={group.label ?? `group-${index}`}>
+              {group.label ? <SidebarGroupLabel>{group.label}</SidebarGroupLabel> : null}
               {menu}
-            </div>
+            </SidebarGroup>
           );
         }
 
         return (
-          <Collapsible key={groupIsActive ? `${group.label}-active` : (group.label ?? `group-${index}`)} defaultOpen={groupIsActive || !group.collapsed} persistKey={group.persist_key} forceOpen={groupIsActive}>
-            <Collapsible.Trigger>
-              <span className="truncate">{group.label}</span>
-              <GroupChevron />
-            </Collapsible.Trigger>
-            <Collapsible.Content>{menu}</Collapsible.Content>
-          </Collapsible>
+          <SidebarCollapsibleGroup
+            key={groupIsActive ? `${group.label}-active` : group.label}
+            label={group.label}
+            defaultOpen={groupIsActive || !group.collapsed}
+            persistKey={group.persist_key}
+            forceOpen={groupIsActive}
+          >
+            {menu}
+          </SidebarCollapsibleGroup>
         );
       })}
-    </div>
-  );
-}
-
-function GroupChevron() {
-  const open = useCollapsibleOpen();
-  return (
-    <ChevronRightIcon className={`ml-auto size-3.5 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
+    </>
   );
 }
 
 function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell: ShellData; active: boolean; collapsed: boolean }) {
-  const row = `flex min-w-0 items-center gap-2 rounded-control px-2 py-2 text-control ${
-    active ? 'bg-[color-mix(in_srgb,var(--primary)_12%,var(--background))] text-primary' : 'text-foreground hover:bg-[color-mix(in_srgb,var(--muted-foreground)_12%,transparent)]'
-  } ${collapsed ? 'justify-center' : ''}`;
+  const label = item.ghost ? 'Upgrading' : item.label;
 
-  const body = (
-    <>
-      <NavIcon name={item.icon} size="sm" />
-      {collapsed ? null : <span className="truncate">{item.label}</span>}
-      {collapsed ? null : item.badge === 'notifications' ? <NotificationBadge panel={shell.panel} initial={shell.badges.notifications} /> : null}
-      {collapsed ? null : item.badge === 'contact-submissions' ? <ContactSubmissionBadge initial={shell.badges.contact_submissions} /> : null}
-    </>
-  );
-
-  const link = item.ghost ? (
-    <span className={`${row} text-muted-foreground`} aria-disabled="true" data-nav-ghost="upgrading">
-      {body}
-      {collapsed ? null : <Badge>Upgrading</Badge>}
-    </span>
-  ) : (
-    <ShellLink href={item.url ?? shell.urls.dashboard} className={row} aria-current={active ? 'page' : undefined} target={item.new_tab ? '_blank' : undefined} rel={item.new_tab ? 'noopener noreferrer' : undefined}>
-      {body}
-    </ShellLink>
-  );
-
-  if (!collapsed) {
-    return <li>{link}</li>;
+  if (item.ghost) {
+    return (
+      <SidebarMenuItem>
+        <SidebarMenuButton asChild tooltip={label}>
+          <span aria-disabled="true" data-nav-ghost="upgrading">
+            <NavIcon name={item.icon} size="sm" />
+            {collapsed ? null : <span className="truncate">{item.label}</span>}
+            {collapsed ? null : <Badge>Upgrading</Badge>}
+          </span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
   }
 
   return (
-    <li>
-      <Tooltip label={item.ghost ? 'Upgrading' : item.label} side="right">
-        {link}
-      </Tooltip>
-    </li>
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={active} tooltip={label}>
+        <ShellLink
+          href={item.url ?? shell.urls.dashboard}
+          aria-current={active ? 'page' : undefined}
+          target={item.new_tab ? '_blank' : undefined}
+          rel={item.new_tab ? 'noopener noreferrer' : undefined}
+        >
+          <NavIcon name={item.icon} size="sm" />
+          <span className="truncate">{item.label}</span>
+          {collapsed ? null : item.badge === 'notifications' ? <NotificationBadge panel={shell.panel} initial={shell.badges.notifications} /> : null}
+          {collapsed ? null : item.badge === 'contact-submissions' ? <ContactSubmissionBadge initial={shell.badges.contact_submissions} /> : null}
+        </ShellLink>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   );
 }

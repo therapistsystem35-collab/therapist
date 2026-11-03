@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useSidebarCollapsed } from '@/components/common/layout/Sidebar';
 import type { ShellData } from '../../lib/shell/types';
 import { ShellLink } from './ShellLink';
-import { useShellChrome } from './shellChrome';
 
 /** Full logo when the sidebar is expanded, square icon when it is collapsed. Light artwork when the theme is white. */
 const LOGO_WIDTH = 703;
@@ -21,7 +21,7 @@ function useDocumentTheme(): string {
 }
 
 export function SidebarBrandHeader({ shell }: { shell: ShellData }) {
-  const { collapsed } = useShellChrome();
+  const collapsed = useSidebarCollapsed();
   const theme = useDocumentTheme();
   const { brand } = shell;
   const light = theme === 'white';

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { EllipsisIcon, Icon, LogOutIcon, XIcon } from '@/components/common/icons';
+import { EllipsisIcon, Icon, LogOutIcon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';
+import { Drawer } from '@/components/common/Drawer';
 import { filamentPath, isActivePath, pathMatches } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { LogoutForm } from './LogoutForm';
@@ -79,39 +80,31 @@ export function MobileNav({
         )}
       </nav>
 
-      {moreOpen && (
-        <div className="fixed inset-0 z-40 flex items-end bg-[color-mix(in_srgb,black_45%,transparent)] md:hidden" onClick={() => setMoreOpen(false)}>
-          <div role="dialog" aria-label="More" className="max-h-[80vh] w-full overflow-auto rounded-t-card border border-border bg-surface p-4 shadow-overlay" onClick={(event) => event.stopPropagation()}>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-control font-medium text-foreground">More</h2>
-              <Button variant="ghost" size="sm" iconOnly aria-label="Close More menu" onClick={() => setMoreOpen(false)} icon={<Icon icon={XIcon} />}>
-                Close
-              </Button>
-            </div>
-            <div className="flex flex-col gap-1">
-              {rest.map((item) => (
-                <ShellLink
-                  key={item.url}
-                  href={item.url}
-                  className={`flex items-center gap-2 rounded-control px-3 py-2 text-control ${isActive(item) ? 'bg-[color-mix(in_srgb,var(--primary)_12%,var(--background))] text-primary' : 'text-foreground'}`}
-                  aria-current={isActive(item) ? 'page' : undefined}
-                  target={item.new_tab ? '_blank' : undefined}
-                  rel={item.new_tab ? 'noopener noreferrer' : undefined}
-                >
-                  <NavIcon name={item.icon} />
-                  <span>{item.label}</span>
-                </ShellLink>
-              ))}
-            </div>
-            <div className="mt-3 border-t border-border pt-3">
-              <LogoutForm action={shell.urls.logout}>
-                <Button variant="secondary" size="sm" type="submit" icon={<Icon icon={LogOutIcon} />}>
-                  Sign out
-                </Button>
-              </LogoutForm>
-            </div>
+      {mode === 'more' && (
+        <Drawer side="bottom" open={moreOpen} title="More" onClose={() => setMoreOpen(false)}>
+          <div className="flex flex-col gap-1">
+            {rest.map((item) => (
+              <ShellLink
+                key={item.url}
+                href={item.url}
+                className={`flex items-center gap-2 rounded-control px-3 py-2 text-control ${isActive(item) ? 'bg-sidebar-primary text-sidebar-primary-foreground' : 'text-foreground'}`}
+                aria-current={isActive(item) ? 'page' : undefined}
+                target={item.new_tab ? '_blank' : undefined}
+                rel={item.new_tab ? 'noopener noreferrer' : undefined}
+              >
+                <NavIcon name={item.icon} />
+                <span>{item.label}</span>
+              </ShellLink>
+            ))}
           </div>
-        </div>
+          <div className="mt-3 border-t border-border pt-3">
+            <LogoutForm action={shell.urls.logout}>
+              <Button variant="secondary" size="sm" type="submit" icon={<Icon icon={LogOutIcon} />}>
+                Sign out
+              </Button>
+            </LogoutForm>
+          </div>
+        </Drawer>
       )}
     </>
   );

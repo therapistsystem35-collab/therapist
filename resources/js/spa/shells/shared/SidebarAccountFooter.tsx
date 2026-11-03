@@ -1,14 +1,14 @@
 import { Icon, LogOutIcon } from '@/components/common/icons';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
+import { useSidebarCollapsed } from '@/components/common/layout/Sidebar';
 import type { ShellData } from '../../lib/shell/types';
 import { LogoutForm } from './LogoutForm';
 import { ShellLink } from './ShellLink';
-import { useShellChrome } from './shellChrome';
 
 /** Name, email, and sign out at the bottom of the sidebar. The copy hides when the sidebar is collapsed. */
 export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
-  const { collapsed } = useShellChrome();
+  const collapsed = useSidebarCollapsed();
   const { user, urls } = shell;
   const fallback = user.name.slice(0, 1).toUpperCase();
   const identity = (
@@ -24,10 +24,10 @@ export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
   );
 
   return (
-    <div className="mt-auto border-t border-border p-2">
+    <div className="mt-auto border-t border-sidebar-border p-2">
       <div className={`flex items-center gap-2 ${collapsed ? 'flex-col' : ''}`}>
         {urls.settings ? (
-          <ShellLink href={urls.settings} className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-1 py-1 hover:bg-[color-mix(in_srgb,var(--muted-foreground)_12%,transparent)]">
+          <ShellLink href={urls.settings} className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-1 py-1 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
             {identity}
           </ShellLink>
         ) : (

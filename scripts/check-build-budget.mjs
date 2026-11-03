@@ -25,7 +25,8 @@ const BUDGETS = {
   // Every page is a lazy route (shadcn plan Phase 1: main was 635 KB). About +10%, so pages can't creep back in.
   // Phase 5 adds the shell's Radix overlays (tooltip, menu, sheet, dialog) and sonner to main.
   mainEntryJsBytes: 800_000,
-  portalCssBytes: 120_000,
+  // Tailwind emits every class in components/ui. Phases 5-8 (overlays, data display, the shell sidebar) took portals from ~89 KB to ~121 KB.
+  portalCssBytes: 130_000,
 };
 
 const PORTAL_CSS_BASENAMES = ['admin-', 'physio-', 'patient-', 'auth-', 'booking-', 'public-'];

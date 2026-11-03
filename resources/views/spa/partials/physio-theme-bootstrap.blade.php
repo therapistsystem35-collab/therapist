@@ -23,6 +23,11 @@
         --sidebar: #2080be;
         --sidebar-border: rgba(255, 255, 255, 0.18);
         --sidebar-foreground: #ffffff;
+        --sidebar-primary: #ffffff;
+        --sidebar-primary-foreground: #1a6b9e;
+        --sidebar-accent: rgba(255, 255, 255, 0.12);
+        --sidebar-accent-foreground: #ffffff;
+        --sidebar-ring: #ffffff;
         --background: #ffffff;
     }
 
@@ -32,6 +37,11 @@
         --sidebar: #ffffff;
         --sidebar-border: #e5e7eb;
         --sidebar-foreground: #0f172a;
+        --sidebar-primary: color-mix(in srgb, #1a6b9e 12%, #ffffff);
+        --sidebar-primary-foreground: #1a6b9e;
+        --sidebar-accent: color-mix(in srgb, #6b7280 12%, transparent);
+        --sidebar-accent-foreground: #0f172a;
+        --sidebar-ring: #1a6b9e;
         --background: #ffffff;
     }
 
@@ -41,6 +51,11 @@
         --sidebar: #111827;
         --sidebar-border: rgba(255, 255, 255, 0.08);
         --sidebar-foreground: #f8fafc;
+        --sidebar-primary: color-mix(in srgb, #5ba4e0 12%, #0f172a);
+        --sidebar-primary-foreground: #5ba4e0;
+        --sidebar-accent: color-mix(in srgb, #94a3b8 12%, transparent);
+        --sidebar-accent-foreground: #f8fafc;
+        --sidebar-ring: #5ba4e0;
         --background: #0f172a;
     }
 
@@ -60,8 +75,8 @@
         background: var(--background, #ffffff) !important;
     }
 
-    /* Only the sidebar takes the colored / theme chrome. */
-    [data-shell-sidebar],
+    /* Only the sidebar takes the colored / theme chrome. [data-sidebar="sidebar"] is the painted panel (desktop inner div, mobile sheet). */
+    [data-sidebar="sidebar"],
     .laralcn-sidebar-panel__inner {
         background-color: var(--sidebar) !important;
         background-image: none !important;
@@ -69,7 +84,7 @@
         border-color: var(--sidebar-border) !important;
     }
 
-    html[data-theme='colored'] [data-shell-sidebar],
+    html[data-theme='colored'] [data-sidebar="sidebar"],
     html[data-theme='colored'] .laralcn-sidebar-panel__inner {
         background-image: var(--tl-panel-frame-gradient) !important;
         background-color: var(--sidebar) !important;
