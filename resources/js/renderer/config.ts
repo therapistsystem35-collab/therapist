@@ -11,6 +11,11 @@ export interface RendererConfig {
     timeoutsMs: { page: number; mail: number; pdf: number };
     pdfConcurrency: number;
     build: string;
+    /**
+     * `GET /fixture/{kind}/{name}` for the Laravel /_dev previews. Off when NODE_ENV=production
+     * unless RENDERER_FIXTURES=1 (docker-compose.local.yml runs the production image).
+     */
+    fixtures: boolean;
 }
 
 function int(value: string | undefined, fallback: number): number {
@@ -34,5 +39,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): RendererConfig
         },
         pdfConcurrency: int(env.RENDERER_PDF_CONCURRENCY, 2),
         build: typeof __TL_BUILD_ID__ === 'string' ? __TL_BUILD_ID__ : 'dev',
+        fixtures: env.RENDERER_FIXTURES === '1' || (env.RENDERER_FIXTURES !== '0' && env.NODE_ENV !== 'production'),
     };
 }

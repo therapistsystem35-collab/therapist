@@ -21,6 +21,11 @@ describe('registry/index.ts', () => {
         expect(() => assertRegistries({ mail: { welcome: entry } }, ['mail'])).toThrow('has no subject');
     });
 
+    it('requires page templates to be named after their file', () => {
+        expect(() => assertRegistries({ blog: { article: entry } }, [], ['blog'])).toThrow('must be named "blog.<page>"');
+        expect(() => assertRegistries({ blog: { 'blog.article': entry } }, [], ['blog'])).not.toThrow();
+    });
+
     it('serves each track file from the right endpoint only', () => {
         expect(Object.keys(registries.page)).toContain('_health');
         expect(Object.keys(registries.mail)).toContain('_health');

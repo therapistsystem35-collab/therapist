@@ -30,11 +30,14 @@ final class HttpRenderer implements IRenderer
     public function page(string $template, array $props, string $locale): RenderedPage
     {
         $json = $this->post('page', $template, $props, $locale)->json();
+        $html = (string) ($json['html'] ?? '');
 
         return new RenderedPage(
-            html: (string) ($json['html'] ?? ''),
+            html: $html,
             locale: $locale,
             dir: LocaleDirection::for($locale),
+            head: (string) ($json['head'] ?? ''),
+            body: (string) ($json['body'] ?? $html),
         );
     }
 
@@ -52,6 +55,27 @@ final class HttpRenderer implements IRenderer
     public function pdf(string $template, array $props, string $locale): string
     {
         return $this->post('pdf', $template, $props, $locale)->body();
+    }
+
+    public function fixture(string $kind, string $template): array
+    {
+        $token = (string) config('renderer.token');
+
+        if ($token === '') {
+            throw new RendererUnavailableException('The renderer is not configured here (RENDERER_TOKEN is empty).');
+        }
+
+        try {
+            $response = $this->client((int) config('renderer.timeouts.health', 2))
+                ->withHeaders(['X-Renderer-Token' => $token])
+                ->get('/fixture/'.rawurlencode($kind).'/'.rawurlencode($template));
+        } catch (ConnectionException $e) {
+            throw new RendererUnavailableException("The renderer could not be reached for the {$kind} fixture \"{$template}\".", previous: $e);
+        }
+
+        $props = $this->checked($response, $kind, $template)->json('props');
+
+        return is_array($props) ? $props : [];
     }
 
     public function health(): RendererHealth

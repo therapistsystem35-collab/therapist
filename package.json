@@ -4,7 +4,8 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "npm run i18n:build && npm run tokens:build && vite build && vite build --ssr",
+        "build": "npm run i18n:build && npm run tokens:build && vite build && vite build --ssr && npm run prerender",
+        "prerender": "node bootstrap/ssr/renderer.mjs prerender",
         "i18n:build": "php artisan i18n:export",
         "tokens:build": "node scripts/tokens-export.mjs",
         "dev": "vite",

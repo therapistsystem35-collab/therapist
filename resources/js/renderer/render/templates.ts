@@ -5,7 +5,7 @@ import { I18nProvider } from '@/lib/i18n/I18nProvider';
 import { fullCatalog } from '@/lib/i18n/server';
 import type { AnyRegistryEntry } from '../registry/types';
 import { RenderContext, type RenderContextValue } from './context';
-import { ensureDocument, injectHead } from './document';
+import { ensureDocument, injectHead, splitHoisted } from './document';
 
 export interface RenderedMail {
     html: string;
@@ -24,6 +24,21 @@ function element(entry: AnyRegistryEntry, props: object, ctx: RenderContextValue
 /** Page body markup for the host document; the client hydrates it with the same props. */
 export function renderPage(entry: AnyRegistryEntry, props: object, ctx: RenderContextValue): string {
     return renderToString(element(entry, props, ctx));
+}
+
+export interface RenderedPage {
+    /** head + body, as renderToString returned it. */
+    html: string;
+    /** The hoisted `<title>`, `<meta>` and `<link>` tags, for the document `<head>`. */
+    head: string;
+    /** The `#root` markup the browser hydrates. */
+    body: string;
+}
+
+export function renderPageParts(entry: AnyRegistryEntry, props: object, ctx: RenderContextValue): RenderedPage {
+    const html = renderPage(entry, props, ctx);
+
+    return { html, ...splitHoisted(html) };
 }
 
 export async function renderMail(entry: AnyRegistryEntry, props: object, ctx: RenderContextValue): Promise<RenderedMail> {

@@ -20,7 +20,9 @@ const root = path.resolve(__dirname, '..');
 
 const BUDGETS = {
   // shadcn plan after Phase 5 (Radix overlays + sonner) and Phase 8 (sidebar): 4,611 KB. About +8%.
-  viteTotalBytes: 5_100_000,
+  // React-only plan S4 (site client entry, 4,984 KB) adds ~145 KB for the lazy site page chunks of
+  // Tracks B, C and D. Raise it again only on purpose.
+  viteTotalBytes: 5_250_000,
   viteSingleFileBytes: 1_750_000,
   // Every page is a lazy route (shadcn plan Phase 1: main was 635 KB). The shell's Radix overlays
   // (tooltip, menu, sheet, dialog), sonner (Phase 5) and the sidebar (Phase 8) took it to 777.5 KB.

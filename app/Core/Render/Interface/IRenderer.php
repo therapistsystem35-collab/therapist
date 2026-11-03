@@ -30,6 +30,15 @@ interface IRenderer
      */
     public function pdf(string $template, array $props, string $locale): string;
 
+    /**
+     * The fixture props a template is registered with, for the local /_dev previews. The
+     * renderer only serves them outside NODE_ENV=production.
+     *
+     * @param  'page'|'mail'|'pdf'  $kind
+     * @return array<string, mixed>
+     */
+    public function fixture(string $kind, string $template): array;
+
     /** Never throws: an unreachable renderer is reported in the result. */
     public function health(): RendererHealth;
 }

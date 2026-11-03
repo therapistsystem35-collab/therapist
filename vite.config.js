@@ -34,6 +34,8 @@ export default defineConfig(({ isSsrBuild }) => ({
                 // React-only frontend plan S3: the site (marketing, blog, site errors). print.css is not
                 // a browser asset: PrintLayout inlines it (`?inline`) in the renderer bundle.
                 'resources/js/spa/styles/site.css',
+                // S4.1: hydrates the server-rendered site pages (App\Core\Render\SitePage).
+                'resources/js/site/entry-client.tsx',
             ],
             // Node renderer service (8-react-only-frontend-plan.md S1): `vite build --ssr` → bootstrap/ssr/renderer.mjs.
             ssr: 'resources/js/renderer/server.ts',

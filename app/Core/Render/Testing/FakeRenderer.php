@@ -7,6 +7,8 @@ namespace App\Core\Render\Testing;
 use App\Core\Render\DTO\RenderedMail;
 use App\Core\Render\DTO\RenderedPage;
 use App\Core\Render\DTO\RendererHealth;
+use App\Core\Render\Exceptions\RendererException;
+use App\Core\Render\Exceptions\RendererUnavailableException;
 use App\Core\Render\Interface\IRenderer;
 use App\Core\Render\Support\LocaleDirection;
 use PHPUnit\Framework\Assert;
@@ -23,12 +25,52 @@ final class FakeRenderer implements IRenderer
     /** @var list<array{kind: string, template: string, locale: string, props: array<string, mixed>}> */
     private array $rendered = [];
 
+    private bool $down = false;
+
+    /** @var array<string, array<string, mixed>> "{kind}:{template}" => props */
+    private array $fixtures = [];
+
+    /**
+     * What fixture() returns for one template; any other template is unknown.
+     *
+     * @param  'page'|'mail'|'pdf'  $kind
+     * @param  array<string, mixed>  $props
+     */
+    public function withFixture(string $kind, string $template, array $props): self
+    {
+        $this->fixtures["{$kind}:{$template}"] = $props;
+
+        return $this;
+    }
+
+    public function fixture(string $kind, string $template): array
+    {
+        if ($this->down) {
+            throw new RendererUnavailableException("The fake renderer is down ({$kind} fixture \"{$template}\").");
+        }
+
+        return $this->fixtures["{$kind}:{$template}"]
+            ?? throw new RendererException("Renderer {$kind} \"{$template}\" refused (404): No {$kind} template named \"{$template}\".");
+    }
+
+    /** Every render throws RendererUnavailableException until down(false). */
+    public function down(bool $down = true): self
+    {
+        $this->down = $down;
+
+        return $this;
+    }
+
     public function page(string $template, array $props, string $locale): RenderedPage
     {
+        $html = $this->wrap('page', $template, $props, $locale);
+
         return new RenderedPage(
-            html: $this->wrap('page', $template, $props, $locale),
+            html: $html,
             locale: $locale,
             dir: LocaleDirection::for($locale),
+            head: '',
+            body: $html,
         );
     }
 
@@ -96,6 +138,10 @@ final class FakeRenderer implements IRenderer
      */
     private function wrap(string $kind, string $template, array $props, string $locale): string
     {
+        if ($this->down) {
+            throw new RendererUnavailableException("The fake renderer is down ({$kind} \"{$template}\").");
+        }
+
         $this->rendered[] = ['kind' => $kind, 'template' => $template, 'locale' => $locale, 'props' => $props];
 
         return self::payload($template, $props, $locale);

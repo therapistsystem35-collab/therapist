@@ -210,8 +210,8 @@ test('every mailable and mail notification has a fixture case', function (): voi
 
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/app', FilesystemIterator::SKIP_DOTS)) as $file) {
         $source = (string) file_get_contents($file->getPathname());
-        if (preg_match('/extends Mailable\b|new MailMessage\b/', $source) === 1
-            && preg_match('/^(?:final |abstract )?class (\w+)/m', $source, $match) === 1) {
+        if (preg_match('/extends (?:React)?Mailable\b|new MailMessage\b/', $source) === 1
+            && preg_match('/^(?:final )?class (\w+)/m', $source, $match) === 1) {
             $classes[] = $match[1];
         }
     }

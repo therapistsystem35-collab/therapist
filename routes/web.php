@@ -1,39 +1,25 @@
 <?php
 
 use App\Core\Auth\Http\Controllers\ResetPasswordController;
-use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Http\Controllers\Auth\ActivateAccountController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\CspViolationReportController;
-use App\Http\Controllers\PublicSite\AppointmentLinkController;
-use App\Http\Controllers\PublicSite\BlogController;
-use App\Http\Controllers\PublicSite\BlogMediaController;
-use App\Http\Controllers\PublicSite\BlogPreviewController;
-use App\Http\Controllers\PublicSite\BlogSeoController;
-use App\Http\Controllers\PublicSite\BookingManageController;
-use App\Http\Controllers\PublicSite\BookingPublicController;
-use App\Http\Controllers\PublicSite\ContactController;
 use App\Http\Controllers\PublicSite\CsrfTokenController;
-use App\Http\Controllers\PublicSite\ExerciseShareController;
-use App\Http\Controllers\PublicSite\HomeController;
 use App\Http\Controllers\PublicSite\TherapistPhotoController;
-use App\Http\Controllers\PublicSite\WaitingListController;
 use App\Http\Controllers\Rum\WebVitalsBeaconController;
 use App\Http\Controllers\Spa\SpaController;
 use App\Http\Controllers\Webhooks\MetaWhatsAppWebhookController;
 use App\Http\Controllers\Webhooks\TwilioStatusCallbackController;
 use App\Http\Controllers\Whish\WhishCallbackController;
-use App\Http\Middleware\BookingJsonRedirect;
-use App\Http\Middleware\BookingPublicPage;
-use App\Http\Middleware\MarkExerciseShareResponse;
-use App\Http\Middleware\PrivatePageHeaders;
-use App\Http\Middleware\ProtectContactForm;
-use App\Http\Middleware\RedirectArabicBlog;
-use App\Http\Middleware\ResolvePublicLocale;
-use App\Http\Middleware\SetPublicLocale;
 use App\Http\Middleware\VerifyMetaWebhookSignature;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
+
+/*
+| Shared web routes. Each track of 8-react-only-frontend-plan.md owns its own file, loaded from
+| bootstrap/app.php in the same `web` group: routes/site.php (marketing, B), routes/blog.php
+| (blog, C), routes/booking.php (booking, appointment links, exercise share, A).
+*/
 
 Route::post('/csp-violation-report', CspViolationReportController::class)
     ->middleware('throttle:30,1')
@@ -43,59 +29,8 @@ Route::post('/rum/web-vitals', WebVitalsBeaconController::class)
     ->middleware('throttle:60,1')
     ->name('rum.web-vitals');
 
-Route::middleware(['web', ResolvePublicLocale::class])->group(function (): void {
-    Route::any('/', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
-    Route::any('home', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
-    Route::any('about', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
-    Route::any('contact', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
-    Route::any('policies', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
-    Route::any('blog', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
-    Route::any('blog/{slug}', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
-});
-
 Route::middleware('web')->group(function (): void {
-    Route::get('/sitemap.xml', [BlogSeoController::class, 'sitemap'])->name('sitemap');
-    Route::get('/llms.txt', [BlogSeoController::class, 'llms'])->name('llms');
-    Route::get('/media/blog/{postUuid}/{imageUuid}/{variant}.webp', BlogMediaController::class)
-        ->where([
-            'postUuid' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}',
-            'imageUuid' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}',
-            'variant' => 'hero|card',
-        ])
-        ->name('blog.media');
-
-    Route::prefix('{locale}')
-        ->where(['locale' => 'en|ar'])
-        ->middleware([RedirectArabicBlog::class, SetPublicLocale::class])
-        ->group(function (): void {
-            Route::get('/home', HomeController::class)->name('public.home');
-            Route::view('/about', 'public.about')->name('about');
-            Route::view('/policies', 'public.policies')->name('policies');
-            Route::get('/contact', [ContactController::class, 'show'])->name('contact.show');
-            Route::post('/contact', [ContactController::class, 'store'])
-                ->middleware([ProtectContactForm::class, 'throttle:contact'])
-                ->name('contact.store');
-            Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
-            Route::get('/blog/feed', [BlogSeoController::class, 'feed'])->name('blog.feed');
-            Route::get('/blog/category/{slug}', [BlogController::class, 'category'])->name('blog.category');
-            Route::get('/blog/{slug}', [BlogController::class, 'article'])->name('blog.show');
-        });
-
-    Route::get('/blog-preview/{post}', BlogPreviewController::class)
-        ->middleware(['signed', 'auth', EnsureUserIsAdmin::class])
-        ->whereUuid('post')
-        ->name('blog.preview');
-
-    Route::get('/blog-preview/{post}/open', [BlogPreviewController::class, 'open'])
-        ->middleware(['auth', EnsureUserIsAdmin::class])
-        ->whereUuid('post')
-        ->name('blog.preview.open');
-
     Route::get('/csrf-token', CsrfTokenController::class)->name('csrf-token');
-
-    Route::post('/waiting-list', [WaitingListController::class, 'store'])
-        ->middleware('throttle:waiting-list')
-        ->name('waiting-list.store');
 
     Route::post('/webhooks/twilio/status', TwilioStatusCallbackController::class)
         ->middleware('throttle:120,1')
@@ -124,16 +59,6 @@ Route::middleware('web')->group(function (): void {
         ->where('token', '[A-Za-z0-9]+')
         ->name('activate.store');
 });
-
-// Public "Play animation" page of an exercise in a patient's program PDF. No login; the token is the key.
-Route::middleware(['web', MarkExerciseShareResponse::class, 'throttle:exercise-share'])
-    ->prefix('e/{token}')
-    ->where(['token' => '[A-Za-z0-9]{1,128}'])
-    ->group(function (): void {
-        Route::get('/', [ExerciseShareController::class, 'show'])->name('exercise-share.show');
-        Route::get('/media', [ExerciseShareController::class, 'media'])->name('exercise-share.media');
-        Route::get('/download', [ExerciseShareController::class, 'download'])->name('exercise-share.download');
-    });
 
 Route::middleware(array_merge(config('fortify.middleware', ['web']), ['guest:web']))->group(function (): void {
     Route::get('/forgot-password', [PasswordRecoveryController::class, 'showForgotForm'])
@@ -170,17 +95,9 @@ if (app()->isLocal()) {
         ->defaults('panel', 'physio')
         ->defaults('cutover', true)
         ->name('spa.components');
-}
 
-// Map and contact buttons of WhatsApp appointment messages. The code is unguessable, holds no id or
-// phone, and expires 7 days after the appointment.
-Route::middleware([PrivatePageHeaders::class, 'throttle:appointment-links'])
-    ->where(['code' => '[A-Za-z0-9_-]{22}'])
-    ->name('appointment-links.')
-    ->group(function (): void {
-        Route::get('/map/{code}', [AppointmentLinkController::class, 'map'])->name('map');
-        Route::get('/contact/{code}', [AppointmentLinkController::class, 'contact'])->name('contact');
-    });
+    Route::middleware('web')->group(__DIR__.'/dev.php');
+}
 
 // Meta WhatsApp Cloud API webhook: GET subscription check, POST statuses and inbound messages.
 Route::middleware('throttle:meta-webhook')
@@ -198,45 +115,3 @@ Route::get('/avatars/{therapist}/{size}.webp', [TherapistPhotoController::class,
     ->whereNumber('therapist')
     ->where('size', '512|128')
     ->name('therapist-photo');
-
-// Online booking, public flow (spec 7). Outside the {locale} prefix: the language comes from the
-// tl_locale cookie. 404 while BOOKING_ENABLED is off. BookingPublicPage runs before the throttle (its
-// place in the middleware priority list, bootstrap/app.php), so a disabled link is never counted, and
-// before PrivatePageHeaders, so that 404 keeps the default headers. PrivatePageHeaders runs before the
-// throttle, so its 429 is private too.
-Route::middleware([BookingJsonRedirect::class, 'web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public'])
-    ->prefix('book/{slug}')
-    ->where(['slug' => '[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*'])
-    ->name('booking.public.')
-    ->group(function (): void {
-        Route::get('/', [BookingPublicController::class, 'landing'])->name('landing');
-        Route::post('/type', [BookingPublicController::class, 'chooseType'])->name('type');
-        Route::get('/location', [BookingPublicController::class, 'location'])->name('location');
-        Route::post('/location', [BookingPublicController::class, 'chooseLocation'])->name('location.choose');
-        Route::get('/time', [BookingPublicController::class, 'time'])->name('time');
-        Route::post('/time', [BookingPublicController::class, 'chooseSlot'])->name('time.choose');
-        Route::get('/times', [BookingPublicController::class, 'times'])->name('times');
-        Route::get('/details', [BookingPublicController::class, 'details'])->name('details');
-        Route::post('/details', [BookingPublicController::class, 'saveDetails'])->name('details.save');
-        Route::post('/details/new', [BookingPublicController::class, 'continueAsNew'])->name('details.new');
-        Route::get('/code', [BookingPublicController::class, 'code'])->name('code');
-        Route::post('/code', [BookingPublicController::class, 'verifyCode'])->name('code.verify');
-        Route::get('/review', [BookingPublicController::class, 'review'])->name('review');
-        Route::post('/review', [BookingPublicController::class, 'submit'])->name('submit');
-        Route::get('/done', [BookingPublicController::class, 'done'])->name('done');
-        // The language switch of a screen answered straight from a post (a notice, "This time was just taken").
-        Route::get('/screen', [BookingPublicController::class, 'screen'])->name('screen');
-    });
-
-// The patient's private manage link (spec 13). Same wrapper: flag 404 before the throttle, noindex, no
-// referrer, no cache.
-Route::middleware([BookingJsonRedirect::class, 'web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public'])
-    ->prefix('booking/{token}')
-    ->where(['token' => '[A-Za-z0-9_-]{20,128}'])
-    ->name('booking.manage.')
-    ->group(function (): void {
-        Route::get('/', [BookingManageController::class, 'show'])->name('show');
-        Route::get('/cancel/{kind}', [BookingManageController::class, 'confirm'])->where('kind', 'request|appointment')->name('confirm');
-        Route::post('/cancel/{kind}', [BookingManageController::class, 'cancel'])->where('kind', 'request|appointment')->name('cancel');
-        Route::get('/calendar/google', [BookingManageController::class, 'calendar'])->name('calendar');
-    });

@@ -4,12 +4,13 @@ import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import { readConfig, type RendererConfig } from './config';
 import { consoleLogger, type Logger } from './log';
+import { runPrerender } from './prerender';
 import { registries as defaultRegistries } from './registry';
 import type { Registry, RenderKind } from './registry/types';
 import { loadFontCss } from './render/fonts';
 import { TimeoutError, withTimeout } from './render/limit';
 import { BrowserUnavailableError, PdfEngine } from './render/pdf';
-import { renderMail, renderPage, renderPrintDocument } from './render/templates';
+import { renderMail, renderPageParts, renderPrintDocument } from './render/templates';
 
 const KINDS: readonly RenderKind[] = ['page', 'mail', 'pdf'];
 
@@ -108,8 +109,7 @@ async function handleRender(kind: RenderKind, req: IncomingMessage, res: ServerR
 
     try {
         if (kind === 'page') {
-            const html = await withTimeout(Promise.resolve().then(() => renderPage(entry, props.data, ctx)), config.timeoutsMs.page);
-            sendJson(res, 200, { html });
+            sendJson(res, 200, await withTimeout(Promise.resolve().then(() => renderPageParts(entry, props.data, ctx)), config.timeoutsMs.page));
         } else if (kind === 'mail') {
             sendJson(res, 200, await withTimeout(renderMail(entry, props.data, ctx), config.timeoutsMs.mail));
         } else {
@@ -133,6 +133,26 @@ async function handleRender(kind: RenderKind, req: IncomingMessage, res: ServerR
     deps.log.info('rendered', { kind, template, locale, ms: Date.now() - started });
 }
 
+/** The fixture props of one template, for the Laravel /_dev/mail and /_dev/print previews (S4.5). */
+function handleFixture(path: string, req: IncomingMessage, res: ServerResponse, config: RendererConfig, deps: RendererDeps): void {
+    if (req.method !== 'GET') {
+        throw new HttpError(405, 'Use GET.', { allow: 'GET' });
+    }
+    if (!tokenMatches(config.token, req.headers['x-renderer-token'])) {
+        throw new HttpError(401, 'Missing or wrong X-Renderer-Token.');
+    }
+
+    const [, , kind, name] = path.split('/').map((part) => decodeURIComponent(part));
+    const registry = KINDS.includes(kind as RenderKind) ? deps.registries[kind as RenderKind] : undefined;
+    const entry = registry !== undefined && name !== undefined && Object.hasOwn(registry, name) ? registry[name] : undefined;
+
+    if (entry === undefined) {
+        throw new HttpError(404, `No ${kind} template named "${name}".`);
+    }
+
+    sendJson(res, 200, { props: entry.fixture });
+}
+
 export function createRendererServer(config: RendererConfig, deps: RendererDeps): Server {
     return createServer((req, res) => {
         const path = (req.url ?? '/').split('?')[0];
@@ -143,6 +163,12 @@ export function createRendererServer(config: RendererConfig, deps: RendererDeps)
                     throw new HttpError(405, 'Use GET.', { allow: 'GET' });
                 }
                 sendJson(res, 200, { ok: true, browser: deps.pdf.status(), build: config.build });
+
+                return;
+            }
+
+            if (config.fixtures && path.startsWith('/fixture/')) {
+                handleFixture(path, req, res, config, deps);
 
                 return;
             }
@@ -200,5 +226,12 @@ export function start(config: RendererConfig = readConfig(), log: Logger = conso
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    start();
+    if (process.argv[2] === 'prerender') {
+        runPrerender().catch((error: unknown) => {
+            console.error(error);
+            process.exit(1);
+        });
+    } else {
+        start();
+    }
 }

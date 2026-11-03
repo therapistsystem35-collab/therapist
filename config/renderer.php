@@ -47,6 +47,10 @@ return [
         'open_seconds' => 30,
     ],
 
+    // Seconds a server-rendered site page (App\Core\Render\SitePage) stays cached. SitePageCache::forget()
+    // drops a page sooner; a deploy drops every page (the key carries the Vite manifest hash).
+    'site_cache_ttl' => (int) env('RENDERER_SITE_CACHE_TTL', 3600),
+
     // At most one system_errors report per this many seconds while /up sees the renderer degraded.
     'health_report_every_seconds' => 300,
 ];

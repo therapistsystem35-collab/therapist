@@ -17,6 +17,25 @@ export function ensureDocument(html: string, ctx: RenderContextValue): string {
     return `<!DOCTYPE html><html lang="${ctx.locale}" dir="${ctx.dir}"><head><meta charset="utf-8"></head><body>${body}</body></html>`;
 }
 
+const HOISTED = /^\s*(?:<title\b[^>]*>[\s\S]*?<\/title>|<meta\b[^>]*>|<link\b[^>]*>|<base\b[^>]*>)/i;
+
+/**
+ * React 19 `renderToString` emits the tags it hoists (`<title>`, `<meta>`, `<link>`) ahead of
+ * the markup. They belong in the host document's `<head>`; the rest is the `#root` body the
+ * browser hydrates.
+ */
+export function splitHoisted(html: string): { head: string; body: string } {
+    let rest = html;
+    let head = '';
+
+    for (let match = HOISTED.exec(rest); match !== null; match = HOISTED.exec(rest)) {
+        head += match[0].trim();
+        rest = rest.slice(match[0].length);
+    }
+
+    return { head, body: rest };
+}
+
 /** Inserts markup at the end of `<head>` (or creates one). */
 export function injectHead(document: string, markup: string): string {
     if (markup === '') {

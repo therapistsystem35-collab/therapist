@@ -75,7 +75,8 @@ describe('renderer server', () => {
         const res = await post('/page', health());
 
         expect(res.status).toBe(200);
-        expect(await res.json()).toEqual({ html: '<main data-template="_health"><p>hello</p></main>' });
+        const page = '<main data-template="_health"><p>hello</p></main>';
+        expect(await res.json()).toEqual({ html: page, head: '', body: page });
     });
 
     it('renders a mail with html, text and subject, rtl for Arabic', async () => {
@@ -125,6 +126,28 @@ describe('renderer server', () => {
         expect(wrongMethod.status).toBe(405);
         expect(wrongMethod.headers.get('allow')).toBe('POST');
         expect((await fetch(`${base}/nope`)).status).toBe(404);
+    });
+
+    it('serves a template fixture for the /_dev previews, with the token', async () => {
+        const get = (path: string, token: string | null = TOKEN) =>
+            fetch(base + path, { headers: token === null ? {} : { 'x-renderer-token': token } });
+
+        const res = await get('/fixture/mail/_health');
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ props: { message: 'renderer ok' } });
+
+        expect((await get('/fixture/mail/_health', null)).status).toBe(401);
+        expect((await get('/fixture/mail/nope')).status).toBe(404);
+        expect((await get('/fixture/mail/_broken')).status).toBe(404);
+        expect((await get('/fixture/page/_broken')).status).toBe(200);
+        expect((await get('/fixture/other/_health')).status).toBe(404);
+    });
+
+    it('has no fixture endpoint in production', () => {
+        expect(readConfig({ NODE_ENV: 'production' }).fixtures).toBe(false);
+        expect(readConfig({ NODE_ENV: 'production', RENDERER_FIXTURES: '1' }).fixtures).toBe(true);
+        expect(readConfig({ NODE_ENV: 'development' }).fixtures).toBe(true);
+        expect(readConfig({ NODE_ENV: 'development', RENDERER_FIXTURES: '0' }).fixtures).toBe(false);
     });
 
     it.runIf(chromium === undefined)('returns 503 for a PDF when Chromium is not available', async () => {

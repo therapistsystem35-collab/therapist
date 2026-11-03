@@ -157,6 +157,8 @@ services:
       - .:/var/www/html
     environment:
       RENDERER_TOKEN: "${RENDERER_TOKEN:-local-renderer-token}"
+      # Template fixtures for the /_dev/mail and /_dev/print previews (never set in production).
+      RENDERER_FIXTURES: "1"
     command: node bootstrap/ssr/renderer.mjs
 
 

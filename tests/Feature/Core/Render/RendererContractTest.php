@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Render\Exceptions\RendererException;
 use App\Core\Render\Exceptions\RendererValidationException;
 use App\Core\Render\Interface\IRenderer;
 use App\Core\Render\Services\HttpRenderer;
@@ -43,6 +44,8 @@ it('renders the _health page, mail and pdf', function (string $locale, string $d
     $pdf = $renderer->pdf('_health', ['message' => 'renderer contract'], $locale);
 
     expect($page->html)->toBe('<main data-template="_health"><p>renderer contract</p></main>')
+        ->and($page->head)->toBe('')
+        ->and($page->body)->toBe($page->html)
         ->and($mail->subject)->toBe('renderer contract')
         ->and($mail->text)->toBe('renderer contract')
         ->and($mail->html)->toContain("dir=\"{$dir}\"")
@@ -51,6 +54,11 @@ it('renders the _health page, mail and pdf', function (string $locale, string $d
     'en' => ['en', 'ltr'],
     'ar' => ['ar', 'rtl'],
 ])->group('renderer');
+
+it('serves template fixtures outside production for the /_dev previews', function (): void {
+    expect(app(IRenderer::class)->fixture('mail', '_health'))->toBe(['message' => 'renderer ok'])
+        ->and(fn () => app(IRenderer::class)->fixture('mail', 'no-such-template'))->toThrow(RendererException::class);
+})->group('renderer');
 
 it('maps a schema failure to a validation exception', function (): void {
     expect(fn () => app(IRenderer::class)->page('_health', [], 'en'))

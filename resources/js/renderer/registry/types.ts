@@ -24,6 +24,28 @@ export interface RegistryEntry<P extends object = object> {
     fixture: P;
     /** Prerendered at build time (S4.2) instead of on request. */
     static?: boolean;
+    /** Static pages: the locales to prerender (default both). */
+    locales?: Locale[];
+    /**
+     * Static pages: the props the build renders with (default `fixture`). There is no
+     * Laravel at build time, so links are root-relative (`/en/contact`).
+     */
+    staticProps?: (locale: Locale) => P;
+    /**
+     * Static pages: the file under public/build, without `.html`
+     * (default `site/{locale}/{name}`). Track D sets `errors/{code}`.
+     */
+    output?: (locale: Locale) => string;
+    /**
+     * Static pages: `false` writes plain HTML with no script and the CSS inlined
+     * (the 500/502/503 pages nginx serves when PHP is down). Default true.
+     */
+    hydrate?: boolean;
+    /**
+     * Page templates: translation groups the browser loads before hydrating.
+     * Default `['site', <registry file>]`.
+     */
+    groups?: string[];
     /** Required for mail templates. */
     subject?: (props: P, locale: Locale) => string;
     /** Print templates only. */

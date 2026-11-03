@@ -19,7 +19,8 @@
             "@/*": ["./resources/js/spa/*"],
             "@site/*": ["./resources/js/site/*"],
             "@mail/*": ["./resources/js/mail/*"],
-            "@print/*": ["./resources/js/print/*"]
+            "@print/*": ["./resources/js/print/*"],
+            "@renderer/*": ["./resources/js/renderer/*"]
         }
     },
     "include": ["resources/js/spa", "resources/js/documents", "resources/js/site", "resources/js/mail", "resources/js/print"]
