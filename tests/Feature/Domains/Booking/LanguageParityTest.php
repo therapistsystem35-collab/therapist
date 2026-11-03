@@ -106,13 +106,22 @@ it('has every translation key the screens build at run time, in both languages',
     }
 });
 
-it('uses only translation keys that exist for the mail views', function (): void {
+it('uses only translation keys that exist in both languages in the therapist booking email', function (): void {
     $en = flatLang('booking_mail', 'en');
-    $text = (string) file_get_contents(resource_path('views/mail/booking-therapist.blade.php')).(string) file_get_contents(resource_path('views/mail/booking-therapist-text.blade.php'));
-    preg_match_all("/__\\('booking_mail\\.([a-z0-9_.]+)'/", $text, $direct);
+    $ar = flatLang('booking_mail', 'ar');
+    $source = (string) file_get_contents(resource_path('js/mail/BookingTherapistMail.tsx'));
+    preg_match_all("/\\bt\\('booking_mail\\.([a-z0-9_.]+)'/", $source, $direct);
 
+    expect($direct[1])->not->toBeEmpty();
     foreach ($direct[1] as $key) {
-        expect($en)->toHaveKey($key);
+        expect($en)->toHaveKey($key)->and($ar)->toHaveKey($key);
+    }
+
+    // `booking_mail.${kind}.subject|line|button`, for every kind the Mailables send.
+    foreach (['request', 'confirmed', 'cancelled'] as $kind) {
+        foreach (['subject', 'line', 'button'] as $part) {
+            expect($en)->toHaveKey("{$kind}.{$part}")->and($ar)->toHaveKey("{$kind}.{$part}");
+        }
     }
 });
 
@@ -187,7 +196,12 @@ it('switches language by link and remembers it in the cookie across pages', func
 it('sends the therapist emails in Arabic when the locale is Arabic and keeps phone numbers left to right', function (): void {
     $mail = new App\Domains\Booking\Mail\BookingCancelledByPatientMail('د. حداد', 'أحمد', 'Wed, Nov 4', '10:00 AM', 45, 'عيادة', true, 'https://x.example', 'ar');
 
-    $html = $mail->render();
+    $mail->render();
+    $call = collect(app(App\Core\Render\Interface\IRenderer::class)->rendered())->last();
 
-    expect($html)->toContain('dir="rtl"')->toContain('ألغى أحمد الموعد');
+    // The Arabic HTML itself: tests/Feature/Mail/MailRendererContractTest.php (booking-cancelled-by-patient.ar).
+    expect($call['template'])->toBe('booking-therapist')
+        ->and($call['locale'])->toBe('ar')
+        ->and(App\Core\Render\Testing\FakeRenderer::payload($call['template'], $call['props'], $call['locale']))->toContain('"dir":"rtl"')
+        ->and($mail->envelope()->subject)->toContain('ألغى أحمد الموعد');
 });

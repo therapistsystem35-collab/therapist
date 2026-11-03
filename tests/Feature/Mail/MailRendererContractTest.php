@@ -13,7 +13,7 @@ use App\Core\Render\Interface\IRenderer;
 | renderer-contract job runs it against the renderer image. Locally:
 |   RENDERER_URL=http://renderer:3100 RENDERER_TOKEN=… php artisan test --group=renderer tests/Feature/Mail
 |
-| Every mail converted to React Email (it has tests/Fixtures/mail/props/{case}.json)
+| Every mail (each is React Email, with tests/Fixtures/mail/props/{case}.json)
 | keeps every fact of tests/Fixtures/mail/{case}.json with the real HTML and text,
 | inlines its styles, and is right to left in Arabic.
 |
@@ -44,9 +44,7 @@ dataset('react mails', fn (): array => array_combine(
 ));
 
 it('renders the mail with the facts of its fixture', function (string $name): void {
-    if (! mailContractIsReact($name)) {
-        $this->markTestSkipped("{$name} is still Blade.");
-    }
+    expect(mailContractIsReact($name))->toBeTrue("{$name} has no props fixture");
 
     $email = mailContractSend($name);
     $facts = mailContractFacts($email);
@@ -66,9 +64,7 @@ it('renders the mail with the facts of its fixture', function (string $name): vo
 })->with('react mails')->group('renderer');
 
 it('inlines every style and sets the direction of the locale', function (string $name): void {
-    if (! mailContractIsReact($name)) {
-        $this->markTestSkipped("{$name} is still Blade.");
-    }
+    expect(mailContractIsReact($name))->toBeTrue("{$name} has no props fixture");
 
     $html = (string) mailContractSend($name)->getHtmlBody();
     $dir = str_ends_with($name, '.ar') ? 'rtl' : 'ltr';

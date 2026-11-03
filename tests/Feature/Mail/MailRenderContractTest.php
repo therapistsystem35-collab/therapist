@@ -17,7 +17,7 @@ use App\Core\Mail\ReactMailable;
 | part, the visible HTML text and every link. Recipients are the ones the message
 | itself sets; the caller's Mail::to() is the fixed test address.
 |
-| A Blade mail is checked in full here. A React Email mail renders through the
+| Strict since E.2: every mail is a React Email template. It renders through the
 | FakeRenderer in Pest, so here it keeps its envelope facts and sends the props in
 | tests/Fixtures/mail/props; its body (text, HTML text, links, inlined styles,
 | dir) is checked against the real renderer in MailRendererContractTest.
@@ -36,13 +36,12 @@ dataset('mails', fn (): array => array_combine(
 ));
 
 test('records the mail fixtures', function (string $name): void {
-    $facts = mailContractFacts(mailContractSend($name));
+    mailContractSend($name);
     $call = mailContractRenderCall();
 
-    // A React mail's body facts come from the real renderer (MailRendererContractTest).
-    $call === null
-        ? writeJsonFixture("tests/Fixtures/mail/{$name}.json", $facts)
-        : writeJsonFixture(mailContractPropsFixture($name), $call);
+    // The body facts come from the real renderer (MailRendererContractTest).
+    expect($call)->not->toBeNull("{$name} rendered no React mail");
+    writeJsonFixture(mailContractPropsFixture($name), $call);
 })->with('mails')->skip(fn (): bool => ! recordingFixtures(), 'Set RECORD_FIXTURES=1 to record.');
 
 test('mail keeps the facts of its fixture', function (string $name): void {
@@ -53,14 +52,8 @@ test('mail keeps the facts of its fixture', function (string $name): void {
     expect($fixture['subject'])->not->toBe('')
         ->and($fixture['text'] ?? $fixture['html_text'])->not->toBeEmpty();
 
-    if ($call === null) {
-        expect(mailContractIsReact($name))->toBeFalse("{$name} has a props fixture but rendered no React mail")
-            ->and($facts)->toBe($fixture);
-
-        return;
-    }
-
-    expect(mailContractEnvelopeFacts($facts))->toBe(mailContractEnvelopeFacts($fixture))
+    expect($call)->not->toBeNull("{$name} rendered no React mail")
+        ->and(mailContractEnvelopeFacts($facts))->toBe(mailContractEnvelopeFacts($fixture))
         ->and($call)->toBe(readJsonFixture(mailContractPropsFixture($name)));
 })->with('mails');
 
@@ -93,9 +86,7 @@ test('every mailable and mail notification has a fixture case', function (): voi
 });
 
 test('mail is rendered by a react email template', function (string $name): void {
-    if (! mailContractIsReact($name)) {
-        $this->markTestSkipped("{$name} is still Blade (Track E of 8-react-only-frontend-plan.md).");
-    }
+    expect(mailContractIsReact($name))->toBeTrue("{$name} has no props fixture");
 
     mailContractSend($name);
     $call = mailContractRenderCall();
@@ -106,3 +97,19 @@ test('mail is rendered by a react email template', function (string $name): void
         ->and($registry)->toMatch('/[\'"]?'.preg_quote($call['template'], '/').'[\'"]?\s*:\s*defineEntry\(/')
         ->and(is_subclass_of(mailContractClass($name), ReactMailable::class))->toBeTrue();
 })->with('mails');
+
+test('no mail view, markdown mail or MailMessage is left', function (): void {
+    $root = dirname(__DIR__, 3);
+    $found = [];
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/app', FilesystemIterator::SKIP_DOTS)) as $file) {
+        $source = (string) file_get_contents($file->getPathname());
+        if (preg_match('/\bMailMessage\b|->markdown\(|new Content\(/', $source) === 1) {
+            $found[] = substr($file->getPathname(), strlen($root) + 1);
+        }
+    }
+
+    expect($found)->toBe([])
+        ->and(is_dir($root.'/resources/views/mail'))->toBeFalse()
+        ->and(config('mail.markdown.paths'))->toBe([]);
+});
