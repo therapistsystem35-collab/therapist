@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Render\Interface\IRenderer;
 use App\Domains\Blog\Enums\BlogImageRole;
 use App\Domains\Blog\Enums\BlogPostStatus;
 use App\Domains\Blog\Models\BlogCategory;
@@ -21,7 +22,8 @@ use Illuminate\Support\Facades\Cache;
 | the same <head> facts and <h1> as the S0 fixtures in tests/Fixtures/seo/blog,
 | and their known body sentence is in the raw HTML before any JavaScript runs.
 |
-| Report mode: today's Blade pages must keep matching. Track C makes it strict.
+| Strict since Track C. The pages are React (SitePage), real HTML only from the
+| Node renderer, so the check is in the `renderer` group (CI's renderer-contract job).
 |
 */
 
@@ -119,8 +121,16 @@ test('records the blog seo fixtures', function (string $locale, string $page, st
 })->with('blog pages')->skip(fn (): bool => ! recordingFixtures(), 'Set RECORD_FIXTURES=1 to record.');
 
 test('blog page html matches its seo fixture', function (string $locale, string $page, string $url): void {
+    if ((string) config('renderer.token') === '') {
+        $this->markTestSkipped('RENDERER_TOKEN is not set: no renderer to test against.');
+    }
+
+    config(['renderer.fake' => false]);
+    app()->forgetInstance(IRenderer::class);
+    $this->withoutVite();
+
     $fixture = readJsonFixture("tests/Fixtures/seo/blog/{$locale}/{$page}.json");
     $response = $this->get($fixture['url']);
 
     assertSeoMatchesFixture($response->getStatusCode(), (string) $response->getContent(), $fixture);
-})->with('blog pages');
+})->with('blog pages')->group('renderer');
