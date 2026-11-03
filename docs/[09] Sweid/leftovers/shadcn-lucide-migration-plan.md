@@ -29,6 +29,10 @@ Node is not installed on the host or in the `app` container. Run steps 1–3 in 
 `docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm --no-deps vite-build sh -c "npx tsc --noEmit && npm run build && npm run budget"`.
 Run steps 4–5 with `docker compose exec -T app …`.
 
+**Commit your phase when its check is green.** Do not leave a finished phase uncommitted in the shared tree: other agents build on top of it. Stage only your own files.
+
+If `npm run build` fails with `EACCES` on `public/build`, another agent built as root: run the build in the container as root (drop `--user`). If several agents run Pest at once, Postgres can fail with `out of shared memory`; re-run the failing folder without `--parallel` before treating it as a real failure.
+
 A step is done when all five pass. A **Must keep** list in a phase is a code-review list: read the diff for it. Where a behavior can be covered by a Pest test (API, guard, or a source-level check), add that test **before** changing the code.
 
 ## Decisions (2026-11-03)
@@ -48,17 +52,21 @@ Q4–Q7 and Q9–Q12 are still open.
 |---|---|---|
 | 0 — Setup | ✅ Done 2026-11-03. Standard check green: `tsc`, build, budget, Architecture guards (52), full Pest 4,965 passed / 7 skipped. | `3e30f73f` visualizer (0.2) · `c45c582b` `@/` alias (0.3) · `4dec6a42` kit move (0.4) · `9a697b06` tokens (0.5) · `44d10dcb` shadcn setup (0.6) · `3eb6edad` guards (0.7) |
 | 1 — Route code-splitting | ✅ Done 2026-11-03. `main` 1,558.9 KB → 615.9 KB. | see `git log -- resources/js/spa/router.tsx` |
+| 2 — Icons | ✅ Done 2026-11-03. | committed with 3 and 4, see the alignment row |
+| 3 — Batch A primitives | ✅ Done 2026-11-03. Notes below (written in the alignment pass; the Phase 3 agent left none). | committed with 2 and 4, see the alignment row |
+| 4 — Form controls (Batch B) | ✅ Done 2026-11-03. | committed with 2 and 3, see the alignment row |
+| Alignment pass (after 1–4) | ✅ 2026-11-03. Phases 2, 3 and 4 ran in parallel in one working tree and share page files, so they are one commit. Checked each phase against its section below, then fixed what did not line up (notes below). Standard check green: `tsc`, build, budget, Architecture guards (59), full Pest 4,972 passed / 7 skipped. | `917b3ee1` code (Phases 2–4 + alignment) · the next commit updates this plan |
 
 What Phase 0 did differently from the plan below, and what later phases need to know:
 
-- **Folder shape:** `components/ui` and `components/form` merged flat into `components/common/`. `Page`, `PageHeader`, `layout.tsx`, `Toolbar`, `DetailHeader` are in `common/layout/`. `Toaster.tsx` is at the `common/` root. Canvases are in `common/canvas/{calendar,charts,survey,pain-map}`. `components/ui/` does not exist yet; the first `shadcn add` creates it. The built `main` chunk was byte-identical after the move.
+- **Folder shape:** `components/ui` and `components/form` merged flat into `components/common/`. `Page`, `PageHeader`, `layout.tsx`, `Toolbar`, `DetailHeader` are in `common/layout/`. `Toaster.tsx` is at the `common/` root. Canvases are in `common/canvas/{calendar,charts,survey,pain-map}`. `components/ui/` was created by the first `shadcn add` (Phases 3–4). The built `main` chunk was byte-identical after the move.
 - **Tokens:** every `var(--color-*)` read and every `--color-*:` override (portal sheets, Physio themes, Physio colored sidebar, SurveyJS designer, `SurveyForm.tsx`, the Physio Blade theme bootstrap) now uses the raw shadcn name. Reason: under `@theme inline` a utility reads `--primary` directly, so an override of `--color-primary` would silently do nothing. `--color-surface` and `--color-danger` stay as utility aliases until Phase 9.
-- **Radius scale not mapped yet.** `--radius: 0.75rem` exists, but `rounded-sm/md/lg/xl` still use Tailwind's defaults because 4 places use them today. Map the scale in Phase 3, together with the first shadcn components.
+- **Radius scale:** left unmapped in Phase 0. ✅ Mapped in Phase 3 (see the Phase 3 notes).
 - **`--ring` is `var(--primary)`**, so it follows each portal. Physio dark and the other new tokens (`--card`, `--popover`, `--muted`, `--secondary`, `--accent`, `--input`) have dark values in `physio.css`. **Patient still has no dark block (Q5).**
-- **`shadcn init` was not run** (it would rewrite `app.css`). `components.json` was written by hand; `shadcn info` and an `add --dry-run` resolve every alias correctly. The dry run lists a dependency called `cn`: check on the first real `add` (Phase 3) that it does not try to install an npm package with that name.
+- **`shadcn init` was not run** (it would rewrite `app.css`). `components.json` was written by hand; `shadcn info` and an `add --dry-run` resolve every alias correctly. The dry run listed a dependency called `cn`; it turned out to be a real CLI bug. The fix to apply after every `add` is in the Phase 4 notes.
 - **Installed:** `radix-ui` 1.8.1, `class-variance-authority` 0.7.1, `lucide-react` 1.67.0, `tw-animate-css` 1.4.0 (imported in `app.css`), `rollup-plugin-visualizer` 6 (`npm run analyze` → `storage/bundle-stats.html`, git-ignored).
 - **New and changed guards:** `UiLayerImportGuardTest` (no `components/ui`, Radix or `lucide-react` outside the kit; no `import * as` from Lucide). `ComponentKitGuardTest` scans `components/common` only. `DesignSystemTokenGuardTest` checks the shadcn token block, the `data-theme` dark variant, and rejects `text-muted` / `--color-*` outside `tokens.css`. `PortalTokenGuardTest` counts stray `--primary:` declarations.
-- **Phase 1 already started elsewhere:** Chart.js now loads on first use (`09273e10`, another agent). `main` is still 1,521.7 KB because the routes are not lazy yet.
+- **Chart.js** was already loading on first use before Phase 1 (`09273e10`).
 
 What Phase 1 did, and what later phases need to know:
 
@@ -69,7 +77,44 @@ What Phase 1 did, and what later phases need to know:
 - **Budget:** `viteSingleFileBytes` cannot drop to `main` + 10% while the lazy SurveyJS chunk is 1.58 MB, so `check-build-budget.mjs` has a new `mainEntryJsBytes` limit of 700,000 for `main-*.js` only.
 - **Side effect for Phase 2:** each Heroicon used only by pages is now its own ~0.5 KB chunk. Lucide named imports will be split the same way. That is expected, not a regression.
 - **Verified:** `tsc` (no errors in Phase 1 files), build, budget, Architecture guards (52), the SPA, views, booking and analytics suites (1,374 passed). A cold `/login` loads only `main` + `LoginPage`; going to Forgot password loads `AuthPages` on demand. Panel deep links were not clicked through (needs a login; Q8).
-- **Running Node:** not on the host or in `app`. Use the `vite-build` service: `docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm --no-deps vite-build sh -c "npx tsc --noEmit && npm run build"`. Run Pest with `PEST_DB_DATABASE=therapist_testing_<name>`.
+
+What Phase 2 did differently from the plan below, and what later phases need to know:
+
+- **Names keep the `Icon` suffix.** Lucide exports every icon as `X`, `XIcon` and `LucideX`. The barrel re-exports the `XIcon` form (`PlusIcon`, `Trash2Icon`, `SearchIcon`), because bare names clash with kit components and DOM globals (`Table`, `Calendar`, `List`, `File`, `Image`). The table in section 2.4 still gives the Lucide name; add `Icon`.
+- **Files:** `common/icons/index.ts` (named re-exports only, 81 icons), `registry.ts` (`OUTLINE_ICONS` keyed by the Heroicons names, so `SpaShellBuilder` is unchanged; Q9 still open), `Icon.tsx` (`Icon` with `size` sm/md/lg and an optional `label`, plus `UiIcon name`), `solid.tsx` (`MapPinSolidIcon` and `BookmarkSolidIcon` = the outline glyph with `fill="currentColor"`). The icon component type is `IconComponent` (= `LucideIcon`), exported from the barrel, since only `common/icons` may import `lucide-react`. `EmptyState`, `MetaItem`, and Admin `Dashboard` and `SystemActivity` use it.
+- **Deleted:** `UiIcon.tsx` (now `Icon.tsx`), `PhysioIcon.tsx` (no callers; `ComponentKitGuardTest` requires `Icon` instead), `shells/shared/SidebarTabIcon.tsx` (now `PanelLeftIcon`), and `@heroicons/react` (package.json + lock).
+- **Inline SVGs:** the modal ✕ (`XIcon size={18}`), the InfoTip, shell chevrons, Subscription feature check/✕, and the sidebar toggle now use Lucide. The 🎉 in the `celebration` ConfirmModal is now `PartyPopperIcon` in `text-primary`. `HeartbeatLoader` is the only `<svg>` left in `.tsx`.
+- **Sizes:** Lucide renders `width="24" height="24"` by default, and Heroicons had no size of their own. About 50 call sites render an icon with no class (inside `Button icon`, `StatCard icon`, `ListRow leading`, plain `<a>`/`<h2>`). These now show at 24px instead of filling their box. ✅ Fixed in the alignment pass (see below): `ui/button` sizes its own icons, the kit slots size theirs, and any other icon at Lucide's default follows its text size.
+- **Guards:** `SpaIconImportGuardTest` now checks that nothing imports `@heroicons/react` and package.json does not list it, that the barrel has no `export *`, that every `heroicon-o-*` name in `SpaShellBuilder.php` has a `registry.ts` key, that no `.tsx` has an `<svg>` except `HeartbeatLoader` and `common/icons/custom/`, and that `PhysioIcon` and `SidebarTabIcon` stay deleted.
+- **Left for Phase 9:** `app/Core/Spa/HeroiconSvg.php` and the unused `icon_svg` field in `SpaShellBuilder.php`. The `fullcalendar.css` comments still name the Heroicons shapes drawn as CSS masks; those are CSS, not React icons.
+
+What Phase 4 did, and what later phases need to know:
+
+- **The `cn` dependency is a real bug.** `shadcn add` (CLI 4.23.0) writes `import { cn } from "cn"` into every primitive and installs the unrelated npm package `cn` 0.4.0. After each `add`: revert `package.json` + `package-lock.json`, delete `node_modules/cn`, and change the import to `@/lib/cn`. `rg 'from "cn"' resources/js/spa` must be empty.
+- **Primitives added** (`components/ui/`, stock): `checkbox`, `switch`, `radio-group`, `native-select`, `toggle`, `toggle-group`, `input-group`, plus `button`, `input`, `textarea`, which `input-group` imports. Phase 3 owns those three; tune them there. One `// app:` edit: the `native-select` wrapper is `w-full` instead of `w-fit`, so a select fills its field like `Input`.
+- **Checkbox:** the Radix button. `onChange(event)` → `onCheckedChange(checked: boolean)`, applied to all 36 call sites. It also takes `invalid` (as `Field` passes it) and renders its own `<label>` only when `label` is set, so call sites that wrap it in their own `<label>` no longer nest labels. Inside a `<form>`, Radix adds a hidden input, so `name` / `required` still submit; no form reads a checkbox through `FormData` today. `role="switch"` and `onClick` still pass through (Physio settings, Notifications).
+- **Unchanged APIs:** Switch (`onChange(bool)`), RadioGroup, Select (`onChange(event)`, native mobile picker), FilterSelect, FilterChips, SegmentedControl, PeriodPicker, SearchInput. FilterChips and SegmentedControl are single `toggle-group`s that ignore deselect (Radix sends `''`), so a value is always selected. Their items are `role="radio"` with roving arrow keys, not `aria-pressed` buttons. SearchInput is named by `aria-label` (the placeholder) instead of a hidden label span.
+- **Guard:** `FormControlPrimitiveGuardTest`: each of the 7 files imports its `ui/` primitive, none draws a raw `<input>`, `<select>` or `<button>`, and Checkbox exposes `onCheckedChange`.
+- **Pest API tests:** no endpoint or payload changed (each call site still sends the same boolean or string), so no API tests were added.
+
+What Phase 3 did, and what later phases need to know (read from the code in the alignment pass):
+
+- **Primitives added** (`components/ui/`): `button`, `input`, `textarea`, `label`, `field`, `badge`, `alert`, `card`, `empty`, `avatar`, `separator`, `skeleton`, `spinner`. `// app:` edits: `alert` and `badge` gain `success` and `warning` variants built like `destructive`; `card` is `rounded-lg` (= `--radius`) instead of `rounded-xl`.
+- **Wrappers on them:** `Button` (+ `Spinner` for `busy`), `Input`, `Textarea`, `Field`, `Label`, `Badge`, `Alert`, `Card` (dense `px-4 py-3` sections), `EmptyState`, `Avatar`, `Separator`, `Skeleton`. Props unchanged.
+- **Kept custom on purpose:** `FormFieldError` stays its own always-mounted `<span>`, because shadcn's `FieldError` unmounts when empty and `aria-describedby` needs a target. `CharLimitHint` is plain text.
+- **36px controls (Q1):** `h-control`, `size-control`, `--spacing-control` and `common/control.ts` are gone. `ComponentKitGuardTest` fails if any of them, or `controlClass`, comes back.
+- **Radius:** `rounded-sm/md/lg/xl` = `--radius` −4px / −2px / ±0 / +4px. `--radius-control` (= md) and `--radius-card` (= lg) stay as aliases until Phase 9.
+- **One focus ring:** `--shadow-focus` is now the same ring as shadcn's `ring-[3px] ring-ring/50`, so kit parts not yet on `ui/` (Drawer, FormModal, ConfirmModal, List, RowButton, …) match the primitives.
+- **Base border:** `app.css` sets `border-color: var(--border)` in the base layer (shadcn's default), so a bare `border` uses the token.
+
+What the alignment pass found and fixed (after Phases 1–4 ran in parallel):
+
+- **Nothing was committed** for Phases 2–4; the three phases shared one working tree. Committed together after the checks below.
+- **Icon sizes:** no kit slot sized its icons, so ~60 icons rendered at Lucide's 24px (Dashboard stat cards and quick links, Patient Home contact lines, Subscription, Booking flow and manage, System Activity, Appointments legend). Fixed: `StatCard`'s icon tile sizes icons to `size-5`, `ListRow`'s `leading` to `size-5`, and `app.css` sizes any Lucide icon still at its default `width="24"` to `1em` (base layer, so every `size-*`, `<Icon size>`, slot rule, or `size={n}` prop still wins).
+- **StatCard vs its skeleton:** `StatCard` was a hand-built `<article>` with its own pulse bars, while `StatCardSkeleton` was a shadcn `Card` with an icon on the other side, and `StatGridSkeleton` used fixed 1/2/4 columns instead of `StatGrid`. A tile changed frame and the grid changed layout when data arrived. Now `StatCard` is on `ui/card` + `ui/skeleton`, `StatCardSkeleton` is `StatCard` in its loading state, and `StatGridSkeleton` uses `StatGrid`.
+- **`text-white` in the kit** (`Tooltip`, `Pagination`, `RowButton`, `MonthGrid`, `HeartbeatLoader`) → `text-primary-foreground`. Same white today; it follows Q6 when that changes. `text-white` left only in stock `ui/button` and `ui/badge` (destructive variant).
+- **Checked and fine:** no `from "cn"`, no `node_modules/cn`, no `@heroicons/react`, every `ui/` primitive is used by a `common/` wrapper, no page imports `ui/` or `lucide-react`, the Phase 0–4 guards all pass.
+- **Left for their own phases (not gaps in 1–4):** raw `<button>`s in `Drawer`, `Tabs`, `Pagination`, `Collapsible`, the modals, and the comboboxes (Phases 5–7); hand-made pulse bars in `DataTable` (Phase 6) and `SectionOverlay` (stays custom); `[color-mix(…)]` classes in `Collapsible`, `IconTile`, `RowButton`, `SectionOverlay`, `UploadProgress`, `TableOverlay`, `MonthGrid`, `SearchableSelect` (Phase 9 cleanup).
 
 ---
 
@@ -462,20 +507,20 @@ Every phase ends with the **standard check** from plan 7 (`npx tsc --noEmit`, `n
 |---|---|---|---|
 | ✅ Convert the router's eager page imports to `lazy: async () => ({ Component: (await import(...)).X })`. Today **only 2 of ~70 routes** are lazy (`TemplateEditorPage`, `_components`). Priority: `physio/AppointmentsPage` (FullCalendar), `physio/patients/CaseDetailPage` (SurveyJS), `admin/Analytics`, `admin/AiUsage`, `physio/AnalysisPage`, `physio/IncomeStatementPage`, `patient/CaseDetailPage` (Chart.js). Then the rest of each portal, so a patient does not download Admin pages. | `router.tsx` | Loading flash on navigation. Use the existing `ContentLoader` / `SectionOverlay` as the route `HydrateFallback`. | `main-*.js` drops well below 1.50 MB. Record per-chunk sizes. Click through one route of each kind; deep-link reload works. |
 
-#### Phase 2 — Icons
+#### Phase 2 — Icons ✅
 
 | Step | Files | Risk | Verify |
 |---|---|---|---|
-| Build `Icon`, the curated `index.ts`, and the Lucide `registry.ts` (section 2.4). Replace Heroicons in the 63 importing files (`PlusIcon` → `Plus` …). Replace the 8 inline SVGs. Update `NavIcon` and `EmptyState`'s `icon` prop type to `LucideIcon`. Remove `@heroicons/react` and delete `PhysioIcon`. | `common/icons/*`, 63 files, `shells/shared/*`, `package.json` | Icons get heavier (stroke 2, accepted in Q2). ⚠ rows in the mapping may read differently. | `SpaIconImportGuardTest` green. A new Pest check reads every `heroicon-o-*` name in `SpaShellBuilder.php` and fails if one is missing from `registry.ts`, so no nav item falls back to `CircleHelp`. |
+| ✅ Build `Icon`, the curated `index.ts`, and the Lucide `registry.ts` (section 2.4). Replace Heroicons in the 63 importing files (`PlusIcon` → `Plus` …). Replace the 8 inline SVGs. Update `NavIcon` and `EmptyState`'s `icon` prop type to `LucideIcon`. Remove `@heroicons/react` and delete `PhysioIcon`. | `common/icons/*`, 63 files, `shells/shared/*`, `package.json` | Icons get heavier (stroke 2, accepted in Q2). ⚠ rows in the mapping may read differently. | `SpaIconImportGuardTest` green. A new Pest check reads every `heroicon-o-*` name in `SpaShellBuilder.php` and fails if one is missing from `registry.ts`, so no nav item falls back to `CircleHelp`. |
 
-#### Phase 3 — Batch A: most used, simplest (L effort)
+#### Phase 3 — Batch A: most used, simplest (L effort) ✅
 
 Button, Input, Textarea, Field/Label/FormFieldError, Badge, Alert, Card, EmptyState, Avatar, Separator, Skeleton (+ stat skeletons), Spinner inside Button. Files: `common/*.tsx` plus the new `ui/*.tsx`; pages unchanged.
 Controls move to shadcn's 36px (Q1): replace `h-control` / `size-control` (7 uses) with `h-9` / `size-9` and delete `--spacing-control` and `common/control.ts`.
 **Risk:** height, radius, padding, and focus ring change (C9; the height change is intended).
 **Must keep:** one focus ring style; `aria-invalid` gives the red border; error text linked by `aria-describedby`; Button `busy` disables and shows the spinner. Extend `ComponentKitGuardTest` to fail if `h-control` reappears.
 
-#### Phase 4 — Batch B: form controls with a behavior change
+#### Phase 4 — Batch B: form controls with a behavior change ✅
 
 Checkbox (20 call sites change to `onCheckedChange`), Switch, RadioGroup, Select → `native-select`, FilterSelect / FilterChips, SegmentedControl / PeriodPicker → `toggle-group`, SearchInput → `input-group`.
 **Risk:** Radix Checkbox is not a native input, so form submit, `name`, and `required` behave differently. Arrow-key behavior changes in RadioGroup and ToggleGroup.

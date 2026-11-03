@@ -14,7 +14,7 @@ Read from code on `play`, 2026-11-01. "Uses" = number of Blade files that use th
 | Class merging | laralcn components merge classes with `TailwindMerge` (`gehrisandro/tailwind-merge-laravel`) | `tailwind-merge` (`twMerge`) + `clsx` → `cn()` helper. Same merge order: base, variant, size, caller `class` |
 | Show/hide | Alpine `x-show` + `x-cloak` | conditional render or `hidden` attribute (keep the element when CSS relies on transitions) |
 | Focus trap in modals | `x-trap.noscroll` | focus-trap hook + body scroll lock |
-| Icons | Heroicons (`<x-heroicon-o-*>` ≈232 uses, `<x-filament::icon>` 21 uses) + `physio.icon` / `ui.icon` maps | Import Heroicons only from `components/icons` (never `@heroicons/react` directly; solid as `*SolidIcon`), same `size-*` classes. Names chosen at runtime: `<UiIcon name>` / `resolveIcon()` (shell nav `item.icon`); Physio short names: `<PhysioIcon name>` |
+| Icons | Heroicons (`<x-heroicon-o-*>` ≈232 uses, `<x-filament::icon>` 21 uses) + `physio.icon` / `ui.icon` maps | Lucide (shadcn plan Phase 2). Import only from `@/components/common/icons` (never `lucide-react` directly), using the `*Icon` names (`PlusIcon`, `Trash2Icon`); filled "on" states as `*SolidIcon`. Size with `<Icon icon={X} size="sm|md|lg">`. Names chosen at runtime: `<UiIcon name>` / `resolveIcon()` (shell nav `item.icon`, keys are the Heroicons names). Heroicon → Lucide map: shadcn plan §2.4 |
 | Pattern A forms | Alpine `*Submitting` flag, `$wire.*FromClient(payload)`, server validation errors via `@error` | React Hook Form + Zod; submit → API; 422 errors mapped to the same field keys |
 | Client validation | `public/js/filament/form-modal-validation.js` (`TheraLinkFormValidator`: `hasError(field)`, `getError(field)`) | Zod schema per form, same messages |
 | Drafts | `Alpine.store('formDrafts')` (Physio `panel-scripts`), cleared on navigation | `useFormDraft(key)` (in-memory, cleared on route change) |
@@ -87,7 +87,7 @@ Which loader to use for which case: see the loading table in `.cursor/rules/ther
 | `x-ui.empty-state` | 64 | `title`, `description`, `size` (`default|compact`), `icon` (attr: Heroicon short name) ; slots `icon`, `actions` | `div.tl-empty-state.tl-empty-state--{size}` role=status > `.tl-empty-state__icon-wrap` > icon, `h3.tl-empty-state__title`, `p.tl-empty-state__description`, `.tl-empty-state__actions`. Different copy for true-empty vs filtered-empty; no CTA while filters are active (guarded by `EmptyStateComponentGuardTest`). CSS `shared/empty-state.css` | `<EmptyState>` |
 | `x-ui.admin-page-header` | 29 | `title`, `subtitle` (+ slots) | `.admin-page-header__main` / `__leading` / `__copy` / `__title-row` / `h1.__title` | `<AdminPageHeader>` |
 | `x-ui.breadcrumb` | 15 | `items`, `truncate` | in-page breadcrumb (`.tl-breadcrumb`, links `wire:navigate`, current = `aria-current=page`). CSS `shared/breadcrumb.css`. Different from the shell's laralcn breadcrumb | `<InPageBreadcrumb>` |
-| `x-ui.icon` | 21 | `name` | inline SVG icon set (own paths) | Heroicon component from `components/icons`, or `<UiIcon name>` when the name is dynamic |
+| `x-ui.icon` | 21 | `name` | inline SVG icon set (own paths) | Lucide icon from `components/common/icons`, or `<UiIcon name>` when the name is dynamic |
 | `x-ui.pagination-numbered` | 10 | `total`, `perPage`, `currentPage`, `lastPage`, `onPage`, `label`, `maxVisible`, `showSummary` | `nav.tl-pagination` > summary + `.tl-pagination__controls` with page buttons and chevron arrows | `<PaginationNumbered onPage>` |
 | `x-ui.pagination-footer` | 7 | `total`, `perPage`, `currentPage`, `hasMore`, `hasPrev`, `nextCursor`, `prevCursor`, `onNext`, `onPrev`, `label` | cursor pagination: "← Prev" / "Next →", summary "Showing **a–b** of **n** {label} · Page x of y"; hidden when only one page | `<PaginationFooter>` |
 | `x-ui.info-tip` | 4 | `label`, `id` | click/tap popover: `span.ui-info-tip > button.ui-info-tip__btn` (info svg 16px) + `span.ui-info-tip__pop` role=note; Esc and outside click close | `<InfoTip>` |
@@ -125,7 +125,7 @@ Name capitalization helpers: `js/shared/name-capitalize.js` (all panels) and `js
 
 | Component | Uses | Props | Notes | React |
 |---|---|---|---|---|
-| `x-physio.icon` | 45 | `name` | maps short names to Heroicons (`calendar-event` → `heroicon-o-calendar-days`, …) | `<PhysioIcon name>` (same map) |
+| `x-physio.icon` | 45 | `name` | maps short names to Heroicons (`calendar-event` → `heroicon-o-calendar-days`, …) | The Lucide icon from `components/common/icons` (Heroicon → Lucide map in the shadcn plan §2.4). `PhysioIcon` was deleted in Phase 2 (no callers) |
 | `x-physio.export-form` | 6 | `route`, `fields`, `buttonClass` (default `pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit`), `icon`, `label` ("Export"), `title`, `ariaLabel`, `compact`, `iconOnly`, `iconComponent`, `queuedTitle`, `queuedBody` | POST form to an export route; submit goes through `window.__theralinkQueueExportForm` (queues the export, shows a "{label} queued" toast; download arrives later as a notification) | `<ExportButton>` calling the export endpoint + toast |
 | `x-physio.push-pin` | 2 | — | pushpin SVG (pinned patients) | `<PushPinIcon>` |
 | `x-appointment-reminder-preview` | 1 | — | WhatsApp reminder phone mockup (English + Arabic halves), Physio Settings › Reminders | page-local component |
