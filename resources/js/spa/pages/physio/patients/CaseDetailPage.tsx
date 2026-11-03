@@ -272,10 +272,9 @@ export function CaseDetailPage() {
             { id: 'sessions', label: 'Sessions', hint: data.sessions.length ? String(data.sessions.length) : undefined },
             { id: 'assessments', label: 'Assessments', hint: data.assessments.length ? String(data.assessments.length) : undefined },
           ]}
-        />
-
+        >
         {tab === 'main' ? (
-          <div id="case-tab-panel-main" role="tabpanel" className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <Stack gap="4">
               <Card title="Case info">
                 <Stack gap="3">
@@ -430,7 +429,7 @@ export function CaseDetailPage() {
         ) : null}
 
         {tab === 'sessions' ? (
-          <div id="case-tab-panel-sessions" role="tabpanel" className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
+          <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
             <Card title="Sessions">
               {data.sessions.length === 0 ? (
                 <EmptyState title="No sessions yet" description="Add a session to record treatment, exercises, and payment." size="compact" />
@@ -562,7 +561,7 @@ export function CaseDetailPage() {
         ) : null}
 
         {tab === 'assessments' ? (
-          <div id="case-tab-panel-assessments" role="tabpanel">
+          <div>
             <Card
               title="Assessments"
               actions={
@@ -587,6 +586,7 @@ export function CaseDetailPage() {
             </Card>
           </div>
         ) : null}
+        </Tabs>
       </Stack>
 
       <FormModal title="Add session" open={modal === 'session'} dialogId="add-session" locked={mutate.isPending} onClose={() => setModal(null)}>

@@ -216,8 +216,7 @@ export function SubjectiveInfoPage(): ReactNode {
             { id: 'overview', label: 'Overview' },
             { id: 'clinical', label: 'Demographic' },
           ]}
-        />
-
+        >
         <form onSubmit={submit}>
           <Stack gap="4">
             <Fieldset disabled={save.isPending}>
@@ -356,6 +355,7 @@ export function SubjectiveInfoPage(): ReactNode {
             </Card>
           </Stack>
         </form>
+        </Tabs>
 
         <ConfirmModal
           open={handoff !== null}

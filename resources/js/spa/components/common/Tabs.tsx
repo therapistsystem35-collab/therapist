@@ -1,5 +1,8 @@
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { Tabs as TabsRoot, TabsContent, TabsList, TabsTrigger, tabsListVariants } from '@/components/ui/tabs';
+import { cn } from '@/lib/cn';
 import { PanelLink } from '@/lib/navigation/PanelLink';
+import { Badge } from './Badge';
 
 export interface TabItem {
   id: string;
@@ -7,43 +10,37 @@ export interface TabItem {
   hint?: ReactNode;
 }
 
-/** Tab row. On a narrow screen the row scrolls sideways. */
+/**
+ * Tab row. On a narrow screen the row scrolls sideways. Pass the active panel as
+ * `children` so the tabs point at it; a tab row that only filters a list below passes none.
+ */
 export function Tabs({
   tabs,
   value,
   onChange,
   label = 'Sections',
+  children,
 }: {
   tabs: TabItem[];
   value: string;
   onChange: (id: string) => void;
   label?: string;
+  children?: ReactNode;
 }) {
-  const baseId = useId();
-
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b border-border" role="tablist" aria-label={label}>
-      {tabs.map((tab) => {
-        const selected = tab.id === value;
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            id={`${baseId}-${tab.id}`}
-            className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-control ${selected ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted-foreground'}`}
-            aria-selected={selected ? 'true' : 'false'}
-            tabIndex={selected ? 0 : -1}
-            onClick={() => onChange(tab.id)}
-          >
-            <span className="flex flex-col items-start">
-              <span>{tab.label}</span>
-              {tab.hint !== undefined && <span className="text-label text-muted-foreground">{tab.hint}</span>}
-            </span>
-          </button>
-        );
-      })}
-    </nav>
+    <TabsRoot value={value} onValueChange={onChange}>
+      <div className="max-w-full overflow-x-auto">
+        <TabsList aria-label={label}>
+          {tabs.map((tab) => (
+            <TabsTrigger key={tab.id} value={tab.id}>
+              {tab.label}
+              {tab.hint !== undefined && tab.hint !== null && tab.hint !== '' ? <Badge>{tab.hint}</Badge> : null}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
+      {children !== undefined && children !== null ? <TabsContent value={value}>{children}</TabsContent> : null}
+    </TabsRoot>
   );
 }
 
@@ -53,23 +50,29 @@ export interface TabLinkItem {
   to: string;
 }
 
-/** Same row as Tabs, but each tab is a page link (record sections). */
+/** Same pill row as `ui/tabs` TabsTrigger, but each tab is a page link (record sections). */
+const TAB_LINK_CLASS =
+  'inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm dark:text-muted-foreground dark:hover:text-foreground dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 dark:data-[state=active]:text-foreground';
+
 export function TabLinks({ tabs, current, label = 'Sections' }: { tabs: TabLinkItem[]; current: string; label?: string }) {
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b border-border" aria-label={label}>
-      {tabs.map((tab) => {
-        const active = tab.id === current;
-        return (
-          <PanelLink
-            key={tab.id}
-            to={tab.to}
-            className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-control ${active ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-            {...(active ? { 'aria-current': 'page' as const } : {})}
-          >
-            {tab.label}
-          </PanelLink>
-        );
-      })}
-    </nav>
+    <div className="max-w-full overflow-x-auto">
+      <nav className={cn(tabsListVariants(), 'h-9')} aria-label={label}>
+        {tabs.map((tab) => {
+          const active = tab.id === current;
+          return (
+            <PanelLink
+              key={tab.id}
+              to={tab.to}
+              className={TAB_LINK_CLASS}
+              data-state={active ? 'active' : 'inactive'}
+              {...(active ? { 'aria-current': 'page' as const } : {})}
+            >
+              {tab.label}
+            </PanelLink>
+          );
+        })}
+      </nav>
+    </div>
   );
 }

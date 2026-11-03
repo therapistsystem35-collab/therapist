@@ -61,8 +61,8 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
         value={active}
         onChange={setTab}
         tabs={payload.tabs.map((tab) => ({ id: tab.key, label: tab.label, hint: tab.hint }))}
-      />
-      <div role="tabpanel" data-tab={active}>
+      >
+      <div data-tab={active}>
         {active === 'security' && (
           <div className="flex flex-col gap-6">
             <PasswordForm />
@@ -81,6 +81,7 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
         {active === 'exercises' && <LibraryPanel enabled={payload.library_enabled} />}
         {active === 'categories' && <CategoriesPanel />}
       </div>
+      </Tabs>
     </div>
   );
 }

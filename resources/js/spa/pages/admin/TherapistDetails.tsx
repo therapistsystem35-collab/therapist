@@ -223,12 +223,12 @@ export function TherapistDetailsPage() {
           { id: 'quota', label: 'Quota' },
           { id: 'activity', label: 'Activity' },
         ]}
-      />
-
-      {row && tab === 'profile' ? <ProfilePanel row={row} /> : null}
-      {row && tab === 'subscription' ? <SubscriptionPanel id={id} row={row} /> : null}
-      {row && tab === 'quota' ? <QuotaPanel id={id} row={row} /> : null}
-      {row && tab === 'activity' ? <ActivityPanel id={id} row={row} /> : null}
+      >
+        {row && tab === 'profile' ? <ProfilePanel row={row} /> : null}
+        {row && tab === 'subscription' ? <SubscriptionPanel id={id} row={row} /> : null}
+        {row && tab === 'quota' ? <QuotaPanel id={id} row={row} /> : null}
+        {row && tab === 'activity' ? <ActivityPanel id={id} row={row} /> : null}
+      </Tabs>
 
       {row ? <EditModal id={id} row={row} open={editOpen} onClose={() => setEditOpen(false)} /> : null}
 
