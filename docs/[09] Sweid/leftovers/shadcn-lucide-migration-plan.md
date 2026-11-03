@@ -42,9 +42,10 @@ A step is done when all five pass. A **Must keep** list in a phase is a code-rev
 | Q1 | Control height | **shadcn default.** Controls and buttons use `h-9` (36px). `--spacing-control` / `h-control` are removed, not ported. |
 | Q2 | Icon stroke | **Lucide default (2).** No `strokeWidth` override in `Icon`. |
 | Q3 | Select | **shadcn `native-select`.** The 31 call sites keep `onChange(event)`. |
+| Q7 | Shell | **shadcn `sidebar`, fully** (Phase 8). The hand-built aside and `shellChrome.tsx` are gone; the shell sits on `common/layout/Sidebar`. |
 | Q8 | Visual verification | **No screenshots.** Verification is the automated standard check only, as in plan 7. The "Must keep" lists in each phase are what a reviewer reads in the diff. |
 
-Q4–Q7 and Q9–Q12 are still open.
+Q4–Q6 and Q9–Q12 are still open.
 
 ## Progress
 
@@ -56,6 +57,7 @@ Q4–Q7 and Q9–Q12 are still open.
 | 3 — Batch A primitives | ✅ Done 2026-11-03. Notes below. Phase 3's own check: `tsc`, build, budget, Architecture guards (56), full Pest 4,977 passed / 2 skipped. | committed with 2 and 4, see the alignment row |
 | 4 — Form controls (Batch B) | ✅ Done 2026-11-03. | committed with 2 and 3, see the alignment row |
 | Alignment pass (after 1–4) | ✅ 2026-11-03. Phases 2, 3 and 4 ran in parallel in one working tree and share page files, so they are one commit. Checked each phase against its section below, then fixed what did not line up (notes below). Standard check green: `tsc`, build, budget, Architecture guards (59), full Pest 4,972 passed / 7 skipped. | `917b3ee1` code (Phases 2–4 + alignment) · the next commit updates this plan |
+| 8 — Shell on shadcn `sidebar` | ✅ Done 2026-11-03 (Q7: full adoption). Notes below. Standard check green: `tsc` (only errors: Phase 5's `ui/sonner.tsx`, whose packages are not installed yet), build, budget, Architecture guards (75), full Pest 4,987 passed / 7 skipped. 2 failures were Postgres "out of shared memory" from parallel agents; both files pass alone (71 tests). | see `git log -- resources/js/spa/components/common/layout/Sidebar.tsx` |
 
 What Phase 0 did differently from the plan below, and what later phases need to know:
 
@@ -118,6 +120,46 @@ What the alignment pass found and fixed (after Phases 1–4 ran in parallel):
 - **`text-white` in the kit** (`Tooltip`, `Pagination`, `RowButton`, `MonthGrid`, `HeartbeatLoader`) → `text-primary-foreground`. Same white today; it follows Q6 when that changes. `text-white` left only in stock `ui/button` and `ui/badge` (destructive variant).
 - **Checked and fine:** no `from "cn"`, no `node_modules/cn`, no `@heroicons/react`, every `ui/` primitive is used by a `common/` wrapper, no page imports `ui/` or `lucide-react`, the Phase 0–4 guards all pass.
 - **Left for their own phases (not gaps in 1–4):** raw `<button>`s in `Drawer`, `Tabs`, `Pagination`, `Collapsible`, the modals, and the comboboxes (Phases 5–7); hand-made pulse bars in `DataTable` (Phase 6) and `SectionOverlay` (stays custom); `[color-mix(…)]` classes in `Collapsible`, `IconTile`, `RowButton`, `SectionOverlay`, `UploadProgress`, `TableOverlay`, `MonthGrid`, `SearchableSelect` (Phase 9 cleanup).
+
+What Phase 8 did, and what later phases need to know:
+
+- **Ran in parallel with Phases 5 and 6** in the same working tree. Phase 8 used their `sheet`, `tooltip` and `collapsible` primitives as they landed.
+- **`shadcn add sidebar` must not be run as is.** It overwrites the Phase 3 `button`, `input`, `separator` and `skeleton`, and writes 16 CSS variables into `app.css`. It also stops silently at "Updating files." when a file exists. `ui/sidebar.tsx` and `lib/hooks/use-mobile.ts` were taken from `add sidebar --view <path>` and given the usual `cn` fix.
+- **`// app:` edits:**
+  - `ui/sidebar.tsx` removes the `document.cookie = sidebar_state…` write, which would overwrite Physio's cookie from Admin and Patient.
+  - `use-mobile.ts` reads the media query on first render, so phones never paint the desktop rail first.
+  - `ShellSidebarGuardTest` fails if the cookie write comes back.
+- **Wrapper:** `common/layout/Sidebar.tsx`.
+  - `SidebarProvider({ cookieName, theme })` is controlled and persists per panel: cookie `{cookieName}` plus localStorage `{cookieName}_desktop_open`, and localStorage wins on load. The keys are unchanged.
+  - The provider renders `[data-shell]` with `data-theme`, and closes the mobile sheet on route change. That last part is new: the old drawer stayed open.
+  - It exports `Sidebar` (`collapsible="icon"`, `data-shell-sidebar`), `SidebarHeader`, `SidebarContent`, `SidebarFooter`, `SidebarInset` (`data-shell-main`), `SidebarGroup`, `SidebarGroupLabel`, `SidebarCollapsibleGroup`, `SidebarMenu`, `SidebarMenuItem`, `SidebarMenuButton`, `SidebarMenuBadge` and `SidebarTrigger`.
+  - Hooks: `useSidebar`, and `useSidebarCollapsed()`, which is true for the desktop rail only, because shadcn's `state` also reads `collapsed` on phones.
+  - Ctrl/Cmd+B, the 768px breakpoint and the scroll lock come from shadcn and Radix, and `shellChrome.tsx` is deleted.
+  - The widths match the old shell: 16rem open, 3rem rail, 18rem sheet.
+- **Collapsible groups:** `SidebarCollapsibleGroup` and `common/Collapsible` share `useCollapsiblePersist` (`persistKey`, `forceOpen`). On the collapsed rail every group renders as a plain `SidebarGroup`, so every item keeps its icon, as before.
+- **Tokens:**
+  - `tokens.css` now gives every portal `--sidebar`, `--sidebar-foreground` and `--sidebar-border` (= background / foreground / border).
+  - It adds `--sidebar-primary` / `-primary-foreground` for the **active** row, `--sidebar-accent` / `-accent-foreground` for **hover**, and `--sidebar-ring`, all with `@theme inline` aliases.
+  - The defaults are today's tints: primary 12% over the background with primary text; the muted-foreground 12% hover.
+  - Physio colored: active = `#fff` / `#1a6b9e` (the white pill), hover = white 12%.
+  - Physio dark keeps the tinted-primary active row instead of section 2.2's `#1e293b`, as the Phase 8 Must keep list asks.
+  - The Blade bootstrap defines them for all three themes. `PortalTokenGuardTest` checks that every dark token block defines every `--sidebar-*` token.
+- **Theme CSS retarget:**
+  - shadcn paints `bg-sidebar` on the inner `[data-sidebar="sidebar"]` div, and the mobile sheet carries the same attribute but is portaled into `<body>`. So `physio.css` and the Blade `!important` block paint `[data-sidebar="sidebar"]` instead of `[data-shell-sidebar]`.
+  - The colored token remap moved with them. The colored `p, button` and `a[aria-current]` overrides are gone; the active pill comes from the tokens, plus one rule for its weight and shadow.
+  - `data-shell-sidebar` stays on the shadcn container, which is what animates its width, so Admin Analytics' `transitionend` chart resize still fires.
+- **Nav rows:**
+  - `SidebarMenuButton asChild` around `ShellLink`, with `isActive` and `tooltip={label}`. The tooltip shows only on the collapsed rail.
+  - The label stays in the DOM on the rail, so the link keeps its accessible name.
+  - Badges are hidden on the rail as before. Ghost items are `aria-disabled` spans with the "Upgrading" badge.
+- **MobileNav's More panel** is Phase 5's sheet `Drawer` with `side="bottom"` (`10bc64a7`): Radix focus trap, Esc, overlay close and focus return. The bottom bar itself stays custom, since shadcn has no equivalent. More still closes on route change and on resize to 768px or wider.
+- **Budget:** Tailwind emits CSS for every class in `components/ui`. With the Phase 5–8 primitives the portal sheets went from about 89 KB to about 121 KB, and the sidebar alone is about 13–17 KB. `portalCssBytes` is now 130,000.
+- **Guard:** `ShellSidebarGuardTest` checks that:
+  - `AppShell` uses the wrapper, with no `<aside>` / `fixed inset-y-0` and no `shellChrome.tsx`
+  - `ui/sidebar` has no cookie write
+  - the wrapper keeps the three cookie keys and `_desktop_open`
+  - the Physio CSS and the Blade bootstrap paint `[data-sidebar="sidebar"]`
+  - MobileNav's More panel is the sheet `Drawer`
 
 ---
 
@@ -549,7 +591,7 @@ One `common/Combobox` on `popover` + `command` (adds `cmdk`). Then SearchableSel
 **Verify:** Pest phone validation tests.
 **Must keep:** type to search, arrow keys and Enter select, the saved value format (E.164, timezone id, ISO code) is unchanged.
 
-#### Phase 8 — Shell (optional, Q7)
+#### Phase 8 — Shell (Q7: full shadcn `sidebar`) ✅
 
 `SidebarNavGroups`, `SidebarAccountFooter`, `Collapsible` groups → shadcn `sidebar`. `MobileNav` → `sheet`.
 **Risk:** the Physio colored gradient, `!important` bootstrap rules (C10), collapsed-rail tooltips, active state on the colored rail.
@@ -617,7 +659,7 @@ Expected effect of shadcn itself: small. Radix parts are per-component (`radix-u
 4. **Date picker:** keep the native `type=date`, or adopt shadcn `calendar` + `popover` (adds `react-day-picker` + `date-fns`)?
 5. **Patient dark mode:** the stored `dark` / `system` themes have no SPA tokens today. Define Patient dark now (same values as Physio dark?) or drop the option?
 6. **Primary text contrast:** may `--primary-foreground` be dark on Patient sky and Physio dark, or should the Patient primary darken (for example #0284c7 gives 4.1:1 and #0369a1 gives 5.9:1 with white)?
-7. **Shell:** move the sidebar to shadcn `sidebar` (Phase 8), or keep the current shell and only swap its icons and inner parts?
+7. ✅ **Shell:** shadcn `sidebar`, fully (Phase 8).
 8. ✅ **Visual verification:** no screenshots. Automated standard check only.
 9. **Nav icon names:** keep the backend sending `heroicon-o-*` and map them on the front (no backend change), or switch `SpaShellBuilder` to app keys like `nav.patients`?
 10. ✅ **Uncommitted icon work** (committed before Phase 0 started) on `work/from-play`: commit it as is before Phase 0, or fold it into Phase 2?
