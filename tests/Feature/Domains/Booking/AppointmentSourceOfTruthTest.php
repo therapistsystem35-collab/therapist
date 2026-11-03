@@ -73,8 +73,8 @@ it('shows a rescheduled appointment on the manage page and the Google link', fun
     bookingEditAppointment($therapist, $appointment, ['date' => '2026-11-06', 'time' => '14:30:00']);
 
     $this->get("/booking/{$token}")->assertOk()
-        ->assertSee('Friday 6 November 2026')->assertSee('2:30 PM')
-        ->assertDontSee('Wednesday 4 November 2026')->assertDontSee('10:00 AM');
+        ->assertManageSee('Friday 6 November 2026')->assertManageSee('2:30 PM')
+        ->assertManageDontSee('Wednesday 4 November 2026')->assertManageDontSee('10:00 AM');
 
     expect(truthGoogle($token))->toContain('dates=20261106T123000Z%2F20261106T131500Z');
 
@@ -92,9 +92,9 @@ it('shows a new location with its address, directions and clinic phone, and puts
     bookingEditAppointment($therapist, $appointment, ['therapistLocationId' => $b->id]);
 
     $this->get("/booking/{$token}")->assertOk()
-        ->assertSee('Jounieh Clinic')->assertSee('Main Road 9')->assertSee('https://maps.example/jounieh', false)
-        ->assertSee('tel:+9619222222', false)->assertDontSee('tel:+9611111111', false)
-        ->assertDontSee('Hamra Clinic')->assertDontSee('Hamra Street 5');
+        ->assertManageSee('Jounieh Clinic')->assertManageSee('Main Road 9')->assertManageSee('https://maps.example/jounieh')
+        ->assertManageSee('tel:+9619222222')->assertManageDontSee('tel:+9611111111')
+        ->assertManageDontSee('Hamra Clinic')->assertManageDontSee('Hamra Street 5');
 
     expect(truthGoogle($token))->toContain('location=Jounieh%20Clinic%2C%20Main%20Road%209')->not->toContain('Hamra');
 });
@@ -106,7 +106,7 @@ it('shows a new length on the manage page and ends the calendar entry with it', 
     $this->travel(1)->minutes();
     bookingEditAppointment($therapist, $appointment, ['duration' => 90]);
 
-    $this->get("/booking/{$token}")->assertOk()->assertSee('90 min')->assertDontSee('45 min');
+    $this->get("/booking/{$token}")->assertOk()->assertManageSee('90 min')->assertManageDontSee('45 min');
     expect(truthGoogle($token))->toContain('dates=20261104T080000Z%2F20261104T093000Z');
 });
 
@@ -132,7 +132,7 @@ it('cannot move an appointment to another therapist: the update path strips ther
     app(AppointmentRepository::class)->update((int) $appointment->id, ['therapist_id' => $other->id]);
 
     expect($appointment->refresh()->therapist_id)->toBe($therapist->id);
-    $this->get("/booking/{$token}")->assertSee($therapist->fullName());
+    $this->get("/booking/{$token}")->assertManageSee($therapist->fullName());
 });
 
 // ─── A7: the clinic moves the appointment to another patient ───────────────
@@ -160,11 +160,11 @@ it('turns the requester link view only, without details, cancel or calendar, onc
     bookingEditAppointment($therapist, $appointment, ['patientId' => $other->id, 'date' => '2026-11-06']);
 
     $this->get("/booking/{$token}")->assertOk()
-        ->assertSee('Please contact the clinic')
-        ->assertSee('The clinic has changed this booking. Please contact the clinic for the details.')
-        ->assertSee($location->phone)
-        ->assertDontSee('Friday 6 November 2026')->assertDontSee('Wednesday 4 November 2026')->assertDontSee($other->user->fullName())
-        ->assertDontSee('Cancel appointment')->assertDontSee('Add to Google Calendar');
+        ->assertManageSee('Please contact the clinic')
+        ->assertManageSee('The clinic has changed this booking. Please contact the clinic for the details.')
+        ->assertManageSee($location->phone)
+        ->assertManageDontSee('Friday 6 November 2026')->assertManageDontSee('Wednesday 4 November 2026')->assertManageDontSee($other->user->fullName())
+        ->assertManageDontSee('Cancel appointment')->assertManageDontSee('Add to Google Calendar');
 
     $this->get("/booking/{$token}/cancel/appointment")->assertRedirect("/booking/{$token}");
     $this->get("/booking/{$token}/calendar/google")->assertRedirect("/booking/{$token}");
@@ -172,7 +172,7 @@ it('turns the requester link view only, without details, cancel or calendar, onc
 
     expect($appointment->refresh()->status)->toBe(AppointmentStatus::Scheduled)
         ->and(AuditLog::query()->where('action', 'appointment.cancelled_by_patient')->count())->toBe(0);
-    $this->get("/booking/{$token}")->assertSee('This can no longer be cancelled here.');
+    $this->get("/booking/{$token}")->assertManageSee('This can no longer be cancelled here.');
 });
 
 it('moves the upcoming count to the new patient phone and audits the change without any phone', function (): void {
@@ -243,7 +243,7 @@ it('keeps the link working when the appointment moves to a child file of the sam
 
     bookingEditAppointment($therapist, $appointment, ['patientId' => $child->id]);
 
-    $this->get("/booking/{$token}")->assertOk()->assertSee('Confirmed')->assertSee('Cancel appointment')->assertSee('Add to Google Calendar');
+    $this->get("/booking/{$token}")->assertOk()->assertManageSee('Confirmed')->assertManageSee('Cancel appointment')->assertManageSee('Add to Google Calendar');
     expect($request->refresh()->holder_phone_hash)->toBe($request->phone_hash)
         ->and(truthUpcoming($therapist, '71 123 456'))->toBe(1)
         ->and(AuditLog::query()->where('action', 'booking_request.holder_changed')->sole()->new_values['holder'])->toBe('same_phone');
@@ -258,7 +258,7 @@ it('keys a dependent of another family by the active guardian phone', function (
     bookingEditAppointment($therapist, $appointment, ['patientId' => $child->id]);
 
     expect(truthUpcoming($therapist, '71 555 444'))->toBe(1)->and(truthUpcoming($therapist, '71 123 456'))->toBe(0);
-    $this->get("/booking/{$token}")->assertSee('Please contact the clinic')->assertDontSee('Cancel appointment');
+    $this->get("/booking/{$token}")->assertManageSee('Please contact the clinic')->assertManageDontSee('Cancel appointment');
 });
 
 it('counts a guest booking for nobody and shows the requester the view only page', function (): void {
@@ -271,7 +271,7 @@ it('counts a guest booking for nobody and shows the requester the view only page
         ->and($request->holder_phone_hash)->toBeNull()
         ->and(truthUpcoming($therapist, '71 123 456'))->toBe(0)
         ->and(AuditLog::query()->where('action', 'booking_request.holder_changed')->sole()->new_values['holder'])->toBe('no_phone');
-    $this->get("/booking/{$token}")->assertSee('Please contact the clinic')->assertDontSee('Walk in guest');
+    $this->get("/booking/{$token}")->assertManageSee('Please contact the clinic')->assertManageDontSee('Walk in guest');
 });
 
 it('gives the link and the count back to the requester when the appointment moves back to them', function (): void {
@@ -287,7 +287,7 @@ it('gives the link and the count back to the requester when the appointment move
         ->and(truthUpcoming($therapist, '71 123 456'))->toBe(1)
         ->and(truthUpcoming($therapist, '71 999 888'))->toBe(0)
         ->and(AuditLog::query()->where('action', 'booking_request.holder_changed')->count())->toBe(2);
-    $this->get("/booking/{$token}")->assertSee('Confirmed')->assertSee('Cancel appointment');
+    $this->get("/booking/{$token}")->assertManageSee('Confirmed')->assertManageSee('Cancel appointment');
 });
 
 it('closes the requester link even when the holder sync never ran, from the appointment itself', function (): void {
@@ -298,7 +298,7 @@ it('closes the requester link even when the holder sync never ran, from the appo
     // A change written before this code existed, or whose listener failed: nothing on the request.
     Illuminate\Support\Facades\DB::table('appointment_schedules')->where('id', $appointment->id)->update(['patient_id' => $other->id]);
 
-    $this->get("/booking/{$token}")->assertSee('Please contact the clinic')->assertDontSee('Cancel appointment');
+    $this->get("/booking/{$token}")->assertManageSee('Please contact the clinic')->assertManageDontSee('Cancel appointment');
 });
 
 it('ignores a patient change on a manual appointment', function (): void {

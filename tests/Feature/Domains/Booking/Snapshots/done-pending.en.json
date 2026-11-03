@@ -4,7 +4,6 @@
         "screen": "done",
         "locale": "en",
         "dir": "ltr",
-        "copy": "{copy}",
         "nav": {
             "logo_alt": "TheraLink",
             "locale_en": "English",
@@ -50,7 +49,6 @@
             "manageUrl": "https://theralink.test/booking/{token}",
             "calendarUrls": null,
             "clinicPhone": "+961 1 345 678",
-            "cspNonce": "{nonce}",
             "therapistName": "Dr. Margarete Carter",
             "header": {
                 "mode": "none",

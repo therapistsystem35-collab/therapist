@@ -4,7 +4,6 @@
         "screen": "taken",
         "locale": "ar",
         "dir": "rtl",
-        "copy": "{copy}",
         "nav": {
             "logo_alt": "TheraLink",
             "locale_en": "English",
@@ -53,7 +52,6 @@
             "zoneLabel": "توقيت بيروت",
             "clinicPhone": "+961 1 345 678",
             "switchUrl": "/book/{slug}/screen",
-            "cspNonce": "{nonce}",
             "therapistName": "Dr. Margarete Carter",
             "header": {
                 "mode": "auto",

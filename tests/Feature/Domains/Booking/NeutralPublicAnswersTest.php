@@ -39,7 +39,7 @@ if (! function_exists('neutralSubmit')) {
 
 if (! function_exists('neutralDoneScreen')) {
     /**
-     * The done screen of one booking from a fresh browser: its HTML and the manage token it shows.
+     * The done screen of one booking from a fresh browser: what it says and carries, and the manage token it shows.
      *
      * @return array{0: string, 1: ?string}
      */
@@ -48,29 +48,30 @@ if (! function_exists('neutralDoneScreen')) {
         test()->flushSession();
         neutralToReview($slug, $phone);
         neutralSubmit($slug, $extra)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
-        $html = (string) test()->get("/book/{$slug}/done")->assertOk()->getContent();
+        $page = test()->get("/book/{$slug}/done")->assertOk();
+        $screen = bookingPageText($page)."\n".json_encode(bookingScreen($page), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-        return [$html, preg_match('#/booking/([A-Za-z0-9_-]+)#', $html, $m) === 1 ? $m[1] : null];
+        return [$screen, neutralManageToken($page)];
     }
 }
 
 if (! function_exists('neutralNormalise')) {
     /**
-     * Token values (manage links, nonces, CSRF) replaced by a placeholder, so two screens compare on everything else.
+     * Token values (manage links, the result's token and key) replaced by a placeholder, so two screens
+     * compare on everything else.
      */
-    function neutralNormalise(string $html): string
+    function neutralNormalise(string $screen): string
     {
-        $html = (string) preg_replace('#/booking/[A-Za-z0-9_-]{48}#', '/booking/TOKEN', $html);
-        $html = (string) preg_replace('/nonce="[^"]*"/', 'nonce=""', $html);
+        $screen = (string) preg_replace('#/booking/[A-Za-z0-9_-]{48}#', '/booking/TOKEN', $screen);
 
-        return (string) preg_replace('/(name="_token" value|name="csrf-token" content)="[^"]*"/', '$1=""', $html);
+        return (string) preg_replace('/"(token|key)":"[^"]*"/', '"$1":"T"', $screen);
     }
 }
 
 if (! function_exists('neutralManageToken')) {
-    function neutralManageToken(string $html): ?string
+    function neutralManageToken(Illuminate\Testing\TestResponse $done): ?string
     {
-        return preg_match('#/booking/([A-Za-z0-9_-]{48})#', $html, $m) === 1 ? $m[1] : null;
+        return preg_match('#/booking/([A-Za-z0-9_-]{48})#', (string) (bookingProps($done)['manageUrl'] ?? ''), $m) === 1 ? $m[1] : null;
     }
 }
 
@@ -93,7 +94,7 @@ it('renders a real, a duplicate, a created per phone limit and a bot done screen
     $request = BookingRequest::query()->sole();
 
     expect(BookingRequest::query()->count())->toBe(1)
-        ->and($real)->toContain('data-manage-box')->toContain('60 min')->toContain('Get directions')
+        ->and($real)->toContain('Save this link to check or cancel your booking.')->toContain('60 min')->toContain('Get directions')
         ->and(neutralNormalise($duplicate))->toBe(neutralNormalise($real))
         ->and(neutralNormalise($bot))->toBe(neutralNormalise($real))
         ->and(neutralNormalise($daily))->toBe(neutralNormalise($real));
@@ -117,10 +118,9 @@ it('opens a decoy link on the very page an unknown token opens (B1)', function (
     $opened = $this->get("/booking/{$decoy}");
     $unknown = $this->get('/booking/'.str_repeat('a', 48));
 
-    $opened->assertNotFound()->assertSee('This link is not active');
+    $opened->assertNotFound()->assertBookingSee('This link is not active');
     expect($opened->status())->toBe($unknown->status())
-        ->and(str_replace((string) $decoy, 'T', neutralNormalise((string) $opened->getContent())))
-        ->toBe(str_replace(str_repeat('a', 48), 'T', neutralNormalise((string) $unknown->getContent())));
+        ->and(bookingScreen($opened))->toBe(bookingScreen($unknown));
 });
 
 it('finishes the booking after a decoy the way it does after a real request', function (): void {
@@ -144,13 +144,13 @@ it('keeps one decoy link for one booking, as a replay keeps the real one', funct
     neutralToReview($slug, '71 123 456');
     $sentWith = session()->all();
     neutralSubmit($slug);
-    $first = $this->get("/book/{$slug}/done")->getContent();
+    $first = $this->get("/book/{$slug}/done");
 
     session()->flush();
     session()->put($sentWith);
     neutralSubmit($slug);
 
-    expect(neutralManageToken((string) $this->get("/book/{$slug}/done")->getContent()))->toBe(neutralManageToken((string) $first))
+    expect(neutralManageToken($this->get("/book/{$slug}/done")))->toBe(neutralManageToken($first))
         ->and(BookingRequest::query()->where('therapist_id', $therapist->id)->count())->toBe(1);
 });
 
@@ -247,7 +247,7 @@ it('with codes on, sends a struck phone its code, and tells the strike only afte
     $this->post("/book/{$slug}/code", ['code' => $code === '111111' ? '222222' : '111111'])
         ->assertRedirect(route('booking.public.code', ['slug' => $slug]));
     $this->post("/book/{$slug}/code", ['code' => $code])
-        ->assertOk()->assertSee('Online booking is not available for this number. Please contact the clinic directly.');
+        ->assertOk()->assertBookingSee('Online booking is not available for this number. Please contact the clinic directly.');
 });
 
 it('with codes on, tells a request already waiting only after the code is proved', function (): void {
@@ -261,7 +261,7 @@ it('with codes on, tells a request already waiting only after the code is proved
     publicFlowNewDetails($slug)->assertRedirect(route('booking.public.code', ['slug' => $slug]));
     $code = Queue::pushed(SendBookingOtpJob::class)->last()->code;
 
-    $this->post("/book/{$slug}/code", ['code' => $code])->assertOk()->assertSee('You already have a request waiting');
+    $this->post("/book/{$slug}/code", ['code' => $code])->assertOk()->assertBookingSee('You already have a request waiting');
     expect(BookingRequest::query()->count())->toBe(1);
 });
 
@@ -275,14 +275,16 @@ it('gives a struck phone with a wrong file number the same neutral miss as an un
         publicFlowPickSlot($slug, 'returning');
         publicFlowReturningDetails($slug, 'P-9999', $phone)->assertRedirect(route('booking.public.details', ['slug' => $slug]));
 
-        return neutralNormalise((string) $this->get("/book/{$slug}/details")->assertOk()->assertSee("We couldn't find a file with these details.")->getContent());
+        $page = $this->get("/book/{$slug}/details")->assertOk()->assertBookingSee("We couldn't find a file with these details.");
+
+        return json_encode(bookingScreen($page), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     };
 
-    $struck = $screen('70 111 222');
-    $unknown = $screen('70 333 444');
+    // Only the typed number, kept in its field, differs between the two screens.
+    $struck = str_replace('70 111 222', 'N', $screen('70 111 222'));
+    $unknown = str_replace('70 333 444', 'N', $screen('70 333 444'));
 
-    // Only the typed number, kept in its field, differs between the two pages.
-    expect(str_replace('value="70 111 222"', 'value="N"', $struck))->toBe(str_replace('value="70 333 444"', 'value="N"', $unknown));
+    expect($struck)->toBe($unknown);
 });
 
 // ─── B8: old name links ────────────────────────────────────────────────────
@@ -299,11 +301,11 @@ it('moves only a GET or HEAD of an old name link, and answers a post there like 
     $reset = $this->post("/book/reset-name{$path}", $fields);
     $unknown = $this->post("/book/never-existed{$path}", $fields);
 
-    $moved->assertNotFound()->assertSee('This link is no longer active');
+    $moved->assertNotFound()->assertBookingSee('This link is no longer active');
     expect($moved->headers->get('Location'))->toBeNull()
         ->and($reset->status())->toBe(404)->and($unknown->status())->toBe(404);
 
-    $same = fn ($response, string $name): string => neutralNormalise(str_replace($name, 'SLUG', (string) $response->getContent()));
+    $same = fn ($response, string $name): string => str_replace($name, 'SLUG', (string) json_encode(bookingScreen($response), JSON_UNESCAPED_UNICODE));
     expect($same($moved, 'old-name'))->toBe($same($unknown, 'never-existed'))->toBe($same($reset, 'reset-name'));
     expect(BookingRequest::query()->count())->toBe(0);
 })->with([

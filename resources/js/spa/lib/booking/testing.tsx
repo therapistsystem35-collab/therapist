@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { I18nProvider } from '@/lib/i18n/I18nProvider';
 import type { Catalog, Messages } from '@/lib/i18n/translator';
 import { BOOKING_GROUPS, BookingScreen } from '@/pages/booking/BookingFlow';
+import { BookingShell } from '@/shells/BookingLayout';
 import { BookingActionsProvider, noBookingActions, type BookingActions } from './BookingActions';
 import type { BookingPayload } from './types';
 
@@ -55,6 +56,21 @@ export function renderBookingScreen(payload: BookingPayload, actions: Partial<Bo
     <I18nProvider locale={payload.locale} dir={payload.dir} catalog={catalog(payload.locale)}>
       <BookingActionsProvider value={{ ...noBookingActions, ...actions }}>
         <BookingScreen payload={payload} />
+      </BookingActionsProvider>
+    </I18nProvider>,
+  );
+}
+
+/** The same, inside the booking shell (top bar, header card, footer). */
+export function renderBookingPage(payload: BookingPayload): string {
+  stubWindow();
+
+  return renderToStaticMarkup(
+    <I18nProvider locale={payload.locale} dir={payload.dir} catalog={catalog(payload.locale)}>
+      <BookingActionsProvider value={noBookingActions}>
+        <BookingShell payload={payload} busy={false}>
+          <BookingScreen payload={payload} />
+        </BookingShell>
       </BookingActionsProvider>
     </I18nProvider>,
   );

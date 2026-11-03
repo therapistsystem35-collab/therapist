@@ -13,7 +13,8 @@ import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, Progress } from '@/lib/booking/types';
 import { LOCALE_SWITCH_EVENT } from '../../../shells/BookingLayout';
 import { BookingProgress } from '../../../shells/booking/BookingHeading';
-import { ClinicNumberLine, ErrorSummary, fieldError, TurnstileBox, TurnstileSubmit } from './parts';
+import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
+import { bookingTurnstileLook, ClinicNumberLine, ErrorSummary, fieldError, TurnstileBox, TurnstileSubmit } from './parts';
 
 export interface Country {
   code: string;
@@ -102,7 +103,7 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
   const answersRef = useRef(answers);
   answersRef.current = answers;
   const fileNumber = useRef<HTMLInputElement>(null);
-  const { token, failed } = useTurnstile('details-turnstile');
+  const { token, failed } = useTurnstile('details-turnstile', bookingTurnstileLook());
   const set = (key: keyof Answers) => (value: string) => setAnswers((current) => ({ ...current, [key]: value }));
   const country = options.find((option) => option.iso === countryOf(answers.phone, options));
 
@@ -240,7 +241,9 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
           ) : null}
 
           <TurnstileBox id="details-turnstile" failed={failed} error={fieldError(props, 'turnstile')} />
-          <TurnstileSubmit label={otp && !returning ? t('booking.details.send_code') : t('booking.continue')} token={token} onSubmit={send} />
+          <BookingActionBar>
+            <TurnstileSubmit label={otp && !returning ? t('booking.details.send_code') : t('booking.continue')} token={token} onSubmit={send} />
+          </BookingActionBar>
         </form>
       ) : null}
 

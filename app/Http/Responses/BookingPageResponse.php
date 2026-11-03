@@ -11,9 +11,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 /**
- * One public booking screen. A JSON client (the React booking pages) gets BookingScreenData.
- * A browser gets the React host document with the same data embedded when
- * `booking.react_pages` is on, and the Blade page otherwise.
+ * One public booking screen: the JSON of BookingScreenData for the React booking pages, or, for a
+ * browser opening the URL, the React host document with that same JSON embedded.
  */
 final class BookingPageResponse
 {
@@ -22,16 +21,12 @@ final class BookingPageResponse
      */
     public static function make(BookingScreen $screen, array $data, int $status = 200): Response|JsonResponse
     {
+        $payload = BookingScreenData::payload($screen, $data);
+
         if (request()->expectsJson()) {
-            return response()->json(BookingScreenData::payload($screen, $data), $status);
+            return response()->json($payload, $status);
         }
 
-        if ((bool) config('booking.react_pages')) {
-            return app(SpaController::class)
-                ->booking(BookingScreenData::payload($screen, $data))
-                ->setStatusCode($status);
-        }
-
-        return response()->view($screen->bladeView(), $data, $status);
+        return app(SpaController::class)->booking($payload)->setStatusCode($status);
     }
 }

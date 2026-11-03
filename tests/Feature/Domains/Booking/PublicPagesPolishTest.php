@@ -20,37 +20,7 @@ function polishToReview(string $slug): void
     publicFlowNewDetails($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 }
 
-/**
- * The submit button of the form that carries the bot check.
- */
-function polishSubmitButton(string $html): string
-{
-    preg_match('/<button[^>]*data-turnstile-submit[^>]*>.*?<\/button>/s', $html, $m);
-
-    return $m[0] ?? '';
-}
-
 // ─── P-T1: the bot check never answers a press with "still checking" ───────
-
-it('renders the review button waiting for the bot check: Checking label, aria-disabled, never disabled', function (): void {
-    [, , $slug] = publicFlowSetUp();
-    polishToReview($slug);
-
-    $html = $this->get("/book/{$slug}/review")->assertOk()->getContent();
-    $button = polishSubmitButton($html);
-
-    expect($button)->toContain('type="submit"')
-        ->toContain('aria-disabled="true"')
-        ->toContain('data-turnstile-state="checking"')
-        ->toContain('aria-describedby="turnstile-status"')
-        ->toMatch('/<span data-label-ready>\s*Send request\s*<\/span>/')
-        ->toMatch('/data-label-checking>.*Checking…/s')
-        ->not->toMatch('/\sdisabled[\s>=]/');
-
-    // One form, one waiting button: the consent box still answers first.
-    expect(preg_match_all('/<button[^>]*data-turnstile-submit/', $html))->toBe(1)
-        ->and($html)->toContain('data-required-message="Please agree to the cancellation policy to continue."');
-});
 
 it('names the returning button Confirm booking while it waits', function (): void {
     [$therapist, , $slug] = publicFlowSetUp();
@@ -58,67 +28,17 @@ it('names the returning button Confirm booking while it waits', function (): voi
     publicFlowPickSlot($slug, 'returning');
     publicFlowReturningDetails($slug, $patient->file_no)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 
-    expect(polishSubmitButton($this->get("/book/{$slug}/review")->getContent()))->toMatch('/<span data-label-ready>\s*Confirm booking\s*<\/span>/');
+    $this->get("/book/{$slug}/review")->assertBookingSee('Confirm booking');
 });
 
 it('waits the same way on the details step, new and returning', function (string $type): void {
     [, , $slug] = publicFlowSetUp();
     publicFlowPickSlot($slug, $type);
 
-    $button = polishSubmitButton($this->get("/book/{$slug}/details")->assertOk()->getContent());
-
-    expect($button)->toContain('aria-disabled="true"')->toContain('data-turnstile-state="checking"')
-        ->toMatch('/<span data-label-ready>\s*Continue\s*<\/span>/');
+    // Checking… until the token, a press held: resources/js/spa/lib/booking/turnstile.test.ts.
+    $details = $this->get("/book/{$slug}/details")->assertOk()->assertBookingSee('Continue');
+    expect(bookingScreen($details)['turnstile_enabled'])->toBeTrue();
 })->with(['new', 'returning']);
-
-it('has a live status line, a hidden failure box with Try again, and named callbacks for every outcome', function (): void {
-    [, , $slug] = publicFlowSetUp();
-    polishToReview($slug);
-
-    $html = $this->get("/book/{$slug}/review")->getContent();
-
-    expect($html)->toMatch('/id="turnstile-status"\s+class="turnstile-status-text"\s+aria-live="polite"\s+role="status"/')
-        ->toMatch('/<div class="tlb-alert tlb-alert--error[^"]*" id="turnstile-failed" role="alert" hidden data-turnstile-failed>/')
-        ->toContain('data-turnstile-retry')
-        ->toContain('We could not check that you are a person. Press Try again.')
-        ->toContain('data-callback="theralink_turnstileOnSuccess"')
-        ->toContain('data-before-interactive-callback="theralink_turnstileBeforeInteractive"')
-        ->toContain('data-error-callback="theralink_turnstileOnError"')
-        ->toContain('data-timeout-callback="theralink_turnstileOnTimeout"')
-        ->toContain('data-expired-callback="theralink_turnstileOnExpired"');
-
-    // Nothing the old "press again" flow needed is left.
-    expect($html)->not->toContain('data-turnstile-wait')->not->toContain('We are still checking that you are a person');
-});
-
-it('defines the callbacks before the Cloudflare script loads, holds early presses and sends them on success', function (): void {
-    [, , $slug] = publicFlowSetUp();
-    polishToReview($slug);
-
-    $html = $this->get("/book/{$slug}/review")->getContent();
-    $machine = strpos($html, 'window.theralink_turnstileOnSuccess');
-    $api = strpos($html, 'challenges.cloudflare.com/turnstile/v0/api.js');
-
-    expect($machine)->not->toBeFalse()->and($api)->not->toBeFalse()->and($machine)->toBeLessThan($api)
-        ->and($html)->toContain('var gate = false;')
-        ->toContain('var timeoutMs = 20000;')
-        // Caught in the capture phase, before booking-public.js marks the form as sending.
-        ->toContain("document.addEventListener('submit', function (event) {")
-        ->toContain('}, true);')
-        ->toContain('form.requestSubmit(')
-        ->toContain('window.turnstile.reset(box)');
-});
-
-it('takes the client timeout from config, and 0 leaves it to Cloudflare', function (): void {
-    [, , $slug] = publicFlowSetUp();
-    polishToReview($slug);
-
-    config()->set('booking.turnstile_timeout_seconds', 45);
-    expect($this->get("/book/{$slug}/review")->getContent())->toContain('var timeoutMs = 45000;');
-
-    config()->set('booking.turnstile_timeout_seconds', 0);
-    expect($this->get("/book/{$slug}/review")->getContent())->toContain('var timeoutMs = 0;');
-});
 
 it('keeps the sign in pages on the auth SPA host', function (): void {
     $html = $this->get('/login')->getContent();
@@ -133,19 +53,12 @@ it('still posts without JavaScript, and a failed server check says what to do ne
     [, , $slug] = publicFlowSetUp();
     polishToReview($slug);
 
-    // Without scripting the stylesheet gives the button its own label back; no inline style on the page.
-    expect($this->get("/book/{$slug}/review")->getContent())->not->toContain('<style')
-        ->and((string) file_get_contents(resource_path('css/booking-public.css')))->toContain('@media (scripting: none)');
-
     $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => '', 'website' => ''])
         ->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 
-    $html = $this->get("/book/{$slug}/review")->getContent();
-
-    expect($html)->toContain('id="turnstile-error"')
-        ->toContain('Please wait until the button is ready and press it again.')
-        ->and(polishSubmitButton($html))->toContain('aria-describedby="turnstile-status turnstile-error"');
-    expect(BookingRequest::query()->count())->toBe(0);
+    // Under the bot check, by the button: resources/js/spa/pages/booking/screens/parts.tsx (TurnstileBox).
+    expect(bookingProps($this->get("/book/{$slug}/review"))['errors']['turnstile'][0])->toContain('Please wait until the button is ready and press it again.')
+        ->and(BookingRequest::query()->count())->toBe(0);
 });
 
 it('keeps the bot check timeout as a plain config default, not an env key', function (): void {
@@ -168,14 +81,11 @@ it('keeps the clinic number on one line, left to right, apart from its label', f
     polishToReview($slug);
     $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '']);
 
-    $html = $this->get("/book/{$slug}/done?lang={$lang}")->getContent();
-    preg_match('/<a [^>]*data-call-clinic>.*?<\/a>/s', $html, $call);
+    // The number in its own left to right span: PhoneButtons in resources/js/spa/pages/booking/screens/parts.tsx.
+    $done = bookingProps($this->get("/book/{$slug}/done?lang={$lang}"));
 
-    expect($call[0] ?? '')->toContain('href="tel:+961')
-        ->toMatch('/<span class="whitespace-nowrap tabular-nums \[overflow-wrap:normal\]" dir="ltr" data-clinic-number>\+961[0-9 ]+<\/span>/')
-        ->not->toContain(':phone')
-        // The button itself follows the page direction; only the number is left to right.
-        ->not->toMatch('/<a [^>]*dir="ltr"[^>]*data-call-clinic/');
+    expect($done['clinicLinks']['call'])->toStartWith('tel:+961')
+        ->and($done['clinicPhone'])->toMatch('/^\+961[0-9 ]+$/');
 })->with(['en', 'ar']);
 
 it('stacks the contact buttons full width on a phone and keeps every number inline on one line', function (): void {
@@ -190,24 +100,6 @@ it('stacks the contact buttons full width on a phone and keeps every number inli
 
 // ─── P-T4: no stray tick in the consent box ────────────────────────────────
 
-it('draws the consent box with its own checkbox only, and no corner tick', function (): void {
-    [, , $slug] = publicFlowSetUp();
-    polishToReview($slug);
-
-    $html = $this->get("/book/{$slug}/review")->getContent();
-    preg_match('/<label[^>]*data-consent-row>.*?<\/label>/s', $html, $row);
-
-    expect($row[0] ?? '')->toContain('type="checkbox"')
-        ->not->toContain('<svg')
-        ->not->toContain('✓')
-        ->not->toContain('data-chosen');
-
-    // The corner tick is drawn for a picked card (data-chosen) only, never for a card holding a checked box.
-    $css = (string) file_get_contents(resource_path('css/booking-public.css'));
-    expect($css)->not->toContain('.tlb-choice:has(:checked)::before')
-        ->toContain(".tlb-choice[data-chosen='true']::before");
-});
-
 // ─── C7: the flow ──────────────────────────────────────────────────────────
 
 it('marks the location picked before when the patient comes back to the location step', function (): void {
@@ -217,16 +109,12 @@ it('marks the location picked before when the patient comes back to the location
     $this->get("/book/{$slug}");
     $this->post("/book/{$slug}/type", ['patient_type' => 'new'])->assertRedirect(route('booking.public.location', ['slug' => $slug]));
 
-    $before = $this->get("/book/{$slug}/location")->getContent();
-    expect($before)->not->toContain('data-chosen="true"');
+    expect(bookingProps($this->get("/book/{$slug}/location"))['selected'])->toBeNull();
 
     $this->post("/book/{$slug}/location", ['location_id' => $second->id])->assertRedirect(route('booking.public.time', ['slug' => $slug]));
 
-    $html = $this->get("/book/{$slug}/location")->getContent();
-
-    expect(substr_count($html, 'data-chosen="true"'))->toBe(1)
-        ->and($html)->toMatch('/data-chosen="true">\s*<button type="submit" name="location_id" value="'.$second->id.'"[^>]*aria-current="true"/')
-        ->and($html)->toContain(', your current choice');
+    // Pressed and named "your current choice": resources/js/spa/lib/booking/location.test.ts.
+    expect(bookingProps($this->get("/book/{$slug}/location"))['selected'])->toBe($second->id);
 });
 
 it('keeps the patient on "This time was just taken" when they switch language there', function (): void {
@@ -235,20 +123,20 @@ it('keeps the patient on "This time was just taken" when they switch language th
     availabilityAppointment($therapist, $location, '2026-11-04', '10:00');
 
     $taken = $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''])
-        ->assertOk()->assertSee('This time was just taken')->getContent();
-    preg_match_all('/name="slot" value="([^"]+)"/', $taken, $offered);
+        ->assertOk()->assertBookingSee('This time was just taken');
+    $offered = array_map(static fn (array $slot): string => $slot['date'].'|'.$slot['start_time'], bookingProps($taken)['slots']);
 
     // The switch is a GET to the screen route, not to /review, which would send the patient elsewhere.
-    expect($taken)->toContain('href="'.route('booking.public.screen', ['slug' => $slug]).'?lang=ar"');
+    expect(bookingProps($taken)['switchUrl'])->toBe('/book/'.$slug.'/screen');
 
-    $arabic = $this->get(route('booking.public.screen', ['slug' => $slug]).'?lang=ar')->assertOk()->getContent();
-    preg_match_all('/name="slot" value="([^"]+)"/', $arabic, $again);
+    $arabic = $this->get(route('booking.public.screen', ['slug' => $slug]).'?lang=ar')->assertOk()->assertSee('dir="rtl"', false)
+        ->assertBookingSee(__('booking.taken.title', [], 'ar'));
+    $again = array_map(static fn (array $slot): string => $slot['date'].'|'.$slot['start_time'], bookingProps($arabic)['slots']);
 
-    expect($arabic)->toContain('dir="rtl"')->toContain(__('booking.taken.title', [], 'ar'))
-        ->and($again[1])->toBe($offered[1])->not->toBe([]);
+    expect($again)->toBe($offered)->not->toBe([]);
 
     // Picking one answers the screen: the route then resumes the flow.
-    $this->post("/book/{$slug}/time", ['slot' => $offered[1][0]])->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+    $this->post("/book/{$slug}/time", ['slot' => $offered[0]])->assertRedirect(route('booking.public.review', ['slug' => $slug]));
     $this->get(route('booking.public.screen', ['slug' => $slug]))->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 });
 
@@ -258,12 +146,12 @@ it('keeps the patient on a notice answered from a post when they switch language
     config()->set('booking.submit_attempts_per_ip_per_hour', 0);
 
     $notice = $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''])
-        ->assertStatus(429)->assertSee('Too many attempts')->getContent();
+        ->assertStatus(429)->assertBookingSee('Too many attempts');
 
-    expect($notice)->toContain('href="'.route('booking.public.screen', ['slug' => $slug]).'?lang=ar"');
+    expect(bookingProps($notice)['switchUrl'])->toBe('/book/'.$slug.'/screen');
 
     $this->get(route('booking.public.screen', ['slug' => $slug]).'?lang=ar')->assertStatus(429)
-        ->assertSee(__('booking.notice.rate_limited_title', [], 'ar'))
+        ->assertBookingSee(__('booking.notice.rate_limited_title', [], 'ar'))
         ->assertSee('dir="rtl"', false);
 });
 
@@ -295,8 +183,8 @@ it('tells the patient what to do next after a file miss', function (): void {
     publicFlowReturningDetails($slug, 'P-0001', '71 555 000');
 
     $this->get("/book/{$slug}/details")
-        ->assertSee("We couldn't find a file with these details.")
-        ->assertSee('Please check both numbers and try again, or continue as a new patient.');
+        ->assertBookingSee("We couldn't find a file with these details.")
+        ->assertBookingSee('Please check both numbers and try again, or continue as a new patient.');
 });
 
 it('gives every public error a next step', function (string $key): void {
@@ -323,7 +211,7 @@ it('offers the clinic phone when no other time is free after a taken one', funct
     availabilityAppointment($therapist, $location, '2026-11-04', '10:00');
 
     $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''])
-        ->assertOk()->assertSee('Please pick another day or contact the clinic.')->assertSee('data-call-clinic', false);
+        ->assertOk()->assertBookingSee('Please pick another day or contact the clinic.', __('booking.call_clinic'));
 });
 
 it('gives every form a busy state and every link button a busy state that ignores a second press', function (): void {
@@ -338,31 +226,14 @@ it('gives every form a busy state and every link button a busy state that ignore
 
 // ─── C9: accessibility that markup can show ────────────────────────────────
 
-it('draws the header initials white on the darker brand blue', function (): void {
-    [, , $slug] = publicFlowSetUp();
-
-    $html = $this->get("/book/{$slug}")->getContent();
-
-    expect($html)->toMatch('/class="[^"]*bg-tl-blue-dark text-base font-bold text-white" aria-hidden="true" data-therapist-initials/')
-        ->and((string) file_get_contents(resource_path('js/booking-public.js')))->toContain("rounded-full bg-tl-blue-dark text-base font-bold text-white'");
-});
-
 it('makes the month one tab stop with arrow keys, a hint, and a live line for the times', function (): void {
     [, , $slug] = publicFlowSetUp();
     publicFlowPickSlot($slug);
 
-    $html = $this->get("/book/{$slug}/time")->getContent();
-    $js = (string) file_get_contents(resource_path('js/booking-public.js'));
+    // One tab stop, the arrow keys, the hint and the live line: resources/js/spa/lib/booking/time.test.ts.
+    $time = $this->get("/book/{$slug}/time")->assertBookingSee('Use the arrow keys to move between the days with free times, then press Enter.');
 
-    expect($html)->toContain('data-cal-grid data-keys-hint="cal-keys-hint"')
-        ->toContain('<p id="cal-keys-hint" hidden>Use the arrow keys to move between the days with free times, then press Enter.</p>')
-        ->toMatch('/<p class="sr-only" role="status" aria-live="polite" data-times-status data-loading-label="Loading times…"><\/p>/')
-        ->and($js)->toContain("case 'ArrowRight':")->toContain("case 'ArrowDown':")->toContain("case 'Home':")
-        ->toContain('day.tabIndex = day === target ? 0 : -1;');
-
-    // Time chips are radios in one group: Tab enters once, the arrows move between times.
-    preg_match_all('/<input type="radio" data-slot name="time"/', $html, $radios);
-    expect(count($radios[0]))->toBeGreaterThan(1);
+    expect(collect(bookingProps($time)['grouped'])->flatten(1)->count())->toBeGreaterThan(1);
 });
 
 it('keeps every calendar day at least 44px wide on a 320px screen', function (): void {
@@ -386,16 +257,9 @@ it('labels every field on the details step and links each error to its field', f
     publicFlowPickSlot($slug);
     publicFlowNewDetails($slug, 'Rami Khoury', 'abc');
 
-    $html = $this->get("/book/{$slug}/details")->getContent();
-
-    expect($html)->toContain('<label class="tlb-label mt-0" for="full_name">')
-        ->toMatch('/<label class="tlb-label\s*" for="phone">/')
-        ->toContain('aria-label="Country code"')
-        ->toMatch('/id="full_name"[^>]*aria-describedby="full_name-hint"/')
-        ->toMatch('/id="phone"[^>]*aria-describedby="phone-error"[^>]*aria-invalid="true"/')
-        ->toContain('id="phone-error"')
-        // The summary at the top links to the field.
-        ->toContain('href="#phone" data-error-link="phone"');
+    // The labels, hints and error links: resources/js/spa/lib/booking/details.test.ts.
+    $details = $this->get("/book/{$slug}/details")->assertBookingSee('Full name', __('booking.details.phone_label'));
+    expect(bookingProps($details)['errors'])->toHaveKey('phone');
 });
 
 it('serves unknown map URLs through the public SPA host', function (): void {

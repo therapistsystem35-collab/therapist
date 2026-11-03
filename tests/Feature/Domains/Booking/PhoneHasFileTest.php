@@ -38,9 +38,10 @@ function phoneFileDonePage(string $slug, string $phone): string
     test()->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''])
         ->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
-    $html = test()->get("/book/{$slug}/done")->assertOk()->getContent();
+    $page = test()->get("/book/{$slug}/done")->assertOk();
+    $done = bookingPageText($page)."\n".json_encode(bookingScreen($page), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-    return (string) preg_replace('/[A-Za-z0-9_+\/=\-]{24,}/', 'X', $html);
+    return (string) preg_replace('/[A-Za-z0-9_+\/=\-]{24,}/', 'X', $done);
 }
 
 // ─── Part 1: saved like any other new patient request ──────────────────────

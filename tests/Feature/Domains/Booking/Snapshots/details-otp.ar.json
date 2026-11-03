@@ -4,7 +4,6 @@
         "screen": "details",
         "locale": "ar",
         "dir": "rtl",
-        "copy": "{copy}",
         "nav": {
             "logo_alt": "TheraLink",
             "locale_en": "English",
@@ -1734,7 +1733,6 @@
             "locked": false,
             "otp": true,
             "clinicPhone": "+961 1 345 678",
-            "cspNonce": "{nonce}",
             "therapistName": "Dr. Margarete Carter",
             "header": {
                 "mode": "chosen",

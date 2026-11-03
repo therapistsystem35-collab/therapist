@@ -45,13 +45,6 @@ if (! function_exists('lookupHeaders')) {
     }
 }
 
-if (! function_exists('lookupBody')) {
-    function lookupBody(TestResponse $response, string $token): string
-    {
-        return (string) preg_replace('/(nonce|_token|content)="[^"]*"/', '$1=""', str_replace($token, 'TOKEN', (string) $response->getContent()));
-    }
-}
-
 if (! function_exists('lookupPending')) {
     /**
      * @return array{0: string, 1: BookingRequest}
@@ -79,8 +72,8 @@ it('answers an unknown token and one past its days with the same status, headers
 
     expect($gone->status())->toBe(404)->and($none->status())->toBe(404)
         ->and(lookupHeaders($gone))->toBe(lookupHeaders($none))
-        ->and(lookupBody($gone, $expired))->toBe(lookupBody($none, $unknown));
-    $gone->assertSee('This link is not active');
+        ->and(bookingScreen($gone))->toBe(bookingScreen($none));
+    $gone->assertManageSee('This link is not active');
 
     foreach ([$gone, $none, $live] as $response) {
         lookupPrivateHeaders($response);
@@ -104,7 +97,7 @@ it('treats every way a link runs out like an unknown token', function (Closure $
 
     expect($gone->status())->toBe(404)
         ->and(lookupHeaders($gone))->toBe(lookupHeaders($none))
-        ->and(lookupBody($gone, $token))->toBe(lookupBody($none, str_repeat('Q', 48)));
+        ->and(bookingScreen($gone))->toBe(bookingScreen($none));
 })->with([
     'pending past its expiry and its days' => [fn (BookingRequest $r) => BookingRequest::query()->whereKey($r->id)->update(['expires_at' => now()->subDays(8)])],
     'expired' => [fn (BookingRequest $r) => BookingRequest::query()->whereKey($r->id)->update(['status' => BookingRequestStatus::Expired->value, 'decided_at' => now()->subDays(8)])],
@@ -126,7 +119,7 @@ it('treats a confirmed appointment past its days like an unknown token', functio
     $none = $this->get('/booking/'.str_repeat('Q', 48));
 
     expect($gone->status())->toBe(404)->and(lookupHeaders($gone))->toBe(lookupHeaders($none))
-        ->and(lookupBody($gone, $token))->toBe(lookupBody($none, str_repeat('Q', 48)));
+        ->and(bookingScreen($gone))->toBe(bookingScreen($none));
 });
 
 it('looks a link past its days up with the same single query as an unknown token', function (): void {

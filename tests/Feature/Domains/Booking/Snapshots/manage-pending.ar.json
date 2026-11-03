@@ -4,7 +4,6 @@
         "screen": "manage",
         "locale": "ar",
         "dir": "rtl",
-        "copy": "{copy}",
         "nav": {
             "logo_alt": "TheraLink",
             "locale_en": "English",
@@ -92,7 +91,6 @@
             "bookUrl": "/book/{slug}",
             "calendarUrls": null,
             "notice": null,
-            "cspNonce": "{nonce}",
             "therapistName": "Dr. Margarete Carter",
             "header": {
                 "mode": "none",

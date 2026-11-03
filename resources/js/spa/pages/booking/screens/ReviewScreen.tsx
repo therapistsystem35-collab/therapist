@@ -8,7 +8,8 @@ import { useTurnstile } from '@/lib/auth/useTurnstile';
 import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, Progress, Summary } from '@/lib/booking/types';
 import { BookingProgress } from '../../../shells/booking/BookingHeading';
-import { ErrorSummary, fieldError, SummaryList, TurnstileBox, TurnstileSubmit } from './parts';
+import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
+import { bookingTurnstileLook, ErrorSummary, fieldError, SummaryList, TurnstileBox, TurnstileSubmit } from './parts';
 
 export interface ReviewProps extends BookingProps {
   slug: string;
@@ -26,7 +27,7 @@ export function ReviewScreen({ payload }: { payload: BookingPayload }): ReactNod
   const props = payload.props as ReviewProps;
   const [consent, setConsent] = useState(false);
   const [unticked, setUnticked] = useState(false);
-  const { token, failed } = useTurnstile('review-turnstile');
+  const { token, failed } = useTurnstile('review-turnstile', bookingTurnstileLook());
   const consentError = unticked ? t('booking.errors.consent') : fieldError(props, 'consent');
 
   useEffect(() => {
@@ -89,11 +90,13 @@ export function ReviewScreen({ payload }: { payload: BookingPayload }): ReactNod
           <FormFieldError field="consent" error={consentError} />
         </div>
         <TurnstileBox id="review-turnstile" failed={failed} error={fieldError(props, 'turnstile')} />
-        <TurnstileSubmit
-          label={props.summary.type === 'returning' ? t('booking.review.submit_returning') : t('booking.review.submit_new')}
-          token={token}
-          onSubmit={send}
-        />
+        <BookingActionBar>
+          <TurnstileSubmit
+            label={props.summary.type === 'returning' ? t('booking.review.submit_returning') : t('booking.review.submit_new')}
+            token={token}
+            onSubmit={send}
+          />
+        </BookingActionBar>
       </form>
     </div>
   );

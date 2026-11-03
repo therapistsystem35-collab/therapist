@@ -7,6 +7,7 @@ import { useBookingActions } from '@/lib/booking/BookingActions';
 import { countdown } from '@/lib/booking/calendar';
 import type { BookingPayload, BookingProps, Progress } from '@/lib/booking/types';
 import { BookingProgress } from '../../../shells/booking/BookingHeading';
+import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
 import { ClinicNumberLine, ErrorSummary, fieldError } from './parts';
 
 export interface CodeProps extends BookingProps {
@@ -89,9 +90,11 @@ export function CodeScreen({ payload }: { payload: BookingPayload }): ReactNode 
             required
           />
         </Field>
-        <Button type="submit" busy={pending} busyLabel={t('booking.please_wait')}>
-          {t('booking.code.verify')}
-        </Button>
+        <BookingActionBar>
+          <Button type="submit" busy={pending} busyLabel={t('booking.please_wait')}>
+            {t('booking.code.verify')}
+          </Button>
+        </BookingActionBar>
       </form>
       <div className="flex flex-col items-start gap-1">
         <Resend props={props} />

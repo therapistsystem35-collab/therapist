@@ -19,20 +19,6 @@ return [
     */
 
     'enabled' => env('BOOKING_ENABLED', false),
-
-    /*
-    |---------------------------------------------------------------------------
-    | React booking pages (8-react-only-frontend-plan.md, Track A)
-    |---------------------------------------------------------------------------
-    |
-    | On: a browser opening a /book or /booking page gets the React host
-    | document with the screen's data embedded. Off: the Blade pages. Removed
-    | (always React) when the Blade booking views are deleted.
-    |
-    */
-
-    'react_pages' => (bool) env('BOOKING_REACT_PAGES', false),
-
     /*
     |---------------------------------------------------------------------------
     | Phone verification by code (spec 7.4, decision 25)

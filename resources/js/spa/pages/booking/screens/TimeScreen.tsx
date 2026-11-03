@@ -9,6 +9,7 @@ import type { BookingPayload, BookingProps, DayLabel, Progress, Slot } from '@/l
 import { BookingProgress } from '../../../shells/booking/BookingHeading';
 import { BookingCalendar, type CalendarMonth } from '../../../shells/booking/BookingCalendar';
 import { BusySection } from '../../../shells/booking/BusySection';
+import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
 import { ErrorSummary } from './parts';
 import { StatusPage } from './StatusScreen';
 
@@ -97,16 +98,18 @@ function Times({ props }: { props: TimeProps }): ReactNode {
               </fieldset>
             ) : null;
           })}
-          <Button
-            type="button"
-            disabled={time === ''}
-            busy={pending}
-            busyLabel={t('booking.please_wait')}
-            onClick={() => void submit(`/book/${props.slug}/time`, { date: props.date, time })}
-            data-continue
-          >
-            {t('booking.continue')}
-          </Button>
+          <BookingActionBar>
+            <Button
+              type="button"
+              disabled={time === ''}
+              busy={pending}
+              busyLabel={t('booking.please_wait')}
+              onClick={() => void submit(`/book/${props.slug}/time`, { date: props.date, time })}
+              data-continue
+            >
+              {t('booking.continue')}
+            </Button>
+          </BookingActionBar>
         </div>
       )}
     </section>

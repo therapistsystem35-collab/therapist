@@ -13,10 +13,6 @@ require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 | and the same private headers.
 */
 
-beforeEach(function (): void {
-    config()->set('booking.react_pages', true);
-});
-
 /**
  * The embedded payload of the document at $url equals GET $url as JSON.
  */
@@ -30,12 +26,7 @@ function bookingHostMatchesJson(string $url, int $status): TestResponse
         ->and($document->headers->get('Cache-Control'))->toContain('no-store')
         ->and($document->getContent())->toContain('data-portal="booking"');
 
-    // The CSP nonce is new on every request.
-    $embedded = spaDocumentBootstrap($document)['spa']['booking'] ?? [];
-    $expected = (array) $json->json();
-    unset($embedded['props']['cspNonce'], $expected['props']['cspNonce']);
-
-    expect($embedded)->toBe($expected, "The embedded payload of {$url} differs from its JSON.");
+    expect(spaDocumentBootstrap($document)['spa']['booking'] ?? null)->toBe($json->json(), "The embedded payload of {$url} differs from its JSON.");
 
     return $document;
 }
@@ -74,11 +65,11 @@ it('keeps the 429 of a rate limited screen', function (): void {
     bookingHostMatchesJson("/book/{$slug}", 429);
 });
 
-it('serves the Blade page while the flag is off', function (): void {
-    config()->set('booking.react_pages', false);
+it('renders no Blade view for a browser either', function (): void {
     [, , $slug] = publicFlowSetUp();
 
     $response = $this->get("/book/{$slug}")->assertOk();
 
-    expect($response->getContent())->not->toContain('id="app-bootstrap"');
+    expect($response->getContent())->toContain('id="app-bootstrap"')
+        ->and($response->getContent())->not->toContain('booking-public');
 });

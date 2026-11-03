@@ -4,7 +4,6 @@
         "screen": "review",
         "locale": "en",
         "dir": "ltr",
-        "copy": "{copy}",
         "nav": {
             "logo_alt": "TheraLink",
             "locale_en": "English",
@@ -58,7 +57,6 @@
             },
             "cutoffHours": 12,
             "idempotencyKey": "{uuid}",
-            "cspNonce": "{nonce}",
             "therapistName": "Dr. Margarete Carter",
             "header": {
                 "mode": "chosen",

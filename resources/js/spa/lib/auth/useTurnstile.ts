@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { spaConfig } from '../spaConfig';
-import { turnstileRenderOptions } from './turnstileOptions';
+import { turnstileRenderOptions, type TurnstileLook } from './turnstileOptions';
 
 function cspNonce(): string | undefined {
   return document.querySelector('meta[name="csp-nonce"]')?.getAttribute('content') ?? undefined;
@@ -17,7 +17,7 @@ declare global {
   }
 }
 
-export function useTurnstile(elementId: string): { token: string; failed: boolean } {
+export function useTurnstile(elementId: string, look?: TurnstileLook): { token: string; failed: boolean } {
   const [token, setToken] = useState('');
   const [failed, setFailed] = useState(false);
   const widgetId = useRef<string | null>(null);
@@ -50,7 +50,7 @@ export function useTurnstile(elementId: string): { token: string; failed: boolea
             setToken('');
             setFailed(true);
           },
-        }),
+        }, look),
       );
     };
 
@@ -85,6 +85,7 @@ export function useTurnstile(elementId: string): { token: string; failed: boolea
         widgetId.current = null;
       }
     };
+  // `look` is read once, when the widget renders: a new object on every render must not render it again.
   }, [elementId, siteKey]);
 
   return { token, failed };

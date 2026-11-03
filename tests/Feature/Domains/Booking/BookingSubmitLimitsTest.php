@@ -267,8 +267,8 @@ it('shows a new patient with a request waiting the normal request sent screen, a
     limitsSubmitNew($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
     $this->post("/book/{$slug}/review", $review)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
     $this->get("/book/{$slug}/done")->assertOk()
-        ->assertSee('Request sent')
-        ->assertDontSee('You already have a request waiting');
+        ->assertBookingSee('Request sent')
+        ->assertBookingDontSee('You already have a request waiting');
 
     expect(BookingRequest::query()->count())->toBe(1);
     // No therapist email or in-app notice: both hang off this event.
@@ -356,14 +356,14 @@ it('answers the new patient details step the same for an unknown phone, a phone 
         test()->post("/book/{$slug}/type", ['patient_type' => 'new']);
         test()->post("/book/{$slug}/time", ['date' => '2026-11-05', 'time' => '10:00']);
         $response = publicFlowNewDetails($slug, 'Same Name', $phone);
-        $followed = $this->get((string) $response->headers->get('Location'))->getContent();
+        $followed = (string) json_encode(bookingScreen($this->get((string) $response->headers->get('Location'))), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         return [
             'status' => $response->getStatusCode(),
             'location' => $response->headers->get('Location'),
             'errors' => session('errors')?->getBag('default')->toArray() ?? [],
-            // The next page with the per-request values taken out.
-            'next' => preg_replace(['/name="_token" value="[^"]+"/', '/name="idempotency_key" value="[^"]+"/', '/nonce="[^"]+"/', '/7\d \d{3} \d{3}/'], '', $followed),
+            // The next screen with the per-request values taken out.
+            'next' => preg_replace(['/"idempotencyKey":"[^"]+"/', '/7\d \d{3} \d{3}/'], '', $followed),
         ];
     };
 

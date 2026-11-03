@@ -7,6 +7,7 @@ import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, Summary } from '@/lib/booking/types';
 import { BookingLink } from '../../../shells/BookingLayout';
 import { BookingTitle } from '../../../shells/booking/BookingHeading';
+import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
 import { LinkTools, PhoneButtons, SummaryList, useInPlace } from './parts';
 import { StatusPage } from './StatusScreen';
 
@@ -142,9 +143,11 @@ function ManageConfirm({ props }: { props: ManageProps }): ReactNode {
       <BookingLink href={back}>{t('booking.back')}</BookingLink>
       <BookingTitle title={t(`booking.manage.confirm_title_${kind}`)} lead={t(`booking.manage.confirm_lead_${kind}`)} />
       <SummaryList summary={props.summary} />
-      <Button variant="danger" busy={pending} busyLabel={t('booking.please_wait')} onClick={() => void submit(`/booking/${props.token}/cancel/${kind}`, {})} data-confirm-cancel>
-        {t('booking.manage.confirm_yes')}
-      </Button>
+      <BookingActionBar>
+        <Button variant="danger" busy={pending} busyLabel={t('booking.please_wait')} onClick={() => void submit(`/booking/${props.token}/cancel/${kind}`, {})} data-confirm-cancel>
+          {t('booking.manage.confirm_yes')}
+        </Button>
+      </BookingActionBar>
       <div className="flex">
         <ButtonLink to={back} variant="secondary" onClick={inPlace(back)}>
           {t('booking.manage.confirm_no')}

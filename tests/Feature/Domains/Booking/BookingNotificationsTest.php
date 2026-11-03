@@ -102,7 +102,7 @@ it('gives the manage link only to the done screen, and it opens with the plain s
         ->and(app(BookingTokenService::class)->forRequest($result->request->uuid))->toBe($result->plainToken)
         ->and(strlen($result->plainToken))->toBe(48);
 
-    $this->get('/booking/'.$result->plainToken)->assertOk()->assertSee('Request sent. The clinic will contact you to confirm.');
+    $this->get('/booking/'.$result->plainToken)->assertOk()->assertBookingSee('Request sent. The clinic will contact you to confirm.');
 });
 
 it('sends no therapist email when booking emails are off, keeps the in-app notice, and sends the patient nothing (edge 46)', function (): void {

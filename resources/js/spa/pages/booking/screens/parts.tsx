@@ -1,4 +1,4 @@
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Alert } from '@/components/common/Alert';
 import { Button, ButtonLink } from '@/components/common/Button';
 import { DescriptionList, type DescriptionItem } from '@/components/common/DescriptionList';
@@ -8,6 +8,7 @@ import { Text } from '@/components/common/Text';
 import { ClipboardCopyIcon, MessagesSquareIcon, PhoneIcon, RefreshCwIcon, Share2Icon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { spaConfig } from '@/lib/spaConfig';
+import type { TurnstileLook } from '@/lib/auth/turnstileOptions';
 import { isBookingUrl, useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingProps, Summary } from '@/lib/booking/types';
 import { BookingLink } from '../../../shells/BookingLayout';
@@ -116,6 +117,11 @@ export function ErrorSummary({ props }: { props: BookingProps }): ReactNode {
   );
 }
 
+/** The booking forms' bot check: invisible unless Cloudflare needs a click, compact under 360px (partials/turnstile). */
+export function bookingTurnstileLook(): TurnstileLook {
+  return { appearance: 'interaction-only', size: typeof window !== 'undefined' && window.innerWidth < 360 ? 'compact' : undefined };
+}
+
 /** Whether this page runs the Cloudflare bot check (the server says so in the host config). */
 export function turnstileOn(): boolean {
   const config = spaConfig();
@@ -148,21 +154,36 @@ export function TurnstileBox({ id, failed, error }: { id: string; failed: boolea
   );
 }
 
-/** The submit of a form with the bot check (partials/turnstile-submit): "Checking…" until the token comes. */
+/**
+ * The submit of a form with the bot check (partials/turnstile-submit): "Checking…" until the token comes.
+ * It stays pressable: a press before the token is held and sent once the token arrives.
+ */
 export function TurnstileSubmit({ label, token, onSubmit }: { label: string; token: string; onSubmit: () => void }): ReactNode {
   const { t } = useT();
   const { pending } = useBookingActions();
   const checking = turnstileOn() && token === '';
+  const [held, setHeld] = useState(false);
+  const submit = useRef(onSubmit);
+  submit.current = onSubmit;
+
+  useEffect(() => {
+    if (held && !checking) {
+      setHeld(false);
+      submit.current();
+    }
+  }, [checking, held]);
 
   return (
     <Button
       type="button"
-      busy={pending || checking}
-      busyLabel={checking ? t('turnstile.checking') : t('booking.please_wait')}
-      onClick={onSubmit}
+      busy={pending}
+      busyLabel={t('booking.please_wait')}
+      aria-disabled={checking ? 'true' : undefined}
+      onClick={() => (checking ? setHeld(true) : onSubmit())}
       data-turnstile-submit
+      data-turnstile-state={checking ? 'checking' : 'ready'}
     >
-      {label}
+      {checking ? t('turnstile.checking') : label}
     </Button>
   );
 }

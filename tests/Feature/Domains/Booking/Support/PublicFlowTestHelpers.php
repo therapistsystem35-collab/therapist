@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__.'/BookingScreenTestHelpers.php';
+
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Therapists\Models\TherapistLocation;

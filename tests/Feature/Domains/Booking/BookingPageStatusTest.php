@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__.'/Support/BookingScreenTestHelpers.php';
+
 use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingWorkingHours;
@@ -35,8 +37,8 @@ it('never tells a patient the reason the page is closed', function (): void {
 
     $this->get("/book/{$slug}")
         ->assertOk()
-        ->assertSee('Not accepting online bookings')
-        ->assertDontSee('subscription')->assertDontSee('Off, turn on')->assertDontSee('No hours set')->assertDontSee('Changes not saved');
+        ->assertBookingSee('Not accepting online bookings')
+        ->assertBookingDontSee('subscription')->assertBookingDontSee('Off, turn on')->assertBookingDontSee('No hours set')->assertBookingDontSee('Changes not saved');
 });
 
 // ─── Part 3: descriptions live in (i) icons ────────────────────────────────

@@ -111,9 +111,10 @@ it('renders every public booking page in Arabic with dir rtl, Arabic text and no
     [$therapist, , $slug] = publicFlowSetUp(otp: true);
     $patient = createRequestPatient($therapist, '71 123 456');
     $pages = [];
+    // The document carries dir and lang; the copy the React screen shows comes from the oracle, where a
+    // missing key would come back as the raw key.
     $grab = function (string $name, $response) use (&$pages): void {
-        $html = $response->getContent();
-        $pages[$name] = $html;
+        $pages[$name] = $response->getContent()."\n".bookingPageText($response);
     };
 
     $grab('landing', $this->get("/book/{$slug}?lang=ar"));

@@ -12,13 +12,12 @@ use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Booking\Support\BookingViewSerializer;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ViewErrorBag;
 
 /**
  * The JSON document of one public booking screen: what the controller built, plus what every
- * screen carries (locale, copy, nav labels, Turnstile, the therapist's display name, the header).
- * No view is rendered.
+ * screen carries (locale, nav labels, Turnstile, the therapist's display name, the header). The
+ * copy is not sent: the React pages read lang/{locale}/booking.php through t(). No view is rendered.
  */
 final class BookingScreenData
 {
@@ -38,7 +37,6 @@ final class BookingScreenData
             'screen' => $screen->value,
             'locale' => $locale,
             'dir' => $locale === 'ar' ? 'rtl' : 'ltr',
-            'copy' => trans('booking'),
             'nav' => [
                 'logo_alt' => __('site.nav.logo_alt'),
                 'locale_en' => __('site.nav.locale_en'),
@@ -59,10 +57,6 @@ final class BookingScreenData
      */
     private static function props(array $data): array
     {
-        if (! array_key_exists('cspNonce', $data)) {
-            $data['cspNonce'] = Vite::cspNonce() ?? Vite::useCspNonce();
-        }
-
         $therapist = $data['therapist'] ?? null;
 
         if ($therapist instanceof User && ! array_key_exists('therapistName', $data)) {
@@ -103,9 +97,20 @@ final class BookingScreenData
         if (is_array($slots) && $slots !== []) {
             $days = [];
 
-            foreach ($slots as $slot) {
-                if ($slot instanceof SlotData && ! isset($days[$slot->date])) {
-                    $days[$slot->date] = BookingPatientDate::day(CarbonImmutable::parse($slot->date));
+            foreach ($slots as $index => $slot) {
+                // Shown again from the session (the language switch), a slot is only its date and start.
+                if (! $slot instanceof SlotData && is_object($slot) && isset($slot->date, $slot->startTime)) {
+                    $slot = $data['slots'][$index] = [
+                        'date' => (string) $slot->date,
+                        'start_time' => (string) $slot->startTime,
+                        'label' => BookingPatientDate::time((string) $slot->startTime),
+                    ];
+                }
+
+                $date = $slot instanceof SlotData ? $slot->date : (is_array($slot) ? ($slot['date'] ?? null) : null);
+
+                if (is_string($date) && ! isset($days[$date])) {
+                    $days[$date] = BookingPatientDate::day(CarbonImmutable::parse($date));
                 }
             }
 

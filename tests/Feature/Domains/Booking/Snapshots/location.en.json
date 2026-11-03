@@ -4,7 +4,6 @@
         "screen": "location",
         "locale": "en",
         "dir": "ltr",
-        "copy": "{copy}",
         "nav": {
             "logo_alt": "TheraLink",
             "locale_en": "English",
@@ -53,7 +52,6 @@
                 "{location:1}": "https://www.google.com/maps/search/?api=1&query=Sassine%20Square%2C%20Achrafieh"
             },
             "selected": null,
-            "cspNonce": "{nonce}",
             "therapistName": "Dr. Margarete Carter",
             "header": {
                 "mode": "auto",

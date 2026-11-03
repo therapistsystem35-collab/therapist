@@ -19,13 +19,13 @@ require_once dirname(__DIR__, 3).'/Support/Fixtures.php';
 |
 | Source: docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md (S0.3, A.1).
 |
-| Today BookingPageResponse renders the booking.* Blade views so their composers
-| run, then serializes the view data for the React booking pages. Track A moves
-| that data into BookingScreenData without view(). These snapshots are the exact
-| JSON of every screen, in en and ar, recorded before that move: they must pass
-| before Track A starts and after every one of its commits.
+| The exact JSON of every booking screen, in en and ar: the contract between
+| BookingScreenData and the React booking pages (whose screen tests render these
+| files). Recorded in S0 from the Blade-era data; Track A re-recorded them only to
+| add what the Blade views used to work out (header, clinic links, time labels,
+| flashed errors and answers) and to drop the copy and the CSP nonce.
 |
-| Ids, the CSP nonce, UUIDs, the slug and the manage tokens are placeholders
+| Ids, UUIDs, the slug and the manage tokens are placeholders
 | (bookingSnapshotNormalize); the clock and the seed are fixed.
 |
 */
@@ -133,8 +133,7 @@ function bookingSnapshotScreens(string $lang): array
 }
 
 /**
- * Database ids (sequences are not rolled back between tests), the per-request CSP nonce, UUIDs (the
- * idempotency key), the random booking slug and the manage tokens become placeholders, and so do the
+ * Database ids (sequences are not rolled back between tests), UUIDs (the idempotency key), the random booking slug and the manage tokens become placeholders, and so do the
  * keys of maps keyed by location id (directions). Everything else is compared as is.
  *
  * @param  array<string, string>  $replace
@@ -155,10 +154,6 @@ function bookingSnapshotNormalize(mixed $value, array $replace, array $locationK
 
     if (is_string($key) && is_int($value) && preg_match('/^id$|_id$|[a-z]Id$/', $key) === 1) {
         return '{id}';
-    }
-
-    if ($key === 'cspNonce' && is_string($value)) {
-        return '{nonce}';
     }
 
     if (! is_string($value)) {
@@ -184,44 +179,22 @@ beforeEach(function (): void {
     fake()->seed(20261102);
 });
 
-/**
- * Every screen carries the whole trans('booking') array as "copy". It is stored once per locale
- * (copy.{lang}.json) and each screen keeps "{copy}" in its place.
- *
- * @param  array{status: int, json: array<mixed>}  $screen
- * @return array{0: array{status: int, json: array<mixed>}, 1: mixed}
- */
-function bookingSnapshotSplitCopy(array $screen): array
-{
-    $copy = $screen['json']['copy'] ?? null;
-    if (array_key_exists('copy', $screen['json'])) {
-        $screen['json']['copy'] = '{copy}';
-    }
-
-    return [$screen, $copy];
-}
-
 test('records the booking screen snapshots', function (string $lang): void {
     $screens = bookingSnapshotScreens($lang);
 
     foreach ($screens as $name => $screen) {
-        [$screen, $copy] = bookingSnapshotSplitCopy($screen);
         writeJsonFixture(bookingSnapshotPath($name, $lang), $screen);
     }
-    writeJsonFixture(bookingSnapshotPath('copy', $lang), (array) $copy);
 
     expect(array_keys($screens))->toBe(BOOKING_SNAPSHOT_SCREENS);
 })->with(['en', 'ar'])->skip(fn (): bool => ! recordingFixtures(), 'Set RECORD_FIXTURES=1 to record.');
 
 test('every booking screen returns its recorded json', function (string $lang): void {
     $screens = bookingSnapshotScreens($lang);
-    $recordedCopy = readJsonFixture(bookingSnapshotPath('copy', $lang));
 
     expect(array_keys($screens))->toBe(BOOKING_SNAPSHOT_SCREENS);
 
     foreach ($screens as $name => $screen) {
-        [$screen, $copy] = bookingSnapshotSplitCopy($screen);
-        expect($screen)->toBe(readJsonFixture(bookingSnapshotPath($name, $lang)), "Booking screen {$name} ({$lang}) changed.")
-            ->and($copy)->toBe($recordedCopy, "Booking screen {$name} ({$lang}) changed its copy.");
+        expect($screen)->toBe(readJsonFixture(bookingSnapshotPath($name, $lang)), "Booking screen {$name} ({$lang}) changed.");
     }
 })->with(['en', 'ar']);

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__.'/Support/BookingScreenTestHelpers.php';
+
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Booking\Actions\ResetBookingLinkAction;
@@ -113,9 +115,9 @@ it('shows the same inactive page for a reset code and a code that never existed'
     $reset = test()->get("/book/{$first}");
     $unknown = test()->get('/book/ZZZZ-9999');
 
-    $reset->assertNotFound()->assertSee('This link is no longer active');
-    $normalise = fn (string $html, string $slug): string => (string) preg_replace('/nonce="[^"]*"/', 'nonce=""', str_replace($slug, 'X', $html));
-    expect($normalise($reset->getContent(), $first))->toBe($normalise($unknown->getContent(), 'ZZZZ-9999'));
+    $reset->assertNotFound()->assertBookingSee('This link is no longer active');
+    $unknown->assertNotFound();
+    expect(bookingScreen($reset))->toBe(bookingScreen($unknown));
 });
 
 // ─── Older name based links ────────────────────────────────────────────────
