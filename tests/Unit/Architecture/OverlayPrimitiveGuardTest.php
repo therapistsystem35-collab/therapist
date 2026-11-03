@@ -28,6 +28,7 @@ function overlayPrimitiveMap(): array
         'Drawer.tsx' => ['@/components/ui/sheet'],
         'modal/ConfirmModal.tsx' => ['@/components/ui/alert-dialog'],
         'modal/FormModal.tsx' => ['@/components/ui/dialog'],
+        'Toaster.tsx' => ['@/components/ui/sonner'],
     ];
 }
 
@@ -124,6 +125,38 @@ test('no page or shell passes the removed teleport prop', function (): void {
     sort($hits);
 
     expect($hits)->toBe([]);
+});
+
+test('only ui/sonner and the lib/toast facade import sonner, and next-themes stays out', function (): void {
+    $root = dirname(__DIR__, 3).'/';
+    $spa = $root.'resources/js/spa/';
+    $hits = [];
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($spa, FilesystemIterator::SKIP_DOTS));
+
+    foreach ($iterator as $file) {
+        $relative = str_replace($spa, '', str_replace('\\', '/', $file->getPathname()));
+        if (! $file->isFile() || ! in_array($file->getExtension(), ['ts', 'tsx'], true)) {
+            continue;
+        }
+
+        $source = (string) file_get_contents($file->getPathname());
+        if (str_contains($source, 'next-themes')) {
+            $hits[] = "{$relative}: next-themes";
+        }
+        if ($relative !== 'components/ui/sonner.tsx' && ! str_starts_with($relative, 'lib/toast/') && preg_match('/from [\'"]sonner[\'"]/', $source) === 1) {
+            $hits[] = "{$relative}: sonner";
+        }
+    }
+
+    $package = json_decode((string) file_get_contents($root.'package.json'), true);
+    $dependencies = array_keys(array_merge($package['dependencies'] ?? [], $package['devDependencies'] ?? []));
+
+    sort($hits);
+
+    expect($hits)->toBe([])
+        ->and($dependencies)->toContain('sonner')
+        ->and($dependencies)->not->toContain('next-themes')
+        ->and($dependencies)->not->toContain('cn');
 });
 
 test('the page-owned popover parts stay deleted and InfoTip is a Popover', function (): void {

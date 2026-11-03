@@ -1,61 +1,31 @@
+import { toast as sonner } from 'sonner';
+
 /**
- * Toasts — two kinds:
+ * Toasts — two kinds, both shown by <Toaster /> (components/common/Toaster.tsx, sonner), mounted once per shell:
  *
  * 1. toast({ title, body, status })  — flash notifications after an action. Default duration 6 s.
- * 2. clientToast(title, body, variant) — the realtime inbox / export toast
- *    (`#tl-inbox-toast-host > .tl-inbox-toast.tl-inbox-toast--{success|pending}`), 8 s, same-text dedupe 2 s.
- *
- * Rendered by <Toaster /> (components/common/Toaster.tsx), mounted once per shell.
+ * 2. clientToast(title, body, variant) — the realtime inbox / export toast, 8 s, same-text dedupe 2 s.
  */
 export type ToastStatus = 'success' | 'danger' | 'warning' | 'info';
 
-export type FilamentToast = {
-  kind: 'filament';
-  id: string;
-  title: string;
-  body?: string | null;
-  status: ToastStatus;
-  duration: number;
-};
+const SHOW = {
+  success: sonner.success,
+  danger: sonner.error,
+  warning: sonner.warning,
+  info: sonner.info,
+} as const satisfies Record<ToastStatus, typeof sonner.success>;
 
-export type ClientToast = {
-  kind: 'client';
-  id: string;
-  title: string;
-  body?: string | null;
-  variant: 'success' | 'pending';
-};
-
-export type AnyToast = FilamentToast | ClientToast;
-
-type Listener = (toasts: AnyToast[]) => void;
-
-let toasts: AnyToast[] = [];
-const listeners = new Set<Listener>();
 let counter = 0;
 let lastClientKey = '';
 let lastClientAt = 0;
-
-function emit(): void {
-  listeners.forEach((listener) => listener(toasts));
-}
 
 function nextId(): string {
   counter += 1;
   return `tl-toast-${Date.now().toString(36)}-${counter}`;
 }
 
-export function subscribeToasts(listener: Listener): () => void {
-  listeners.add(listener);
-  listener(toasts);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
 export function dismissToast(id: string): void {
-  toasts = toasts.filter((toast) => toast.id !== id);
-  emit();
+  sonner.dismiss(id);
 }
 
 export function toast({
@@ -74,9 +44,8 @@ export function toast({
   duration?: number;
 }): string {
   const id = nextId();
-  const resolved = tone === 'neutral' ? 'info' : (tone ?? status ?? 'success');
-  toasts = [...toasts, { kind: 'filament', id, title, body: description ?? body, status: resolved, duration }];
-  emit();
+  const resolved: ToastStatus = tone === 'neutral' ? 'info' : (tone ?? status ?? 'success');
+  SHOW[resolved](title, { id, description: description ?? body ?? undefined, duration });
   return id;
 }
 
@@ -89,6 +58,9 @@ export function clientToast(title: string, body?: string | null, variant: 'succe
   lastClientKey = key;
   lastClientAt = now;
 
-  toasts = [...toasts, { kind: 'client', id: nextId(), title: title || 'New notification', body, variant }];
-  emit();
+  SHOW[variant === 'pending' ? 'warning' : 'success'](title || 'New notification', {
+    id: nextId(),
+    description: body ?? undefined,
+    duration: 8000,
+  });
 }
