@@ -1,7 +1,7 @@
 # Real React UI — the full plan
 
 **Date:** 2026-11-01
-**Status:** Stages 0–3, 5, 8, 9, 10, and 10A done. The first Stage 11 check (2026-11-03) found leftovers. Next: Stages 10B–10D (Physio record pages on the kit, land the working tree, clean Pest), then Stage 11.
+**Status:** **Done** (2026-11-03). Every stage through Stage 11 is complete, and F1–F7 pass. The only open box is F8 in CI: the `tests` workflow does not run on `work/from-play`, so its jobs were run locally and are green. It closes when the branch goes through a pull request into `develop` or `dev`.
 **Comes after:** `6-design-system-plan.md` (Phases 0–8 done). This file replaces Phase 9 of that plan and adds the work that plan did not cover.
 **Verification:** automated only. No screenshots and no manual walkthroughs. Every step ends with the standard check (section 3.1).
 
@@ -331,11 +331,19 @@ Several agent sessions committed in parallel during 10C, so the one-owner rule d
 
 **Starts after Stages 10A–10D.** Already done in the first Stage 11 run: the page-prefix regression on Physio case detail is fixed (pain map in `components/pain-map/PainMapImage.tsx`, ids renamed), and `ComponentKitGuardTest` is strict with an empty escape list.
 
-- [ ] `scripts/ui-debt.sh` prints 0 for every count.
-- [ ] Every test in section 3.2 is strict, with no report-mode exceptions left.
-- [ ] Every row in section 6 is ticked.
-- [ ] Standard check passes in CI.
-- [ ] Mark this file **Done**. Mark `5-phase-7-checklist.md` and `6-design-system-plan.md` Phase 9 done, pointing here.
+- [x] `scripts/ui-debt.sh` prints 0 for every count.
+- [x] Every test in section 3.2 is strict, with no report-mode exceptions left.
+- [x] Every row in section 6 is ticked.
+- [ ] Standard check passes in CI. (Green locally; CI needs a pull request into `develop` or `dev`.)
+- [x] Mark this file **Done**. Mark `5-phase-7-checklist.md` and `6-design-system-plan.md` Phase 9 done, pointing here.
+
+**Stage 11 result (2026-11-03):**
+
+- **Strict guards.** The report-mode constants and ceiling tables are gone from `UiDebtGuardTest`, `PortalTokenGuardTest`, `ComponentKitGuardTest`, and `SpaDocumentTest`. Each one now asserts 0.
+- **`DesignSystemContractGuardTest`, hard failure everywhere (F3).** The per-portal tests became three that cover all of `pages/**`, including `pages/shared`, which no test covered before: layout allowlist only, no `tm-`/`fi-`/`laralcn-`/page-only prefix, and no raw control or `className` on a kit component in pages and shells. The prefix check skips URLs (`/physio-dashboard/…`), so the `physio-dashboard` and `admin-dashboard` exemptions are gone. The warning-list comparison is replaced by an empty-list assertion, and `6-design-system-violations.md` is deleted. A probe file in `pages/shared` with a raw `<button>`, `text-muted`, and `notif-row` failed all three tests.
+- **Canvas exemption (F4).** `PortalTokenGuardTest` exempts only FullCalendar, SurveyJS, and the pain map. `components/loading/page-loader.css` reads `--color-surface` and `--color-primary` instead of its 4 hex fallbacks. The pre-CSS first paint is still the inline `spa/partials/css-gate-critical` Blade partial.
+- **F1, F5, F6.** `public/css/filament` and `FilamentMain.tsx` are gone. `composer show filament/filament` and `composer show livewire/livewire` both fail.
+- **Standard check, local:** `pint --test`, `tsc`, `npm run build`, `npm run budget`, Architecture + `tests/Feature/Ui` (52), and full Pest on `therapist_testing_stage11`: **4,966 passed, 0 failed, 2 skipped**. The 2 skips are the library-image tests from 10D.
 
 ---
 
@@ -478,3 +486,4 @@ Fill this in at the end of each stage with the output of `scripts/ui-debt.sh`. T
 | 2026-11-02 | 8 | 20369 | 0 | 15 | 0 | 0 | 21 | Auth, booking, and public SPA pages on the kit (section 6.4). Host CSS: `styles/auth.css`, `styles/booking.css`, `styles/public.css`. `login.css` deleted; Blade still owns `booking-public.css` / `errors.css` / `public-exercise-share.css`. DesignSystemContractGuard is strict for pages/auth|booking|public|_dev (layout allowlist + no login/tlb/error/pt/tm/fi/laralcn in classNames). Violations report count 0. |
 | 2026-11-02 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | Deleted `public/css/filament`. Portal CSS is token-only (~82 KB each). Canvas CSS lives under `components/{calendar,survey,pain-map}`; marketing/print under `public/css/site/`. No `html.fi` / `fi-body` wrapper. UiDebt + PortalToken + SpaDocument strict at 0. `tsc`, Vite build, budget OK. Architecture suite green. Full Pest still has unrelated pre-existing failures (WhatsApp channel, exports, some auth/subscription Errors). |
 | 2026-11-02 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | Filament/Livewire backend removed. `Core/Spa` owns shell helpers; `FilamentRemovedGuardTest` enforces F6; stale vendor trees wiped; patient export Pest under `tests/Feature/Exports`. Panel host routes stay in `routes/panels.php`. |
+| 2026-11-03 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | Every section 3.2 guard is strict, with no report mode or ceilings. `DesignSystemContractGuardTest` covers all of `pages/**` and shells. Full Pest 4,966 passed, 0 failed. `pint`, `tsc`, build, and budget are green locally. CI waits for a pull request. |
