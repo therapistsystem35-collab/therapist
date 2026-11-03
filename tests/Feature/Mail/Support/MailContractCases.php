@@ -251,11 +251,12 @@ if (! function_exists('mailContractCases')) {
 
     /**
      * Text compared by content only: case, whitespace, line breaks, markdown `**` and `#`, and the
-     * separators `:` `,` `،` are ignored (a label and its value may sit in two table cells).
+     * separators `:` `,` `،` are ignored (a label and its value may sit in two table cells). Entities
+     * are decoded: the Blade text parts escaped `'` as `&#039;`.
      */
     function mailContractComparable(string $text): string
     {
-        $text = str_replace(['**', ':', ',', '،'], ' ', $text);
+        $text = str_replace(['**', ':', ',', '،'], ' ', html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $text = (string) preg_replace('/^\s*#+\s+/mu', '', $text);
 
         return mb_strtolower(collapseWhitespace($text));

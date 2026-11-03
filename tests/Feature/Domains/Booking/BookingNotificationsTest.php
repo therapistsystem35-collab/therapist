@@ -307,15 +307,22 @@ it('renders the therapist emails without a phone, file number or identity data, 
     $english = new BookingRequestMail('Dr Haddad', 'Rami Khoury', 'Wed, Nov 4', '10:00 AM', 60, 'Hamra Clinic', false, 'https://app.example/physio-dashboard/appointments', 'en');
     $arabic = new BookingConfirmedMail('د. حداد', 'أحمد ناصر', 'Wed, Nov 4', '10:00 AM', 45, 'عيادة الحمرا', true, 'https://app.example/physio-dashboard/appointments', 'ar');
 
-    $en = $english->render();
-    $ar = $arabic->render();
+    $english->render();
+    $arabic->render();
 
-    expect($en)->toContain('Rami Khoury wants to book an appointment on Wed, Nov 4 at 10:00 AM')
-        ->and($en)->toContain('Contact them to confirm, then accept or reject the request.')
-        ->and($en)->toContain('Review the request')->toContain('https://app.example/physio-dashboard/appointments')
-        ->and($en)->not->toMatch('/\+?\d{8,}/')
-        ->and($ar)->toContain('حجز أحمد ناصر موعداً')->toContain('افتح التقويم')->toContain('dir="rtl"');
-    expect($english->envelope()->subject)->toBe('Rami Khoury wants to book an appointment on Wed, Nov 4 at 10:00 AM');
+    // The body is the React Email template booking-therapist: its copy, link and dir are checked against
+    // the real renderer (tests/Feature/Mail/MailRendererContractTest.php, tests/Fixtures/mail/booking-*.json).
+    [$en, $ar] = app(App\Core\Render\Interface\IRenderer::class)->rendered();
+
+    expect($en['template'])->toBe('booking-therapist')
+        ->and($en['locale'])->toBe('en')
+        ->and($en['props'])->toMatchArray(['kind' => 'request', 'patientName' => 'Rami Khoury', 'dateLabel' => 'Wed, Nov 4', 'timeLabel' => '10:00 AM', 'buttonUrl' => 'https://app.example/physio-dashboard/appointments'])
+        ->and(json_encode($en['props']))->not->toMatch('/\+?\d{8,}/')
+        ->and(array_keys($en['props']))->not->toContain('phone')->not->toContain('fileNumber')
+        ->and($ar['locale'])->toBe('ar')
+        ->and($ar['props'])->toMatchArray(['kind' => 'confirmed', 'patientName' => 'أحمد ناصر', 'returning' => true]);
+    expect($english->envelope()->subject)->toBe('Rami Khoury wants to book an appointment on Wed, Nov 4 at 10:00 AM')
+        ->and($arabic->envelope()->subject)->toContain('أحمد ناصر');
 });
 
 it('queues the therapist emails with retries so a final failure lands in failed_jobs', function (): void {
@@ -401,12 +408,14 @@ it('writes the Arabic therapist email with Levantine dates and times, in the sub
         return true;
     });
 
-    $html = $mail->render();
+    $mail->render();
+    $call = collect(app(App\Core\Render\Interface\IRenderer::class)->rendered())->last();
     expect($mail->dateLabel)->toBe('4 تشرين الثاني 2026')
         ->and($mail->timeLabel)->toBe('2:30 مساءً')
         ->and($mail->envelope()->subject)->toContain('4 تشرين الثاني 2026')->toContain('2:30 مساءً')
-        ->and($html)->toContain('4 تشرين الثاني 2026')->toContain('2:30 مساءً')->toContain('dir="rtl"')
-        ->and($html)->not->toContain('Nov')->not->toContain('PM');
+        ->and($call['locale'])->toBe('ar')
+        ->and($call['props'])->toMatchArray(['dateLabel' => '4 تشرين الثاني 2026', 'timeLabel' => '2:30 مساءً'])
+        ->and(json_encode($call['props'], JSON_UNESCAPED_UNICODE))->not->toContain('Nov')->not->toContain('PM');
 });
 
 // ─── Part C: pending request nudges (C2) ───────────────────────────────────

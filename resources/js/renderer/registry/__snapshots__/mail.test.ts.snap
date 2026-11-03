@@ -1,0 +1,117 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`registry/mail.ts (mail) > booking-therapist renders its fixture (ar) 1`] = `
+"html[dir=rtl lang=ar]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                            p[style]
+                            table[cellPadding cellSpacing role=presentation style]
+                              tbody
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                            table[align border cellPadding cellSpacing role=presentation style width]
+                              tbody
+                                tr
+                                  td
+                                    a[href style target]
+                                      span
+                                      span[style]
+                                      span"
+`;
+
+exports[`registry/mail.ts (mail) > booking-therapist renders its fixture (en) 1`] = `
+"html[dir=ltr lang=en]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                            p[style]
+                            table[cellPadding cellSpacing role=presentation style]
+                              tbody
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                            table[align border cellPadding cellSpacing role=presentation style width]
+                              tbody
+                                tr
+                                  td
+                                    a[href style target]
+                                      span
+                                      span[style]
+                                      span"
+`;

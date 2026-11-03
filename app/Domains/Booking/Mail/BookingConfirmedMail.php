@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Mail;
 
+use App\Core\Mail\ReactMailable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
@@ -17,10 +16,13 @@ use Illuminate\Queue\SerializesModels;
  * duration, location, new or returning, and one button. Never a phone, file number or other identity data
  * (spec 12.1.3, 15.4.9).
  */
-final class BookingConfirmedMail extends Mailable implements ShouldQueue
+final class BookingConfirmedMail extends ReactMailable implements ShouldQueue
 {
     use Queueable;
+    use RendersBookingTherapistMail;
     use SerializesModels;
+
+    protected const KIND = 'confirmed';
 
     public int $tries = 3;
 
@@ -47,10 +49,5 @@ final class BookingConfirmedMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(subject: __('booking_mail.confirmed.subject', ['patient' => $this->patientName, 'date' => $this->dateLabel, 'time' => $this->timeLabel], $this->locale));
-    }
-
-    public function content(): Content
-    {
-        return new Content(view: 'mail.booking-therapist', text: 'mail.booking-therapist-text', with: ['kind' => 'confirmed']);
     }
 }

@@ -1,0 +1,15 @@
+{
+    "template": "booking-therapist",
+    "locale": "ar",
+    "props": {
+        "kind": "confirmed",
+        "therapistName": "Rana Khoury",
+        "patientName": "Rami Haddad",
+        "dateLabel": "الأربعاء 4 تشرين الثاني",
+        "timeLabel": "10:00",
+        "durationLabel": "45 دقيقة",
+        "locationName": "Hamra Clinic",
+        "returning": true,
+        "buttonUrl": "https://theralink.test/physio/appointments"
+    }
+}
