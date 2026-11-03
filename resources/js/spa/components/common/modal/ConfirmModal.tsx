@@ -1,8 +1,13 @@
-import { useCallback, useRef, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useCallback, type ReactNode } from 'react';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { BanIcon, PartyPopperIcon, XIcon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';
-import { useBodyScrollLock, useEscapeKey, useFocusTrap } from '@/lib/overlay';
 
 export type ConfirmModalVariant = 'confirm' | 'danger' | 'alert' | 'celebration';
 
@@ -21,11 +26,14 @@ export interface ConfirmModalProps {
   locked?: boolean;
   busy?: boolean;
   variant?: ConfirmModalVariant;
-  teleport?: boolean;
   children?: ReactNode;
 }
 
-/** Confirm dialog. The three settings and device confirms pass their copy as children. */
+/**
+ * Confirm dialog on the Radix alert dialog (focus starts on Cancel, Esc closes, focus returns to the trigger).
+ * Esc, an overlay click, ×, and Cancel all close it; `locked` and `busy` block every one of them.
+ * Confirm does not close it: the caller closes after its action succeeds.
+ */
 export function ConfirmModal({
   title,
   subtitle,
@@ -41,15 +49,15 @@ export function ConfirmModal({
   locked = false,
   busy = false,
   variant = 'confirm',
-  teleport = true,
   children,
 }: ConfirmModalProps) {
-  const overlayRef = useRef<HTMLDivElement>(null);
   const pending = locked || busy;
   const isAlert = variant === 'alert' || variant === 'danger';
   const isCelebration = variant === 'celebration';
   const confirmVariant = variant === 'danger' || variant === 'alert' ? 'danger' : 'primary';
   const hasHeaderIcon = isAlert || isCelebration;
+  const hasSubtitle = subtitle !== undefined && subtitle !== null && subtitle !== '';
+  const hasBody = children !== undefined && children !== null && children !== false && children !== '';
 
   const requestClose = useCallback(() => {
     if (!pending) {
@@ -57,27 +65,14 @@ export function ConfirmModal({
     }
   }, [pending, onClose]);
 
-  useFocusTrap(overlayRef, open);
-  useBodyScrollLock(open);
-  useEscapeKey(open, requestClose);
-
-  const hasBody = children !== undefined && children !== null && children !== false && children !== '';
-
-  const overlay = (
-    <div
-      ref={overlayRef}
-      className={`fixed inset-0 z-50 items-center justify-center bg-black/45 p-4 ${open ? 'flex' : 'hidden'}`}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={`${dialogId}-title`}
-      tabIndex={-1}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          requestClose();
-        }
-      }}
-    >
-      <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-card border border-border bg-surface shadow-overlay" onClick={(event) => event.stopPropagation()}>
+  return (
+    <AlertDialog open={open} onOpenChange={(next) => { if (!next) requestClose(); }}>
+      <AlertDialogContent
+        id={dialogId}
+        onOverlayClick={requestClose}
+        {...(hasSubtitle ? {} : { 'aria-describedby': undefined })}
+        className="flex max-h-[90vh] flex-col gap-0 overflow-hidden rounded-card bg-surface p-0 shadow-overlay sm:max-w-lg"
+      >
         <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className={hasHeaderIcon ? 'flex items-start gap-3' : undefined}>
             {isAlert && (
@@ -91,24 +86,13 @@ export function ConfirmModal({
               </span>
             )}
             <div>
-              <h2 id={`${dialogId}-title`} className="text-base font-semibold text-foreground">
-                {title}
-              </h2>
-              {subtitle !== undefined && subtitle !== null && subtitle !== '' && <p className="mt-1 text-control text-muted-foreground">{subtitle}</p>}
+              <AlertDialogTitle className="text-base font-semibold text-foreground">{title}</AlertDialogTitle>
+              {hasSubtitle && <AlertDialogDescription className="mt-1 text-control">{subtitle}</AlertDialogDescription>}
             </div>
           </div>
-          <button
-            type="button"
-            className="rounded-control p-1 text-muted-foreground outline-none focus-visible:shadow-focus disabled:opacity-60"
-            onClick={(event) => {
-              event.stopPropagation();
-              requestClose();
-            }}
-            disabled={pending}
-            aria-label="Close"
-          >
-            <XIcon size={18} aria-hidden="true" />
-          </button>
+          <Button variant="ghost" size="sm" iconOnly disabled={pending} onClick={requestClose} icon={<XIcon size={18} aria-hidden="true" />}>
+            Close
+          </Button>
         </div>
         {(hasBody || body) && (
           <div className="overflow-y-auto px-5 py-4 text-control text-foreground">
@@ -117,18 +101,14 @@ export function ConfirmModal({
           </div>
         )}
         <div className="flex justify-end gap-2 border-t border-border px-5 py-4">
-          <Button variant="secondary" disabled={pending} onClick={requestClose}>
-            {cancelLabel}
-          </Button>
+          <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
           {onConfirm && (
             <Button variant={confirmVariant} busy={pending} busyLabel={busyLabel} disabled={confirmDisabled} onClick={onConfirm}>
               {confirmLabel}
             </Button>
           )}
         </div>
-      </div>
-    </div>
+      </AlertDialogContent>
+    </AlertDialog>
   );
-
-  return teleport && typeof document !== 'undefined' ? createPortal(overlay, document.body) : overlay;
 }
