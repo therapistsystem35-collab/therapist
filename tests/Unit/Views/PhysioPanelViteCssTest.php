@@ -38,11 +38,13 @@ it('loads thin portal Tailwind entries for the SPA shells (no Filament panel CSS
     expect(File::exists(public_path('css/filament')))->toBeFalse();
 });
 
-it('keeps kit toast/modal chrome in SPA tokens, not a Filament form-modal sheet', function (): void {
+it('keeps kit toast/modal chrome in the SPA kit (sonner, Radix), not a Filament form-modal sheet', function (): void {
     $tokens = File::get(resource_path('js/spa/styles/tokens.css'));
+    $toaster = File::get(resource_path('js/spa/components/common/Toaster.tsx'));
 
     expect(File::exists(public_path('css/filament/form-modal.css')))->toBeFalse()
-        ->and($tokens)->toContain('.tl-toast')
+        ->and($toaster)->toContain("from '@/components/ui/sonner'")
+        ->and($tokens)->not->toContain('.tl-toast')
         ->and($tokens)->not->toContain('.tm-btn');
 });
 
