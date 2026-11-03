@@ -170,7 +170,6 @@ final class SpaShellBuilder
                 $items[] = [
                     'label' => $row['label'],
                     'url' => $path,
-                    'icon_svg' => HeroiconSvg::html($row['icon']),
                     'icon' => $row['icon'],
                     'new_tab' => false,
                     'ghost' => false,

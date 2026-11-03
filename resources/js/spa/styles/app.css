@@ -27,6 +27,12 @@
         border-color: var(--border);
     }
 
+    /* shadcn base: every portal, theme and portaled overlay reads its text and page color from the tokens. */
+    body {
+        background-color: var(--background);
+        color: var(--foreground);
+    }
+
     /*
      * Lucide draws width/height="24" by default. An icon left at that default follows
      * its text (1em) instead. An explicit size={n} prop (other than 24), any size-*
@@ -38,8 +44,4 @@
         height: 1em;
         flex-shrink: 0;
     }
-}
-
-html {
-    font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
 }

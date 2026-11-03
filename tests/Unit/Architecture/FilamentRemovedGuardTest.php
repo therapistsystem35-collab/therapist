@@ -13,7 +13,8 @@ declare(strict_types=1);
 | Optional soft check: vendor/filament and vendor/livewire must not exist
 | after a clean install (CI must not cache stale vendor trees).
 |
-| Source: docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md Stage 10
+| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (rules in 2.7, guards in Progress).
+| Originally 7-real-react-ui-plan.md Stage 10, retired in 56bc5111 (see git history).
 |
 */
 

@@ -146,7 +146,7 @@ export function PhoneCountryInput({
           }}
           {...a11y}
         />
-        {localError && <p className="mt-1 text-error text-danger">{localError}</p>}
+        {localError && <p className="mt-1 text-error text-destructive">{localError}</p>}
       </div>
       <input id={id} name={name} type="hidden" value={e164} readOnly />
     </div>

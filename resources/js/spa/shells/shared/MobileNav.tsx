@@ -56,7 +56,7 @@ export function MobileNav({
 
   return (
     <>
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface md:hidden" aria-label="Mobile navigation">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-background md:hidden" aria-label="Mobile navigation">
         {pinned.map((item) => (
           <ShellLink key={item.url} href={item.url} className={linkClass(isActive(item))} aria-current={isActive(item) ? 'page' : undefined}>
             <span className="relative">
@@ -87,7 +87,7 @@ export function MobileNav({
               <ShellLink
                 key={item.url}
                 href={item.url}
-                className={`flex items-center gap-2 rounded-control px-3 py-2 text-control ${isActive(item) ? 'bg-sidebar-primary text-sidebar-primary-foreground' : 'text-foreground'}`}
+                className={`flex items-center gap-2 rounded-md px-3 py-2 text-control ${isActive(item) ? 'bg-sidebar-primary text-sidebar-primary-foreground' : 'text-foreground'}`}
                 aria-current={isActive(item) ? 'page' : undefined}
                 target={item.new_tab ? '_blank' : undefined}
                 rel={item.new_tab ? 'noopener noreferrer' : undefined}

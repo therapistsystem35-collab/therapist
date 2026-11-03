@@ -7,7 +7,8 @@ declare(strict_types=1);
 | Portal token guard (F4)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md (section 3.2)
+| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (rules in 2.7, guards in Progress).
+| Originally 7-real-react-ui-plan.md (section 3.2), retired in 56bc5111 (see git history).
 |
 | No hex, rgb(), or hsl() color in resources/js/spa tsx files or in
 | component CSS, and no --primary (or old --color-primary) declaration outside the token file

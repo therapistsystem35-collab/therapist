@@ -1,5 +1,4 @@
 @import './app.css';
-@import './physio-page-baseline.css';
 
 [data-portal="physio"] {
     --primary: #1a6b9e;

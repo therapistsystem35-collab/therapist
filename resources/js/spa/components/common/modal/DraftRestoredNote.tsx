@@ -15,7 +15,7 @@ export function DraftRestoredNote({
   }
 
   return (
-    <p className="mx-6 mt-4 rounded-control border border-primary/20 bg-primary/10 px-3.5 py-2.5 text-sm font-medium text-primary" role="status">
+    <p className="mx-6 mt-4 rounded-md border border-primary/20 bg-primary/10 px-3.5 py-2.5 text-sm font-medium text-primary" role="status">
       {note ? note : defaultMessage}
     </p>
   );

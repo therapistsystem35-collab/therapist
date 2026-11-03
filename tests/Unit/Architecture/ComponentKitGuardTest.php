@@ -7,7 +7,8 @@ declare(strict_types=1);
 | Component kit guard
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md (section 3.2, Stage 2)
+| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (rules in 2.7, guards in Progress).
+| Originally 7-real-react-ui-plan.md (section 3.2, Stage 2), retired in 56bc5111 (see git history).
 |
 | Strict since Stage 11: every Stage 2 component exists, and no file under
 | components/common/ (the app kit) accepts a className or style prop.

@@ -19,7 +19,7 @@ export function RowButton({
       type="button"
       onClick={onClick}
       aria-pressed={selected ? 'true' : undefined}
-      className={`flex w-full items-center gap-3 rounded-control border px-3 py-2 text-start text-control focus-visible:shadow-focus ${selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-surface text-foreground hover:bg-[color-mix(in_srgb,var(--muted-foreground)_12%,var(--background))]'}`}
+      className={`flex w-full items-center gap-3 rounded-md border px-3 py-2 text-start text-control focus-visible:shadow-focus ${selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-accent'}`}
     >
       {leading}
       <span className="flex min-w-0 flex-col items-start gap-1">

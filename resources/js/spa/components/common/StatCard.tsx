@@ -15,7 +15,7 @@ const ICON_TONE: Record<StatTone, string> = {
   primary: 'bg-primary/10 text-primary',
   success: 'bg-success/10 text-success',
   warning: 'bg-warning/10 text-warning',
-  danger: 'bg-danger/10 text-danger',
+  danger: 'bg-destructive/10 text-destructive',
 };
 
 const DELTA_TONE: Record<StatTone, string> = {
@@ -23,7 +23,7 @@ const DELTA_TONE: Record<StatTone, string> = {
   primary: 'text-primary',
   success: 'text-success',
   warning: 'text-warning',
-  danger: 'text-danger',
+  danger: 'text-destructive',
 };
 
 export interface StatCardProps {
@@ -49,7 +49,7 @@ export function StatCard({ label, value, delta, tone = 'neutral', icon, loading 
               <UiSkeleton className="h-8 w-20" />
               <UiSkeleton className="h-3 w-16" />
             </div>
-            {icon !== undefined && icon !== null ? <UiSkeleton className="size-10 shrink-0 rounded-control" /> : null}
+            {icon !== undefined && icon !== null ? <UiSkeleton className="size-10 shrink-0 rounded-md" /> : null}
           </div>
         </>
       ) : (
@@ -60,7 +60,7 @@ export function StatCard({ label, value, delta, tone = 'neutral', icon, loading 
             {showDelta ? <p className={`text-sm font-medium ${DELTA_TONE[tone]}`}>{delta}</p> : null}
           </div>
           {icon !== undefined && icon !== null ? (
-            <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-control [&_svg:not([class*='size-'])]:size-5 ${ICON_TONE[tone]}`} aria-hidden="true">
+            <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-md [&_svg:not([class*='size-'])]:size-5 ${ICON_TONE[tone]}`} aria-hidden="true">
               {icon}
             </span>
           ) : null}

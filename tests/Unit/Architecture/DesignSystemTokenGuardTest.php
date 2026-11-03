@@ -7,7 +7,8 @@ declare(strict_types=1);
 | Design system token guard (Phase 1)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/6-design-system-plan.md
+| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (rules in 2.7, guards in Progress).
+| Originally 6-design-system-plan.md, retired in 56bc5111 (see git history).
 |
 | Legacy CSS sits in the `legacy` cascade layer (Stage 1). An !important
 | there beats a new component, so a text input, select, textarea, button,
@@ -352,14 +353,16 @@ test('tokens.css defines the shadcn tokens and the theme scale without an import
     expect($css)->toContain('@theme inline')
         ->and($css)->toContain('--color-primary: var(--primary);')
         ->and($css)->toContain('--color-muted-foreground: var(--muted-foreground);')
-        ->and($css)->toContain('--color-surface: var(--background);')
-        ->and($css)->toContain('--color-danger: var(--destructive);')
+        ->and($css)->not->toContain('--color-surface')
+        ->and($css)->not->toContain('--color-danger')
         ->and($css)->toContain('--radius-sm: calc(var(--radius) - 4px);')
         ->and($css)->toContain('--radius-md: calc(var(--radius) - 2px);')
         ->and($css)->toContain('--radius-lg: var(--radius);')
         ->and($css)->toContain('--radius-xl: calc(var(--radius) + 4px);')
-        ->and($css)->toContain('--radius-control:')
-        ->and($css)->toContain('--radius-card:')
+        ->and($css)->toContain('--radius-md: calc(var(--radius) - 2px);')
+        ->and($css)->not->toContain('--radius-control')
+        ->and($css)->not->toContain('--radius-card')
+        ->and($css)->not->toContain('tl-shell-content')
         ->and($css)->not->toContain('--spacing-control:')
         ->and($css)->toContain('--text-control:')
         ->and($css)->toContain('--text-label:')
@@ -449,6 +452,19 @@ test('code uses the shadcn token names, not the pre-shadcn ones', function (): v
         // Utilities read the raw variables (@theme inline), so --color-* reads and overrides do nothing.
         if (preg_match('/--color-(?:primary|surface|foreground|border|muted|success|danger|warning|background|destructive)(?![\w-])/', $source) === 1) {
             $violations[] = "{$relative}: --color-* token (use the raw name: --primary, --background, --muted-foreground, --destructive, …)";
+        }
+
+        // Phase 9 removed the pre-shadcn aliases; their classes and variables must not come back.
+        if ($extension !== 'css' && preg_match('/(?<![\w-])(?:bg-surface|(?:bg|text|border|ring|outline|fill|stroke|divide|placeholder|caret|accent|shadow)-danger|rounded(?:-[a-z]{1,2})?-(?:control|card))(?![\w-])/', $source, $match) === 1) {
+            $violations[] = "{$relative}: {$match[0]} (use bg-background / bg-card, *-destructive, rounded-md / rounded-lg)";
+        }
+
+        if (preg_match('/--radius-(?:control|card)(?![\w-])|tl-shell-content|physio-page-baseline/', $source, $match) === 1) {
+            $violations[] = "{$relative}: {$match[0]} (removed in Phase 9)";
+        }
+
+        if (! str_starts_with($relative, 'components/ui/') && preg_match('/\[color-mix\(/', $source) === 1) {
+            $violations[] = "{$relative}: [color-mix(…)] class (use an opacity modifier such as bg-primary/12)";
         }
     }
 

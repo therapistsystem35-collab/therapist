@@ -7,7 +7,8 @@ declare(strict_types=1);
 | UI debt guard (F1, F2, F5)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md
+| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (rules in 2.7, guards in Progress).
+| Originally 7-real-react-ui-plan.md, retired in 56bc5111 (see git history).
 |
 | The same counts as scripts/ui-debt.sh. Every count must be 0.
 |

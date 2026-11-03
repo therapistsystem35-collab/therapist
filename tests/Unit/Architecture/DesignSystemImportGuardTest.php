@@ -7,7 +7,8 @@ declare(strict_types=1);
 | Design system import guard (Phase 2)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/6-design-system-plan.md
+| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (rules in 2.7, guards in Progress).
+| Originally 6-design-system-plan.md, retired in 56bc5111 (see git history).
 |
 | Pages and shells use components/common/Button. The laralcn button stays in
 | the sidebar. BusyButton's spinner lives inside Button; nothing imports

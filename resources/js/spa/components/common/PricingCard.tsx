@@ -19,8 +19,8 @@ export function PricingCard({
     <article
       className={
         current
-          ? 'flex h-full flex-col gap-4 rounded-card border border-primary bg-surface p-5 shadow-card ring-2 ring-primary'
-          : 'flex h-full flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card'
+          ? 'flex h-full flex-col gap-4 rounded-lg border border-primary bg-card p-5 shadow-card ring-2 ring-primary'
+          : 'flex h-full flex-col gap-4 rounded-lg border border-border bg-card p-5 shadow-card'
       }
     >
       <div className="grid gap-1">

@@ -93,7 +93,7 @@ export function SidebarProvider({ cookieName, theme, children }: { cookieName: s
       onOpenChange={onOpenChange}
       data-shell=""
       data-theme={theme}
-      className="h-svh min-h-0 overflow-hidden bg-surface text-foreground"
+      className="h-svh min-h-0 overflow-hidden bg-background text-foreground"
     >
       <CloseMobileOnNavigate />
       {children}
@@ -128,7 +128,7 @@ export function SidebarInset({ patientFlow = false, children }: { patientFlow?: 
     <SidebarInsetPrimitive
       data-shell-main=""
       {...(patientFlow ? { 'data-physio-patient-flow': '' } : {})}
-      className="min-h-0 min-w-0 overflow-hidden bg-surface"
+      className="min-h-0 min-w-0 overflow-hidden bg-background"
     >
       {children}
     </SidebarInsetPrimitive>

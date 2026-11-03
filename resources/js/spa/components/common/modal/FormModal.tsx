@@ -12,6 +12,21 @@ import { useClickOutside } from '@/lib/overlay';
  * and `beforeClose` can keep it open. A validation failure must not close the modal: callers close
  * only after a successful submit.
  */
+/**
+ * The modal body owns the layout of what a page puts in it (before Phase 9 a Physio-only stylesheet did this):
+ * a 1rem column; plain <form> / <fieldset> stack the same way; a plain <label> stacks its text over its control;
+ * a plain <table> is a label/value sheet. Kit components carry their own classes and are not affected.
+ */
+const MODAL_BODY = [
+  'flex flex-col gap-4 overflow-y-auto px-5 py-4 text-foreground',
+  '[&_form]:flex [&_form]:min-w-0 [&_form]:flex-col [&_form]:gap-4',
+  '[&_fieldset:not(.contents)]:m-0 [&_fieldset:not(.contents)]:flex [&_fieldset:not(.contents)]:min-w-0 [&_fieldset:not(.contents)]:flex-col [&_fieldset:not(.contents)]:gap-4 [&_fieldset:not(.contents)]:border-0 [&_fieldset:not(.contents)]:p-0',
+  '[&_label:not([class])]:flex [&_label:not([class])]:flex-col [&_label:not([class])]:gap-1.5 [&_label:not([class])]:text-label [&_label:not([class])]:font-medium',
+  '[&_table]:w-full [&_table]:border-collapse [&_table]:text-control',
+  '[&_:is(th,td)]:border-b [&_:is(th,td)]:px-0 [&_:is(th,td)]:py-3 [&_:is(th,td)]:text-start [&_:is(th,td)]:align-top',
+  '[&_th]:w-32 [&_th]:text-label [&_th]:font-medium [&_th]:text-muted-foreground',
+].join(' ');
+
 export interface FormModalProps {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -97,7 +112,7 @@ export function FormModal({
             event.preventDefault();
           }
         }}
-        className={cn('flex max-h-[90vh] flex-col gap-0 overflow-hidden rounded-card bg-surface p-0 shadow-overlay', SIZE[size])}
+        className={cn('flex max-h-[90vh] flex-col gap-0 overflow-hidden rounded-lg bg-background p-0 shadow-overlay', SIZE[size])}
       >
         <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div ref={helpRef}>
@@ -133,7 +148,7 @@ export function FormModal({
           </div>
         </div>
 
-        <div data-modal-body className="overflow-y-auto px-5 py-4">{children}</div>
+        <div data-modal-body className={MODAL_BODY}>{children}</div>
         {submitLabel !== undefined && (
           <div className="flex justify-end gap-2 border-t border-border px-5 py-4">
             <Button variant="secondary" disabled={pending} onClick={requestClose}>

@@ -9,6 +9,7 @@ import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';
 import { toast } from '../../../lib/toast/toast';
 import type { SettingsPayload } from './types';
+import { Meter } from '@/components/common/Meter';
 
 export function PracticeForm({ payload }: { payload: SettingsPayload }) {
   const client = useQueryClient();
@@ -79,9 +80,7 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
                   <span>{payload.storage.used_label}</span>
                   <span>{payload.storage.used_percent}%</span>
                 </div>
-                <div>
-                  <div style={{ width: `${payload.storage.used_percent}%` }} />
-                </div>
+                <Meter value={payload.storage.used_percent} label="Storage used" />
               </div>
               <div><span>{payload.storage.status.toUpperCase()}</span></div>
             </div>

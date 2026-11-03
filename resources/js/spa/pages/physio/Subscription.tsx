@@ -16,6 +16,8 @@ import { toast } from '../../lib/toast/toast';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Alert } from '@/components/common/Alert';
+import { Card } from '@/components/common/Card';
+import { Meter } from '@/components/common/Meter';
 import { Stack } from '@/components/common/layout/layout';
 
 type Period = {
@@ -249,9 +251,7 @@ export function SubscriptionPage() {
                     {data.account.has_active_subscription && days !== null && <p>{days === 0 ? 'Ends today' : `${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'} left`}</p>}
                   </div>
                   {data.account.has_active_subscription && days !== null && (
-                    <div role="progressbar" aria-label="Subscription term used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={termUsed}>
-                      <span style={{ width: `${termUsed}%` }} />
-                    </div>
+                    <Meter value={termUsed} label="Subscription term used" />
                   )}
                   {data.account.is_cancelled_grace_period && <p>Your plan was cancelled. Access continues through the date above.</p>}
                 </section>
@@ -269,7 +269,7 @@ export function SubscriptionPage() {
                   </div>
                 </div>
                 <div>
-                  <article>
+                  <Card>
                     <div>
                       <div>
                         <p>Patients</p>
@@ -279,13 +279,13 @@ export function SubscriptionPage() {
                     </div>
                     {patients?.is_unlimited ? <p>No patient limit on your account.</p> : patients?.percent !== null && patients ? (
                       <>
-                        <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={patients.percent ?? 0} aria-label="Patient capacity used"><span style={{ width: `${meter(patients.used ?? 0, patients.percent)}%` }} /></div>
+                        <Meter value={meter(patients.used ?? 0, patients.percent)} label="Patient capacity used" />
                         <p>{(data.patient_capacity.extra ?? 0) > 0 && data.patient_capacity.base !== null ? `${data.patient_capacity.base.toLocaleString('en-US')} plan + ${data.patient_capacity.extra.toLocaleString('en-US')} extra` : `${patients.percent}% of your patient limit`}</p>
                       </>
                     ) : <p>{patients?.used_label} patients on your account.</p>}
                     <p><strong>{newPatients.toLocaleString('en-US')}</strong> new {newPatients === 1 ? 'patient' : 'patients'} in the last 30 days</p>
-                  </article>
-                  <article>
+                  </Card>
+                  <Card>
                     <div>
                       <div>
                         <p>Storage</p>
@@ -295,11 +295,11 @@ export function SubscriptionPage() {
                     </div>
                     {storage?.is_unlimited ? <p>No storage limit on your account.</p> : storage?.percent !== null && storage ? (
                       <>
-                        <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={storage.percent ?? 0} aria-label="Storage capacity used"><span style={{ width: `${meter(storage.used_bytes ?? 0, storage.percent)}%` }} /></div>
+                        <Meter value={meter(storage.used_bytes ?? 0, storage.percent)} label="Storage capacity used" />
                         <p>{storage.percent}% of your storage limit</p>
                       </>
                     ) : <p>{storage?.used_label} used.</p>}
-                  </article>
+                  </Card>
                 </div>
               </section>
             </div>

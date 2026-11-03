@@ -71,12 +71,12 @@ export function ConfirmModal({
         id={dialogId}
         onOverlayClick={requestClose}
         {...(hasSubtitle ? {} : { 'aria-describedby': undefined })}
-        className="flex max-h-[90vh] flex-col gap-0 overflow-hidden rounded-card bg-surface p-0 shadow-overlay sm:max-w-lg"
+        className="flex max-h-[90vh] flex-col gap-0 overflow-hidden rounded-lg bg-background p-0 shadow-overlay sm:max-w-lg"
       >
         <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className={hasHeaderIcon ? 'flex items-start gap-3' : undefined}>
             {isAlert && (
-              <span className="text-danger" aria-hidden="true">
+              <span className="text-destructive" aria-hidden="true">
                 <BanIcon className="size-5" />
               </span>
             )}

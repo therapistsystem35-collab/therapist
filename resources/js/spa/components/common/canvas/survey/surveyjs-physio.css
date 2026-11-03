@@ -89,7 +89,7 @@ html[data-theme='dark'] .tpl-designer {
     --background: var(--physio-surface, #ffffff);
     --border: var(--physio-border, #d0d9e4);
     --muted-foreground: var(--physio-muted, #64748b);
-    --radius-card: var(--tpl-radius-md);
+    --tpl-radius-card: var(--tpl-radius-md);
     --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
     position: relative;
     container-type: inline-size;
@@ -129,7 +129,7 @@ html[data-theme='dark'] .tpl-designer-card.is-locked {
     min-width: 0;
     padding: var(--tpl-space-2, 0.5rem);
     border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-    border-radius: var(--radius-card);
+    border-radius: var(--tpl-radius-card);
     background: color-mix(in srgb, var(--physio-surface-muted, #f8fafc) 88%, #ffffff);
     box-sizing: border-box;
     opacity: 0.96;
@@ -197,7 +197,7 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
     min-height: 18rem;
     padding: var(--tpl-space-3, 0.75rem);
     border: 1px solid var(--border);
-    border-radius: var(--radius-card);
+    border-radius: var(--tpl-radius-card);
     background: var(--background, #ffffff);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     overflow: auto;
@@ -289,7 +289,7 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
     --tpl-q-card-accent: var(--primary, #1a6b9e);
     margin-bottom: 0.85rem;
     border: 1px solid var(--border);
-    border-radius: var(--radius-card);
+    border-radius: var(--tpl-radius-card);
     background: var(--background);
     box-shadow: var(--shadow-card);
     overflow: hidden;

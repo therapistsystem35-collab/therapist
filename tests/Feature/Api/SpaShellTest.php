@@ -77,7 +77,8 @@ it('describes the physio shell like shell-open.blade.php does', function (): voi
     // Patients stays active on every patients/* sub-page.
     expect($items['Patients']['active_paths'])->toContain('/physio-dashboard/patients', '/physio-dashboard/patients/*')
         ->and($items['Notifications']['badge'])->toBe('notifications')
-        ->and($items['Dashboard']['icon_svg'])->toStartWith('<svg')
+        ->and($items['Dashboard']['icon'])->toBe('heroicon-o-home')
+        ->and($items['Dashboard'])->not->toHaveKey('icon_svg')
         ->and($items['Dashboard']['url'])->toBe('/physio-dashboard');
 });
 

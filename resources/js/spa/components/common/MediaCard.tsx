@@ -33,7 +33,7 @@ export function MediaCard({
       <button
         type="button"
         onClick={onClick}
-        className="w-full overflow-hidden rounded-card border border-border bg-surface text-start shadow-card focus-visible:shadow-focus"
+        className="w-full overflow-hidden rounded-lg border border-border bg-card text-start shadow-card focus-visible:shadow-focus"
       >
         {frame}
         {copy}
@@ -42,7 +42,7 @@ export function MediaCard({
   }
 
   return (
-    <article className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
+    <article className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
       {frame}
       {copy}
     </article>

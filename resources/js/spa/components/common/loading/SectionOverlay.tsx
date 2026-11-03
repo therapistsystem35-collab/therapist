@@ -1,4 +1,5 @@
 import type { AriaRole, ReactNode } from 'react';
+import { Skeleton as UiSkeleton } from '@/components/ui/skeleton';
 import { BrandMark } from './BrandMark';
 
 export type SectionOverlayVariant = 'spinner' | 'pulse' | 'skeleton' | 'text';
@@ -19,7 +20,7 @@ export function SectionOverlay({ show, variant = 'spinner', message, role = 'sta
   const pulse = variant === 'pulse' ? 'animate-pulse' : '';
 
   return (
-    <div className={`absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-surface/80 p-4 text-control font-semibold text-foreground backdrop-blur-[2px] ${pulse}`} role={role} aria-live="polite">
+    <div className={`absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-card/80 p-4 text-control font-semibold text-foreground backdrop-blur-[2px] ${pulse}`} role={role} aria-live="polite">
       {variant === 'spinner' && (
         <>
           <BrandMark size="sm" />
@@ -29,9 +30,9 @@ export function SectionOverlay({ show, variant = 'spinner', message, role = 'sta
       {variant === 'skeleton' && (
         <>
           <div className="flex w-full max-w-xs flex-col gap-2" aria-hidden="true">
-            <div className="h-3 w-full animate-pulse rounded-control bg-[color-mix(in_srgb,var(--muted-foreground)_25%,var(--background))]" />
-            <div className="h-3 w-2/3 animate-pulse rounded-control bg-[color-mix(in_srgb,var(--muted-foreground)_25%,var(--background))]" />
-            <div className="h-3 w-1/2 animate-pulse rounded-control bg-[color-mix(in_srgb,var(--muted-foreground)_25%,var(--background))]" />
+            <UiSkeleton className="h-3 w-full" />
+            <UiSkeleton className="h-3 w-2/3" />
+            <UiSkeleton className="h-3 w-1/2" />
           </div>
           {message && <span className="sr-only">{message}</span>}
         </>

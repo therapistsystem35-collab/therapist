@@ -7,7 +7,8 @@ declare(strict_types=1);
 | SPA document guard (F5)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md (section 3.2)
+| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (rules in 2.7, guards in Progress).
+| Originally 7-real-react-ui-plan.md (section 3.2), retired in 56bc5111 (see git history).
 |
 | Each host document (admin, physio, patient, auth, booking, public) must
 | return 200 with no fi- class on <body>, a data-portal attribute, no link

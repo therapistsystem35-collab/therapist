@@ -27,6 +27,7 @@ import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { toast } from '../../../lib/toast/toast';
+import { Meter } from '@/components/common/Meter';
 
 type Point = PainMapPoint;
 type SessionCard = { id: string; date: string | null; date_label: string; duration: number | null; pain_before: number | null; pain_after: number | null };
@@ -792,9 +793,7 @@ export function CaseDetailPage() {
       </ConfirmModal>
 
       <FormModal title="Case brief" subtitle={data.usage.enabled ? `${data.usage.used} of ${data.usage.limit}` : 'Not enabled'} open={briefOpen} dialogId="case-brief" size="wide" locked={mutate.isPending} onClose={() => setBriefOpen(false)}>
-        <div role="meter" aria-valuenow={data.usage.percent} aria-valuemin={0} aria-valuemax={100}>
-          <span style={{ width: `${data.usage.percent}%` }} />
-        </div>
+        <Meter value={data.usage.percent} label="Case brief usage" valueText={`${data.usage.used} of ${data.usage.limit}`} />
         {brief.data?.failed_message ? <p role="alert">{brief.data.failed_message}</p> : null}
         {(brief.data?.sections_en ?? []).map((section, index) => (
           <article key={`${section.heading ?? 'section'}-${index}`}>

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
+import { Meter } from '@/components/common/Meter';
 
 /**
  * Case-brief usage for the signed-in therapist. Pages that create a brief invalidate
@@ -27,8 +28,8 @@ export function BriefUsageMeter() {
           {data.used} / {data.limit}
         </span>
       </div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--muted-foreground)_24%,transparent)]" role="progressbar" aria-label="Case brief usage" aria-valuemin={0} aria-valuemax={data.limit} aria-valuenow={data.used}>
-        <div className="h-full bg-primary" style={{ width: `${data.percent}%` }} />
+      <div className="mt-1">
+        <Meter value={data.percent} label="Case brief usage" valueText={`${data.used} of ${data.limit}`} />
       </div>
     </div>
   );

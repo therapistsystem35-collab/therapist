@@ -6,8 +6,7 @@ const twMerge = extendTailwindMerge({
   extend: {
     theme: {
       text: ['control', 'label', 'error'],
-      radius: ['control', 'card'],
-      shadow: ['control', 'card', 'overlay', 'focus'],
+      shadow: ['card', 'overlay', 'focus'],
     },
   },
 });

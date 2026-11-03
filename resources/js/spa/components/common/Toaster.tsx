@@ -17,7 +17,7 @@ export function Toaster() {
           title: 'text-control font-semibold',
           description: 'text-label text-muted-foreground!',
           success: 'border-success!',
-          error: 'border-danger!',
+          error: 'border-destructive!',
           warning: 'border-warning!',
           info: 'border-primary!',
         },

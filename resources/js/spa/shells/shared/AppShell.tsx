@@ -46,7 +46,6 @@ export function AppShell({
   mobile,
   mobilePrimary,
   homeLabel,
-  contentClassName = 'tl-shell-content',
   patientFlow = false,
   theme,
 }: {
@@ -62,7 +61,6 @@ export function AppShell({
   mobile?: 'all' | 'more';
   mobilePrimary?: string[];
   homeLabel?: string;
-  contentClassName?: string;
   patientFlow?: boolean;
   theme?: string;
 }) {
@@ -81,7 +79,6 @@ export function AppShell({
         mobile={mobile}
         mobilePrimary={mobilePrimary}
         homeLabel={homeLabel}
-        contentClassName={contentClassName}
         patientFlow={patientFlow}
       />
     </SidebarProvider>
@@ -101,10 +98,9 @@ function AppShellLayout(props: {
   mobile?: 'all' | 'more';
   mobilePrimary?: string[];
   homeLabel?: string;
-  contentClassName: string;
   patientFlow: boolean;
 }) {
-  const { shell, width, showSearch, showHeader, sidebarExtra, headerStart, headerEnd, accountBefore, relabel, mobile, mobilePrimary, homeLabel, contentClassName, patientFlow } = props;
+  const { shell, width, showSearch, showHeader, sidebarExtra, headerStart, headerEnd, accountBefore, relabel, mobile, mobilePrimary, homeLabel, patientFlow } = props;
   const collapsed = useSidebarCollapsed();
   const crumbs = headerCrumbs(useCurrentPageMeta(), shell.panel_label);
 
@@ -125,7 +121,7 @@ function AppShellLayout(props: {
 
         <SidebarInset patientFlow={patientFlow}>
           {showHeader && (
-            <header data-shell-header className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-4 py-3 md:px-6">
+            <header data-shell-header className="flex shrink-0 items-center gap-2 border-b border-border bg-background px-4 py-3 md:px-6">
               <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
                 <SidebarTrigger />
                 <Separator orientation="vertical" />
@@ -141,8 +137,8 @@ function AppShellLayout(props: {
           )}
 
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <div data-shell-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface pb-16 md:pb-0 ${width === 'wide' ? '' : 'mx-auto w-full max-w-7xl'}`}>
-              <div className={contentClassName}>
+            <div data-shell-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background pb-16 md:pb-0 ${width === 'wide' ? '' : 'mx-auto w-full max-w-7xl'}`}>
+              <div className="box-border w-full min-w-0 p-3 sm:p-4">
                 <Outlet />
               </div>
             </div>

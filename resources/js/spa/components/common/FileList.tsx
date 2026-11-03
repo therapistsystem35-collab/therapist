@@ -16,7 +16,7 @@ export function FileList({ files }: { files: FileListItem[] }) {
   }
 
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+    <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
       {files.map((file) => (
         <li key={file.id} className="flex items-center gap-3 px-4 py-3">
           <FileIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -37,7 +37,7 @@ export function FileList({ files }: { files: FileListItem[] }) {
               type="button"
               onClick={file.onRemove}
               aria-label={`Remove ${file.name}`}
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-control text-muted-foreground hover:bg-danger/10 hover:text-danger focus-visible:shadow-focus"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:shadow-focus"
             >
               <XIcon className="size-5" aria-hidden="true" />
             </button>

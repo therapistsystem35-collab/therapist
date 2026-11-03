@@ -4,7 +4,7 @@ const TONE = {
   default: 'text-foreground',
   muted: 'text-muted-foreground',
   primary: 'text-primary',
-  danger: 'text-danger',
+  danger: 'text-destructive',
   inherit: '',
 } as const;
 

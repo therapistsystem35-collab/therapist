@@ -27,7 +27,7 @@ export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
     <div className="mt-auto border-t border-sidebar-border p-2">
       <div className={`flex items-center gap-2 ${collapsed ? 'flex-col' : ''}`}>
         {urls.settings ? (
-          <ShellLink href={urls.settings} className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-1 py-1 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+          <ShellLink href={urls.settings} className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
             {identity}
           </ShellLink>
         ) : (

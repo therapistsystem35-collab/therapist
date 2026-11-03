@@ -25,7 +25,7 @@ const PATIENT_OPTIONS: Array<{ value: ThemePreference; label: string }> = [
 
 const SWATCH: Record<PanelTheme, string> = {
   colored: 'bg-primary',
-  white: 'border border-border bg-surface',
+  white: 'border border-border bg-background',
   dark: 'bg-foreground',
 };
 

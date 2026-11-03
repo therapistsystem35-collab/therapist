@@ -22,8 +22,8 @@ export function BookingShell({
   head?: ReactNode;
 }): ReactNode {
   return (
-    <div className="flex min-h-screen w-full flex-col bg-surface text-foreground">
-      <header className="border-b border-border bg-surface" data-booking-header>
+    <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
+      <header className="border-b border-border bg-background" data-booking-header>
         <div className="mx-auto flex w-full max-w-xl items-center justify-between gap-3 px-4 py-3">
           <a href={`/${locale}`} className="inline-flex items-center overflow-hidden">
             <span className="flex h-9 w-40 items-center overflow-hidden">

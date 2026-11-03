@@ -9,7 +9,7 @@ import { Card } from '@/components/common/Card';
  */
 export function AuthLayout() {
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[color-mix(in_srgb,var(--primary)_8%,var(--background))] px-4 py-8">
+    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-primary/8 px-4 py-8">
       <Outlet />
     </div>
   );

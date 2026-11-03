@@ -157,14 +157,14 @@ export function PanelPageSearch({ shell }: { shell: ShellData }) {
       </div>
 
       {open && (filteredPages.length > 0 || query.trim() !== '') && (
-        <div className="absolute left-0 right-0 z-50 mt-2 max-h-80 overflow-auto rounded-card border border-border bg-surface p-1 shadow-overlay">
+        <div className="absolute left-0 right-0 z-50 mt-2 max-h-80 overflow-auto rounded-lg border border-border bg-background p-1 shadow-overlay">
           {filteredPages.length === 0 && <EmptyState title="No pages match" description="Try a different search term." icon={SearchIcon} size="compact" />}
           <ul role="listbox">
             {filteredPages.map((page, index) => (
               <li role="presentation" key={page.url}>
                 <ShellLink
                   href={page.url}
-                  className={`flex items-center justify-between gap-3 rounded-control px-3 py-2 text-control ${index === activeIndex ? 'bg-[color-mix(in_srgb,var(--primary)_12%,var(--background))] text-primary' : 'text-foreground'}`}
+                  className={`flex items-center justify-between gap-3 rounded-md px-3 py-2 text-control ${index === activeIndex ? 'bg-primary/12 text-primary' : 'text-foreground'}`}
                   role="option"
                   aria-selected={index === activeIndex}
                   onMouseEnter={() => setActiveIndex(index)}
