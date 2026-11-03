@@ -7,7 +7,7 @@ declare(strict_types=1);
 | SPA document guard (F5)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (rules in 2.7, guards in Progress).
+| Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (rules in 2.7, guards in Progress), deleted when done (git history).
 | Originally 7-real-react-ui-plan.md (section 3.2), retired in 56bc5111 (see git history).
 |
 | Each host document (admin, physio, patient, auth, booking, public) must

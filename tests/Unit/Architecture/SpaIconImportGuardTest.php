@@ -7,7 +7,7 @@ declare(strict_types=1);
 | SPA icon guard (shadcn migration, Phase 2)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (2.4, 2.6)
+| Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (2.4, 2.6), deleted when done (git history)
 |
 | - Lucide is the one icon set. @heroicons/react is gone from the SPA and package.json.
 |   (UiLayerImportGuardTest keeps lucide-react imports inside components/common/icons.)

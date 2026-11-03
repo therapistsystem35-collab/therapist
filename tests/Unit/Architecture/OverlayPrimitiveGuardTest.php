@@ -7,7 +7,7 @@ declare(strict_types=1);
 | Overlay primitive guard (shadcn migration, Phase 5)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (Phase 5)
+| Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (Phase 5), deleted when done (git history)
 |
 | Each overlay in components/common is built on its shadcn (Radix) primitive,
 | which owns the portal, focus trap, scroll lock, Esc and outside-click

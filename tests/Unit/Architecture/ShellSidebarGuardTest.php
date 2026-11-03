@@ -7,7 +7,7 @@ declare(strict_types=1);
 | Shell sidebar guard (shadcn migration, Phase 8)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (Phase 8)
+| Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (Phase 8), deleted when done (git history)
 |
 | The panel shell is built on shadcn `sidebar` through components/common/layout/Sidebar.
 | - AppShell uses the wrapper; the hand-built <aside> and shellChrome.tsx stay gone.

@@ -7,7 +7,7 @@ declare(strict_types=1);
 | Data display primitive guard (shadcn migration, Phase 6)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (Phase 6)
+| Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (Phase 6), deleted when done (git history)
 |
 | Each data-display component in components/common is built on its shadcn
 | primitive and does not hand-draw the markup that primitive owns again

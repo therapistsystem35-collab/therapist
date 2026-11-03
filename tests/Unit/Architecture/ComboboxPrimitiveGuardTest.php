@@ -7,7 +7,7 @@ declare(strict_types=1);
 | Combobox primitive guard (shadcn migration, Phase 7)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (Phase 7)
+| Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (Phase 7), deleted when done (git history)
 |
 | Every searchable picker (country, dial code, nationality, timezone) goes
 | through components/common/Combobox, which is built on shadcn popover +

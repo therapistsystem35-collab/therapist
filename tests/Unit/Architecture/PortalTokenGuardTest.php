@@ -7,7 +7,7 @@ declare(strict_types=1);
 | Portal token guard (F4)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (rules in 2.7, guards in Progress).
+| Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (rules in 2.7, guards in Progress), deleted when done (git history).
 | Originally 7-real-react-ui-plan.md (section 3.2), retired in 56bc5111 (see git history).
 |
 | No hex, rgb(), or hsl() color in resources/js/spa tsx files or in

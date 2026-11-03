@@ -7,7 +7,7 @@ declare(strict_types=1);
 | Component kit guard
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (rules in 2.7, guards in Progress).
+| Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (rules in 2.7, guards in Progress), deleted when done (git history).
 | Originally 7-real-react-ui-plan.md (section 3.2, Stage 2), retired in 56bc5111 (see git history).
 |
 | Strict since Stage 11: every Stage 2 component exists, and no file under

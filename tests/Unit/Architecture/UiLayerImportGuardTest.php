@@ -7,7 +7,7 @@ declare(strict_types=1);
 | UI layer import guard (shadcn migration, Phase 0.7)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (2.1, 2.6, 2.7)
+| Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (2.1, 2.6, 2.7), deleted when done (git history)
 |
 | components/ui      shadcn primitives. Only components/common imports them.
 | components/common  the app kit. Pages, shells and lib import only this.

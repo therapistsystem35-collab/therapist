@@ -7,7 +7,7 @@ declare(strict_types=1);
 | Design system contract guard (F2, F3)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (rules in 2.7, guards in Progress).
+| Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (rules in 2.7, guards in Progress), deleted when done (git history).
 | Originally 7-real-react-ui-plan.md (section 3.2), retired in 56bc5111 (see git history).
 |
 | Pages and shells: no raw <button>, <input>, <select>, or <textarea>, no
@@ -317,7 +317,7 @@ function designSystemPageFilesUnder(string $relativeDirectory): array
 /**
  * Layout utilities a migrated page may still write on a plain element.
  *
- * @see docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (2.7; originally 7-real-react-ui-plan.md §3, retired in 56bc5111)
+ * @see .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (2.7; originally 7-real-react-ui-plan.md §3, retired in 56bc5111), deleted when done (git history)
  */
 function designSystemPageLayoutClassAllowed(string $token): bool
 {

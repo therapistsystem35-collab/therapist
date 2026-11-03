@@ -7,7 +7,7 @@ declare(strict_types=1);
 | Design system token guard (Phase 1)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (rules in 2.7, guards in Progress).
+| Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (rules in 2.7, guards in Progress), deleted when done (git history).
 | Originally 6-design-system-plan.md, retired in 56bc5111 (see git history).
 |
 | Legacy CSS sits in the `legacy` cascade layer (Stage 1). An !important

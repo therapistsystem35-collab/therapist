@@ -7,7 +7,7 @@ declare(strict_types=1);
 | Form control primitive guard (shadcn migration, Phase 4)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (Phase 4)
+| Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (Phase 4), deleted when done (git history)
 |
 | Each Batch B control in components/common is built on its shadcn primitive
 | (Radix gives Space to toggle and arrow keys within groups), and none of

@@ -7,7 +7,7 @@ declare(strict_types=1);
 | UI debt guard (F1, F2, F5)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (rules in 2.7, guards in Progress).
+| Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (rules in 2.7, guards in Progress), deleted when done (git history).
 | Originally 7-real-react-ui-plan.md, retired in 56bc5111 (see git history).
 |
 | The same counts as scripts/ui-debt.sh. Every count must be 0.
