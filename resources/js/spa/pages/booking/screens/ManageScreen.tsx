@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Alert, type AlertTone } from '@/components/common/Alert';
 import { Button, ButtonLink } from '@/components/common/Button';
-import { CalendarDaysIcon, CircleCheckIcon, CircleMinusIcon, CircleXIcon, ClockIcon } from '@/components/common/icons';
+import { CalendarDaysIcon, CircleCheckIcon, CircleMinusIcon, CircleXIcon, ClockIcon, type IconComponent } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, Summary } from '@/lib/booking/types';
@@ -38,11 +38,11 @@ export interface ManageProps extends BookingProps {
 
 const TONE: Record<ManageFlags['tone'], AlertTone> = { wait: 'warning', ok: 'success', no: 'danger', off: 'neutral' };
 
-const TONE_ICON: Record<ManageFlags['tone'], ReactNode> = {
-  wait: <ClockIcon aria-hidden="true" />,
-  ok: <CircleCheckIcon aria-hidden="true" />,
-  no: <CircleXIcon aria-hidden="true" />,
-  off: <CircleMinusIcon aria-hidden="true" />,
+const TONE_ICON: Record<ManageFlags['tone'], IconComponent> = {
+  wait: ClockIcon,
+  ok: CircleCheckIcon,
+  no: CircleXIcon,
+  off: CircleMinusIcon,
 };
 
 const NOTICES: Record<string, { key: string; tone: AlertTone }> = {
@@ -58,6 +58,7 @@ function Manage({ props }: { props: ManageProps }): ReactNode {
   const { t } = useT();
   const inPlace = useInPlace();
   const flags = props.screen;
+  const ToneIcon = TONE_ICON[flags.tone];
   const state = props.view.state;
   const notice = props.notice ? NOTICES[props.notice] : undefined;
   const cancel = (kind: 'request' | 'appointment') => `/booking/${props.token}/cancel/${kind}`;
@@ -76,7 +77,7 @@ function Manage({ props }: { props: ManageProps }): ReactNode {
           tone={TONE[flags.tone]}
           title={
             <span className="flex items-center gap-2">
-              {TONE_ICON[flags.tone]}
+              <ToneIcon aria-hidden="true" />
               {t(`booking.manage.status_${state}`)}
             </span>
           }

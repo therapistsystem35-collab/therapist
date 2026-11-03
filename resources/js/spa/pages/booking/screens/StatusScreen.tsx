@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { IconTile } from '@/components/common/IconTile';
-import { CalendarDaysIcon, CircleAlertIcon, ClockIcon, LockIcon, UnlinkIcon } from '@/components/common/icons';
+import { CalendarDaysIcon, CircleAlertIcon, ClockIcon, LockIcon, UnlinkIcon, type IconComponent } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import type { BookingPayload, BookingProps } from '@/lib/booking/types';
 import { BookingLink } from '../../../shells/BookingLayout';
@@ -9,12 +9,12 @@ import { PhoneButtons } from './parts';
 
 export type StatusIcon = 'lock' | 'link' | 'clock' | 'calendar' | 'alert';
 
-const ICONS: Record<StatusIcon, ReactNode> = {
-  lock: <LockIcon aria-hidden="true" />,
-  link: <UnlinkIcon aria-hidden="true" />,
-  clock: <ClockIcon aria-hidden="true" />,
-  calendar: <CalendarDaysIcon aria-hidden="true" />,
-  alert: <CircleAlertIcon aria-hidden="true" />,
+const ICONS: Record<StatusIcon, IconComponent> = {
+  lock: LockIcon,
+  link: UnlinkIcon,
+  clock: ClockIcon,
+  calendar: CalendarDaysIcon,
+  alert: CircleAlertIcon,
 };
 
 /** One icon, a title, a line, the clinic phone, and an optional way back (partials/status-page). */
@@ -31,9 +31,13 @@ export function StatusPage({
   props?: BookingProps;
   back?: { href: string; label: string };
 }): ReactNode {
+  const Glyph = ICONS[icon];
+
   return (
     <div className="flex w-full flex-col items-center gap-4" data-status-page={icon}>
-      <IconTile>{ICONS[icon]}</IconTile>
+      <IconTile>
+        <Glyph aria-hidden="true" />
+      </IconTile>
       <BookingTitle title={title} lead={lead} center />
       {props ? <PhoneButtons props={props} /> : null}
       {back ? <BookingLink href={back.href}>{back.label}</BookingLink> : null}
