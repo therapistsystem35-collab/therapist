@@ -130,7 +130,7 @@ it('generates https asset URLs when the request is served over https', function 
     expect(parse_url(asset('Images/icon.png'), PHP_URL_SCHEME))->toBe('https');
 });
 
-it('marks one-time Filament SPA layout inline scripts with data-navigate-once on admin panel', function (): void {
+it('runs the admin host document boot script under the request nonce', function (): void {
     $admin = User::factory()->admin()->create();
 
     $html = $this->actingAs($admin)
@@ -140,13 +140,13 @@ it('marks one-time Filament SPA layout inline scripts with data-navigate-once on
 
     expect($html)
         ->toContain('id="root"', false)
-        ->toMatch('/<script(?=[^>]*nonce="[^"]+")[^>]*>\s*window\.__theralinkCsp/s')
-        ->toMatch('/<script(?=[^>]*nonce="[^"]+")[^>]*>\s*document\.documentElement\.classList\.add\(\'tl-css-pending\'\)/s')
+        ->toMatch('/<script(?=[^>]*nonce="[^"]+")[^>]*>(?:(?!<\/script>).)*window\.__theralinkCsp=/s')
+        ->toMatch('/<script(?=[^>]*nonce="[^"]+")[^>]*>(?:(?!<\/script>).)*document\.documentElement\.classList\.add\("tl-css-pending"\)/s')
         ->not->toContain('window.filamentData')
         ->not->toContain('filament-realtime');
 });
 
-it('marks one-time Filament SPA layout inline scripts with data-navigate-once on physio panel', function (): void {
+it('runs the physio host document boot script under the request nonce', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -159,7 +159,7 @@ it('marks one-time Filament SPA layout inline scripts with data-navigate-once on
         ->toContain('id="root"', false)
         ->toContain('data-portal="physio"', false)
         ->not->toContain('fi-panel-physio', false)
-        ->toMatch('/<script(?=[^>]*nonce="[^"]+")[^>]*>\s*window\.__theralinkCsp/s')
+        ->toMatch('/<script(?=[^>]*nonce="[^"]+")[^>]*>(?:(?!<\/script>).)*window\.__theralinkCsp=/s')
         ->not->toContain('window.filamentData')
         ->not->toContain('filament-realtime');
 });

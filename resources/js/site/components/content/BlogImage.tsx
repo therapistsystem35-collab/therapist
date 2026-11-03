@@ -1,0 +1,28 @@
+/** A blog image's variants and size, from BlogContentRenderer::imageUrl (the `blog.media` route). */
+export interface BlogImageData {
+  /** The 1600w hero variant. */
+  hero: string;
+  /** The 800w card variant. */
+  card: string;
+  width: number;
+  height: number;
+  alt: string;
+}
+
+/** Responsive blog image (components/blog-image): same srcset, sizes and loading rules. */
+export function BlogImage({ image, sizes = '(max-width: 768px) 100vw, 50vw', eager = false }: { image: BlogImageData; sizes?: string; eager?: boolean }) {
+  return (
+    <img
+      className="h-auto w-full rounded-lg object-cover"
+      src={image.hero}
+      srcSet={`${image.card} 800w, ${image.hero} 1600w`}
+      sizes={sizes}
+      width={image.width}
+      height={image.height}
+      alt={image.alt}
+      loading={eager ? undefined : 'lazy'}
+      fetchPriority={eager ? 'high' : undefined}
+      decoding="async"
+    />
+  );
+}

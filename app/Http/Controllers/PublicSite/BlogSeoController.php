@@ -144,7 +144,7 @@ final class BlogSeoController extends Controller
         $channel = $rss->appendChild($document->createElement('channel'));
         $channel->appendChild($document->createElement('title'))->appendChild($document->createTextNode(config('app.name').' Blog'));
         $channel->appendChild($document->createElement('link', route('blog.index', ['locale' => $locale])));
-        $channel->appendChild($document->createElement('description'))->appendChild($document->createTextNode(__('public/blog.seo_description')));
+        $channel->appendChild($document->createElement('description'))->appendChild($document->createTextNode(__('blog.seo_description')));
         $channel->appendChild($document->createElement('language', $locale));
         foreach ($posts as $post) {
             $item = $channel->appendChild($document->createElement('item'));
@@ -161,17 +161,17 @@ final class BlogSeoController extends Controller
     private function buildLlms(): string
     {
         $base = rtrim((string) config('app.url'), '/');
-        $entity = trans('public/entity.one_line', [], 'en');
-        $whoFor = trans('public/entity.who_for', [], 'en');
-        $notFor = trans('public/entity.not_for', [], 'en');
+        $entity = trans('site.entity.one_line', [], 'en');
+        $whoFor = trans('site.entity.who_for', [], 'en');
+        $notFor = trans('site.entity.not_for', [], 'en');
         $lines = [
             '# TheraLink', '',
             $entity, '',
             '## Entity facts',
             "- Who it's for: {$whoFor}",
             "- Not for: {$notFor}",
-            '- Locales: '.trans('public/entity.locales', [], 'en'),
-            '- Primary URL: '.trans('public/entity.primary_url', [], 'en'),
+            '- Locales: '.trans('site.entity.locales', [], 'en'),
+            '- Primary URL: '.trans('site.entity.primary_url', [], 'en'),
             '',
             '## Main pages',
         ];

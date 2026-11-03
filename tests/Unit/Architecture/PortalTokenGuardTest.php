@@ -12,7 +12,8 @@ declare(strict_types=1);
 |
 | No hex, rgb(), or hsl() color in resources/js/spa tsx files or in
 | component CSS, and no --primary (or old --color-primary) declaration outside the token file
-| and the portal stylesheets. Every count must be 0.
+| and the portal stylesheets. Every count must be 0. Since S3 of the React-only
+| frontend plan, resources/js/{site,mail,print} are checked too.
 |
 */
 
@@ -28,6 +29,36 @@ function portalTokenCanvasCssBasenames(): array
         'surveyjs-physio.css',
         'painMap.css',
     ];
+}
+
+/**
+ * React-only frontend plan S3.3: the site, mail and print templates read tokens too
+ * (mail inlines resources/js/generated/tokens.json, which is outside these folders).
+ *
+ * @return list<string>
+ */
+function portalTokenSiteMailPrintFiles(): array
+{
+    $files = [];
+
+    foreach (['site', 'mail', 'print'] as $area) {
+        $directory = dirname(__DIR__, 3).'/resources/js/'.$area;
+        if (! is_dir($directory)) {
+            continue;
+        }
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+        );
+
+        foreach ($iterator as $file) {
+            if ($file->isFile() && in_array($file->getExtension(), ['tsx', 'ts', 'css'], true)) {
+                $files[] = $file->getPathname();
+            }
+        }
+    }
+
+    return $files;
 }
 
 /**
@@ -69,6 +100,8 @@ function portalTokenColorFiles(): array
         }
     }
 
+    $files = [...$files, ...portalTokenSiteMailPrintFiles()];
+
     sort($files);
 
     return $files;
@@ -86,6 +119,8 @@ function portalTokenIsAllowedPrimaryFile(string $path): bool
         'resources/js/spa/styles/auth.css',
         'resources/js/spa/styles/booking.css',
         'resources/js/spa/styles/public.css',
+        // The site has no dark theme, so site.css has no dark block (see its header).
+        'resources/js/spa/styles/site.css',
     ] as $allowed) {
         if (str_ends_with($normalized, $allowed)) {
             return true;
@@ -129,6 +164,8 @@ function portalTokenPrimaryFiles(): array
 
         $files[] = $file->getPathname();
     }
+
+    $files = [...$files, ...portalTokenSiteMailPrintFiles()];
 
     sort($files);
 

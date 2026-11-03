@@ -1,0 +1,35 @@
+/*
+ * Marketing site, blog and site error pages (resources/js/site), on data-portal="site".
+ * 8-react-only-frontend-plan.md S3.1. The site has one look: no dark theme, so these
+ * tokens need no dark block. Site-only colors live here, not on :root in tokens.css.
+ *
+ * --site-accent is decoration (gradients, rules, icons): text on it fails WCAG AA.
+ * Text on a solid site fill uses --site-on-solid on --site-navy or --primary.
+ */
+@import './app.css';
+
+/* Only the site and the kit it builds on; the portals' pages, shells and Blade views are not scanned. */
+@source not '../pages';
+@source not '../shells';
+@source not '../../mail';
+@source not '../../print';
+@source not '../../renderer';
+@source not '../../../views';
+
+:root,
+[data-portal='site'] {
+    --primary: #1a6b9e;
+    --site-accent: #4caf93;
+    --site-accent-bright: #5fd3ae;
+    --site-navy: #0a1f2e;
+    --site-blue-deep: #0b4f8a;
+    --site-surface: #faf9f6;
+    --site-on-solid: #faf9f6;
+    --hero-gradient: linear-gradient(
+        135deg,
+        var(--site-navy) 0%,
+        var(--site-blue-deep) 45%,
+        var(--primary) 72%,
+        var(--site-accent) 100%
+    );
+}

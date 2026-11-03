@@ -18,6 +18,10 @@ declare(strict_types=1);
 |
 | Components and shells: no tm-, fi-, or laralcn- class.
 |
+| React-only frontend plan S3.3, strict from the start: resources/js/site keeps the
+| control rules (pages and site components), site/pages keeps the page rules, and
+| site/, mail/ and print/ keep the component rule (no tm-, fi-, laralcn-).
+|
 */
 
 /**
@@ -62,7 +66,7 @@ function designSystemSourceFiles(): array
     $root = dirname(__DIR__, 3);
     $files = [];
 
-    foreach (['resources/js/spa/pages', 'resources/js/spa/shells'] as $relative) {
+    foreach (['resources/js/spa/pages', 'resources/js/spa/shells', 'resources/js/site'] as $relative) {
         $directory = $root.'/'.$relative;
         if (! is_dir($directory)) {
             continue;
@@ -315,6 +319,19 @@ function designSystemPageFilesUnder(string $relativeDirectory): array
 }
 
 /**
+ * Every page module: the SPA pages and the site pages (marketing, blog, errors).
+ *
+ * @return list<string> absolute paths
+ */
+function designSystemAllPageFiles(): array
+{
+    return [
+        ...designSystemPageFilesUnder('resources/js/spa/pages'),
+        ...designSystemPageFilesUnder('resources/js/site/pages'),
+    ];
+}
+
+/**
  * Layout utilities a migrated page may still write on a plain element.
  *
  * @see .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (2.7; originally 7-real-react-ui-plan.md §3, retired in 56bc5111), deleted when done (git history)
@@ -342,7 +359,7 @@ test('pages and shells use the design system controls', function (): void {
 test('pages do not use tm-, fi-, laralcn-, or page-only prefixes', function (): void {
     $hits = [];
 
-    foreach (designSystemPageFilesUnder('resources/js/spa/pages') as $path) {
+    foreach (designSystemAllPageFiles() as $path) {
         $source = (string) file_get_contents($path);
         $lines = preg_split("/\r\n|\n|\r/", $source) ?: [];
         $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
@@ -370,7 +387,7 @@ test('pages do not use tm-, fi-, laralcn-, or page-only prefixes', function (): 
 test('pages only use layout allowlist classNames', function (): void {
     $hits = [];
 
-    foreach (designSystemPageFilesUnder('resources/js/spa/pages') as $path) {
+    foreach (designSystemAllPageFiles() as $path) {
         $source = (string) file_get_contents($path);
         $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
 
@@ -398,7 +415,7 @@ test('pages only use layout allowlist classNames', function (): void {
 test('pages size icons through the kit, not on the Heroicon', function (): void {
     $hits = [];
 
-    foreach (designSystemPageFilesUnder('resources/js/spa/pages') as $path) {
+    foreach (designSystemAllPageFiles() as $path) {
         $source = (string) file_get_contents($path);
         $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
 
@@ -529,4 +546,39 @@ function designSystemLegacyClassHits(array $paths): array
 
 test('shells do not use tm-, fi-, or laralcn- classes', function (): void {
     expect(designSystemLegacyClassHits(designSystemShellFiles()))->toBe([]);
+});
+
+/**
+ * Every .ts/.tsx/.css file under resources/js/{site,mail,print}.
+ *
+ * @return list<string> absolute paths
+ */
+function designSystemSiteMailPrintFiles(): array
+{
+    $files = [];
+
+    foreach (['site', 'mail', 'print'] as $area) {
+        $directory = dirname(__DIR__, 3).'/resources/js/'.$area;
+        if (! is_dir($directory)) {
+            continue;
+        }
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+        );
+
+        foreach ($iterator as $file) {
+            if ($file->isFile() && in_array($file->getExtension(), ['tsx', 'ts', 'css'], true)) {
+                $files[] = $file->getPathname();
+            }
+        }
+    }
+
+    sort($files);
+
+    return $files;
+}
+
+test('site, mail and print do not use tm-, fi-, or laralcn- classes', function (): void {
+    expect(designSystemLegacyClassHits(designSystemSiteMailPrintFiles()))->toBe([]);
 });

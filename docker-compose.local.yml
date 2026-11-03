@@ -43,6 +43,7 @@ services:
       TYPESAFE_API_KEY: "${TYPESAFE_API_KEY}"
       TYPESAFE_MODEL: "${TYPESAFE_MODEL:-jev-latest}"
       TYPESAFE_BASE_URL: "${TYPESAFE_BASE_URL:-https://api.typesafe.ai/v1}"
+      RENDERER_TOKEN: "${RENDERER_TOKEN:-local-renderer-token}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -96,6 +97,7 @@ services:
       REVERB_BROADCAST_HOST: reverb
       REVERB_BROADCAST_PORT: 8080
       REVERB_BROADCAST_SCHEME: http
+      RENDERER_TOKEN: "${RENDERER_TOKEN:-local-renderer-token}"
 
   scheduler:
     volumes:
@@ -124,6 +126,7 @@ services:
       SESSION_DOMAIN: "${SESSION_DOMAIN:-}"
       SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-false}"
       QUEUE_CONNECTION: redis
+      RENDERER_TOKEN: "${RENDERER_TOKEN:-local-renderer-token}"
 
   reverb:
     volumes:
@@ -147,9 +150,18 @@ services:
       REVERB_SERVER_PORT: 8080
       QUEUE_CONNECTION: redis
 
+  # Runs the bundle `npm run build` (vite-build) wrote to bootstrap/ssr/; rebuild, then restart it.
+  renderer:
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    environment:
+      RENDERER_TOKEN: "${RENDERER_TOKEN:-local-renderer-token}"
+    command: node bootstrap/ssr/renderer.mjs
+
 
   vite:
-    image: node:20-bookworm-slim
+    image: node:22-bookworm-slim
     working_dir: /var/www/html
     volumes:
       - .:/var/www/html
@@ -163,8 +175,12 @@ services:
     networks:
       - therapist
 
+  # Node + PHP CLI: `npm run build` runs `php artisan i18n:export` before Vite.
   vite-build:
-    image: node:20-bookworm-slim
+    build:
+      context: .
+      dockerfile: docker/vite-build/Dockerfile
+    image: therapist-system-vite-build:latest
     working_dir: /var/www/html
     volumes:
       - .:/var/www/html

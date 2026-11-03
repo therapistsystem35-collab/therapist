@@ -7,14 +7,14 @@ it('renders the policies page with the at-a-glance summary', function (): void {
 
     $response
         ->assertOk()
-        ->assertSee('<title>'.e(__('public/policies.meta_title')).'</title>', false)
-        ->assertSee(__('public/policies.glance_heading'))
-        ->assertSee(__('public/policies.glance_1_title'))
-        ->assertSee(__('public/policies.glance_2_title'))
-        ->assertSee(__('public/policies.glance_3_title'))
-        ->assertSee(__('public/policies.glance_4_title'))
+        ->assertSee('<title>'.e(__('marketing.policies.meta_title')).'</title>', false)
+        ->assertSee(__('marketing.policies.glance_heading'))
+        ->assertSee(__('marketing.policies.glance_1_title'))
+        ->assertSee(__('marketing.policies.glance_2_title'))
+        ->assertSee(__('marketing.policies.glance_3_title'))
+        ->assertSee(__('marketing.policies.glance_4_title'))
         ->assertSee(config('contact.to_email'))
-        ->assertSee(__('public/policies.contact_heading'));
+        ->assertSee(__('marketing.policies.contact_heading'));
 });
 
 it('does not render the long-form legal document sections', function (): void {
@@ -34,8 +34,8 @@ it('exposes a single page heading and contact actions', function (): void {
 
     $response
         ->assertOk()
-        ->assertSee(__('public/nav.contact'))
-        ->assertSee(__('public/nav.back_to_home'));
+        ->assertSee(__('site.nav.contact'))
+        ->assertSee(__('site.nav.back_to_home'));
 
     expect(substr_count($content, '<h1'))->toBe(1);
 });

@@ -519,6 +519,7 @@ test('text on the primary color meets WCAG AA in every portal and theme (Q6)', f
         ['auth', 'auth', "[data-portal='auth']", null],
         ['booking', 'booking', "[data-portal='booking']", null],
         ['public', 'public', "[data-portal='public']", null],
+        ['site', 'site', "[data-portal='site']", null],
         ['patient', 'patient', '[data-portal="patient"]', null],
         ['patient dark', 'patient', '[data-portal="patient"][data-theme="dark"]', null],
         ['physio', 'physio', '[data-portal="physio"]', null],

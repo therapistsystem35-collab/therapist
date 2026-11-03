@@ -1,6 +1,7 @@
 import { UploadIcon } from './icons';
 import { useId, useState } from 'react';
 import { Meter } from './Meter';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
  * Drop target. Props: onUpload, accept, progress (0–100 while a file is transferring).
@@ -14,6 +15,7 @@ export function UploadZone({
   accept?: string;
   progress?: number;
 }) {
+  const { t } = useT();
   const inputId = useId();
   const [dragging, setDragging] = useState(false);
   const percent = progress === undefined ? null : Math.max(0, Math.min(100, Math.round(progress)));
@@ -50,8 +52,8 @@ export function UploadZone({
         }
       >
         <UploadIcon className="size-6 text-muted-foreground" aria-hidden="true" />
-        <span className="text-sm font-medium">Upload a file</span>
-        <span className="text-sm text-muted-foreground">Drop it here, or choose a file</span>
+        <span className="text-sm font-medium">{t('kit.upload_title')}</span>
+        <span className="text-sm text-muted-foreground">{t('kit.upload_hint')}</span>
         <input
           id={inputId}
           type="file"
@@ -66,8 +68,8 @@ export function UploadZone({
       </label>
       {percent !== null ? (
         <div className="grid gap-1">
-          <p className="text-label text-muted-foreground">Uploading {percent}%</p>
-          <Meter value={percent} label="Upload progress" />
+          <p className="text-label text-muted-foreground">{t('kit.uploading_percent', { percent })}</p>
+          <Meter value={percent} label={t('kit.upload_progress')} />
         </div>
       ) : null}
     </div>

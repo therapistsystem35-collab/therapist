@@ -46,14 +46,18 @@ it('serves the SPA host page with the panel classes, csrf meta, nonce and theme 
         ->assertDontSee('fi-body', false)
         ->assertDontSee('fi-panel-physio', false)
         ->assertSee('name="csrf-token"', false)
-        ->assertSee('window.__theralinkSpa', false)
-        ->assertSee('\u0022panel\u0022:\u0022physio\u0022', false)
-        ->assertSee('\u0022basename\u0022:\u0022\u0022', false)
-        ->assertSee('window.theralinkPhysioTheme', false)
-        ->assertSee("html[data-theme='dark']", false)
+        ->assertSee('window.__theralinkSpa=', false)
+        ->assertSee('window.theralinkPhysioTheme=', false)
+        ->assertSee('html[data-theme=dark]', false)
+        ->assertSee('data-theme="dark"', false)
         ->assertSee('id="theralink-csp-nonce"', false);
 
-    expect((string) $response->headers->get('Cache-Control'))->toContain('no-store');
+    $bootstrap = spaDocumentBootstrap($response);
+
+    expect($bootstrap['spa']['panel'])->toBe('physio')
+        ->and($bootstrap['spa']['basename'])->toBe('')
+        ->and($bootstrap['document']['theme'])->toBe('dark')
+        ->and((string) $response->headers->get('Cache-Control'))->toContain('no-store');
 });
 
 it('applies each panel role middleware on the live urls', function (): void {

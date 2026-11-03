@@ -262,29 +262,29 @@ final class PhysioSubscriptionController
             $plan['id'] = EncryptedId::encode((int) $plan['id']);
             $plan['tier'] = $isStarter ? 'starter' : ($isBasic ? 'basic' : 'other');
             $features = [[
-                'text' => PublicTranslator::trans('public/features.plan_limits', [
+                'text' => PublicTranslator::trans('marketing.features.plan_limits', [
                     'patients' => (int) $plan['max_patients'],
                     'count' => (int) $plan['max_patients'],
                     'storage' => $plan['max_storage_label'],
                 ]),
                 'tone' => 'ok',
             ], [
-                'text' => __('public/features.plan_feature_appointments_records'),
+                'text' => __('marketing.features.plan_feature_appointments_records'),
                 'tone' => 'ok',
             ], [
-                'text' => __('public/features.plan_feature_cases_sessions'),
+                'text' => __('marketing.features.plan_feature_cases_sessions'),
                 'tone' => 'ok',
             ], [
-                'text' => __('public/features.plan_feature_progress_reports'),
+                'text' => __('marketing.features.plan_feature_progress_reports'),
                 'tone' => 'ok',
             ]];
 
             if ($isStarter) {
-                $features[] = ['text' => __('public/features.plan_feature_partial_analytics'), 'tone' => 'ok'];
-                $features[] = ['text' => __('public/features.plan_feature_whatsapp_reminders'), 'tone' => 'unavailable'];
+                $features[] = ['text' => __('marketing.features.plan_feature_partial_analytics'), 'tone' => 'ok'];
+                $features[] = ['text' => __('marketing.features.plan_feature_whatsapp_reminders'), 'tone' => 'unavailable'];
             } elseif ($isBasic) {
-                $features[] = ['text' => __('public/features.plan_feature_full_analytics'), 'tone' => 'ok'];
-                $features[] = ['text' => __('public/features.plan_feature_whatsapp_reminders'), 'tone' => 'highlight'];
+                $features[] = ['text' => __('marketing.features.plan_feature_full_analytics'), 'tone' => 'ok'];
+                $features[] = ['text' => __('marketing.features.plan_feature_whatsapp_reminders'), 'tone' => 'highlight'];
             }
 
             $plan['features'] = $features;

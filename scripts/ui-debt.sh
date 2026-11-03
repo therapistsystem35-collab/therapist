@@ -6,7 +6,7 @@
 #
 # css_lines          newline count under public/css/filament/ (same as wc -l)
 # tm                 tm-* tokens in resources/js/spa React/TS source (not CSS)
-# fi                 fi-* tokens in that source plus resources/views/spa*.blade.php
+# fi                 fi-* tokens in that source plus the host documents resources/js/documents/*.html
 # laralcn            laralcn-* tokens in that source
 # page_prefixes      page-only class prefixes in resources/js/spa/pages
 # filament_imports   @import lines in resources/js/spa/styles/*.css
@@ -62,13 +62,8 @@ fi
 
 tm=$(count_grep '\btm-[A-Za-z0-9_-]+' resources/js/spa "${code_includes[@]}")
 fi_code=$(count_grep '\bfi-[A-Za-z0-9_-]+' resources/js/spa "${code_includes[@]}")
-fi_blade_out=$(grep -h -a -o -E -e '\bfi-[A-Za-z0-9_-]+' resources/views/spa*.blade.php || true)
-if [[ -z "$fi_blade_out" ]]; then
-    fi_blade=0
-else
-    fi_blade=$(printf '%s\n' "$fi_blade_out" | wc -l | tr -d ' ')
-fi
-fi=$((fi_code + fi_blade))
+fi_documents=$(count_grep '\bfi-[A-Za-z0-9_-]+' resources/js/documents --include='*.html')
+fi=$((fi_code + fi_documents))
 laralcn=$(count_grep '\blaralcn-[A-Za-z0-9_-]+' resources/js/spa "${code_includes[@]}")
 
 # Longest prefix first. Same list as UiDebtGuardTest::pagePrefixPattern().

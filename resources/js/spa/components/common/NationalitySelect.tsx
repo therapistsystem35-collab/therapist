@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { FlagSearchableSelect } from './FlagSearchableSelect';
 import type { PhoneCountryOption } from '@/lib/phone';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
  * NationalitySelect — searchable nationality picker.
@@ -18,7 +19,9 @@ export interface NationalitySelectProps {
   placeholder?: string;
 }
 
-export function NationalitySelect({ id, options, value, onChange, disabled = false, invalid = false, placeholder = 'Select nationality' }: NationalitySelectProps) {
+export function NationalitySelect({ id, options, value, onChange, disabled = false, invalid = false, placeholder }: NationalitySelectProps) {
+  const { t } = useT();
+  placeholder ??= t('kit.select_nationality');
   const selectedIso = useMemo(() => {
     const needle = String(value ?? '').trim().toLowerCase();
     if (!needle) {

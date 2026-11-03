@@ -2,7 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { I18nProvider } from './lib/i18n/I18nProvider';
 import { reloadIfDocumentHostChanged } from './lib/navigation/documentHost';
+import { spaConfig } from './lib/spaConfig';
 import { router } from './router';
 
 // Check the pending location too, so a cross-host link reloads before its lazy page chunk downloads.
@@ -20,11 +22,15 @@ const queryClient = new QueryClient();
 const root = document.getElementById('root');
 
 if (root) {
+  const config = spaConfig();
+
   createRoot(root).render(
     <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
+      <I18nProvider locale={config.locale ?? document.documentElement.lang} dir={config.dir}>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </I18nProvider>
     </StrictMode>,
   );
 }

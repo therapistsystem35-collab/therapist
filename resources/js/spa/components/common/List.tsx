@@ -1,6 +1,7 @@
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemSeparator, ItemTitle } from '@/components/ui/item';
 import { cn } from '@/lib/cn';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 /** A stack of rows (notifications, inbox, documents). */
 export function List({ children, label }: { children?: ReactNode; label?: string }) {
@@ -34,9 +35,10 @@ export function ListRow({
   unread?: boolean;
   onClick?: () => void;
 }) {
+  const { t } = useT();
   const body = (
     <>
-      {unread ? <span className="sr-only">Unread. </span> : null}
+      {unread ? <span className="sr-only">{t('kit.unread')} </span> : null}
       {leading !== undefined && leading !== null ? <ItemMedia className="[&_svg:not([class*='size-'])]:size-5">{leading}</ItemMedia> : null}
       <ItemContent className="min-w-0">
         <ItemTitle className={unread ? 'font-semibold' : undefined}>

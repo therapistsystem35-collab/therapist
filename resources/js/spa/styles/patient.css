@@ -1,5 +1,11 @@
 @import './app.css';
 
+/* The site, mail and print templates build their own sheets (site.css, print.css). */
+@source not '../../site';
+@source not '../../mail';
+@source not '../../print';
+@source not '../../renderer';
+
 [data-portal="patient"] {
     /* Q6: a deeper sky so white text on it passes WCAG AA (5.9:1; #0ea5e9 was 2.8:1). */
     --primary: #0369a1;

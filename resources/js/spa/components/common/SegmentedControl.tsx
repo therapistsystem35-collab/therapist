@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 export interface SegmentOption {
   value: string;
@@ -11,13 +12,15 @@ export function SegmentedControl({
   value,
   options,
   onChange,
-  label = 'View',
+  label,
 }: {
   value: string;
   options: SegmentOption[];
   onChange: (value: string) => void;
   label?: string;
 }) {
+  const { t } = useT();
+  label ??= t('kit.view');
   return (
     <ToggleGroup
       type="single"

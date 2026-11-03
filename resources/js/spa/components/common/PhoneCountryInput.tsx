@@ -12,6 +12,7 @@ import {
   splitPhone,
   type PhoneCountryOption,
 } from '@/lib/phone';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
  * PhoneCountryInput — country dial picker plus local number field.
@@ -57,8 +58,10 @@ export function PhoneCountryInput({
   blurSync = false,
   errorKey,
   error,
-  lebaneseDigitsError = 'Lebanese numbers need 7 or 8 digits.',
+  lebaneseDigitsError,
 }: PhoneCountryInputProps) {
+  const { t } = useT();
+  lebaneseDigitsError ??= t('kit.phone_lebanese_digits');
   // Initial split only (later external changes are handled by the effect below).
   const [initial] = useState(() => splitPhone(value, options));
   const [iso, setIso] = useState(initial.iso);

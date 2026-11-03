@@ -1,4 +1,5 @@
 import { SearchableSelect } from './SearchableSelect';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
  * TimezoneSelect — searchable IANA timezone picker. Options = App\Domains\Appointments\Support\TherapistTimezone::comboboxOptions():
@@ -28,11 +29,14 @@ export function TimezoneSelect({
   options,
   value,
   onChange,
-  placeholder = 'Select time zone',
-  searchPlaceholder = 'Search country or city',
+  placeholder,
+  searchPlaceholder,
   disabled = false,
   invalid = false,
 }: TimezoneSelectProps) {
+  const { t } = useT();
+  placeholder ??= t('kit.select_time_zone');
+  searchPlaceholder ??= t('kit.search_country_city');
   return (
     <SearchableSelect
       variant="timezone"

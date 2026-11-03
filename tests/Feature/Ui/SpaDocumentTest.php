@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 /*
 |--------------------------------------------------------------------------
-| SPA document guard (F5)
+| SPA document guard (F5, S2)
 |--------------------------------------------------------------------------
 |
 | Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (rules in 2.7, guards in Progress), deleted when done (git history).
 | Originally 7-real-react-ui-plan.md (section 3.2), retired in 56bc5111 (see git history).
+| S2 of docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md: the host
+| documents are App\Core\Spa\SpaDocument over resources/js/documents/*.html.
 |
 | Each host document (admin, physio, patient, auth, booking, public) must
 | return 200 with no fi- class on <body>, a data-portal attribute, no link
@@ -17,8 +19,12 @@ declare(strict_types=1);
 | The panel documents (admin, physio, patient) also name their portal and
 | theme on <html>.
 |
-| Vite is faked, so @vite tags are absent; a real <link rel="stylesheet">
-| in the Blade still counts.
+| No document renders a Blade view, every <script> carries the request's
+| CSP nonce, no template placeholder is left, and the bootstrap JSON cannot
+| break out of its <script> tag.
+|
+| Vite is faked, so the Vite tags are absent; a real <link rel="stylesheet">
+| in a template still counts.
 |
 */
 
@@ -26,6 +32,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Http\Controllers\Spa\SpaController;
+use Illuminate\Support\Facades\View;
 use Illuminate\Testing\TestResponse;
 
 /**
@@ -103,11 +110,15 @@ function spaDocumentMetrics(string $html, string $document): array
     ];
 }
 
-beforeEach(function (): void {
-    $this->withoutVite();
-});
-
-test('spa host documents carry no filament document debt', function (): void {
+/**
+ * Guest documents first: actingAs() sticks for the rest of the test, and a
+ * signed-in user is redirected off /login. /book/{slug} still renders the Blade
+ * booking flow (Track A), so the booking document is SpaController::booking().
+ *
+ * @return array<string, TestResponse>
+ */
+function spaDocumentResponses(): array
+{
     $admin = User::factory()->admin()->create();
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
@@ -121,22 +132,24 @@ test('spa host documents carry no filament document debt', function (): void {
         'therapist_id' => $therapist->id,
     ]);
 
-    // Guest documents first. actingAs() sticks for the rest of the test, and a
-    // signed-in user is redirected off /login.
-    // /book/{slug} still renders the Blade booking flow. The SPA booking
-    // document is the host SpaController::booking() returns (spa-booking).
-    $responses = [
-        'auth' => $this->get('/login'),
-        'booking' => TestResponse::fromBaseResponse(response(app(SpaController::class)->booking()->render())),
-        'public' => $this->get('/errors/404'),
-        'admin' => $this->actingAs($admin)->get('/admin-dashboard'),
-        'physio' => $this->actingAs($therapist)->get('/physio-dashboard'),
-        'patient' => $this->actingAs($patientUser)->get('/patient-dashboard'),
+    return [
+        'auth' => test()->get('/login'),
+        'booking' => TestResponse::fromBaseResponse(app(SpaController::class)->booking()),
+        'public' => test()->get('/errors/404'),
+        'admin' => test()->actingAs($admin)->get('/admin-dashboard'),
+        'physio' => test()->actingAs($therapist)->get('/physio-dashboard'),
+        'patient' => test()->actingAs($patientUser)->get('/patient-dashboard'),
     ];
+}
 
+beforeEach(function (): void {
+    $this->withoutVite();
+});
+
+test('spa host documents carry no filament document debt', function (): void {
     $problems = [];
 
-    foreach ($responses as $document => $response) {
+    foreach (spaDocumentResponses() as $document => $response) {
         if ($response->status() !== 200) {
             $exception = $response->exceptions->first();
             $detail = $exception instanceof \Throwable ? $exception::class.': '.$exception->getMessage() : '';
@@ -168,4 +181,79 @@ test('spa host documents carry no filament document debt', function (): void {
     }
 
     expect($problems)->toBe([]);
+});
+
+test('spa host documents render no blade view', function (): void {
+    $rendered = [];
+    View::creator('*', function ($view) use (&$rendered): void {
+        $rendered[] = $view->name();
+    });
+
+    foreach (spaDocumentResponses() as $document => $response) {
+        expect($response->status())->toBe(200, "{$document} returned {$response->status()}");
+    }
+
+    expect($rendered)->toBe([]);
+});
+
+test('every script in a spa host document carries the request nonce', function (): void {
+    $problems = [];
+
+    foreach (spaDocumentResponses() as $document => $response) {
+        $html = (string) $response->getContent();
+
+        if (preg_match('/<meta name="csp-nonce" content="([^"]+)" id="theralink-csp-nonce">/', $html, $meta) !== 1) {
+            $problems[] = "{$document} has no csp-nonce meta";
+
+            continue;
+        }
+
+        preg_match_all('/<script\b[^>]*>/i', $html, $scripts);
+
+        if (count($scripts[0]) < 2) {
+            $problems[] = "{$document} is missing its bootstrap or boot script";
+        }
+
+        foreach ($scripts[0] as $tag) {
+            if (! str_contains($tag, 'nonce="'.$meta[1].'"')) {
+                $problems[] = "{$document}: {$tag}";
+            }
+        }
+    }
+
+    expect($problems)->toBe([]);
+});
+
+test('spa host documents leave no template placeholder', function (): void {
+    foreach (spaDocumentResponses() as $document => $response) {
+        expect((string) $response->getContent())->not->toContain('<!--app-', $document);
+    }
+});
+
+test('the bootstrap json cannot break out of its script tag', function (): void {
+    $payload = '</script><script>alert(1)</script><!--';
+
+    $response = $this->withSession(['error' => $payload])->get('/login');
+
+    $response->assertOk();
+
+    expect((string) $response->getContent())->not->toContain('</script><script>alert(1)')
+        ->and(spaDocumentBootstrap($response)['spa']['login']['error'])->toBe($payload);
+});
+
+test('the panel documents hand boot.ts their portal, theme and favicons', function (): void {
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id, 'panel_theme' => 'dark']);
+
+    $response = $this->actingAs($therapist)->get('/physio-dashboard');
+
+    $response->assertOk()->assertSee('data-theme="dark"', false);
+
+    $document = spaDocumentBootstrap($response)['document'];
+
+    expect($document['portal'])->toBe('physio')
+        ->and($document['theme'])->toBe('dark')
+        ->and($document['favicons']['light'])->toContain('black icon.png')
+        ->and($document['favicons']['dark'])->toContain('white icon.png')
+        ->and(spaDocumentBootstrap($response)['spa']['panel'])->toBe('physio');
 });

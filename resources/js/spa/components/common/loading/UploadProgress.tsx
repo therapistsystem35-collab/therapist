@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Progress } from '@/components/ui/progress';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 export interface UploadProgressProps {
   uploading: boolean;
@@ -14,11 +15,13 @@ export interface UploadProgressProps {
 export function UploadProgress({
   uploading,
   progress,
-  uploadingLabel = 'Uploading…',
+  uploadingLabel,
   successMessage = '✓ File ready to upload',
   showSuccess = true,
   children,
 }: UploadProgressProps) {
+  const { t } = useT();
+  uploadingLabel ??= t('kit.uploading');
   const percent = Math.max(0, Math.min(100, Math.round(progress)));
 
   return (
@@ -30,7 +33,7 @@ export function UploadProgress({
             <p>{uploadingLabel}</p>
             <p>{`${percent}%`}</p>
           </div>
-          <Progress value={percent} aria-label="Upload progress" />
+          <Progress value={percent} aria-label={t('kit.upload_progress')} />
         </div>
       )}
       {showSuccess && !uploading && percent === 100 && <div className="text-label text-success">{successMessage}</div>}

@@ -10,6 +10,8 @@ services:
     working_dir: /var/www/html
     env_file:
       - .env.production
+    environment:
+      RENDERER_URL: "${RENDERER_URL:-http://renderer:3100}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -74,6 +76,8 @@ services:
     # for why a single worker can't safely cover both queues (RedisQueue's
     # retry_after is bound per connection instance, not per queue name).
     command: bash docker/queue-workers.sh
+    environment:
+      RENDERER_URL: "${RENDERER_URL:-http://renderer:3100}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -91,6 +95,8 @@ services:
     env_file:
       - .env.production
     command: php artisan schedule:work
+    environment:
+      RENDERER_URL: "${RENDERER_URL:-http://renderer:3100}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -114,6 +120,31 @@ services:
         condition: service_healthy
       app:
         condition: service_started
+    networks:
+      - therapist
+
+  # React pages, mail and PDFs (8-react-only-frontend-plan.md S1). Internal only:
+  # never publish a port; Laravel reaches it at http://renderer:3100 with RENDERER_TOKEN.
+  # The app does not depend on it: pages fall back to client rendering, mail/PDF jobs retry.
+  renderer:
+    build:
+      context: .
+      dockerfile: docker/renderer/Dockerfile
+    image: therapist-system-renderer:latest
+    restart: unless-stopped
+    environment:
+      RENDERER_TOKEN: "${RENDERER_TOKEN:-}"
+    expose:
+      - "3100"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    mem_limit: 1g
+    cpus: 1.0
+    shm_size: 256m
     networks:
       - therapist
 

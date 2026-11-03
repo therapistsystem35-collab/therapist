@@ -48,7 +48,7 @@ it('redirects locale-less paths using the locale cookie', function (): void {
 });
 
 it('localizes numeric contact validation placeholders for arabic locale', function (): void {
-    $message = PublicTranslator::trans('public/contact.validation_name_max', ['max' => 120], 'ar');
+    $message = PublicTranslator::trans('marketing.contact.validation_name_max', ['max' => 120], 'ar');
 
     expect($message)->toContain('١٢٠')
         ->and($message)->not->toContain('120');
@@ -58,8 +58,9 @@ it('keeps english and arabic public translation keys in parity for all public se
     $sections = ['nav', 'seo', 'hero', 'features', 'waitlist', 'footer', 'about', 'contact', 'policies'];
 
     foreach ($sections as $section) {
-        $englishKeys = array_keys(require lang_path("en/public/{$section}.php"));
-        $arabicKeys = array_keys(require lang_path("ar/public/{$section}.php"));
+        $file = in_array($section, ['nav', 'seo', 'footer'], true) ? 'site' : 'marketing';
+        $englishKeys = array_keys((require lang_path("en/{$file}.php"))[$section]);
+        $arabicKeys = array_keys((require lang_path("ar/{$file}.php"))[$section]);
 
         sort($englishKeys);
         sort($arabicKeys);

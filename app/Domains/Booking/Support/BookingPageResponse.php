@@ -31,10 +31,10 @@ final class BookingPageResponse
             'dir' => app()->getLocale() === 'ar' ? 'rtl' : 'ltr',
             'copy' => trans('booking'),
             'nav' => [
-                'logo_alt' => __('public/nav.logo_alt'),
-                'locale_en' => __('public/nav.locale_en'),
-                'locale_ar' => __('public/nav.locale_ar'),
-                'locale_menu' => __('public/nav.locale_menu_aria_label'),
+                'logo_alt' => __('site.nav.logo_alt'),
+                'locale_en' => __('site.nav.locale_en'),
+                'locale_ar' => __('site.nav.locale_ar'),
+                'locale_menu' => __('site.nav.locale_menu_aria_label'),
             ],
             'turnstile_enabled' => (bool) config('services.turnstile.enabled'),
             'turnstile_site_key' => (bool) config('services.turnstile.enabled')

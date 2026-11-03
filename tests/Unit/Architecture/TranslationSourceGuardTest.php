@@ -15,8 +15,8 @@ use Illuminate\Support\Arr;
 | `npm run i18n:build` generates at build time (S3.4), never committed.
 |
 | Report mode: hardcoded_strings (JSX text and literal user-facing props in
-| resources/js/**\/*.tsx) stays at or below its S0 ceiling. S3.6 makes site/,
-| mail/ and print/ strict; Z makes all of resources/js strict.
+| resources/js/**\/*.tsx) stays at or below its S0 ceiling. Since S3.6 site/,
+| mail/ and print/ are strict; Z makes all of resources/js strict.
 |
 */
 
@@ -50,8 +50,8 @@ function translationSourceReactKeys(): array
 }
 
 /**
- * Laravel key resolution without booting the app: "public/nav.logo_alt" reads
- * lang/{locale}/public/nav.php and looks up logo_alt.
+ * Laravel key resolution without booting the app: "site.nav.logo_alt" reads
+ * lang/{locale}/site.php and looks up nav.logo_alt.
  */
 function translationSourceHasKey(string $locale, string $key): bool
 {
@@ -78,6 +78,36 @@ test('hardcoded strings in react stay at or below the S0 ceiling', function (): 
         $ceiling,
         "hardcoded_strings went up to {$count} (ceiling {$ceiling}). Put new copy in lang/{en,ar} and read it with t().",
     );
+});
+
+/*
+| S3.6: site/, mail/ and print/ are new code, so they are strict from the start. Every user-facing
+| string there is a t() key (or comes in as a prop the server filled from lang/).
+*/
+test('site, mail and print have no hardcoded strings', function (): void {
+    $root = reactOnlyDebtRoot();
+    $hits = [];
+
+    foreach (['site', 'mail', 'print'] as $area) {
+        foreach (reactOnlyDebtFiles($root.'/resources/js/'.$area, '.tsx') as $file) {
+            $source = (string) file_get_contents($file);
+
+            foreach ([REACT_ONLY_JSX_TEXT_PATTERN, REACT_ONLY_LITERAL_PROP_PATTERN] as $pattern) {
+                if (preg_match_all($pattern, $source, $matches, PREG_OFFSET_CAPTURE) < 1) {
+                    continue;
+                }
+
+                foreach ($matches[0] as [$match, $offset]) {
+                    $line = substr_count(substr($source, 0, $offset), "\n") + 1;
+                    $hits[] = substr($file, strlen($root) + 1).":{$line} ".trim($match);
+                }
+            }
+        }
+    }
+
+    sort($hits);
+
+    expect($hits)->toBe([]);
 });
 
 test('every t() key used in react exists in lang/en and lang/ar', function (): void {

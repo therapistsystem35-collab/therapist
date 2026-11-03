@@ -1,5 +1,6 @@
 /**
- * Server config printed by resources/views/spa.blade.php as window.__theralinkSpa (SpaController).
+ * Server config (SpaController) that App\Core\Spa\SpaDocument prints as the #app-bootstrap JSON;
+ * the inline boot script (resources/js/documents/boot.ts) sets it as window.__theralinkSpa.
  * Read at runtime, so nothing environment-specific is baked into the Vite build.
  */
 export type Panel = 'admin' | 'physio' | 'patient';

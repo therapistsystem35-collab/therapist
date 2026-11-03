@@ -165,15 +165,19 @@ it('returns the suspended message for an inactive account', function (): void {
 it('serves the auth host to a guest without a panel shell', function (): void {
     config(['services.turnstile.site_key' => '1x00000000000000000000AA']);
 
-    $this->get('/login')
+    $response = $this->get('/login')
         ->assertOk()
         ->assertSee('<div id="root"></div>', false)
         ->assertSee('data-portal="auth"', false)
         ->assertSee('Login — TheraLink', false)
         ->assertSee('noindex, nofollow', false)
-        ->assertSee('1x00000000000000000000AA', false)
-        ->assertSee("location.hostname === '127.0.0.1'", false)
+        ->assertSee('location.hostname==="127.0.0.1"', false)
         ->assertDontSee('fi-panel-', false);
+
+    $bootstrap = spaDocumentBootstrap($response);
+
+    expect($bootstrap['spa']['turnstileSiteKey'])->toBe('1x00000000000000000000AA')
+        ->and($bootstrap['document']['loopbackRedirect'])->toBe(parse_url((string) config('app.url'), PHP_URL_HOST) === 'localhost');
 });
 
 it('sends a signed-in admin away from /login to the admin home', function (): void {

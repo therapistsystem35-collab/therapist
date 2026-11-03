@@ -15,6 +15,7 @@ use App\Core\Auth\Listeners\IndexAuthenticatedSessionForRevocationListener;
 use App\Core\Database\PostgresStatementTimeout;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Health\Listeners\CheckDependencyHealth;
+use App\Core\Health\Listeners\CheckRendererHealth;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Appointments\Listeners\ApplyPatientReminderPreferenceListener;
 use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimezoneChangedListener;
@@ -83,6 +84,14 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(
             \App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway::class,
             \App\Domains\Subscriptions\Gateways\DemoSubscriptionPaymentGateway::class,
+        );
+
+        // Singleton so a test's FakeRenderer keeps the calls it recorded.
+        $this->app->singleton(
+            \App\Core\Render\Interface\IRenderer::class,
+            fn ($app) => config('renderer.fake')
+                ? new \App\Core\Render\Testing\FakeRenderer
+                : $app->make(\App\Core\Render\Services\HttpRenderer::class),
         );
 
         $this->app->bind(
@@ -345,6 +354,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(WhatsAppMessageFailed::class, RecordFailedReminderDeliveryListener::class);
 
         Event::listen(DiagnosingHealth::class, CheckDependencyHealth::class);
+        Event::listen(DiagnosingHealth::class, CheckRendererHealth::class);
 
         Event::listen(Login::class, UpdateLastLoginAt::class);
         Event::listen(Login::class, IndexAuthenticatedSessionForRevocationListener::class);

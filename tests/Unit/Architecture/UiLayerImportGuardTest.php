@@ -140,3 +140,43 @@ test('only the two inline disclosures use the hand-made lib/overlay hooks', func
 
     expect(array_values(array_diff($users, $allowed)))->toBe([]);
 });
+
+/*
+| React-only frontend plan S3.3: the site, mail and print templates sit on the app
+| kit too. They never reach components/ui, Radix, cmdk, Lucide or the hand-made
+| overlay hooks. Strict from the start.
+*/
+test('site, mail and print import the app kit, not shadcn primitives, Radix, cmdk, Lucide or lib/overlay', function (): void {
+    $root = dirname(__DIR__, 3).'/resources/js/';
+    $violations = [];
+
+    foreach (['site', 'mail', 'print'] as $area) {
+        if (! is_dir($root.$area)) {
+            continue;
+        }
+
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.$area, FilesystemIterator::SKIP_DOTS));
+        foreach ($iterator as $file) {
+            if (! $file->isFile() || ! in_array($file->getExtension(), ['ts', 'tsx'], true)) {
+                continue;
+            }
+
+            $relative = str_replace($root, '', str_replace('\\', '/', $file->getPathname()));
+            foreach (uiLayerSpecifiers((string) file_get_contents($file->getPathname())) as $specifier) {
+                $forbidden = uiLayerIsShadcnImport($specifier)
+                    || $specifier === 'radix-ui' || str_starts_with($specifier, '@radix-ui/')
+                    || $specifier === 'cmdk'
+                    || $specifier === 'lucide-react' || str_starts_with($specifier, 'lucide-react/')
+                    || preg_match('#(^@/lib/overlay$)|(^(\.\./)+lib/overlay$)#', $specifier) === 1;
+
+                if ($forbidden) {
+                    $violations[] = "{$relative}: {$specifier}";
+                }
+            }
+        }
+    }
+
+    sort($violations);
+
+    expect($violations)->toBe([]);
+});

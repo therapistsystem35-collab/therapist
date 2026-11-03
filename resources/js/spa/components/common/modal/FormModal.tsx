@@ -4,6 +4,7 @@ import { Button } from '@/components/common/Button';
 import { CircleHelpIcon, Icon, XIcon } from '@/components/common/icons';
 import { cn } from '@/lib/cn';
 import { useClickOutside } from '@/lib/overlay';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
  * Form modal on the Radix dialog (focus trap, scroll lock, focus return, one Esc closes one layer).
@@ -64,8 +65,8 @@ export function FormModal({
   locked = false,
   busy = false,
   submitLabel,
-  cancelLabel = 'Cancel',
-  busyLabel = 'Loading…',
+  cancelLabel,
+  busyLabel,
   onSubmit,
   beforeClose,
   size = 'md',
@@ -73,6 +74,9 @@ export function FormModal({
   headerTrailing,
   children,
 }: FormModalProps) {
+  const { t } = useT();
+  cancelLabel ??= t('kit.cancel');
+  busyLabel ??= t('kit.loading_ellipsis');
   const [helpOpen, setHelpOpen] = useState(false);
   const helpRef = useRef<HTMLDivElement>(null);
   const pending = locked || busy;
@@ -133,7 +137,7 @@ export function FormModal({
               )}
             </div>
             {hasHelp ? (
-              <div id={helpId} role="region" aria-label="Form guidance" hidden={!helpOpen}>
+              <div id={helpId} role="region" aria-label={t('kit.form_guidance')} hidden={!helpOpen}>
                 <p className="mt-1 text-control text-muted-foreground">{titleHelp}</p>
               </div>
             ) : (
@@ -143,7 +147,7 @@ export function FormModal({
           <div className="flex items-center gap-2">
             {headerTrailing}
             <Button variant="ghost" size="sm" iconOnly disabled={pending} onClick={requestClose} icon={<XIcon size={18} aria-hidden="true" />}>
-              Close
+              {t('kit.close')}
             </Button>
           </div>
         </div>

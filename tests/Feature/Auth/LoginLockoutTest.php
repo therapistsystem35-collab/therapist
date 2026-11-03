@@ -290,9 +290,11 @@ it('renders the countdown payload and disables the sign-in button during a tempo
     $html = $followUp->assertOk()->getContent();
     expect($html)
         ->toContain('id="root"')
-        ->toContain('data-portal="auth"')
-        ->toContain('seconds_remaining\u0022:300')
-        ->toContain('blocked\u0022:false');
+        ->toContain('data-portal="auth"');
+
+    $lockout = spaDocumentBootstrap($followUp)['spa']['login']['lockout'];
+    expect($lockout['seconds_remaining'])->toBe(300)
+        ->and($lockout['blocked'])->toBeFalse();
 
     Carbon::setTestNow();
 });

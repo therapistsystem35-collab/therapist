@@ -1,11 +1,12 @@
 import type { CSSProperties } from 'react';
 import { cn } from '@/lib/cn';
 import '../../../../../../public/css/logo-loader.css';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
  * LogoLoader — React port of resources/views/components/logo-loader.blade.php.
  * The Blade pushes css/logo-loader.css once (@once); the import above does the same.
- * `srLabel` = the Blade's __('public/hero.loading') (pass the translated string on public pages).
+ * `srLabel` = the Blade's __('marketing.hero.loading') (pass the translated string on public pages).
  */
 const PRESET_WIDTHS: Record<'sm' | 'md' | 'lg', string> = {
   sm: '1.375rem',
@@ -20,7 +21,9 @@ export interface LogoLoaderProps {
   srLabel?: string;
 }
 
-export function LogoLoader({ size = 'md', overlay = false, variant, srLabel = 'Loading' }: LogoLoaderProps) {
+export function LogoLoader({ size = 'md', overlay = false, variant, srLabel }: LogoLoaderProps) {
+  const { t } = useT();
+  srLabel ??= t('kit.loading');
   const sizeKey = typeof size === 'string' && size in PRESET_WIDTHS ? (size as 'sm' | 'md' | 'lg') : null;
   const width = sizeKey !== null ? PRESET_WIDTHS[sizeKey] : typeof size === 'number' ? `${size}px` : String(size);
   const logoUrl = '/loadingspinner.png';

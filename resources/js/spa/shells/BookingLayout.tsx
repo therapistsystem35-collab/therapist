@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Card } from '@/components/common/Card';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 /** Booking host shell. Route outlet for /book and /booking. */
 export function BookingLayout() {
@@ -21,6 +22,8 @@ export function BookingShell({
   children: ReactNode;
   head?: ReactNode;
 }): ReactNode {
+  const { t } = useT();
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
       <header className="border-b border-border bg-background" data-booking-header>
@@ -29,17 +32,17 @@ export function BookingShell({
             <span className="flex h-9 w-40 items-center overflow-hidden">
               <img
                 src="/Images/Logo-dashboards.webp"
-                alt={nav?.logo_alt ?? 'TheraLink'}
+                alt={nav?.logo_alt ?? t('kit.brand')}
                 className="block h-8 w-auto max-w-none origin-left scale-[2.1]"
               />
             </span>
           </a>
-          <nav className="flex gap-2" aria-label={nav?.locale_menu ?? 'Language'}>
+          <nav className="flex gap-2" aria-label={nav?.locale_menu ?? t('kit.locale_menu')}>
             <a href="?lang=en" className="text-control text-primary">
-              {nav?.locale_en ?? 'English'}
+              {nav?.locale_en ?? t('kit.locale_en')}
             </a>
             <a href="?lang=ar" className="text-control text-primary">
-              {nav?.locale_ar ?? 'العربية'}
+              {nav?.locale_ar ?? t('kit.locale_ar')}
             </a>
           </nav>
         </div>

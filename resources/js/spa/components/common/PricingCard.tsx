@@ -1,6 +1,7 @@
 import { CheckIcon, XIcon } from './icons';
 import { isValidElement, type ReactNode } from 'react';
 import { Badge } from './Badge';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 /** A feature line: plain content (included), or `{ label, included: false }` for a feature the plan lacks. */
 export type PricingFeature = ReactNode | { label: ReactNode; included?: boolean };
@@ -29,6 +30,7 @@ export function PricingCard({
   badge?: ReactNode;
   action?: ReactNode;
 }) {
+  const { t } = useT();
   return (
     <article
       className={
@@ -40,7 +42,7 @@ export function PricingCard({
       <div className="grid gap-1">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-base font-semibold">{name}</h3>
-          {current ? <Badge tone="success">Current</Badge> : badge !== undefined && badge !== null ? <Badge>{badge}</Badge> : null}
+          {current ? <Badge tone="success">{t('kit.current')}</Badge> : badge !== undefined && badge !== null ? <Badge>{badge}</Badge> : null}
         </div>
         <p className="text-2xl font-semibold">{price}</p>
         {priceNote !== undefined && priceNote !== null ? <div className="grid gap-0.5 text-sm text-muted-foreground">{priceNote}</div> : null}
@@ -58,7 +60,7 @@ export function PricingCard({
               )}
               <span>
                 {label}
-                {included ? null : <span className="sr-only"> (not included)</span>}
+                {included ? null : <span className="sr-only"> {t('kit.not_included')}</span>}
               </span>
             </li>
           );

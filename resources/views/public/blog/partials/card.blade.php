@@ -14,7 +14,7 @@
             <span class="tl-blog-card__meta">
                 <time datetime="{{ $publishedAt->toAtomString() }}">{{ $publishedAt->locale($locale)->translatedFormat('M j, Y') }}</time>
                 <span aria-hidden="true">·</span>
-                {{ __('public/blog.minutes', ['count' => $post->readingTime()]) }}
+                {{ __('blog.minutes', ['count' => $post->readingTime()]) }}
             </span>
         </div>
     </a>

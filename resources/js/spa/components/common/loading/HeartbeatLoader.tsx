@@ -1,3 +1,4 @@
+import { useT } from '@/lib/i18n/I18nProvider';
 const TRACE = 'M0 30 H160 L190 30 L215 8 L240 52 L275 2 L310 40 L335 30 H600';
 
 const SIZE = {
@@ -8,12 +9,13 @@ const SIZE = {
 
 /** ECG trace used on auth and submit waits. */
 export function HeartbeatLoader({ size = 'md', variant }: { size?: 'sm' | 'md' | 'lg'; variant?: 'on-primary' }) {
+  const { t } = useT();
   const sizeKey = size === 'sm' || size === 'lg' ? size : 'md';
   const color = variant === 'on-primary' ? 'text-primary-foreground' : 'text-success';
 
   return (
     <div className={`inline-flex items-center justify-center ${SIZE[sizeKey]} ${color}`} role="status">
-      <span className="sr-only">Loading</span>
+      <span className="sr-only">{t('kit.loading')}</span>
       <svg className="h-full w-full overflow-visible" viewBox="-16 2 632 56" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
         <path d={TRACE} fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.35" />
         <path

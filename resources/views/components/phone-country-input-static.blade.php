@@ -3,7 +3,7 @@
     'name' => 'phone',
     'value' => '',
     'class' => '',
-    'placeholder' => __('public/waitlist.phone_default_placeholder'),
+    'placeholder' => __('marketing.waitlist.phone_default_placeholder'),
     'describedby' => null,
     'invalid' => false,
     'e164Max' => 30,
@@ -42,13 +42,13 @@
                     >
                     <span class="flag-select__dial" data-static-dial dir="ltr">+{{ $selected['dial'] }}</span>
                 @else
-                    <span class="flag-select__placeholder">{{ __('public/waitlist.country_select_placeholder') }}</span>
+                    <span class="flag-select__placeholder">{{ __('marketing.waitlist.country_select_placeholder') }}</span>
                 @endif
             </span>
         </button>
 
         <div class="flag-select__panel" data-static-flag-panel hidden>
-            <input type="search" class="flag-select__search" data-static-flag-search placeholder="{{ __('public/waitlist.country_search_placeholder') }}">
+            <input type="search" class="flag-select__search" data-static-flag-search placeholder="{{ __('marketing.waitlist.country_search_placeholder') }}">
             <div class="flag-select__options" role="listbox">
                 @foreach ($options as $option)
                     <button

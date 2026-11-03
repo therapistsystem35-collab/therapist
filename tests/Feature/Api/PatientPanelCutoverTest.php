@@ -35,7 +35,7 @@ it('serves the patient panel as React without the preview flag', function (): vo
         ->and($html)->toContain('data-portal="patient"')
         ->and($html)->not->toContain('fi-panel-patient')
         ->and($html)->toContain('TheraLink · Patient Portal')
-        ->and($html)->toContain('\u0022basename\u0022:\u0022\u0022');
+        ->and(spaDocumentBootstrap($html)['spa']['basename'])->toBe('');
 });
 
 it('answers 404 for the patient booking page when booking is off and serves React when it is on', function (): void {
@@ -57,7 +57,7 @@ it('answers 404 for the patient booking page when booking is off and serves Reac
     $html = $this->actingAs($patientUser)->get('/patient-dashboard/book-appointment')->assertOk()->getContent();
 
     expect($html)->toContain('id="root"')
-        ->and($html)->toContain('\u0022basename\u0022:\u0022\u0022');
+        ->and(spaDocumentBootstrap($html)['spa']['basename'])->toBe('');
 });
 
 it('keeps the patient case report on the server route', function (): void {

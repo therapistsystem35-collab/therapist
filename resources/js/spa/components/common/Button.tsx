@@ -2,6 +2,7 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'reac
 import { Button as UiButton, buttonVariants } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { PanelLink } from '@/lib/navigation/PanelLink';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
  * The one button, on shadcn's Button. `sm` is the dense toolbar size. `iconOnly` is the square icon button.
@@ -40,11 +41,14 @@ export function Button({
   type = 'button',
   disabled = false,
   busy = false,
-  busyLabel = 'Loading…',
+  busyLabel,
   icon,
   children,
   ...rest
 }: ButtonProps) {
+  const { t } = useT();
+  busyLabel ??= t('kit.loading_ellipsis');
+
   return (
     <UiButton
       type={type}

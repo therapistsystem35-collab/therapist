@@ -6,21 +6,23 @@ namespace App\Http\Controllers\Spa;
 
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Auth\Services\LoginAttemptService;
+use App\Core\Spa\DTO\SpaDocumentData;
+use App\Core\Spa\PortalTheme;
+use App\Core\Spa\SpaDocument;
 use App\Core\Support\EncryptedId;
 use App\Domains\Exercises\Actions\ShowSharedExerciseAction;
 use App\Domains\PatientPortal\Enums\ActivationTokenStatus;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Users\Models\User;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Host page of the React SPA.
+ * Host documents of the React SPA (SpaDocument, resources/js/documents/*.html).
  *
- * /{panel}-dashboard renders this page. Report, export, and download routes stay
+ * /{panel}-dashboard renders the app document. Report, export, and download routes stay
  * on their own controllers. Auth, booking, and public pages are the React app on their real URLs.
  * JSON clients keep the existing controllers. Role access stays on the route middleware.
  */
@@ -28,7 +30,9 @@ final class SpaController
 {
     public const array PANELS = ['admin', 'physio', 'patient'];
 
-    public function __invoke(Request $request): View|RedirectResponse
+    private const string MAIN_ENTRY = 'resources/js/spa/main.tsx';
+
+    public function __invoke(Request $request): Response|RedirectResponse
     {
         $panel = (string) $request->route()?->defaults['panel'];
 
@@ -47,11 +51,19 @@ final class SpaController
             return $redirect;
         }
 
-        return view('spa', [
-            'panel' => $panel,
-            'brandName' => $panel === 'patient' ? 'TheraLink · Patient Portal' : 'TheraLink',
-            'spaConfig' => $this->spaConfig($panel),
-        ]);
+        return SpaDocument::make('app', new SpaDocumentData(
+            lang: str_replace('_', '-', app()->getLocale()),
+            dir: 'ltr',
+            portal: $panel,
+            theme: PortalTheme::for($panel, $request->user()),
+            title: $panel === 'patient' ? 'TheraLink · Patient Portal' : 'TheraLink',
+            bodyClass: null,
+            viteEntries: ["resources/js/spa/styles/{$panel}.css", self::MAIN_ENTRY],
+            favicon: 'panel',
+            spa: $this->spaConfig($panel),
+            document: ['favicons' => PortalTheme::favicons($panel)],
+            preloadImages: [PortalTheme::versionedAsset('Images/Logo-dashboards.svg')],
+        ));
     }
 
     /**
@@ -117,7 +129,7 @@ final class SpaController
      * React login. A guest gets the auth host. An already-signed-in user is sent to their panel,
      * matching GET /login.
      */
-    public function login(Request $request): View|RedirectResponse
+    public function login(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
 
@@ -135,16 +147,14 @@ final class SpaController
             return redirect('/login')->with('error', 'Your account does not have access to this application.');
         }
 
-        return view('spa-auth', [
-            'spaConfig' => $this->spaConfig(null, [
-                ...$this->turnstileSpaConfig(),
-                'login' => $this->loginBootstrap(),
-            ]),
-        ]);
+        return $this->authDocument($this->spaConfig(null, [
+            ...$this->turnstileSpaConfig(),
+            'login' => $this->loginBootstrap(),
+        ]));
     }
 
     /** Guest auth screens (X1). A signed-in user goes to their panel, matching the Blade guest routes. */
-    public function guestAuth(Request $request): View|RedirectResponse
+    public function guestAuth(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
 
@@ -163,12 +173,12 @@ final class SpaController
     }
 
     /** Confirm password and verify email. The route already requires auth. */
-    public function signedInAuth(Request $request): View
+    public function signedInAuth(Request $request): Response
     {
         return $this->authView($request);
     }
 
-    public function activate(string $token, AccountActivationService $activation): View
+    public function activate(string $token, AccountActivationService $activation): Response
     {
         $status = $activation->inspectToken($token);
 
@@ -186,32 +196,36 @@ final class SpaController
     }
 
     /** Public booking flow (X2). The step data is GET /book/{slug} with Accept: application/json. */
-    public function booking(): View
+    public function booking(): Response
     {
         $locale = app()->getLocale();
+        $direction = $locale === 'ar' ? 'rtl' : 'ltr';
 
-        return view('spa-booking', [
-            'spaConfig' => $this->spaConfig(null, [
+        return SpaDocument::make('booking', new SpaDocumentData(
+            lang: $locale,
+            dir: $direction,
+            portal: 'booking',
+            theme: null,
+            title: 'Book — TheraLink',
+            bodyClass: null,
+            viteEntries: ['resources/js/spa/styles/booking.css', self::MAIN_ENTRY],
+            favicon: 'site',
+            spa: $this->spaConfig(null, [
                 ...$this->turnstileSpaConfig(),
                 'locale' => $locale,
-                'dir' => $locale === 'ar' ? 'rtl' : 'ltr',
+                'dir' => $direction,
             ]),
-            'locale' => $locale,
-            'direction' => $locale === 'ar' ? 'rtl' : 'ltr',
-        ]);
+        ));
     }
 
     /** Appointment map and contact pages (X4). The page data is GET /map|contact/{code} as JSON. */
-    public function appointmentLink(): View
+    public function appointmentLink(): Response
     {
-        return view('spa-public', [
-            'title' => 'TheraLink',
-            'bodyClass' => 'flex flex-col font-sans text-base leading-relaxed text-tl-text antialiased',
-            'themeColor' => null,
-            'vite' => ['resources/js/spa/styles/public.css', 'resources/js/spa/main.tsx'],
-            'stylesheets' => [],
-            'spaConfig' => $this->spaConfig(null),
-        ]);
+        return $this->publicDocument(
+            'TheraLink',
+            $this->spaConfig(null),
+            bodyClass: 'flex flex-col font-sans text-base leading-relaxed text-tl-text antialiased',
+        );
     }
 
     /**
@@ -221,49 +235,72 @@ final class SpaController
     public function exerciseShare(string $token, ShowSharedExerciseAction $action): Response
     {
         if ($action->execute($token) === null) {
-            return response()->view('spa-public', $this->errorHost(), 404);
+            return $this->errorDocument(404);
         }
 
-        return response()->view('spa-public', [
-            'title' => (string) config('app.name', 'TheraLink'),
-            'bodyClass' => '',
-            'themeColor' => null,
-            'vite' => ['resources/js/spa/styles/public.css', 'resources/js/spa/main.tsx'],
-            'stylesheets' => [],
-            'spaConfig' => $this->spaConfig(null, [
-                'appName' => (string) config('app.name', 'TheraLink'),
-            ]),
-        ]);
+        return $this->publicDocument((string) config('app.name', 'TheraLink'), $this->spaConfig(null, [
+            'appName' => (string) config('app.name', 'TheraLink'),
+        ]));
     }
 
     /** HTTP error screens (X6). The real error responses stay the Blade views. */
-    public function errorPage(): View
+    public function errorPage(): Response
     {
-        return view('spa-public', $this->errorHost());
+        return $this->errorDocument();
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function errorHost(): array
+    private function errorDocument(int $status = 200): Response
     {
         $user = Auth::user();
 
-        return [
-            'title' => (string) config('app.name', 'TheraLink'),
-            'bodyClass' => '',
-            'themeColor' => null,
-            'vite' => ['resources/js/spa/styles/public.css', 'resources/js/spa/main.tsx'],
-            'stylesheets' => [],
-            'spaConfig' => $this->spaConfig(null, [
-                'appName' => (string) config('app.name', 'TheraLink'),
-                'error' => [
-                    'authenticated' => $user instanceof User,
-                    'homePath' => $user instanceof User ? LoginResponse::redirectPathForUser($user) : null,
-                    'logoutUrl' => route('logout'),
-                ],
-            ]),
-        ];
+        return $this->publicDocument((string) config('app.name', 'TheraLink'), $this->spaConfig(null, [
+            'appName' => (string) config('app.name', 'TheraLink'),
+            'error' => [
+                'authenticated' => $user instanceof User,
+                'homePath' => $user instanceof User ? LoginResponse::redirectPathForUser($user) : null,
+                'logoutUrl' => route('logout'),
+            ],
+        ]), status: $status);
+    }
+
+    /**
+     * @param  array<string, mixed>  $spa
+     */
+    private function publicDocument(string $title, array $spa, ?string $bodyClass = null, int $status = 200): Response
+    {
+        return SpaDocument::make('public', new SpaDocumentData(
+            lang: 'en',
+            dir: 'ltr',
+            portal: 'public',
+            theme: null,
+            title: $title,
+            bodyClass: $bodyClass,
+            viteEntries: ['resources/js/spa/styles/public.css', self::MAIN_ENTRY],
+            favicon: 'site',
+            spa: $spa,
+        ), $status);
+    }
+
+    /**
+     * Login and the other auth screens. Turnstile allows localhost and rejects 127.0.0.1,
+     * so boot.ts moves a 127.0.0.1 visit to localhost when the app runs on localhost.
+     *
+     * @param  array<string, mixed>  $spa
+     */
+    private function authDocument(array $spa): Response
+    {
+        return SpaDocument::make('auth', new SpaDocumentData(
+            lang: 'en',
+            dir: null,
+            portal: 'auth',
+            theme: null,
+            title: 'Login — TheraLink',
+            bodyClass: null,
+            viteEntries: ['resources/js/spa/styles/auth.css', self::MAIN_ENTRY],
+            favicon: 'site',
+            spa: $spa,
+            document: ['loopbackRedirect' => parse_url((string) config('app.url'), PHP_URL_HOST) === 'localhost'],
+        ));
     }
 
     /**
@@ -315,22 +352,20 @@ final class SpaController
      *
      * @param  array<string, mixed>  $extra
      */
-    private function authView(Request $request, array $extra = []): View
+    private function authView(Request $request, array $extra = []): Response
     {
         $errors = session('errors');
         $old = $request->session()->getOldInput();
 
-        return view('spa-auth', [
-            'spaConfig' => $this->spaConfig(null, [
-                ...$this->turnstileSpaConfig(),
-                'auth' => array_merge([
-                    'status' => is_string(session('status')) ? session('status') : null,
-                    'error' => is_string(session('error')) ? session('error') : null,
-                    'errors' => is_object($errors) && method_exists($errors, 'getMessages') ? $errors->getMessages() : [],
-                    'old' => is_array($old) ? array_map(static fn (mixed $value): string => is_scalar($value) ? (string) $value : '', $old) : [],
-                ], $extra),
-            ]),
-        ]);
+        return $this->authDocument($this->spaConfig(null, [
+            ...$this->turnstileSpaConfig(),
+            'auth' => array_merge([
+                'status' => is_string(session('status')) ? session('status') : null,
+                'error' => is_string(session('error')) ? session('error') : null,
+                'errors' => is_object($errors) && method_exists($errors, 'getMessages') ? $errors->getMessages() : [],
+                'old' => is_array($old) ? array_map(static fn (mixed $value): string => is_scalar($value) ? (string) $value : '', $old) : [],
+            ], $extra),
+        ]));
     }
 
     /**

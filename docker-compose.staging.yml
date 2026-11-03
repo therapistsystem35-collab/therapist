@@ -42,6 +42,8 @@ services:
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
 
+      RENDERER_URL: http://renderer:3100
+
     depends_on:
       postgres:
         condition: service_healthy
@@ -145,6 +147,8 @@ services:
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
 
+      RENDERER_URL: http://renderer:3100
+
     command: bash docker/queue-workers.sh
 
     depends_on:
@@ -186,6 +190,8 @@ services:
       CACHE_STORE: redis
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
+
+      RENDERER_URL: http://renderer:3100
 
     command: php artisan schedule:work
 
@@ -232,6 +238,39 @@ services:
         condition: service_healthy
       app:
         condition: service_started
+
+    networks:
+      - therapist-staging
+
+
+  # React pages, mail and PDFs (8-react-only-frontend-plan.md S1). Internal only: no ports.
+  # RENDERER_TOKEN comes from the --env-file; the PHP services read the same key from env_file.
+  renderer:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      target: renderer
+
+    image: therapist-system-renderer:staging
+
+    restart: unless-stopped
+
+    environment:
+      RENDERER_TOKEN: "${RENDERER_TOKEN:-}"
+
+    expose:
+      - "3100"
+
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    mem_limit: 1g
+    cpus: 1.0
+    shm_size: 256m
 
     networks:
       - therapist-staging

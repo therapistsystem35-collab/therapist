@@ -4,6 +4,12 @@
  */
 @import './app.css';
 
+/* The site, mail and print templates build their own sheets (site.css, print.css). */
+@source not '../../site';
+@source not '../../mail';
+@source not '../../print';
+@source not '../../renderer';
+
 :root,
 [data-portal='auth'] {
     --primary: #1a6b9e;

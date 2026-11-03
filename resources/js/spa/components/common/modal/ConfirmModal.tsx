@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { BanIcon, PartyPopperIcon, XIcon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 export type ConfirmModalVariant = 'confirm' | 'danger' | 'alert' | 'celebration';
 
@@ -42,15 +43,19 @@ export function ConfirmModal({
   open,
   onClose,
   onConfirm,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
-  busyLabel = 'Working…',
+  confirmLabel,
+  cancelLabel,
+  busyLabel,
   confirmDisabled = false,
   locked = false,
   busy = false,
   variant = 'confirm',
   children,
 }: ConfirmModalProps) {
+  const { t } = useT();
+  confirmLabel ??= t('kit.confirm');
+  cancelLabel ??= t('kit.cancel');
+  busyLabel ??= t('kit.working');
   const pending = locked || busy;
   const isAlert = variant === 'alert' || variant === 'danger';
   const isCelebration = variant === 'celebration';
@@ -91,7 +96,7 @@ export function ConfirmModal({
             </div>
           </div>
           <Button variant="ghost" size="sm" iconOnly disabled={pending} onClick={requestClose} icon={<XIcon size={18} aria-hidden="true" />}>
-            Close
+            {t('kit.close')}
           </Button>
         </div>
         {(hasBody || body) && (

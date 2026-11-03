@@ -85,14 +85,14 @@ final class BlogContentRenderer
             }
             $outer = $document->createElement('div');
             $outer->setAttribute('class', 'tl-article__table');
-            $hint = $document->createElement('p', htmlspecialchars(__('public/blog.table_scroll_hint')));
+            $hint = $document->createElement('p', htmlspecialchars(__('blog.table_scroll_hint')));
             $hint->setAttribute('class', 'tl-article__table-hint');
             $hint->setAttribute('aria-hidden', 'true');
             $wrapper = $document->createElement('div');
             $wrapper->setAttribute('class', 'tl-article__table-scroll');
             $wrapper->setAttribute('role', 'region');
             $wrapper->setAttribute('tabindex', '0');
-            $wrapper->setAttribute('aria-label', __('public/blog.table_label'));
+            $wrapper->setAttribute('aria-label', __('blog.table_label'));
             $table->parentNode?->replaceChild($outer, $table);
             $outer->appendChild($hint);
             $outer->appendChild($wrapper);

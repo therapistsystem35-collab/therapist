@@ -29,23 +29,23 @@
     }
 @endphp
 
-<a class="tl-skip-link" href="#main-content">{{ __('public/nav.skip_to_content') }}</a>
+<a class="tl-skip-link" href="#main-content">{{ __('site.nav.skip_to_content') }}</a>
 
 <header class="tl-nav" data-public-nav>
     <a class="tl-nav__logo" href="{{ route('public.home', ['locale' => $currentLocale]) }}">
         <span class="tl-nav__logo-crop">
-            <img class="tl-nav__logo-img" src="{{ asset('Images/Logo-dashboards.webp') }}" alt="{{ __('public/nav.logo_alt') }}" decoding="async">
+            <img class="tl-nav__logo-img" src="{{ asset('Images/Logo-dashboards.webp') }}" alt="{{ __('site.nav.logo_alt') }}" decoding="async">
         </span>
     </a>
 
-    <nav class="tl-nav__links tl-nav__links--desktop" aria-label="{{ __('public/nav.primary_aria_label') }}">
-        <a href="{{ route('public.home', ['locale' => $currentLocale]) }}" @if (request()->routeIs('public.home')) aria-current="page" @endif>{{ __('public/nav.home') }}</a>
-        <a href="{{ route('about', ['locale' => $currentLocale]) }}" @if (request()->routeIs('about')) aria-current="page" @endif>{{ __('public/nav.about') }}</a>
+    <nav class="tl-nav__links tl-nav__links--desktop" aria-label="{{ __('site.nav.primary_aria_label') }}">
+        <a href="{{ route('public.home', ['locale' => $currentLocale]) }}" @if (request()->routeIs('public.home')) aria-current="page" @endif>{{ __('site.nav.home') }}</a>
+        <a href="{{ route('about', ['locale' => $currentLocale]) }}" @if (request()->routeIs('about')) aria-current="page" @endif>{{ __('site.nav.about') }}</a>
         @if ($showBlogLink)
-            <a href="{{ route('blog.index', ['locale' => $currentLocale]) }}" @if (request()->routeIs('blog.*')) aria-current="page" @endif>{{ __('public/nav.blog') }}</a>
+            <a href="{{ route('blog.index', ['locale' => $currentLocale]) }}" @if (request()->routeIs('blog.*')) aria-current="page" @endif>{{ __('site.nav.blog') }}</a>
         @endif
-        <a href="{{ route('policies', ['locale' => $currentLocale]) }}" @if (request()->routeIs('policies')) aria-current="page" @endif>{{ __('public/nav.policies') }}</a>
-        <a href="{{ route('contact.show', ['locale' => $currentLocale]) }}" @if (request()->routeIs('contact.show')) aria-current="page" @endif>{{ __('public/nav.contact') }}</a>
+        <a href="{{ route('policies', ['locale' => $currentLocale]) }}" @if (request()->routeIs('policies')) aria-current="page" @endif>{{ __('site.nav.policies') }}</a>
+        <a href="{{ route('contact.show', ['locale' => $currentLocale]) }}" @if (request()->routeIs('contact.show')) aria-current="page" @endif>{{ __('site.nav.contact') }}</a>
     </nav>
 
     <div class="tl-nav__actions">
@@ -60,13 +60,13 @@
             href="{{ url('/login') }}"
             class="tl-btn tl-btn--nav tl-nav__signin"
             @if (request()->is('login')) aria-current="page" @endif
-        >{{ __('public/nav.sign_in') }}</a>
+        >{{ __('site.nav.sign_in') }}</a>
     </div>
 
     <button
         type="button"
         class="tl-nav__menu-button"
-        aria-label="{{ __('public/nav.open_navigation') }}"
+        aria-label="{{ __('site.nav.open_navigation') }}"
         aria-expanded="false"
         aria-controls="tl-public-mobile-menu"
         data-nav-toggle
@@ -81,17 +81,17 @@
     <nav
         id="tl-public-mobile-menu"
         class="tl-nav__mobile-menu"
-        aria-label="{{ __('public/nav.mobile_aria_label') }}"
+        aria-label="{{ __('site.nav.mobile_aria_label') }}"
         data-nav-menu
         hidden
     >
-        <a href="{{ route('public.home', ['locale' => $currentLocale]) }}" @if (request()->routeIs('public.home')) aria-current="page" @endif>{{ __('public/nav.home') }}</a>
-        <a href="{{ route('about', ['locale' => $currentLocale]) }}" @if (request()->routeIs('about')) aria-current="page" @endif>{{ __('public/nav.about') }}</a>
+        <a href="{{ route('public.home', ['locale' => $currentLocale]) }}" @if (request()->routeIs('public.home')) aria-current="page" @endif>{{ __('site.nav.home') }}</a>
+        <a href="{{ route('about', ['locale' => $currentLocale]) }}" @if (request()->routeIs('about')) aria-current="page" @endif>{{ __('site.nav.about') }}</a>
         @if ($showBlogLink)
-            <a href="{{ route('blog.index', ['locale' => $currentLocale]) }}" @if (request()->routeIs('blog.*')) aria-current="page" @endif>{{ __('public/nav.blog') }}</a>
+            <a href="{{ route('blog.index', ['locale' => $currentLocale]) }}" @if (request()->routeIs('blog.*')) aria-current="page" @endif>{{ __('site.nav.blog') }}</a>
         @endif
-        <a href="{{ route('policies', ['locale' => $currentLocale]) }}" @if (request()->routeIs('policies')) aria-current="page" @endif>{{ __('public/nav.policies') }}</a>
-        <a href="{{ route('contact.show', ['locale' => $currentLocale]) }}" @if (request()->routeIs('contact.show')) aria-current="page" @endif>{{ __('public/nav.contact') }}</a>
+        <a href="{{ route('policies', ['locale' => $currentLocale]) }}" @if (request()->routeIs('policies')) aria-current="page" @endif>{{ __('site.nav.policies') }}</a>
+        <a href="{{ route('contact.show', ['locale' => $currentLocale]) }}" @if (request()->routeIs('contact.show')) aria-current="page" @endif>{{ __('site.nav.contact') }}</a>
 
         <div class="tl-nav__mobile-locale">
             @include('partials.public-locale-switcher', [
@@ -102,7 +102,7 @@
             ])
         </div>
 
-        <a href="{{ url('/login') }}" class="tl-btn tl-btn--nav" @if (request()->is('login')) aria-current="page" @endif>{{ __('public/nav.sign_in') }}</a>
+        <a href="{{ url('/login') }}" class="tl-btn tl-btn--nav" @if (request()->is('login')) aria-current="page" @endif>{{ __('site.nav.sign_in') }}</a>
     </nav>
 </header>
 

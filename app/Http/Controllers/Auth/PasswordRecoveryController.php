@@ -16,10 +16,10 @@ use App\Domains\Users\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
 
 final class PasswordRecoveryController extends Controller
 {
@@ -27,7 +27,7 @@ final class PasswordRecoveryController extends Controller
 
     private const string GENERIC_OTP_ERROR = 'Invalid code.';
 
-    public function showForgotForm(Request $request): View|RedirectResponse
+    public function showForgotForm(Request $request): Response|RedirectResponse
     {
         if (Auth::guard('web')->check()) {
             $path = LoginResponse::redirectPathForUser($request->user());
@@ -78,7 +78,7 @@ final class PasswordRecoveryController extends Controller
             ->with('status', self::GENERIC_STATUS));
     }
 
-    public function showOtpForm(Request $request): View|RedirectResponse
+    public function showOtpForm(Request $request): Response|RedirectResponse
     {
         return app(\App\Http\Controllers\Spa\SpaController::class)->guestAuth($request);
     }

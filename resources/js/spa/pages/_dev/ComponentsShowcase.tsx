@@ -54,6 +54,7 @@ import { Separator } from '@/components/common/Separator';
 import { Skeleton } from '@/components/common/Skeleton';
 import { Page } from '@/components/common/layout/Page';
 import { StageTwoKit } from './StageTwoKit';
+import { SiteKit } from './SiteKit';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { Calendar } from '@/components/common/canvas/calendar/Calendar';
 import { SurveyForm, type SurveySchema } from '@/components/common/canvas/survey/SurveyForm';
@@ -404,6 +405,7 @@ export function ComponentsShowcase() {
 
       <DesignContract />
       <StageTwoKit />
+      <SiteKit />
 
       <Section title="Modals (Pattern A)">
         <Button type="button" variant="primary" onClick={() => setFormOpen(true)}>

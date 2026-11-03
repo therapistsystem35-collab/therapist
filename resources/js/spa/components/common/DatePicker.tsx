@@ -5,6 +5,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CalendarIcon } from '@/components/common/icons';
 import { cn } from '@/lib/cn';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 /** Values stay `yyyy-MM-dd` strings, exactly what the native date input sent to the API. */
 const ISO = 'yyyy-MM-dd';
@@ -51,11 +52,13 @@ export function DatePicker({
   required = false,
   disabled = false,
   invalid = false,
-  placeholder = 'Pick a date',
+  placeholder,
   'aria-label': ariaLabel,
   'aria-describedby': ariaDescribedBy,
   'aria-invalid': ariaInvalid,
 }: DatePickerProps) {
+  const { t } = useT();
+  placeholder ??= t('kit.pick_date');
   const [open, setOpen] = useState(false);
   const [inner, setInner] = useState(defaultValue ?? '');
   const current = value ?? inner;

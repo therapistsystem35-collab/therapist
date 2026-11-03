@@ -39,6 +39,8 @@
 /.phpunit.cache
 /public/build
 /public/hot
+/bootstrap/ssr
+/resources/js/generated
 /storage/pail
 .phpactor.json
 Homestead.json

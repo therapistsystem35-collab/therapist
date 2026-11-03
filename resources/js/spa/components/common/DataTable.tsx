@@ -3,6 +3,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/cn';
 import { Pagination } from './Pagination';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
  * List table. Props: columns, rows, loading, empty, onRowClick, pagination,
@@ -92,6 +93,7 @@ export function DataTable<Row>({
   rowProps,
   emphasized,
 }: DataTableProps<Row>) {
+  const { t } = useT();
   const showSkeleton = loading && rows.length === 0;
   const showTable = showSkeleton || rows.length > 0;
   const skeletonColumns = columns.length > 0 ? columns : [{ key: 'loading', header: null } as DataTableColumn<Row>];
@@ -165,7 +167,7 @@ export function DataTable<Row>({
             </TableBody>
           </Table>
         ) : (
-          <div className="px-4 py-6">{empty ?? <p className="text-center text-sm text-muted-foreground">Nothing to show.</p>}</div>
+          <div className="px-4 py-6">{empty ?? <p className="text-center text-sm text-muted-foreground">{t('kit.nothing_to_show')}</p>}</div>
         )}
       </div>
       {pagination !== undefined ? <Pagination page={pagination.page} lastPage={pagination.lastPage} onPage={pagination.onPage} /> : null}

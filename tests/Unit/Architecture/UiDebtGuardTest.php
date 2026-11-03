@@ -14,7 +14,7 @@ declare(strict_types=1);
 |
 | css_lines          newlines under public/css/filament/ (wc -l)
 | tm                 tm-* in resources/js/spa *.{tsx,ts,jsx,js}
-| fi                 fi-* in that source, plus resources/views/spa*.blade.php
+| fi                 fi-* in that source, plus the host documents resources/js/documents/*.html
 | laralcn            laralcn-* in that source
 | page_prefixes      page-only prefixes in resources/js/spa/pages
 | filament_imports   @import of public/css/filament in resources/js/spa/styles/*.css
@@ -155,13 +155,13 @@ function uiDebtCounts(): array
     $root = uiDebtRoot();
     $spa = uiDebtCodeFiles($root.'/resources/js/spa');
     $pages = uiDebtCodeFiles($root.'/resources/js/spa/pages');
-    $blades = glob($root.'/resources/views/spa*.blade.php') ?: [];
+    $documents = glob($root.'/resources/js/documents/*.html') ?: [];
 
     return [
         'css_lines' => uiDebtCssLines($root),
         'tm' => uiDebtCountPattern($spa, '/\btm-[A-Za-z0-9_-]+/'),
         'fi' => uiDebtCountPattern($spa, '/\bfi-[A-Za-z0-9_-]+/')
-            + uiDebtCountPattern($blades, '/\bfi-[A-Za-z0-9_-]+/'),
+            + uiDebtCountPattern($documents, '/\bfi-[A-Za-z0-9_-]+/'),
         'laralcn' => uiDebtCountPattern($spa, '/\blaralcn-[A-Za-z0-9_-]+/'),
         'page_prefixes' => uiDebtPagePrefixes($pages),
         'filament_imports' => uiDebtFilamentImports($root),

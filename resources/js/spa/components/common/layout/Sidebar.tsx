@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/sidebar';
 import { ChevronRightIcon } from '../icons';
 import { useCollapsiblePersist } from '../useCollapsiblePersist';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 export { useSidebar };
 
@@ -210,5 +211,6 @@ export function SidebarMenuBadge({ children }: { children?: ReactNode }) {
 
 /** Header button: opens the sheet on phones, collapses the rail on desktop. Ctrl/Cmd+B does the same. */
 export function SidebarTrigger() {
-  return <SidebarTriggerPrimitive aria-label="Toggle sidebar" />;
+  const { t } = useT();
+  return <SidebarTriggerPrimitive aria-label={t('kit.toggle_sidebar')} />;
 }

@@ -1,6 +1,7 @@
 import './page-loader.css';
 import { cn } from '@/lib/cn';
 import { BrandMark } from './BrandMark';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
  * CssGate — the full-page loader (#tl-css-gate).
@@ -13,6 +14,7 @@ import { BrandMark } from './BrandMark';
 export type CssGateState = 'hidden' | 'active' | 'leaving';
 
 export function CssGate({ state = 'hidden', contained = false }: { state?: CssGateState; contained?: boolean }) {
+  const { t } = useT();
   return (
     <div
       id="tl-css-gate"
@@ -28,7 +30,7 @@ export function CssGate({ state = 'hidden', contained = false }: { state?: CssGa
     >
       <div className="tl-page-loader__inner">
         <BrandMark size="lg" />
-        <span className="tl-page-loader__label">Loading…</span>
+        <span className="tl-page-loader__label">{t('kit.loading_ellipsis')}</span>
       </div>
     </div>
   );

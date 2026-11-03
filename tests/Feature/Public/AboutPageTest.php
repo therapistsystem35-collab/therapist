@@ -5,13 +5,13 @@ declare(strict_types=1);
 it('presents the complete connected-care story with physiotherapy-first availability', function (): void {
     $response = $this->get('/en/about')
         ->assertOk()
-        ->assertSee(__('public/about.meta_title'), false)
-        ->assertSee(__('public/about.hero_heading'))
-        ->assertSee(__('public/about.hero_lead'))
-        ->assertSee(__('public/about.capabilities_heading'))
-        ->assertSee(__('public/about.trust_heading'))
-        ->assertSee(__('public/about.availability_note'))
-        ->assertSee(__('public/about.final_heading'));
+        ->assertSee(__('marketing.about.meta_title'), false)
+        ->assertSee(__('marketing.about.hero_heading'))
+        ->assertSee(__('marketing.about.hero_lead'))
+        ->assertSee(__('marketing.about.capabilities_heading'))
+        ->assertSee(__('marketing.about.trust_heading'))
+        ->assertSee(__('marketing.about.availability_note'))
+        ->assertSee(__('marketing.about.final_heading'));
 
     expect(substr_count($response->getContent(), '<h1'))->toBe(1);
 });
@@ -19,7 +19,7 @@ it('presents the complete connected-care story with physiotherapy-first availabi
 it('marks About Us as the current shared navigation destination', function (): void {
     $html = $this->get('/en/about')->assertOk()->getContent();
 
-    expect($html)->toMatch('/<a[^>]+href="[^"]*\/en\/about"[^>]+aria-current="page"[^>]*>'.preg_quote(__('public/nav.about'), '/').'<\/a>/');
+    expect($html)->toMatch('/<a[^>]+href="[^"]*\/en\/about"[^>]+aria-current="page"[^>]*>'.preg_quote(__('site.nav.about'), '/').'<\/a>/');
 });
 
 it('keeps unsupported phase-one claims off the About page', function (): void {

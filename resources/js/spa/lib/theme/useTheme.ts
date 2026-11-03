@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 /**
  * useTheme() — colored | white | dark for Physio and Patient (shells.md §3, §4).
  *
- * The SPA host view includes spa/partials/{physio,patient}-theme-bootstrap.blade.php, which applies the
+ * The host document's inline boot script (resources/js/documents/boot.ts) applies the
  * stored theme before first paint and exposes window.theralinkPhysioTheme / window.theralinkPatientTheme
  * ({ setTheme, getTheme }): html[data-theme], color-scheme, the shell's [data-theme] attribute, the favicon
  * swap and the `{panel}-theme-applied` DOM event. This hook drives that API and mirrors the value into

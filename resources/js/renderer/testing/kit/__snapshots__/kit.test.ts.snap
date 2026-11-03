@@ -1,0 +1,369 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`registry/_kit.ts (mail) > _kit_mail renders its fixture (ar) 1`] = `
+"html[dir=rtl lang=ar]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    div[data-skip-in-text style]
+      div
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]"
+`;
+
+exports[`registry/_kit.ts (mail) > _kit_mail renders its fixture (en) 1`] = `
+"html[dir=ltr lang=en]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    div[data-skip-in-text style]
+      div
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]"
+`;
+
+exports[`registry/_kit.ts (page) > _kit_site renders its fixture (ar) 1`] = `
+"link[as href rel]
+link[as href rel]
+link[href rel sizes type=image/x-icon]
+link[href rel sizes type=image/png]
+link[href rel]
+title
+meta[content name]
+meta[content name]
+link[href rel]
+link[href hrefLang rel]
+meta[content property]
+meta[content property]
+meta[content property]
+meta[content property]
+meta[content property]
+meta[content property]
+meta[content name]
+meta[content name]
+meta[content name]
+div[class data-site-layout]
+  a[class href]
+  header[class data-public-nav]
+    a[class href]
+      img[alt class decoding src]
+    nav[aria-label class]
+      a[aria-current class href]
+      a[class href]
+      a[class href]
+      a[class href]
+      a[class href]
+    div[class]
+      button[aria-expanded aria-haspopup aria-label class data-size data-slot data-state data-variant id type=button]
+        svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+          circle[cx cy r]
+          path[d]
+          path[d]
+        span
+        svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+          path[d]
+      a[class data-slot href]
+    div[class]
+      button[aria-controls aria-expanded class data-size data-slot data-variant type=button]
+        svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+          path[d]
+          path[d]
+          path[d]
+        span[class]
+    nav[aria-label class hidden id]
+      a[aria-current class href]
+      a[class href]
+      a[class href]
+      a[class href]
+      a[class href]
+      div[class]
+        button[aria-expanded aria-haspopup aria-label class data-size data-slot data-state data-variant id type=button]
+          svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+            circle[cx cy r]
+            path[d]
+            path[d]
+          span
+          svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+            path[d]
+        a[class data-slot href]
+  main[class id tabindex]
+    script[type=application/ld+json]
+    section[aria-labelledby class id]
+      div[class]
+        div[class]
+          h2[class id]
+          p[class]
+        div[class]
+          p
+        article[class]
+          a[class href]
+            div[class]
+              h3[class]
+              p[class]
+              span[class]
+                time[dateTime]
+                span[aria-hidden]
+                span
+  footer[aria-label class]
+    div[class]
+      div[class]
+        div[class]
+          a[class href]
+            img[alt class decoding height src width]
+          p[class]
+        nav[aria-label class]
+          p[class]
+          a[aria-current class href]
+          a[class href]
+          a[class href]
+          a[class href]
+          a[class href]
+          a[class href]
+        div[class]
+          p[class]
+          ul[class]
+            li
+              a[class href]
+                span[dir=ltr]
+            li
+              a[class href]
+                span[dir=ltr]
+            li
+              a[class href rel target]
+      div[class]
+        p[class]"
+`;
+
+exports[`registry/_kit.ts (page) > _kit_site renders its fixture (en) 1`] = `
+"link[as href rel]
+link[as href rel]
+link[href rel sizes type=image/x-icon]
+link[href rel sizes type=image/png]
+link[href rel]
+title
+meta[content name]
+meta[content name]
+link[href rel]
+link[href hrefLang rel]
+meta[content property]
+meta[content property]
+meta[content property]
+meta[content property]
+meta[content property]
+meta[content property]
+meta[content name]
+meta[content name]
+meta[content name]
+div[class data-site-layout]
+  a[class href]
+  header[class data-public-nav]
+    a[class href]
+      img[alt class decoding src]
+    nav[aria-label class]
+      a[aria-current class href]
+      a[class href]
+      a[class href]
+      a[class href]
+      a[class href]
+    div[class]
+      button[aria-expanded aria-haspopup aria-label class data-size data-slot data-state data-variant id type=button]
+        svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+          circle[cx cy r]
+          path[d]
+          path[d]
+        span
+        svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+          path[d]
+      a[class data-slot href]
+    div[class]
+      button[aria-controls aria-expanded class data-size data-slot data-variant type=button]
+        svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+          path[d]
+          path[d]
+          path[d]
+        span[class]
+    nav[aria-label class hidden id]
+      a[aria-current class href]
+      a[class href]
+      a[class href]
+      a[class href]
+      a[class href]
+      div[class]
+        button[aria-expanded aria-haspopup aria-label class data-size data-slot data-state data-variant id type=button]
+          svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+            circle[cx cy r]
+            path[d]
+            path[d]
+          span
+          svg[aria-hidden class fill height stroke stroke-linecap stroke-linejoin stroke-width viewBox width xmlns]
+            path[d]
+        a[class data-slot href]
+  main[class id tabindex]
+    script[type=application/ld+json]
+    section[aria-labelledby class id]
+      div[class]
+        div[class]
+          h2[class id]
+          p[class]
+        div[class]
+          p
+        article[class]
+          a[class href]
+            div[class]
+              h3[class]
+              p[class]
+              span[class]
+                time[dateTime]
+                span[aria-hidden]
+                span
+  footer[aria-label class]
+    div[class]
+      div[class]
+        div[class]
+          a[class href]
+            img[alt class decoding height src width]
+          p[class]
+        nav[aria-label class]
+          p[class]
+          a[aria-current class href]
+          a[class href]
+          a[class href]
+          a[class href]
+          a[class href]
+          a[class href]
+        div[class]
+          p[class]
+          ul[class]
+            li
+              a[class href]
+                span[dir=ltr]
+            li
+              a[class href]
+                span[dir=ltr]
+            li
+              a[class href rel target]
+      div[class]
+        p[class]"
+`;
+
+exports[`registry/_kit.ts (pdf) > _kit_print renders its fixture (ar) 1`] = `
+"html[dir=rtl lang=ar]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        div[class]
+          div[class]
+            span[class]
+            span
+        div[class]
+          h1[class]
+          span
+      section[class]
+        h2[class]
+        dl[class]
+          div[class]
+            dt[class]
+            dd[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+                span[class]
+      footer[class]
+        span
+        span
+      div[class]"
+`;
+
+exports[`registry/_kit.ts (pdf) > _kit_print renders its fixture (en) 1`] = `
+"html[dir=ltr lang=en]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        div[class]
+          div[class]
+            span[class]
+            span
+        div[class]
+          h1[class]
+          span
+      section[class]
+        h2[class]
+        dl[class]
+          div[class]
+            dt[class]
+            dd[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+                span[class]
+      footer[class]
+        span
+        span
+      div[class]"
+`;

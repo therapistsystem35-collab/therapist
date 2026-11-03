@@ -1,6 +1,6 @@
 @php
     $organizationSocialLinks = config('services.theralink.social_links', []);
-    $organizationSchemaName = $organizationName ?? __('public/seo.organization_name');
+    $organizationSchemaName = $organizationName ?? __('site.seo.organization_name');
 @endphp
 <script type="application/ld+json" nonce="{{ $cspNonce }}">
 {

@@ -1,0 +1,50 @@
+/*
+ * Print templates (resources/js/print) that the renderer prints to PDF with Chromium.
+ * 8-react-only-frontend-plan.md S3.1. Values follow today's dompdf base styles
+ * (resources/views/exports/partials/base-styles.blade.php) so the PDFs keep their scale.
+ * Print-only tokens stay in this entry; portal builds never see them.
+ */
+@import './app.css';
+
+/* Only the print templates and the kit they build on. */
+@source not '../pages';
+@source not '../shells';
+@source not '../../site';
+@source not '../../mail';
+@source not '../../renderer';
+@source not '../../../views';
+
+@theme {
+    --text-print-body: 13px;
+    --text-print-body--line-height: 1.5;
+    --text-print-table: 12px;
+    --text-print-label: 11px;
+    --text-print-meta: 10px;
+    --text-print-footer: 8px;
+    --text-print-title: 16px;
+
+    --spacing-print-page-x: 36px;
+    --spacing-print-page-y: 32px;
+    --spacing-print-section: 16px;
+    --spacing-print-footer: 12mm;
+}
+
+/*
+ * The paper (the renderer prints with preferCSSPageSize). No @page margin here: a template's
+ * registry `pdf()` margin must win. PrintLayout pads the page like the dompdf `.page`.
+ */
+@page {
+    size: A4;
+}
+
+@layer base {
+    html {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    body {
+        font-size: var(--text-print-body);
+        line-height: var(--text-print-body--line-height);
+    }
+}

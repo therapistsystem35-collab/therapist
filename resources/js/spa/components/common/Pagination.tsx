@@ -7,6 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 export function visiblePageWindow(currentPage: number, lastPage: number, maxVisible: number): number[] {
   if (lastPage <= 1) {
@@ -61,6 +62,7 @@ export function Pagination(props: PaginationProps) {
 
 /** The shadcn PaginationPrevious / PaginationNext look, as a button that calls back instead of a link. */
 function StepButton({ direction, disabled, onClick }: { direction: 'previous' | 'next'; disabled: boolean; onClick: () => void }) {
+  const { t } = useT();
   const previous = direction === 'previous';
 
   return (
@@ -68,12 +70,12 @@ function StepButton({ direction, disabled, onClick }: { direction: 'previous' | 
       variant="ghost"
       type="button"
       className={previous ? 'gap-1 px-2.5 sm:pl-2.5' : 'gap-1 px-2.5 sm:pr-2.5'}
-      aria-label={previous ? 'Go to previous page' : 'Go to next page'}
+      aria-label={previous ? t('kit.pagination.go_previous') : t('kit.pagination.go_next')}
       disabled={disabled}
       onClick={onClick}
     >
       {previous ? <ChevronLeftIcon aria-hidden="true" /> : null}
-      <span className="hidden sm:block">{previous ? 'Previous' : 'Next'}</span>
+      <span className="hidden sm:block">{previous ? t('kit.pagination.previous') : t('kit.pagination.next')}</span>
       {previous ? null : <ChevronRightIcon aria-hidden="true" />}
     </Button>
   );

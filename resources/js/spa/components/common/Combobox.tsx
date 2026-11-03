@@ -4,6 +4,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/cn';
 import { CheckIcon, ChevronsUpDownIcon } from './icons';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 const WIDTH = { full: 'w-full', sm: 'w-56', md: 'w-64' } as const;
 
@@ -63,18 +64,21 @@ export function Combobox<T>({
   renderOption,
   placeholder,
   searchPlaceholder,
-  emptyText = 'No results',
+  emptyText,
   disabled = false,
   invalid = false,
   onQueryChange,
   loading = false,
-  loadingText = 'Searching…',
+  loadingText,
   valueLabel,
   width = 'full',
   id,
   'aria-label': ariaLabel,
   'aria-describedby': ariaDescribedBy,
 }: ComboboxProps<T>) {
+  const { t } = useT();
+  emptyText ??= t('kit.no_results');
+  loadingText ??= t('kit.searching');
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 

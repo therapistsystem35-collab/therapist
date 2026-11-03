@@ -1,5 +1,6 @@
 import { FileIcon, XIcon } from './icons';
 import type { ReactNode } from 'react';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 export interface FileListItem {
   id: string;
@@ -11,8 +12,9 @@ export interface FileListItem {
 
 /** Files already stored. Props: files. Remove lives on each item. */
 export function FileList({ files }: { files: FileListItem[] }) {
+  const { t } = useT();
   if (files.length === 0) {
-    return <p className="text-sm text-muted-foreground">No files yet.</p>;
+    return <p className="text-sm text-muted-foreground">{t('kit.no_files')}</p>;
   }
 
   return (

@@ -130,6 +130,8 @@ function componentKitRequiredNames(): array
         'Drawer',
         'SettingsSection',
         'MediaCard',
+        // React-only frontend plan S3.2: the site's plan comparison.
+        'ComparisonTable',
     ];
 }
 
@@ -203,16 +205,17 @@ function componentKitMissingNames(): array
  * A file accepts the prop when a type field declares it, or a function
  * parameter destructures it. JSX className="…" does not count.
  *
+ * @param  list<string>|null  $sourceFiles  absolute paths (default: components/common)
  * @return list<string> paths relative to the project root
  */
-function componentKitEscapeHatches(): array
+function componentKitEscapeHatches(?array $sourceFiles = null): array
 {
     $root = dirname(__DIR__, 3).'/';
     $typeField = '/\b(?:className|style)\s*\??\s*:/';
     $destructure = '/function\s+\w+\s*\(\s*\{[^}]*\b(?:className|style)\b/s';
     $files = [];
 
-    foreach (componentKitSourceFiles() as $file) {
+    foreach ($sourceFiles ?? componentKitSourceFiles() as $file) {
         $source = (string) file_get_contents($file);
         if (preg_match($typeField, $source) !== 1 && preg_match($destructure, $source) !== 1) {
             continue;
@@ -287,4 +290,31 @@ test('the old control height and the shared control class do not come back', fun
 
     expect(is_file($spa.'components/common/control.ts'))->toBeFalse()
         ->and($hits)->toBe([]);
+});
+
+/*
+| React-only frontend plan S3.3: the site kit (site/components), the mail templates
+| and the print templates build on the app kit and take no className or style prop
+| either. Strict from the start.
+*/
+test('site, mail and print components accept no className or style prop', function (): void {
+    $root = dirname(__DIR__, 3).'/resources/js/';
+    $files = [];
+
+    foreach (['site/components', 'mail', 'print'] as $area) {
+        if (! is_dir($root.$area)) {
+            continue;
+        }
+
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.$area, FilesystemIterator::SKIP_DOTS));
+        foreach ($iterator as $file) {
+            if ($file->isFile() && in_array($file->getExtension(), ['ts', 'tsx'], true)) {
+                $files[] = $file->getPathname();
+            }
+        }
+    }
+
+    sort($files);
+
+    expect(componentKitEscapeHatches($files))->toBe([]);
 });

@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @include('public.partials.site-verification')
     <meta name="theme-color" content="#FAFBFD">
-    <title>{{ __('public/seo.title') }}</title>
+    <title>{{ __('site.seo.title') }}</title>
     <meta
         name="description"
-        content="{{ __('public/seo.description') }}"
+        content="{{ __('site.seo.description') }}"
     >
 
     @php
@@ -22,8 +22,8 @@
     <link rel="alternate" hreflang="ar" href="{{ url('/ar/home') }}">
     <link rel="alternate" hreflang="x-default" href="{{ url('/en/home') }}">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="{{ __('public/seo.og_title') }}">
-    <meta property="og:description" content="{{ __('public/seo.og_description') }}">
+    <meta property="og:title" content="{{ __('site.seo.og_title') }}">
+    <meta property="og:description" content="{{ __('site.seo.og_description') }}">
     <meta property="og:url" content="{{ $publicHomeUrl }}">
     <meta property="og:locale" content="{{ $ogLocale }}">
     <meta property="og:locale:alternate" content="{{ ($locale ?? 'en') === 'ar' ? 'en_US' : 'ar_SA' }}">
@@ -32,8 +32,8 @@
     <meta property="og:image:width" content="1672">
     <meta property="og:image:height" content="941">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ __('public/seo.twitter_title') }}">
-    <meta name="twitter:description" content="{{ __('public/seo.twitter_description') }}">
+    <meta name="twitter:title" content="{{ __('site.seo.twitter_title') }}">
+    <meta name="twitter:description" content="{{ __('site.seo.twitter_description') }}">
     <meta name="twitter:image" content="{{ asset('Images/homepage.webp') }}">
 
     {{-- Favicon --}}
@@ -81,11 +81,11 @@
     {
         "@@context": "https://schema.org",
         "@@type": "SoftwareApplication",
-        "name": @json(__('public/seo.schema_name')),
+        "name": @json(__('site.seo.schema_name')),
         "url": @json($publicHomeUrl),
-        "description": @json(__('public/entity.one_line')),
-        "applicationCategory": @json(__('public/seo.schema_application_category')),
-        "operatingSystem": @json(__('public/seo.schema_operating_system')),
+        "description": @json(__('site.entity.one_line')),
+        "applicationCategory": @json(__('site.seo.schema_application_category')),
+        "operatingSystem": @json(__('site.seo.schema_operating_system')),
         "inLanguage": @json($locale ?? 'en')
     }
     </script>
@@ -93,13 +93,13 @@
     {
         "@@context": "https://schema.org",
         "@@type": "WebSite",
-        "name": @json(__('public/entity.name')),
+        "name": @json(__('site.entity.name')),
         "url": @json(rtrim((string) config('app.url'), '/')),
         "inLanguage": @json([($locale ?? 'en') === 'ar' ? 'ar' : 'en', ($locale ?? 'en') === 'ar' ? 'en' : 'ar']),
-        "description": @json(__('public/entity.one_line')),
+        "description": @json(__('site.entity.one_line')),
         "publisher": {
             "@@type": "Organization",
-            "name": @json(__('public/seo.organization_name')),
+            "name": @json(__('site.seo.organization_name')),
             "url": @json(rtrim((string) config('app.url'), '/'))
         }
     }
@@ -147,36 +147,36 @@
     $heroFeatureCards = [
         [
             'slug' => 'appointments',
-            'title' => __('public/hero.card_appointments_title'),
-            'copy' => __('public/hero.card_appointments_copy'),
+            'title' => __('marketing.hero.card_appointments_title'),
+            'copy' => __('marketing.hero.card_appointments_copy'),
             'icon' => 'heroicon-o-calendar-days',
             'tone' => 'blue',
         ],
         [
             'slug' => 'whatsapp',
-            'title' => __('public/hero.card_whatsapp_title'),
-            'copy' => __('public/hero.card_whatsapp_copy'),
+            'title' => __('marketing.hero.card_whatsapp_title'),
+            'copy' => __('marketing.hero.card_whatsapp_copy'),
             'icon_asset' => 'Images/icons/whatsapp.svg',
             'tone' => 'green',
         ],
         [
             'slug' => 'session-notes',
-            'title' => __('public/hero.card_session_notes_title'),
-            'copy' => __('public/hero.card_session_notes_copy'),
+            'title' => __('marketing.hero.card_session_notes_title'),
+            'copy' => __('marketing.hero.card_session_notes_copy'),
             'icon' => 'heroicon-o-clipboard-document-list',
             'tone' => 'blue',
         ],
         [
             'slug' => 'patient-records',
-            'title' => __('public/hero.card_patient_records_title'),
-            'copy' => __('public/hero.card_patient_records_copy'),
+            'title' => __('marketing.hero.card_patient_records_title'),
+            'copy' => __('marketing.hero.card_patient_records_copy'),
             'icon' => 'heroicon-o-user-group',
             'tone' => 'green',
         ],
         [
             'slug' => 'progress',
-            'title' => __('public/hero.card_progress_title'),
-            'copy' => __('public/hero.card_progress_copy'),
+            'title' => __('marketing.hero.card_progress_title'),
+            'copy' => __('marketing.hero.card_progress_copy'),
             'icon' => 'heroicon-o-chart-bar',
             'tone' => 'blue',
         ],
@@ -205,26 +205,26 @@
         {{-- Copy overlaid on the image's light left side --}}
         <div class="tl-ph-hero__copy">
             <p class="tl-ph-hero__eyebrow" data-hero-animate>
-                <span class="tl-ph-hero__eyebrow-line">{{ __('public/hero.eyebrow_line_1') }}</span>
-                <span class="tl-ph-hero__eyebrow-line tl-ph-hero__eyebrow-line--accent">{{ __('public/hero.eyebrow_line_2') }}</span>
+                <span class="tl-ph-hero__eyebrow-line">{{ __('marketing.hero.eyebrow_line_1') }}</span>
+                <span class="tl-ph-hero__eyebrow-line tl-ph-hero__eyebrow-line--accent">{{ __('marketing.hero.eyebrow_line_2') }}</span>
             </p>
 
             <h1 id="tl-ph-hero-heading" class="tl-ph-hero__heading" data-hero-animate>
-                <span class="tl-ph-hero__heading-line">{{ __('public/hero.heading_line_1') }}</span>
-                <span class="tl-ph-hero__heading-line tl-ph-hero__heading-line--accent">{{ __('public/hero.heading_line_2') }}</span>
+                <span class="tl-ph-hero__heading-line">{{ __('marketing.hero.heading_line_1') }}</span>
+                <span class="tl-ph-hero__heading-line tl-ph-hero__heading-line--accent">{{ __('marketing.hero.heading_line_2') }}</span>
             </h1>
 
             <p class="tl-ph-hero__support" data-hero-animate>
-                {!! __('public/hero.support') !!}
+                {!! __('marketing.hero.support') !!}
             </p>
 
             <div class="tl-ph-hero__actions" data-hero-animate>
                 <a href="{{ route('contact.show', ['locale' => $locale ?? 'en']) }}" class="tl-btn tl-ph-hero__cta tl-ph-hero__cta--primary">
-                    {{ __('public/hero.primary_cta') }}
+                    {{ __('marketing.hero.primary_cta') }}
                     <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
                 </a>
                 <a href="#features" class="tl-btn tl-ph-hero__cta tl-ph-hero__cta--ghost">
-                    {{ __('public/hero.secondary_cta') }}
+                    {{ __('marketing.hero.secondary_cta') }}
                 </a>
             </div>
         </div>
@@ -305,57 +305,57 @@
         $homeFeatures = [
             [
                 'slug' => 'patients',
-                'title' => __('public/features.patient_records_title'),
-                'copy' => __('public/features.patient_records_copy'),
+                'title' => __('marketing.features.patient_records_title'),
+                'copy' => __('marketing.features.patient_records_copy'),
                 'icon' => 'heroicon-o-user-group',
                 'image' => 'patient records.webp',
             ],
             [
                 'slug' => 'appointments',
-                'title' => __('public/features.appointment_calendar_title'),
-                'copy' => __('public/features.appointment_calendar_copy'),
+                'title' => __('marketing.features.appointment_calendar_title'),
+                'copy' => __('marketing.features.appointment_calendar_copy'),
                 'icon' => 'heroicon-o-calendar-days',
                 'image' => 'appointment.webp',
             ],
             [
                 'slug' => 'cases-sessions',
-                'title' => __('public/features.cases_sessions_title'),
-                'copy' => __('public/features.cases_sessions_copy'),
+                'title' => __('marketing.features.cases_sessions_title'),
+                'copy' => __('marketing.features.cases_sessions_copy'),
                 'icon' => 'heroicon-o-clipboard-document-list',
                 'image' => 'cases and sessions.webp',
             ],
             [
                 'slug' => 'exercises',
-                'title' => __('public/features.exercise_library_title'),
-                'copy' => __('public/features.exercise_library_copy'),
+                'title' => __('marketing.features.exercise_library_title'),
+                'copy' => __('marketing.features.exercise_library_copy'),
                 'icon' => 'heroicon-o-heart',
                 'image' => 'exercises.webp',
             ],
             [
                 'slug' => 'templates',
-                'title' => __('public/features.clinical_templates_title'),
-                'copy' => __('public/features.clinical_templates_copy'),
+                'title' => __('marketing.features.clinical_templates_title'),
+                'copy' => __('marketing.features.clinical_templates_copy'),
                 'icon' => 'heroicon-o-document-text',
                 'image' => 'patient-file.webp',
             ],
             [
                 'slug' => 'reminders',
-                'title' => __('public/features.whatsapp_reminders_title'),
-                'copy' => __('public/features.whatsapp_reminders_copy'),
+                'title' => __('marketing.features.whatsapp_reminders_title'),
+                'copy' => __('marketing.features.whatsapp_reminders_copy'),
                 'icon' => 'heroicon-o-bell-alert',
                 'image' => 'whatsapp.webp',
             ],
             [
                 'slug' => 'analytics',
-                'title' => __('public/features.practice_analytics_title'),
-                'copy' => __('public/features.practice_analytics_copy'),
+                'title' => __('marketing.features.practice_analytics_title'),
+                'copy' => __('marketing.features.practice_analytics_copy'),
                 'icon' => 'heroicon-o-chart-bar',
                 'image' => 'analysis.webp',
             ],
             [
                 'slug' => 'income',
-                'title' => __('public/features.income_tracking_title'),
-                'copy' => __('public/features.income_tracking_copy'),
+                'title' => __('marketing.features.income_tracking_title'),
+                'copy' => __('marketing.features.income_tracking_copy'),
                 'icon' => 'heroicon-o-banknotes',
                 'image' => 'income.webp',
             ],
@@ -364,8 +364,8 @@
 
     <section class="tl-section tl-section--features" id="features" aria-labelledby="tl-features-heading">
         <div class="tl-section__heading tl-reveal">
-            <p class="tl-kicker">{{ __('public/features.kicker') }}</p>
-            <h2 id="tl-features-heading">{{ __('public/features.heading') }}</h2>
+            <p class="tl-kicker">{{ __('marketing.features.kicker') }}</p>
+            <h2 id="tl-features-heading">{{ __('marketing.features.heading') }}</h2>
         </div>
 
         <div
@@ -374,7 +374,7 @@
             data-feature-count="{{ count($homeFeatures) }}"
             data-reveal
         >
-            <div class="tl-wheel" aria-label="{{ __('public/features.spinner_aria_label') }}">
+            <div class="tl-wheel" aria-label="{{ __('marketing.features.spinner_aria_label') }}">
                 <span class="tl-wheel__pointer" aria-hidden="true"></span>
 
                 <div class="tl-wheel__viewport" data-wheel-viewport>
@@ -385,8 +385,8 @@
                     </div>
 
                     <div class="tl-wheel__hub">
-                        <button type="button" class="tl-wheel__spin" data-wheel-spin aria-label="{{ __('public/features.spin_aria_label') }}">
-                            <span class="tl-wheel__spin-kicker">{{ __('public/features.spin_label') }}</span>
+                        <button type="button" class="tl-wheel__spin" data-wheel-spin aria-label="{{ __('marketing.features.spin_aria_label') }}">
+                            <span class="tl-wheel__spin-kicker">{{ __('marketing.features.spin_label') }}</span>
                             <span class="tl-wheel__spin-title" data-wheel-hub-title>{{ $homeFeatures[0]['title'] }}</span>
                         </button>
                     </div>
@@ -411,12 +411,12 @@
                 </div>
 
                 <div class="tl-wheel__mobile-caption" data-feature-mobile-caption>
-                    <p class="tl-wheel__mobile-caption-kicker">{{ __('public/features.selected_feature_kicker') }}</p>
+                    <p class="tl-wheel__mobile-caption-kicker">{{ __('marketing.features.selected_feature_kicker') }}</p>
                     <h3 class="tl-wheel__mobile-caption-title" data-feature-mobile-title>{{ $homeFeatures[0]['title'] }}</h3>
                     <p class="tl-wheel__mobile-caption-copy" data-feature-mobile-copy>{{ $homeFeatures[0]['copy'] }}</p>
                 </div>
 
-                <p class="tl-wheel__hint">{{ __('public/features.wheel_hint') }}</p>
+                <p class="tl-wheel__hint">{{ __('marketing.features.wheel_hint') }}</p>
             </div>
 
             <div class="tl-feature-showcase__stage" aria-live="polite">
@@ -437,7 +437,7 @@
                                 <img
                                     class="tl-feature-showcase__img"
                                     src="{{ asset('Images/spin-images/'.$feature['image']) }}"
-                                    alt="{{ __('public/features.screenshot_alt', ['title' => $feature['title']]) }}"
+                                    alt="{{ __('marketing.features.screenshot_alt', ['title' => $feature['title']]) }}"
                                     width="895"
                                     height="560"
                                     loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
@@ -448,12 +448,12 @@
                                 <div
                                     class="tl-feature-showcase__placeholder"
                                     role="img"
-                                    aria-label="{{ __('public/features.screenshot_placeholder_aria_label', ['title' => $feature['title']]) }}"
+                                    aria-label="{{ __('marketing.features.screenshot_placeholder_aria_label', ['title' => $feature['title']]) }}"
                                 >
                                     <span class="tl-feature-showcase__placeholder-icon" aria-hidden="true">
                                         <x-dynamic-component :component="$feature['icon']" class="tl-home-icon" width="28" height="28" />
                                     </span>
-                                    <span class="tl-feature-showcase__placeholder-label">{{ __('public/features.add_screenshot') }}</span>
+                                    <span class="tl-feature-showcase__placeholder-label">{{ __('marketing.features.add_screenshot') }}</span>
                                     <span class="tl-feature-showcase__placeholder-file">{{ $feature['slug'] }}.png</span>
                                 </div>
                             @endif
@@ -474,130 +474,130 @@
          ======================================================== --}}
     <section class="tl-section tl-section--bridge" id="problem-solution" aria-labelledby="tl-bridge-heading">
         <div class="tl-section__heading tl-reveal">
-            <p class="tl-kicker">{!! __('public/features.problem_solution_kicker') !!}</p>
-            <h2 id="tl-bridge-heading">{{ __('public/features.problem_solution_heading') }}</h2>
+            <p class="tl-kicker">{!! __('marketing.features.problem_solution_kicker') !!}</p>
+            <h2 id="tl-bridge-heading">{{ __('marketing.features.problem_solution_heading') }}</h2>
         </div>
 
         <div class="tl-swap" data-reveal>
             <div class="tl-swap__legend" aria-hidden="true">
-                <span class="tl-swap__legend-from">{{ __('public/features.before_label') }}</span>
+                <span class="tl-swap__legend-from">{{ __('marketing.features.before_label') }}</span>
                 <span class="tl-swap__legend-gap"></span>
-                <span class="tl-swap__legend-to">{{ __('public/features.with_theralink_label') }}</span>
+                <span class="tl-swap__legend-to">{{ __('marketing.features.with_theralink_label') }}</span>
             </div>
 
             <ul class="tl-swap__list">
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
-                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('public/features.before_label') }}</span>
+                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('marketing.features.before_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-folder-open class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>{{ __('public/features.problem_patient_information') }}</span>
+                        <span>{{ __('marketing.features.problem_patient_information') }}</span>
                     </div>
                     <span class="tl-swap__arrow" aria-hidden="true">
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
-                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('public/features.with_theralink_label') }}</span>
+                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('marketing.features.with_theralink_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-folder class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>{{ __('public/features.solution_patient_records') }}</span>
+                        <span>{{ __('marketing.features.solution_patient_records') }}</span>
                     </div>
                 </li>
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
-                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('public/features.before_label') }}</span>
+                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('marketing.features.before_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-calendar-days class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>{{ __('public/features.problem_manual_appointments') }}</span>
+                        <span>{{ __('marketing.features.problem_manual_appointments') }}</span>
                     </div>
                     <span class="tl-swap__arrow" aria-hidden="true">
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
-                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('public/features.with_theralink_label') }}</span>
+                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('marketing.features.with_theralink_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-calendar class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>{{ __('public/features.solution_clinical_file_appointments') }}</span>
+                        <span>{{ __('marketing.features.solution_clinical_file_appointments') }}</span>
                     </div>
                 </li>
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
-                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('public/features.before_label') }}</span>
+                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('marketing.features.before_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-chart-bar class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>{{ __('public/features.problem_progress_tracking') }}</span>
+                        <span>{{ __('marketing.features.problem_progress_tracking') }}</span>
                     </div>
                     <span class="tl-swap__arrow" aria-hidden="true">
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
-                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('public/features.with_theralink_label') }}</span>
+                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('marketing.features.with_theralink_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-presentation-chart-line class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>{{ __('public/features.solution_progress_tracking') }}</span>
+                        <span>{{ __('marketing.features.solution_progress_tracking') }}</span>
                     </div>
                 </li>
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
-                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('public/features.before_label') }}</span>
+                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('marketing.features.before_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-clipboard-document-list class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>{{ __('public/features.problem_paperwork') }}</span>
+                        <span>{{ __('marketing.features.problem_paperwork') }}</span>
                     </div>
                     <span class="tl-swap__arrow" aria-hidden="true">
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
-                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('public/features.with_theralink_label') }}</span>
+                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('marketing.features.with_theralink_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-document-check class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>{{ __('public/features.solution_notes_reports') }}</span>
+                        <span>{{ __('marketing.features.solution_notes_reports') }}</span>
                     </div>
                 </li>
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
-                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('public/features.before_label') }}</span>
+                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('marketing.features.before_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-bell-alert class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>{{ __('public/features.problem_followups') }}</span>
+                        <span>{{ __('marketing.features.problem_followups') }}</span>
                     </div>
                     <span class="tl-swap__arrow" aria-hidden="true">
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
-                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('public/features.with_theralink_label') }}</span>
+                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('marketing.features.with_theralink_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-bell class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>{{ __('public/features.solution_followups') }}</span>
+                        <span>{{ __('marketing.features.solution_followups') }}</span>
                     </div>
                 </li>
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
-                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('public/features.before_label') }}</span>
+                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('marketing.features.before_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-clock class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>{{ __('public/features.problem_admin_time') }}</span>
+                        <span>{{ __('marketing.features.problem_admin_time') }}</span>
                     </div>
                     <span class="tl-swap__arrow" aria-hidden="true">
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
-                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('public/features.with_theralink_label') }}</span>
+                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('marketing.features.with_theralink_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-heart class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>{{ __('public/features.solution_chair_side_time') }}</span>
+                        <span>{{ __('marketing.features.solution_chair_side_time') }}</span>
                     </div>
                 </li>
             </ul>
@@ -609,19 +609,19 @@
          ======================================================== --}}
     @php
         $homeTestimonials = [
-            __('public/features.testimonial_1'),
-            __('public/features.testimonial_2'),
-            __('public/features.testimonial_3'),
-            __('public/features.testimonial_4'),
-            __('public/features.testimonial_5'),
-            __('public/features.testimonial_6'),
+            __('marketing.features.testimonial_1'),
+            __('marketing.features.testimonial_2'),
+            __('marketing.features.testimonial_3'),
+            __('marketing.features.testimonial_4'),
+            __('marketing.features.testimonial_5'),
+            __('marketing.features.testimonial_6'),
         ];
     @endphp
 
     <section class="tl-section tl-section--trust" id="testimonials" aria-labelledby="tl-testimonials-heading">
         <div class="tl-section__heading tl-reveal">
-            <p class="tl-kicker">{{ __('public/features.testimonials_kicker') }}</p>
-            <h2 id="tl-testimonials-heading">{{ __('public/features.testimonials_heading') }}</h2>
+            <p class="tl-kicker">{{ __('marketing.features.testimonials_kicker') }}</p>
+            <h2 id="tl-testimonials-heading">{{ __('marketing.features.testimonials_heading') }}</h2>
         </div>
 
         <div
@@ -629,7 +629,7 @@
             data-testimonials-carousel
             role="region"
             aria-roledescription="carousel"
-            aria-label="{{ __('public/features.testimonials_aria_label') }}"
+            aria-label="{{ __('marketing.features.testimonials_aria_label') }}"
         >
             <div class="tl-testimonials__viewport">
                 <div class="tl-testimonials__track">
@@ -657,15 +657,15 @@
 
     @php
         $homeFaqItems = collect(range(1, 7))->map(fn (int $index): array => [
-            'question' => __('public/home.faq_'.$index.'_question'),
-            'answer' => __('public/home.faq_'.$index.'_answer'),
+            'question' => __('marketing.home.faq_'.$index.'_question'),
+            'answer' => __('marketing.home.faq_'.$index.'_answer'),
         ])->all();
     @endphp
 
     <section class="tl-section tl-section--faq" id="faq" aria-labelledby="tl-faq-heading">
         <div class="tl-section__heading tl-reveal">
-            <p class="tl-kicker">{{ __('public/home.faq_kicker') }}</p>
-            <h2 id="tl-faq-heading">{{ __('public/home.faq_heading') }}</h2>
+            <p class="tl-kicker">{{ __('marketing.home.faq_kicker') }}</p>
+            <h2 id="tl-faq-heading">{{ __('marketing.home.faq_heading') }}</h2>
         </div>
 
         <div class="tl-faq tl-reveal">
@@ -714,28 +714,28 @@
 
 @include('partials.public-i18n-script', [
     'extraI18n' => [
-        'billingOneMonth' => PublicTranslator::trans('public/features.billing_one_month'),
-        'billingMonths' => PublicTranslator::trans('public/features.billing_months'),
-        'contactUs' => PublicTranslator::trans('public/features.contact_us'),
-        'notOffered' => PublicTranslator::trans('public/features.not_offered'),
-        'planNotAvailable' => PublicTranslator::trans('public/features.plan_not_available', ['period' => ':period']),
-        'pricePerMonth' => PublicTranslator::trans('public/features.price_per_month'),
-        'activeDiscount' => PublicTranslator::trans('public/features.active_discount_aria_label'),
-        'joinWaitingList' => PublicTranslator::trans('public/waitlist.join_cta'),
-        'closeConfirmation' => PublicTranslator::trans('public/waitlist.close_confirmation'),
-        'waitlistConfirmed' => PublicTranslator::trans('public/waitlist.confirmed_kicker'),
-        'waitlistConfirmedCopy' => PublicTranslator::trans('public/waitlist.confirmed_copy'),
-        'gotIt' => PublicTranslator::trans('public/waitlist.got_it'),
-        'successHeadlineNamed' => PublicTranslator::trans('public/waitlist.success_headline_named', ['name' => ':name']),
-        'successHeadline' => PublicTranslator::trans('public/waitlist.success_headline'),
-        'submitting' => PublicTranslator::trans('public/waitlist.submitting'),
-        'validationFullNameRequired' => PublicTranslator::trans('public/waitlist.validation_full_name_required'),
-        'validationFullNameMax' => PublicTranslator::trans('public/waitlist.validation_full_name_max', ['max' => ':max']),
-        'validationPhoneRequired' => PublicTranslator::trans('public/waitlist.validation_phone_required'),
-        'validationPhoneFormat' => PublicTranslator::trans('public/waitlist.validation_phone_format'),
-        'validationEmailFormat' => PublicTranslator::trans('public/waitlist.validation_email_format'),
-        'sessionExpired' => PublicTranslator::trans('public/waitlist.session_expired'),
-        'failureMessage' => PublicTranslator::trans('public/waitlist.failure_message'),
+        'billingOneMonth' => PublicTranslator::trans('marketing.features.billing_one_month'),
+        'billingMonths' => PublicTranslator::trans('marketing.features.billing_months'),
+        'contactUs' => PublicTranslator::trans('marketing.features.contact_us'),
+        'notOffered' => PublicTranslator::trans('marketing.features.not_offered'),
+        'planNotAvailable' => PublicTranslator::trans('marketing.features.plan_not_available', ['period' => ':period']),
+        'pricePerMonth' => PublicTranslator::trans('marketing.features.price_per_month'),
+        'activeDiscount' => PublicTranslator::trans('marketing.features.active_discount_aria_label'),
+        'joinWaitingList' => PublicTranslator::trans('marketing.waitlist.join_cta'),
+        'closeConfirmation' => PublicTranslator::trans('marketing.waitlist.close_confirmation'),
+        'waitlistConfirmed' => PublicTranslator::trans('marketing.waitlist.confirmed_kicker'),
+        'waitlistConfirmedCopy' => PublicTranslator::trans('marketing.waitlist.confirmed_copy'),
+        'gotIt' => PublicTranslator::trans('marketing.waitlist.got_it'),
+        'successHeadlineNamed' => PublicTranslator::trans('marketing.waitlist.success_headline_named', ['name' => ':name']),
+        'successHeadline' => PublicTranslator::trans('marketing.waitlist.success_headline'),
+        'submitting' => PublicTranslator::trans('marketing.waitlist.submitting'),
+        'validationFullNameRequired' => PublicTranslator::trans('marketing.waitlist.validation_full_name_required'),
+        'validationFullNameMax' => PublicTranslator::trans('marketing.waitlist.validation_full_name_max', ['max' => ':max']),
+        'validationPhoneRequired' => PublicTranslator::trans('marketing.waitlist.validation_phone_required'),
+        'validationPhoneFormat' => PublicTranslator::trans('marketing.waitlist.validation_phone_format'),
+        'validationEmailFormat' => PublicTranslator::trans('marketing.waitlist.validation_email_format'),
+        'sessionExpired' => PublicTranslator::trans('marketing.waitlist.session_expired'),
+        'failureMessage' => PublicTranslator::trans('marketing.waitlist.failure_message'),
     ],
     'includeFlagSelect' => true,
 ])

@@ -191,8 +191,8 @@ it('omits the complete plans section when no active plans exist', function (): v
         ->assertOk()
         ->assertDontSee('A plan for the size of your practice.')
         ->assertDontSee('id="plans"', false)
-        ->assertSee(__('public/hero.eyebrow_line_1'))
-        ->assertSee(__('public/hero.eyebrow_line_2'));
+        ->assertSee(__('marketing.hero.eyebrow_line_1'))
+        ->assertSee(__('marketing.hero.eyebrow_line_2'));
 });
 
 it('escapes admin-entered plan names and does not render descriptions as html', function (): void {
@@ -293,8 +293,8 @@ it('closes the homepage with the clinical record section', function (): void {
 it('positions TheraLink for therapy practices with transparent physiotherapy-first availability', function (): void {
     $this->get('/en/home')
         ->assertOk()
-        ->assertSee(__('public/hero.eyebrow_line_1'))
-        ->assertSee(__('public/hero.eyebrow_line_2'))
+        ->assertSee(__('marketing.hero.eyebrow_line_1'))
+        ->assertSee(__('marketing.hero.eyebrow_line_2'))
         ->assertDontSee('Practice use cases')
         ->assertDontSee('Solo therapist')
         ->assertDontSee('Register')

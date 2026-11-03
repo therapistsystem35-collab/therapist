@@ -16,13 +16,13 @@ use App\Domains\PatientPortal\Services\AccountActivationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
 
 final class ActivateAccountController extends Controller
 {
-    public function show(string $token, AccountActivationService $activationService): View
+    public function show(string $token, AccountActivationService $activationService): Response
     {
         return $this->activationScreen($token);
     }
@@ -32,7 +32,7 @@ final class ActivateAccountController extends Controller
         Request $request,
         AccountActivationService $activationService,
         ActivateAccountAction $action,
-    ): View|RedirectResponse|JsonResponse {
+    ): Response|RedirectResponse|JsonResponse {
         $status = $activationService->inspectToken($token);
 
         if ($status !== ActivationTokenStatus::Valid) {
@@ -90,7 +90,7 @@ final class ActivateAccountController extends Controller
         };
     }
 
-    private function activationScreen(string $token): View
+    private function activationScreen(string $token): Response
     {
         return app(\App\Http\Controllers\Spa\SpaController::class)->activate(
             $token,

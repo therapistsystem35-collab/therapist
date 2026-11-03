@@ -67,9 +67,9 @@ function submitActivationPassword(string $token, string $password = 'SecurePass1
 
 function activationSpaState(\Illuminate\Testing\TestResponse $response): ?string
 {
-    $response->assertOk()->assertViewIs('spa-auth');
+    $response->assertOk()->assertSee('data-portal="auth"', false);
 
-    return data_get($response->viewData('spaConfig'), 'auth.activate');
+    return data_get(spaDocumentBootstrap($response)['spa'], 'auth.activate');
 }
 
 function sendActivationForPatient(Patient $patient, string $phone, int $actorUserId): void

@@ -4,6 +4,7 @@ import { useIsFetching } from '@tanstack/react-query';
 import { useLocation, useNavigation } from 'react-router-dom';
 import { cn } from '@/lib/cn';
 import { BrandMark } from './BrandMark';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 type LoaderState = 'hidden' | 'active' | 'leaving';
 
@@ -27,6 +28,7 @@ function reducedMotion(): boolean {
  * The parent must be `position: relative`. Cached pages settle before the show delay, so they never flash it.
  */
 export function ContentLoader() {
+  const { t } = useT();
   const state = useRouteLoaderState();
 
   return (
@@ -42,7 +44,7 @@ export function ContentLoader() {
     >
       <div className="tl-page-loader__inner">
         <BrandMark size="lg" />
-        <span className="tl-page-loader__label">Loading…</span>
+        <span className="tl-page-loader__label">{t('kit.loading_ellipsis')}</span>
       </div>
     </div>
   );

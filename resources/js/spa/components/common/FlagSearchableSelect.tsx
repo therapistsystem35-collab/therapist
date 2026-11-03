@@ -1,5 +1,6 @@
 import { SearchableSelect } from './SearchableSelect';
 import type { PhoneCountryOption } from '@/lib/phone';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
  * FlagSearchableSelect — searchable country picker with flags. Selection by ISO code.
@@ -16,7 +17,9 @@ export interface FlagSearchableSelectProps {
   invalid?: boolean;
 }
 
-export function FlagSearchableSelect({ options, selectedIso, onSelect, renderDial = false, placeholder = 'Select', disabled = false, invalid = false }: FlagSearchableSelectProps) {
+export function FlagSearchableSelect({ options, selectedIso, onSelect, renderDial = false, placeholder, disabled = false, invalid = false }: FlagSearchableSelectProps) {
+  const { t } = useT();
+  placeholder ??= t('kit.select');
   return (
     <SearchableSelect
       variant="flag"
@@ -26,7 +29,7 @@ export function FlagSearchableSelect({ options, selectedIso, onSelect, renderDia
       onChange={onSelect}
       renderDial={renderDial}
       placeholder={placeholder}
-      searchPlaceholder="Search"
+      searchPlaceholder={t('kit.search')}
       disabled={disabled}
       invalid={invalid}
     />

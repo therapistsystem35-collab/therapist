@@ -16,8 +16,11 @@
         "noFallthroughCasesInSwitch": true,
         "types": ["vite/client"],
         "paths": {
-            "@/*": ["./resources/js/spa/*"]
+            "@/*": ["./resources/js/spa/*"],
+            "@site/*": ["./resources/js/site/*"],
+            "@mail/*": ["./resources/js/mail/*"],
+            "@print/*": ["./resources/js/print/*"]
         }
     },
-    "include": ["resources/js/spa"]
+    "include": ["resources/js/spa", "resources/js/documents", "resources/js/site", "resources/js/mail", "resources/js/print"]
 }

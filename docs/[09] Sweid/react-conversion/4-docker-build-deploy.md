@@ -11,7 +11,7 @@
 |-------|--------|
 | Local | `docker-compose*.yml` + app / nginx / db / redis / queue / reverb |
 | Prod image | `Dockerfile.prod` multi-stage: **Composer → Node `npm run build` → PHP-FPM** |
-| Frontend in image | Vite output copied to `public/build` |
+| Frontend in image | Vite output copied to `public/build`; the host documents (`bootstrap/ssr/documents/*.html`, read by `SpaDocument`) copied into the PHP image |
 | Deploy | GHCR image push → VPS pull → compose up → **copy `public/build` to nginx volume** |
 | Envs | Staging + production compose + Traefik / nginx configs |
 
@@ -74,13 +74,57 @@ Optional later: a `node` service in compose for Vite — nice-to-have, not requi
 
 ---
 
+## Renderer service (React-only frontend plan, S1)
+
+`8-react-only-frontend-plan.md` adds **one** extra container: the Node renderer. It server-renders the React marketing, blog and error pages, renders React Email templates, and prints React print templates to PDF with headless Chromium. Everything else above is unchanged.
+
+| | |
+|---|---|
+| Source | `resources/js/renderer/` (`server.ts`, one registry file per track) |
+| Bundle | `npm run build` = `vite build && vite build --ssr` → `bootstrap/ssr/renderer.mjs` (git- and docker-ignored). Self-contained except `puppeteer-core` |
+| Image | Local / CI: `docker/renderer/Dockerfile` (runs the mounted bundle). Staging / prod: the `renderer` stage of `Dockerfile.prod` (bundle baked in). Node 22, Debian `chromium`, `fonts-noto-core`, Manrope + IBM Plex Sans Arabic in `/app/fonts` |
+| Network | **No public port, ever.** `expose: 3100` on the compose network only; nginx never proxies to it |
+| Auth | Every `POST /page`, `/mail`, `/pdf` needs `X-Renderer-Token: $RENDERER_TOKEN`. `GET /health` is open |
+| Limits | `mem_limit: 1g`, `cpus: 1.0`, `shm_size: 256m`; 5 MB request body; 2 PDFs at a time; 5 s page/mail, 30 s PDF |
+| Health | Compose health check on `/health` (`{ ok, browser: up\|down, build }`). Laravel's `/up` logs an error when the renderer is down but stays 200 |
+
+**Env**
+
+- `RENDERER_TOKEN`: one random secret (`openssl rand -hex 32`). Put it in `.env.production` / `.env.staging`: the PHP services read it from `env_file`, and the renderer gets it by interpolation from `--env-file`. The renderer refuses to start without it. On the PHP side an empty token means "renderer not deployed here": render calls fail fast with `RendererUnavailableException` and `/up` skips the renderer check. Boot never fails because of it. Locally it defaults to `local-renderer-token` in `docker-compose.local.yml`.
+- `RENDERER_URL`: `http://renderer:3100`, set in the compose files.
+
+**Local**
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm --no-deps vite-build sh -c "npm run build"
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d renderer   # restart it after each rebuild
+```
+
+**Deploy:** build and pull `therapist-system-renderer:{latest|staging}` together with the app image, and roll both in the same release. The app does not wait for the renderer. If it is down, pages fall back to client rendering and mail/PDF jobs retry from the queue.
+
+- [ ] `deploy.yml` / `deploy-staging.yml`: also build and push the `renderer` target to GHCR, pull and tag it on the VPS, and add `renderer` to the `up -d` service list. They do not do this yet. Required before the first track that calls the renderer reaches staging.
+
+## Asset build needs PHP (React-only frontend plan, S3)
+
+`npm run build` starts with `npm run i18n:build` (`php artisan i18n:export`). That writes `lang/{en,ar}/*.php` to `resources/js/generated/i18n/{locale}/{group}.json` (git-ignored), which React reads, and `scripts/tokens-export.mjs` writes `resources/js/generated/tokens.json` for the mail templates. So every place that builds assets needs PHP 8.4 CLI next to Node 22:
+
+| Where | How |
+|---|---|
+| Local | `vite-build` is built from `docker/vite-build/Dockerfile` (`php:8.4-cli-bookworm` + Node copied from `node:22-bookworm-slim`). Rebuild it once: `docker compose -f docker-compose.yml -f docker-compose.local.yml build vite-build` |
+| Prod / staging image | The `frontend` stage of `Dockerfile.prod` uses the same base. It copies `artisan`, `app`, `bootstrap`, `config`, `lang`, `routes` and `scripts` next to `vendor`, and sets build-only env (`APP_ENV=build`, a dummy `APP_KEY`, in-memory sqlite, array cache and session) so artisan boots with no database or Redis. None of that env reaches the PHP image |
+| CI | `tests.yml` already sets up PHP and Node in the jobs that run `npm run build` |
+
+`i18n:export` must never need a database, Redis, or the real `APP_KEY`. `I18nExportCommandTest` checks that.
+
+---
+
 ## What you do **not** need (for this plan)
 
 | Idea | Verdict |
 |------|---------|
 | Separate React repo + separate deploy | Optional later — not required now |
 | Second production host only for frontend | No — same nginx origin is simpler for cookie auth |
-| Rewriting compose for “React containers” | No — static assets + PHP API is enough |
+| Rewriting compose for “React containers” | No — static assets + PHP API is enough. The only Node container is the internal renderer (above) |
 | New backend stack for Docker | No |
 
 ---

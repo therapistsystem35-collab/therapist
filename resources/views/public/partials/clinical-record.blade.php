@@ -2,15 +2,15 @@
 <section class="tl-section tl-section--record" id="clinical-record" aria-labelledby="tl-record-heading">
     <div class="tl-record">
         <header class="tl-record__heading">
-            <h2 id="tl-record-heading">{{ __('public/features.record_heading') }}</h2>
-            <p>{{ __('public/features.record_lead') }}</p>
+            <h2 id="tl-record-heading">{{ __('marketing.features.record_heading') }}</h2>
+            <p>{{ __('marketing.features.record_lead') }}</p>
         </header>
 
         <div class="tl-record__stages">
             <article class="tl-record__stage">
-                <p class="tl-record__num">{{ __('public/features.record_step_1_number') }}</p>
-                <h3>{{ __('public/features.record_step_1_title') }}</h3>
-                <p>{{ __('public/features.record_step_1_copy') }}</p>
+                <p class="tl-record__num">{{ __('marketing.features.record_step_1_number') }}</p>
+                <h3>{{ __('marketing.features.record_step_1_title') }}</h3>
+                <p>{{ __('marketing.features.record_step_1_copy') }}</p>
                 <div class="tl-record__art" aria-hidden="true">
                     <svg class="tl-record__drawing" viewBox="0 0 320 180" focusable="false">
                 <circle cx="163.29" cy="95.61" r="2.43" fill="currentColor" opacity="0.65" />
@@ -90,9 +90,9 @@
             </article>
 
             <article class="tl-record__stage">
-                <p class="tl-record__num">{{ __('public/features.record_step_2_number') }}</p>
-                <h3>{{ __('public/features.record_step_2_title') }}</h3>
-                <p>{{ __('public/features.record_step_2_copy') }}</p>
+                <p class="tl-record__num">{{ __('marketing.features.record_step_2_number') }}</p>
+                <h3>{{ __('marketing.features.record_step_2_title') }}</h3>
+                <p>{{ __('marketing.features.record_step_2_copy') }}</p>
                 <div class="tl-record__art" aria-hidden="true">
                     <svg class="tl-record__drawing" viewBox="0 0 320 180" focusable="false">
                 <circle cx="75.72" cy="110.06" r="1.83" fill="currentColor" opacity="0.54" />
@@ -208,9 +208,9 @@
             </article>
 
             <article class="tl-record__stage">
-                <p class="tl-record__num">{{ __('public/features.record_step_3_number') }}</p>
-                <h3>{{ __('public/features.record_step_3_title') }}</h3>
-                <p>{{ __('public/features.record_step_3_copy') }}</p>
+                <p class="tl-record__num">{{ __('marketing.features.record_step_3_number') }}</p>
+                <h3>{{ __('marketing.features.record_step_3_title') }}</h3>
+                <p>{{ __('marketing.features.record_step_3_copy') }}</p>
                 <div class="tl-record__art" aria-hidden="true">
                     <svg class="tl-record__drawing" viewBox="0 0 320 180" focusable="false">
                 <line x1="160.00" y1="164.00" x2="148.77" y2="161.47" stroke="currentColor" stroke-width="0.6" opacity="0.41" />

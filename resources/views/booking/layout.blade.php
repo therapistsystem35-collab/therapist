@@ -29,7 +29,7 @@
         <div class="tlb-gutter mx-auto flex min-h-14 max-w-[640px] items-center justify-between gap-3 py-1.5">
             <a class="tl-nav__logo" href="{{ route('public.home', ['locale' => $currentLocale]) }}">
                 <span class="tl-nav__logo-crop">
-                    <img class="tl-nav__logo-img" src="{{ asset('Images/Logo-dashboards.webp') }}" alt="{{ __('public/nav.logo_alt') }}" decoding="async">
+                    <img class="tl-nav__logo-img" src="{{ asset('Images/Logo-dashboards.webp') }}" alt="{{ __('site.nav.logo_alt') }}" decoding="async">
                 </span>
             </a>
             @include('partials.public-locale-switcher', [
@@ -107,7 +107,7 @@
                 <span class="me-2">{{ \App\Support\Localization\PublicTranslator::trans('booking.copyright', ['year' => (int) now()->year]) }}</span>
                 <span>{{ __('booking.powered_by') }}</span>
                 <a class="tl-nav__logo tlb-footer-logo" href="{{ route('public.home', ['locale' => $currentLocale]) }}">
-                    <span class="tl-nav__logo-crop"><img class="tl-nav__logo-img" src="{{ asset('Images/Logo-dashboards.webp') }}" alt="{{ __('public/nav.logo_alt') }}" decoding="async" loading="lazy"></span>
+                    <span class="tl-nav__logo-crop"><img class="tl-nav__logo-img" src="{{ asset('Images/Logo-dashboards.webp') }}" alt="{{ __('site.nav.logo_alt') }}" decoding="async" loading="lazy"></span>
                 </a>
             </p>
         </div>

@@ -12,9 +12,9 @@
     }
     $isPreview = $isPreview ?? false;
     $publishedAt = $post->published_at ?? $post->created_at;
-    $cta = __('public/blog.category_ctas.'.($post->category?->slug ?? ''));
+    $cta = __('blog.category_ctas.'.($post->category?->slug ?? ''));
     if (! is_array($cta)) {
-        $cta = ['title' => __('public/blog.generic_cta_title'), 'copy' => __('public/blog.generic_cta_copy')];
+        $cta = ['title' => __('blog.generic_cta_title'), 'copy' => __('blog.generic_cta_copy')];
     }
 @endphp
 @component('layouts.blog', ['bodyClass' => 'tl-blog-page tl-blog-article-page', 'publicLocaleUrls' => $publicLocaleUrls])
@@ -43,11 +43,11 @@
         <article class="tl-article">
             <header class="tl-article-hero">
               <div class="tl-blog-container">
-                @if ($isPreview)<p class="tl-article__preview-notice" role="note">{{ __('public/blog.preview_notice') }}</p>@endif
-                <nav class="tl-article__breadcrumbs" aria-label="{{ __('public/blog.breadcrumb_label') }}">
-                    <a href="{{ route('public.home', ['locale' => $locale]) }}">{{ __('public/blog.home') }}</a>
+                @if ($isPreview)<p class="tl-article__preview-notice" role="note">{{ __('blog.preview_notice') }}</p>@endif
+                <nav class="tl-article__breadcrumbs" aria-label="{{ __('blog.breadcrumb_label') }}">
+                    <a href="{{ route('public.home', ['locale' => $locale]) }}">{{ __('blog.home') }}</a>
                     <span aria-hidden="true">/</span>
-                    <a href="{{ route('blog.index', ['locale' => $locale]) }}">{{ __('public/blog.blog') }}</a>
+                    <a href="{{ route('blog.index', ['locale' => $locale]) }}">{{ __('blog.blog') }}</a>
                     @if ($post->category)
                         <span aria-hidden="true">/</span>
                         <a href="{{ route('blog.category', ['locale' => $locale, 'slug' => $post->category->slug]) }}">{{ $post->category->{'name_'.$locale} }}</a>
@@ -56,15 +56,15 @@
                 @if ($post->category)<a class="tl-article__category" href="{{ route('blog.category', ['locale' => $locale, 'slug' => $post->category->slug]) }}">{{ $post->category->{'name_'.$locale} }}</a>@endif
                 <h1>{{ $post->title }}</h1>
                 <div class="tl-article__byline">
-                    <span>{{ __('public/blog.by', ['name' => $post->author->getDisplayName()]) }}</span>
+                    <span>{{ __('blog.by', ['name' => $post->author->getDisplayName()]) }}</span>
                     @if ($post->reviewer_name)
-                        <span>{{ __('public/blog.reviewed_by', ['name' => trim($post->reviewer_name.' '.$post->reviewer_credentials)]) }}</span>
+                        <span>{{ __('blog.reviewed_by', ['name' => trim($post->reviewer_name.' '.$post->reviewer_credentials)]) }}</span>
                     @endif
-                    <time datetime="{{ $publishedAt->toAtomString() }}">{{ $isPreview && ! $post->published_at ? __('public/blog.draft_label') : __('public/blog.published', ['date' => $publishedAt->locale($locale)->translatedFormat('M j, Y')]) }}</time>
+                    <time datetime="{{ $publishedAt->toAtomString() }}">{{ $isPreview && ! $post->published_at ? __('blog.draft_label') : __('blog.published', ['date' => $publishedAt->locale($locale)->translatedFormat('M j, Y')]) }}</time>
                     @if ($post->content_updated_at)
-                        <time datetime="{{ $post->content_updated_at->toAtomString() }}">{{ __('public/blog.updated', ['date' => $post->content_updated_at->locale($locale)->translatedFormat('M j, Y')]) }}</time>
+                        <time datetime="{{ $post->content_updated_at->toAtomString() }}">{{ __('blog.updated', ['date' => $post->content_updated_at->locale($locale)->translatedFormat('M j, Y')]) }}</time>
                     @endif
-                    <span>{{ __('public/blog.minutes', ['count' => $post->readingTime()]) }}</span>
+                    <span>{{ __('blog.minutes', ['count' => $post->readingTime()]) }}</span>
                 </div>
               </div>
             </header>
@@ -79,7 +79,7 @@
                 <div class="tl-article__column">
                     @if (filled($post->summary))
                         <aside class="tl-article__quick-answer" aria-labelledby="quick-answer-heading">
-                            <h2 id="quick-answer-heading">{{ __('public/blog.quick_answer') }}</h2>
+                            <h2 id="quick-answer-heading">{{ __('blog.quick_answer') }}</h2>
                             <p>{{ $post->summary }}</p>
                         </aside>
                     @endif
@@ -90,7 +90,7 @@
 
                     @if ($post->faqs)
                         <section class="tl-article__faq" aria-labelledby="faq-heading">
-                            <h2 id="faq-heading">{{ __('public/blog.faq') }}</h2>
+                            <h2 id="faq-heading">{{ __('blog.faq') }}</h2>
                             @foreach ($post->faqs as $faq)
                                 <details>
                                     <summary>{{ $faq['question'] ?? '' }}</summary>
@@ -101,15 +101,15 @@
                     @endif
 
                     <section class="tl-article__author" aria-labelledby="author-heading">
-                        <h2 id="author-heading">{{ __('public/blog.about_author') }}</h2>
+                        <h2 id="author-heading">{{ __('blog.about_author') }}</h2>
                         <p>{{ $post->author->getDisplayName() }}</p>
-                        <p>{{ __('public/blog.platform_sentence') }}</p>
+                        <p>{{ __('blog.platform_sentence') }}</p>
                     </section>
 
                     <aside class="tl-article__cta" aria-labelledby="article-cta-heading">
                         <h2 id="article-cta-heading">{{ $cta['title'] }}</h2>
                         <p>{{ $cta['copy'] }}</p>
-                        <a class="tl-btn tl-btn--primary" href="{{ route('contact.show', ['locale' => $locale]) }}">{{ __('public/blog.start_trial') }}</a>
+                        <a class="tl-btn tl-btn--primary" href="{{ route('contact.show', ['locale' => $locale]) }}">{{ __('blog.start_trial') }}</a>
                     </aside>
                 </div>
 
@@ -121,7 +121,7 @@
 
         @if ($relatedPosts->isNotEmpty())
             <section class="tl-article-related tl-blog-container" aria-labelledby="related-heading">
-                <h2 id="related-heading">{{ __('public/blog.related') }}</h2>
+                <h2 id="related-heading">{{ __('blog.related') }}</h2>
                 <div class="tl-blog-grid">
                     @foreach ($relatedPosts as $post)
                         @include('public.blog.partials.card', ['post' => $post])

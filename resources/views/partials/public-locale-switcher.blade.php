@@ -3,11 +3,11 @@
     $variant = $variant ?? 'bar';
     $localeOptions = [
         'en' => [
-            'label' => __('public/nav.locale_en'),
+            'label' => __('site.nav.locale_en'),
             'code' => 'EN',
         ],
         'ar' => [
-            'label' => __('public/nav.locale_ar'),
+            'label' => __('site.nav.locale_ar'),
             'code' => 'AR',
         ],
     ];
@@ -22,7 +22,7 @@
         aria-expanded="false"
         aria-haspopup="listbox"
         aria-controls="{{ $menuId }}"
-        aria-label="{{ __('public/nav.locale_menu_aria_label') }}"
+        aria-label="{{ __('site.nav.locale_menu_aria_label') }}"
         data-locale-trigger
     >
         <x-heroicon-o-globe-alt class="tl-nav__locale-trigger-icon" aria-hidden="true" />

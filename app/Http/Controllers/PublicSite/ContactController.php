@@ -24,12 +24,12 @@ final class ContactController extends Controller
 {
     public static function rateLimitMessage(?string $locale = null): string
     {
-        return PublicTranslator::trans('public/contact.rate_limit_message', locale: $locale);
+        return PublicTranslator::trans('marketing.contact.rate_limit_message', locale: $locale);
     }
 
     public static function sendFailureMessage(?string $locale = null): string
     {
-        return PublicTranslator::trans('public/contact.failure_message', [
+        return PublicTranslator::trans('marketing.contact.failure_message', [
             'email' => (string) config('contact.to_email'),
         ], $locale);
     }
@@ -80,6 +80,6 @@ final class ContactController extends Controller
 
         return redirect()
             ->route('contact.show', ['locale' => $locale], status: 303)
-            ->with('contact_success', PublicTranslator::trans('public/contact.success_message', locale: $locale));
+            ->with('contact_success', PublicTranslator::trans('marketing.contact.success_message', locale: $locale));
     }
 }

@@ -42,10 +42,9 @@ final class AppointmentLinkController
             return redirect()->away($target->redirectUrl);
         }
 
-        return response(
-            app(\App\Http\Controllers\Spa\SpaController::class)->appointmentLink()->render(),
-            $target->found ? 200 : 404,
-        );
+        return app(\App\Http\Controllers\Spa\SpaController::class)
+            ->appointmentLink()
+            ->setStatusCode($target->found ? 200 : 404);
     }
 
     /**

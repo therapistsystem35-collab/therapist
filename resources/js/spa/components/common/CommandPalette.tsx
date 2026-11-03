@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 export interface CommandPaletteItem {
   key: string;
@@ -21,7 +22,7 @@ export function CommandPalette({
   onSelect,
   title,
   placeholder,
-  emptyText = 'No results',
+  emptyText,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -31,6 +32,8 @@ export function CommandPalette({
   placeholder: string;
   emptyText?: string;
 }) {
+  const { t } = useT();
+  emptyText ??= t('kit.no_results');
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
 

@@ -69,9 +69,10 @@ it('sends the admin portal home to the React shell while the preview is on', fun
 it('serves the admin home as React while the preview is off', function (): void {
     config(['theralink.react_preview' => false]);
 
-    $this->actingAs(User::factory()->admin()->create())
+    $response = $this->actingAs(User::factory()->admin()->create())
         ->get('/admin-dashboard')
         ->assertOk()
-        ->assertSee('id="root"', false)
-        ->assertSee('\u0022basename\u0022:\u0022\u0022', false);
+        ->assertSee('id="root"', false);
+
+    expect(spaDocumentBootstrap($response)['spa']['basename'])->toBe('');
 });

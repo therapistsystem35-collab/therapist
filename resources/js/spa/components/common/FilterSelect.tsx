@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useT } from '@/lib/i18n/I18nProvider';
 
 /** One option in a status, period, or type filter. */
 export interface FilterOption {
@@ -21,7 +22,8 @@ export function FilterSelect({
   label?: string;
 }) {
   const id = useId();
-  const accessibleName = label ?? 'Filter';
+  const { t } = useT();
+  const accessibleName = label ?? t('kit.filter');
 
   return (
     <div className="grid gap-1">
@@ -52,13 +54,16 @@ export function FilterChips({
   value,
   options,
   onChange,
-  label = 'Filter',
+  label,
 }: {
   value: string;
   options: FilterOption[];
   onChange: (value: string) => void;
   label?: string;
 }) {
+  const { t } = useT();
+  label ??= t('kit.filter');
+
   return (
     <ToggleGroup
       type="single"
