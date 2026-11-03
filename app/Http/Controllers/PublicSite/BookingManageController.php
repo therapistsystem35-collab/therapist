@@ -8,6 +8,7 @@ use App\Domains\Booking\Actions\CancelAppointmentByPatientAction;
 use App\Domains\Booking\Actions\CancelBookingRequestByPatientAction;
 use App\Domains\Booking\DTO\ManageCancelResult;
 use App\Domains\Booking\DTO\ManageLinkView;
+use App\Domains\Booking\Enums\BookingScreen;
 use App\Domains\Booking\Services\BookingManageLinkService;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingContactLinks;
@@ -39,16 +40,16 @@ final class BookingManageController
     public function show(Request $request, string $token): Response|JsonResponse
     {
         if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
-            return $this->page('booking.manage-limited', [], 429);
+            return $this->page(BookingScreen::ManageLimited, [], 429);
         }
 
         $view = $this->links->viewFor($token);
 
         if ($view->state === ManageLinkView::GONE) {
-            return $this->page('booking.manage-gone', [], 404);
+            return $this->page(BookingScreen::ManageGone, [], 404);
         }
 
-        return $this->page('booking.manage', $this->data($view, $token));
+        return $this->page(BookingScreen::Manage, $this->data($view, $token));
     }
 
     /**
@@ -58,13 +59,13 @@ final class BookingManageController
     {
         // The same budget as the page itself: every route that looks a token up counts.
         if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
-            return $this->page('booking.manage-limited', [], 429);
+            return $this->page(BookingScreen::ManageLimited, [], 429);
         }
 
         $view = $this->links->viewFor($token);
 
         if ($view->state === ManageLinkView::GONE) {
-            return $this->page('booking.manage-gone', [], 404);
+            return $this->page(BookingScreen::ManageGone, [], 404);
         }
 
         $allowed = $kind === 'request' ? $view->canCancelRequest : $view->canCancelAppointment;
@@ -73,13 +74,13 @@ final class BookingManageController
             return redirect()->route('booking.manage.show', ['token' => $token]);
         }
 
-        return $this->page('booking.manage-confirm', $this->data($view, $token) + ['kind' => $kind]);
+        return $this->page(BookingScreen::ManageConfirm, $this->data($view, $token) + ['kind' => $kind]);
     }
 
     public function cancel(Request $request, string $token, string $kind): Response|JsonResponse|RedirectResponse
     {
         if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
-            return $this->page('booking.manage-limited', [], 429);
+            return $this->page(BookingScreen::ManageLimited, [], 429);
         }
 
         $result = $kind === 'request'
@@ -87,7 +88,7 @@ final class BookingManageController
             : $this->cancelAppointment->execute($token);
 
         if ($result->status === ManageCancelResult::GONE) {
-            return $this->page('booking.manage-gone', [], 404);
+            return $this->page(BookingScreen::ManageGone, [], 404);
         }
 
         $show = redirect()->route('booking.manage.show', ['token' => $token]);
@@ -121,13 +122,13 @@ final class BookingManageController
     public function calendar(Request $request, string $token): Response|JsonResponse|RedirectResponse
     {
         if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
-            return $this->page('booking.manage-limited', [], 429);
+            return $this->page(BookingScreen::ManageLimited, [], 429);
         }
 
         $view = $this->links->viewFor($token);
 
         if ($view->state === ManageLinkView::GONE) {
-            return $this->page('booking.manage-gone', [], 404);
+            return $this->page(BookingScreen::ManageGone, [], 404);
         }
 
         $event = $this->links->calendarEventFor($view);
@@ -189,8 +190,8 @@ final class BookingManageController
     /**
      * @param  array<string, mixed>  $data
      */
-    private function page(string $view, array $data, int $status = 200): Response|JsonResponse
+    private function page(BookingScreen $screen, array $data, int $status = 200): Response|JsonResponse
     {
-        return BookingPageResponse::make($view, $data, $status);
+        return BookingPageResponse::make($screen, $data, $status);
     }
 }

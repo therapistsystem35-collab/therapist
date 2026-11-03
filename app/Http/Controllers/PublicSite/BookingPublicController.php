@@ -17,6 +17,7 @@ use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\DTO\VerifyBookingOtpResult as Verify;
 use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Enums\BookingScreen;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Interface\IBookingLinkVisitRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
@@ -107,7 +108,7 @@ final class BookingPublicController
 
         // Runs the availability engine for every offered location: the slot listing limit applies.
         if (! BookingRateLimits::attemptSlots(BookingRateLimits::ipHash($request->ip()))) {
-            return $this->page('booking.notice', $this->notice($slug, $link->therapist, null, 'rate_limited_slots'), 429);
+            return $this->page(BookingScreen::Notice, $this->notice($slug, $link->therapist, null, 'rate_limited_slots'), 429);
         }
 
         $therapistId = (int) $link->settings->therapist_id;
@@ -127,7 +128,7 @@ final class BookingPublicController
         $multiple = $landing['locations'] > 1;
         $today = $this->today($therapistId);
 
-        return $this->page('booking.landing', [
+        return $this->page(BookingScreen::Landing, [
             'slug' => $slug,
             'therapist' => $link->therapist,
             'locationCount' => $landing['locations'],
@@ -199,7 +200,7 @@ final class BookingPublicController
 
         // The next free time per location runs the availability engine: the slot listing limit applies.
         if (! BookingRateLimits::attemptSlots(BookingRateLimits::ipHash($request->ip()))) {
-            return $this->page('booking.notice', $this->notice($slug, $link->therapist, null, 'rate_limited_slots'), 429);
+            return $this->page(BookingScreen::Notice, $this->notice($slug, $link->therapist, null, 'rate_limited_slots'), 429);
         }
 
         $therapistId = (int) $link->settings->therapist_id;
@@ -211,7 +212,7 @@ final class BookingPublicController
         $nextKey = fn (array $row): string => $row['nextDate'].' '.$row['nextTime'];
         $soonest = collect($rows)->filter(fn (array $row): bool => $row['nextDate'] !== null)->sortBy($nextKey)->first();
 
-        return $this->page('booking.location', [
+        return $this->page(BookingScreen::Location, [
             // Marked "Soonest" when the locations differ; a tie (same day and time) marks nothing.
             'soonestId' => $soonest !== null && collect($rows)->filter(fn (array $row): bool => $row['nextDate'] !== null && $nextKey($row) === $nextKey($soonest))->count() === 1 ? (int) $soonest['location']->id : null,
             'slug' => $slug,
@@ -251,7 +252,7 @@ final class BookingPublicController
     {
         $data = $this->timeScreen($request, $slug);
 
-        return is_array($data) ? $this->page('booking.time', $data) : $data;
+        return is_array($data) ? $this->page(BookingScreen::Time, $data) : $data;
     }
 
     /**
@@ -271,7 +272,7 @@ final class BookingPublicController
             return response('', 422);
         }
 
-        return $this->page('booking.partials.times', $data);
+        return $this->page(BookingScreen::Times, $data);
     }
 
     /**
@@ -301,7 +302,7 @@ final class BookingPublicController
         }
 
         if (! BookingRateLimits::attemptSlots(BookingRateLimits::ipHash($request->ip()))) {
-            return $this->page('booking.notice', $this->notice($slug, $link->therapist, $location, 'rate_limited_slots'), 429);
+            return $this->page(BookingScreen::Notice, $this->notice($slug, $link->therapist, $location, 'rate_limited_slots'), 429);
         }
 
         $horizon = (int) $link->settings->horizon_days;
@@ -470,7 +471,7 @@ final class BookingPublicController
         $returning = $state->patientType() === BookingPatientType::Returning;
         $outcome = session('booking_details');
 
-        return $this->page('booking.details', [
+        return $this->page(BookingScreen::Details, [
             'slug' => $slug,
             'progress' => $this->progress('details', $link->settings, $state, $slug),
             'therapist' => $link->therapist,
@@ -630,7 +631,7 @@ final class BookingPublicController
 
         $location = $this->pages->offeredLocation((int) $link->settings->therapist_id, $state->locationId());
 
-        return $this->page('booking.code', [
+        return $this->page(BookingScreen::Code, [
             'slug' => $slug,
             'progress' => $this->progress('code', $link->settings, $state, $slug),
             'therapist' => $link->therapist,
@@ -696,7 +697,7 @@ final class BookingPublicController
         $type = $state->patientType() ?? BookingPatientType::New;
         $duration = $type === BookingPatientType::Returning ? (int) $link->settings->returning_duration_min : (int) $link->settings->new_duration_min;
 
-        return $this->page('booking.review', [
+        return $this->page(BookingScreen::Review, [
             'slug' => $slug,
             'progress' => $this->progress('review', $link->settings, $state, $slug),
             'therapist' => $link->therapist,
@@ -896,7 +897,7 @@ final class BookingPublicController
         $token = (string) ($result['token'] ?? '');
         $location = (object) ['name' => (string) ($result['location_name'] ?? ''), 'address' => (string) ($result['location_address'] ?? '')];
 
-        return $this->page('booking.done', [
+        return $this->page(BookingScreen::Done, [
             'slug' => $slug,
             'therapist' => $link->therapist,
             // The summary below names the location: the header keeps to the therapist.
@@ -988,14 +989,14 @@ final class BookingPublicController
         }
 
         if ($link->status === BookingLinkResolution::CLOSED) {
-            return $this->page('booking.closed', [
+            return $this->page(BookingScreen::Closed, [
                 'therapist' => $link->therapist,
                 'clinicPhone' => $this->pages->clinicPhoneInternational($link->therapist),
             ]);
         }
 
         // Reset link, unknown slug and a post to an old name based link: the same page (edge 26).
-        return $this->page('booking.inactive', [], 404);
+        return $this->page(BookingScreen::Inactive, [], 404);
     }
 
     /**
@@ -1108,7 +1109,7 @@ final class BookingPublicController
     {
         $state->rememberScreen(['view' => 'notice', 'kind' => $kind, 'replace' => $replace, 'location_id' => $location?->id, 'status' => $status]);
 
-        return $this->page('booking.notice', $this->notice($slug, $therapist, $location, $kind, $replace) + [
+        return $this->page(BookingScreen::Notice, $this->notice($slug, $therapist, $location, $kind, $replace) + [
             'switchUrl' => route('booking.public.screen', ['slug' => $slug]),
         ], $status);
     }
@@ -1128,7 +1129,7 @@ final class BookingPublicController
             'location_id' => $location?->id,
         ]);
 
-        return $this->page('booking.taken', [
+        return $this->page(BookingScreen::Taken, [
             'slug' => $slug,
             'therapist' => $link->therapist,
             'slots' => $slots,
@@ -1204,15 +1205,10 @@ final class BookingPublicController
     }
 
     /**
-     * Browsers keep the Blade page. A JSON client gets the same view data, already translated.
-     *
      * @param  array<string, mixed>  $data
      */
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private function page(string $view, array $data, int $status = 200): Response|JsonResponse
+    private function page(BookingScreen $screen, array $data, int $status = 200): Response|JsonResponse
     {
-        return BookingPageResponse::make($view, $data, $status);
+        return BookingPageResponse::make($screen, $data, $status);
     }
 }
