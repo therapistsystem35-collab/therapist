@@ -35,6 +35,7 @@ import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { toast } from '../../../lib/toast/toast';
 import { Page } from '@/components/common/layout/Page';
 import { PatientRecordNav } from './PatientRecordNav';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type CaseRow = {
   id: string;
@@ -529,7 +530,7 @@ function CaseFormModal({ title, open, busy, form, errors, areas, editing, onChan
                 </Select>
               </Field>
               <Field id="case-date" label="Start date" error={field('injury_date')}>
-                <Input id="case-date" type="date" value={form.injury_date} onChange={(event) => onChange({ ...form, injury_date: event.target.value })} />
+                <DatePicker id="case-date" value={form.injury_date} onChange={(value) => onChange({ ...form, injury_date: value })} />
               </Field>
               <Field id="case-type" label="Injury type">
                 <Input id="case-type" value={form.injury_type} onChange={(event) => onChange({ ...form, injury_type: event.target.value })} />
@@ -554,7 +555,7 @@ function CaseFormModal({ title, open, busy, form, errors, areas, editing, onChan
                   </Field>
                   {form.status === 'closed' ? (
                     <Field id="case-end" label="End date">
-                      <Input id="case-end" type="date" value={form.end_date} onChange={(event) => onChange({ ...form, end_date: event.target.value })} />
+                      <DatePicker id="case-end" value={form.end_date} onChange={(value) => onChange({ ...form, end_date: value })} />
                     </Field>
                   ) : null}
                 </>
@@ -739,7 +740,7 @@ function BookingModal({ patientId, open, onClose, onBooked }: { patientId: strin
           <Stack gap="4">
             <Grid>
               <Field id="booking-date" label="Date" required>
-                <Input id="booking-date" type="date" required value={form.bookingDate} onChange={(event) => setForm({ ...form, bookingDate: event.target.value })} />
+                <DatePicker id="booking-date" required value={form.bookingDate} onChange={(value) => setForm({ ...form, bookingDate: value })} />
               </Field>
               <Field id="booking-hour" label="Hour">
                 <Input id="booking-hour" value={form.bookingTimeHour} onChange={(event) => setForm({ ...form, bookingTimeHour: event.target.value })} />

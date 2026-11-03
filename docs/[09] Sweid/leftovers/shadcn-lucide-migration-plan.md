@@ -42,12 +42,16 @@ A step is done when all five pass. A **Must keep** list in a phase is a code-rev
 | Q1 | Control height | **shadcn default.** Controls and buttons use `h-9` (36px). `--spacing-control` / `h-control` are removed, not ported. |
 | Q2 | Icon stroke | **Lucide default (2).** No `strokeWidth` override in `Icon`. |
 | Q3 | Select | **shadcn `native-select`.** The 31 call sites keep `onChange(event)`. |
+| Q4 | Date fields | **shadcn calendar.** Kit `DatePicker` = `ui/calendar` (react-day-picker + date-fns) in a `ui/popover`, month and year dropdowns, Clear on optional fields, values still `yyyy-MM-dd`. All 47 date fields use it; time fields stay native. |
+| Q5 | Patient dark mode | **Defined.** `patient.css` `[data-portal="patient"][data-theme="dark"]` uses Physio dark's surface and sidebar values, `color-scheme: dark`, and its own accent `#0a7cbc` (see Q6). "System" resolves to dark or white in the bootstrap script. |
+| Q6 | Text on primary | **Darken the accents; text on primary stays white.** Patient `#0ea5e9` → `#0369a1` (5.93:1), Physio dark `#5ba4e0` → `#2a7ac0` (4.52:1), Patient dark `#0a7cbc` (4.54:1). In the dark themes the accent used as text on the page is about 3.9:1: it passes 3:1 for large text and UI, not 4.5 for small text, and no blue reaches 4.5 on both sides. Avatar and panel colors (`SpaShellBuilder`, `TheraLinkUiAvatarsProvider`) follow. `DesignSystemTokenGuardTest` checks the WCAG ratio for every portal and theme. (A first pass, `45420542`, used navy text on the old colors; it was aligned to this answer.) |
 | Q7 | Shell | **shadcn `sidebar`, fully** (Phase 8). The hand-built aside and `shellChrome.tsx` are gone; the shell sits on `common/layout/Sidebar`. |
-| Q5 | Patient dark mode | **Defined.** `patient.css` `[data-portal="patient"][data-theme="dark"]` uses Physio dark's surface and sidebar values, keeps `--primary: #0ea5e9`, and sets `color-scheme: dark`. "System" resolves to it on a dark OS (bootstrap script, unchanged). |
-| Q6 | Text on primary | **Navy `#0f172a`** for `--primary-foreground` on Patient (all themes, 6.4:1) and Physio dark (6.7:1); white elsewhere. Brand colors unchanged. Guarded by a WCAG ratio check in `DesignSystemTokenGuardTest`. |
 | Q8 | Visual verification | **No screenshots.** Verification is the automated standard check only, as in plan 7. The "Must keep" lists in each phase are what a reviewer reads in the diff. |
+| Q9 | Nav icon names | **Keep the mapping.** The backend keeps sending `heroicon-o-*`; `registry.ts` maps them to Lucide, and `SpaIconImportGuardTest` checks every name has a key. |
+| Q11 | Modals on phones | **Keep the centered dialog** at every width. |
+| Q12 | Linting | **Pest guards only.** No ESLint or Prettier. |
 
-Q4 and Q9–Q12 are still open.
+All open questions are answered (2026-11-03).
 
 ## Progress
 
@@ -236,6 +240,14 @@ What Phase 9 did:
 - **Docs:** plans 6 and 7 were deleted in `56bc5111`, so "update `6-design-system-plan.md`" no longer applies. The guard tests that named them as their source now point here (and name the retired file and commit).
 - **Guards made strict:** `DesignSystemTokenGuardTest` requires the aliases to be absent and rejects `bg-surface`, `*-danger` utilities, `rounded-control/card`, `--radius-control/card`, `tl-shell-content`, `physio-page-baseline` and `[color-mix(` outside `components/ui`. `UiLayerImportGuardTest` allows `lib/overlay` only in the three files above.
 - **Verify line:** `text-muted`, `bg-surface`, `--color-danger` and `@heroicons` appear nowhere in `resources/js/spa`.
+
+What the follow-up round did (after Phase 9, with the open questions answered):
+
+- **Physio Subscription** is on the kit: `Tabs` with the panels as children; the current plan is a `Card` with a status `Badge`, a `DescriptionList`, the term `Meter`, and the old hand-made "Manage" menu as a kit `DropdownMenu`; the usage tiles are `Card`s in a `Grid`; history is a `Toolbar` of `FilterSelect`s and a `DataTable` (status as `Badge`); "Change plan" uses `SegmentedControl` for the billing period and `PricingCard` per plan; confirm and thank-you use `DescriptionList` / `Alert` and the modals' own footers; cancelling is a `ConfirmModal` with `variant="danger"`. Raw tags went from 182 (180 without a class) to 26 (list items and plain wrappers). `PricingCard` gained `priceNote`, `badge`, and `{ label, included: false }` features (✕ lines); its existing callers are unchanged.
+- **Search-suggestion lists are on the kit.** `Combobox` gained server search (`matches` optional, `onQueryChange`, `loading`, `valueLabel`), `width` (`full` / `sm` / `md`), `id` / `aria-*`, and a standard two-line `ComboboxOption`. It now serves Appointments' patient search, Analytics' therapist filter, Broadcast recipients (each pick adds one; the list stays below), and System Activity's actor, action type and entity filters (the last two were hand-built `<details>` pickers). The shell page search (Ctrl/Cmd+K) is the new kit `CommandPalette` (shadcn's command dialog, composed from `ui/dialog` + `ui/command` so `shouldFilter={false}` reaches cmdk), opened from a "Search pages…" button. `lib/overlay` is now used by two files only (Notifications filter panel, FormModal help text); `UiLayerImportGuardTest` holds it there.
+- **Dates (Q4):** see the Decisions table. `shadcn add calendar` again added the bogus `cn` package (removed) and tried to overwrite `ui/button.tsx` (restored). `DatePicker` with a `name` renders a visually hidden text input, so `FormData` and `reportValidity()` still work; an invalid required date opens the calendar.
+- **Bundle:** the calendar is one lazy `DatePicker` chunk (92.2 KB: react-day-picker + date-fns), shared by the pages with date fields. `main` 779.1 → 793.6 KB, because the shell now carries `CommandPalette` (cmdk). Budget OK.
+- **Contrast (Q6) and Patient dark (Q5):** see the Decisions table. Another agent's first pass (`45420542`) used navy text on the old colors; this round applied the answer given (deeper accents, white text) and kept its WCAG ratio guard.
 
 ---
 
@@ -726,20 +738,20 @@ Expected effect of shadcn itself: small. Radix parts are per-component (`radix-u
 | The Phase 0 move collides with open branches | Land it on a quiet day; it is a mechanical commit easy to replay with a codemod |
 | shadcn component availability: `field`, `empty`, `item`, `spinner`, `input-group`, `native-select` are the newer registry items | ✅ Confirmed in Phase 0.6: all six exist in the registry. (Was: confirm with the installed CLI; if one is missing, build the same parts in `common/` on plain Tailwind.) |
 | No screenshots (Q8): a visual regression can only be caught by people using the app | Small commits (one component each), the "Must keep" lists in review, and the guard tests that block raw colors and `className` on pages |
-| Patient dark/system theme: stored and applied by the bootstrap script, but the SPA has no Patient dark tokens | ✅ Q5 decided: `patient.css` has a `[data-theme="dark"]` block (Physio dark's surfaces, the sky accent kept, `color-scheme: dark`). Before this, shadcn's `dark:` classes already switched on for a dark-theme patient over light tokens. |
-| Contrast: white text on Patient `#0ea5e9` (2.8:1) and Physio dark `#5ba4e0` (2.7:1) fails WCAG AA; `--primary-foreground` makes this explicit | ✅ Q6 decided: navy `#0f172a` on both (6.4:1 / 6.7:1). `DesignSystemTokenGuardTest` computes the ratio for every portal and theme and fails below 4.5:1. Still open: sky **text** on white (`text-primary` in the Patient light themes) is 2.8:1; fixing it means a darker text shade of the brand color. |
+| Patient dark/system theme: stored and applied by the bootstrap script, but the SPA has no Patient dark tokens | ✅ Q5 decided: `patient.css` has a `[data-theme="dark"]` block with Physio dark's surfaces and the `#0a7cbc` accent. |
+| Contrast: white text on Patient `#0ea5e9` (2.8:1) and Physio dark `#5ba4e0` (2.7:1) fails WCAG AA; `--primary-foreground` makes this explicit | ✅ Q6 decided: deeper accents with white text (`#0369a1`, `#2a7ac0`, Patient dark `#0a7cbc`), guarded by a WCAG ratio test. |
 
-## Open questions (product decisions; none blocks the migration)
+## Open questions (all answered 2026-11-03)
 
 1. ✅ **Control height:** shadcn's 36px.
 2. ✅ **Icon stroke:** Lucide default 2.
 3. ✅ **Select:** shadcn `native-select`.
-4. **Date picker:** (today: native `type=date` through kit `Input`, since Phase 3) keep the native `type=date`, or adopt shadcn `calendar` + `popover` (adds `react-day-picker` + `date-fns`)?
-5. ✅ **Patient dark mode:** define it, with Physio dark's surface values and the Patient sky accent kept.
-6. ✅ **Primary text contrast:** keep the brand colors; `--primary-foreground` is navy `#0f172a` on Patient (every theme) and Physio dark. White stays on Admin (5.4:1), Physio light / white / auth / booking / public (5.8:1). The Physio colored rail, where `--primary` is remapped to white, uses the brand blue (5.8:1).
+4. ✅ **Date picker:** shadcn calendar (see Decisions, Q4).
+5. ✅ **Patient dark mode:** defined (see Decisions, Q5).
+6. ✅ **Primary text contrast:** darker accents, white text (see Decisions, Q6).
 7. ✅ **Shell:** shadcn `sidebar`, fully (Phase 8).
 8. ✅ **Visual verification:** no screenshots. Automated standard check only.
-9. **Nav icon names:** (today: `heroicon-o-*` keys mapped to Lucide in `registry.ts`) keep the backend sending `heroicon-o-*` and map them on the front (no backend change), or switch `SpaShellBuilder` to app keys like `nav.patients`?
+9. ✅ **Nav icon names:** keep the `heroicon-o-*` → Lucide mapping.
 10. ✅ **Uncommitted icon work** (committed before Phase 0 started) on `work/from-play`: commit it as is before Phase 0, or fold it into Phase 2?
-11. **Mobile modals:** (today: centered `dialog` on every width; MobileNav's More panel is a bottom `sheet`) keep the centered `dialog` on phones, or use a bottom `drawer` (vaul) below `md`?
-12. **ESLint/Prettier:** (today: none; Pest guards enforce the rules) add them now (with `eslint-plugin-import` rules for the layer boundaries), or keep enforcing everything through Pest guards?
+11. ✅ **Mobile modals:** keep the centered dialog.
+12. ✅ **ESLint/Prettier:** no; Pest guards only.

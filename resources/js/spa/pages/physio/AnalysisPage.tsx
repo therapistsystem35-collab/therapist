@@ -3,7 +3,6 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { CalendarDaysIcon, LockIcon } from '@/components/common/icons';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
-import { Input } from '@/components/common/Input';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/common/Badge';
@@ -20,6 +19,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { toast } from '../../lib/toast/toast';
 import { countChart, openedClosedChart, peakChart, readPalette, remindersChart, statusChart } from './analysisCharts';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type StatCards = {
   sessions_completed: number;
@@ -161,8 +161,8 @@ export function PhysioAnalysisPage() {
         onChange={(next) => next === 'custom' ? setPeriod('custom') : choosePeriod(next)}
         custom={(
           <div className="flex flex-wrap items-center gap-2">
-            <Input type="date" aria-label="From date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
-            <Input type="date" aria-label="To date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+            <DatePicker aria-label="From date" value={dateFrom} onChange={(value) => setDateFrom(value)} />
+            <DatePicker aria-label="To date" value={dateTo} onChange={(value) => setDateTo(value)} />
             <Button disabled={!dateFrom || !dateTo} busy={analysis.isFetching} onClick={() => { setAppliedFrom(dateFrom); setAppliedTo(dateTo); }}>Apply</Button>
           </div>
         )}

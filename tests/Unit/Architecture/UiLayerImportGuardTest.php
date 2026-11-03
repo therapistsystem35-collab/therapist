@@ -117,14 +117,13 @@ test('the shadcn import matcher recognises every way a page can reach components
         ->and(uiLayerIsShadcnImport('../../components/common/icons'))->toBeFalse();
 });
 
-test('only the three inline disclosures use the hand-made lib/overlay hooks', function (): void {
+test('only the two inline disclosures use the hand-made lib/overlay hooks', function (): void {
     // Overlays (dialogs, menus, popovers, sheets, comboboxes) are Radix through components/common.
-    // These three are inline, not overlays: the Notifications filter panel, the FormModal help text,
-    // and the shell page search dropdown. Anything new uses a kit Popover, DropdownMenu or Combobox.
+    // These two are inline, not overlays: the Notifications filter panel and the FormModal help text.
+    // Anything new uses a kit Popover, DropdownMenu, Combobox or CommandPalette.
     $allowed = [
         'components/common/modal/FormModal.tsx',
         'pages/shared/NotificationsPage.tsx',
-        'shells/shared/PanelPageSearch.tsx',
     ];
     $spa = dirname(__DIR__, 3).'/resources/js/spa/';
     $users = [];

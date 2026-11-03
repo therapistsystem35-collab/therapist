@@ -30,6 +30,7 @@ import { Timeline } from '@/components/common/Timeline';
 import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
 import { PatientRecordNav } from './PatientRecordNav';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type AppointmentDetail = {
   patient_name: string;
@@ -417,7 +418,7 @@ export function AppointmentsChainPage(): ReactNode {
 
                 <Grid>
                   <Field id="booking-date" label="Date" required>
-                    <Input id="booking-date" type="date" required value={form.bookingDate} onChange={(event) => setBooking({ ...form, bookingDate: event.target.value })} />
+                    <DatePicker id="booking-date" required value={form.bookingDate} onChange={(value) => setBooking({ ...form, bookingDate: value })} />
                   </Field>
                   <Field id="booking-time" label="Time" required>
                     <Cluster>

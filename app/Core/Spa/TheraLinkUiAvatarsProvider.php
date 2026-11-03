@@ -18,7 +18,7 @@ final class TheraLinkUiAvatarsProvider
     private const array BACKGROUNDS = [
         'admin' => '3E6AB3',
         'physio' => '1A6B9E',
-        'patient' => '0EA5E9',
+        'patient' => '0369A1',
     ];
 
     public function get(Model|Authenticatable $record, ?string $panel = null): string

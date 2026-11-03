@@ -12,6 +12,7 @@ import { queryKeys } from '../../../lib/api/queryKeys';
 import { toast } from '../../../lib/toast/toast';
 import { Field } from './fields';
 import { WEEKDAYS, type BookingPayload } from './types';
+import { DatePicker } from '@/components/common/DatePicker';
 
 export function BookingPanel() {
   const booking = useQuery({
@@ -140,8 +141,8 @@ export function BookingPanel() {
           const data = new FormData(event.currentTarget);
           addBlock.mutate({ kind: 'full_day', start_date: String(data.get('start_date') ?? ''), end_date: String(data.get('end_date') ?? ''), label: String(data.get('label') ?? '') });
         }}>
-          <Field id="block-start" label="Start date" required><Input id="block-start" name="start_date" type="date" required /></Field>
-          <Field id="block-end" label="End date"><Input id="block-end" name="end_date" type="date" /></Field>
+          <Field id="block-start" label="Start date" required><DatePicker id="block-start" name="start_date" required /></Field>
+          <Field id="block-end" label="End date"><DatePicker id="block-end" name="end_date" /></Field>
           <Field id="block-label" label="Label"><Input id="block-label" name="label" maxLength={120} /></Field>
           <div><Button variant="primary" type="submit" disabled={addBlock.isPending} busy={addBlock.isPending} busyLabel="Saving…">Add time off</Button></div>
         </form>

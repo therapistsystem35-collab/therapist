@@ -23,6 +23,7 @@ import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { ThemeSelector } from '../../shells/shared/ThemeSelector';
+import { DatePicker } from '@/components/common/DatePicker';
 
 /**
  * Patient profile, including the theme selector. Kit components own the look.
@@ -393,7 +394,7 @@ export function ProfilePage() {
                     />
                   </Field>
                   <Field id="profile-dob" label="Date of birth" error={errors.dateOfBirth}>
-                    <Input id="profile-dob" type="date" value={form.dateOfBirth} autoComplete="bday" onChange={(event) => patch({ dateOfBirth: event.target.value })} />
+                    <DatePicker id="profile-dob" value={form.dateOfBirth} onChange={(value) => patch({ dateOfBirth: value })} />
                   </Field>
                   <Field id="profile-gender" label="Gender" error={errors.gender}>
                     <Select id="profile-gender" value={form.gender} onChange={(event) => patch({ gender: event.target.value })}>

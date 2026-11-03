@@ -16,6 +16,7 @@ import { api } from '../../lib/api/client';
 import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { toast } from '../../lib/toast/toast';
+import { Combobox, ComboboxOption } from '@/components/common/Combobox';
 
 /**
  * Admin broadcast notification modal. Specific-user sends go out immediately. Every other audience opens the confirm modal first.
@@ -232,40 +233,30 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                   </ul>
                 ) : null}
                 <Field id="spa-broadcast-user-search" label="Search by name or phone" required={selected.length === 0} error={errors.user_ids}>
-                  <Input
+                  <Combobox
                     id="spa-broadcast-user-search"
-                    type="text"
                     invalid={errors.user_ids !== undefined}
-                    placeholder="Name, phone, or email"
-                    autoComplete="off"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
+                    options={debouncedSearch.trim() === '' ? [] : (suggestions.data ?? [])}
+                    getKey={(suggestion) => String(suggestion.id)}
+                    value=""
+                    onChange={(suggestion) => {
+                      setSelected((current) =>
+                        current.some((item) => item.id === suggestion.id)
+                          ? current
+                          : [...current, { id: suggestion.id, name: suggestion.name, role: suggestion.role }],
+                      );
+                      setSearch('');
+                      setDebouncedSearch('');
+                    }}
+                    onQueryChange={setSearch}
+                    loading={suggestions.isFetching}
+                    renderValue={(suggestion) => suggestion.name}
+                    renderOption={(suggestion) => <ComboboxOption title={`${suggestion.name} · ${suggestion.role}`} meta={suggestion.phone_display !== '' ? suggestion.phone_display : suggestion.email} />}
+                    placeholder={selected.length === 0 ? 'Add a recipient…' : 'Add another recipient…'}
+                    searchPlaceholder="Name, phone, or email"
+                    emptyText={search.trim() === '' ? 'Type a name, phone, or email.' : 'No users match.'}
                   />
                 </Field>
-                {(suggestions.data ?? []).length > 0 ? (
-                  <ul className="flex flex-col gap-1" role="listbox">
-                    {(suggestions.data ?? []).map((suggestion) => (
-                      <li key={suggestion.id}>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          onClick={() => {
-                            setSelected((current) =>
-                              current.some((item) => item.id === suggestion.id)
-                                ? current
-                                : [...current, { id: suggestion.id, name: suggestion.name, role: suggestion.role }],
-                            );
-                            setSearch('');
-                            setDebouncedSearch('');
-                          }}
-                        >
-                          {suggestion.name} · {suggestion.role}
-                          {suggestion.phone_display !== '' ? ` · ${suggestion.phone_display}` : suggestion.email ? ` · ${suggestion.email}` : ''}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
               </div>
             </SettingsSection>
           ) : null}

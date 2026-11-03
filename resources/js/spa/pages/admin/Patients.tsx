@@ -26,6 +26,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type Row = {
   id: string | null;
@@ -383,7 +384,7 @@ function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose:
         <Field id="add-phone" label="Phone"><Input id="add-phone" value={phone} onChange={(event) => setPhone(event.target.value)} /></Field>
         <Field id="add-first" label="First name"><Input id="add-first" value={first} onChange={(event) => setFirst(event.target.value)} /></Field>
         <Field id="add-last" label="Last name"><Input id="add-last" value={last} onChange={(event) => setLast(event.target.value)} /></Field>
-        <Field id="add-dob" label="Date of birth"><Input id="add-dob" type="date" value={dob} onChange={(event) => setDob(event.target.value)} /></Field>
+        <Field id="add-dob" label="Date of birth"><DatePicker id="add-dob" value={dob} onChange={(value) => setDob(value)} /></Field>
         <Field id="add-email" label="Email"><Input id="add-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></Field>
         <Field id="add-gender" label="Gender">
           <Select id="add-gender" value={gender} onChange={(event) => setGender(event.target.value)}>

@@ -2,7 +2,7 @@ import { Textarea } from '@/components/common/Textarea';
 import { Select } from '@/components/common/Select';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import type { EventClickArg, EventDropArg, EventInput } from '@fullcalendar/core';
@@ -20,6 +20,8 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
+import { DatePicker } from '@/components/common/DatePicker';
+import { Combobox, ComboboxOption } from '@/components/common/Combobox';
 
 type Detail = {
   id: string;
@@ -139,7 +141,6 @@ export function AppointmentsPage(): ReactNode {
   const [title, setTitle] = useState('');
   const [meta, setMeta] = useState<CalendarPayload | null>(null);
   const [term, setTerm] = useState('');
-  const [hits, setHits] = useState<SearchHit[]>([]);
   const [picked, setPicked] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [bookingOpen, setBookingOpen] = useState(false);
@@ -159,13 +160,10 @@ export function AppointmentsPage(): ReactNode {
 
   const search = useQuery({
     queryKey: queryKeys.physio.calendarPatients(term),
-    enabled: term.trim().length >= 2 && picked === '',
+    enabled: term.trim().length >= 2,
     queryFn: async () => (await api.get<{ results: SearchHit[] }>('/physio/calendar/patients', { params: { q: term } })).data.results,
   });
 
-  useEffect(() => {
-    setHits(search.data ?? []);
-  }, [search.data]);
 
   const requests = useQuery({
     queryKey: queryKeys.physio.bookingRequests,
@@ -310,42 +308,29 @@ export function AppointmentsPage(): ReactNode {
             const day = String(today.getDate()).padStart(2, '0');
             openBooking(`${today.getFullYear()}-${month}-${day}`);
           }}>New appointment</Button>
-          <div>
-            <Input
-
-              aria-label="Search patients"
-              placeholder="Search patients"
-              value={picked || term}
-              onChange={(event) => {
-                setPicked('');
-                setTerm(event.target.value);
-                if (filter.patient !== '' || filter.guest !== '') {
-                  setFilter({ ...filter, patient: '', guest: '' });
-                }
-              }}
-            />
+          <div className="flex items-center gap-2">
+            <Combobox
+                width="md"
+                options={term.trim().length >= 2 ? (search.data ?? []) : []}
+                getKey={(hit) => hit.key}
+                value={picked === '' ? '' : `picked:${picked}`}
+                valueLabel={picked}
+                onChange={(hit) => {
+                  setPicked(hit.name);
+                  setTerm('');
+                  setFilter({ ...filter, patient: hit.kind === 'patient' ? hit.id : '', guest: hit.kind === 'guest' ? hit.name : '' });
+                }}
+                onQueryChange={setTerm}
+                loading={search.isFetching}
+                renderValue={(hit) => hit.name}
+                renderOption={(hit) => <ComboboxOption title={hit.name} meta={hit.kind === 'guest' ? 'Walk-in' : hit.phone} />}
+                placeholder="Search patients"
+                searchPlaceholder="Name or phone…"
+                emptyText={term.trim().length < 2 ? 'Type at least 2 characters.' : 'No patients found.'}
+                aria-label="Search patients"
+              />
             {picked !== '' ? (
               <Button variant="secondary" type="button" onClick={() => { setPicked(''); setTerm(''); setFilter({ ...filter, patient: '', guest: '' }); }}>Clear</Button>
-            ) : null}
-            {hits.length > 0 && picked === '' ? (
-              <div role="listbox">
-                {hits.map((hit) => (
-                  <Button variant="secondary"
-                    key={hit.key}
-                    type="button"
-                    role="option"
-
-                    onClick={() => {
-                      setPicked(hit.name);
-                      setHits([]);
-                      setFilter({ ...filter, patient: hit.kind === 'patient' ? hit.id : '', guest: hit.kind === 'guest' ? hit.name : '' });
-                    }}
-                  >
-                    <div>{hit.name}</div>
-                    <div>{hit.kind === 'guest' ? 'Walk-in' : hit.phone}</div>
-                  </Button>
-                ))}
-              </div>
             ) : null}
           </div>
           <Button variant={filtersActive ? 'primary' : 'secondary'} type="button" aria-pressed={filtersActive} aria-label="Filters" onClick={() => setFiltersOpen((open) => !open)}>
@@ -466,7 +451,7 @@ export function AppointmentsPage(): ReactNode {
               <div>
                 <div>
                   <label htmlFor="new-date">Date <span>*</span></label>
-                  <Input id="new-date" type="date" required value={form.newDate} onChange={(event) => setBooking({ ...form, newDate: event.target.value })} />
+                  <DatePicker id="new-date" required value={form.newDate} onChange={(value) => setBooking({ ...form, newDate: value })} />
                 </div>
                 <div>
                   <span>Time <span>*</span></span>

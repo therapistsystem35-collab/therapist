@@ -32,6 +32,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type Detail = {
   id: string;
@@ -506,10 +507,10 @@ function ActivityPanel({ id, row }: { id: string; row: Detail }) {
           custom={(
             <div className="flex flex-wrap items-end gap-3">
               <Field id="clinician-activity-from" label="From">
-                <Input id="clinician-activity-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+                <DatePicker id="clinician-activity-from" value={from} onChange={(value) => setFrom(value)} />
               </Field>
               <Field id="clinician-activity-to" label="To">
-                <Input id="clinician-activity-to" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+                <DatePicker id="clinician-activity-to" value={to} onChange={(value) => setTo(value)} />
               </Field>
               <Button type="button" variant="secondary" onClick={() => setApplied({ from, to })}>Apply</Button>
             </div>

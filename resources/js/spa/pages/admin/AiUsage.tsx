@@ -5,7 +5,6 @@ import type { ChartConfiguration } from 'chart.js';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
-import { Input } from '@/components/common/Input';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -24,6 +23,7 @@ import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/custo
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { cssVar, withHexAlpha } from '../../lib/theme/cssVar';
 import { toast } from '../../lib/toast/toast';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type Summary = {
   request_count: number;
@@ -233,10 +233,10 @@ export function AiUsagePage() {
             custom={(
               <div className="flex flex-wrap items-end gap-3">
                 <Field id="aiu-from" label="From">
-                  <Input id="aiu-from" type="date" aria-label="From date" value={draftFrom} onChange={(event) => setDraftFrom(event.target.value)} />
+                  <DatePicker id="aiu-from" aria-label="From date" value={draftFrom} onChange={(value) => setDraftFrom(value)} />
                 </Field>
                 <Field id="aiu-to" label="To">
-                  <Input id="aiu-to" type="date" aria-label="To date" value={draftTo} onChange={(event) => setDraftTo(event.target.value)} />
+                  <DatePicker id="aiu-to" aria-label="To date" value={draftTo} onChange={(value) => setDraftTo(value)} />
                 </Field>
                 <Button type="button" variant="secondary" disabled={draftFrom === '' || draftTo === ''} onClick={applyDates}>Apply</Button>
                 {dateFrom !== '' && dateTo !== '' ? (

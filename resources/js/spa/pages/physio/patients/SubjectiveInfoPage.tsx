@@ -26,6 +26,7 @@ import { queryKeys } from '../../../lib/api/queryKeys';
 import { formatTelInputDisplay, type PhoneCountryOption } from '../../../lib/phone';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { PatientRecordNav } from './PatientRecordNav';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type ProfileForm = Record<string, string | number | null>;
 type NationalityOption = { iso: string; name: string; label: string; flag: string; pinned?: boolean };
@@ -269,7 +270,7 @@ export function SubjectiveInfoPage(): ReactNode {
                       </Field>
                       <Field id="pi-dob" label="Date of birth" error={fieldErrors['profileForm.date_of_birth']}>
                         {editable.has('date_of_birth') ? (
-                          <Input id="pi-dob" type="date" max={todayIso()} value={text('date_of_birth')} onChange={(event) => change('date_of_birth', event.target.value)} />
+                          <DatePicker id="pi-dob" max={todayIso()} value={text('date_of_birth')} onChange={(value) => change('date_of_birth', value)} />
                         ) : (
                           <LockedValue id="pi-dob" value={lockedDob(text('date_of_birth'), data.age)} />
                         )}
@@ -323,7 +324,7 @@ export function SubjectiveInfoPage(): ReactNode {
                       <PlainField id="so-mother" label="Mother name" value={text('mother_name')} placeholder="Mother's full name" capitalize error={fieldErrors['profileForm.mother_name']} onChange={(value) => change('mother_name', value)} />
                       <PlainField id="so-father" label="Father name" value={text('father_name')} placeholder="Father's full name" capitalize error={fieldErrors['profileForm.father_name']} onChange={(value) => change('father_name', value)} />
                       <Field id="so-first-visit" label="Date of 1st visit" error={fieldErrors['profileForm.first_visit_date']}>
-                        <Input id="so-first-visit" type="date" max={todayIso()} value={text('first_visit_date')} onChange={(event) => change('first_visit_date', event.target.value)} />
+                        <DatePicker id="so-first-visit" max={todayIso()} value={text('first_visit_date')} onChange={(value) => change('first_visit_date', value)} />
                       </Field>
                       <PlainField id="so-workplace" label="Workplace / Employer" value={text('workplace')} placeholder="Company or employer name" error={fieldErrors['profileForm.workplace']} onChange={(value) => change('workplace', value)} />
                       <Field id="so-work-phone" label="Work phone" error={fieldErrors['profileForm.work_phone']}>

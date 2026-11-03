@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { BellIcon, DownloadIcon, Icon, MegaphoneIcon, SlidersHorizontalIcon, TriangleAlertIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '@/components/common/Checkbox';
-import { Input } from '@/components/common/Input';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
 import { SearchInput } from '@/components/common/SearchInput';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -25,6 +24,7 @@ import { INBOX_UPDATED_WINDOW_EVENT, openExportDownloadUrl } from '../../lib/rea
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { spaConfig } from '../../lib/spaConfig';
 import { BroadcastModal } from '../admin/BroadcastModal';
+import { DatePicker } from '@/components/common/DatePicker';
 
 /**
  * Shared notifications inbox. One page for Patient, Physio and Admin. Admin broadcast stays BroadcastModal.
@@ -320,12 +320,12 @@ export function NotificationsPage() {
                         <label className="flex flex-col gap-1">
                           <span className="sr-only">From</span>
                           From
-                          <Input type="date" id="notifications-custom-from" aria-label="From date" value={filters.from} onChange={(event) => changeFilters({ range: 'custom', from: event.target.value })} />
+                          <DatePicker id="notifications-custom-from" aria-label="From date" value={filters.from} onChange={(value) => changeFilters({ range: 'custom', from: value })} />
                         </label>
                         <label className="flex flex-col gap-1">
                           <span className="sr-only">To</span>
                           To
-                          <Input type="date" id="notifications-custom-to" aria-label="To date" value={filters.to} onChange={(event) => changeFilters({ range: 'custom', to: event.target.value })} />
+                          <DatePicker id="notifications-custom-to" aria-label="To date" value={filters.to} onChange={(value) => changeFilters({ range: 'custom', to: value })} />
                         </label>
                         <Button variant="secondary" type="button" onClick={() => changeFilters({ range: 'all_time', from: '', to: '' })}>
                           Clear range

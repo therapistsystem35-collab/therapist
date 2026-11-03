@@ -1,24 +1,33 @@
-import { Text } from '@/components/common/Text';
-import { Select } from '@/components/common/Select';
-import { Button } from '@/components/common/Button';
 import { useMemo, useState } from 'react';
-import { CheckIcon, ChevronDownIcon, CircleCheckIcon, DatabaseIcon, LayersIcon, SearchIcon, UsersIcon, XIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Alert } from '@/components/common/Alert';
+import { Badge, type BadgeTone } from '@/components/common/Badge';
+import { Button } from '@/components/common/Button';
+import { Card } from '@/components/common/Card';
+import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
+import { DescriptionList } from '@/components/common/DescriptionList';
+import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
+import { EmptyState } from '@/components/common/EmptyState';
+import { FilterSelect } from '@/components/common/FilterSelect';
+import { InlineLink } from '@/components/common/InlineLink';
+import { Meter } from '@/components/common/Meter';
+import { Pagination } from '@/components/common/Pagination';
+import { PricingCard } from '@/components/common/PricingCard';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { Tabs } from '@/components/common/Tabs';
+import { Text } from '@/components/common/Text';
+import { ChevronDownIcon, LayersIcon, SearchIcon } from '@/components/common/icons';
+import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
+import { Page } from '@/components/common/layout/Page';
+import { PageHeader } from '@/components/common/layout/PageHeader';
+import { Toolbar } from '@/components/common/layout/Toolbar';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { EmptyState } from '@/components/common/EmptyState';
-import { Pagination } from '@/components/common/Pagination';
 import { api } from '../../lib/api/client';
 import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
-import { Page } from '@/components/common/layout/Page';
-import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Alert } from '@/components/common/Alert';
-import { Card } from '@/components/common/Card';
-import { Meter } from '@/components/common/Meter';
-import { Stack } from '@/components/common/layout/layout';
 
 type Period = {
   available?: boolean;
@@ -136,7 +145,6 @@ export function SubscriptionPage() {
   const [plansOpen, setPlansOpen] = useState(false);
   const [pending, setPending] = useState<Plan | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
-  const [manageOpen, setManageOpen] = useState(false);
   const [thankYou, setThankYou] = useState<ThankYou | null>(null);
   const [order, setOrder] = useState('newest');
   const [date, setDate] = useState('all');
@@ -190,325 +198,319 @@ export function SubscriptionPage() {
   const newPatients = useMemo(() => (data?.trends.patients.values ?? []).reduce((sum, value) => sum + Number(value || 0), 0), [data]);
   const meter = (used: number, percent: number | null) => (used > 0 && percent !== null ? Math.max(2, percent) : (percent ?? 0));
 
+  const statusTone = (variant: string): BadgeTone => (variant === 'success' ? 'success' : variant === 'danger' ? 'danger' : 'neutral');
+  const accountStatus = data?.account.is_cancelled_grace_period ? 'Cancelled' : data?.account.has_active_subscription ? 'Current plan' : 'Expired';
+  const historyColumns: DataTableColumn<HistoryRow>[] = [
+    { key: 'plan', header: 'Plan', render: (row) => <span title={row.plan_name.title || undefined}>{row.record_type === 'validity_days' ? 'Bonus days' : row.plan_name.text}</span> },
+    { key: 'duration', header: 'Duration' },
+    { key: 'total_price', header: 'Total price', align: 'end' },
+    { key: 'discount', header: 'Discount', hideBelow: 'lg', render: (row) => <span title={row.discount.title || undefined}>{row.discount.text}</span> },
+    { key: 'status', header: 'Status', render: (row) => <Badge tone={statusTone(row.status_variant)}>{row.status_label}</Badge> },
+    {
+      key: 'date',
+      header: 'Date',
+      render: (row) => (row.date_label ? (
+        <span className="flex flex-col">
+          <span>{row.date_label}</span>
+          <Text as="span" tone="muted" size="label">{row.time_label}</Text>
+        </span>
+      ) : '—'),
+    },
+    {
+      key: 'actions',
+      header: <span className="sr-only">Actions</span>,
+      align: 'end',
+      render: (row) => (row.record_type === 'validity_days' && row.has_notes ? (
+        <Button variant="ghost" size="sm" type="button" aria-label="View bonus days note" onClick={() => setNote(row.notes_full)}>Note</Button>
+      ) : null),
+    },
+  ];
+
   return (
     <Page>
-      <Stack gap="6">
-        <PageHeader
-          title="Subscription"
-          subtitle="Manage your plan, usage, and billing history."
-          actions={
-            data?.plans_purchase_enabled ? (
-              <Button variant="secondary" type="button" onClick={() => setPlansOpen(true)}>Change plan</Button>
+      <PageHeader
+        title="Subscription"
+        subtitle="Manage your plan, usage, and billing history."
+        actions={
+          data?.plans_purchase_enabled ? (
+            <Button variant="secondary" type="button" onClick={() => setPlansOpen(true)}>Change plan</Button>
+          ) : (
+            <Text tone="muted">Plan changes are unavailable right now.</Text>
+          )
+        }
+      />
+      {data?.whish_flash ? (
+        <Alert tone={data.whish_flash.type === 'error' ? 'danger' : 'success'}>{data.whish_flash.message}</Alert>
+      ) : null}
+
+      <Tabs
+        label="Subscription sections"
+        value={tab}
+        onChange={(id) => setTab(id as 'plan' | 'history')}
+        tabs={[{ id: 'plan', label: 'Plan' }, { id: 'history', label: 'Subscription history' }]}
+      >
+        {tab === 'plan' && data ? (
+          <Stack gap="6">
+            {current ? (
+              <Card
+                title={current.plan_name}
+                subtitle={current.duration_months === 12 ? current.supporting_price_label : (current.duration_months ?? 0) > 0 ? 'Billed monthly' : undefined}
+                actions={data.account.can_cancel_subscription ? (
+                  <DropdownMenu
+                    label="Manage subscription"
+                    trigger={<Button variant="secondary" type="button" icon={<ChevronDownIcon aria-hidden="true" />}>Manage</Button>}
+                  >
+                    <DropdownMenuItem tone="danger" onSelect={() => setCancelOpen(true)}>Cancel subscription</DropdownMenuItem>
+                  </DropdownMenu>
+                ) : undefined}
+              >
+                <Stack gap="4">
+                  <Cluster>
+                    <Badge tone={data.account.has_active_subscription && !data.account.is_cancelled_grace_period ? 'success' : data.account.is_cancelled_grace_period ? 'warning' : 'danger'}>{accountStatus}</Badge>
+                    <Text weight="semibold">{current.display_price_label} <Text as="span" tone="muted" weight="regular">/ month</Text></Text>
+                  </Cluster>
+                  <DescriptionList
+                    columns={2}
+                    items={[
+                      { label: 'Access until', value: data.account.subscription_ends_at_label ?? '—' },
+                      ...(data.account.has_active_subscription && days !== null
+                        ? [{ label: 'Time left', value: days === 0 ? 'Ends today' : `${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'}` }]
+                        : []),
+                    ]}
+                  />
+                  {data.account.has_active_subscription && days !== null ? <Meter value={termUsed} label="Subscription term used" /> : null}
+                  {data.account.is_cancelled_grace_period ? (
+                    <Alert tone="warning">Your plan was cancelled. Access continues through the date above.</Alert>
+                  ) : null}
+                </Stack>
+              </Card>
             ) : (
-              <Text tone="muted">Plan changes are unavailable right now.</Text>
-            )
-          }
-        />
-        {data?.whish_flash ? (
-          <Alert tone={data.whish_flash.type === 'error' ? 'danger' : 'success'}>{data.whish_flash.message}</Alert>
-        ) : null}
-        <div className="flex flex-col gap-4">
-        <div role="tablist" aria-label="Subscription sections">
-          <Button variant="secondary" type="button" id="billing-tab-plan" role="tab" aria-selected={tab === 'plan'} onClick={() => setTab('plan')}>Plan</Button>
-          <span aria-hidden="true" />
-          <Button variant="secondary" type="button" id="billing-tab-history" role="tab" aria-selected={tab === 'history'} onClick={() => setTab('history')}>Subscription history</Button>
-        </div>
-        {tab === 'plan' && data && (
-          <div id="billing-panel-plan" role="tabpanel" aria-labelledby="billing-tab-plan">
-            <div aria-label="Subscription overview">
-              {current ? (
-                <section aria-labelledby="active-subscription-heading">
-                  <div>
-                    <div>
-                      <div>
-                        <h2 id="active-subscription-heading">{current.plan_name}</h2>
-                        <span>
-                          {data.account.is_cancelled_grace_period ? 'Cancelled' : data.account.has_active_subscription ? 'Current plan' : 'Expired'}
-                        </span>
-                      </div>
-                      <p>{current.display_price_label} <span>/ month</span></p>
-                      {current.duration_months === 12 ? <p>{current.supporting_price_label}</p> : (current.duration_months ?? 0) > 0 && <p>billed monthly</p>}
-                    </div>
-                    {data.account.can_cancel_subscription && (
-                      <div>
-                        <Button variant="secondary" type="button" aria-expanded={manageOpen} aria-controls="billing-manage-menu" onClick={() => setManageOpen((open) => !open)}>
-                          <span>Manage</span>
-                          <ChevronDownIcon aria-hidden="true" />
-                        </Button>
-                        {manageOpen && (
-                          <div id="billing-manage-menu">
-                            <Button variant="danger" type="button" onClick={() => { setManageOpen(false); setCancelOpen(true); }}>Cancel subscription</Button>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <div>
-                      <p>Access until</p>
-                      <p>{data.account.subscription_ends_at_label ?? '—'}</p>
-                    </div>
-                    {data.account.has_active_subscription && days !== null && <p>{days === 0 ? 'Ends today' : `${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'} left`}</p>}
-                  </div>
-                  {data.account.has_active_subscription && days !== null && (
-                    <Meter value={termUsed} label="Subscription term used" />
-                  )}
-                  {data.account.is_cancelled_grace_period && <p>Your plan was cancelled. Access continues through the date above.</p>}
-                </section>
-              ) : (
-                <section aria-labelledby="active-subscription-heading">
-                  <h2 id="active-subscription-heading">No active plan</h2>
-                  <p>{data.plans_purchase_enabled ? 'Choose a plan to unlock full account access.' : 'Plan changes are unavailable right now. Please check back soon.'}</p>
-                </section>
-              )}
-              <section aria-labelledby="billing-usage-heading">
-                <div>
-                  <div>
-                    <h2 id="billing-usage-heading">Usage</h2>
-                    <p>Your current plan capacity at a glance.</p>
-                  </div>
-                </div>
-                <div>
-                  <Card>
-                    <div>
-                      <div>
-                        <p>Patients</p>
-                        <p>{patients?.summary_label}</p>
-                      </div>
-                      <span aria-hidden="true"><UsersIcon /></span>
-                    </div>
-                    {patients?.is_unlimited ? <p>No patient limit on your account.</p> : patients?.percent !== null && patients ? (
+              <EmptyState
+                title="No active plan"
+                description={data.plans_purchase_enabled ? 'Choose a plan to unlock full account access.' : 'Plan changes are unavailable right now. Please check back soon.'}
+                icon={LayersIcon}
+                action={data.plans_purchase_enabled ? <Button variant="primary" type="button" onClick={() => setPlansOpen(true)}>Choose a plan</Button> : undefined}
+              />
+            )}
+
+            <Stack gap="3">
+              <div>
+                <Text as="h2" size="base" weight="semibold">Usage</Text>
+                <Text tone="muted" size="sm">Your current plan capacity at a glance.</Text>
+              </div>
+              <Grid>
+                <Card title="Patients" subtitle={patients?.summary_label}>
+                  <Stack gap="2">
+                    {patients?.is_unlimited ? (
+                      <Text tone="muted" size="sm">No patient limit on your account.</Text>
+                    ) : patients?.percent !== null && patients ? (
                       <>
                         <Meter value={meter(patients.used ?? 0, patients.percent)} label="Patient capacity used" />
-                        <p>{(data.patient_capacity.extra ?? 0) > 0 && data.patient_capacity.base !== null ? `${data.patient_capacity.base.toLocaleString('en-US')} plan + ${data.patient_capacity.extra.toLocaleString('en-US')} extra` : `${patients.percent}% of your patient limit`}</p>
-                      </>
-                    ) : <p>{patients?.used_label} patients on your account.</p>}
-                    <p><strong>{newPatients.toLocaleString('en-US')}</strong> new {newPatients === 1 ? 'patient' : 'patients'} in the last 30 days</p>
-                  </Card>
-                  <Card>
-                    <div>
-                      <div>
-                        <p>Storage</p>
-                        <p>{storage?.summary_label}</p>
-                      </div>
-                      <span aria-hidden="true"><DatabaseIcon /></span>
-                    </div>
-                    {storage?.is_unlimited ? <p>No storage limit on your account.</p> : storage?.percent !== null && storage ? (
-                      <>
-                        <Meter value={meter(storage.used_bytes ?? 0, storage.percent)} label="Storage capacity used" />
-                        <p>{storage.percent}% of your storage limit</p>
-                      </>
-                    ) : <p>{storage?.used_label} used.</p>}
-                  </Card>
-                </div>
-              </section>
-            </div>
-          </div>
-        )}
-        {tab === 'history' && (
-          <section id="billing-panel-history" role="tabpanel" aria-labelledby="billing-tab-history">
-            <div>
-              <h2 id="billing-history-heading">Subscription history</h2>
-              <p>Past subscriptions and bonus days recorded on your account.</p>
-            </div>
-            <div>
-              {(history.data?.history_total ?? 0) >= 10 && (
-                <div role="search" aria-label="Filter subscription history">
-                  <label><span>Show</span>
-                    <Select value={recordType} onChange={(event) => { setRecordType(event.target.value); setPage(1); }}><option value="all">All records</option><option value="subscriptions">Subscriptions only</option><option value="validity_days">Bonus days only</option></Select>
-                  </label>
-                  <label><span>Order</span>
-                    <Select value={order} onChange={(event) => { setOrder(event.target.value); setPage(1); }}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></Select>
-                  </label>
-                  <label><span>Date</span>
-                    <Select value={date} onChange={(event) => { setDate(event.target.value); setPage(1); }}><option value="all">All dates</option>{history.data?.dates.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select>
-                  </label>
-                  <Button variant="secondary" type="button" onClick={() => { setOrder('newest'); setDate('all'); setRecordType('all'); setPage(1); }}>Clear filters</Button>
-                </div>
-              )}
-              {history.isFetching && <div role="status"><span aria-hidden="true" /><span>Updating history…</span></div>}
-              {(history.data?.rows.length ?? 0) === 0 && !history.isLoading ? (
-                (history.data?.history_total ?? 0) === 0
-                  ? <EmptyState title="No subscription history yet" description="Your plan changes, renewals, and bonus days will appear here." icon={LayersIcon} />
-                  : <EmptyState title="No records match" description="Try adjusting or clearing your filters." icon={SearchIcon} />
-              ) : (
-                <div>
-                  <table>
-                    <thead><tr><th>Plan</th><th>Duration</th><th>Total price</th><th>Discount</th><th>Status</th><th>Date</th><th><span className="sr-only">Actions</span></th></tr></thead>
-                    <tbody>
-                      {history.data?.rows.map((row) => {
-                        const bonus = row.record_type === 'validity_days';
-                        return (
-                          <tr key={`${row.record_type}-${row.id}`}>
-                            <td data-label="Plan"><span title={row.plan_name.title || undefined}>{bonus ? 'Bonus days' : row.plan_name.text}</span></td>
-                            <td data-label="Duration"><span>{row.duration}</span></td>
-                            <td data-label="Total price"><span>{row.total_price}</span></td>
-                            <td data-label="Discount"><span title={row.discount.title || undefined}>{row.discount.text}</span></td>
-                            <td data-label="Status"><span>{row.status_label}</span></td>
-                            <td data-label="Date">{row.date_label ? <><span>{row.date_label}</span><span>{row.time_label}</span></> : <span>—</span>}</td>
-                            <td data-label="Actions">{bonus && row.has_notes && <Button variant="secondary" type="button" aria-label="View bonus days note" onClick={() => setNote(row.notes_full)}>Note</Button>}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              {history.data && history.data.meta.last_page > 1 && (
-                <div>
-                  <Pagination variant="numbered" total={history.data.meta.total} perPage={history.data.meta.per_page} currentPage={history.data.meta.current_page} lastPage={history.data.meta.last_page} onPage={setPage} label="records" />
-                </div>
-              )}
-            </div>
-          </section>
-        )}
-        </div>
-
-      <FormModal title="Change plan" subtitle="Choose a billing period, then select a plan." dialogId="change-plan" size="wide" open={plansOpen} onClose={() => setPlansOpen(false)}>
-        <div>
-          {data?.subscribe_locked && (
-            <div role="status">
-              <div>
-                <p>Renewal locked</p>
-                <p>{data.subscribe_locked_message}</p>
-                <Button variant="secondary" type="button" onClick={() => { setPlansOpen(false); setCancelOpen(true); }}>Cancel subscription to change plan</Button>
-              </div>
-            </div>
-          )}
-          <div>
-            <div role="group" aria-label="Billing period">
-              {(data?.periods ?? [1, 12]).map((value) => (
-                <Button variant="secondary" key={value} type="button" aria-pressed={months === value} onClick={() => setMonths(value)}>
-                  <span>{value === 1 ? 'Monthly' : 'Yearly'}</span>
-                  {value === 12 && (data?.maximum_yearly_saving ?? 0) > 0 && <span>Save {data?.maximum_yearly_saving}%</span>}
-                </Button>
-              ))}
-            </div>
-          </div>
-          {(data?.plans.length ?? 0) === 0 ? <EmptyState title="No plans available" description="Paid subscription plans will appear here when they are available." icon={LayersIcon} /> : (
-            <div aria-live="polite">
-              {data?.plans.map((plan) => {
-                const period = periodOf(plan, months);
-                const currentPlan = data.account.current_plan_id === plan.id;
-                return (
-                  <article key={plan.id} aria-label={`${plan.name} plan card`}>
-                    <div>
-                      <h3>{plan.name}</h3>
-                      {currentPlan ? <span>Current plan</span> : plan.tier === 'basic' && <span>Recommended</span>}
-                    </div>
-                    <div aria-label="Price for selected period">
-                      {period?.available ? (
-                        <div>
-                          <div>
-                            {period.has_discount && <span>{displayLabel(period, false)}</span>}
-                            <span>{displayLabel(period, !!period.has_discount)}</span>
-                            <span>/ month</span>
-                          </div>
-                          <p>{billingSummary(period, months)}</p>
-                          {period.has_discount && <p>{discountPill(period)}</p>}
-                        </div>
-                      ) : (
-                        <div>
-                          <p>Not offered</p>
-                          <p>This plan is not available for {periodLabel(months)}.</p>
-                        </div>
-                      )}
-                    </div>
-                    {period?.available && <Button variant="secondary" type="button" disabled={data.subscribe_locked || currentPlan} onClick={() => { if (!data.subscribe_locked && !currentPlan) { setPlansOpen(false); setPending(plan); } }}>{currentPlan ? 'Your current plan' : `Switch to ${plan.name}`}</Button>}
-                    <div aria-hidden="true" />
-                    <ul aria-label={`${plan.name} plan features`}>
-                      {plan.features.map((feature) => (
-                        <li key={feature.text}>
-                          {feature.tone === 'unavailable' ? <XIcon aria-hidden="true" /> : <CheckIcon aria-hidden="true" />}
-                          <span>{feature.text}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-          <p>Running a clinic? <a href={data?.contact_url}>Contact us for a custom setup.</a></p>
-        </div>
-      </FormModal>
-
-      <FormModal title="Confirm subscription" subtitle="Review your plan before continuing." dialogId="subscribe" open={pending !== null} locked={subscribe.isPending} onClose={() => { if (!subscribe.isPending) setPending(null); }}>
-        {pending && data && (
-          <>
-            <div>
-              <div>
-                <p>Plan summary</p>
-                <Summary plan={pending} months={months} />
-                <div role="note">
-                  <p>Before you confirm</p>
-                  <ul>
-                    {data.account.has_active_subscription ? (
-                      <>
-                        <li>Your current plan (<strong>{data.account.current_plan_name ?? 'your current plan'}</strong>) will be <strong>cancelled immediately</strong> when you confirm.</li>
-                        <li>Any remaining time on your current subscription <strong>will not carry over</strong>.</li>
-                        <li>Your new <strong>{pending.name}</strong> plan starts today; access continues until <strong>{newAccessEnds(months)}</strong>.</li>
-                        <li>Patient and storage limits will update to match the new plan.</li>
+                        <Text tone="muted" size="sm">{(data.patient_capacity.extra ?? 0) > 0 && data.patient_capacity.base !== null ? `${data.patient_capacity.base.toLocaleString('en-US')} plan + ${data.patient_capacity.extra.toLocaleString('en-US')} extra` : `${patients.percent}% of your patient limit`}</Text>
                       </>
                     ) : (
-                      <>
-                        <li>Your new plan starts today and runs for <strong>{periodLabel(months)}</strong>.</li>
-                        <li>Access continues until <strong>{newAccessEnds(months)}</strong>.</li>
-                        <li>Your patient and storage limits will be set to this plan&apos;s caps.</li>
-                      </>
+                      <Text tone="muted" size="sm">{patients?.used_label} patients on your account.</Text>
                     )}
-                    <li>Demo checkout completes instantly — no card required. A real payment gateway can be connected later.</li>
-                  </ul>
-                </div>
+                    <Text size="sm"><strong>{newPatients.toLocaleString('en-US')}</strong> new {newPatients === 1 ? 'patient' : 'patients'} in the last 30 days</Text>
+                  </Stack>
+                </Card>
+                <Card title="Storage" subtitle={storage?.summary_label}>
+                  <Stack gap="2">
+                    {storage?.is_unlimited ? (
+                      <Text tone="muted" size="sm">No storage limit on your account.</Text>
+                    ) : storage?.percent !== null && storage ? (
+                      <>
+                        <Meter value={meter(storage.used_bytes ?? 0, storage.percent)} label="Storage capacity used" />
+                        <Text tone="muted" size="sm">{storage.percent}% of your storage limit</Text>
+                      </>
+                    ) : (
+                      <Text tone="muted" size="sm">{storage?.used_label} used.</Text>
+                    )}
+                  </Stack>
+                </Card>
+              </Grid>
+            </Stack>
+          </Stack>
+        ) : null}
+
+        {tab === 'history' ? (
+          <Stack gap="4">
+            <div>
+              <Text as="h2" size="base" weight="semibold">Subscription history</Text>
+              <Text tone="muted" size="sm">Past subscriptions and bonus days recorded on your account.</Text>
+            </div>
+            {(history.data?.history_total ?? 0) >= 10 ? (
+              <Toolbar
+                filters={
+                  <>
+                    <FilterSelect label="Show" value={recordType} onChange={(value) => { setRecordType(value); setPage(1); }} options={[{ value: 'all', label: 'All records' }, { value: 'subscriptions', label: 'Subscriptions only' }, { value: 'validity_days', label: 'Bonus days only' }]} />
+                    <FilterSelect label="Order" value={order} onChange={(value) => { setOrder(value); setPage(1); }} options={[{ value: 'newest', label: 'Newest first' }, { value: 'oldest', label: 'Oldest first' }]} />
+                    <FilterSelect label="Date" value={date} onChange={(value) => { setDate(value); setPage(1); }} options={[{ value: 'all', label: 'All dates' }, ...(history.data?.dates ?? [])]} />
+                  </>
+                }
+                actions={<Button variant="ghost" type="button" onClick={() => { setOrder('newest'); setDate('all'); setRecordType('all'); setPage(1); }}>Clear filters</Button>}
+              />
+            ) : null}
+            {(history.data?.rows.length ?? 0) === 0 && !history.isLoading ? (
+              (history.data?.history_total ?? 0) === 0
+                ? <EmptyState title="No subscription history yet" description="Your plan changes, renewals, and bonus days will appear here." icon={LayersIcon} />
+                : <EmptyState title="No records match" description="Try adjusting or clearing your filters." icon={SearchIcon} />
+            ) : (
+              <DataTable
+                columns={historyColumns}
+                rows={history.data?.rows ?? []}
+                loading={history.isFetching}
+                rowKey={(row) => `${row.record_type}-${row.id}`}
+              />
+            )}
+            {history.data && history.data.meta.last_page > 1 ? (
+              <Pagination variant="numbered" total={history.data.meta.total} perPage={history.data.meta.per_page} currentPage={history.data.meta.current_page} lastPage={history.data.meta.last_page} onPage={setPage} label="records" />
+            ) : null}
+          </Stack>
+        ) : null}
+      </Tabs>
+
+      <FormModal title="Change plan" subtitle="Choose a billing period, then select a plan." dialogId="change-plan" size="wide" open={plansOpen} onClose={() => setPlansOpen(false)}>
+        {data?.subscribe_locked ? (
+          <Alert tone="warning" title="Renewal locked">
+            <Stack gap="2">
+              <span>{data.subscribe_locked_message}</span>
+              <div>
+                <Button variant="secondary" type="button" onClick={() => { setPlansOpen(false); setCancelOpen(true); }}>Cancel subscription to change plan</Button>
               </div>
-            </div>
-            <div>
-              <Button variant="secondary" type="button" disabled={subscribe.isPending} onClick={() => setPending(null)}>Cancel</Button>
-              <Button variant="primary" type="button" disabled={subscribe.isPending} onClick={() => subscribe.mutate(pending)} busy={subscribe.isPending} busyLabel="Processing…">Confirm & subscribe</Button>
-            </div>
-          </>
+            </Stack>
+          </Alert>
+        ) : null}
+        <SegmentedControl
+          label="Billing period"
+          value={String(months)}
+          onChange={(value) => setMonths(Number(value))}
+          options={(data?.periods ?? [1, 12]).map((value) => ({
+            value: String(value),
+            label: value === 12 && (data?.maximum_yearly_saving ?? 0) > 0 ? `Yearly · save ${data?.maximum_yearly_saving}%` : value === 1 ? 'Monthly' : 'Yearly',
+          }))}
+        />
+        {(data?.plans.length ?? 0) === 0 ? (
+          <EmptyState title="No plans available" description="Paid subscription plans will appear here when they are available." icon={LayersIcon} />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-live="polite">
+            {data?.plans.map((plan) => {
+              const period = periodOf(plan, months);
+              const currentPlan = data.account.current_plan_id === plan.id;
+              return (
+                <PricingCard
+                  key={plan.id}
+                  name={plan.name}
+                  current={currentPlan}
+                  badge={plan.tier === 'basic' ? 'Recommended' : undefined}
+                  price={period?.available ? (
+                    <>
+                      {period.has_discount ? <><s>{displayLabel(period, false)}</s>{' '}</> : null}
+                      {displayLabel(period, !!period.has_discount)} <Text as="span" tone="muted" size="sm" weight="regular">/ month</Text>
+                    </>
+                  ) : 'Not offered'}
+                  priceNote={period?.available ? (
+                    <>
+                      <span>{billingSummary(period, months)}</span>
+                      {period.has_discount ? <span>{discountPill(period)}</span> : null}
+                    </>
+                  ) : <span>This plan is not available for {periodLabel(months)}.</span>}
+                  features={plan.features.map((feature) => ({ label: feature.text, included: feature.tone !== 'unavailable' }))}
+                  action={period?.available ? (
+                    <Button variant={currentPlan ? 'secondary' : 'primary'} type="button" disabled={data.subscribe_locked || currentPlan} onClick={() => { if (!data.subscribe_locked && !currentPlan) { setPlansOpen(false); setPending(plan); } }}>
+                      {currentPlan ? 'Your current plan' : `Switch to ${plan.name}`}
+                    </Button>
+                  ) : undefined}
+                />
+              );
+            })}
+          </div>
         )}
+        <Text tone="muted" size="sm">Running a clinic? <InlineLink href={data?.contact_url ?? '#'}>Contact us for a custom setup.</InlineLink></Text>
       </FormModal>
 
-      <FormModal title="Cancel subscription" subtitle="Please review before confirming." dialogId="cancel-subscription" open={cancelOpen} locked={cancel.isPending} onClose={() => { if (!cancel.isPending) setCancelOpen(false); }}>
-        <div>
-          <div>
-            <div role="alert">
-              <p>What happens when you cancel</p>
-              <ul>
-                <li>You will lose any remaining days from your current paid subscription period.</li>
-                <li>Your access will continue for <strong>{data?.account.cancellation_grace_ends_at_label}</strong> (7 days from today) so you can renew or choose another plan.</li>
-                <li>This action cannot be undone.</li>
+      <FormModal
+        title="Confirm subscription"
+        subtitle="Review your plan before continuing."
+        dialogId="subscribe"
+        open={pending !== null}
+        locked={subscribe.isPending}
+        busy={subscribe.isPending}
+        busyLabel="Processing…"
+        submitLabel="Confirm & subscribe"
+        cancelLabel="Cancel"
+        onSubmit={() => { if (pending) subscribe.mutate(pending); }}
+        onClose={() => { if (!subscribe.isPending) setPending(null); }}
+      >
+        {pending && data ? (
+          <>
+            <Summary plan={pending} months={months} />
+            <Alert tone="neutral" title="Before you confirm">
+              <ul className="flex flex-col gap-1">
+                {data.account.has_active_subscription ? (
+                  <>
+                    <li>Your current plan (<strong>{data.account.current_plan_name ?? 'your current plan'}</strong>) will be <strong>cancelled immediately</strong> when you confirm.</li>
+                    <li>Any remaining time on your current subscription <strong>will not carry over</strong>.</li>
+                    <li>Your new <strong>{pending.name}</strong> plan starts today; access continues until <strong>{newAccessEnds(months)}</strong>.</li>
+                    <li>Patient and storage limits will update to match the new plan.</li>
+                  </>
+                ) : (
+                  <>
+                    <li>Your new plan starts today and runs for <strong>{periodLabel(months)}</strong>.</li>
+                    <li>Access continues until <strong>{newAccessEnds(months)}</strong>.</li>
+                    <li>Your patient and storage limits will be set to this plan&apos;s caps.</li>
+                  </>
+                )}
+                <li>Demo checkout completes instantly — no card required. A real payment gateway can be connected later.</li>
               </ul>
-            </div>
-          </div>
-        </div>
-        <div>
-          <Button variant="secondary" type="button" disabled={cancel.isPending} onClick={() => setCancelOpen(false)}>Keep subscription</Button>
-          <Button variant="danger" type="button" disabled={cancel.isPending} onClick={() => cancel.mutate()} busy={cancel.isPending} busyLabel="Cancelling…">Confirm cancellation</Button>
-        </div>
+            </Alert>
+          </>
+        ) : null}
       </FormModal>
 
-      <ConfirmModal title="Thank you!" subtitle="Your subscription is active." dialogId="subscribe-thank-you" variant="celebration" open={thankYou !== null} onClose={() => setThankYou(null)}  onConfirm={() => setThankYou(null)}>
-        {thankYou && (
-          <div>
-            <div aria-hidden="true"><CircleCheckIcon /></div>
-            <p>Thanks for subscribing to <strong>{thankYou.planName || 'your plan'}</strong>. Your access is ready to use.</p>
-            <div>
-              <div><span>Plan</span><span>{thankYou.planName}</span></div>
-              <div><span>Billing period</span><span>{thankYou.periodLabel}</span></div>
-              {thankYou.totalLabel && <div><span>Total paid</span><span>{thankYou.totalLabel}</span></div>}
-              {thankYou.endsAtLabel && <div><span>Access until</span><span>{thankYou.endsAtLabel}</span></div>}
-            </div>
-            <p>Demo checkout completed instantly. A real payment gateway can be connected later — your plan limits and renewal date are already applied.</p>
-          </div>
-        )}
+      <ConfirmModal
+        title="Cancel subscription"
+        subtitle="Please review before confirming."
+        dialogId="cancel-subscription"
+        variant="danger"
+        open={cancelOpen}
+        locked={cancel.isPending}
+        busy={cancel.isPending}
+        busyLabel="Cancelling…"
+        confirmLabel="Confirm cancellation"
+        cancelLabel="Keep subscription"
+        onConfirm={() => cancel.mutate()}
+        onClose={() => { if (!cancel.isPending) setCancelOpen(false); }}
+      >
+        <Alert tone="danger" title="What happens when you cancel">
+          <ul className="flex flex-col gap-1">
+            <li>You will lose any remaining days from your current paid subscription period.</li>
+            <li>Your access will continue for <strong>{data?.account.cancellation_grace_ends_at_label}</strong> (7 days from today) so you can renew or choose another plan.</li>
+            <li>This action cannot be undone.</li>
+          </ul>
+        </Alert>
       </ConfirmModal>
 
-      <ConfirmModal title="Bonus days note" subtitle="Details for these bonus days." dialogId="validity-note" open={note !== null} onClose={() => setNote(null)}  onConfirm={() => setNote(null)}>
-        <p>{note}</p>
+      <ConfirmModal title="Thank you!" subtitle="Your subscription is active." dialogId="subscribe-thank-you" variant="celebration" open={thankYou !== null} onClose={() => setThankYou(null)} onConfirm={() => setThankYou(null)}>
+        {thankYou ? (
+          <Stack gap="3">
+            <Text>Thanks for subscribing to <strong>{thankYou.planName || 'your plan'}</strong>. Your access is ready to use.</Text>
+            <DescriptionList
+              items={[
+                { label: 'Plan', value: thankYou.planName },
+                { label: 'Billing period', value: thankYou.periodLabel },
+                ...(thankYou.totalLabel ? [{ label: 'Total paid', value: thankYou.totalLabel }] : []),
+                ...(thankYou.endsAtLabel ? [{ label: 'Access until', value: thankYou.endsAtLabel }] : []),
+              ]}
+            />
+            <Text tone="muted" size="sm">Demo checkout completed instantly. A real payment gateway can be connected later — your plan limits and renewal date are already applied.</Text>
+          </Stack>
+        ) : null}
       </ConfirmModal>
-      </Stack>
+
+      <ConfirmModal title="Bonus days note" subtitle="Details for these bonus days." dialogId="validity-note" open={note !== null} onClose={() => setNote(null)} onConfirm={() => setNote(null)}>
+        <Text preWrap>{note}</Text>
+      </ConfirmModal>
     </Page>
   );
 }
@@ -516,16 +518,21 @@ export function SubscriptionPage() {
 function Summary({ plan, months }: { plan: Plan; months: number }) {
   const period = periodOf(plan, months);
   return (
-    <div>
-      <div><span>Plan</span><span>{plan.name}</span></div>
-      {plan.desc && <div><span>Description</span><span>{plan.desc}</span></div>}
-      <div><span>Billing period</span><span>{periodLabel(months)}</span></div>
-      <div><span>Total due</span><span>{period?.has_discount ? <><span>{period.base_total_label}</span> {period.discounted_total_label}</> : period?.base_total_label}</span></div>
-      {months === 12 && <div><span>Display rate</span><span>{period?.has_discount ? <><span>{displayLabel(period, false)}</span> {displayLabel(period, true)} / month</> : `${displayLabel(period, false)} / month`}</span></div>}
-      {plan.active_discount && <div><span>Discount</span><span>{plan.active_discount.label}{!period?.has_discount && <span> (applies to {plan.active_discount.periods_label || ''})</span>}</span></div>}
-      <div><span>Max patients</span><span>Up to {Number(plan.max_patients || 0).toLocaleString()}</span></div>
-      <div><span>Storage</span><span>{plan.max_storage_label}</span></div>
-    </div>
-  
+    <DescriptionList
+      items={[
+        { label: 'Plan', value: plan.name },
+        ...(plan.desc ? [{ label: 'Description', value: plan.desc }] : []),
+        { label: 'Billing period', value: periodLabel(months) },
+        { label: 'Total due', value: period?.has_discount ? <><s>{period.base_total_label}</s> {period.discounted_total_label}</> : period?.base_total_label },
+        ...(months === 12
+          ? [{ label: 'Display rate', value: period?.has_discount ? <><s>{displayLabel(period, false)}</s> {displayLabel(period, true)} / month</> : `${displayLabel(period, false)} / month` }]
+          : []),
+        ...(plan.active_discount
+          ? [{ label: 'Discount', value: <>{plan.active_discount.label}{!period?.has_discount ? ` (applies to ${plan.active_discount.periods_label || ''})` : ''}</> }]
+          : []),
+        { label: 'Max patients', value: `Up to ${Number(plan.max_patients || 0).toLocaleString()}` },
+        { label: 'Storage', value: plan.max_storage_label },
+      ]}
+    />
   );
 }

@@ -1,14 +1,15 @@
 @import './app.css';
 
 [data-portal="patient"] {
-    --primary: #0ea5e9;
-    /* Text on the sky accent: white is 2.8:1 (fails WCAG AA); navy is 6.4:1 (Q6). */
-    --primary-foreground: #0f172a;
+    /* Q6: a deeper sky so white text on it passes WCAG AA (5.9:1; #0ea5e9 was 2.8:1). */
+    --primary: #0369a1;
 }
 
-/* Dark (also "system" on a dark OS): Physio dark's surfaces, the Patient sky accent kept (Q5). */
+/* Dark (also "system" on a dark OS): Physio dark's surfaces (Q5), with a sky accent that keeps white text at AA (Q6). */
 [data-portal="patient"][data-theme="dark"] {
     color-scheme: dark;
+    /* White on it 4.54:1; as text on the dark page 3.93:1 (no blue reaches 4.5 on both). */
+    --primary: #0a7cbc;
     --background: #0f172a;
     --foreground: #f8fafc;
     --card: #0f172a;

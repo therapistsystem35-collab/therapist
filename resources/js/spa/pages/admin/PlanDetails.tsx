@@ -25,6 +25,7 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type PlanEdit = {
   name: string;
@@ -335,7 +336,7 @@ function DiscountModal({ open, planId, types, onClose, onSaved }: { open: boolea
           <Input id="pd-discount-value" required inputMode="decimal" value={fields.discount_value} onChange={(event) => set({ discount_value: event.target.value })} />
         </Field>
         <Field id="pd-discount-expiry" label="Expiry date" error={errors.expiry_date}>
-          <Input id="pd-discount-expiry" type="date" value={fields.expiry_date} onChange={(event) => set({ expiry_date: event.target.value })} />
+          <DatePicker id="pd-discount-expiry" value={fields.expiry_date} onChange={(value) => set({ expiry_date: value })} />
         </Field>
         <Checkbox checked={fields.has_1_month} onCheckedChange={(checked) => set({ has_1_month: checked })} label="1 month" />
         <Checkbox checked={fields.has_12_month} onCheckedChange={(checked) => set({ has_12_month: checked })} label="12 months" />

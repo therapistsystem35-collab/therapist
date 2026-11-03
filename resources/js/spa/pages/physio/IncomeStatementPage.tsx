@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
-import { Input } from '@/components/common/Input';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
 import { Button } from '@/components/common/Button';
 import { ChartCard } from '@/components/common/ChartCard';
@@ -16,6 +15,7 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { toast } from '../../lib/toast/toast';
 import { incomeBreakdownChart, incomeSeriesChart } from './analysisCharts';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type Statement = {
   totalRevenue: number;
@@ -120,8 +120,8 @@ export function IncomeStatementPage() {
         onChange={(next) => next === 'custom' ? setPeriod('custom') : choosePeriod(next)}
         custom={(
           <div className="flex flex-wrap items-center gap-2">
-            <Input type="date" aria-label="From date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
-            <Input type="date" aria-label="To date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+            <DatePicker aria-label="From date" value={dateFrom} onChange={(value) => setDateFrom(value)} />
+            <DatePicker aria-label="To date" value={dateTo} onChange={(value) => setDateTo(value)} />
             <Button disabled={!dateFrom || !dateTo} busy={income.isFetching} onClick={() => { setAppliedFrom(dateFrom); setAppliedTo(dateTo); setCursor(null); }}>Apply</Button>
           </div>
         )}

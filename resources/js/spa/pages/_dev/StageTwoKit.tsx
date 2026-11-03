@@ -25,6 +25,7 @@ import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Timeline } from '@/components/common/Timeline';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { UploadZone } from '@/components/common/UploadZone';
+import { DatePicker } from '@/components/common/DatePicker';
 
 const STATUS = [
   { value: 'all', label: 'All' },
@@ -115,8 +116,8 @@ export function StageTwoKit() {
         onChange={setPeriod}
         custom={
           <div className="flex flex-wrap gap-3">
-            <Input id="kit-period-from" type="date" aria-label="From" />
-            <Input id="kit-period-to" type="date" aria-label="To" />
+            <DatePicker id="kit-period-from" aria-label="From" />
+            <DatePicker id="kit-period-to" aria-label="To" />
           </div>
         }
       />

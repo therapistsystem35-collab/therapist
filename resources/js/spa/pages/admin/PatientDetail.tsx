@@ -22,6 +22,7 @@ import { PanelLink } from '../../lib/navigation/PanelLink';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type Guardian = { id: string; name: string; phone_display: string; relationship: string; edit: { first_name: string; last_name: string; phone: string; relationship: string } };
 type Detail = {
@@ -211,7 +212,7 @@ function IdentityForm({ row, onDone, onCancel }: { row: Detail; onDone: () => vo
         <Field id="edit-first-name" label="First name" error={errors.first_name}><Input id="edit-first-name" value={fields.first_name} onChange={(event) => set('first_name', event.target.value)} /></Field>
         <Field id="edit-last-name" label="Last name" error={errors.last_name}><Input id="edit-last-name" value={fields.last_name} onChange={(event) => set('last_name', event.target.value)} /></Field>
         <Field id="edit-middle-name" label="Middle name" error={errors.middle_name}><Input id="edit-middle-name" value={fields.middle_name} onChange={(event) => set('middle_name', event.target.value)} /></Field>
-        <Field id="edit-dob" label="Date of birth" error={errors.date_of_birth}><Input id="edit-dob" type="date" value={fields.date_of_birth} onChange={(event) => set('date_of_birth', event.target.value)} /></Field>
+        <Field id="edit-dob" label="Date of birth" error={errors.date_of_birth}><DatePicker id="edit-dob" value={fields.date_of_birth} onChange={(value) => set('date_of_birth', value)} /></Field>
         <Field id="edit-gender" label="Gender" error={errors.gender}>
           <Select id="edit-gender" value={fields.gender} onChange={(event) => set('gender', event.target.value)}>
             <option value="">—</option>

@@ -15,6 +15,7 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Stack } from '@/components/common/layout/layout';
 import { PatientRecordNav } from './PatientRecordNav';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type Named = { id: string; name: string; since: string | null; since_label: string | null; notes: string | null };
 type Rehab = { id: string; condition: string; treatment_type: string | null; duration: string | null; clinic: string | null; notes: string | null };
@@ -272,7 +273,7 @@ function EditNamedRow({ index, form, setForm, errors, names, busy, onSave, onCan
         </div>
       </td>
       <td>
-        <Input type="date" value={form.since} onChange={(event) => setForm({ ...form, since: event.target.value })} />
+        <DatePicker value={form.since} onChange={(value) => setForm({ ...form, since: value })} />
         <FieldError errors={errors} name={names[1]} />
       </td>
       <td>
@@ -378,7 +379,7 @@ function SurgicalSection({ rows, patientId, onSaved }: { rows: Surgery[]; patien
             <tr>
               <td />
               <td><Input value={form.name} placeholder="Surgery name *" onChange={(event) => setForm({ ...form, name: event.target.value })} /><FieldError errors={errors} name={editing ? 'editForm_surgery_name' : 'form_surgery_name'} /></td>
-              <td><Input type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></td>
+              <td><DatePicker value={form.date} onChange={(value) => setForm({ ...form, date: value })} /></td>
               <td><Input value={form.hospital} placeholder="Hospital" onChange={(event) => setForm({ ...form, hospital: event.target.value })} /></td>
               <td><Input value={form.surgeon} placeholder="Surgeon" onChange={(event) => setForm({ ...form, surgeon: event.target.value })} /></td>
               <td><Textarea rows={3} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} /></td>
@@ -437,8 +438,8 @@ function MedicationSection({ rows, patientId, onSaved }: { rows: Medication[]; p
               <td><Input value={form.name} placeholder="Chronic medication name *" onChange={(event) => setForm({ ...form, name: event.target.value })} /><FieldError errors={errors} name={editing ? 'medEditForm_name' : 'medForm_name'} /></td>
               <td><Input value={form.dosage} placeholder="Dosage" onChange={(event) => setForm({ ...form, dosage: event.target.value })} /></td>
               <td><Input value={form.frequency} placeholder="Frequency" onChange={(event) => setForm({ ...form, frequency: event.target.value })} /></td>
-              <td><Input type="date" value={form.start} onChange={(event) => setForm({ ...form, start: event.target.value })} /></td>
-              <td><Input type="date" value={form.end} onChange={(event) => setForm({ ...form, end: event.target.value })} /><FieldError errors={errors} name={editing ? 'medEditForm_end_date' : 'medForm_end_date'} /></td>
+              <td><DatePicker value={form.start} onChange={(value) => setForm({ ...form, start: value })} /></td>
+              <td><DatePicker value={form.end} onChange={(value) => setForm({ ...form, end: value })} /><FieldError errors={errors} name={editing ? 'medEditForm_end_date' : 'medForm_end_date'} /></td>
               <td><RowSave busy={save.isPending} onSave={() => save.mutate()} onCancel={() => { setAdding(false); setEditing(null); }} /></td>
             </tr>
           )}

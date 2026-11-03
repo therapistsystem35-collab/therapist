@@ -408,7 +408,7 @@ test('each portal sets only its primary color, and physio themes swap surfaces',
     $patient = (string) file_get_contents($root.'/patient.css');
     preg_match('/\[data-portal="patient"\]\s*\{([^}]*)\}/', $patient, $patientBase);
     expect($patient)->toContain('[data-portal="patient"]')
-        ->and($patient)->toContain('--primary: #0ea5e9;')
+        ->and($patient)->toContain('--primary: #0369a1;')
         ->and($patientBase[1] ?? '')->not->toContain('--background:')
         ->and($patient)->toContain('[data-portal="patient"][data-theme="dark"]')
         ->and($patient)->toContain('--background: #0f172a;')
@@ -419,7 +419,7 @@ test('each portal sets only its primary color, and physio themes swap surfaces',
         ->and($physio)->toContain('[data-theme="colored"]')
         ->and($physio)->toContain('[data-theme="white"]')
         ->and($physio)->toContain('[data-theme="dark"]')
-        ->and($physio)->toContain('--primary: #5ba4e0;')
+        ->and($physio)->toContain('--primary: #2a7ac0;')
         ->and($physio)->toContain('--background: #ffffff;')
         ->and($physio)->toContain('--background: #0f172a;')
         ->and($physio)->toContain('--border:')
@@ -519,9 +519,10 @@ test('text on the primary color meets WCAG AA in every portal and theme (Q6)', f
         ['auth', 'auth', "[data-portal='auth']", null],
         ['booking', 'booking', "[data-portal='booking']", null],
         ['public', 'public', "[data-portal='public']", null],
-        ['patient (all themes)', 'patient', '[data-portal="patient"]', '[data-portal="patient"]'],
+        ['patient', 'patient', '[data-portal="patient"]', null],
+        ['patient dark', 'patient', '[data-portal="patient"][data-theme="dark"]', null],
         ['physio', 'physio', '[data-portal="physio"]', null],
-        ['physio dark', 'physio', '[data-portal="physio"][data-theme="dark"]', '[data-portal="physio"][data-theme="dark"]'],
+        ['physio dark', 'physio', '[data-portal="physio"][data-theme="dark"]', null],
         ['physio colored rail', 'physio', '[data-portal="physio"][data-theme="colored"] [data-sidebar="sidebar"]', '[data-portal="physio"][data-theme="colored"] [data-sidebar="sidebar"]'],
     ];
 
@@ -544,9 +545,12 @@ test('text on the primary color meets WCAG AA in every portal and theme (Q6)', f
         }
     }
 
-    // Patient dark keeps the sky accent and its navy text; it must not switch either back.
-    $patientDark = '[data-portal="patient"][data-theme="dark"]';
-    expect(designSystemTokenValue($css('patient'), $patientDark, '--primary'))->toBeNull()
-        ->and(designSystemTokenValue($css('patient'), $patientDark, '--primary-foreground'))->toBeNull()
-        ->and($failures)->toBe([]);
+    // Q6 decision: text on primary stays white; the accents are deepened instead. Only the Physio
+    // colored rail (where --primary is white) sets its own --primary-foreground.
+    foreach (['patient', 'physio'] as $sheet) {
+        $overrides = preg_match_all('/--primary-foreground:/', $css($sheet));
+        expect($overrides)->toBe($sheet === 'physio' ? 1 : 0);
+    }
+
+    expect($failures)->toBe([]);
 });

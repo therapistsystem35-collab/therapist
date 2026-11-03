@@ -31,9 +31,9 @@
 .dark .tpl-designer,
 html[data-theme='dark'] .tpl-survey-preview,
 html[data-theme='dark'] .tpl-designer {
-    --sjs-form-accent: #5ba4e0;
-    --sjs-form-accent-hover: #7bb6e7;
-    --sjs-form-accent-soft: rgba(91, 164, 224, 0.18);
+    --sjs-form-accent: #2a7ac0;
+    --sjs-form-accent-hover: #3b8ad0;
+    --sjs-form-accent-soft: rgba(42, 122, 192, 0.18);
     --sjs-form-surface: var(--physio-surface, #0f172a);
     --sjs2-color-project-brand-600: var(--sjs-form-accent);
     --sjs2-color-utility-surface-survey: var(--physio-surface, #0f172a);
@@ -1860,12 +1860,12 @@ html[data-theme='dark'] .tpl-survey-fill-host .tpl-survey-section__title {
 html[data-theme='dark'] .tpl-survey-details-host .tpl-survey-section {
     background: linear-gradient(180deg, rgba(148, 163, 184, 0.1) 0%, var(--physio-surface, #0f172a) 100%);
     border-color: rgba(148, 163, 184, 0.18);
-    border-left-color: var(--tpl-q-card-accent, var(--physio-primary, #5ba4e0));
+    border-left-color: var(--tpl-q-card-accent, var(--physio-primary, #2a7ac0));
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
 }
 
 html[data-theme='dark'] .tpl-survey-details-host .tpl-survey-section__eyebrow {
-    color: var(--physio-primary, #5ba4e0);
+    color: var(--physio-primary, #2a7ac0);
 }
 
 html[data-theme='dark'] .tpl-survey-details-host .tpl-survey-section__title {

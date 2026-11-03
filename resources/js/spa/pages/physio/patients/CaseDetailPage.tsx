@@ -28,6 +28,7 @@ import { queryKeys } from '../../../lib/api/queryKeys';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { toast } from '../../../lib/toast/toast';
 import { Meter } from '@/components/common/Meter';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type Point = PainMapPoint;
 type SessionCard = { id: string; date: string | null; date_label: string; duration: number | null; pain_before: number | null; pain_after: number | null };
@@ -594,7 +595,7 @@ export function CaseDetailPage() {
         <Stack gap="4">
           <Grid>
             <Field id="session-date" label="Date" error={errors.sessionForm_date}>
-              <Input id="session-date" type="date" value={sessionForm.date} onChange={(event) => setSessionForm({ ...sessionForm, date: event.target.value })} />
+              <DatePicker id="session-date" value={sessionForm.date} onChange={(value) => setSessionForm({ ...sessionForm, date: value })} />
             </Field>
             <Field id="session-duration" label="Duration (minutes)">
               <Input id="session-duration" value={sessionForm.duration} onChange={(event) => setSessionForm({ ...sessionForm, duration: event.target.value })} />
@@ -652,7 +653,7 @@ export function CaseDetailPage() {
               <Input id="referral-by" value={referral.reffered_by} onChange={(event) => setReferral({ ...referral, reffered_by: event.target.value })} />
             </Field>
             <Field id="referral-date" label="Date of referral">
-              <Input id="referral-date" type="date" value={referral.referred_date} onChange={(event) => setReferral({ ...referral, referred_date: event.target.value })} />
+              <DatePicker id="referral-date" value={referral.referred_date} onChange={(value) => setReferral({ ...referral, referred_date: value })} />
             </Field>
             <Field id="referral-note" label="Chief complaint" full>
               <Textarea id="referral-note" value={referral.note} onChange={(event) => setReferral({ ...referral, note: event.target.value })} />
@@ -749,7 +750,7 @@ export function CaseDetailPage() {
               <Input id="payment-amount" value={amount} onChange={(event) => setAmount(event.target.value)} />
             </Field>
             <Field id="payment-date" label="Payment date">
-              <Input id="payment-date" type="date" value={payDate} onChange={(event) => setPayDate(event.target.value)} />
+              <DatePicker id="payment-date" value={payDate} onChange={(value) => setPayDate(value)} />
             </Field>
           </Grid>
           <Cluster>
@@ -775,7 +776,7 @@ export function CaseDetailPage() {
       <FormModal title="Close case" open={modal === 'close'} dialogId="close-case" locked={mutate.isPending} onClose={() => setModal(null)}>
         <Stack gap="4">
           <Field id="close-end-date" label="End date" error={errors.closeCaseForm_end_date}>
-            <Input id="close-end-date" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+            <DatePicker id="close-end-date" value={endDate} onChange={(value) => setEndDate(value)} />
           </Field>
           <Cluster>
             <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/close`, body: { closeCaseForm_end_date: endDate } })} busy={mutate.isPending} busyLabel="Closing…">Close case</Button>

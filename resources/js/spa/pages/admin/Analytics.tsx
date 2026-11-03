@@ -24,7 +24,6 @@ import axios, { isAxiosError } from 'axios';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
-import { Input } from '@/components/common/Input';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
 import { Select } from '@/components/common/Select';
 import { Badge } from '@/components/common/Badge';
@@ -43,6 +42,8 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { formatCount, formatMoney, formatPrevious, formatRevenueCard, people } from './analyticsFormat';
 import { installAdminAnalytics } from './adminAnalyticsRuntime';
+import { DatePicker } from '@/components/common/DatePicker';
+import { Combobox } from '@/components/common/Combobox';
 
 declare global {
   interface Window {
@@ -185,7 +186,7 @@ export function AnalyticsPage() {
   const [loadError, setLoadError] = useState('');
   const [chartsReady, setChartsReady] = useState(false);
   const [query, setQuery] = useState('');
-  const [openSuggest, setOpenSuggest] = useState(false);
+  const [therapistName, setTherapistName] = useState('');
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [exporting, setExporting] = useState(false);
   const params = useMemo(() => paramsOf(applied), [applied]);
@@ -240,13 +241,11 @@ export function AnalyticsPage() {
     const term = query.trim();
     if (term.length < 1) {
       setSuggestions([]);
-      setOpenSuggest(false);
       return;
     }
     const timer = window.setTimeout(async () => {
       const response = await api.get<{ data: Suggestion[] }>('/admin/analytics/therapists', { params: { q: term } });
       setSuggestions(response.data.data);
-      setOpenSuggest(response.data.data.length > 0);
     }, 250);
     return () => window.clearTimeout(timer);
   }, [query]);
@@ -302,10 +301,10 @@ export function AnalyticsPage() {
               custom={(
                 <div className="flex flex-wrap items-end gap-3">
                   <Field id="spa-metrics-from" label="From">
-                    <Input id="spa-metrics-from" type="date" value={draft.dateFrom} onChange={(event) => setDraft({ ...draft, dateFrom: event.target.value })} />
+                    <DatePicker id="spa-metrics-from" value={draft.dateFrom} onChange={(value) => setDraft({ ...draft, dateFrom: value })} />
                   </Field>
                   <Field id="spa-metrics-to" label="To">
-                    <Input id="spa-metrics-to" type="date" value={draft.dateTo} onChange={(event) => setDraft({ ...draft, dateTo: event.target.value })} />
+                    <DatePicker id="spa-metrics-to" value={draft.dateTo} onChange={(value) => setDraft({ ...draft, dateTo: value })} />
                   </Field>
                   <Button type="button" variant="secondary" onClick={() => choosePeriod('30_days')}>Clear dates</Button>
                 </div>
@@ -319,33 +318,27 @@ export function AnalyticsPage() {
                     options={[{ value: '', label: 'All plans' }, ...(meta?.plans ?? []).map((plan) => ({ value: plan.id, label: plan.name }))]}
                     onChange={(value) => setDraft({ ...draft, plan: value })}
                   />
-                  <div className="flex flex-col gap-1 min-w-0">
-                    <Input
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Combobox
                       id="spa-metrics-person"
-                      type="search"
-                      placeholder="Search therapists…"
-                      autoComplete="off"
-                      value={query}
-                      aria-autocomplete="list"
-                      aria-controls="spa-metrics-person-suggestions"
-                      onChange={(event) => setQuery(event.target.value)}
-                      onFocus={() => setOpenSuggest(suggestions.length > 0)}
+                      width="md"
+                      options={suggestions}
+                      getKey={(row) => row.id}
+                      value={draft.therapist}
+                      valueLabel={therapistName || meta?.selected_therapist || undefined}
+                      onChange={(row) => { setDraft({ ...draft, therapist: row.id }); setTherapistName(row.name); }}
+                      onQueryChange={setQuery}
+                      renderValue={(row) => row.name}
+                      renderOption={(row) => row.name}
+                      placeholder="All therapists"
+                      searchPlaceholder="Search therapists…"
+                      emptyText={query.trim() === '' ? 'Type a name to search.' : 'No therapists match.'}
+                      aria-label="Filter by therapist"
                     />
-                    {query !== '' && (
-                      <Button type="button" variant="secondary" size="sm" onClick={() => { setQuery(''); setDraft({ ...draft, therapist: '' }); setSuggestions([]); setOpenSuggest(false); }}>
+                    {draft.therapist !== '' && (
+                      <Button type="button" variant="secondary" size="sm" onClick={() => { setDraft({ ...draft, therapist: '' }); setTherapistName(''); setQuery(''); setSuggestions([]); }}>
                         Clear therapist
                       </Button>
-                    )}
-                    {openSuggest && (
-                      <ul id="spa-metrics-person-suggestions" role="listbox" className="flex flex-col gap-1">
-                        {suggestions.map((row) => (
-                          <li key={row.id} role="option">
-                            <Button type="button" variant="secondary" onClick={() => { setDraft({ ...draft, therapist: row.id }); setQuery(row.name); setOpenSuggest(false); }}>
-                              {row.name}
-                            </Button>
-                          </li>
-                        ))}
-                      </ul>
                     )}
                   </div>
                   <Checkbox checked={draft.compare} label="Compare with previous" onCheckedChange={(checked) => setDraft({ ...draft, compare: checked })} />

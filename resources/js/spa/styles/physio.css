@@ -45,9 +45,8 @@
 }
 
 [data-portal="physio"][data-theme="dark"] {
-    --primary: #5ba4e0;
-    /* Text on the dark-theme accent: white is 2.7:1 (fails WCAG AA); navy is 6.7:1 (Q6). */
-    --primary-foreground: #0f172a;
+    /* Q6: white text on it 4.52:1 (#5ba4e0 was 2.7:1); as text on the dark page 3.95:1 (no blue reaches 4.5 on both). */
+    --primary: #2a7ac0;
     --background: #0f172a;
     --foreground: #f8fafc;
     --card: #0f172a;

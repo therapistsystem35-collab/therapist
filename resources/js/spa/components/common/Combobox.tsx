@@ -5,14 +5,38 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/cn';
 import { CheckIcon, ChevronsUpDownIcon } from './icons';
 
+const WIDTH = { full: 'w-full', sm: 'w-56', md: 'w-64' } as const;
+
+/** A standard option row: the title, and an optional muted second line (phone, role, email). */
+export function ComboboxOption({ title, meta }: { title: ReactNode; meta?: ReactNode }) {
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="truncate">{title}</span>
+      {meta !== undefined && meta !== null && meta !== '' ? <span className="truncate text-label text-muted-foreground">{meta}</span> : null}
+    </span>
+  );
+}
+
 export interface ComboboxProps<T> {
   options: T[];
   /** Unique per option; the selected value and the list item key. */
   getKey: (option: T) => string;
   value: string;
   onChange: (option: T) => void;
-  /** The search rule. `query` is trimmed and lower-cased. */
-  matches: (option: T, query: string) => boolean;
+  /** The search rule. `query` is trimmed and lower-cased. Omit it when `options` already come filtered (server search). */
+  matches?: (option: T, query: string) => boolean;
+  /** Every change to the search text, untrimmed, for a server search. */
+  onQueryChange?: (query: string) => void;
+  /** A server search is in flight: the empty state reads `loadingText`. */
+  loading?: boolean;
+  loadingText?: string;
+  /** Shown on the trigger when `value` is set but its option is not in `options` (a server result from an earlier search). */
+  valueLabel?: ReactNode;
+  /** Trigger width: fills its box (default), or a fixed toolbar width. */
+  width?: 'full' | 'sm' | 'md';
+  id?: string;
+  'aria-label'?: string;
+  'aria-describedby'?: string;
   /** Pinned options are listed first, above a divider, while the search is empty. */
   isPinned?: (option: T) => boolean;
   renderValue: (option: T) => ReactNode;
@@ -42,6 +66,14 @@ export function Combobox<T>({
   emptyText = 'No results',
   disabled = false,
   invalid = false,
+  onQueryChange,
+  loading = false,
+  loadingText = 'Searching…',
+  valueLabel,
+  width = 'full',
+  id,
+  'aria-label': ariaLabel,
+  'aria-describedby': ariaDescribedBy,
 }: ComboboxProps<T>) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -49,20 +81,25 @@ export function Combobox<T>({
   const selected = useMemo(() => (value ? (options.find((option) => getKey(option) === value) ?? null) : null), [options, getKey, value]);
 
   const needle = query.trim().toLowerCase();
-  const filtered = useMemo(() => (needle ? options.filter((option) => matches(option, needle)) : options), [options, matches, needle]);
+  const filtered = useMemo(() => (needle && matches ? options.filter((option) => matches(option, needle)) : options), [options, matches, needle]);
   const pinned = !needle && isPinned ? filtered.filter(isPinned) : [];
   const rest = pinned.length > 0 && isPinned ? filtered.filter((option) => !isPinned(option)) : filtered;
+
+  const search = (next: string) => {
+    setQuery(next);
+    onQueryChange?.(next);
+  };
 
   const onOpenChange = (next: boolean) => {
     setOpen(next);
     if (next) {
-      setQuery('');
+      search('');
     }
   };
 
   const choose = (option: T) => {
     setOpen(false);
-    setQuery('');
+    search('');
     onChange(option);
   };
 
@@ -80,11 +117,14 @@ export function Combobox<T>({
   return (
     <Popover modal open={open} onOpenChange={onOpenChange}>
       {/* The same box the pre-Combobox picker had, so flex rows (PhoneCountryInput) size it as before. */}
-      <div className="relative w-full">
+      <div className={cn('relative', WIDTH[width])}>
         <PopoverTrigger asChild>
           <UiButton
+            id={id}
             type="button"
             variant="outline"
+            aria-label={ariaLabel}
+            aria-describedby={ariaDescribedBy}
             role="combobox"
             aria-expanded={open}
             aria-haspopup="listbox"
@@ -93,7 +133,9 @@ export function Combobox<T>({
             className="w-full justify-between px-3 font-normal"
           >
             {selected ? (
-              <span className="flex min-w-0 items-center gap-2">{renderValue(selected)}</span>
+              <span className="flex min-w-0 items-center gap-2 truncate">{renderValue(selected)}</span>
+            ) : value && valueLabel !== undefined ? (
+              <span className="flex min-w-0 items-center gap-2 truncate">{valueLabel}</span>
             ) : (
               <span className="truncate text-muted-foreground">{placeholder}</span>
             )}
@@ -108,9 +150,9 @@ export function Combobox<T>({
         onEscapeKeyDown={(event) => event.stopPropagation()}
       >
         <Command shouldFilter={false}>
-          <CommandInput value={query} onValueChange={setQuery} placeholder={searchPlaceholder} />
+          <CommandInput value={query} onValueChange={search} placeholder={searchPlaceholder} />
           <CommandList className="max-h-64">
-            <CommandEmpty>{emptyText}</CommandEmpty>
+            <CommandEmpty>{loading ? loadingText : emptyText}</CommandEmpty>
             {pinned.length > 0 && (
               <>
                 <CommandGroup>{pinned.map(item)}</CommandGroup>

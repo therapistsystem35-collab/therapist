@@ -20,7 +20,7 @@ final class SpaShellBuilder
     private const array PANEL_LABELS = ['admin' => 'Admin', 'physio' => 'Physio', 'patient' => 'Patient'];
 
     /** @var array<string, string> */
-    private const array PANEL_COLORS = ['admin' => '3E6AB3', 'physio' => '1A6B9E', 'patient' => '0EA5E9'];
+    private const array PANEL_COLORS = ['admin' => '3E6AB3', 'physio' => '1A6B9E', 'patient' => '0369A1'];
 
     /** @var array<string, array{logo: string, logo_light: string|null, icon: string, icon_light: string|null}> */
     private const array BRAND_ASSETS = [

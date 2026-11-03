@@ -51,11 +51,11 @@
         --sidebar: #111827;
         --sidebar-border: rgba(255, 255, 255, 0.08);
         --sidebar-foreground: #f8fafc;
-        --sidebar-primary: color-mix(in srgb, #5ba4e0 12%, #0f172a);
-        --sidebar-primary-foreground: #5ba4e0;
+        --sidebar-primary: color-mix(in srgb, #2a7ac0 12%, #0f172a);
+        --sidebar-primary-foreground: #2a7ac0;
         --sidebar-accent: color-mix(in srgb, #94a3b8 12%, transparent);
         --sidebar-accent-foreground: #f8fafc;
-        --sidebar-ring: #5ba4e0;
+        --sidebar-ring: #2a7ac0;
         --background: #0f172a;
     }
 

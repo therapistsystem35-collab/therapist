@@ -26,6 +26,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { ExerciseFormModal, type ExerciseFields } from './ExerciseForm';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type DocumentRow = { id: string; url: string; file_name: string; file_size: string; category: string; is_image: boolean; is_pdf: boolean };
 type Details = {
@@ -340,10 +341,10 @@ export function ExerciseDetailsPage() {
             {preset === 'custom' ? (
               <div className="flex flex-wrap items-center gap-3">
                 <Field id="usage-from" label="From">
-                  <Input id="usage-from" type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} />
+                  <DatePicker id="usage-from" value={from} onChange={(value) => { setFrom(value); setPage(1); }} />
                 </Field>
                 <Field id="usage-to" label="To">
-                  <Input id="usage-to" type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} />
+                  <DatePicker id="usage-to" value={to} onChange={(value) => { setTo(value); setPage(1); }} />
                 </Field>
               </div>
             ) : null}

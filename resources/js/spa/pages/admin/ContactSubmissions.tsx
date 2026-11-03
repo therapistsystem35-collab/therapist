@@ -3,7 +3,6 @@ import axios, { isAxiosError } from 'axios';
 import { DownloadIcon, Icon, InboxIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FilterSelect } from '@/components/common/FilterSelect';
-import { Input } from '@/components/common/Input';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
 import { SearchInput } from '@/components/common/SearchInput';
 import { FormModal } from '@/components/common/modal/FormModal';
@@ -22,6 +21,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { clientToast, toast } from '../../lib/toast/toast';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type EnquiryOption = { value: string; label: string };
 
@@ -304,9 +304,9 @@ export function ContactSubmissionsPage() {
               onChange={selectPreset}
               custom={(
                 <div className="flex flex-wrap items-center gap-2">
-                  <Input type="date" value={dateFrom} aria-label="From date" onChange={(event) => setDateFrom(event.target.value)} />
+                  <DatePicker value={dateFrom} aria-label="From date" onChange={(value) => setDateFrom(value)} />
                   <span>to</span>
-                  <Input type="date" value={dateTo} aria-label="To date" onChange={(event) => setDateTo(event.target.value)} />
+                  <DatePicker value={dateTo} aria-label="To date" onChange={(value) => setDateTo(value)} />
                   <Button type="button" variant="secondary" disabled={dateFrom === '' || dateTo === ''} onClick={applyRange}>Apply</Button>
                   <Button type="button" variant="secondary" onClick={() => selectPreset('all')}>Clear dates</Button>
                 </div>

@@ -30,6 +30,7 @@ import { formatNumber } from '../../lib/format';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type PatientRow = {
   id: string;
@@ -513,12 +514,7 @@ export function PhysioPatientsPage() {
                   />
                 </Field>
                 <Field id="ap-dob" label="Date of birth">
-                  <Input
-                    id="ap-dob"
-                    type="date"
-                    value={form.addForm_dob}
-                    onChange={(event) => setForm({ ...form, addForm_dob: event.target.value })}
-                  />
+                  <DatePicker id="ap-dob" value={form.addForm_dob} onChange={(value) => setForm({ ...form, addForm_dob: value })} />
                 </Field>
                 <Field id="ap-gender" label="Gender">
                   <Select

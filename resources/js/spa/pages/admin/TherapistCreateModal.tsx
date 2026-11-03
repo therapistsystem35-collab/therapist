@@ -13,6 +13,7 @@ import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { toast } from '../../lib/toast/toast';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type Plan = {
   id: string;
@@ -146,7 +147,7 @@ export function TherapistCreateModal({
           </Field>
         </Grid>
         <Field id="at-date-of-birth" label="Date of birth" error={errors.date_of_birth}>
-          <Input type="date" invalid={errors.date_of_birth !== undefined} value={fields.date_of_birth} onChange={(event) => set('date_of_birth', event.target.value)} />
+          <DatePicker invalid={errors.date_of_birth !== undefined} value={fields.date_of_birth} onChange={(value) => set('date_of_birth', value)} />
         </Field>
         <Field id="at-type" label="Type" error={errors.type}>
           <Select invalid={errors.type !== undefined} value={fields.type} onChange={(event) => set('type', event.target.value)}>

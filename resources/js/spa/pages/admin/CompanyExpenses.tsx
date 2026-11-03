@@ -24,6 +24,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type Category = { id: string; name: string; is_active: boolean };
 type Expense = {
@@ -272,10 +273,10 @@ export function CompanyExpensesPage() {
             {draft.preset === 'custom' ? (
               <>
                 <Field id="cexp-from" label="From">
-                  <Input id="cexp-from" type="date" value={draft.dateFrom} onChange={(event) => setDraft({ ...draft, dateFrom: event.target.value })} />
+                  <DatePicker id="cexp-from" value={draft.dateFrom} onChange={(value) => setDraft({ ...draft, dateFrom: value })} />
                 </Field>
                 <Field id="cexp-to" label="To">
-                  <Input id="cexp-to" type="date" value={draft.dateTo} onChange={(event) => setDraft({ ...draft, dateTo: event.target.value })} />
+                  <DatePicker id="cexp-to" value={draft.dateTo} onChange={(value) => setDraft({ ...draft, dateTo: value })} />
                 </Field>
               </>
             ) : null}
@@ -451,7 +452,7 @@ function ExpenseFields({ idPrefix, form, categories, error, onChange }: {
           <Input id={`${idPrefix}-cexp-amount`} type="number" required step="0.01" min="0.01" invalid={firstError(error, 'amount') !== ''} value={form.amount} onChange={(event) => onChange({ ...form, amount: event.target.value })} />
         </Field>
         <Field id={`${idPrefix}-cexp-paid`} label="Paid date" required error={firstError(error, 'paid_at')}>
-          <Input id={`${idPrefix}-cexp-paid`} type="date" required invalid={firstError(error, 'paid_at') !== ''} value={form.paid_at} onChange={(event) => onChange({ ...form, paid_at: event.target.value })} />
+          <DatePicker id={`${idPrefix}-cexp-paid`} required invalid={firstError(error, 'paid_at') !== ''} value={form.paid_at} onChange={(value) => onChange({ ...form, paid_at: value })} />
         </Field>
       </div>
       <Field id={`${idPrefix}-cexp-description`} label="Description" hint="Optional" error={firstError(error, 'description')}>

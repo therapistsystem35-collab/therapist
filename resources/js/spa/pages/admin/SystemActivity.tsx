@@ -3,7 +3,6 @@ import {
   ArrowUpRightIcon,
   BellIcon,
   CalendarDaysIcon,
-  ChevronDownIcon,
   CircleAlertIcon,
   ClipboardListIcon,
   DownloadIcon,
@@ -16,7 +15,6 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
-import { Input } from '@/components/common/Input';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
 import { SearchInput } from '@/components/common/SearchInput';
 import { FormModal } from '@/components/common/modal/FormModal';
@@ -35,6 +33,8 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { toast } from '../../lib/toast/toast';
+import { DatePicker } from '@/components/common/DatePicker';
+import { Combobox } from '@/components/common/Combobox';
 
 type Option = { value: string; label: string };
 type DetailField = { label: string; value: string };
@@ -97,10 +97,8 @@ export function SystemActivityPage() {
   const [debounced, setDebounced] = useState('');
   const [panel, setPanel] = useState('all');
   const [action, setAction] = useState('all');
-  const [actionSearch, setActionSearch] = useState('');
   const [actor, setActor] = useState('all');
   const [entity, setEntity] = useState('all');
-  const [entitySearch, setEntitySearch] = useState('');
   const [datePreset, setDatePreset] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -185,8 +183,6 @@ export function SystemActivityPage() {
   const actions = options?.actions ?? [];
   const actors = options?.actors ?? [];
   const entities = options?.entities ?? [];
-  const visibleActions = filterOptions(actions, actionSearch, 12);
-  const visibleEntities = filterOptions(entities, entitySearch, 12);
   const rowOffset = meta?.fell_back ? 0 : offset;
   const active = hasActiveFilters({ search: debounced, panel, action, actor, entity, datePreset, appliedFrom, appliedTo });
 
@@ -236,10 +232,8 @@ export function SystemActivityPage() {
     setDebounced('');
     setPanel('all');
     setAction('all');
-    setActionSearch('');
     setActor('all');
     setEntity('all');
-    setEntitySearch('');
     setDatePreset('all');
     setDateFrom('');
     setDateTo('');
@@ -327,8 +321,8 @@ export function SystemActivityPage() {
                     onChange={choosePanel}
                   />
                   <ActorFilter actors={actors} value={actor} onChange={(value) => { setActor(value); resetCursor(); }} />
-                  <FilterDetails label="Action type" selected={action === 'all' ? 'All action types' : (actions.find((option) => option.value === action)?.label ?? 'All action types')} search={actionSearch} searchLabel="Search action types" placeholder="Find an action type..." empty="No action types match." allLabel="All action types" allActive={action === 'all'} options={visibleActions} selectedValue={action} onSearch={setActionSearch} onSelect={(value) => { setAction(value); setActionSearch(''); resetCursor(); }} />
-                  <FilterDetails label="Entity" selected={entity === 'all' ? 'All entities' : (entities.find((option) => option.value === entity)?.label ?? 'All entities')} search={entitySearch} searchLabel="Search entity types" placeholder="Find an entity..." empty="No entities match." allLabel="All entities" allActive={entity === 'all'} options={visibleEntities} selectedValue={entity} onSearch={setEntitySearch} onSelect={(value) => { setEntity(value); setEntitySearch(''); resetCursor(); }} />
+                  <OptionFilter label="Action type" allLabel="All action types" options={actions} value={action} searchPlaceholder="Find an action type…" emptyText="No action types match." onChange={(value) => { setAction(value); resetCursor(); }} />
+                  <OptionFilter label="Entity" allLabel="All entities" options={entities} value={entity} searchPlaceholder="Find an entity…" emptyText="No entities match." onChange={(value) => { setEntity(value); resetCursor(); }} />
                   <PeriodPicker
                     value={datePreset}
                     onChange={(value) => {
@@ -342,10 +336,10 @@ export function SystemActivityPage() {
                     custom={(
                       <div className="flex flex-wrap items-end gap-3">
                         <Field id="ops-activity-date-from" label="From">
-                          <Input id="ops-activity-date-from" type="date" aria-label="From date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+                          <DatePicker id="ops-activity-date-from" aria-label="From date" value={dateFrom} onChange={(value) => setDateFrom(value)} />
                         </Field>
                         <Field id="ops-activity-date-to" label="To">
-                          <Input id="ops-activity-date-to" type="date" aria-label="To date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+                          <DatePicker id="ops-activity-date-to" aria-label="To date" value={dateTo} onChange={(value) => setDateTo(value)} />
                         </Field>
                         <Button type="button" variant="secondary" disabled={dateFrom === '' || dateTo === ''} onClick={applyDates}>Apply</Button>
                         <Button type="button" variant="secondary" onClick={() => choosePreset('all')}>Clear dates</Button>
@@ -477,118 +471,46 @@ function ActivityEvent({ row, mode = 'activity' }: { row: ActivityRow; mode?: 'a
   );
 }
 
-function FilterDetails({ label, selected, search, searchLabel, placeholder, empty, allLabel, allActive, options, selectedValue, onSearch, onSelect }: {
+/** One "search, then pick one" filter (action type, entity, actor), on the kit Combobox. */
+function OptionFilter({ label, allLabel, options, value, searchPlaceholder, emptyText, onChange }: {
   label: string;
-  selected: string;
-  search: string;
-  searchLabel: string;
-  placeholder: string;
-  empty: string;
   allLabel: string;
-  allActive: boolean;
   options: Option[];
-  selectedValue: string;
-  onSearch: (value: string) => void;
-  onSelect: (value: string) => void;
+  value: string;
+  searchPlaceholder: string;
+  emptyText: string;
+  onChange: (value: string) => void;
 }) {
+  const items: Option[] = [{ value: 'all', label: allLabel }, ...options];
+
   return (
-    <details onKeyDown={(event) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        event.currentTarget.open = false;
-        event.currentTarget.querySelector('summary')?.focus();
-      }
-    }}>
-      <summary>
-        <span>{label}</span>
-        <strong>{selected}</strong>
-        <ChevronDownIcon aria-hidden="true" />
-      </summary>
-      <div>
-        <Input type="search" placeholder={placeholder} aria-label={searchLabel} value={search} onChange={(event) => onSearch(event.target.value)} />
-        <Button type="button" variant={allActive ? 'primary' : 'secondary'} onClick={(event) => { onSelect('all'); closeDetails(event.currentTarget); }}>{allLabel}</Button>
-        {options.length === 0 ? (
-          <span>{empty}</span>
-        ) : options.map((option) => (
-          <Button key={option.value} type="button" variant={selectedValue === option.value ? 'primary' : 'secondary'} onClick={(event) => { onSelect(option.value); closeDetails(event.currentTarget); }}>{option.label}</Button>
-        ))}
-      </div>
-    </details>
+    <Combobox
+      options={items}
+      getKey={(item) => item.value}
+      value={value === '' ? 'all' : value}
+      onChange={(item) => onChange(item.value)}
+      matches={(item, query) => item.label.toLocaleLowerCase().includes(query) || item.value.toLocaleLowerCase().includes(query)}
+      renderValue={(item) => `${label}: ${item.label}`}
+      renderOption={(item) => item.label}
+      placeholder={`${label}: ${allLabel}`}
+      searchPlaceholder={searchPlaceholder}
+      emptyText={emptyText}
+      aria-label={`Filter by ${label.toLocaleLowerCase()}`}
+    />
   );
 }
 
 function ActorFilter({ actors, value, onChange }: { actors: Option[]; value: string; onChange: (value: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [active, setActive] = useState(0);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const items: Option[] = [
-    { value: 'all', label: 'All actors' },
-    { value: 'system', label: 'System' },
-    { value: 'patient', label: 'Patient' },
-    ...actors,
-  ];
-  const matches = items.filter((item) => item.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
-  const label = items.find((item) => item.value === value)?.label ?? 'All actors';
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const close = (event: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [open]);
-
-  const show = () => {
-    setQuery('');
-    setActive(0);
-    setOpen(true);
-    window.setTimeout(() => searchRef.current?.focus(), 0);
-  };
-
-  const choose = (item: Option | undefined) => {
-    if (!item) {
-      return;
-    }
-    onChange(item.value);
-    setOpen(false);
-  };
-
   return (
-    <div ref={rootRef} onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); event.preventDefault(); setOpen(false); } }}>
-      <Button type="button" variant="secondary" aria-expanded={open} aria-controls="sa-actor-menu" aria-label="Filter by actor" icon={<ChevronDownIcon aria-hidden="true" />} onClick={() => (open ? setOpen(false) : show())}>
-        <span>Actor</span>
-        <strong>{label}</strong>
-      </Button>
-      {open && (
-        <div id="sa-actor-menu">
-          <Input ref={searchRef} type="search" placeholder="Search all actors…" aria-label="Search actors" role="combobox" aria-autocomplete="list" aria-controls="sa-actor-options" aria-expanded={open} value={query} onChange={(event) => { setQuery(event.target.value); setActive(0); }} onKeyDown={(event) => {
-            if (event.key === 'ArrowDown') {
-              event.preventDefault();
-              setActive((current) => (matches.length === 0 ? 0 : (current + 1) % matches.length));
-            } else if (event.key === 'ArrowUp') {
-              event.preventDefault();
-              setActive((current) => (matches.length === 0 ? 0 : (current - 1 + matches.length) % matches.length));
-            } else if (event.key === 'Enter') {
-              event.preventDefault();
-              choose(matches[active]);
-            }
-          }} />
-          <div id="sa-actor-options" role="listbox" aria-label="Actors">
-            {matches.map((item, index) => (
-              <Button key={item.value} type="button" tabIndex={-1} id={`sa-actor-option-${index}`} variant={index === active ? 'primary' : 'secondary'} aria-pressed={item.value === value} onClick={() => choose(item)}>{item.label}</Button>
-            ))}
-          </div>
-          {matches.length === 0 && <p role="status">No actors match. Try another name.</p>}
-        </div>
-      )}
-    </div>
+    <OptionFilter
+      label="Actor"
+      allLabel="All actors"
+      options={[{ value: 'system', label: 'System' }, { value: 'patient', label: 'Patient' }, ...actors]}
+      value={value}
+      searchPlaceholder="Search all actors…"
+      emptyText="No actors match. Try another name."
+      onChange={onChange}
+    />
   );
 }
 
@@ -644,14 +566,6 @@ function categoryFor(action: string): string {
   return 'neutral';
 }
 
-function filterOptions(options: Option[], search: string, limit: number): Option[] {
-  const term = search.trim().toLocaleLowerCase();
-  const source = term === ''
-    ? options
-    : options.filter((option) => option.label.toLocaleLowerCase().includes(term) || option.value.toLocaleLowerCase().includes(term));
-  return source.slice(0, limit);
-}
-
 function hasActiveFilters(filters: { search: string; panel: string; action: string; actor: string; entity: string; datePreset: string; appliedFrom: string; appliedTo: string }): boolean {
   const dateActive = filters.datePreset === 'all'
     ? false
@@ -659,14 +573,6 @@ function hasActiveFilters(filters: { search: string; panel: string; action: stri
       ? filters.appliedFrom !== '' && filters.appliedTo !== ''
       : true;
   return filters.search !== '' || filters.panel !== 'all' || filters.action !== 'all' || filters.actor !== 'all' || filters.entity !== 'all' || dateActive;
-}
-
-function closeDetails(button: HTMLButtonElement): void {
-  const details = button.closest('details');
-  if (details) {
-    details.open = false;
-    details.querySelector('summary')?.focus();
-  }
 }
 
 function initial(name: string): string {

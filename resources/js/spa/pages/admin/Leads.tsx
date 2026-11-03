@@ -25,6 +25,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type Option = { value: string; label: string };
 type Row = {
@@ -411,7 +412,7 @@ function LeadForm({
         </Select>
       </Field>
       <Field id={`${idPrefix}-follow-up`} label="Follow-up date" hint="Optional" error={firstError(error, 'follow_up_date')}>
-        <Input id={`${idPrefix}-follow-up`} name="follow_up_date" type="date" invalid={firstError(error, 'follow_up_date') !== ''} value={fields.follow_up_date} onChange={(event) => setFields({ ...fields, follow_up_date: event.target.value })} />
+        <DatePicker id={`${idPrefix}-follow-up`} name="follow_up_date" invalid={firstError(error, 'follow_up_date') !== ''} value={fields.follow_up_date} onChange={(value) => setFields({ ...fields, follow_up_date: value })} />
       </Field>
       <Field id={`${idPrefix}-notes`} label="Notes" hint="Optional" error={firstError(error, 'notes')}>
         <Textarea id={`${idPrefix}-notes`} name="notes" rows={3} maxLength={5000} placeholder="Conversation summary, next steps…" value={fields.notes} onChange={(event) => setFields({ ...fields, notes: event.target.value })} />
