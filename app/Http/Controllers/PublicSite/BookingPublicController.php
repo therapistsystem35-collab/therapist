@@ -29,20 +29,19 @@ use App\Domains\Booking\Services\BookingOtpService;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingFlowState;
 use App\Domains\Booking\Support\BookingNextAvailable;
-use App\Http\Responses\BookingPageResponse;
 use App\Domains\Booking\Support\BookingPatientDate;
 use App\Domains\Booking\Support\BookingPhoneFormatter;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Booking\Support\BookingZoneLabel;
 use App\Domains\Users\Models\User;
+use App\Http\Responses\BookingPageResponse;
 use App\Support\Localization\PublicLocale;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\View\View;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
@@ -98,7 +97,7 @@ final class BookingPublicController
 
     // ─── Step 1: landing ─────────────────────────────────────────────────────
 
-    public function landing(Request $request, string $slug): View|RedirectResponse|Response|JsonResponse
+    public function landing(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         $link = $this->links->execute($slug);
 
@@ -143,7 +142,7 @@ final class BookingPublicController
         ]);
     }
 
-    public function chooseType(Request $request, string $slug): View|RedirectResponse|Response|JsonResponse
+    public function chooseType(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         [$link, $state] = $this->active($slug);
 
@@ -186,7 +185,7 @@ final class BookingPublicController
 
     // ─── Step 2: location ────────────────────────────────────────────────────
 
-    public function location(Request $request, string $slug): View|RedirectResponse|Response|JsonResponse
+    public function location(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         [$link, $state] = $this->active($slug);
 
@@ -224,7 +223,7 @@ final class BookingPublicController
         ]);
     }
 
-    public function chooseLocation(Request $request, string $slug): View|RedirectResponse|Response|JsonResponse
+    public function chooseLocation(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         [$link, $state] = $this->active($slug);
 
@@ -248,7 +247,7 @@ final class BookingPublicController
 
     // ─── Step 3: date and time ───────────────────────────────────────────────
 
-    public function time(Request $request, string $slug): View|RedirectResponse|Response|JsonResponse
+    public function time(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         $data = $this->timeScreen($request, $slug);
 
@@ -259,7 +258,7 @@ final class BookingPublicController
      * The times under the calendar for one day, as an HTML fragment. The calendar fetches it when a day
      * is picked, so the page does not reload. A day without times is refused (422), never rendered.
      */
-    public function times(Request $request, string $slug): View|RedirectResponse|Response|JsonResponse
+    public function times(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         $requested = (string) $request->query('date', '');
         $data = $this->timeScreen($request, $slug, fragment: true);
@@ -279,9 +278,9 @@ final class BookingPublicController
      * Everything the date and time step shows: the month calendar (Monday first), the picked day and
      * its times grouped by part of the day.
      *
-     * @return array<string, mixed>|View|RedirectResponse|Response|JsonResponse
+     * @return array<string, mixed>|RedirectResponse|Response|JsonResponse
      */
-    private function timeScreen(Request $request, string $slug, bool $fragment = false): array|View|RedirectResponse|Response|JsonResponse
+    private function timeScreen(Request $request, string $slug, bool $fragment = false): array|RedirectResponse|Response|JsonResponse
     {
         [$link, $state] = $this->active($slug);
 
@@ -414,7 +413,7 @@ final class BookingPublicController
         ];
     }
 
-    public function chooseSlot(Request $request, string $slug): View|RedirectResponse|Response|JsonResponse
+    public function chooseSlot(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         [$link, $state] = $this->active($slug);
 
@@ -454,7 +453,7 @@ final class BookingPublicController
 
     // ─── Step 4: details ─────────────────────────────────────────────────────
 
-    public function details(Request $request, string $slug): View|RedirectResponse|Response|JsonResponse
+    public function details(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         [$link, $state] = $this->active($slug);
 
@@ -489,7 +488,7 @@ final class BookingPublicController
         ]);
     }
 
-    public function saveDetails(Request $request, string $slug): View|RedirectResponse|Response|JsonResponse
+    public function saveDetails(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         [$link, $state] = $this->active($slug);
 
@@ -584,7 +583,7 @@ final class BookingPublicController
      * "Continue as a new patient" after a miss or the lock (spec 7.2 step 4 item 6): the phone stays,
      * the patient adds a name, and the time is checked again for the longer first visit (edge 17).
      */
-    public function continueAsNew(Request $request, string $slug): RedirectResponse|View|Response|JsonResponse
+    public function continueAsNew(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         [$link, $state] = $this->active($slug);
 
@@ -617,7 +616,7 @@ final class BookingPublicController
 
     // ─── Step 5: code (only with booking.otp_enabled, new patients) ─────────
 
-    public function code(Request $request, string $slug): View|RedirectResponse|Response|JsonResponse
+    public function code(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         [$link, $state] = $this->active($slug);
 
@@ -642,7 +641,7 @@ final class BookingPublicController
         ]);
     }
 
-    public function verifyCode(Request $request, string $slug): View|RedirectResponse|Response|JsonResponse
+    public function verifyCode(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         [$link, $state] = $this->active($slug);
 
@@ -679,7 +678,7 @@ final class BookingPublicController
 
     // ─── Step 6: review and submit ───────────────────────────────────────────
 
-    public function review(Request $request, string $slug): View|RedirectResponse|Response|JsonResponse
+    public function review(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         [$link, $state] = $this->active($slug);
 
@@ -726,7 +725,7 @@ final class BookingPublicController
         ]);
     }
 
-    public function submit(Request $request, string $slug): View|RedirectResponse|Response|JsonResponse
+    public function submit(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         [$link, $state] = $this->active($slug);
 
@@ -880,7 +879,7 @@ final class BookingPublicController
         };
     }
 
-    public function done(Request $request, string $slug): View|RedirectResponse|Response|JsonResponse
+    public function done(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         [$link, $state] = $this->active($slug);
 
@@ -925,7 +924,7 @@ final class BookingPublicController
      * Where the language switch of a screen answered straight from a post lands (a notice, "This time was
      * just taken"): the same screen again, now in the new language. Nothing remembered: the step to resume.
      */
-    public function screen(Request $request, string $slug): View|RedirectResponse|Response|JsonResponse
+    public function screen(Request $request, string $slug): RedirectResponse|Response|JsonResponse
     {
         [$link, $state] = $this->active($slug);
 
@@ -951,7 +950,7 @@ final class BookingPublicController
     // ─── Shared helpers ──────────────────────────────────────────────────────
 
     /**
-     * @return array{0: BookingLinkResolution|View|RedirectResponse|Response|JsonResponse, 1: BookingFlowState|null}
+     * @return array{0: BookingLinkResolution|RedirectResponse|Response|JsonResponse, 1: BookingFlowState|null}
      */
     private function active(string $slug): array
     {
@@ -973,7 +972,7 @@ final class BookingPublicController
 
     private function isResponse(mixed $value): bool
     {
-        return $value instanceof View || $value instanceof RedirectResponse || $value instanceof Response || $value instanceof JsonResponse;
+        return $value instanceof RedirectResponse || $value instanceof Response || $value instanceof JsonResponse;
     }
 
     private function notActive(BookingLinkResolution $link, string $slug): RedirectResponse|Response|JsonResponse

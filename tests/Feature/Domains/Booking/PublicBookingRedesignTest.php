@@ -275,4 +275,3 @@ it('renders the redesigned pages right to left in Arabic with short Arabic copy 
     publicFlowPickSlot($slug);
     $this->get("/book/{$slug}/time?lang=ar")->assertBookingSee('الخطوة 1 من 3', 'رجوع');
 });
-
