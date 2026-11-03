@@ -4,24 +4,19 @@ declare(strict_types=1);
 
 /*
 |--------------------------------------------------------------------------
-| Portal token guard (strict since Stage 9)
+| Portal token guard (F4)
 |--------------------------------------------------------------------------
 |
 | Source: docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md (section 3.2)
 |
-| Counts hex, rgb(), and hsl() colors in resources/js/spa tsx files and in
-| component CSS, and counts --color-primary declarations outside the token
-| file and the three portal stylesheets. Report mode fails only when a count
-| goes up. Stage 9 makes every count 0.
-|
-| Ceilings recorded 2026-11-01.
+| No hex, rgb(), or hsl() color in resources/js/spa tsx files or in
+| component CSS, and no --color-primary declaration outside the token file
+| and the portal stylesheets. Every count must be 0.
 |
 */
 
-const PORTAL_TOKEN_REPORT_MODE = false;
-
 /**
- * Canvas / third-party CSS may keep vendor hex. Counted separately from kit TSX.
+ * Domain canvases (FullCalendar, SurveyJS, pain map) keep their library colors.
  *
  * @return list<string>
  */
@@ -31,19 +26,6 @@ function portalTokenCanvasCssBasenames(): array
         'fullcalendar.css',
         'surveyjs-physio.css',
         'painMap.css',
-        'page-loader.css',
-    ];
-}
-
-/**
- * @return array{hex: int, functional: int, primary: int}
- */
-function portalTokenCeilings(): array
-{
-    return [
-        'hex' => 0,
-        'functional' => 0,
-        'primary' => 0,
     ];
 }
 
@@ -182,21 +164,6 @@ function portalTokenCounts(): array
     ];
 }
 
-test('portal color literals and primary declarations do not spread', function (): void {
-    $counts = portalTokenCounts();
-
-    if (! PORTAL_TOKEN_REPORT_MODE) {
-        expect($counts)->toBe(['hex' => 0, 'functional' => 0, 'primary' => 0]);
-
-        return;
-    }
-
-    $rose = [];
-    foreach (portalTokenCeilings() as $name => $ceiling) {
-        if ($counts[$name] > $ceiling) {
-            $rose[] = "{$name} is {$counts[$name]}, ceiling {$ceiling}";
-        }
-    }
-
-    expect($rose)->toBe([]);
+test('portals use tokens: no color literals and no stray primary declarations', function (): void {
+    expect(portalTokenCounts())->toBe(['hex' => 0, 'functional' => 0, 'primary' => 0]);
 });

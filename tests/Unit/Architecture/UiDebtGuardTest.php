@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 /*
 |--------------------------------------------------------------------------
-| UI debt guard (Stage 0)
+| UI debt guard (F1, F2, F5)
 |--------------------------------------------------------------------------
 |
 | Source: docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md
 |
-| The same counts as scripts/ui-debt.sh. A count may go down. It must not
-| go up. Stage 9 requires every count to be 0. The ceilings are the
-| Stage 3.5–3.8 numbers: FilamentMain is gone, the old shell stylesheets
-| are deleted, and the shells no longer emit laralcn- or fi- classes.
+| The same counts as scripts/ui-debt.sh. Every count must be 0.
 |
 | css_lines          newlines under public/css/filament/ (wc -l)
 | tm                 tm-* in resources/js/spa *.{tsx,ts,jsx,js}
@@ -25,21 +22,6 @@ declare(strict_types=1);
 | is Tailwind spacing, not the patient pt- prefix.
 |
 */
-
-/**
- * @return array<string, int>
- */
-function uiDebtCeilings(): array
-{
-    return [
-        'css_lines' => 0,
-        'tm' => 0,
-        'fi' => 0,
-        'laralcn' => 0,
-        'page_prefixes' => 0,
-        'filament_imports' => 0,
-    ];
-}
 
 function uiDebtRoot(): string
 {
@@ -205,17 +187,8 @@ function uiDebtScriptCounts(): array
     return $counts;
 }
 
-test('ui debt counts do not rise above the stored ceilings', function (): void {
-    $rose = [];
-
-    foreach (uiDebtCounts() as $name => $actual) {
-        $ceiling = uiDebtCeilings()[$name];
-        if ($actual > $ceiling) {
-            $rose[] = "{$name} is {$actual}, ceiling {$ceiling}";
-        }
-    }
-
-    expect($rose)->toBe([]);
+test('every ui debt count is 0', function (): void {
+    expect(array_filter(uiDebtCounts()))->toBe([]);
 });
 
 test('ui debt script prints the same counts as the php guard', function (): void {

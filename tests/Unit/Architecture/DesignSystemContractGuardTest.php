@@ -4,25 +4,18 @@ declare(strict_types=1);
 
 /*
 |--------------------------------------------------------------------------
-| Design system contract guard (Phase 0 warning list)
+| Design system contract guard (F2, F3)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/6-design-system-plan.md
+| Source: docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md (section 3.2)
 |
-| Scans resources/js/spa/pages and resources/js/spa/shells for:
-|   - a raw <button>, <input>, <select>, or <textarea>
-|   - a fi-btn or tm-btn class
-|   - className passed to a design-system component
+| Pages and shells: no raw <button>, <input>, <select>, or <textarea>, no
+| fi-btn or tm-btn class, and no className passed to a kit component.
 |
-| Phase 0 records the current debt in
-| docs/[09] Sweid/react-conversion/6-design-system-violations.md.
-| The test fails when that file and the code disagree. It does not fail
-| because the list is non-empty. Phases 5–7 empty it, one portal at a time.
+| Pages: only layout allowlist classNames, no tm-, fi-, laralcn-, or
+| page-only prefix, and no sizing on a Heroicon.
 |
-| Stage 2 fails when a file under resources/js/spa/components contains a
-| tm-, fi-, or laralcn- class.
-|
-| Regenerate the file with UPDATE_DESIGN_SYSTEM_REPORT=1.
+| Components and shells: no tm-, fi-, or laralcn- class.
 |
 */
 
@@ -32,7 +25,6 @@ declare(strict_types=1);
 function designSystemComponentNames(): array
 {
     return [
-        'AdminPageHeader',
         'Alert',
         'Badge',
         'Button',
@@ -48,8 +40,6 @@ function designSystemComponentNames(): array
         'NationalitySelect',
         'PageHeader',
         'Pagination',
-        'PaginationFooter',
-        'PaginationNumbered',
         'PhoneCountryInput',
         'PracticeTimezoneInput',
         'RadioGroup',
@@ -296,74 +286,6 @@ function designSystemViolations(): array
 }
 
 /**
- * @param  list<array{file: string, line: int, message: string}>  $violations
- */
-function designSystemReport(array $violations): string
-{
-    $lines = [
-        '# Design system warning list',
-        '',
-        'Phase 0 record of every current violation under `resources/js/spa/pages` and `resources/js/spa/shells`. The test fails when this file and the code disagree. It does not fail because these lines exist. Phases 5–7 empty the list, one portal at a time.',
-        '',
-        'Rules: a raw `<button>`, `<input>`, `<select>`, or `<textarea>`; a `fi-btn` or `tm-btn` class; `className` passed to a design-system component.',
-        '',
-        'Scanner: `tests/Unit/Architecture/DesignSystemContractGuardTest.php`. Plan: `6-design-system-plan.md`.',
-        '',
-        'Count: '.count($violations),
-        '',
-    ];
-
-    $current = null;
-
-    foreach ($violations as $violation) {
-        if ($violation['file'] !== $current) {
-            $current = $violation['file'];
-            $lines[] = '## `'.$current.'`';
-            $lines[] = '';
-        }
-
-        $lines[] = '- L'.$violation['line'].' '.$violation['message'];
-    }
-
-    $lines[] = '';
-
-    return implode("\n", $lines);
-}
-
-test('patient pages contain no raw controls', function (): void {
-    $violations = array_values(array_filter(
-        designSystemViolations(),
-        fn (array $violation): bool => str_starts_with($violation['file'], 'resources/js/spa/pages/patient/'),
-    ));
-
-    expect($violations)->toBe([]);
-});
-
-/**
- * @return list<string> absolute paths under pages/patient
- */
-function designSystemPatientPageFiles(): array
-{
-    return designSystemPageFilesUnder('resources/js/spa/pages/patient');
-}
-
-/**
- * @return list<string> absolute paths under pages/physio
- */
-function designSystemPhysioPageFiles(): array
-{
-    return designSystemPageFilesUnder('resources/js/spa/pages/physio');
-}
-
-/**
- * @return list<string> absolute paths under pages/admin
- */
-function designSystemAdminPageFiles(): array
-{
-    return designSystemPageFilesUnder('resources/js/spa/pages/admin');
-}
-
-/**
  * @return list<string> absolute paths under a repo-relative directory
  */
 function designSystemPageFilesUnder(string $relativeDirectory): array
@@ -404,17 +326,28 @@ function designSystemPageLayoutClassAllowed(string $token): bool
     );
 }
 
-test('patient pages do not use tm-, fi-, laralcn-, or patient page prefixes', function (): void {
-    $pattern = '/\b(?:tm|fi|laralcn|pt|cd|td|ba|notif)-[A-Za-z0-9_-]+/';
+/**
+ * Legacy and page-only class prefixes from every portal. A token after "/" is a URL.
+ */
+function designSystemPagePrefixPattern(): string
+{
+    return '/(?<![A-Za-z0-9_\/])(?:tm|fi|laralcn|pt|cd|td|ba|notif|physio|pcd|pp|si|mh|pac|stg|plans|plan|appt|bkset|leg|admin|system|error|therapist|exercises|exercise|strg|analytics|patients|template|assigned|login|tlb|cl)-[A-Za-z0-9_-]+/';
+}
+
+test('pages and shells use the design system controls', function (): void {
+    expect(designSystemViolations())->toBe([]);
+});
+
+test('pages do not use tm-, fi-, laralcn-, or page-only prefixes', function (): void {
     $hits = [];
 
-    foreach (designSystemPatientPageFiles() as $path) {
+    foreach (designSystemPageFilesUnder('resources/js/spa/pages') as $path) {
         $source = (string) file_get_contents($path);
         $lines = preg_split("/\r\n|\n|\r/", $source) ?: [];
         $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
 
         foreach ($lines as $index => $line) {
-            if (preg_match_all($pattern, $line, $matches) < 1) {
+            if (preg_match_all(designSystemPagePrefixPattern(), $line, $matches) < 1) {
                 continue;
             }
 
@@ -433,10 +366,10 @@ test('patient pages do not use tm-, fi-, laralcn-, or patient page prefixes', fu
     expect($hits)->toBe([]);
 });
 
-test('patient pages only use layout allowlist classNames', function (): void {
+test('pages only use layout allowlist classNames', function (): void {
     $hits = [];
 
-    foreach (designSystemPatientPageFiles() as $path) {
+    foreach (designSystemPageFilesUnder('resources/js/spa/pages') as $path) {
         $source = (string) file_get_contents($path);
         $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
 
@@ -445,203 +378,7 @@ test('patient pages only use layout allowlist classNames', function (): void {
         }
 
         foreach ($matches as $match) {
-            $value = $match[1] !== '' ? $match[1] : ($match[2] !== '' ? $match[2] : ($match[3] !== '' ? $match[3] : $match[4]));
-            foreach (preg_split('/\s+/', trim($value)) ?: [] as $token) {
-                if ($token === '' || designSystemPageLayoutClassAllowed($token)) {
-                    continue;
-                }
-
-                $hits[] = $relative.' '.$token;
-            }
-        }
-    }
-
-    sort($hits);
-
-    expect($hits)->toBe([]);
-});
-
-test('physio pages and shells contain no raw controls', function (): void {
-    $violations = array_values(array_filter(
-        designSystemViolations(),
-        fn (array $violation): bool => str_starts_with($violation['file'], 'resources/js/spa/pages/physio/')
-            || str_starts_with($violation['file'], 'resources/js/spa/shells/physio/'),
-    ));
-
-    expect($violations)->toBe([]);
-});
-
-test('physio pages do not use tm-, fi-, laralcn-, or physio page prefixes', function (): void {
-    $pattern = '/\b(?:tm|fi|laralcn|physio|pcd|pp|si|mh|pac|stg|plans|appt|bkset|leg)-[A-Za-z0-9_-]+/';
-    $hits = [];
-
-    foreach (designSystemPhysioPageFiles() as $path) {
-        $source = (string) file_get_contents($path);
-        $lines = preg_split("/\r\n|\n|\r/", $source) ?: [];
-        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
-
-        foreach ($lines as $index => $line) {
-            if (preg_match_all($pattern, $line, $matches) < 1) {
-                continue;
-            }
-
-            foreach (array_unique($matches[0]) as $token) {
-                if (str_starts_with($token, 'physio-dashboard')) {
-                    continue;
-                }
-
-                $hits[] = $relative.':'.($index + 1).' '.$token;
-            }
-        }
-    }
-
-    sort($hits);
-
-    expect($hits)->toBe([]);
-});
-
-test('physio pages only use layout allowlist classNames', function (): void {
-    $hits = [];
-
-    foreach (designSystemPhysioPageFiles() as $path) {
-        $source = (string) file_get_contents($path);
-        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
-
-        if (preg_match_all('/className\s*=\s*(?:\{`([^`]*)`\}|"([^"]*)"|\'([^\']*)\'|\{"([^"]*)"\})/', $source, $matches, PREG_SET_ORDER) < 1) {
-            continue;
-        }
-
-        foreach ($matches as $match) {
-            $value = $match[1] !== '' ? $match[1] : ($match[2] !== '' ? $match[2] : ($match[3] !== '' ? $match[3] : $match[4]));
-            foreach (preg_split('/\s+/', trim($value)) ?: [] as $token) {
-                if ($token === '' || designSystemPageLayoutClassAllowed($token)) {
-                    continue;
-                }
-
-                $hits[] = $relative.' '.$token;
-            }
-        }
-    }
-
-    sort($hits);
-
-    expect($hits)->toBe([]);
-});
-
-test('admin pages do not use tm-, fi-, laralcn-, or admin page prefixes', function (): void {
-    $pattern = '/(?<![A-Za-z0-9_\/])(?:tm|fi|laralcn|admin|pcd|plan|plans|system|error|therapist|exercise|exercises|strg|analytics|patients|template|assigned)-[A-Za-z0-9_-]+/';
-    $hits = [];
-
-    foreach (designSystemAdminPageFiles() as $path) {
-        $source = (string) file_get_contents($path);
-        $lines = preg_split("/\r\n|\n|\r/", $source) ?: [];
-        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
-
-        foreach ($lines as $index => $line) {
-            if (preg_match_all($pattern, $line, $matches) < 1) {
-                continue;
-            }
-
-            foreach (array_unique($matches[0]) as $token) {
-                if (str_starts_with($token, 'admin-dashboard')) {
-                    continue;
-                }
-
-                $hits[] = $relative.':'.($index + 1).' '.$token;
-            }
-        }
-    }
-
-    sort($hits);
-
-    expect($hits)->toBe([]);
-});
-
-test('admin pages only use layout allowlist classNames', function (): void {
-    $hits = [];
-
-    foreach (designSystemAdminPageFiles() as $path) {
-        $source = (string) file_get_contents($path);
-        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
-
-        if (preg_match_all('/className\s*=\s*(?:\{`([^`]*)`\}|"([^"]*)"|\'([^\']*)\'|\{"([^"]*)"\})/', $source, $matches, PREG_SET_ORDER) < 1) {
-            continue;
-        }
-
-        foreach ($matches as $match) {
-            $value = $match[1] !== '' ? $match[1] : ($match[2] !== '' ? $match[2] : ($match[3] !== '' ? $match[3] : $match[4]));
-            foreach (preg_split('/\s+/', trim($value)) ?: [] as $token) {
-                if ($token === '' || designSystemPageLayoutClassAllowed($token)) {
-                    continue;
-                }
-
-                $hits[] = $relative.' '.$token;
-            }
-        }
-    }
-
-    sort($hits);
-
-    expect($hits)->toBe([]);
-});
-
-/**
- * @return list<string>
- */
-function designSystemStageEightPageFiles(): array
-{
-    return array_values(array_merge(
-        designSystemPageFilesUnder('resources/js/spa/pages/auth'),
-        designSystemPageFilesUnder('resources/js/spa/pages/booking'),
-        designSystemPageFilesUnder('resources/js/spa/pages/public'),
-        designSystemPageFilesUnder('resources/js/spa/pages/_dev'),
-    ));
-}
-
-test('auth booking public and _dev pages do not use tm-, fi-, laralcn-, or stage-8 page prefixes in classNames', function (): void {
-    $pattern = '/\b(?:tm|fi|laralcn|login|tlb|error|pt)-[A-Za-z0-9_-]+/';
-    $hits = [];
-
-    foreach (designSystemStageEightPageFiles() as $path) {
-        $source = (string) file_get_contents($path);
-        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
-
-        if (preg_match_all('/className\s*=\s*(?:\{`([^`]*)`\}|"([^"]*)"|\'([^\']*)\'|\{"([^"]*)"\})/', $source, $matches, PREG_SET_ORDER) < 1) {
-            continue;
-        }
-
-        foreach ($matches as $match) {
-            $value = $match[1] !== '' ? $match[1] : ($match[2] !== '' ? $match[2] : ($match[3] !== '' ? $match[3] : $match[4]));
-            foreach (preg_split('/\s+/', trim($value)) ?: [] as $token) {
-                if ($token === '' || preg_match('/^pt-(?:[0-9]+(?:\.[0-9]+)?|px)$/', $token) === 1) {
-                    continue;
-                }
-
-                if (preg_match($pattern, $token) === 1) {
-                    $hits[] = $relative.' '.$token;
-                }
-            }
-        }
-    }
-
-    sort($hits);
-
-    expect($hits)->toBe([]);
-});
-
-test('auth booking public and _dev pages only use layout allowlist classNames', function (): void {
-    $hits = [];
-
-    foreach (designSystemStageEightPageFiles() as $path) {
-        $source = (string) file_get_contents($path);
-        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
-
-        if (preg_match_all('/className\s*=\s*(?:\{`([^`]*)`\}|"([^"]*)"|\'([^\']*)\'|\{"([^"]*)"\})/', $source, $matches, PREG_SET_ORDER) < 1) {
-            continue;
-        }
-
-        foreach ($matches as $match) {
-            $value = $match[1] !== '' ? $match[1] : ($match[2] !== '' ? $match[2] : ($match[3] !== '' ? $match[3] : $match[4]));
+            $value = implode('', array_slice($match, 1));
             foreach (preg_split('/\s+/', trim($value)) ?: [] as $token) {
                 if ($token === '' || designSystemPageLayoutClassAllowed($token)) {
                     continue;
@@ -677,45 +414,6 @@ test('pages size icons through the kit, not on the Heroicon', function (): void 
     sort($hits);
 
     expect($hits)->toBe([]);
-});
-
-test('design system warning list matches the current pages and shells', function (): void {
-    $report = designSystemReport(designSystemViolations());
-    $path = dirname(__DIR__, 3).'/docs/[09] Sweid/react-conversion/6-design-system-violations.md';
-
-    if (getenv('UPDATE_DESIGN_SYSTEM_REPORT') === '1') {
-        file_put_contents($path, $report);
-    }
-
-    $recorded = is_file($path) ? (string) file_get_contents($path) : '';
-
-    expect($recorded)->toBe($report);
-});
-
-test('admin auth booking and public screens use the design system controls', function (): void {
-    $prefixes = [
-        'resources/js/spa/pages/admin/',
-        'resources/js/spa/pages/auth/',
-        'resources/js/spa/pages/booking/',
-        'resources/js/spa/pages/public/',
-        'resources/js/spa/shells/AdminShell.tsx',
-        'resources/js/spa/shells/admin/',
-    ];
-
-    $left = array_values(array_filter(
-        designSystemViolations(),
-        function (array $violation) use ($prefixes): bool {
-            foreach ($prefixes as $prefix) {
-                if (str_starts_with($violation['file'], $prefix)) {
-                    return true;
-                }
-            }
-
-            return false;
-        },
-    ));
-
-    expect($left)->toBe([]);
 });
 
 /**
@@ -830,13 +528,4 @@ function designSystemLegacyClassHits(array $paths): array
 
 test('shells do not use tm-, fi-, or laralcn- classes', function (): void {
     expect(designSystemLegacyClassHits(designSystemShellFiles()))->toBe([]);
-});
-
-test('shells contain no raw controls', function (): void {
-    $violations = array_values(array_filter(
-        designSystemViolations(),
-        fn (array $violation): bool => str_starts_with($violation['file'], 'resources/js/spa/shells/'),
-    ));
-
-    expect($violations)->toBe([]);
 });

@@ -14,8 +14,6 @@ declare(strict_types=1);
 |
 */
 
-const COMPONENT_KIT_REPORT_MODE = false;
-
 /**
  * Stage 2b. These exist, and the file that exports each one accepts no
  * className or style prop.
@@ -129,26 +127,6 @@ function componentKitRequiredNames(): array
         'SettingsSection',
         'MediaCard',
     ];
-}
-
-/**
- * Stage 2 names that may still be missing. Empty once the kit exports every name.
- *
- * @return list<string>
- */
-function componentKitMissingCeiling(): array
-{
-    return [];
-}
-
-/**
- * Files that may still accept className or style. Empty since Stage 11.
- *
- * @return list<string>
- */
-function componentKitEscapeCeiling(): array
-{
-    return [];
 }
 
 /**
@@ -271,20 +249,7 @@ test('stage 2b components exist and accept no className or style prop', function
         ->and($escapes)->toBe([]);
 });
 
-test('the component kit does not lose a stage 2 component or grow a className prop', function (): void {
-    $missing = componentKitMissingNames();
-    $escapes = componentKitEscapeHatches();
-
-    if (! COMPONENT_KIT_REPORT_MODE) {
-        expect($missing)->toBe([])
-            ->and($escapes)->toBe([]);
-
-        return;
-    }
-
-    $newMissing = array_values(array_diff($missing, componentKitMissingCeiling()));
-    $newEscapes = array_values(array_diff($escapes, componentKitEscapeCeiling()));
-
-    expect($newMissing)->toBe([])
-        ->and($newEscapes)->toBe([]);
+test('every stage 2 component exists and no component accepts a className or style prop', function (): void {
+    expect(componentKitMissingNames())->toBe([])
+        ->and(componentKitEscapeHatches())->toBe([]);
 });

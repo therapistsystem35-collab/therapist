@@ -4,25 +4,18 @@ declare(strict_types=1);
 
 /*
 |--------------------------------------------------------------------------
-| SPA document guard (strict since Stage 9)
+| SPA document guard (F5)
 |--------------------------------------------------------------------------
 |
 | Source: docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md (section 3.2)
 |
 | Each host document (admin, physio, patient, auth, booking, public) must
-| return 200. Report mode records today's fi- classes on <body>, a missing
-| data-portal attribute, a link to public/css/filament, and a stylesheet
-| that is not that document's own. A metric fails only when it rises above
-| its ceiling. Stage 3.8 sets the body ceilings to 0. Stage 9 sets every
-| ceiling to 0.
+| return 200 with no fi- class on <body>, a data-portal attribute, no link
+| to public/css/filament, and no stylesheet other than its own.
 |
-| Stage 1 puts data-portal and data-theme on the panel <html>. Those three
-| documents must name their portal. Auth, booking, and public stay on their
-| own host views.
+| The panel documents (admin, physio, patient) also name their portal and
+| theme on <html>.
 |
-| Ceilings recorded 2026-11-01, with panel data-portal updated in Stage 1.
-| Stage 3.8 sets every panel fi_body ceiling to 0: <body> has no fi- class.
-| The classes live on an inner wrapper until Stage 9.
 | Vite is faked, so @vite tags are absent; a real <link rel="stylesheet">
 | in the Blade still counts.
 |
@@ -33,37 +26,6 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Http\Controllers\Spa\SpaController;
 use Illuminate\Testing\TestResponse;
-
-const SPA_DOCUMENT_REPORT_MODE = false;
-
-/**
- * @return array<string, array{fi_body: int, missing_portal: int, filament_links: int, foreign_stylesheets: int}>
- */
-function spaDocumentCeilings(): array
-{
-    $panel = [
-        'fi_body' => 0,
-        'missing_portal' => 0,
-        'filament_links' => 0,
-        'foreign_stylesheets' => 0,
-    ];
-
-    $plain = [
-        'fi_body' => 0,
-        'missing_portal' => 0,
-        'filament_links' => 0,
-        'foreign_stylesheets' => 0,
-    ];
-
-    return [
-        'admin' => $panel,
-        'physio' => $panel,
-        'patient' => $panel,
-        'auth' => $plain,
-        'booking' => $plain,
-        'public' => $plain,
-    ];
-}
 
 /**
  * Stylesheet hrefs that belong to this document. Anything else is foreign.
@@ -144,7 +106,7 @@ beforeEach(function (): void {
     $this->withoutVite();
 });
 
-test('spa host documents do not pick up more filament document debt', function (): void {
+test('spa host documents carry no filament document debt', function (): void {
     $admin = User::factory()->admin()->create();
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
@@ -182,14 +144,9 @@ test('spa host documents do not pick up more filament document debt', function (
             continue;
         }
 
-        $actual = spaDocumentMetrics((string) $response->getContent(), $document);
-        $ceiling = SPA_DOCUMENT_REPORT_MODE
-            ? spaDocumentCeilings()[$document]
-            : ['fi_body' => 0, 'missing_portal' => 0, 'filament_links' => 0, 'foreign_stylesheets' => 0];
-
-        foreach ($ceiling as $metric => $limit) {
-            if ($actual[$metric] > $limit) {
-                $problems[] = "{$document} {$metric} is {$actual[$metric]}, ceiling {$limit}";
+        foreach (spaDocumentMetrics((string) $response->getContent(), $document) as $metric => $actual) {
+            if ($actual > 0) {
+                $problems[] = "{$document} {$metric} is {$actual}";
             }
         }
 
