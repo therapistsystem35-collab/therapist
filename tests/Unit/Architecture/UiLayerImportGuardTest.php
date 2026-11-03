@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+|--------------------------------------------------------------------------
+| UI layer import guard (shadcn migration, Phase 0.7)
+|--------------------------------------------------------------------------
+|
+| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (2.1, 2.6, 2.7)
+|
+| components/ui      shadcn primitives. Only components/common imports them.
+| components/common  the app kit. Pages, shells and lib import only this.
+|
+| - Nothing outside components/ imports components/ui, radix-ui or lucide-react.
+| - radix-ui is imported only inside components/ui.
+| - lucide-react is imported only inside components/ui and components/common/icons.
+| - lucide-react is never imported as a namespace (`import * as`), so icons tree-shake.
+|
+*/
+
+/**
+ * @return list<string> paths relative to resources/js/spa
+ */
+function uiLayerSourceFiles(): array
+{
+    $spa = dirname(__DIR__, 3).'/resources/js/spa/';
+    if (! is_dir($spa)) {
+        return [];
+    }
+
+    $files = [];
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($spa, FilesystemIterator::SKIP_DOTS),
+    );
+
+    foreach ($iterator as $file) {
+        if ($file->isFile() && in_array($file->getExtension(), ['ts', 'tsx'], true)) {
+            $files[] = str_replace($spa, '', str_replace('\\', '/', $file->getPathname()));
+        }
+    }
+
+    sort($files);
+
+    return $files;
+}
+
+/**
+ * @return list<string> every module specifier the file imports or re-exports
+ */
+function uiLayerSpecifiers(string $source): array
+{
+    preg_match_all('/(?:\bfrom|\bimport)\s*\(?\s*[\'"]([^\'"]+)[\'"]/', $source, $matches);
+
+    return $matches[1];
+}
+
+function uiLayerIsShadcnImport(string $specifier): bool
+{
+    return preg_match('#(^@/components/ui(/|$))|(^\.{1,2}/(.*/)?components/ui(/|$))|(^\.{1,2}/(\.\./)*ui/)#', $specifier) === 1;
+}
+
+/**
+ * @return list<string> "file: specifier" violations
+ */
+function uiLayerViolations(): array
+{
+    $spa = dirname(__DIR__, 3).'/resources/js/spa/';
+    $violations = [];
+
+    foreach (uiLayerSourceFiles() as $relative) {
+        $inUi = str_starts_with($relative, 'components/ui/');
+        $inCommon = str_starts_with($relative, 'components/common/');
+        $inIcons = str_starts_with($relative, 'components/common/icons/');
+        $source = (string) file_get_contents($spa.$relative);
+
+        foreach (uiLayerSpecifiers($source) as $specifier) {
+            $isRadix = $specifier === 'radix-ui' || str_starts_with($specifier, '@radix-ui/');
+            $isLucide = $specifier === 'lucide-react' || str_starts_with($specifier, 'lucide-react/');
+
+            if (! $inUi && ! $inCommon && uiLayerIsShadcnImport($specifier)) {
+                $violations[] = "{$relative}: {$specifier} (import from components/common instead)";
+            }
+
+            if ($isRadix && ! $inUi) {
+                $violations[] = "{$relative}: {$specifier} (only components/ui imports Radix)";
+            }
+
+            if ($isLucide && ! $inUi && ! $inIcons) {
+                $violations[] = "{$relative}: {$specifier} (import icons from components/common/icons)";
+            }
+        }
+
+        if (preg_match('/import\s+\*\s+as\s+\w+\s+from\s+[\'"]lucide-react/', $source) === 1) {
+            $violations[] = "{$relative}: import * from lucide-react (use named imports)";
+        }
+    }
+
+    sort($violations);
+
+    return $violations;
+}
+
+test('pages, shells and lib import the app kit, not shadcn primitives, Radix or Lucide', function (): void {
+    expect(uiLayerViolations())->toBe([]);
+});
+
+test('the shadcn import matcher recognises every way a page can reach components/ui', function (): void {
+    expect(uiLayerIsShadcnImport('@/components/ui/button'))->toBeTrue()
+        ->and(uiLayerIsShadcnImport('../../components/ui/dialog'))->toBeTrue()
+        ->and(uiLayerIsShadcnImport('../ui/button'))->toBeTrue()
+        ->and(uiLayerIsShadcnImport('@/components/common/Button'))->toBeFalse()
+        ->and(uiLayerIsShadcnImport('../../components/common/icons'))->toBeFalse();
+});

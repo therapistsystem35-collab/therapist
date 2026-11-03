@@ -418,3 +418,35 @@ test('each portal sets only its primary color, and physio themes swap surfaces',
         ->and($physio)->not->toContain('--radius-')
         ->and($physio)->not->toContain('--spacing-');
 });
+
+test('code uses the shadcn token names, not the pre-shadcn ones', function (): void {
+    $spa = dirname(__DIR__, 3).'/resources/js/spa/';
+    $violations = [];
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($spa, FilesystemIterator::SKIP_DOTS));
+
+    foreach ($iterator as $file) {
+        $extension = $file->getExtension();
+        if (! $file->isFile() || ! in_array($extension, ['ts', 'tsx', 'css'], true)) {
+            continue;
+        }
+
+        $relative = str_replace($spa, '', str_replace('\\', '/', $file->getPathname()));
+        if ($relative === 'styles/tokens.css') {
+            continue;
+        }
+
+        $source = (string) file_get_contents($file->getPathname());
+
+        // `text-muted` is now shadcn's muted *background* color; text uses text-muted-foreground.
+        if ($extension !== 'css' && preg_match('/(?<![\w-])text-muted(?![\w-])/', $source) === 1) {
+            $violations[] = "{$relative}: text-muted (use text-muted-foreground)";
+        }
+
+        // Utilities read the raw variables (@theme inline), so --color-* reads and overrides do nothing.
+        if (preg_match('/--color-(?:primary|surface|foreground|border|muted|success|danger|warning|background|destructive)(?![\w-])/', $source) === 1) {
+            $violations[] = "{$relative}: --color-* token (use the raw name: --primary, --background, --muted-foreground, --destructive, …)";
+        }
+    }
+
+    expect($violations)->toBe([]);
+});

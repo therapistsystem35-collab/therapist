@@ -10,7 +10,9 @@ declare(strict_types=1);
 | Source: docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md (section 3.2, Stage 2)
 |
 | Strict since Stage 11: every Stage 2 component exists, and no file under
-| components/ accepts a className or style prop.
+| components/common/ (the app kit) accepts a className or style prop.
+| components/ui/ holds the shadcn primitives, which take className by design;
+| only components/common passes it (UiLayerImportGuardTest keeps pages out).
 |
 */
 
@@ -134,7 +136,7 @@ function componentKitRequiredNames(): array
  */
 function componentKitSourceFiles(): array
 {
-    $directory = dirname(__DIR__, 3).'/resources/js/spa/components';
+    $directory = dirname(__DIR__, 3).'/resources/js/spa/components/common';
     if (! is_dir($directory)) {
         return [];
     }

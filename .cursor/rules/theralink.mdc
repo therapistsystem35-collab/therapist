@@ -134,7 +134,8 @@ Plan + specs: `docs/[09] Sweid/react-conversion/` (`3-migration-plan-a-to-z.md`,
 |--------|-------|
 | `shells/` | `AdminShell` · `PhysioShell` · `PatientShell` · `AuthLayout` · `PublicLayout` · `BookingLayout`, plus `shared/` and `physio/` · `patient/` chrome |
 | `pages/{admin,physio,physio/patients,patient,auth,booking,public}/` | one module per Filament page; URL mirrors today's path |
-| `components/` | mirrors `resources/views/components`: `modal/` · `loading/` · `ui/` · `laralcn/` · `form/` · `charts/` · `calendar/` · `survey/` |
+| `components/common/` | the app kit (Button, Input, Card, …) plus `layout/` · `modal/` · `loading/` · `icons/` · `canvas/{calendar,charts,survey,pain-map}`. Pages and shells import **only** from here, as `@/components/common/...` |
+| `components/ui/` | shadcn/ui primitives (`npx shadcn add …`), used only inside `components/common`. Never import from pages or shells (`UiLayerImportGuardTest`). Plan: `docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md` |
 | `lib/` | `api/` · `auth/` · `theme/` · `i18n/` · `realtime/` · `toast/` · `shell/` · `styles/` · `uiPrefs/` · `navigation/` |
 | `styles/` | `admin|physio|patient|public.css` — `@import` lists, same files and order as `_shared/css-load-order.md` |
 
@@ -143,7 +144,7 @@ Plan + specs: `docs/[09] Sweid/react-conversion/` (`3-migration-plan-a-to-z.md`,
 - **Copy the expanded Blade markup:** same tags and classes (incl. `fi-*`, `tm-*`, `tl-*`). Expand every `<x-…>` / Filament component to its view before porting. `class` → `className`; `wire:*` / `x-*` → React state + handlers.
 - No restyling or CSS cleanup during migration (Phase 7 only). Check each page side by side: old URL vs `/next` URL, desktop + mobile, three Physio themes, plus a CSS-leak check after visiting other pages.
 
-**Components:** one shared component per Blade component (`_shared/components.md`). Pattern A modals → `<FormModal>` / `<ConfirmModal>` (always mounted, `.is-open`, focus trap, Esc/overlay close, `lockWhen`, validation failure keeps it open). Loading → the same cases as the **Loading** table above (`BusyButton`, `TableOverlay`, `SectionOverlay`, `UploadProgress`, `CssGate`); busy state from React Query `isPending` / `isFetching`. Empty → `<EmptyState>` with true-empty vs filtered-empty copy. Icons → `@heroicons/react`, same names and `size-*`. Physio UI prefs keep today's localStorage and cookie keys (`useUiPref`). Form drafts and the unsaved-changes guard arrive with the first Physio page that needs them; `FormModal` already takes `dirtyKey` and `beforeClose`.
+**Components:** one shared component per Blade component (`_shared/components.md`). Pattern A modals → `<FormModal>` / `<ConfirmModal>` (always mounted, `.is-open`, focus trap, Esc/overlay close, `lockWhen`, validation failure keeps it open). Loading → the same cases as the **Loading** table above (`BusyButton`, `TableOverlay`, `SectionOverlay`, `UploadProgress`, `CssGate`); busy state from React Query `isPending` / `isFetching`. Empty → `<EmptyState>` with true-empty vs filtered-empty copy. Icons → only from `@/components/common/icons` (Heroicons today; Lucide after Phase 2 of the shadcn plan). Colors → shadcn token names (`bg-background`, `text-muted-foreground`, `var(--primary)`); never `--color-*` in CSS or `text-muted`. Physio UI prefs keep today's localStorage and cookie keys (`useUiPref`). Form drafts and the unsaved-changes guard arrive with the first Physio page that needs them; `FormModal` already takes `dirtyKey` and `beforeClose`.
 
 **Backend for the SPA (thin):**
 - `routes/api.php` grouped `/api/{admin,physio,patient}` with `auth:sanctum` + the same role / subscription middleware as the panel.
