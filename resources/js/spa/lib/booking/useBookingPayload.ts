@@ -115,7 +115,7 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
         return;
       }
 
-      setPayload((current) => (current ? { ...current, props: { ...current.props, ...answer.payload.props, picked: date } } : current));
+      setPayload((current) => (current ? { ...current, props: { ...current.props, ...answer.payload.props } } : current));
       window.history.replaceState(window.history.state, '', page);
     },
     [payload],

@@ -8,6 +8,7 @@ import type { Translator } from '@/lib/i18n/translator';
 import { LandingScreen } from './screens/LandingScreen';
 import { LocationScreen } from './screens/LocationScreen';
 import { StatusScreen } from './screens/StatusScreen';
+import { TimeScreen } from './screens/TimeScreen';
 
 /** Copy groups every booking screen reads. */
 export const BOOKING_GROUPS = ['booking', 'site', 'turnstile'] as const;
@@ -62,6 +63,9 @@ function ScreenBody({ payload }: { payload: BookingPayload }): ReactNode {
       return <LandingScreen payload={payload} />;
     case 'location':
       return <LocationScreen payload={payload} />;
+    case 'time':
+    case 'times':
+      return <TimeScreen payload={payload} />;
     default:
       return <StatusScreen payload={payload} />;
   }
