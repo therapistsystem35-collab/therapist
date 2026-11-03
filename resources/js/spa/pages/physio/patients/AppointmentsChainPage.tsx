@@ -9,9 +9,9 @@ import { Avatar } from '@/components/common/Avatar';
 import { InlineLink } from '@/components/common/InlineLink';
 import { LegendGroup } from '@/components/common/LegendGroup';
 import { MetaItem } from '@/components/common/MetaItem';
-import { PopoverAnchor, PopoverPanel } from '@/components/common/Popover';
+import { Popover } from '@/components/common/Popover';
 import { Button } from '@/components/common/Button';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { Building2Icon, CalendarDaysIcon, ClockIcon, FileTextIcon, HouseIcon, Icon, InfoIcon } from '@/components/common/icons';
@@ -162,7 +162,6 @@ export function AppointmentsChainPage(): ReactNode {
     queryFn: async () => (await api.get<ChainPayload>(`/physio/patients/${encodeURIComponent(patientId)}/appointments`)).data,
   });
   const [filterOpen, setFilterOpen] = useState(false);
-  const [legendOpen, setLegendOpen] = useState(false);
   const [filterDate, setFilterDate] = useState<string | null>(null);
   const [cal, setCal] = useState<{ year: number; month: number } | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
@@ -170,20 +169,6 @@ export function AppointmentsChainPage(): ReactNode {
   const [detail, setDetail] = useState<ChainAppointment | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ChainAppointment | null>(null);
   const [error, setError] = useState('');
-  const filterRef = useRef<HTMLDivElement>(null);
-  const legendRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!filterOpen && !legendOpen) return;
-    const onPointer = (event: MouseEvent): void => {
-      const target = event.target as Node;
-      if (filterOpen && filterRef.current && !filterRef.current.contains(target)) setFilterOpen(false);
-      if (legendOpen && legendRef.current && !legendRef.current.contains(target)) setLegendOpen(false);
-    };
-    document.addEventListener('mousedown', onPointer);
-    return () => document.removeEventListener('mousedown', onPointer);
-  }, [filterOpen, legendOpen]);
-
   const save = useMutation({
     mutationFn: async (form: BookingForm) => (
       await api.post<ChainPayload>(`/physio/patients/${encodeURIComponent(patientId)}/appointments`, form)
@@ -279,67 +264,67 @@ export function AppointmentsChainPage(): ReactNode {
           actions={(
             <Cluster>
               {data.appointments.length > 0 ? (
-                <PopoverAnchor ref={filterRef}>
-                  <Cluster>
-                    <Button
-                      variant="secondary"
-                      type="button"
-                      aria-expanded={filterOpen}
-                      aria-controls="chain-filter-calendar"
-                      onClick={() => { setLegendOpen(false); setFilterOpen((open) => !open); }}
-                    >
-                      <Icon icon={CalendarDaysIcon} />
-                      {filterLabel}
-                      {filterDate && filteredCount > 0 ? ` (${filteredCount})` : ''}
-                    </Button>
-                    {filterDate ? (
-                      <Button variant="secondary" type="button" onClick={() => setFilterDate(null)}>Clear</Button>
-                    ) : null}
-                  </Cluster>
-                  {filterOpen ? (
-                    <PopoverPanel id="chain-filter-calendar" width="md">
-                      <div role="dialog" aria-label="Filter appointments by date">
-                        <MonthGrid
-                          title={`${MONTHS[month - 1]} ${year}`}
-                          cells={cells}
-                          cellLabel={(cell) => `${cell.count > 0 ? `${cell.count} appointment${cell.count === 1 ? '' : 's'} on ` : 'No appointments on '}${cell.key}`}
-                          onPrevious={() => shiftMonth(-1)}
-                          onNext={() => shiftMonth(1)}
-                          onPick={(key) => { setFilterDate(key); setFilterOpen(false); }}
-                          hint="Days with visits show a count. Pick a day to filter the timeline."
-                        />
-                      </div>
-                    </PopoverPanel>
+                <Cluster>
+                  <Popover
+                    id="chain-filter-calendar"
+                    open={filterOpen}
+                    onOpenChange={setFilterOpen}
+                    align="end"
+                    width="md"
+                    label="Filter appointments by date"
+                    trigger={(
+                      <Button variant="secondary" type="button">
+                        <Icon icon={CalendarDaysIcon} />
+                        {filterLabel}
+                        {filterDate && filteredCount > 0 ? ` (${filteredCount})` : ''}
+                      </Button>
+                    )}
+                  >
+                    <MonthGrid
+                      title={`${MONTHS[month - 1]} ${year}`}
+                      cells={cells}
+                      cellLabel={(cell) => `${cell.count > 0 ? `${cell.count} appointment${cell.count === 1 ? '' : 's'} on ` : 'No appointments on '}${cell.key}`}
+                      onPrevious={() => shiftMonth(-1)}
+                      onNext={() => shiftMonth(1)}
+                      onPick={(key) => { setFilterDate(key); setFilterOpen(false); }}
+                      hint="Days with visits show a count. Pick a day to filter the timeline."
+                    />
+                  </Popover>
+                  {filterDate ? (
+                    <Button variant="secondary" type="button" onClick={() => setFilterDate(null)}>Clear</Button>
                   ) : null}
-                </PopoverAnchor>
+                </Cluster>
               ) : null}
 
-              <PopoverAnchor ref={legendRef}>
-                <Button variant="secondary" type="button" aria-expanded={legendOpen} aria-controls="chain-legend-panel" aria-label="Appointment legends" onClick={() => { setFilterOpen(false); setLegendOpen((open) => !open); }}>
-                  <Icon icon={InfoIcon} />
-                </Button>
-                {legendOpen ? (
-                  <PopoverPanel id="chain-legend-panel" role="dialog" label="Appointment legends">
-                    <Stack gap="3">
-                      <LegendGroup
-                        title="Status"
-                        items={['Scheduled', 'Completed', 'Missed', 'Cancelled'].map((label) => ({ key: label, label }))}
-                      />
-                      <LegendGroup
-                        title="Type"
-                        items={['Initial', 'Follow-up', 'Re-assessment', 'Discharge'].map((label) => ({ key: label, label }))}
-                      />
-                      <LegendGroup
-                        title="Location"
-                        items={[
-                          { key: 'clinic', label: <><Icon icon={Building2Icon} /> Clinic</> },
-                          { key: 'private', label: <><Icon icon={HouseIcon} /> Private</> },
-                        ]}
-                      />
-                    </Stack>
-                  </PopoverPanel>
-                ) : null}
-              </PopoverAnchor>
+              <Popover
+                id="chain-legend-panel"
+                align="end"
+                width="sm"
+                label="Appointment legends"
+                trigger={(
+                  <Button variant="secondary" type="button" aria-label="Appointment legends">
+                    <Icon icon={InfoIcon} />
+                  </Button>
+                )}
+              >
+                <Stack gap="3">
+                  <LegendGroup
+                    title="Status"
+                    items={['Scheduled', 'Completed', 'Missed', 'Cancelled'].map((label) => ({ key: label, label }))}
+                  />
+                  <LegendGroup
+                    title="Type"
+                    items={['Initial', 'Follow-up', 'Re-assessment', 'Discharge'].map((label) => ({ key: label, label }))}
+                  />
+                  <LegendGroup
+                    title="Location"
+                    items={[
+                      { key: 'clinic', label: <><Icon icon={Building2Icon} /> Clinic</> },
+                      { key: 'private', label: <><Icon icon={HouseIcon} /> Private</> },
+                    ]}
+                  />
+                </Stack>
+              </Popover>
 
               <Button variant="primary" type="button" onClick={openBooking}>
                 <Icon icon={CalendarDaysIcon} />

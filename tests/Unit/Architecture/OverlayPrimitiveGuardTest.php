@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+|--------------------------------------------------------------------------
+| Overlay primitive guard (shadcn migration, Phase 5)
+|--------------------------------------------------------------------------
+|
+| Source: docs/[09] Sweid/leftovers/shadcn-lucide-migration-plan.md (Phase 5)
+|
+| Each overlay in components/common is built on its shadcn (Radix) primitive,
+| which owns the portal, focus trap, scroll lock, Esc and outside-click
+| layering. None of them brings back the hand-built versions from
+| lib/overlay.ts or a createPortal of its own.
+|
+*/
+
+/**
+ * @return array<string, list<string>> common file => the ui primitives it must import
+ */
+function overlayPrimitiveMap(): array
+{
+    return [
+        'Tooltip.tsx' => ['@/components/ui/tooltip'],
+        'Popover.tsx' => ['@/components/ui/popover'],
+    ];
+}
+
+function overlayPrimitiveSource(string $file): string
+{
+    return (string) file_get_contents(dirname(__DIR__, 3).'/resources/js/spa/components/common/'.$file);
+}
+
+test('overlays are built on their shadcn primitives', function (): void {
+    $missing = [];
+
+    foreach (overlayPrimitiveMap() as $file => $primitives) {
+        $source = overlayPrimitiveSource($file);
+
+        foreach ($primitives as $primitive) {
+            if (! str_contains($source, "from '{$primitive}'")) {
+                $missing[] = "{$file}: {$primitive}";
+            }
+        }
+    }
+
+    expect($missing)->toBe([]);
+});
+
+test('overlays bring back no hand-built portal, focus trap or scroll lock', function (): void {
+    $hits = [];
+
+    foreach (array_keys(overlayPrimitiveMap()) as $file) {
+        $source = overlayPrimitiveSource($file);
+
+        foreach (['createPortal', 'useFocusTrap', 'useBodyScrollLock', 'teleport'] as $token) {
+            if (str_contains($source, $token)) {
+                $hits[] = "{$file}: {$token}";
+            }
+        }
+
+        if (preg_match('/<button\b/', $source) === 1) {
+            $hits[] = "{$file}: <button>";
+        }
+    }
+
+    expect($hits)->toBe([]);
+});
+
+test('the page-owned popover parts stay deleted and InfoTip is a Popover', function (): void {
+    $spa = dirname(__DIR__, 3).'/resources/js/spa/';
+    $hits = [];
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($spa, FilesystemIterator::SKIP_DOTS));
+
+    foreach ($iterator as $file) {
+        $relative = str_replace($spa, '', str_replace('\\', '/', $file->getPathname()));
+        if (! $file->isFile() || ! in_array($file->getExtension(), ['ts', 'tsx'], true) || str_starts_with($relative, 'components/ui/')) {
+            continue;
+        }
+
+        if (preg_match('/\b(PopoverAnchor|PopoverPanel)\b/', (string) file_get_contents($file->getPathname()), $match) === 1) {
+            $hits[] = "{$relative}: {$match[1]}";
+        }
+    }
+
+    sort($hits);
+
+    expect($hits)->toBe([])
+        ->and(overlayPrimitiveSource('InfoTip.tsx'))->toContain("from './Popover'");
+});

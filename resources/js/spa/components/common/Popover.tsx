@@ -1,73 +1,55 @@
-import { forwardRef, useId, useRef, useState, type ReactNode } from 'react';
-import { useClickOutside, useEscapeKey } from '@/lib/overlay';
+import { useState, type ReactElement, type ReactNode } from 'react';
+import { Popover as PopoverRoot, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/cn';
 
-/** Panel opened as a dialog. InfoTip stays the info-icon popover. */
+const WIDTH = { auto: 'w-auto min-w-32', sm: 'w-56', md: 'w-72' } as const;
+
+/**
+ * Panel opened from a trigger (Radix: Esc, outside click, focus return).
+ * Uncontrolled by default; pass `open` + `onOpenChange` when the page needs to close it itself.
+ * The trigger must accept a ref (kit Button does).
+ */
 export function Popover({
   trigger,
   children,
   align = 'start',
-}: {
-  trigger: ReactNode;
-  children: ReactNode | ((close: () => void) => ReactNode);
-  align?: 'start' | 'end';
-}) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const panelId = useId();
-  const close = () => setOpen(false);
-
-  useClickOutside(rootRef, open, close);
-  useEscapeKey(open, close);
-
-  return (
-    <div ref={rootRef} className="relative inline-block text-left">
-      <div onClick={() => setOpen((value) => !value)} aria-expanded={open ? 'true' : 'false'} aria-haspopup="dialog" aria-controls={panelId}>
-        {trigger}
-      </div>
-      {open && (
-        <div
-          id={panelId}
-          role="dialog"
-          className={`absolute z-50 mt-2 min-w-32 rounded-control border border-border bg-surface p-3 text-control text-foreground shadow-card ${align === 'end' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'}`}
-        >
-          {typeof children === 'function' ? children(close) : children}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Positions a page-owned panel under its trigger. The page keeps the open state and outside-click ref. */
-export const PopoverAnchor = forwardRef<HTMLDivElement, { children?: ReactNode }>(function PopoverAnchor({ children }, ref) {
-  return (
-    <div ref={ref} className="relative">
-      {children}
-    </div>
-  );
-});
-
-/** The floating panel for a PopoverAnchor, opened under the trigger's end edge. */
-export function PopoverPanel({
-  id,
-  width = 'sm',
-  role,
+  open,
+  onOpenChange,
   label,
-  children,
+  width = 'auto',
+  id,
 }: {
-  id: string;
-  width?: 'sm' | 'md';
-  role?: 'dialog';
+  trigger: ReactElement;
+  children: ReactNode | ((close: () => void) => ReactNode);
+  align?: 'start' | 'center' | 'end';
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   label?: string;
-  children?: ReactNode;
+  width?: keyof typeof WIDTH;
+  id?: string;
 }) {
+  const [innerOpen, setInnerOpen] = useState(false);
+  const controlled = open !== undefined;
+  const isOpen = controlled ? open : innerOpen;
+  const setOpen = (next: boolean) => {
+    if (!controlled) {
+      setInnerOpen(next);
+    }
+    onOpenChange?.(next);
+  };
+
   return (
-    <div
-      id={id}
-      role={role}
-      aria-label={label}
-      className={`absolute end-0 z-20 mt-2 rounded-card border border-border bg-surface p-3 shadow-overlay ${width === 'md' ? 'w-72' : 'w-56'}`}
-    >
-      {children}
-    </div>
+    <PopoverRoot open={isOpen} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <PopoverContent
+        id={id}
+        align={align}
+        sideOffset={8}
+        aria-label={label}
+        className={cn('rounded-card p-3 text-control shadow-overlay', WIDTH[width])}
+      >
+        {typeof children === 'function' ? children(() => setOpen(false)) : children}
+      </PopoverContent>
+    </PopoverRoot>
   );
 }

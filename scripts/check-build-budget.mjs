@@ -19,10 +19,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 
 const BUDGETS = {
-  viteTotalBytes: 4_500_000,
+  // shadcn plan Phase 5: the Radix overlays (popper, dismissable layer, dialog) and sonner.
+  viteTotalBytes: 4_800_000,
   viteSingleFileBytes: 1_750_000,
   // Every page is a lazy route (shadcn plan Phase 1: main was 635 KB). About +10%, so pages can't creep back in.
-  mainEntryJsBytes: 700_000,
+  // Phase 5 adds the shell's Radix overlays (tooltip, menu, sheet, dialog) and sonner to main.
+  mainEntryJsBytes: 800_000,
   portalCssBytes: 120_000,
 };
 
