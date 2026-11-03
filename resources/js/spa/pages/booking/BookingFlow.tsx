@@ -10,6 +10,7 @@ import { DetailsScreen } from './screens/DetailsScreen';
 import { DoneScreen } from './screens/DoneScreen';
 import { LandingScreen } from './screens/LandingScreen';
 import { LocationScreen } from './screens/LocationScreen';
+import { ManageScreen } from './screens/ManageScreen';
 import { ReviewScreen } from './screens/ReviewScreen';
 import { StatusScreen } from './screens/StatusScreen';
 import { TakenScreen } from './screens/TakenScreen';
@@ -46,6 +47,14 @@ export function screenTitle(payload: BookingPayload, { t }: Translator): string 
       return t('booking.taken.title');
     case 'notice':
       return t(`booking.notice.${String(props.kind ?? '')}_title`);
+    case 'manage':
+      return t('booking.manage.title');
+    case 'manage-confirm':
+      return t(`booking.manage.confirm_title_${String(props.kind ?? 'request')}`);
+    case 'manage-gone':
+      return t('booking.manage.gone_title');
+    case 'manage-limited':
+      return t('booking.notice.rate_limited_slots_title');
     default:
       return t('booking.meta_title');
   }
@@ -81,6 +90,11 @@ function ScreenBody({ payload }: { payload: BookingPayload }): ReactNode {
       return <DoneScreen payload={payload} />;
     case 'taken':
       return <TakenScreen payload={payload} />;
+    case 'manage':
+    case 'manage-confirm':
+    case 'manage-gone':
+    case 'manage-limited':
+      return <ManageScreen payload={payload} />;
     default:
       return <StatusScreen payload={payload} />;
   }
