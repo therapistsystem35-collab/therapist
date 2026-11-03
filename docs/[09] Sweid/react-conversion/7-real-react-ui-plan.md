@@ -325,6 +325,7 @@ Several agent sessions committed in parallel during 10C, so the one-owner rule d
 - **Older list**: every class on it passed in the clean run.
 - **Pint**: `pint --test` (the first CI job) had 52 style issues left by the dead-code sweep. `89237e6b` fixes them, formatting only.
 - **Final run** on a fresh database (`therapist_testing_agent10dfinal`): **4,976 passed, 0 failed, 2 skipped** (522 s). The skips are the library-image tests that need assets that are not on this machine. `tsc`, `npm run build`, `npm run budget`, and the Architecture suite (58) are green.
+- **CI**: `tests.yml` runs only on pushes to `develop` / `dev` / `main` and on pull requests into `develop` / `dev`, so a push to `work/from-play` does not trigger it. Work stays on this branch with no PR for now, so every job in the workflow was run locally instead: `pint --test`, full Pest, `tsc`, build, and budget. The CI box stays open until the branch goes through the workflow.
 
 ### Stage 11 — Final
 
