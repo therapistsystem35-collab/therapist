@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { CssGate } from '../../components/loading/CssGate';
-import { Button } from '../../components/ui/Button';
+import { CssGate } from '@/components/common/loading/CssGate';
+import { Button } from '@/components/common/Button';
 import { useTurnstile as useTurnstileHook } from '../../lib/auth/useTurnstile';
 import { AuthFrame } from '../../shells/AuthLayout';
 

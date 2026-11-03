@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
+import { Button } from '@/components/common/Button';
+import { Card } from '@/components/common/Card';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Page } from '../../components/ui/Page';
-import { PageHeader } from '../../components/ui/PageHeader';
-import { ConfirmModal } from '../../components/modal/ConfirmModal';
-import { SectionOverlay } from '../../components/loading/SectionOverlay';
+import { Page } from '@/components/common/layout/Page';
+import { PageHeader } from '@/components/common/layout/PageHeader';
+import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
+import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';

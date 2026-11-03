@@ -1,9 +1,9 @@
-import { Checkbox } from '../../components/form/Checkbox';
-import { Field } from '../../components/form/Field';
-import { Input } from '../../components/form/Input';
-import { RadioGroup } from '../../components/form/RadioGroup';
-import { Select } from '../../components/form/Select';
-import { Textarea } from '../../components/form/Textarea';
+import { Checkbox } from '@/components/common/Checkbox';
+import { Field } from '@/components/common/Field';
+import { Input } from '@/components/common/Input';
+import { RadioGroup } from '@/components/common/RadioGroup';
+import { Select } from '@/components/common/Select';
+import { Textarea } from '@/components/common/Textarea';
 
 export type ExerciseOptions = {
   therapists: Array<{ id: string; label: string }>;

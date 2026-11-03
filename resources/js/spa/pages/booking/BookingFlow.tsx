@@ -2,12 +2,12 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useTurnstile } from '../auth/AuthScreen';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { CalendarDaysIcon, MapPinIcon, UserCircleIcon, UserPlusIcon } from '../../components/icons';
-import { Field } from '../../components/form/Field';
-import { Input } from '../../components/form/Input';
-import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
-import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { CalendarDaysIcon, MapPinIcon, UserCircleIcon, UserPlusIcon } from '@/components/common/icons';
+import { Field } from '@/components/common/Field';
+import { Input } from '@/components/common/Input';
+import { Button } from '@/components/common/Button';
+import { Card } from '@/components/common/Card';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { BookingShell } from '../../shells/BookingLayout';
 
 type Copy = Record<string, unknown>;

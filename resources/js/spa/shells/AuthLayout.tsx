@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Alert } from '../components/ui/Alert';
-import { Card } from '../components/ui/Card';
+import { Alert } from '@/components/common/Alert';
+import { Card } from '@/components/common/Card';
 
 /**
  * Auth host shell. Outer page chrome for /login and the Fortify auth screens.

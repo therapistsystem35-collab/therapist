@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Chart } from 'chart.js';
-import { loadChart } from '../../components/charts/loadChart';
+import { loadChart } from '@/components/common/canvas/charts/loadChart';
 import { cssVar } from '../../lib/theme/cssVar';
 import {
   ArrowsUpDownIcon,
@@ -19,24 +19,24 @@ import {
   TableCellsIcon,
   TrophyIcon,
   UsersIcon,
-} from '../../components/icons';
+} from '@/components/common/icons';
 import axios, { isAxiosError } from 'axios';
-import { Checkbox } from '../../components/form/Checkbox';
-import { Field } from '../../components/form/Field';
-import { FilterSelect } from '../../components/form/FilterSelect';
-import { Input } from '../../components/form/Input';
-import { PeriodPicker } from '../../components/form/PeriodPicker';
-import { Select } from '../../components/form/Select';
-import { Badge } from '../../components/ui/Badge';
-import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
-import { ChartCard } from '../../components/ui/ChartCard';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { Page } from '../../components/ui/Page';
-import { PageHeader } from '../../components/ui/PageHeader';
-import { Skeleton } from '../../components/ui/Skeleton';
-import { StatCard, StatGrid } from '../../components/ui/StatCard';
-import { Toolbar } from '../../components/ui/Toolbar';
+import { Checkbox } from '@/components/common/Checkbox';
+import { Field } from '@/components/common/Field';
+import { FilterSelect } from '@/components/common/FilterSelect';
+import { Input } from '@/components/common/Input';
+import { PeriodPicker } from '@/components/common/PeriodPicker';
+import { Select } from '@/components/common/Select';
+import { Badge } from '@/components/common/Badge';
+import { Button } from '@/components/common/Button';
+import { Card } from '@/components/common/Card';
+import { ChartCard } from '@/components/common/ChartCard';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Page } from '@/components/common/layout/Page';
+import { PageHeader } from '@/components/common/layout/PageHeader';
+import { Skeleton } from '@/components/common/Skeleton';
+import { StatCard, StatGrid } from '@/components/common/StatCard';
+import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../lib/api/client';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';

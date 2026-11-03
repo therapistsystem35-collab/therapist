@@ -11,24 +11,24 @@ import {
   PencilSquareIcon,
   ShieldCheckIcon,
   UserPlusIcon,
-} from '../../components/icons';
+} from '@/components/common/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Field } from '../../components/form/Field';
-import { FilterSelect } from '../../components/form/FilterSelect';
-import { Input } from '../../components/form/Input';
-import { PeriodPicker } from '../../components/form/PeriodPicker';
-import { SearchInput } from '../../components/form/SearchInput';
-import { FormModal } from '../../components/modal/FormModal';
-import { SectionOverlay } from '../../components/loading/SectionOverlay';
-import { Avatar } from '../../components/ui/Avatar';
-import { Badge } from '../../components/ui/Badge';
-import { Button } from '../../components/ui/Button';
-import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
-import { DescriptionList } from '../../components/ui/DescriptionList';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { Page } from '../../components/ui/Page';
-import { PageHeader } from '../../components/ui/PageHeader';
-import { Toolbar } from '../../components/ui/Toolbar';
+import { Field } from '@/components/common/Field';
+import { FilterSelect } from '@/components/common/FilterSelect';
+import { Input } from '@/components/common/Input';
+import { PeriodPicker } from '@/components/common/PeriodPicker';
+import { SearchInput } from '@/components/common/SearchInput';
+import { FormModal } from '@/components/common/modal/FormModal';
+import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
+import { Avatar } from '@/components/common/Avatar';
+import { Badge } from '@/components/common/Badge';
+import { Button } from '@/components/common/Button';
+import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
+import { DescriptionList } from '@/components/common/DescriptionList';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Page } from '@/components/common/layout/Page';
+import { PageHeader } from '@/components/common/layout/PageHeader';
+import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';

@@ -8,18 +8,18 @@ import {
   ExclamationCircleIcon,
   UserPlusIcon,
   UsersIcon,
-} from '../../components/icons';
-import { Avatar } from '../../components/ui/Avatar';
-import { Badge } from '../../components/ui/Badge';
-import { Card } from '../../components/ui/Card';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { List, ListRow } from '../../components/ui/List';
-import { StatCard, StatGrid } from '../../components/ui/StatCard';
+} from '@/components/common/icons';
+import { Avatar } from '@/components/common/Avatar';
+import { Badge } from '@/components/common/Badge';
+import { Card } from '@/components/common/Card';
+import { EmptyState } from '@/components/common/EmptyState';
+import { List, ListRow } from '@/components/common/List';
+import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
-import { Page } from '../../components/ui/Page';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { Page } from '@/components/common/layout/Page';
+import { PageHeader } from '@/components/common/layout/PageHeader';
 
 type ScheduleRow = {
   id: string;

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
-import { ContentLoader } from '../../components/loading/ContentLoader';
-import { Button } from '../../components/ui/Button';
-import { Separator } from '../../components/ui/Separator';
+import { ContentLoader } from '@/components/common/loading/ContentLoader';
+import { Button } from '@/components/common/Button';
+import { Separator } from '@/components/common/Separator';
 import { headerCrumbs, useCurrentPageMeta } from '../../lib/shell/pageMeta';
 import type { ShellData } from '../../lib/shell/types';
 import type { Panel } from '../../lib/spaConfig';

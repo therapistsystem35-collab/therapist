@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Icon, MagnifyingGlassIcon, XMarkIcon } from '../../components/icons';
-import { Input } from '../../components/form/Input';
-import { Button } from '../../components/ui/Button';
-import { EmptyState } from '../../components/ui/EmptyState';
+import { Icon, MagnifyingGlassIcon, XMarkIcon } from '@/components/common/icons';
+import { Input } from '@/components/common/Input';
+import { Button } from '@/components/common/Button';
+import { EmptyState } from '@/components/common/EmptyState';
 import { useClickOutside } from '../../lib/overlay';
 import { isMigrated } from '../../lib/shell/paths';
 import type { ShellData } from '../../lib/shell/types';

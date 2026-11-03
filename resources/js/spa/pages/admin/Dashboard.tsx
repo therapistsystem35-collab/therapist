@@ -15,19 +15,19 @@ import {
   SignalIcon,
   UserGroupIcon,
   UsersIcon,
-} from '../../components/icons';
+} from '@/components/common/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Page } from '../../components/ui/Page';
-import { Button } from '../../components/ui/Button';
-import { Badge, type BadgeTone } from '../../components/ui/Badge';
-import { Card } from '../../components/ui/Card';
-import { DataTable } from '../../components/ui/DataTable';
-import { Drawer } from '../../components/ui/Drawer';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { List, ListRow } from '../../components/ui/List';
-import { PageHeader } from '../../components/ui/PageHeader';
-import { StatCard, StatGrid } from '../../components/ui/StatCard';
-import { SectionOverlay } from '../../components/loading/SectionOverlay';
+import { Page } from '@/components/common/layout/Page';
+import { Button } from '@/components/common/Button';
+import { Badge, type BadgeTone } from '@/components/common/Badge';
+import { Card } from '@/components/common/Card';
+import { DataTable } from '@/components/common/DataTable';
+import { Drawer } from '@/components/common/Drawer';
+import { EmptyState } from '@/components/common/EmptyState';
+import { List, ListRow } from '@/components/common/List';
+import { PageHeader } from '@/components/common/layout/PageHeader';
+import { StatCard, StatGrid } from '@/components/common/StatCard';
+import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';

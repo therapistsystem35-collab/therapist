@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Badge } from '../../components/ui/Badge';
+import { Badge } from '@/components/common/Badge';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import type { Panel } from '../../lib/spaConfig';

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Input } from '../../components/form/Input';
+import { Input } from '@/components/common/Input';
 
 /** POST {panel}/logout with the CSRF token from the document meta tag. */
 export function csrfToken(): string {

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Input } from '../../../components/form/Input';
-import { Button } from '../../../components/ui/Button';
-import { SettingsSection } from '../../../components/ui/SettingsSection';
+import { Input } from '@/components/common/Input';
+import { Button } from '@/components/common/Button';
+import { SettingsSection } from '@/components/common/SettingsSection';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors } from '../../../lib/api/errors';
 import { toast } from '../../../lib/toast/toast';

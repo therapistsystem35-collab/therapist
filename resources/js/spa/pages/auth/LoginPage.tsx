@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Field } from '../../components/form/Field';
-import { Input } from '../../components/form/Input';
-import { Button } from '../../components/ui/Button';
+import { Field } from '@/components/common/Field';
+import { Input } from '@/components/common/Input';
+import { Button } from '@/components/common/Button';
 import { submitLogin, type LoginLockoutBody } from '../../lib/auth/login';
 import { turnstileRenderOptions } from '../../lib/auth/turnstileOptions';
 import { spaConfig } from '../../lib/spaConfig';

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ArrowRightOnRectangleIcon, EllipsisHorizontalIcon, Icon, XMarkIcon } from '../../components/icons';
-import { Button } from '../../components/ui/Button';
+import { ArrowRightOnRectangleIcon, EllipsisHorizontalIcon, Icon, XMarkIcon } from '@/components/common/icons';
+import { Button } from '@/components/common/Button';
 import { filamentPath, isActivePath, pathMatches } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { LogoutForm } from './LogoutForm';

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { Button } from '../../components/ui/Button';
+import { Button } from '@/components/common/Button';
 import { api } from '../../lib/api/client';
 import { useClickOutside, useEscapeKey } from '../../lib/overlay';
 import { PANEL_THEMES, useTheme, type PanelTheme } from '../../lib/theme/useTheme';

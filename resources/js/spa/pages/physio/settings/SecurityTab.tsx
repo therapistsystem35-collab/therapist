@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ConfirmModal } from '../../../components/modal/ConfirmModal';
-import { Button } from '../../../components/ui/Button';
-import { SettingsSection } from '../../../components/ui/SettingsSection';
+import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
+import { Button } from '@/components/common/Button';
+import { SettingsSection } from '@/components/common/SettingsSection';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';

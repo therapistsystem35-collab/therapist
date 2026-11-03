@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
-import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
-import { MediaCard } from '../../components/ui/MediaCard';
+import { Button } from '@/components/common/Button';
+import { Card } from '@/components/common/Card';
+import { MediaCard } from '@/components/common/MediaCard';
 import { spaConfig } from '../../lib/spaConfig';
 import { PublicShell } from '../../shells/PublicLayout';
 import { ErrorPage } from './ErrorPage';

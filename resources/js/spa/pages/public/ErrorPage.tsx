@@ -6,10 +6,10 @@ import {
   QuestionMarkCircleIcon,
   ServerStackIcon,
   WrenchScrewdriverIcon,
-} from '../../components/icons';
-import { Input } from '../../components/form/Input';
-import { Button } from '../../components/ui/Button';
-import { EmptyState } from '../../components/ui/EmptyState';
+} from '@/components/common/icons';
+import { Input } from '@/components/common/Input';
+import { Button } from '@/components/common/Button';
+import { EmptyState } from '@/components/common/EmptyState';
 import { spaConfig } from '../../lib/spaConfig';
 import { PublicShell } from '../../shells/PublicLayout';
 

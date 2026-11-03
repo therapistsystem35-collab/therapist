@@ -1,30 +1,30 @@
 import { useMemo, useState } from 'react';
-import { UsersIcon } from '../../components/icons';
+import { UsersIcon } from '@/components/common/icons';
 import type { ChartConfiguration } from 'chart.js';
 
-import { ChartJs } from '../../components/charts/ChartJs';
-import { Input } from '../../components/form/Input';
-import { FilterChips, FilterSelect } from '../../components/form/FilterSelect';
-import { PeriodPicker } from '../../components/form/PeriodPicker';
-import { SearchInput } from '../../components/form/SearchInput';
-import { Avatar } from '../../components/ui/Avatar';
-import { Badge } from '../../components/ui/Badge';
-import { Button } from '../../components/ui/Button';
-import { ChartCard } from '../../components/ui/ChartCard';
-import { DataTable } from '../../components/ui/DataTable';
-import { DescriptionList } from '../../components/ui/DescriptionList';
-import { DetailHeader } from '../../components/ui/DetailHeader';
-import { Drawer } from '../../components/ui/Drawer';
-import { FileList } from '../../components/ui/FileList';
-import { List, ListRow } from '../../components/ui/List';
-import { MediaCard } from '../../components/ui/MediaCard';
-import { PricingCard } from '../../components/ui/PricingCard';
-import { SegmentedControl } from '../../components/ui/SegmentedControl';
-import { SettingsSection } from '../../components/ui/SettingsSection';
-import { StatCard, StatGrid } from '../../components/ui/StatCard';
-import { Timeline } from '../../components/ui/Timeline';
-import { Toolbar } from '../../components/ui/Toolbar';
-import { UploadZone } from '../../components/ui/UploadZone';
+import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
+import { Input } from '@/components/common/Input';
+import { FilterChips, FilterSelect } from '@/components/common/FilterSelect';
+import { PeriodPicker } from '@/components/common/PeriodPicker';
+import { SearchInput } from '@/components/common/SearchInput';
+import { Avatar } from '@/components/common/Avatar';
+import { Badge } from '@/components/common/Badge';
+import { Button } from '@/components/common/Button';
+import { ChartCard } from '@/components/common/ChartCard';
+import { DataTable } from '@/components/common/DataTable';
+import { DescriptionList } from '@/components/common/DescriptionList';
+import { DetailHeader } from '@/components/common/layout/DetailHeader';
+import { Drawer } from '@/components/common/Drawer';
+import { FileList } from '@/components/common/FileList';
+import { List, ListRow } from '@/components/common/List';
+import { MediaCard } from '@/components/common/MediaCard';
+import { PricingCard } from '@/components/common/PricingCard';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { SettingsSection } from '@/components/common/SettingsSection';
+import { StatCard, StatGrid } from '@/components/common/StatCard';
+import { Timeline } from '@/components/common/Timeline';
+import { Toolbar } from '@/components/common/layout/Toolbar';
+import { UploadZone } from '@/components/common/UploadZone';
 
 const STATUS = [
   { value: 'all', label: 'All' },

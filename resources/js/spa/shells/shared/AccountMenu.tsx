@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Avatar } from '../../components/ui/Avatar';
-import { Button } from '../../components/ui/Button';
-import { DropdownMenu } from '../../components/ui/DropdownMenu';
+import { Avatar } from '@/components/common/Avatar';
+import { Button } from '@/components/common/Button';
+import { DropdownMenu } from '@/components/common/DropdownMenu';
 import { LogoutForm } from './LogoutForm';
 
 /** Header avatar menu. Sign out posts the panel logout form. */

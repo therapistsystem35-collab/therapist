@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom';
-import { Badge } from '../../components/ui/Badge';
-import { Collapsible, useCollapsibleOpen } from '../../components/ui/Collapsible';
-import { Tooltip } from '../../components/ui/Tooltip';
+import { Badge } from '@/components/common/Badge';
+import { Collapsible, useCollapsibleOpen } from '@/components/common/Collapsible';
+import { Tooltip } from '@/components/common/Tooltip';
 import { filamentPath, isActivePath } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { ContactSubmissionBadge, NotificationBadge } from './NavBadges';

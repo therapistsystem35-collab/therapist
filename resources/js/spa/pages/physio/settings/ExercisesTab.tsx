@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Checkbox } from '../../../components/form/Checkbox';
-import { SettingsSection } from '../../../components/ui/SettingsSection';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SettingsSection } from '@/components/common/SettingsSection';
 import { api } from '../../../lib/api/client';
 import { axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';

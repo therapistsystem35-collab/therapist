@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Page } from '../../../components/ui/Page';
-import { PageHeader } from '../../../components/ui/PageHeader';
+import { Page } from '@/components/common/layout/Page';
+import { PageHeader } from '@/components/common/layout/PageHeader';
 
 /**
  * F11. The Filament page does not list cases. It sends the bookmark

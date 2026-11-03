@@ -1,19 +1,19 @@
-import { Textarea } from '../../../components/form/Textarea';
-import { Select } from '../../../components/form/Select';
-import { Input } from '../../../components/form/Input';
-import { Button } from '../../../components/ui/Button';
+import { Textarea } from '@/components/common/Textarea';
+import { Select } from '@/components/common/Select';
+import { Input } from '@/components/common/Input';
+import { Button } from '@/components/common/Button';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowDownTrayIcon, PencilIcon, TrashIcon } from '../../../components/icons';
-import { EmptyState } from '../../../components/ui/EmptyState';
+import { ArrowDownTrayIcon, PencilIcon, TrashIcon } from '@/components/common/icons';
+import { EmptyState } from '@/components/common/EmptyState';
 import { api } from '../../../lib/api/client';
 import { queryKeys } from '../../../lib/api/queryKeys';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
-import { Page } from '../../../components/ui/Page';
-import { PageHeader } from '../../../components/ui/PageHeader';
-import { Stack } from '../../../components/ui/layout';
+import { Page } from '@/components/common/layout/Page';
+import { PageHeader } from '@/components/common/layout/PageHeader';
+import { Stack } from '@/components/common/layout/layout';
 import { PatientRecordNav } from './PatientRecordNav';
 
 type Named = { id: string; name: string; since: string | null; since_label: string | null; notes: string | null };

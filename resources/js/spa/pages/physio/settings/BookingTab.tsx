@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Checkbox } from '../../../components/form/Checkbox';
-import { Input } from '../../../components/form/Input';
-import { ConfirmModal } from '../../../components/modal/ConfirmModal';
-import { FormModal } from '../../../components/modal/FormModal';
-import { Button } from '../../../components/ui/Button';
-import { SettingsSection } from '../../../components/ui/SettingsSection';
+import { Checkbox } from '@/components/common/Checkbox';
+import { Input } from '@/components/common/Input';
+import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
+import { FormModal } from '@/components/common/modal/FormModal';
+import { Button } from '@/components/common/Button';
+import { SettingsSection } from '@/components/common/SettingsSection';
 import { api } from '../../../lib/api/client';
 import { axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';

@@ -1,4 +1,4 @@
-import { TabLinks, type TabLinkItem } from '../../../components/ui/Tabs';
+import { TabLinks, type TabLinkItem } from '@/components/common/Tabs';
 
 type Section = 'overview' | 'history' | 'intake' | 'visits' | 'case' | 'files';
 

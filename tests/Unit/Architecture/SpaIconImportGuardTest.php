@@ -7,7 +7,7 @@ declare(strict_types=1);
 | SPA icon import guard
 |--------------------------------------------------------------------------
 |
-| The SPA gets every icon from resources/js/spa/components/icons. Only that
+| The SPA gets every icon from resources/js/spa/components/common/icons. Only that
 | folder imports @heroicons/react, and the old path-based Icon / iconPaths
 | and RawSvg helpers stay deleted.
 |
@@ -42,12 +42,12 @@ function spaIconSourceFiles(): array
     return $files;
 }
 
-test('only components/icons imports @heroicons/react', function (): void {
+test('only components/common/icons imports @heroicons/react', function (): void {
     $root = dirname(__DIR__, 3).'/';
     $offenders = [];
 
     foreach (spaIconSourceFiles() as $relative) {
-        if (str_starts_with($relative, 'resources/js/spa/components/icons/')) {
+        if (str_starts_with($relative, 'resources/js/spa/components/common/icons/')) {
             continue;
         }
 

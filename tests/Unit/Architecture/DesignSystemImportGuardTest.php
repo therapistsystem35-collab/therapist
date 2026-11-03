@@ -9,7 +9,7 @@ declare(strict_types=1);
 |
 | Source: docs/[09] Sweid/react-conversion/6-design-system-plan.md
 |
-| Pages and shells use components/ui/Button. The laralcn button stays in
+| Pages and shells use components/common/Button. The laralcn button stays in
 | the sidebar. BusyButton's spinner lives inside Button; nothing imports
 | the old export.
 |

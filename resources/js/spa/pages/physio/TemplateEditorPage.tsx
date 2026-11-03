@@ -1,20 +1,20 @@
-import { Textarea } from '../../components/form/Textarea';
-import { Checkbox } from '../../components/form/Checkbox';
-import { Select } from '../../components/form/Select';
-import { Input } from '../../components/form/Input';
-import { Button } from '../../components/ui/Button';
+import { Textarea } from '@/components/common/Textarea';
+import { Checkbox } from '@/components/common/Checkbox';
+import { Select } from '@/components/common/Select';
+import { Input } from '@/components/common/Input';
+import { Button } from '@/components/common/Button';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { SurveyForm, type SurveySchema } from '../../components/survey/SurveyForm';
+import { SurveyForm, type SurveySchema } from '@/components/common/canvas/survey/SurveyForm';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
-import { Page } from '../../components/ui/Page';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { Page } from '@/components/common/layout/Page';
+import { PageHeader } from '@/components/common/layout/PageHeader';
 
 type FieldRow = {
   id: number | null;

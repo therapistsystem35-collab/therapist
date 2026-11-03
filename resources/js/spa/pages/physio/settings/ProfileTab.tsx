@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Input } from '../../../components/form/Input';
-import { Select } from '../../../components/form/Select';
-import { PhoneCountryInput } from '../../../components/form/PhoneCountryInput';
-import { Button } from '../../../components/ui/Button';
-import { SettingsSection } from '../../../components/ui/SettingsSection';
+import { Input } from '@/components/common/Input';
+import { Select } from '@/components/common/Select';
+import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
+import { Button } from '@/components/common/Button';
+import { SettingsSection } from '@/components/common/SettingsSection';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';

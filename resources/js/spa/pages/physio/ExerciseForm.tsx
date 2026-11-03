@@ -1,10 +1,10 @@
-import { Textarea } from '../../components/form/Textarea';
-import { Checkbox } from '../../components/form/Checkbox';
-import { Select } from '../../components/form/Select';
-import { Input } from '../../components/form/Input';
-import { Button } from '../../components/ui/Button';
+import { Textarea } from '@/components/common/Textarea';
+import { Checkbox } from '@/components/common/Checkbox';
+import { Select } from '@/components/common/Select';
+import { Input } from '@/components/common/Input';
+import { Button } from '@/components/common/Button';
 import type { FormEvent } from 'react';
-import { FormModal } from '../../components/modal/FormModal';
+import { FormModal } from '@/components/common/modal/FormModal';
 
 export type ExerciseOption = { value: string; label: string };
 export type ExerciseFields = {

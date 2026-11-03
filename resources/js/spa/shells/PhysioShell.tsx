@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Icon, SparklesIcon } from '../components/icons';
-import { Button } from '../components/ui/Button';
+import { Icon, SparklesIcon } from '@/components/common/icons';
+import { Button } from '@/components/common/Button';
 import { filamentPath, pathMatches } from '../lib/shell/paths';
 import type { ShellData } from '../lib/shell/types';
 import { useTheme } from '../lib/theme/useTheme';

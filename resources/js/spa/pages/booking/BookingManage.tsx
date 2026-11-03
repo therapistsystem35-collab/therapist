@@ -11,11 +11,11 @@ import {
   PhoneIcon,
   ShareIcon,
   XCircleIcon,
-} from '../../components/icons';
-import { Input } from '../../components/form/Input';
-import { Alert } from '../../components/ui/Alert';
-import { Button } from '../../components/ui/Button';
-import { DescriptionList } from '../../components/ui/DescriptionList';
+} from '@/components/common/icons';
+import { Input } from '@/components/common/Input';
+import { Alert } from '@/components/common/Alert';
+import { Button } from '@/components/common/Button';
+import { DescriptionList } from '@/components/common/DescriptionList';
 import { BookingShell } from '../../shells/BookingLayout';
 
 type Copy = Record<string, unknown>;

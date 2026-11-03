@@ -1,9 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Field } from '../../components/form/Field';
-import { Input } from '../../components/form/Input';
-import { Alert } from '../../components/ui/Alert';
-import { Button } from '../../components/ui/Button';
+import { Field } from '@/components/common/Field';
+import { Input } from '@/components/common/Input';
+import { Alert } from '@/components/common/Alert';
+import { Button } from '@/components/common/Button';
 import { followAuth, postAuth, type AuthResult } from '../../lib/auth/postAuth';
 import { spaConfig } from '../../lib/spaConfig';
 import { AuthButton, AuthScreen, firstError, useTurnstile } from './AuthScreen';

@@ -1,22 +1,22 @@
-import { Text } from '../../components/ui/Text';
-import { Select } from '../../components/form/Select';
-import { Button } from '../../components/ui/Button';
+import { Text } from '@/components/common/Text';
+import { Select } from '@/components/common/Select';
+import { Button } from '@/components/common/Button';
 import { useMemo, useState } from 'react';
-import { CheckCircleIcon, ChevronDownIcon, CircleStackIcon, MagnifyingGlassIcon, RectangleStackIcon, UsersIcon } from '../../components/icons';
+import { CheckCircleIcon, ChevronDownIcon, CircleStackIcon, MagnifyingGlassIcon, RectangleStackIcon, UsersIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ConfirmModal } from '../../components/modal/ConfirmModal';
-import { FormModal } from '../../components/modal/FormModal';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { Pagination } from '../../components/ui/Pagination';
+import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
+import { FormModal } from '@/components/common/modal/FormModal';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Pagination } from '@/components/common/Pagination';
 import { api } from '../../lib/api/client';
 import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
-import { Page } from '../../components/ui/Page';
-import { PageHeader } from '../../components/ui/PageHeader';
-import { Alert } from '../../components/ui/Alert';
-import { Stack } from '../../components/ui/layout';
+import { Page } from '@/components/common/layout/Page';
+import { PageHeader } from '@/components/common/layout/PageHeader';
+import { Alert } from '@/components/common/Alert';
+import { Stack } from '@/components/common/layout/layout';
 
 type Period = {
   available?: boolean;

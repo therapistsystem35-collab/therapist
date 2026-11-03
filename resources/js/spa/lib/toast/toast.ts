@@ -5,7 +5,7 @@
  * 2. clientToast(title, body, variant) — the realtime inbox / export toast
  *    (`#tl-inbox-toast-host > .tl-inbox-toast.tl-inbox-toast--{success|pending}`), 8 s, same-text dedupe 2 s.
  *
- * Rendered by <Toaster /> (components/toast/Toaster.tsx), mounted once per shell.
+ * Rendered by <Toaster /> (components/common/Toaster.tsx), mounted once per shell.
  */
 export type ToastStatus = 'success' | 'danger' | 'warning' | 'info';
 

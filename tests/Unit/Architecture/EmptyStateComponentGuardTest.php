@@ -18,7 +18,7 @@ $projectRoot = dirname(__DIR__, 3);
 
 it('keeps the React empty-state component as the only one', function () use ($projectRoot): void {
     $blade = $projectRoot.'/resources/views/components/ui/empty-state.blade.php';
-    $react = $projectRoot.'/resources/js/spa/components/ui/EmptyState.tsx';
+    $react = $projectRoot.'/resources/js/spa/components/common/EmptyState.tsx';
 
     expect(is_file($blade))->toBeFalse();
     expect(is_file($react))->toBeTrue();

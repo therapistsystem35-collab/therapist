@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Card } from '../components/ui/Card';
+import { Card } from '@/components/common/Card';
 
 /** Booking host shell. Route outlet for /book and /booking. */
 export function BookingLayout() {

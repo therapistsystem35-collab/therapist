@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
-import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
-import { DescriptionList } from '../../components/ui/DescriptionList';
+import { Button } from '@/components/common/Button';
+import { Card } from '@/components/common/Card';
+import { DescriptionList } from '@/components/common/DescriptionList';
 import { PublicShell } from '../../shells/PublicLayout';
 
 type Copy = {

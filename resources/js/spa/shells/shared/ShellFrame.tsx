@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { CssGate } from '../../components/loading/CssGate';
-import { Toaster } from '../../components/toast/Toaster';
+import { CssGate } from '@/components/common/loading/CssGate';
+import { Toaster } from '@/components/common/Toaster';
 import { useMe } from '../../lib/auth/useMe';
 import { RequirePanel } from '../../lib/auth/guards';
 import { useShellRealtime } from '../../lib/realtime/useRealtime';

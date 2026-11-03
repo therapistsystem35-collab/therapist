@@ -1,6 +1,6 @@
-import { ArrowRightOnRectangleIcon, Icon } from '../../components/icons';
-import { Avatar } from '../../components/ui/Avatar';
-import { Button } from '../../components/ui/Button';
+import { ArrowRightOnRectangleIcon, Icon } from '@/components/common/icons';
+import { Avatar } from '@/components/common/Avatar';
+import { Button } from '@/components/common/Button';
 import type { ShellData } from '../../lib/shell/types';
 import { LogoutForm } from './LogoutForm';
 import { ShellLink } from './ShellLink';

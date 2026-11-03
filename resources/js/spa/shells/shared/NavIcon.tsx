@@ -1,4 +1,4 @@
-import { Icon, resolveIcon, type IconSize } from '../../components/icons';
+import { Icon, resolveIcon, type IconSize } from '@/components/common/icons';
 
 /** Nav item icon from the shell payload name (`heroicon-o-*`). */
 export function NavIcon({ name, size = 'md' }: { name: string | null; size?: IconSize }) {

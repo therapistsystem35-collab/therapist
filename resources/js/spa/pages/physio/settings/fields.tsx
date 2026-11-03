@@ -1,8 +1,8 @@
-import { EyeIcon, EyeSlashIcon, Icon } from '../../../components/icons';
+import { EyeIcon, EyeSlashIcon, Icon } from '@/components/common/icons';
 import type { ReactNode } from 'react';
-import { Field as KitField } from '../../../components/form/Field';
-import { Input } from '../../../components/form/Input';
-import { Button } from '../../../components/ui/Button';
+import { Field as KitField } from '@/components/common/Field';
+import { Input } from '@/components/common/Input';
+import { Button } from '@/components/common/Button';
 
 export function Field({ id, label, required, error, children }: { id: string; label: string; required?: boolean; error?: string; children: ReactNode }) {
   return (
