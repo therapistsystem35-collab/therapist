@@ -2,6 +2,7 @@
 
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\ExceptionHandling\UncaughtExceptionReporter;
+use App\Http\Errors\ErrorPageResponder;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -105,8 +106,12 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
 
-        // Auth middleware throws before the response unwinds to PreventSensitiveResponseCaching.
+        // HTML error pages are React (Track D): ErrorPageResponder swaps Laravel's page for errors.{code}
+        // or the prerendered 5xx page. Auth middleware throws before the response unwinds to
+        // PreventSensitiveResponseCaching, so it runs here too.
         $exceptions->respond(function (Response $response, \Throwable $exception, Request $request): Response {
+            $response = app(ErrorPageResponder::class)->respond($request, $response);
+
             return app(PreventSensitiveResponseCaching::class)->applyToResponse($request, $response);
         });
     })->create();
