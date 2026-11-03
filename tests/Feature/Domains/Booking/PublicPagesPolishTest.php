@@ -66,14 +66,6 @@ it('keeps the bot check timeout as a plain config default, not an env key', func
         ->and((string) file_get_contents(base_path('.env.example')))->not->toContain('TURNSTILE_TIMEOUT');
 });
 
-it('styles the waiting button at full contrast and swaps the two labels in CSS', function (): void {
-    $css = (string) file_get_contents(resource_path('css/booking-public.css'));
-
-    expect($css)->toContain("[data-turnstile-submit][data-turnstile-state='checking'] [data-label-ready]")
-        ->toContain("[data-turnstile-submit]:not([data-turnstile-state='checking']) [data-label-checking]")
-        ->toMatch("/\.tlb-btn--primary\[data-turnstile-state='checking'\] \{\s*background: var\(--tl-blue-dark\);/");
-});
-
 // ─── P-T3: the clinic phone never breaks ───────────────────────────────────
 
 it('keeps the clinic number on one line, left to right, apart from its label', function (string $lang): void {
@@ -87,16 +79,6 @@ it('keeps the clinic number on one line, left to right, apart from its label', f
     expect($done['clinicLinks']['call'])->toStartWith('tel:+961')
         ->and($done['clinicPhone'])->toMatch('/^\+961[0-9 ]+$/');
 })->with(['en', 'ar']);
-
-it('stacks the contact buttons full width on a phone and keeps every number inline on one line', function (): void {
-    $button = (string) file_get_contents(resource_path('views/booking/partials/phone-button.blade.php'));
-    $details = (string) file_get_contents(resource_path('views/booking/details.blade.php'));
-    $code = (string) file_get_contents(resource_path('views/booking/code.blade.php'));
-
-    expect($button)->toContain('class="flex flex-col gap-3 sm:flex-row')->toContain('w-full sm:w-auto')
-        ->and($details)->toContain('font-semibold whitespace-nowrap [overflow-wrap:normal]" dir="ltr"')
-        ->and($code)->toContain('font-semibold whitespace-nowrap [overflow-wrap:normal]" dir="ltr"');
-});
 
 // ─── P-T4: no stray tick in the consent box ────────────────────────────────
 
@@ -214,16 +196,6 @@ it('offers the clinic phone when no other time is free after a taken one', funct
         ->assertOk()->assertBookingSee('Please pick another day or contact the clinic.', __('booking.call_clinic'));
 });
 
-it('gives every form a busy state and every link button a busy state that ignores a second press', function (): void {
-    $js = (string) file_get_contents(resource_path('js/booking-public.js'));
-
-    expect($js)->toContain("document.querySelectorAll('form[method=\"post\"]').forEach(initSubmitOnce);")
-        ->toContain("const BUSY_LINK = 'a.tlb-btn[href]:not([target]):not([href^=\"tel:\"]):not([href^=\"#\"]):not([data-no-busy]):not([data-next-day])';")
-        ->toContain('initBusyLinks();')
-        // The old "press again" branch is gone: the bot check holds the press instead.
-        ->not->toContain('data-turnstile-wait');
-});
-
 // ─── C9: accessibility that markup can show ────────────────────────────────
 
 it('makes the month one tab stop with arrow keys, a hint, and a live line for the times', function (): void {
@@ -234,22 +206,6 @@ it('makes the month one tab stop with arrow keys, a hint, and a live line for th
     $time = $this->get("/book/{$slug}/time")->assertBookingSee('Use the arrow keys to move between the days with free times, then press Enter.');
 
     expect(collect(bookingProps($time)['grouped'])->flatten(1)->count())->toBeGreaterThan(1);
-});
-
-it('keeps every calendar day at least 44px wide on a 320px screen', function (): void {
-    $css = (string) file_get_contents(resource_path('css/booking-public.css'));
-
-    // 320px less 16px gutters is 288px; reaching 12px into each gutter gives 312px, 44.5px a day.
-    expect($css)->toMatch('/@media \(max-width: 359\.98px\) \{\s*\.tlb-cal-grid \{\s*width: calc\(100% \+ 1\.5rem\);\s*max-width: none;\s*margin-inline: -0\.75rem;/')
-        ->and($css)->toMatch('/\.tlb-day \{[^}]*height: 2\.75rem;/');
-});
-
-it('shows a visible ring on the language switch and its options', function (): void {
-    $css = (string) file_get_contents(resource_path('css/booking-public.css'));
-
-    expect($css)->toMatch('/\.tl-nav__locale-trigger:focus-visible \{[^}]*outline: 3px solid/')
-        ->toMatch('/\.tl-nav__locale-option:focus-visible \{[^}]*outline: 2px solid/')
-        ->toMatch('/\.tl-nav__logo:focus-visible \{[^}]*outline: 3px solid/');
 });
 
 it('labels every field on the details step and links each error to its field', function (): void {

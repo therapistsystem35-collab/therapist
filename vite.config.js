@@ -19,9 +19,7 @@ export default defineConfig(({ isSsrBuild }) => ({
     plugins: [
         laravel({
             input: [
-                'resources/css/booking-public.css',
-                'resources/js/booking-public.js',
-                // React SPA (migration Phase 1.2). Keep the entries above until their pages are migrated.
+                // React SPA (migration Phase 1.2).
                 'resources/js/spa/main.tsx',
                 // SPA panel CSS (Phase 1.3): base = Filament layers, then the panel list.
                 // Linked separately by the host view so page CSS can sit between them.

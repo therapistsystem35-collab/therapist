@@ -69,7 +69,7 @@ describe('taken screen', () => {
     expect(html).toContain('href="/book/{slug}/time"');
   });
 
-  it('posts the picked slot as date|time, like the Blade form', async () => {
+  it('posts the picked slot as date|time, the fields the server reads', async () => {
     const submit = vi.fn(async () => undefined);
     const { root, unmount } = await mountBookingScreen(recorded('taken'), { submit });
 

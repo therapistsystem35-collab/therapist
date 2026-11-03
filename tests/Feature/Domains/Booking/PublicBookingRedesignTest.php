@@ -232,12 +232,6 @@ it('with codes on, puts the number back in the field for Send a new code', funct
     expect($details['phoneNational'])->toBe('71 123 456')->and($details['fullName'])->toBe('Rami Khoury');
 });
 
-it('ships the progressive enhancement script for the code boxes, the countdown, the flag and the copy button', function (): void {
-    $js = (string) file_get_contents(resource_path('js/booking-public.js'));
-
-    expect($js)->toContain('data-otp')->toContain('paste')->toContain('Backspace')->toContain('data-resend')->toContain('data-country')->toContain('data-copy');
-});
-
 // ─── Details, review, done ─────────────────────────────────────────────────
 
 it('shows one name field with the child hint for a new patient', function (): void {
@@ -282,10 +276,3 @@ it('renders the redesigned pages right to left in Arabic with short Arabic copy 
     $this->get("/book/{$slug}/time?lang=ar")->assertBookingSee('الخطوة 1 من 3', 'رجوع');
 });
 
-it('uses logical utilities only in the booking views', function (): void {
-    foreach (glob(resource_path('views/booking/{,partials/}*.blade.php'), GLOB_BRACE) as $file) {
-        $source = (string) file_get_contents($file);
-
-        expect([basename($file) => preg_match('/class="[^"]*(?<![-:\w])(ml|mr|pl|pr|text-left|text-right|left|right)-[\w\[]/', $source) === 1])->toBe([basename($file) => false]);
-    }
-});

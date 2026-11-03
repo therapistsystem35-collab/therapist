@@ -55,7 +55,7 @@ describe('time screen', () => {
     unmount();
   });
 
-  it('posts the picked date and time, like the Blade form', async () => {
+  it('posts the picked date and time, the fields the server reads', async () => {
     const submit = vi.fn(async () => undefined);
     const { root, unmount } = await mountBookingScreen(recorded('time'), { submit });
     const continueButton = root.querySelector<HTMLButtonElement>('[data-continue]');

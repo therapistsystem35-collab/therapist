@@ -14,6 +14,20 @@ function flatLang(string $file, string $locale): array
     return Illuminate\Support\Arr::dot(require base_path("lang/{$locale}/{$file}.php"));
 }
 
+/**
+ * The React booking pages and their shell.
+ *
+ * @return list<string>
+ */
+function bookingReactSources(): array
+{
+    return [
+        ...glob(resource_path('js/spa/pages/booking/{,screens/}*.tsx'), GLOB_BRACE),
+        ...glob(resource_path('js/spa/shells/booking/*.tsx')),
+        resource_path('js/spa/shells/BookingLayout.tsx'),
+    ];
+}
+
 // ─── Parity ────────────────────────────────────────────────────────────────
 
 it('has every English key in Arabic and nothing extra, for the pages and the emails', function (string $file): void {
@@ -43,25 +57,22 @@ it('keeps the placeholders identical between English and Arabic', function (stri
     }
 })->with(['booking', 'booking_mail', 'turnstile', 'booking_portal']);
 
-it('uses only translation keys that exist in both languages in every booking view', function (): void {
+it('uses only translation keys that exist in both languages on every booking screen', function (): void {
     $en = flatLang('booking', 'en');
     $ar = flatLang('booking', 'ar');
     $missing = [];
 
-    foreach (glob(resource_path('views/booking/*.blade.php')) ?: [] as $file) {
-        preg_match_all("/__\\('booking\\.([a-z0-9_.]+)'(\\.)?/", (string) file_get_contents($file), $found, PREG_SET_ORDER);
+    foreach (bookingReactSources() as $file) {
+        preg_match_all("/\\bt\\(['\"`]booking\\.([a-z0-9_.]+)(\\.?\\$\\{)?/", (string) file_get_contents($file), $found, PREG_SET_ORDER);
 
         foreach ($found as $match) {
-            $key = $match[1];
-            $isPrefix = ($match[2] ?? '') === '.';
-
-            // A key built at run time ('prefix'.$kind) is checked below against its real values.
-            if ($isPrefix) {
+            // A key built at run time (`booking.notice.${kind}_title`) is checked below against its real values.
+            if (($match[2] ?? '') !== '' || str_ends_with($match[1], '_')) {
                 continue;
             }
 
-            if (! isset($en[$key]) || ! isset($ar[$key])) {
-                $missing[] = basename($file).':'.$key;
+            if (! isset($en[$match[1]]) || ! isset($ar[$match[1]])) {
+                $missing[] = basename($file).':'.$match[1];
             }
         }
     }
@@ -69,7 +80,7 @@ it('uses only translation keys that exist in both languages in every booking vie
     expect($missing)->toBe([]);
 });
 
-it('has every translation key the views build at run time, in both languages', function (): void {
+it('has every translation key the screens build at run time, in both languages', function (): void {
     $en = flatLang('booking', 'en');
     $ar = flatLang('booking', 'ar');
 
@@ -156,17 +167,13 @@ it('renders every public booking page in Arabic with dir rtl, Arabic text and no
 it('uses logical Tailwind utilities so right to left needs no second stylesheet', function (): void {
     $physical = '/(?<![\w:-])(?:-?(?:m|p)[lr]-|-?(?:left|right)-|text-(?:left|right)\b|float-(?:left|right)|clear-(?:left|right)|border-[lr](?:-|\b)|rounded-[lr](?:-|\b)|rounded-t[lr]-|rounded-b[lr]-|scroll-[mp][lr]-|space-x-|divide-x)/';
 
-    foreach (glob(resource_path('views/booking/{,partials/}*.blade.php'), GLOB_BRACE) as $file) {
-        preg_match_all('/class="([^"]*)"/', (string) file_get_contents($file), $matches);
+    foreach (bookingReactSources() as $file) {
+        preg_match_all('/className=["\'`{]+([^"\'`]*)/', (string) file_get_contents($file), $matches);
 
         foreach ($matches[1] as $classes) {
             expect([basename($file) => preg_match($physical, $classes) === 1 ? $classes : ''])->toBe([basename($file) => '']);
         }
     }
-
-    $entry = (string) file_get_contents(resource_path('css/booking-public.css'));
-    expect($entry)->not->toMatch('/\b(margin|padding)-(left|right)\s*:/')
-        ->and($entry)->not->toMatch('/text-align\s*:\s*(left|right)/');
 });
 
 it('switches language by link and remembers it in the cookie across pages', function (): void {

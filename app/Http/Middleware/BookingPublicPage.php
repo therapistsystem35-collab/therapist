@@ -16,7 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * 1. The whole feature is off behind BOOKING_ENABLED: 404.
  * 2. The booking routes sit outside the {locale} prefix, so the language comes from the
- *    tl_locale cookie. `?lang=en|ar` switches it and rewrites the cookie. `dir` follows the locale.
+ *    tl_locale cookie. `?lang=en|ar` switches it and rewrites the cookie. `dir` follows the locale
+ *    (BookingScreenData).
  * 3. noindex, no referrer (the manage link carries a secret), never cached: PrivatePageHeaders,
  *    which the routes list right after this middleware.
  */
@@ -31,11 +32,6 @@ final class BookingPublicPage
         $locale = $switching ? $requested : PublicLocale::fromCookie($request);
 
         App::setLocale($locale);
-
-        view()->share([
-            'locale' => $locale,
-            'direction' => $locale === 'ar' ? 'rtl' : 'ltr',
-        ]);
 
         $response = $next($request);
 

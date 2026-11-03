@@ -110,7 +110,7 @@ export function BookingCalendar({
       <p id="cal-keys-hint" hidden>
         {t('booking.time.keys_hint')}
       </p>
-      <table ref={grid} className="w-full table-fixed border-separate border-spacing-y-1 text-center" aria-label={calendar.label} aria-describedby="cal-keys-hint" onKeyDown={keys}>
+      <table ref={grid} className="w-full table-fixed border-separate border-spacing-y-1 text-center max-[359px]:-mx-7 max-[359px]:w-[calc(100%+3.5rem)] max-[359px]:max-w-none" aria-label={calendar.label} aria-describedby="cal-keys-hint" onKeyDown={keys}>
         <thead>
           <tr>
             {calendar.weekdays.map((weekday) => (

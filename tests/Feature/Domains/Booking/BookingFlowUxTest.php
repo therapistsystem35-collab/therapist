@@ -165,15 +165,6 @@ it('names the brand once in the footer and drops the Online booking subtitle', f
     $this->get("/book/{$slug}")->assertBookingSee(__('booking.powered_by'));
 });
 
-it('ships the busy button, the first invalid field focus and the code auto submit', function (): void {
-    $js = (string) file_get_contents(resource_path('js/booking-public.js'));
-    $css = (string) file_get_contents(resource_path('css/booking-public.css'));
-
-    expect($js)->toContain('initSubmitOnce')->toContain('initErrorFocus')->toContain('requestSubmit')->toContain('timesSkeleton')
-        ->and($js)->not->toContain('flagcdn')
-        ->and($css)->toContain(".tlb-btn[aria-busy='true']")->toContain('--tl-warn')->toContain(".tlb-day[aria-current='true']");
-});
-
 // ─── Second round ──────────────────────────────────────────────────────────
 
 it('takes a phone from any country by default, read with that country\'s own rules', function (): void {

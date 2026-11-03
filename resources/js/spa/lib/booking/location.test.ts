@@ -50,7 +50,7 @@ describe('location screen', () => {
     expect(textOf(html)).toContain('No online times available');
   });
 
-  it('posts location_id, like the Blade form', async () => {
+  it('posts location_id, the fields the server reads', async () => {
     const submit = vi.fn(async () => undefined);
     const { root, unmount } = await mountBookingScreen(locations(), { submit });
 

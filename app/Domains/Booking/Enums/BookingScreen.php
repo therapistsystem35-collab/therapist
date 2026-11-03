@@ -25,9 +25,4 @@ enum BookingScreen: string
     case ManageConfirm = 'manage-confirm';
     case ManageGone = 'manage-gone';
     case ManageLimited = 'manage-limited';
-
-    public function bladeView(): string
-    {
-        return $this === self::Times ? 'booking.partials.times' : 'booking.'.$this->value;
-    }
 }

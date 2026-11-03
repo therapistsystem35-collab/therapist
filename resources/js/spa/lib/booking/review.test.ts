@@ -41,7 +41,7 @@ describe('review screen', () => {
     unmount();
   });
 
-  it('posts the consent and the idempotency key, like the Blade form', async () => {
+  it('posts the consent and the idempotency key, the fields the server reads', async () => {
     const submit = vi.fn(async () => undefined);
     const payload = recorded('review');
     payload.props.idempotencyKey = 'key-1';

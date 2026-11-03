@@ -45,7 +45,7 @@ describe('landing screen', () => {
     expect(html).toContain('tel:+96171123456');
   });
 
-  it('posts the choice as patient_type, like the Blade form', async () => {
+  it('posts the choice as patient_type, the fields the server reads', async () => {
     const submit = vi.fn(async () => undefined);
     const { root, unmount } = await mountBookingScreen(recorded('landing'), { submit });
     const buttons = [...root.querySelectorAll('button')];

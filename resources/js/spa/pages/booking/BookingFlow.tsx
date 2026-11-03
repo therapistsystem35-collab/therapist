@@ -19,7 +19,7 @@ import { TimeScreen } from './screens/TimeScreen';
 /** Copy groups every booking screen reads. */
 export const BOOKING_GROUPS = ['booking', 'site', 'turnstile'] as const;
 
-/** The browser tab title of a screen (each Blade view's @section('title')). */
+/** The browser tab title of a screen. */
 export function screenTitle(payload: BookingPayload, { t }: Translator): string {
   const props = payload.props;
 

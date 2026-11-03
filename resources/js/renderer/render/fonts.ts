@@ -9,7 +9,7 @@ interface FontFace {
     unicodeRange: string;
 }
 
-/** Same faces and ranges as the app (`spa/styles/app.css`, `booking-public.css`). */
+/** Same faces and ranges as the app (`spa/styles/app.css`). */
 const FACES: readonly FontFace[] = [
     {
         family: 'Manrope',

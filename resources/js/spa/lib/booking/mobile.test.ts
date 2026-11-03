@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { recorded, renderBookingPage, renderBookingScreen } from './testing';
 
-/** Phones, in-app browsers and tablets: what the markup carries (was MobileBookingPagesTest on the Blade pages). */
+/** Phones, in-app browsers and tablets: what the markup carries. */
 describe('booking on a phone', () => {
   it('keeps the main action of every step in the sticky action bar', () => {
     const steps: Record<string, string> = {
@@ -48,6 +48,22 @@ describe('booking on a phone', () => {
     expect(html).toContain('max-w-[640px] flex-1 flex-col');
     expect(html).toContain('data-booking-footer');
     expect(html.match(/min-h-11/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+  });
+
+  it('keeps every calendar day 44px wide on a 320px screen by reaching into the gutters', () => {
+    const html = renderBookingScreen(recorded('time'));
+
+    // 320px less the page and card padding leaves 256px; 3.5rem more gives 312px, 44.5px a day.
+    expect(html).toMatch(/<table[^>]*class="[^"]*max-\[359px\]:-mx-7 max-\[359px\]:w-\[calc\(100%\+3\.5rem\)\]/);
+    expect(html.match(/h-11 min-w-11/g)?.length ?? 0).toBeGreaterThanOrEqual(28);
+  });
+
+  it('shows a visible ring on the logo and the language switch', () => {
+    const html = renderBookingPage(recorded('landing'));
+    const nav = html.split('data-locale-switcher')[1]?.split('</nav>')[0] ?? '';
+
+    expect(nav.match(/focus-visible:outline-3/g)?.length).toBe(2);
+    expect(html.split('data-locale-switcher')[0]).toContain('focus-visible:outline-3');
   });
 
   it('opens Add to Google Calendar in a new tab and offers no .ics file', () => {

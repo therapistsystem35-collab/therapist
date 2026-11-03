@@ -15,7 +15,7 @@ describe('booking bot check', () => {
     expect(turnstileRenderOptions('key', { onToken: () => undefined })).not.toHaveProperty('appearance');
   });
 
-  it('is compact below 360px, as the Blade widget was', () => {
+  it('is compact below 360px', () => {
     Object.defineProperty(window, 'innerWidth', { value: 320, configurable: true });
     expect(turnstileRenderOptions('key', { onToken: () => undefined }, bookingTurnstileLook())).toMatchObject({ size: 'compact' });
     Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true });

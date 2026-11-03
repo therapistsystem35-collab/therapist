@@ -172,7 +172,7 @@
     }
 
     // Hold mode: a submit before the token is kept, not sent. Capture phase on the document, so it runs
-    // before the page's own submit handlers (booking-public.js marks a form as sending on submit).
+    // before the page's own submit handlers (which may mark a form as sending on submit).
     if (!gate) {
         document.addEventListener('submit', function (event) {
             var form = event.target;

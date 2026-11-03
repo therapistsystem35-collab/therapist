@@ -32,7 +32,7 @@ function localeUrl(payload: BookingPayload, locale: 'en' | 'ar'): string {
 
 function Logo({ locale, alt, footer = false }: { locale: string; alt: string; footer?: boolean }) {
   return (
-    <a href={`/${locale}`} className="inline-flex items-center overflow-hidden">
+    <a href={`/${locale}`} className="inline-flex items-center overflow-hidden rounded-sm focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary">
       <span className={`flex items-center overflow-hidden ${footer ? 'h-6 w-24' : 'h-9 w-40'}`}>
         <img
           src="/Images/Logo-dashboards.webp"
@@ -46,7 +46,7 @@ function Logo({ locale, alt, footer = false }: { locale: string; alt: string; fo
   );
 }
 
-/** Who the patient books with, and where (resources/views/booking/layout.blade.php, the head card). */
+/** Who the patient books with, and where (the head card). */
 function HeaderCard({ payload }: { payload: BookingPayload }) {
   const { t } = useT();
   const { therapist, therapistName, header } = payload.props;
@@ -117,7 +117,7 @@ export function BookingLink({ href, children, label }: { href: string; children:
 }
 
 /**
- * The public booking page (resources/views/booking/layout.blade.php): logo and language switch, who and
+ * The public booking page: logo and language switch, who and
  * where, the step card, and the footer. `busy` is said once while a request is on its way.
  */
 export function BookingShell({ payload, busy = false, children }: { payload: BookingPayload; busy?: boolean; children: ReactNode }) {
@@ -142,7 +142,7 @@ export function BookingShell({ payload, busy = false, children }: { payload: Boo
                 lang={code}
                 aria-current={code === locale ? 'true' : undefined}
                 onClick={announceSwitch}
-                className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold ${code === locale ? 'bg-muted text-foreground' : 'text-primary hover:bg-muted'}`}
+                className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary ${code === locale ? 'bg-muted text-foreground' : 'text-primary hover:bg-muted'}`}
               >
                 {t(code === 'en' ? 'site.nav.locale_en' : 'site.nav.locale_ar')}
               </a>

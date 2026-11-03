@@ -29,7 +29,7 @@ describe('details screen', () => {
     expect(html).toContain('href="tel:+9611345678"');
   });
 
-  it('posts the answers with the phone in international form, like the Blade form', async () => {
+  it('posts the answers with the phone in international form, the fields the server reads', async () => {
     const submit = vi.fn(async () => undefined);
     const { root, unmount } = await mountBookingScreen(recorded('details-new'), { submit });
 

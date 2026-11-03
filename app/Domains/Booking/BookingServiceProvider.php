@@ -48,23 +48,18 @@ use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\ReturningPatientMatcher;
 use App\Domains\Booking\Services\SessionPhoneResolver;
 use App\Domains\Booking\Support\BookingConfigGuard;
-use App\Domains\Booking\Support\BookingHeaderComposer;
 use App\Domains\Booking\Support\BookingRateLimits;
-use App\Domains\Booking\Support\BookingTherapistName;
-use App\Domains\Users\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Booking domain wiring: one binding per interface, the request policy, the event listeners and the
- * view composers of the public pages. Concrete services without an interface (BookingOtpService,
- * BookingPhoneService, BookingTokenService and the rest) resolve through the container.
+ * Booking domain wiring: one binding per interface, the request policy and the event listeners.
+ * Concrete services without an interface (BookingOtpService, BookingPhoneService, BookingTokenService
+ * and the rest) resolve through the container.
  *
  * Rate limits are enforced by the Actions themselves through BookingRateLimits, because the portal
  * calls them from Livewire, where route throttles never run. The public booking routes also carry the
@@ -125,17 +120,5 @@ final class BookingServiceProvider extends ServiceProvider
         // spec 15.1 item 3). Runs after BookingPublicPage, so a link with the feature off counts nothing.
         RateLimiter::for('booking-public', fn (Request $request): Limit => Limit::perMinute(max(1, (int) config('booking.route_throttle_per_minute')))
             ->by('booking-route:'.BookingRateLimits::ipHash($request->ip())));
-
-        // The clinic card in the header of the public booking pages.
-        View::composer('booking.layout', BookingHeaderComposer::class);
-
-        // The therapist's display name on every booking page: the same one the WhatsApp reminders use.
-        View::composer('booking.*', function (ViewContract $view): void {
-            $therapist = $view->getData()['therapist'] ?? null;
-
-            if ($therapist instanceof User && ! array_key_exists('therapistName', $view->getData())) {
-                $view->with('therapistName', BookingTherapistName::for($therapist));
-            }
-        });
     }
 }

@@ -16,7 +16,7 @@ use Stringable;
 use UnitEnum;
 
 /**
- * Turns the data a booking Blade view already has into a JSON document for the React flow.
+ * Turns a booking screen's data into the JSON `props` the React flow reads.
  * Models are reduced to the fields the header and cards show. Internal /book URLs become paths.
  */
 final class BookingViewSerializer
@@ -30,7 +30,7 @@ final class BookingViewSerializer
         $clean = [];
 
         foreach ($data as $key => $value) {
-            if (! is_string($key) || str_starts_with($key, '__') || $key === 'app') {
+            if (! is_string($key)) {
                 continue;
             }
 

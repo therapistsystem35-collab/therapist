@@ -136,6 +136,6 @@ it('uses the photo as the panel avatar and in the booking page header, and initi
 
     expect($provider->get($therapist))->toContain("/avatars/{$therapist->id}/128.webp?v=");
 
-    $html = view('booking.inactive', ['therapist' => $therapist])->render();
-    expect($html)->toContain('data-therapist-photo')->toContain("/avatars/{$therapist->id}/512.webp?v=");
+    $header = App\Domains\Booking\Presentation\BookingScreenData::payload(App\Domains\Booking\Enums\BookingScreen::Inactive, ['therapist' => $therapist])['props']['header'];
+    expect($header['photoUrl'])->toContain("/avatars/{$therapist->id}/512.webp?v=");
 });
