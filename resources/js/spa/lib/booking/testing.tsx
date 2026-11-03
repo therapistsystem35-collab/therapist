@@ -103,6 +103,19 @@ export async function press(element: Element | null): Promise<void> {
   });
 }
 
+/** Types into a React controlled input (the native setter, then an input event), inside act(). */
+export async function typeInto(element: Element | null, value: string): Promise<void> {
+  if (!(element instanceof HTMLInputElement)) {
+    throw new Error('Nothing to type into.');
+  }
+  const { act } = await import('react');
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+  await act(async () => {
+    setter?.call(element, value);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
 /** The visible text of rendered HTML, whitespace collapsed (for "the screen says …" checks). */
 export function textOf(html: string): string {
   return html

@@ -2,10 +2,12 @@ import { useState, type MouseEvent, type ReactNode } from 'react';
 import { Alert } from '@/components/common/Alert';
 import { Button, ButtonLink } from '@/components/common/Button';
 import { DescriptionList, type DescriptionItem } from '@/components/common/DescriptionList';
+import { FormFieldError } from '@/components/common/FormFieldError';
 import { Input } from '@/components/common/Input';
 import { Text } from '@/components/common/Text';
-import { ClipboardCopyIcon, MessagesSquareIcon, PhoneIcon, Share2Icon } from '@/components/common/icons';
+import { ClipboardCopyIcon, MessagesSquareIcon, PhoneIcon, RefreshCwIcon, Share2Icon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { spaConfig } from '@/lib/spaConfig';
 import { isBookingUrl, useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingProps, Summary } from '@/lib/booking/types';
 import { BookingLink } from '../../../shells/BookingLayout';
@@ -111,6 +113,57 @@ export function ErrorSummary({ props }: { props: BookingProps }): ReactNode {
         </div>
       ) : null}
     </>
+  );
+}
+
+/** Whether this page runs the Cloudflare bot check (the server says so in the host config). */
+export function turnstileOn(): boolean {
+  const config = spaConfig();
+
+  return config.turnstileEnabled !== false && (config.turnstileSiteKey ?? '') !== '';
+}
+
+/** The bot check of a form (partials/turnstile): the widget, the server's error, and a real failure. */
+export function TurnstileBox({ id, failed, error }: { id: string; failed: boolean; error: string | null }): ReactNode {
+  const { t } = useT();
+
+  if (!turnstileOn()) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-col gap-2" data-turnstile-box>
+      <div id={id} />
+      {error ? <FormFieldError field="turnstile" error={error} /> : null}
+      {failed ? (
+        <div role="alert" data-turnstile-failed>
+          <Alert tone="danger" title={t('turnstile.failed')}>
+            <Button variant="secondary" icon={<RefreshCwIcon aria-hidden="true" />} onClick={() => window.location.reload()}>
+              {t('turnstile.try_again')}
+            </Button>
+          </Alert>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The submit of a form with the bot check (partials/turnstile-submit): "Checking…" until the token comes. */
+export function TurnstileSubmit({ label, token, onSubmit }: { label: string; token: string; onSubmit: () => void }): ReactNode {
+  const { t } = useT();
+  const { pending } = useBookingActions();
+  const checking = turnstileOn() && token === '';
+
+  return (
+    <Button
+      type="button"
+      busy={pending || checking}
+      busyLabel={checking ? t('turnstile.checking') : t('booking.please_wait')}
+      onClick={onSubmit}
+      data-turnstile-submit
+    >
+      {label}
+    </Button>
   );
 }
 

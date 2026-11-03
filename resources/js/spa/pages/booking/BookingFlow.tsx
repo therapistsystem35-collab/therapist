@@ -5,6 +5,7 @@ import { BookingActionsProvider, useBookingActions } from '@/lib/booking/Booking
 import { useBookingPayload } from '@/lib/booking/useBookingPayload';
 import type { BookingPayload } from '@/lib/booking/types';
 import type { Translator } from '@/lib/i18n/translator';
+import { DetailsScreen } from './screens/DetailsScreen';
 import { LandingScreen } from './screens/LandingScreen';
 import { LocationScreen } from './screens/LocationScreen';
 import { StatusScreen } from './screens/StatusScreen';
@@ -66,6 +67,8 @@ function ScreenBody({ payload }: { payload: BookingPayload }): ReactNode {
     case 'time':
     case 'times':
       return <TimeScreen payload={payload} />;
+    case 'details':
+      return <DetailsScreen payload={payload} />;
     default:
       return <StatusScreen payload={payload} />;
   }
