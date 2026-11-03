@@ -1,13 +1,16 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/common/Button';
-import { XIcon } from '@/components/common/icons';
-import { useBodyScrollLock, useClickOutside, useEscapeKey, useFocusTrap } from '@/lib/overlay';
+import { CircleHelpIcon, Icon, XIcon } from '@/components/common/icons';
+import { cn } from '@/lib/cn';
+import { useClickOutside } from '@/lib/overlay';
 
 /**
- * Form modal. Always mounted. Closes on overlay click, Esc, and the close button.
- * `locked` and `busy` block every close path. `beforeClose` can keep it open.
- * A validation failure must not close the modal: callers close only after a successful submit.
+ * Form modal on the Radix dialog (focus trap, scroll lock, focus return, one Esc closes one layer).
+ * The page always renders it; the content mounts while open.
+ * Esc, an overlay click, ×, and Cancel all go through `requestClose`: `locked` and `busy` block it,
+ * and `beforeClose` can keep it open. A validation failure must not close the modal: callers close
+ * only after a successful submit.
  */
 export interface FormModalProps {
   title: ReactNode;
@@ -24,13 +27,17 @@ export interface FormModalProps {
   onSubmit?: () => void;
   beforeClose?: (close: () => void) => void;
   size?: 'md' | 'wide' | 'narrow';
-  teleport?: boolean;
   dirtyKey?: string;
   headerTrailing?: ReactNode;
   children?: ReactNode;
 }
 
-const SIZE = { narrow: 'max-w-md', md: 'max-w-lg', wide: 'max-w-4xl' } as const;
+const SIZE = { narrow: 'sm:max-w-md', md: 'sm:max-w-lg', wide: 'sm:max-w-4xl' } as const;
+
+/** A click on a toast (sonner renders outside the dialog) must not count as an outside click. */
+function isToastTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest('[data-sonner-toaster]') !== null;
+}
 
 export function FormModal({
   title,
@@ -47,12 +54,10 @@ export function FormModal({
   onSubmit,
   beforeClose,
   size = 'md',
-  teleport = true,
   dirtyKey,
   headerTrailing,
   children,
 }: FormModalProps) {
-  const overlayRef = useRef<HTMLDivElement>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const helpRef = useRef<HTMLDivElement>(null);
   const pending = locked || busy;
@@ -68,59 +73,48 @@ export function FormModal({
     onClose();
   }, [pending, beforeClose, onClose]);
 
-  useFocusTrap(overlayRef, open);
-  useBodyScrollLock(open);
-  useEscapeKey(open, requestClose);
   useClickOutside(helpRef, helpOpen, () => setHelpOpen(false));
 
   const hasHelp = titleHelp !== undefined && titleHelp !== null && titleHelp !== '';
-  const titleId = `${dialogId}-title`;
+  const hasSubtitle = !hasHelp && subtitle !== undefined && subtitle !== null && subtitle !== '';
   const helpId = `${dialogId}-help`;
 
-  const overlay = (
-    <div
-      ref={overlayRef}
-      className={`fixed inset-0 z-50 items-center justify-center bg-black/45 p-4 ${open ? 'flex' : 'hidden'}`}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      data-unsaved-key={dirtyKey}
-      tabIndex={-1}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          requestClose();
-        }
-      }}
-    >
-      <div
-        className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-card border border-border bg-surface shadow-overlay ${SIZE[size]}`}
-        onClick={(event) => event.stopPropagation()}
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (!next) requestClose(); }}>
+      <DialogContent
+        id={dialogId}
+        data-unsaved-key={dirtyKey}
+        showCloseButton={false}
+        {...(hasSubtitle ? {} : { 'aria-describedby': undefined })}
+        onEscapeKeyDown={(event) => {
+          if (hasHelp && helpOpen) {
+            event.preventDefault();
+            setHelpOpen(false);
+          }
+        }}
+        onInteractOutside={(event) => {
+          if (isToastTarget(event.target)) {
+            event.preventDefault();
+          }
+        }}
+        className={cn('flex max-h-[90vh] flex-col gap-0 overflow-hidden rounded-card bg-surface p-0 shadow-overlay', SIZE[size])}
       >
         <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
-          <div
-            ref={helpRef}
-            onKeyDown={(event) => {
-              if (hasHelp && event.key === 'Escape' && helpOpen) {
-                event.stopPropagation();
-                setHelpOpen(false);
-              }
-            }}
-          >
+          <div ref={helpRef}>
             <div className="flex items-center gap-2">
-              <h2 id={titleId} className="text-base font-semibold text-foreground">
-                {title}
-              </h2>
+              <DialogTitle className="text-base font-semibold text-foreground">{title}</DialogTitle>
               {hasHelp && (
-                <button
-                  type="button"
-                  className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
                   onClick={() => setHelpOpen((value) => !value)}
                   aria-expanded={helpOpen ? 'true' : 'false'}
                   aria-controls={helpId}
-                  aria-label="About this form"
+                  icon={<Icon icon={CircleHelpIcon} size="sm" />}
                 >
-                  ?
-                </button>
+                  About this form
+                </Button>
               )}
             </div>
             {hasHelp ? (
@@ -128,23 +122,14 @@ export function FormModal({
                 <p className="mt-1 text-control text-muted-foreground">{titleHelp}</p>
               </div>
             ) : (
-              subtitle !== undefined && subtitle !== null && subtitle !== '' && <p className="mt-1 text-control text-muted-foreground">{subtitle}</p>
+              hasSubtitle && <DialogDescription className="mt-1 text-control">{subtitle}</DialogDescription>
             )}
           </div>
           <div className="flex items-center gap-2">
             {headerTrailing}
-            <button
-              type="button"
-              className="rounded-control p-1 text-muted-foreground outline-none focus-visible:shadow-focus disabled:opacity-60"
-              onClick={(event) => {
-                event.stopPropagation();
-                requestClose();
-              }}
-              disabled={pending}
-              aria-label="Close"
-            >
-              <XIcon size={18} aria-hidden="true" />
-            </button>
+            <Button variant="ghost" size="sm" iconOnly disabled={pending} onClick={requestClose} icon={<XIcon size={18} aria-hidden="true" />}>
+              Close
+            </Button>
           </div>
         </div>
 
@@ -159,9 +144,7 @@ export function FormModal({
             </Button>
           </div>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
-
-  return teleport && typeof document !== 'undefined' ? createPortal(overlay, document.body) : overlay;
 }

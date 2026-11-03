@@ -27,6 +27,7 @@ function overlayPrimitiveMap(): array
         'DropdownMenu.tsx' => ['@/components/ui/dropdown-menu'],
         'Drawer.tsx' => ['@/components/ui/sheet'],
         'modal/ConfirmModal.tsx' => ['@/components/ui/alert-dialog'],
+        'modal/FormModal.tsx' => ['@/components/ui/dialog'],
     ];
 }
 
@@ -90,6 +91,39 @@ test('dropdown menus are non-modal and take item parts, not a close render prop'
 
     expect(overlayPrimitiveSource('DropdownMenu.tsx'))->toContain('modal={false}')
         ->and($hits)->toBe([]);
+});
+
+test('form modal keeps its close guard, unsaved key, body hook and toast exemption', function (): void {
+    $source = overlayPrimitiveSource('modal/FormModal.tsx');
+
+    expect($source)->toContain('beforeClose(onClose)')
+        ->and($source)->toContain('if (pending)')
+        ->and($source)->toContain('data-unsaved-key={dirtyKey}')
+        ->and($source)->toContain('data-modal-body')
+        ->and($source)->toContain('[data-sonner-toaster]');
+});
+
+test('no page or shell passes the removed teleport prop', function (): void {
+    $spa = dirname(__DIR__, 3).'/resources/js/spa/';
+    $hits = [];
+
+    foreach (['pages', 'shells'] as $directory) {
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($spa.$directory, FilesystemIterator::SKIP_DOTS));
+
+        foreach ($iterator as $file) {
+            if (! $file->isFile() || $file->getExtension() !== 'tsx') {
+                continue;
+            }
+
+            if (preg_match('/\bteleport\b/', (string) file_get_contents($file->getPathname())) === 1) {
+                $hits[] = str_replace($spa, '', str_replace('\\', '/', $file->getPathname()));
+            }
+        }
+    }
+
+    sort($hits);
+
+    expect($hits)->toBe([]);
 });
 
 test('the page-owned popover parts stay deleted and InfoTip is a Popover', function (): void {

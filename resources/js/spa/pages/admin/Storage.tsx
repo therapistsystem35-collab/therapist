@@ -167,7 +167,7 @@ export function StoragePage() {
         />
       ) : null}
 
-      <FormModal title="Adjust storage quota" subtitle="Therapist: " dialogId="adjust-storage-quota" open={false} onClose={() => undefined} size="narrow" teleport>
+      <FormModal title="Adjust storage quota" subtitle="Therapist: " dialogId="adjust-storage-quota" open={false} onClose={() => undefined} size="narrow">
         <fieldset className="flex flex-col gap-4" disabled>
           <p>Current quota: <strong>0 MB</strong></p>
           <SettingsSection title="Set to">

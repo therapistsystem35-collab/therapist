@@ -516,7 +516,6 @@ export function AppointmentsPage(): ReactNode {
         dialogId="appointment-detail" size="wide"
         open={detail !== null}
         onClose={() => setDetail(null)}
-        teleport
       >
         {detail ? (
           <Stack gap="4">
