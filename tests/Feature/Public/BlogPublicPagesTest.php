@@ -1,12 +1,22 @@
 <?php
 
+use App\Core\Render\Interface\IRenderer;
 use App\Domains\Blog\Enums\BlogImageRole;
 use App\Domains\Blog\Enums\BlogPostStatus;
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Models\BlogPostImage;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+
+require_once dirname(__DIR__, 2).'/Support/BlogPages.php';
+
+/*
+| The public blog pages (`blog.index`, `blog.article`) under FakeRenderer: status codes, redirects
+| and the props each page is rendered with. The markup itself is checked against the real renderer
+| in tests/Feature/Site/BlogRenderedHtmlTest.php.
+*/
 
 function publicBlogPost(User $author, BlogCategory $category, array $overrides = []): BlogPost
 {
@@ -48,8 +58,14 @@ function publicBlogPost(User $author, BlogCategory $category, array $overrides =
     return $post;
 }
 
+function publicBlogCategory(string $slug = 'care'): BlogCategory
+{
+    return BlogCategory::query()->create(['slug' => $slug, 'name_en' => ucfirst($slug), 'name_ar' => 'رعاية', 'is_active' => true]);
+}
+
 beforeEach(function (): void {
     config(['blog.arabic_enabled' => true]);
+    Cache::flush();
 });
 
 it('renders the index category and article in English and Arabic', function (): void {
@@ -61,19 +77,31 @@ it('renders the index category and article in English and Arabic', function (): 
     $english = publicBlogPost($author, $category, ['title' => 'English movement guide']);
     $arabic = publicBlogPost($author, $category, ['locale' => 'ar', 'title' => 'دليل الحركة العربي']);
 
-    $this->get('/en/blog')->assertOk()
-        ->assertSee($english->title)
-        ->assertDontSee($arabic->title)
-        ->assertSee('href="'.route('contact.show', ['locale' => 'en']).'"', false)
-        ->assertDontSee('href="'.url('/register').'"', false);
-    $this->get('/ar/blog')->assertOk()->assertSee($arabic->title)->assertDontSee($english->title);
-    $this->get('/en/blog/category/patient-care')->assertOk()->assertSee('Patient care');
-    $this->get('/ar/blog/category/patient-care')->assertOk()->assertSee('رعاية المرضى');
-    $this->get('/en/blog/'.$english->slug)->assertOk()
-        ->assertSee($english->title)
-        ->assertSee('href="'.route('contact.show', ['locale' => 'en']).'"', false)
-        ->assertDontSee('href="'.url('/register').'"', false);
-    $this->get('/ar/blog/'.$arabic->slug)->assertOk()->assertSee($arabic->title);
+    $this->get('/en/blog')->assertOk();
+    $props = blogRenderedProps('blog.index');
+    expect(blogIndexTitles($props))->toBe([$english->title])
+        ->and($props['heading'])->toBeNull()
+        ->and($props['links']['contact'])->toBe(route('contact.show', ['locale' => 'en']))
+        ->and(json_encode($props))->not->toContain('register');
+
+    $this->get('/ar/blog')->assertOk();
+    expect(blogIndexTitles(blogRenderedProps('blog.index')))->toBe([$arabic->title]);
+
+    $this->get('/en/blog/category/patient-care')->assertOk();
+    expect(blogRenderedProps('blog.index')['heading'])->toBe('Patient care');
+
+    $this->get('/ar/blog/category/patient-care')->assertOk();
+    expect(blogRenderedProps('blog.index')['heading'])->toBe('رعاية المرضى');
+
+    $this->get('/en/blog/'.$english->slug)->assertOk();
+    $article = blogRenderedProps('blog.article');
+    expect($article['title'])->toBe($english->title)
+        ->and($article['contactUrl'])->toBe(route('contact.show', ['locale' => 'en']))
+        ->and($article['byline']['author'])->toBe('Maya Haddad')
+        ->and($article['chrome']['current'])->toBe('blog');
+
+    $this->get('/ar/blog/'.$arabic->slug)->assertOk();
+    expect(blogRenderedProps('blog.article')['title'])->toBe($arabic->title);
 });
 
 it('redirects locale-less blog paths through the public locale resolver', function (): void {
@@ -96,19 +124,27 @@ it('returns 404 for drafts other locale slugs inactive categories and pages past
 
 it('paginates twelve grid posts with real page URLs', function (): void {
     $author = User::factory()->create();
-    $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
+    $category = publicBlogCategory();
     foreach (range(1, 14) as $number) {
         publicBlogPost($author, $category, ['title' => 'Pagination article '.$number]);
     }
 
-    $this->get('/en/blog')->assertOk()->assertSee('page=2', false);
-    $this->get('/en/blog?page=2')->assertOk()->assertSee('Pagination article 14');
+    $this->get('/en/blog')->assertOk();
+    $first = blogRenderedProps('blog.index');
+    expect($first['pagination']['current'])->toBe(1)
+        ->and($first['pagination']['last'])->toBe(2)
+        ->and($first['pagination']['urls']['2'])->toContain('page=2')
+        ->and(count($first['posts']))->toBe(12);
+
+    $this->get('/en/blog?page=2')->assertOk();
+    expect(blogIndexTitles(blogRenderedProps('blog.index')))->toContain('Pagination article 14');
+
     $this->get('/en/blog?page=3')->assertNotFound();
 });
 
-it('renders plain pagination links even when another test leaked a Livewire paginator view', function (): void {
+it('builds plain pagination URLs even when another test leaked a Livewire paginator view', function (): void {
     $author = User::factory()->create();
-    $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
+    $category = publicBlogCategory();
     foreach (range(1, 14) as $number) {
         publicBlogPost($author, $category, ['title' => 'Leak article '.$number]);
     }
@@ -116,166 +152,175 @@ it('renders plain pagination links even when another test leaked a Livewire pagi
     Illuminate\Pagination\Paginator::defaultView('livewire::tailwind');
 
     try {
-        $this->get('/en/blog')->assertOk()->assertSee('page=2', false)->assertDontSee('wire:click', false);
+        $this->get('/en/blog')->assertOk()->assertDontSee('wire:click', false);
+        expect(blogRenderedProps('blog.index')['pagination']['urls']['2'])->toContain('page=2');
     } finally {
         Illuminate\Pagination\Paginator::defaultView('pagination::tailwind');
     }
 });
 
-it('escapes and caps search input and marks search results noindex', function (): void {
+it('caps search input, keeps it out of the cache and marks search results noindex', function (): void {
     $author = User::factory()->create();
-    $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
+    $category = publicBlogCategory();
     publicBlogPost($author, $category, ['title' => 'A 100% useful guide']);
 
-    $response = $this->get('/en/blog?q='.urlencode('%_ <script>alert(1)</script>'));
-    $response->assertOk()
-        ->assertSee('<meta name="robots" content="noindex,follow">', false)
-        ->assertDontSee('<script>alert(1)</script>', false);
+    $query = '%_ <script>alert(1)</script>'.str_repeat('x', 200);
+    $this->get('/en/blog?q='.urlencode($query))->assertOk();
+    $props = blogRenderedProps('blog.index');
+    expect($props['head']['robots'])->toBe('noindex,follow')
+        ->and($props['search']['query'])->toBe(mb_substr($query, 0, 100))
+        ->and($props['search']['action'])->toBe(route('blog.index', ['locale' => 'en']));
+
+    $this->get('/en/blog?q='.urlencode($query))->assertOk();
+    expect(array_filter(app(IRenderer::class)->rendered(), fn (array $call): bool => $call['template'] === 'blog.index'))->toHaveCount(2);
+
+    $this->get('/en/blog')->assertOk();
+    expect(blogRenderedProps('blog.index')['head']['robots'])->toBe('index,follow');
 });
 
 it('maps locale switching and hreflang only to a published translation', function (): void {
     $author = User::factory()->create();
-    $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
+    $category = publicBlogCategory();
     $group = (string) Str::uuid();
     $english = publicBlogPost($author, $category, ['title' => 'Translated guide', 'translation_group_id' => $group]);
 
-    $without = $this->get('/en/blog/'.$english->slug)->assertOk();
-    $without->assertSee('href="'.route('blog.index', ['locale' => 'ar']).'"', false)
-        ->assertDontSee('<link rel="alternate" hreflang="ar"', false);
+    $this->get('/en/blog/'.$english->slug)->assertOk();
+    $without = blogRenderedProps('blog.article');
+    expect($without['chrome']['links']['locales']['ar'])->toBe(route('blog.index', ['locale' => 'ar']))
+        ->and($without['head']['alternates'])->not->toHaveKey('ar');
 
     $arabic = publicBlogPost($author, $category, ['locale' => 'ar', 'title' => 'الدليل المترجم', 'translation_group_id' => $group]);
-    $with = $this->get('/en/blog/'.$english->slug)->assertOk();
-    $with->assertSee('href="'.route('blog.show', ['locale' => 'ar', 'slug' => $arabic->slug]).'"', false)
-        ->assertSee('hreflang="ar"', false);
+    $this->get('/en/blog/'.$english->slug)->assertOk();
+    $with = blogRenderedProps('blog.article');
+    $arabicUrl = route('blog.show', ['locale' => 'ar', 'slug' => $arabic->slug]);
+    expect($with['chrome']['links']['locales']['ar'])->toBe($arabicUrl)
+        ->and($with['head']['alternates'])->toMatchArray(['ar' => $arabicUrl, 'x-default' => route('blog.show', ['locale' => 'en', 'slug' => $english->slug])]);
 });
 
-it('shows the table of contents only for three headings and renders faqs', function (): void {
+it('passes the table of contents and faqs to the article page', function (): void {
     $author = User::factory()->create();
-    $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
+    $category = publicBlogCategory();
     $withToc = publicBlogPost($author, $category, ['title' => 'Three headings']);
     $withoutToc = publicBlogPost($author, $category, ['title' => 'Two headings', 'body' => "## One\n\nText\n\n## Two\n\nText"]);
 
-    $this->get('/en/blog/'.$withToc->slug)->assertOk()
-        ->assertSee('On this page')
-        ->assertSee('tl-article__toc--mobile', false)
-        ->assertSee('tl-article__toc-col', false)
-        ->assertSee('id="first-section"', false)
-        ->assertSee('<details>', false)
-        ->assertSee('What should I know?');
-    $this->get('/en/blog/'.$withoutToc->slug)->assertOk()->assertDontSee('On this page');
+    $this->get('/en/blog/'.$withToc->slug)->assertOk();
+    $props = blogRenderedProps('blog.article');
+    expect(array_column($props['toc'], 'id'))->toBe(['first-section', 'second-section', 'third-section'])
+        ->and($props['bodyHtml'])->toContain('id="first-section"')
+        ->and($props['faqs'])->toBe([['question' => 'What should I know?', 'answer' => 'Start with the essentials.']]);
+
+    $this->get('/en/blog/'.$withoutToc->slug)->assertOk();
+    expect(blogRenderedProps('blog.article')['toc'])->toHaveCount(2);
 });
 
 it('limits related posts by category and locale and excludes the current post', function (): void {
     $author = User::factory()->create();
-    $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
-    $other = BlogCategory::query()->create(['slug' => 'business', 'name_en' => 'Business', 'name_ar' => 'أعمال', 'is_active' => true]);
+    $category = publicBlogCategory();
+    $other = publicBlogCategory('business');
     $current = publicBlogPost($author, $category, ['title' => 'Current unique title']);
     $related = publicBlogPost($author, $category, ['title' => 'Related unique title']);
-    $wrongLocale = publicBlogPost($author, $category, ['locale' => 'ar', 'title' => 'Wrong locale unique title']);
-    $wrongCategory = publicBlogPost($author, $other, ['title' => 'Wrong category unique title']);
+    publicBlogPost($author, $category, ['locale' => 'ar', 'title' => 'Wrong locale unique title']);
+    publicBlogPost($author, $other, ['title' => 'Wrong category unique title']);
 
-    $response = $this->get('/en/blog/'.$current->slug)->assertOk();
-    $response->assertSee($related->title)
-        ->assertDontSee($wrongLocale->title)
-        ->assertDontSee($wrongCategory->title);
+    $this->get('/en/blog/'.$current->slug)->assertOk();
+    expect(array_column(blogRenderedProps('blog.article')['related'], 'title'))->toBe([$related->title]);
     expect(app(\App\Domains\Blog\Services\PublicBlogService::class)->related($current)->modelKeys())
         ->toContain($related->id)
         ->not->toContain($current->id);
 });
 
-it('renders responsive image attributes and no Filament or editor assets', function (): void {
+it('passes responsive image data and loads no Filament or editor assets', function (): void {
     $author = User::factory()->create();
-    $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
+    $category = publicBlogCategory();
     $post = publicBlogPost($author, $category);
 
     $index = $this->get('/en/blog')->assertOk();
-    $index->assertSee('width="1600"', false)->assertSee('height="1067"', false)
-        ->assertSee('srcset=', false)->assertSee('loading="lazy"', false);
+    $image = blogRenderedProps('blog.index')['featured']['image'];
+    expect($image)->toMatchArray(['width' => 1600, 'height' => 1067, 'alt' => 'Physiotherapist helping a patient'])
+        ->and($image['hero'])->toEndWith('/hero.webp')
+        ->and($image['card'])->toEndWith('/card.webp');
+
     $article = $this->get('/en/blog/'.$post->slug)->assertOk();
-    $article->assertSee('fetchpriority="high"', false)
-        ->assertDontSee('loading="lazy"', false)
-        ->assertDontSee('/vendor/filament', false)
-        ->assertDontSee('markdown-editor', false);
-});
-
-it('renders the category row, post grid, featured image sizes and a single high priority image', function (): void {
-    $author = User::factory()->create();
-    $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
-    foreach (range(1, 3) as $n) {
-        publicBlogPost($author, $category, ['title' => 'Grid article '.$n]);
+    expect(blogRenderedProps('blog.article')['cover'])->toBe($image);
+    foreach ([$index, $article] as $response) {
+        $response->assertDontSee('/vendor/filament', false)
+            ->assertDontSee('markdown-editor', false)
+            ->assertDontSee('livewire', false);
     }
-
-    $html = $this->get('/en/blog')->assertOk()->getContent();
-
-    expect($html)->toContain('class="tl-blog-categories"')
-        ->and($html)->toContain('aria-current="page"')
-        ->and($html)->toContain('class="tl-blog-grid"')
-        ->and($html)->toContain('sizes="(min-width: 900px) 55vw, 100vw"')                         // featured
-        ->and($html)->toContain('sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"') // cards
-        ->and($html)->toContain('src="'.asset('js/blog.js'))->and($html)->toContain('defer')
-        ->and(substr_count($html, 'fetchpriority="high"'))->toBe(0)
-        ->and($html)->toContain('width="')->and($html)->toContain('height="')
-        ->and($html)->not->toContain('livewire')->not->toContain('js/filament/filament')->not->toContain('css/filament/filament');
-
-    // Headings never skip: h1 → h2 (featured, latest, close) → h3 (cards).
-    expect(substr_count($html, '<h1'))->toBe(1)
-        ->and($html)->toContain('<h3>Grid article');
-});
-
-it('renders the article with a collapsible mobile contents block, a desktop contents column and one eager cover', function (): void {
-    $author = User::factory()->create();
-    $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
-    $post = publicBlogPost($author, $category, ['title' => 'Layout article']);
-
-    $html = $this->get('/en/blog/'.$post->slug)->assertOk()->getContent();
-
-    expect($html)->toContain('<details class="tl-article__toc tl-article__toc--mobile">')
-        ->and($html)->toContain('<summary>On this page</summary>')
-        ->and($html)->toContain('class="tl-article__toc-col"')
-        ->and($html)->toContain('sizes="(min-width: 1220px) 1076px, 100vw"')
-        ->and(substr_count($html, 'fetchpriority="high"'))->toBe(1)
-        ->and($html)->toContain('class="tl-article__faq"');
 });
 
 it('wraps markdown tables in a scroll region with a hint', function (): void {
     $author = User::factory()->create();
-    $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
+    $category = publicBlogCategory();
     $post = publicBlogPost($author, $category, ['title' => 'Table article', 'body' => "## One\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n## Two\n\nx\n\n## Three\n\nx"]);
 
-    $html = $this->get('/en/blog/'.$post->slug)->assertOk()->getContent();
+    $this->get('/en/blog/'.$post->slug)->assertOk();
+    $html = blogRenderedProps('blog.article')['bodyHtml'];
 
-    expect(substr_count($html, 'class="tl-article__table-scroll"'))->toBe(1)
-        ->and($html)->toContain('class="tl-article__table-hint"')->toContain('Swipe to see the whole table')
-        ->and($html)->toContain('role="region"');
+    expect(substr_count($html, 'data-blog-table-scroll'))->toBe(1)
+        ->and($html)->toContain('data-blog-table-hint')->toContain('Swipe to see the whole table')
+        ->and($html)->toContain('role="region"')
+        ->and($html)->not->toContain('tl-article__');
 });
 
-it('renders Arabic with rtl direction and the Arabic labels', function (): void {
+it('serves Arabic pages as rtl documents', function (): void {
     $author = User::factory()->create();
-    $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
+    $category = publicBlogCategory();
     $post = publicBlogPost($author, $category, ['locale' => 'ar', 'title' => 'مقال عربي']);
 
-    $this->get('/ar/blog')->assertOk()->assertSee('dir="rtl"', false)->assertSee('رعاية');
-    $this->get('/ar/blog/'.$post->slug)->assertOk()->assertSee('dir="rtl"', false)->assertSee('في هذه الصفحة');
+    $this->get('/ar/blog')->assertOk()->assertSee('dir="rtl"', false)->assertSee('lang="ar"', false);
+    $this->get('/ar/blog/'.$post->slug)->assertOk()->assertSee('dir="rtl"', false);
+    app(IRenderer::class)->assertRendered('blog.article', fn (array $props): bool => $props['title'] === 'مقال عربي');
 });
 
-it('uses a compact pagination that works without Tailwind classes', function (): void {
+it('serves the admin preview as a noindex, uncached article page', function (): void {
     $author = User::factory()->create();
-    $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
-    foreach (range(1, 40) as $n) {
-        publicBlogPost($author, $category, ['title' => 'Many '.$n]);
-    }
+    $category = publicBlogCategory();
+    $draft = publicBlogPost($author, $category, ['title' => 'Preview draft', 'status' => BlogPostStatus::Draft, 'published_at' => null]);
+    $url = \App\Http\Controllers\PublicSite\BlogPreviewController::urlFor($draft);
+    $this->actingAs(User::factory()->admin()->create());
 
-    $html = $this->get('/en/blog?page=2')->assertOk()->getContent();
+    $response = $this->get($url)->assertOk()
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    expect($response->headers->get('Cache-Control'))->toContain('no-store');
+    $props = blogRenderedProps('blog.article');
+    expect($props['preview'])->toBeTrue()
+        ->and($props['head']['robots'])->toBe('noindex,nofollow')
+        ->and($props['byline']['draft'])->toBeTrue()
+        ->and($props['related'])->toBe([]);
 
-    expect($html)->toContain('class="tl-pagination"')->toContain('rel="prev"')->toContain('rel="next"')
-        ->and($html)->toContain('tl-pagination__item--status')
-        ->and($html)->not->toContain('wire:click');
+    $this->get($url)->assertOk();
+    expect(array_filter(app(IRenderer::class)->rendered(), fn (array $call): bool => $call['template'] === 'blog.article'))->toHaveCount(2);
 });
 
-it('keeps blog.css free of physical left/right properties', function (): void {
-    $css = file_get_contents(public_path('css/site/blog.css'));
-    $css = preg_replace('#/\*.*?\*/#s', '', $css);
+it('re-renders the blog pages after a post or category changes', function (): void {
+    $author = User::factory()->create();
+    $category = publicBlogCategory();
+    $post = publicBlogPost($author, $category, ['title' => 'Cached title']);
+    $renders = fn (string $template): int => count(array_filter(app(IRenderer::class)->rendered(), fn (array $call): bool => $call['template'] === $template));
 
-    expect(preg_match_all('/(?<![-\w])(?:margin|padding|border|border-radius)-(?:left|right)\b|(?<![-\w])(?:left|right)\s*:|text-align\s*:\s*(?:left|right)|float\s*:\s*(?:left|right)|(?:top|bottom)-(?:left|right)-radius/i', $css, $matches))
-        ->toBe(0, 'Physical properties found: '.implode(', ', $matches[0]));
+    $this->get('/en/blog')->assertOk();
+    $this->get('/en/blog/'.$post->slug)->assertOk();
+    $this->get('/en/blog')->assertOk();
+    $this->get('/en/blog/'.$post->slug)->assertOk();
+    expect($renders('blog.index'))->toBe(1)->and($renders('blog.article'))->toBe(1);
+
+    $post->update(['title' => 'Edited title']);
+    $this->get('/en/blog')->assertOk();
+    $this->get('/en/blog/'.$post->slug)->assertOk();
+    expect($renders('blog.index'))->toBe(2)->and($renders('blog.article'))->toBe(2)
+        ->and(blogRenderedProps('blog.article')['title'])->toBe('Edited title');
+
+    $category->update(['name_en' => 'Renamed']);
+    $this->get('/en/blog')->assertOk();
+    expect($renders('blog.index'))->toBe(3)
+        ->and(blogRenderedProps('blog.index')['featured']['category'])->toBe('Renamed');
+
+    $post->featuredImage->update(['alt' => 'New alt']);
+    $this->get('/en/blog')->assertOk();
+    expect($renders('blog.index'))->toBe(4);
+
+    $post->delete();
+    $this->get('/en/blog')->assertOk();
+    expect($renders('blog.index'))->toBe(5)->and(blogRenderedProps('blog.index')['featured'])->toBeNull();
 });

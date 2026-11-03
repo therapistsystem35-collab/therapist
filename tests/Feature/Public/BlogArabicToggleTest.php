@@ -8,6 +8,8 @@ use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
+require_once dirname(__DIR__, 2).'/Support/BlogPages.php';
+
 function toggleBlogPost(User $author, BlogCategory $category, string $locale, string $slug, ?string $group = null): BlogPost
 {
     return BlogPost::query()->create([
@@ -69,11 +71,12 @@ describe('arabic disabled', function (): void {
     });
 
     it('renders no hreflang on blog pages and sends the switcher to the Arabic home page', function (): void {
-        foreach (['/en/blog', '/en/blog/category/care', '/en/blog/english-article'] as $path) {
-            $html = $this->get($path)->assertOk()->getContent();
-            expect($html)->not->toContain('rel="alternate" hreflang')
-                ->and($html)->not->toContain('/ar/blog')
-                ->and($html)->toContain('/ar/home');
+        foreach (['/en/blog' => 'blog.index', '/en/blog/category/care' => 'blog.index', '/en/blog/english-article' => 'blog.article'] as $path => $template) {
+            $this->get($path)->assertOk();
+            $props = blogRenderedProps($template);
+            expect($props['head']['alternates'])->toBe([])
+                ->and(json_encode($props, JSON_UNESCAPED_SLASHES))->not->toContain('/ar/blog')
+                ->and($props['chrome']['links']['locales']['ar'])->toBe(route('public.home', ['locale' => 'ar']));
         }
     });
 
@@ -110,11 +113,13 @@ describe('arabic enabled', function (): void {
     });
 
     it('renders hreflang and links the switcher to the translation', function (): void {
-        $html = $this->get('/en/blog/english-article')->assertOk()->getContent();
-        expect($html)->toContain('rel="alternate" hreflang="ar"')->and($html)->toContain('/ar/blog/english-article-ar');
+        $this->get('/en/blog/english-article')->assertOk();
+        $article = blogRenderedProps('blog.article');
+        expect($article['head']['alternates'])->toHaveKey('ar')
+            ->and($article['chrome']['links']['locales']['ar'])->toEndWith('/ar/blog/english-article-ar');
 
-        $index = $this->get('/en/blog')->assertOk()->getContent();
-        expect($index)->toContain('rel="alternate" hreflang="ar"');
+        $this->get('/en/blog')->assertOk();
+        expect(blogRenderedProps('blog.index')['head']['alternates'])->toHaveKey('ar');
     });
 
     it('imports the language key', function (): void {

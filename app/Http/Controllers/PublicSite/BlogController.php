@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\PublicSite;
 
+use App\Core\Render\SitePage;
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Services\BlogContentRenderer;
 use App\Domains\Blog\Services\PublicBlogService;
+use App\Http\Resources\Blog\BlogArticleResource;
+use App\Http\Resources\Blog\BlogIndexResource;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
-use Illuminate\View\View;
 
+/** The public blog as server-rendered React pages (`blog.index`, `blog.article`). */
 final class BlogController extends Controller
 {
     public function __construct(
@@ -18,60 +22,53 @@ final class BlogController extends Controller
         private readonly BlogContentRenderer $renderer,
     ) {}
 
-    public function index(Request $request, string $locale): View
+    public function index(Request $request, string $locale): Response
     {
-        $query = mb_substr(trim((string) $request->query('q', '')), 0, 100);
-
-        return $this->indexView($locale, $query, null);
+        return $this->indexPage($locale, self::searchQuery($request), null);
     }
 
-    public function category(Request $request, string $locale, string $slug): View
+    public function category(Request $request, string $locale, string $slug): Response
     {
-        $category = $this->blog->category($slug);
-        $query = mb_substr(trim((string) $request->query('q', '')), 0, 100);
-
-        return $this->indexView($locale, $query, $category);
+        return $this->indexPage($locale, self::searchQuery($request), $this->blog->category($slug));
     }
 
-    public function article(string $locale, string $slug): View
+    public function article(string $locale, string $slug): Response
     {
         $post = $this->blog->article($locale, $slug);
         $arabic = (bool) config('blog.arabic_enabled');
         $otherLocale = $locale === 'en' ? 'ar' : 'en';
         $translation = $arabic ? $this->blog->translation($post, $otherLocale) : null;
-        $rendered = $this->renderer->renderWithToc($post);
 
-        return view('public.blog.show', [
-            'post' => $post,
-            'renderedBody' => $rendered['html'],
-            'toc' => $rendered['toc'],
-            'relatedPosts' => $this->blog->related($post),
-            'translation' => $translation,
-            'publicLocaleUrls' => [
-                $locale => route('blog.show', ['locale' => $locale, 'slug' => $post->slug]),
-                $otherLocale => match (true) {
-                    ! $arabic => route('public.home', ['locale' => 'ar']),
-                    $translation !== null => route('blog.show', ['locale' => $otherLocale, 'slug' => $translation->slug]),
-                    default => route('blog.index', ['locale' => $otherLocale]),
-                },
-            ],
-        ]);
+        $locales = [
+            $locale => route('blog.show', ['locale' => $locale, 'slug' => $post->slug]),
+            $otherLocale => match (true) {
+                ! $arabic => route('public.home', ['locale' => 'ar']),
+                $translation !== null => route('blog.show', ['locale' => $otherLocale, 'slug' => $translation->slug]),
+                default => route('blog.index', ['locale' => $otherLocale]),
+            },
+        ];
+
+        return SitePage::make('blog.article', BlogArticleResource::make(
+            post: $post,
+            rendered: $this->renderer->renderWithToc($post),
+            related: $this->blog->related($post),
+            translation: $translation,
+            locales: ['en' => $locales['en'], 'ar' => $locales['ar']],
+        ));
     }
 
-    private function indexView(string $locale, string $query, ?BlogCategory $category): View
+    /** A search page is never cached: every query string would get its own entry. */
+    private function indexPage(string $locale, string $query, ?BlogCategory $category): Response
     {
-        return view('public.blog.index', [
-            ...$this->blog->index($locale, $query, $category),
-            'searchQuery' => $query,
-            'activeCategory' => $category,
-            'publicLocaleUrls' => [
-                'en' => $category ? route('blog.category', ['locale' => 'en', 'slug' => $category->slug]) : route('blog.index', ['locale' => 'en']),
-                'ar' => match (true) {
-                    ! config('blog.arabic_enabled') => route('public.home', ['locale' => 'ar']),
-                    $category !== null => route('blog.category', ['locale' => 'ar', 'slug' => $category->slug]),
-                    default => route('blog.index', ['locale' => 'ar']),
-                },
-            ],
-        ]);
+        return SitePage::make(
+            'blog.index',
+            BlogIndexResource::make($locale, $this->blog->index($locale, $query, $category), $query, $category),
+            cache: $query === '',
+        );
+    }
+
+    private static function searchQuery(Request $request): string
+    {
+        return mb_substr(trim((string) $request->query('q', '')), 0, 100);
     }
 }

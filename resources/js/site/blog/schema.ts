@@ -1,0 +1,107 @@
+import { z } from 'zod';
+
+/** PHP sends an empty associative array as `[]`. */
+const stringRecord = z.preprocess((value) => (Array.isArray(value) && value.length === 0 ? {} : value), z.record(z.string(), z.string()));
+
+/** App\Http\Resources\Site\SiteChromeResource. */
+export const siteChromeSchema = z.object({
+  links: z.object({
+    home: z.string(),
+    about: z.string(),
+    blog: z.string().nullable(),
+    policies: z.string(),
+    contact: z.string(),
+    signIn: z.string(),
+    locales: z.object({ en: z.string(), ar: z.string() }),
+  }),
+  contact: z.object({ phoneE164: z.string(), phoneDisplay: z.string(), email: z.string(), instagramUrl: z.string() }),
+  current: z.enum(['home', 'about', 'blog', 'policies', 'contact']).nullable(),
+  assetVersion: z.string(),
+  siteName: z.string(),
+  organization: z.object({ name: z.string(), url: z.string(), logo: z.string(), sameAs: z.array(z.string()) }),
+});
+
+/** App\Http\Resources\Blog\BlogHead. */
+export const blogHeadSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  canonical: z.string(),
+  robots: z.string(),
+  alternates: stringRecord,
+  type: z.enum(['website', 'article']),
+  image: z.object({ url: z.string(), width: z.number().nullable(), height: z.number().nullable() }).nullable(),
+  themeColor: z.string(),
+  verification: z.object({ google: z.string().nullable(), bing: z.string().nullable() }),
+  feed: z.object({ url: z.string(), title: z.string() }),
+  fonts: z.array(z.string()),
+});
+
+/** Structured data nodes, built on the server exactly as the Blade components did. */
+export const jsonLdNodesSchema = z.array(z.looseObject({ '@type': z.string() }));
+
+/** App\Http\Resources\Blog\BlogImageResource. */
+export const blogImageSchema = z.object({ hero: z.string(), card: z.string(), width: z.number(), height: z.number(), alt: z.string() });
+
+const dateSchema = z.object({ iso: z.string(), label: z.string() });
+
+/** App\Http\Resources\Blog\BlogCardResource. */
+export const blogCardSchema = z.object({
+  url: z.string(),
+  title: z.string(),
+  excerpt: z.string(),
+  category: z.string().nullable(),
+  image: blogImageSchema.nullable(),
+  published: dateSchema,
+  minutes: z.number(),
+  author: z.string(),
+});
+
+/** App\Http\Resources\Blog\BlogIndexResource: the index and a category. */
+export const blogIndexSchema = z.object({
+  chrome: siteChromeSchema,
+  head: blogHeadSchema,
+  jsonLd: jsonLdNodesSchema,
+  heading: z.string().nullable(),
+  description: z.string(),
+  search: z.object({ action: z.string(), query: z.string() }),
+  categories: z.object({
+    all: z.object({ url: z.string(), current: z.boolean() }),
+    items: z.array(z.object({ slug: z.string(), name: z.string(), url: z.string(), current: z.boolean() })),
+  }),
+  featured: blogCardSchema.nullable(),
+  posts: z.array(blogCardSchema),
+  pagination: z.object({ current: z.number(), last: z.number(), urls: stringRecord }),
+  links: z.object({ contact: z.string(), features: z.string() }),
+});
+
+/** App\Http\Resources\Blog\BlogArticleResource: an article or its admin preview. */
+export const blogArticleSchema = z.object({
+  chrome: siteChromeSchema,
+  head: blogHeadSchema,
+  jsonLd: jsonLdNodesSchema,
+  preview: z.boolean(),
+  breadcrumbs: z.array(z.object({ name: z.string(), url: z.string() })),
+  category: z.object({ slug: z.string(), name: z.string(), url: z.string() }).nullable(),
+  title: z.string(),
+  byline: z.object({
+    author: z.string(),
+    reviewer: z.string().nullable(),
+    published: dateSchema,
+    updated: dateSchema.nullable(),
+    minutes: z.number(),
+    draft: z.boolean(),
+  }),
+  cover: blogImageSchema.nullable(),
+  summary: z.string().nullable(),
+  toc: z.array(z.object({ id: z.string(), title: z.string() })),
+  bodyHtml: z.string(),
+  faqs: z.array(z.object({ question: z.string(), answer: z.string() })),
+  contactUrl: z.string(),
+  related: z.array(blogCardSchema),
+});
+
+export type SiteChromeProps = z.infer<typeof siteChromeSchema>;
+export type BlogHeadProps = z.infer<typeof blogHeadSchema>;
+export type BlogCardProps = z.infer<typeof blogCardSchema>;
+export type BlogIndexProps = z.infer<typeof blogIndexSchema>;
+export type BlogArticleProps = z.infer<typeof blogArticleSchema>;

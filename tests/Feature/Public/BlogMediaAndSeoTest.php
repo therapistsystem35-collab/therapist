@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+require_once dirname(__DIR__, 2).'/Support/BlogPages.php';
+
 function seoBlogPost(User $author, BlogCategory $category, array $overrides = []): BlogPost
 {
     $locale = $overrides['locale'] ?? 'en';
@@ -81,23 +83,25 @@ it('renders valid required article and collection json ld and omits faq schema w
     $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
     $post = seoBlogPost($author, $category, ['content_updated_at' => now(), 'faqs' => [['question' => 'Why?', 'answer' => 'Because.']]]);
 
-    $html = $this->get('/en/blog/'.$post->slug)->assertOk()->getContent();
-    preg_match_all('#<script type="application/ld\+json"[^>]*>(.*?)</script>#s', $html, $matches);
-    $schemas = collect($matches[1])->map(fn (string $json) => json_decode($json, true, 512, JSON_THROW_ON_ERROR));
+    $this->get('/en/blog/'.$post->slug)->assertOk();
+    $schemas = collect(blogRenderedProps('blog.article')['jsonLd']);
     $posting = $schemas->firstWhere('@type', 'BlogPosting');
     expect($posting)->toMatchArray([
         'headline' => $post->title, 'inLanguage' => 'en', 'articleSection' => 'Care',
     ])->and($posting['image'])->toMatchArray(['width' => 1600, 'height' => 900])
         ->and($posting['publisher']['@id'])->toBe('https://theralink.test/#organization')
         ->and($posting['publisher']['sameAs'])->toContain('https://www.instagram.com/theralink.lb')
-        ->and($schemas->pluck('@type'))->toContain('BreadcrumbList', 'FAQPage');
+        ->and($schemas->pluck('@type')->all())->toBe(['BlogPosting', 'BreadcrumbList', 'FAQPage']);
 
     $post->update(['faqs' => null]);
-    $withoutFaq = $this->get('/en/blog/'.$post->slug)->assertOk()->getContent();
-    expect($withoutFaq)->not->toContain('&quot;FAQPage&quot;')->not->toContain('"@type":"FAQPage"');
+    $this->get('/en/blog/'.$post->slug)->assertOk();
+    expect(collect(blogRenderedProps('blog.article')['jsonLd'])->pluck('@type')->all())->toBe(['BlogPosting', 'BreadcrumbList']);
 
-    $index = $this->get('/en/blog')->assertOk()->getContent();
-    expect($index)->toContain('"@type":"CollectionPage"')->toContain('"@type":"ItemList"');
+    $this->get('/en/blog')->assertOk();
+    $collection = blogRenderedProps('blog.index')['jsonLd'][0];
+    expect($collection['@type'])->toBe('CollectionPage')
+        ->and($collection['mainEntity']['@type'])->toBe('ItemList')
+        ->and($collection['mainEntity']['numberOfItems'])->toBe(1);
 });
 
 it('builds locale-scoped sitemap rss and llms documents from published content only', function (): void {
