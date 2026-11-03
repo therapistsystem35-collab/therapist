@@ -7,7 +7,9 @@ namespace App\Http\Errors;
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Render\SitePage;
 use App\Domains\Users\Models\User;
+use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Foundation\Vite;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,7 +22,8 @@ use Throwable;
  * 401, 402, 403, 404, 419 and 429 become the React page `errors.{code}` through SitePage.
  * Any other 5xx becomes the page prerendered at build, public/build/errors/{500|503}.html:
  * it needs no database and no renderer, so it also serves `php artisan down` (503).
- * JSON and API responses, redirects, non-HTML responses and the debug page are left alone.
+ * JSON and API responses, redirects, non-HTML responses, the debug page and responses the app built
+ * itself (HttpResponseException, Responsable or self-rendering exceptions) are left alone.
  * Other 4xx codes keep Laravel's own page. Building an error page must never fail the request:
  * on any error the original response goes out.
  */
@@ -36,8 +39,12 @@ final class ErrorPageResponder
         private readonly Vite $vite,
     ) {}
 
-    public function respond(Request $request, Response $response): Response
+    public function respond(Request $request, Response $response, Throwable $exception): Response
     {
+        if ($this->builtByTheApp($exception)) {
+            return $response;
+        }
+
         try {
             return $this->errorPage($request, $response) ?? $response;
         } catch (Throwable $failure) {
@@ -69,6 +76,17 @@ final class ErrorPageResponder
         }
 
         return null;
+    }
+
+    /**
+     * A response the app made on purpose (a throttle's own 429 page, an exception that renders
+     * itself) goes out as it is; only Laravel's generic error pages are replaced.
+     */
+    private function builtByTheApp(Throwable $exception): bool
+    {
+        return $exception instanceof HttpResponseException
+            || $exception instanceof Responsable
+            || method_exists($exception, 'render');
     }
 
     private function isHtmlErrorResponse(Request $request, Response $response): bool

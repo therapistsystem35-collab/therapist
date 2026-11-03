@@ -11,6 +11,7 @@ use App\Core\Render\Testing\FakeRenderer;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Foundation\MaintenanceModeManager;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -100,6 +101,16 @@ it('gives a signed-in user the dashboard and sign-out on a 403', function (): vo
         && $props['homePath'] === url('/admin-dashboard')
         && $props['logoutUrl'] === route('logout')
         && is_string($props['csrfToken']) && $props['csrfToken'] !== '', 'page');
+});
+
+it('leaves an error page the app built itself alone', function (): void {
+    Route::middleware('web')->get('/_test/own-429', fn () => throw new HttpResponseException(
+        response('<!DOCTYPE html><html><body><h1>Our own 429</h1></body></html>', 429, ['Content-Type' => 'text/html; charset=UTF-8']),
+    ));
+
+    $this->get('/_test/own-429')->assertStatus(429)->assertSee('Our own 429', false);
+
+    errorPagesRenderer()->assertNothingRendered();
 });
 
 it('leaves JSON errors and validation redirects alone', function (): void {

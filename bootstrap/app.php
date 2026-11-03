@@ -110,7 +110,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // or the prerendered 5xx page. Auth middleware throws before the response unwinds to
         // PreventSensitiveResponseCaching, so it runs here too.
         $exceptions->respond(function (Response $response, \Throwable $exception, Request $request): Response {
-            $response = app(ErrorPageResponder::class)->respond($request, $response);
+            $response = app(ErrorPageResponder::class)->respond($request, $response, $exception);
 
             return app(PreventSensitiveResponseCaching::class)->applyToResponse($request, $response);
         });
