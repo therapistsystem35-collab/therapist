@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Table as TablePrimitive, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export interface TableColumn {
   key: string;
@@ -19,37 +20,35 @@ export function Table({
   empty?: ReactNode;
 }) {
   return (
-    <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-card">
-      <table className="w-full border-collapse text-left text-control">
-        <thead>
-          <tr>
+    <div className="overflow-hidden rounded-md border">
+      <TablePrimitive>
+        <TableHeader>
+          <TableRow>
             {columns.map((column) => (
-              <th key={column.key} className="border-b border-border px-3 py-2 text-label font-medium text-muted-foreground">
+              <TableHead key={column.key} className="text-start">
                 {column.header}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.length === 0 ? (
-            <tr>
-              <td className="px-3 py-4 text-muted-foreground" colSpan={columns.length}>
+            <TableRow>
+              <TableCell className="text-muted-foreground" colSpan={columns.length}>
                 {empty}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ) : (
             rows.map((row, index) => (
-              <tr key={index}>
+              <TableRow key={index}>
                 {columns.map((column) => (
-                  <td key={column.key} className="border-b border-border px-3 py-2 text-foreground">
-                    {row[column.key]}
-                  </td>
+                  <TableCell key={column.key}>{row[column.key]}</TableCell>
                 ))}
-              </tr>
+              </TableRow>
             ))
           )}
-        </tbody>
-      </table>
+        </TableBody>
+      </TablePrimitive>
     </div>
   );
 }

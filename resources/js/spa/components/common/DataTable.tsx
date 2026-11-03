@@ -1,4 +1,7 @@
 import type { DragEvent, HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { cn } from '@/lib/cn';
 import { Pagination } from './Pagination';
 
 /**
@@ -64,14 +67,18 @@ function interactiveTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest('a, button, input, select, textarea, label') !== null;
 }
 
-function hideBelowClass(hideBelow: 'lg' | 'xl' | undefined): string {
+function hideBelowClass(hideBelow: 'lg' | 'xl' | undefined): string | undefined {
   if (hideBelow === 'lg') {
     return 'hidden lg:table-cell';
   }
   if (hideBelow === 'xl') {
     return 'hidden xl:table-cell';
   }
-  return '';
+  return undefined;
+}
+
+function columnClass<Row>(column: DataTableColumn<Row>): string {
+  return cn(column.align === 'end' ? 'text-end' : 'text-start', hideBelowClass(column.hideBelow));
 }
 
 export function DataTable<Row>({
@@ -85,9 +92,9 @@ export function DataTable<Row>({
   rowProps,
   emphasized,
 }: DataTableProps<Row>) {
-  const alignClass = (align: 'start' | 'end' | undefined) => (align === 'end' ? 'text-end' : 'text-start');
   const showSkeleton = loading && rows.length === 0;
   const showTable = showSkeleton || rows.length > 0;
+  const skeletonColumns = columns.length > 0 ? columns : [{ key: 'loading', header: null } as DataTableColumn<Row>];
 
   const onClick = (row: Row) => (event: MouseEvent<HTMLTableRowElement>) => {
     if (onRowClick === undefined || interactiveTarget(event.target)) {
@@ -106,70 +113,57 @@ export function DataTable<Row>({
 
   return (
     <div className="grid gap-3" aria-busy={loading ? true : undefined}>
-      <div className="overflow-hidden rounded-card border border-border bg-surface">
+      <div className="overflow-hidden rounded-md border">
         {showTable ? (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-start text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  {columns.map((column) => (
-                    <th
-                      key={column.key}
-                      scope="col"
-                      className={`px-4 py-3 text-label font-medium text-muted-foreground ${alignClass(column.align)} ${hideBelowClass(column.hideBelow)}`.trim()}
-                    >
-                      {column.header}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {showSkeleton
-                  ? Array.from({ length: 4 }, (_, rowIndex) => (
-                      <tr key={rowIndex} className="border-b border-border last:border-b-0">
-                        {(columns.length > 0 ? columns : [{ key: 'loading' } as DataTableColumn<Row>]).map((column) => (
-                          <td key={column.key} className={`px-4 py-3 ${hideBelowClass(column.hideBelow)}`.trim()}>
-                            <span className="block h-3 animate-pulse rounded bg-border" />
-                          </td>
-                        ))}
-                      </tr>
-                    ))
-                  : rows.map((row, index) => {
-                      const extra = rowProps?.(row);
-                      const isEmphasized = emphasized?.(row) === true;
-                      const baseClass = onRowClick
-                        ? 'cursor-pointer border-b border-border last:border-b-0 hover:bg-primary/5 focus-visible:bg-primary/10'
-                        : 'border-b border-border last:border-b-0';
-                      const emphasizeClass = isEmphasized ? 'border-s-2 border-s-primary bg-primary/5' : '';
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {columns.map((column) => (
+                  <TableHead key={column.key} scope="col" className={columnClass(column)}>
+                    {column.header}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {showSkeleton
+                ? Array.from({ length: 4 }, (_, rowIndex) => (
+                    <TableRow key={rowIndex}>
+                      {skeletonColumns.map((column) => (
+                        <TableCell key={column.key} className={hideBelowClass(column.hideBelow)}>
+                          <Skeleton className="h-4 w-full" />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                : rows.map((row, index) => {
+                    const extra = rowProps?.(row);
 
-                      return (
-                        <tr
-                          key={rowKey ? rowKey(row, index) : index}
-                          className={`${baseClass} ${emphasizeClass}`.trim()}
-                          onClick={onRowClick ? onClick(row) : undefined}
-                          onKeyDown={onRowClick ? onKeyDown(row) : undefined}
-                          tabIndex={onRowClick ? 0 : undefined}
-                          role={extra?.role ?? (onRowClick ? 'link' : undefined)}
-                          aria-label={extra?.['aria-label']}
-                          draggable={extra?.draggable}
-                          onDragStart={extra?.onDragStart as ((event: DragEvent<HTMLTableRowElement>) => void) | undefined}
-                          onDragOver={extra?.onDragOver as ((event: DragEvent<HTMLTableRowElement>) => void) | undefined}
-                          onDrop={extra?.onDrop as ((event: DragEvent<HTMLTableRowElement>) => void) | undefined}
-                        >
-                          {columns.map((column) => (
-                            <td
-                              key={column.key}
-                              className={`px-4 py-3 align-middle ${alignClass(column.align)} ${hideBelowClass(column.hideBelow)}`.trim()}
-                            >
-                              {cellValue(column, row)}
-                            </td>
-                          ))}
-                        </tr>
-                      );
-                    })}
-              </tbody>
-            </table>
-          </div>
+                    return (
+                      <TableRow
+                        key={rowKey ? rowKey(row, index) : index}
+                        className={onRowClick ? 'cursor-pointer outline-none focus-visible:bg-muted' : undefined}
+                        data-state={emphasized?.(row) === true ? 'selected' : undefined}
+                        onClick={onRowClick ? onClick(row) : undefined}
+                        onKeyDown={onRowClick ? onKeyDown(row) : undefined}
+                        tabIndex={onRowClick ? 0 : undefined}
+                        role={extra?.role ?? (onRowClick ? 'link' : undefined)}
+                        aria-label={extra?.['aria-label']}
+                        draggable={extra?.draggable}
+                        onDragStart={extra?.onDragStart as ((event: DragEvent<HTMLTableRowElement>) => void) | undefined}
+                        onDragOver={extra?.onDragOver as ((event: DragEvent<HTMLTableRowElement>) => void) | undefined}
+                        onDrop={extra?.onDrop as ((event: DragEvent<HTMLTableRowElement>) => void) | undefined}
+                      >
+                        {columns.map((column) => (
+                          <TableCell key={column.key} className={columnClass(column)}>
+                            {cellValue(column, row)}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    );
+                  })}
+            </TableBody>
+          </Table>
         ) : (
           <div className="px-4 py-6">{empty ?? <p className="text-center text-sm text-muted-foreground">Nothing to show.</p>}</div>
         )}
