@@ -40,4 +40,6 @@ Route::middleware('web')->group(function (): void {
     Route::post('/waiting-list', [WaitingListController::class, 'store'])
         ->middleware('throttle:waiting-list')
         ->name('waiting-list.store');
+    Route::get('/waiting-list/phone-countries', [HomeController::class, 'phoneCountries'])
+        ->name('waiting-list.phone-countries');
 });

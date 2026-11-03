@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Cache;
 require_once dirname(__DIR__, 2).'/Support/SeoFacts.php';
 
 /** Marketing pages already served by SitePage. */
-const MARKETING_REACT_PAGES = ['about', 'policies'];
+const MARKETING_REACT_PAGES = ['home', 'about', 'policies'];
 
 beforeEach(function (): void {
     Cache::flush();

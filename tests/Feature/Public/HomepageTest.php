@@ -2,11 +2,33 @@
 
 declare(strict_types=1);
 
+use App\Core\Render\Interface\IRenderer;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use Illuminate\Support\Facades\DB;
+
+/*
+| /{locale}/home is a React page (SitePage, Track B). This run uses FakeRenderer: the plans and
+| waiting-list data are checked in the props Laravel sends; the copy and markup are checked
+| against real HTML in tests/Feature/Site/MarketingPagesRenderTest.php (renderer group).
+*/
+
+/**
+ * @return list<array<string, mixed>>
+ */
+function homeRenderedPlans(): array
+{
+    $plans = null;
+    app(IRenderer::class)->assertRendered('marketing.home', function (array $props) use (&$plans): bool {
+        $plans = $props['plans']['plans'];
+
+        return true;
+    });
+
+    return $plans ?? [];
+}
 
 it('shows only active plans in tier display order', function (): void {
     SubscriptionPlan::factory()->create([
@@ -34,9 +56,9 @@ it('shows only active plans in tier display order', function (): void {
 
     $this->get('/en/home')
         ->assertOk()
-        ->assertSee('A plan for the size of your practice.')
-        ->assertSeeInOrder(['Alpha Practice Plan', 'Zulu Practice Plan', 'Conversation Plan'])
         ->assertDontSee('Hidden Admin Plan');
+
+    expect(array_column(homeRenderedPlans(), 'name'))->toBe(['Alpha Practice Plan', 'Zulu Practice Plan', 'Conversation Plan']);
 });
 
 it('renders real pricing periods and public limits without exposing internal fields', function (): void {
@@ -53,15 +75,18 @@ it('renders real pricing periods and public limits without exposing internal fie
 
     $this->get('/en/home')
         ->assertOk()
-        ->assertSee('Active Care Plan')
-        ->assertSee('$25')
-        ->assertSee('Billing period')
-        ->assertSee('1 mo')
-        ->assertSee('12 mo')
-        ->assertSee('Up to 80 patients')
-        ->assertSee('2.0 GB')
         ->assertDontSee('max_patients')
-        ->assertDontSee('max_storage_mb');
+        ->assertDontSee('max_storage_mb')
+        ->assertDontSee('A plan configured by the TheraLink team.');
+
+    $plan = homeRenderedPlans()[0];
+
+    expect($plan['name'])->toBe('Active Care Plan')
+        ->and($plan['periods']['1']['price'])->toBe('$25')
+        ->and(array_keys($plan['periods']))->toBe([1, 12])
+        ->and($plan['maxPatients'])->toBe(80)
+        ->and($plan['storage'])->toBe('2.0 GB')
+        ->and(array_keys($plan))->toBe(['id', 'name', 'recommended', 'contactOnly', 'tier', 'maxPatients', 'storage', 'periods']);
 });
 
 it('does not render plan descriptions on public plan cards', function (): void {
@@ -92,10 +117,9 @@ it('uses contact us instead of invented pricing for a zero-price plan', function
     $this->get('/en/home')
         ->assertOk()
         ->assertSee('Conversation Plan')
-        ->assertSee('Contact us')
-        ->assertSee('Capacity and storage tailored to your clinic.')
-        ->assertDontSee('Up to 100 patients')
         ->assertDontSee('$0');
+
+    expect(homeRenderedPlans()[0])->toMatchArray(['contactOnly' => true, 'periods' => []]);
 });
 
 it('excludes the admin-assigned free trial from public plan previews', function (): void {
@@ -127,23 +151,14 @@ it('excludes the admin-assigned free trial from public plan previews', function 
         ->assertDontSee('Free Trial');
 });
 
-it('shows a custom clinic contact card alongside active plans', function (): void {
-    SubscriptionPlan::factory()->create([
-        'name' => 'Starter',
-        'price' => 15,
-        'is_active' => true,
-        'has_1_month' => true,
-    ]);
+it('marks the Starter and Basic tiers so the cards list their features', function (): void {
+    SubscriptionPlan::factory()->create(['name' => 'Starter', 'price' => 15, 'is_active' => true, 'has_1_month' => true]);
+    SubscriptionPlan::factory()->create(['name' => 'Basic', 'price' => 30, 'is_active' => true, 'has_1_month' => true]);
 
-    $this->get('/en/home')
-        ->assertOk()
-        ->assertSee('tl-public-plans__card--custom', false)
-        ->assertSee('For clinics')
-        ->assertSee('Custom')
-        ->assertSee('We design and build a TheraLink system around how your clinic works.')
-        ->assertSee('Workflows tailored to your clinic')
-        ->assertSee('Custom features and integrations')
-        ->assertSee('Contact TheraLink about a custom clinic system', false);
+    $this->get('/en/home')->assertOk();
+
+    expect(array_column(homeRenderedPlans(), 'tier', 'name'))->toBe(['Starter' => 'starter', 'Basic' => 'basic'])
+        ->and(array_column(homeRenderedPlans(), 'recommended', 'name'))->toBe(['Starter' => false, 'Basic' => true]);
 });
 
 it('shows only the currently valid Admin-managed discount for a plan', function (): void {
@@ -189,13 +204,12 @@ it('omits the complete plans section when no active plans exist', function (): v
 
     $this->get('/en/home')
         ->assertOk()
-        ->assertDontSee('A plan for the size of your practice.')
-        ->assertDontSee('id="plans"', false)
-        ->assertSee(__('marketing.hero.eyebrow_line_1'))
-        ->assertSee(__('marketing.hero.eyebrow_line_2'));
+        ->assertDontSee('Unavailable Plan');
+
+    expect(homeRenderedPlans())->toBe([]);
 });
 
-it('escapes admin-entered plan names and does not render descriptions as html', function (): void {
+it('sends admin-entered plan names as plain text and never the description', function (): void {
     SubscriptionPlan::factory()->create([
         'name' => 'Plan <b>Bold</b>',
         'desc' => '<script>alert(1)</script>',
@@ -203,11 +217,10 @@ it('escapes admin-entered plan names and does not render descriptions as html', 
         'has_1_month' => true,
     ]);
 
-    $this->get('/en/home')
-        ->assertOk()
-        ->assertSee('Plan &lt;b&gt;Bold&lt;/b&gt;', false)
-        ->assertDontSee('<b>Bold</b>', false)
-        ->assertDontSee('<script>alert(1)</script>', false);
+    $this->get('/en/home')->assertOk();
+
+    expect(homeRenderedPlans()[0]['name'])->toBe('Plan <b>Bold</b>')
+        ->and(homeRenderedPlans()[0])->not->toHaveKey('desc');
 });
 
 it('reflects plan activation changes on the next request without stale results', function (): void {
@@ -259,47 +272,25 @@ it('loads public plan previews in a fixed number of queries', function (): void 
         ->and($queries)->toHaveCount(4);
 });
 
-it('closes the homepage with the clinical record section', function (): void {
-    $this->get('/en/home')
-        ->assertOk()
-        ->assertSee('From scattered notes into one clinical record')
-        ->assertSee('Scattered notes')
-        ->assertSee('The visit starts to hold')
-        ->assertSee('One patient record')
-        ->assertSee('id="clinical-record"', false)
-        ->assertSee('Ready when your practice is.')
-        ->assertSee('Join the waiting list, or talk with us about setting up your clinic.')
-        ->assertSee('Join waiting list')
-        ->assertSee(route('public.home', ['locale' => 'en']).'#waiting-list', false)
-        ->assertSee('Images/Logo-dashboards.svg', false)
-        ->assertDontSee('Start today')
-        ->assertDontSee('Sign up free')
-        ->assertDontSee('Book a demo')
-        ->assertDontSee('Start with a guided setup.')
-        ->assertDontSee('Begin the enquiry');
+it('re-renders the cached home page when the plans change', function (): void {
+    SubscriptionPlan::factory()->create(['name' => 'First Cached Plan', 'is_active' => true, 'has_1_month' => true]);
 
-    $this->get('/ar/home')
-        ->assertOk()
-        ->assertSee('من ملاحظات مبعثرة إلى ملف سريري واحد')
-        ->assertSee('ملاحظات مبعثرة')
-        ->assertSee('ملف مريض واحد')
-        ->assertSee('جاهزون عندما تكون عيادتك جاهزة.')
-        ->assertSee('انضم إلى قائمة الانتظار')
-        ->assertDontSee('ابدأ اليوم')
-        ->assertDontSee('سجّل مجاناً')
-        ->assertDontSee('ابدأ بإعداد موجَّه.');
+    $this->get('/en/home')->assertOk()->assertSee('First Cached Plan');
+    $this->get('/en/home')->assertOk()->assertSee('First Cached Plan');
+
+    SubscriptionPlan::factory()->create(['name' => 'Second Cached Plan', 'is_active' => true, 'has_1_month' => true]);
+
+    $this->get('/en/home')->assertOk()->assertSee('Second Cached Plan');
+
+    expect(array_column(homeRenderedPlans(), 'name'))->toContain('Second Cached Plan');
 });
 
-it('positions TheraLink for therapy practices with transparent physiotherapy-first availability', function (): void {
-    $this->get('/en/home')
-        ->assertOk()
-        ->assertSee(__('marketing.hero.eyebrow_line_1'))
-        ->assertSee(__('marketing.hero.eyebrow_line_2'))
-        ->assertDontSee('Practice use cases')
-        ->assertDontSee('Solo therapist')
-        ->assertDontSee('Register')
-        ->assertDontSee('Create account')
-        ->assertDontSee('Buy now');
+it('serves the waiting-list phone countries as public cacheable json', function (): void {
+    $response = $this->getJson(route('waiting-list.phone-countries'))->assertOk();
+
+    expect($response->json('data'))->not->toBeEmpty()
+        ->and($response->json('data.0'))->toHaveKeys(['iso', 'name', 'dial', 'flag'])
+        ->and((string) $response->headers->get('Cache-Control'))->toContain('public');
 });
 
 it('keeps public pages available without authentication', function (string $uri): void {

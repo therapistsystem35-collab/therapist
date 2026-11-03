@@ -79,22 +79,6 @@ it('preserves the current page when building the nav locale toggle url', functio
     ]);
 });
 
-it('keeps the locale toggle grouped away from the logo in nav markup', function (): void {
-    $html = $this->get('/ar/home')->assertOk()->getContent();
-
-    $actionsStart = strpos($html, '<div class="tl-nav__actions">');
-    $mobileMenuStart = strpos($html, 'tl-nav__mobile-menu');
-
-    expect($actionsStart)->not->toBeFalse()
-        ->and($mobileMenuStart)->not->toBeFalse()
-        ->and($mobileMenuStart)->toBeGreaterThan($actionsStart);
-
-    $actionsChunk = substr($html, (int) $actionsStart, (int) $mobileMenuStart - (int) $actionsStart);
-
-    expect($actionsChunk)->toContain('tl-nav__locale')
-        ->and($actionsChunk)->toContain('tl-nav__signin');
-});
-
 it('isolates phone dial codes for rtl rendering on the contact page', function (): void {
     $this->get('/ar/contact')
         ->assertOk()

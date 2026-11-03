@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Render\Interface\IRenderer;
 use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionData;
 use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
 use App\Domains\PublicIntake\Submissions\Models\ContactSubmission;
@@ -36,15 +37,13 @@ function waitingListJsonHeaders(): array
 it('shows the waiting list section on the homepage when the admin setting is enabled', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-08-21 12:00:00', config('app.timezone')));
 
-    $this->get(route('public.home', ['locale' => 'en']))
-        ->assertOk()
-        ->assertSee('Join the TheraLink waiting list')
-        ->assertSee('id="waiting-list"', false)
-        ->assertSee('data-waiting-list-section', false)
-        ->assertSee('maxlength="120"', false)
-        ->assertSee('maxlength="30"', false)
-        ->assertSee('maxlength="254"', false)
-        ->assertSee(route('waiting-list.store'), false);
+    $this->get(route('public.home', ['locale' => 'en']))->assertOk();
+
+    app(IRenderer::class)->assertRendered('marketing.home', fn (array $props): bool => $props['waitingList'] === [
+        'action' => route('waiting-list.store'),
+        'phoneCountriesUrl' => route('waiting-list.phone-countries'),
+        'limits' => ['fullName' => 120, 'phone' => 30, 'email' => 254],
+    ]);
 });
 
 it('keeps the homepage form response out of caches while the waiting list is visible', function (): void {
@@ -52,9 +51,7 @@ it('keeps the homepage form response out of caches while the waiting list is vis
 
     $response = $this->get(route('public.home', ['locale' => 'en']));
 
-    $response
-        ->assertOk()
-        ->assertSee(route('csrf-token'), false);
+    $response->assertOk();
 
     expect($response->headers->get('Cache-Control'))
         ->toContain('no-store')
@@ -97,10 +94,9 @@ it('hides the waiting list section when the admin setting is disabled', function
         ],
     );
 
-    $this->get(route('public.home', ['locale' => 'en']))
-        ->assertOk()
-        ->assertDontSee('Join the TheraLink waiting list')
-        ->assertDontSee('id="waiting-list"', false);
+    $this->get(route('public.home', ['locale' => 'en']))->assertOk();
+
+    app(IRenderer::class)->assertRendered('marketing.home', fn (array $props): bool => $props['waitingList'] === null);
 });
 
 it('stores a waiting list entry with optional email omitted via json', function (): void {

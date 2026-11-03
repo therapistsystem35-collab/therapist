@@ -3,7 +3,12 @@
 declare(strict_types=1);
 
 use App\Core\Render\Interface\IRenderer;
+use App\Domains\Settings\Services\AdminSettingService;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /*
 |--------------------------------------------------------------------------
@@ -51,6 +56,121 @@ function marketingJsonLd(string $html): array
 
     return array_map(static fn (string $json): array => json_decode($json, true, 512, JSON_THROW_ON_ERROR), $matches[1]);
 }
+
+it('renders the home plans with their periods, limits and the custom clinic card', function (): void {
+    SubscriptionPlan::factory()->create(['name' => 'Active Care Plan', 'price' => 25, 'max_patients' => 80, 'max_storage_mb' => 2048, 'is_active' => true, 'has_1_month' => true, 'has_12_month' => true]);
+    SubscriptionPlan::factory()->create(['name' => 'Conversation Plan', 'price' => 0, 'is_active' => true, 'has_1_month' => true]);
+
+    $text = marketingPageText((string) $this->get('/en/home')->assertOk()->getContent());
+
+    foreach (['A plan for the size of your practice.', 'Billing period', '1 mo', '12 mo', 'Active Care Plan', '$25', 'Up to 80 patients', '2.0 GB', 'Contact us', 'Capacity and storage tailored to your clinic.', 'For clinics', 'We design and build a TheraLink system around how your clinic works.', 'Workflows tailored to your clinic', 'Custom features and integrations'] as $expected) {
+        expect($text)->toContain($expected);
+    }
+
+    expect($text)->not->toContain('$0');
+})->group('renderer');
+
+it('omits the home plans section when no plan is active, keeping the hero', function (): void {
+    SubscriptionPlan::factory()->inactive()->create(['name' => 'Unavailable Plan', 'has_1_month' => true]);
+
+    $html = (string) $this->get('/en/home')->assertOk()->getContent();
+
+    expect($html)->not->toContain('id="plans"')
+        ->and(marketingPageText($html))->not->toContain('A plan for the size of your practice.')
+        ->and(marketingPageText($html))->toContain(marketingTrans('marketing.hero.eyebrow_line_1'))
+        ->and(marketingPageText($html))->toContain(marketingTrans('marketing.hero.eyebrow_line_2'));
+})->group('renderer');
+
+it('escapes admin-entered plan names on the home page', function (): void {
+    SubscriptionPlan::factory()->create(['name' => 'Plan <b>Bold</b>', 'desc' => '<script>alert(1)</script>', 'is_active' => true, 'has_1_month' => true]);
+
+    $html = (string) $this->get('/en/home')->assertOk()->getContent();
+
+    expect($html)->toContain('Plan &lt;b&gt;Bold&lt;/b&gt;')
+        ->and($html)->not->toContain('<b>Bold</b>')
+        ->and($html)->not->toContain('<script>alert(1)</script>');
+})->group('renderer');
+
+it('closes the home page with the clinical record and the waiting-list call to action', function (): void {
+    $html = (string) $this->get('/en/home')->assertOk()->getContent();
+    $text = marketingPageText($html);
+
+    foreach (['From scattered notes into one clinical record', 'Scattered notes', 'The visit starts to hold', 'One patient record', 'Ready when your practice is.', 'Join the waiting list, or talk with us about setting up your clinic.', 'Join waiting list'] as $expected) {
+        expect($text)->toContain($expected);
+    }
+
+    expect($html)->toContain('id="clinical-record"')
+        ->and($html)->toContain('href="'.route('public.home', ['locale' => 'en']).'#waiting-list"')
+        ->and($html)->toContain('Images/Logo-dashboards.svg');
+
+    foreach (['Start today', 'Sign up free', 'Book a demo', 'Start with a guided setup.', 'Begin the enquiry', 'Practice use cases', 'Solo therapist', 'Register', 'Create account', 'Buy now'] as $claim) {
+        expect($text)->not->toContain($claim);
+    }
+
+    $arabic = marketingPageText((string) $this->get('/ar/home')->assertOk()->getContent());
+
+    foreach (['من ملاحظات مبعثرة إلى ملف سريري واحد', 'ملاحظات مبعثرة', 'ملف مريض واحد', 'جاهزون عندما تكون عيادتك جاهزة.', 'انضم إلى قائمة الانتظار', 'الرئيسية'] as $expected) {
+        expect($arabic)->toContain($expected);
+    }
+
+    foreach (['ابدأ اليوم', 'سجّل مجاناً', 'ابدأ بإعداد موجَّه.'] as $claim) {
+        expect($arabic)->not->toContain($claim);
+    }
+})->group('renderer');
+
+it('publishes the home structured data and its seven questions', function (): void {
+    $html = (string) $this->get('/en/home')->assertOk()->getContent();
+    $schemas = collect(marketingJsonLd($html));
+
+    expect($html)->toContain('id="faq"')
+        ->and(marketingPageText($html))->toContain(marketingTrans('marketing.home.faq_1_question'))
+        ->and(marketingPageText($html))->toContain(marketingTrans('marketing.home.faq_7_question'))
+        ->and($schemas->pluck('@type')->all())->toContain('SoftwareApplication', 'WebSite', 'FAQPage', 'Organization')
+        ->and($schemas->firstWhere('@type', 'SoftwareApplication')['description'])->toBe(__('site.entity.one_line'))
+        ->and($schemas->firstWhere('@type', 'Organization')['sameAs'] ?? [])->toContain('https://www.instagram.com/theralink.lb', 'https://www.facebook.com/theralink.lb')
+        ->and($schemas->firstWhere('@type', 'FAQPage')['mainEntity'])->toHaveCount(7);
+})->group('renderer');
+
+it('shows the waiting-list band only while the waiting list is open', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-08-21 12:00:00', config('app.timezone')));
+
+    $open = (string) $this->get('/en/home')->assertOk()->getContent();
+
+    expect(marketingPageText($open))->toContain('Join the TheraLink waiting list')
+        ->and($open)->toContain('id="waiting-list"');
+
+    DB::table('admin_settings')->updateOrInsert(['id' => 1], [
+        'maintenance_mode' => false,
+        'plans_purchase_enabled' => true,
+        'waiting_list_enabled' => false,
+        'whatsapp_reminders_enabled' => true,
+        'payment_reminder' => true,
+        'expiry_reminders' => true,
+        'activation_sends_per_therapist_per_hour' => 30,
+        'activation_sends_per_patient_per_15min' => 3,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    app()->forgetInstance(AdminSettingService::class);
+
+    $closed = (string) $this->get('/en/home')->assertOk()->getContent();
+
+    expect($closed)->not->toContain('id="waiting-list"')
+        ->and(marketingPageText($closed))->not->toContain('Join the TheraLink waiting list');
+})->group('renderer');
+
+it('keeps the language menu with the sign-in action, after the page links', function (): void {
+    $html = (string) $this->get('/ar/home')->assertOk()->getContent();
+    $header = (string) Str::between($html, '<header', '</header>');
+
+    $links = strpos($header, 'aria-label="'.__('site.nav.primary_aria_label', [], 'ar').'"');
+    $locale = strpos($header, 'aria-label="'.__('site.nav.locale_menu_aria_label', [], 'ar').'"');
+    $signIn = strpos($header, '>'.__('site.nav.sign_in', [], 'ar').'<');
+
+    expect($links)->not->toBeFalse()
+        ->and($locale)->toBeGreaterThan($links)
+        ->and($signIn)->toBeGreaterThan($locale);
+})->group('renderer');
 
 it('presents the complete connected-care story on About', function (): void {
     $html = (string) $this->get('/en/about')->assertOk()->getContent();

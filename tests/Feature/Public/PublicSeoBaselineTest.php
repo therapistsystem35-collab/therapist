@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Render\Interface\IRenderer;
 use Illuminate\Support\Facades\Cache;
 
 beforeEach(function (): void {
@@ -9,27 +10,16 @@ beforeEach(function (): void {
     config(['app.url' => 'https://theralink.test']);
 });
 
-it('exposes entity-aligned schema and visible faqs on home', function (): void {
-    $home = $this->get('/en/home')->assertOk();
-    $homeHtml = $home->getContent();
+/*
+| The home page's structured data and FAQ are checked against real HTML in
+| tests/Feature/Site/MarketingPagesRenderTest.php; here, the facts Laravel sends for them.
+*/
+it('sends the organization profiles and site url for the home structured data', function (): void {
+    $this->get('/en/home')->assertOk();
 
-    expect($homeHtml)
-        ->toContain('id="faq"')
-        ->toContain(__('marketing.home.faq_1_question'))
-        ->toContain(__('marketing.home.faq_7_question'))
-        ->toContain(__('site.entity.one_line'));
-
-    preg_match_all('#<script type="application/ld\+json"[^>]*>(.*?)</script>#s', $homeHtml, $homeMatches);
-    $homeSchemas = collect($homeMatches[1])->map(fn (string $json) => json_decode($json, true, 512, JSON_THROW_ON_ERROR));
-    expect($homeSchemas->pluck('@type')->all())
-        ->toContain('SoftwareApplication', 'WebSite', 'FAQPage', 'Organization');
-    $organization = $homeSchemas->firstWhere('@type', 'Organization');
-    expect($organization['sameAs'] ?? [])
-        ->toContain('https://www.instagram.com/theralink.lb', 'https://www.facebook.com/theralink.lb');
-    $faq = $homeSchemas->firstWhere('@type', 'FAQPage');
-    expect($faq['mainEntity'])->toHaveCount(7)
-        ->and(collect($faq['mainEntity'])->pluck('name')->all())
-        ->toContain(__('marketing.home.faq_1_question'), __('marketing.home.faq_7_question'));
+    app(IRenderer::class)->assertRendered('marketing.home', fn (array $props): bool => $props['seo']['siteUrl'] === 'https://theralink.test'
+        && in_array('https://www.instagram.com/theralink.lb', $props['seo']['sameAs'], true)
+        && in_array('https://www.facebook.com/theralink.lb', $props['seo']['sameAs'], true));
 });
 
 it('keeps llms entity facts aligned', function (): void {

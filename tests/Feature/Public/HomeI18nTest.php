@@ -18,13 +18,6 @@ it('localizes numeric translation placeholders for arabic public strings', funct
         ->and($message)->not->toContain('120');
 });
 
-it('renders real arabic copy on the arabic public home route', function (): void {
-    $this->get('/ar/home')
-        ->assertOk()
-        ->assertSee('dir="rtl"', false)
-        ->assertSee('الرئيسية', false);
-});
-
 it('serves localized public home routes with correct text direction', function (string $locale, string $direction): void {
     $this->get("/{$locale}/home")
         ->assertOk()

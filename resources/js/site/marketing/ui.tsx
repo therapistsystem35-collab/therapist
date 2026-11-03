@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /** The `.tl-btn` link variants of the marketing pages (public/css/site/home.css). */
-export type CtaVariant = 'primary' | 'secondary' | 'hero-primary' | 'hero-outline';
+export type CtaVariant = 'primary' | 'secondary' | 'hero-primary' | 'hero-outline' | 'green' | 'ghost-light' | 'outline';
 
 const CTA_BASE =
   'inline-flex min-h-[50px] min-w-[154px] items-center justify-center rounded-xl border px-[22px] text-[0.95rem] font-bold leading-none no-underline transition duration-200 hover:-translate-y-px active:translate-y-0 max-[480px]:w-full max-[480px]:min-w-0 motion-reduce:transition-none';
@@ -11,12 +11,16 @@ const CTA_VARIANTS: Record<CtaVariant, string> = {
   secondary: 'border-site-accent bg-site-accent text-site-on-solid shadow-lg shadow-site-accent/25 hover:bg-site-accent/90 active:shadow-site-accent/20',
   'hero-primary': 'border-site-accent-bright bg-site-accent-bright text-site-navy shadow-lg shadow-site-navy/30 hover:bg-site-accent-bright/90',
   'hero-outline': 'border-[1.5px] border-primary/40 bg-transparent text-primary shadow-none hover:border-primary hover:bg-primary/8',
+  green: 'border-site-accent bg-site-accent text-site-on-solid shadow-lg shadow-site-accent/30 hover:brightness-90',
+  'ghost-light': 'border-[1.5px] border-site-accent/40 bg-background/70 text-foreground shadow-sm hover:border-site-accent hover:bg-background',
+  outline: 'border-primary/40 bg-transparent text-primary shadow-none hover:border-primary hover:bg-primary/8',
 };
 
-export function CtaLink({ href, variant = 'primary', children }: { href: string; variant?: CtaVariant; children: ReactNode }) {
+export function CtaLink({ href, variant = 'primary', label, arrow = false, children }: { href: string; variant?: CtaVariant; label?: string; arrow?: boolean; children: ReactNode }) {
   return (
-    <a href={href} className={`${CTA_BASE} ${CTA_VARIANTS[variant]}`}>
+    <a href={href} aria-label={label} className={`group ${CTA_BASE} ${CTA_VARIANTS[variant]}`}>
       {children}
+      {arrow ? <span aria-hidden="true" className="ms-1.5 inline-block transition-transform duration-300 group-hover:translate-x-[3px]">{'\u2192'}</span> : null}
     </a>
   );
 }

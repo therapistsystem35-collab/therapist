@@ -37,6 +37,42 @@ export const seoSchema = z.object({
 
 export const marketingPageSchema = z.object({ chrome: chromeSchema, seo: seoSchema });
 
+const planPeriodSchema = z.object({
+  available: z.boolean(),
+  price: z.string(),
+  originalPrice: z.string().nullable(),
+  supporting: z.string().nullable(),
+  discount: z.object({ label: z.string(), expiry: z.string() }).nullable(),
+});
+
+/** One public plan (App\Http\Resources\Site\Marketing\HomePageProps): prices, not copy. */
+export const homePlanSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  recommended: z.boolean(),
+  contactOnly: z.boolean(),
+  tier: z.enum(['starter', 'basic', 'other']),
+  maxPatients: z.number(),
+  storage: z.string(),
+  /** Keyed by months; a contact-only plan sends PHP's empty array, which JSON writes as []. */
+  periods: z.preprocess((value) => (Array.isArray(value) && value.length === 0 ? {} : value), z.record(z.string(), planPeriodSchema)),
+});
+
+export const homePageSchema = marketingPageSchema.extend({
+  plans: z.object({ periods: z.array(z.number()), plans: z.array(homePlanSchema) }),
+  waitingList: z
+    .object({
+      action: z.string(),
+      phoneCountriesUrl: z.string(),
+      limits: z.object({ fullName: z.number(), phone: z.number(), email: z.number() }),
+    })
+    .nullable(),
+});
+
+export type HomePlan = z.infer<typeof homePlanSchema>;
+export type HomeProps = z.infer<typeof homePageSchema> & { waitingList: NonNullable<z.infer<typeof homePageSchema>['waitingList']> };
+export type HomePageProps = z.infer<typeof homePageSchema>;
+
 export type MarketingChrome = z.infer<typeof chromeSchema>;
 export type MarketingSeo = z.infer<typeof seoSchema>;
 export type MarketingPageProps = z.infer<typeof marketingPageSchema>;
