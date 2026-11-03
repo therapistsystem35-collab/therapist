@@ -1,0 +1,283 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Export\ExportBinary;
+use App\Core\Render\Interface\IRenderer;
+use App\Core\Render\Testing\FakeRenderer;
+use App\Domains\Booking\Mail\BookingCancelledByPatientMail;
+use App\Domains\Booking\Mail\BookingConfirmedMail;
+use App\Domains\Booking\Mail\BookingRequestMail;
+use App\Domains\Contact\DTO\ContactSubmissionData as ContactMessageData;
+use App\Domains\Contact\Mail\ContactSubmissionMail;
+use App\Domains\PatientPortal\Mail\PatientCaseReportMail;
+use App\Domains\Patients\Mail\MonthlyNeglectedCasesReportMail;
+use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionData;
+use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
+use App\Domains\PublicIntake\Submissions\Mail\ContactFormReceived;
+use App\Notifications\Auth\AccountLockedNotification;
+use App\Notifications\Auth\ResetPasswordNotification;
+use Carbon\CarbonImmutable;
+use Illuminate\Mail\SentMessage;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
+
+/*
+|--------------------------------------------------------------------------
+| Mail contract cases (R4, Track E)
+|--------------------------------------------------------------------------
+|
+| Every Mailable and mail notification, sent with fixed props, and the facts
+| kept in tests/Fixtures/mail. Shared by MailRenderContractTest (FakeRenderer)
+| and MailRendererContractTest (the real renderer, `renderer` group).
+|
+| A mail converted to React Email also has tests/Fixtures/mail/props/{case}.json:
+| the template, locale and props it sends to the renderer.
+|
+*/
+
+require_once dirname(__DIR__, 3).'/Support/SeoFacts.php';
+
+if (! defined('MAIL_CONTRACT_RECIPIENT')) {
+    define('MAIL_CONTRACT_RECIPIENT', 'recipient@theralink.test');
+}
+
+if (! function_exists('mailContractCases')) {
+    /**
+     * @return array<string, Closure(): void>
+     */
+    function mailContractCases(): array
+    {
+        $booking = static fn (string $class, string $locale): Closure => static function () use ($class, $locale): void {
+            Mail::to(MAIL_CONTRACT_RECIPIENT)->send(new $class(
+                therapistName: 'Rana Khoury',
+                patientName: 'Rami Haddad',
+                dateLabel: $locale === 'ar' ? 'الأربعاء 4 تشرين الثاني' : 'Wednesday 4 November',
+                timeLabel: '10:00',
+                durationMin: 45,
+                locationName: 'Hamra Clinic',
+                returning: $locale === 'ar',
+                buttonUrl: url('/physio/appointments'),
+                locale: $locale,
+            ));
+        };
+
+        return [
+            'booking-request.en' => $booking(BookingRequestMail::class, 'en'),
+            'booking-request.ar' => $booking(BookingRequestMail::class, 'ar'),
+            'booking-confirmed.en' => $booking(BookingConfirmedMail::class, 'en'),
+            'booking-confirmed.ar' => $booking(BookingConfirmedMail::class, 'ar'),
+            'booking-cancelled-by-patient.en' => $booking(BookingCancelledByPatientMail::class, 'en'),
+            'booking-cancelled-by-patient.ar' => $booking(BookingCancelledByPatientMail::class, 'ar'),
+            'contact-submission' => static function (): void {
+                Mail::to(MAIL_CONTRACT_RECIPIENT)->send(new ContactSubmissionMail(new ContactMessageData(
+                    name: 'Lina Saad',
+                    email: 'lina@example.test',
+                    message: "I would like to know more about the clinic plan.\nCan you call me?",
+                )));
+            },
+            'contact-form-received' => static function (): void {
+                Mail::to(MAIL_CONTRACT_RECIPIENT)->send(new ContactFormReceived(new ContactSubmissionData(
+                    name: 'Lina Saad',
+                    email: 'lina@example.test',
+                    phone: '+96171123456',
+                    enquiryType: ContactEnquiryType::PlansAndPricing,
+                    subject: 'Clinic plan',
+                    message: "I would like to know more about the clinic plan.\nCan you call me?",
+                    submittedAt: CarbonImmutable::parse('2026-10-15 09:00:00'),
+                    ipAddress: '203.0.113.7',
+                    userAgent: 'Mozilla/5.0 (fixture)',
+                )));
+            },
+            'patient-case-report' => static function (): void {
+                Mail::to(MAIL_CONTRACT_RECIPIENT)->send(new PatientCaseReportMail(
+                    recipientName: 'Rami Haddad',
+                    patientName: 'Rami Haddad',
+                    pdfData: '%PDF-1.4 fixture',
+                    filename: 'case-report.pdf',
+                ));
+            },
+            'monthly-neglected-cases-report' => static function (): void {
+                Mail::to(MAIL_CONTRACT_RECIPIENT)->send(new MonthlyNeglectedCasesReportMail(
+                    therapistName: 'Rana Khoury',
+                    reportMonth: CarbonImmutable::parse('2026-09-01'),
+                    caseCount: 3,
+                    report: new ExportBinary('%PDF-1.4 fixture', 'neglected-cases-2026-09.pdf', 'application/pdf'),
+                ));
+            },
+            'reset-password-notification' => static function (): void {
+                Notification::route('mail', MAIL_CONTRACT_RECIPIENT)->notify(new ResetPasswordNotification('482913'));
+            },
+            'account-locked-notification' => static function (): void {
+                Notification::route('mail', MAIL_CONTRACT_RECIPIENT)->notify(new AccountLockedNotification);
+            },
+        ];
+    }
+
+    /** The Mailable a case sends (a notification sends the Mailable its toMail() returns). */
+    function mailContractClass(string $name): string
+    {
+        return match (explode('.', $name)[0]) {
+            'booking-request' => BookingRequestMail::class,
+            'booking-confirmed' => BookingConfirmedMail::class,
+            'booking-cancelled-by-patient' => BookingCancelledByPatientMail::class,
+            'contact-submission' => ContactSubmissionMail::class,
+            'contact-form-received' => ContactFormReceived::class,
+            'patient-case-report' => PatientCaseReportMail::class,
+            'monthly-neglected-cases-report' => MonthlyNeglectedCasesReportMail::class,
+            'reset-password-notification' => 'App\Notifications\Auth\Mail\ResetPasswordCodeMail',
+            'account-locked-notification' => 'App\Notifications\Auth\Mail\AccountLockedMail',
+        };
+    }
+
+    /** The same app URL, app name, mailer, sender and clock for every case. */
+    function mailContractSetUp(): void
+    {
+        pinFixtureAppUrl();
+        config([
+            'app.name' => 'TheraLink',
+            'mail.default' => 'array',
+            'mail.from' => ['address' => 'hello@theralink.test', 'name' => 'TheraLink'],
+        ]);
+        test()->travelTo('2026-10-15 09:00:00');
+    }
+
+    /**
+     * Sends one case through the array mailer and returns the message it produced.
+     */
+    function mailContractSend(string $name): Email
+    {
+        $transport = app('mailer')->getSymfonyTransport();
+        $transport->flush();
+
+        mailContractCases()[$name]();
+
+        $messages = $transport->messages();
+        expect($messages)->toHaveCount(1, "{$name} should send exactly one message");
+
+        /** @var SentMessage $sent */
+        $sent = $messages->first();
+
+        /** @var Email */
+        return $sent->getOriginalMessage();
+    }
+
+    /**
+     * What the case's last send asked the FakeRenderer to render as mail, or null for a Blade mail.
+     *
+     * @return array{template: string, locale: string, props: array<string, mixed>}|null
+     */
+    function mailContractRenderCall(): ?array
+    {
+        $renderer = app(IRenderer::class);
+        if (! $renderer instanceof FakeRenderer) {
+            return null;
+        }
+
+        $calls = array_values(array_filter($renderer->rendered(), static fn (array $call): bool => $call['kind'] === 'mail'));
+        if ($calls === []) {
+            return null;
+        }
+
+        $call = end($calls);
+
+        return ['template' => $call['template'], 'locale' => $call['locale'], 'props' => $call['props']];
+    }
+
+    function mailContractPropsFixture(string $name): string
+    {
+        return "tests/Fixtures/mail/props/{$name}.json";
+    }
+
+    /** A case is converted once its props fixture exists (recorded with the React Mailable). */
+    function mailContractIsReact(string $name): bool
+    {
+        return is_file(fixturePath(mailContractPropsFixture($name)));
+    }
+
+    /**
+     * @param  list<Address>  $addresses
+     * @return list<string>
+     */
+    function mailContractAddresses(array $addresses): array
+    {
+        return array_map(static fn (Address $address): string => $address->toString(), $addresses);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    function mailContractFacts(Email $email): array
+    {
+        $html = $email->getHtmlBody();
+        $text = $email->getTextBody();
+
+        $links = [];
+        if (is_string($html)) {
+            foreach (seoDocument($html)->querySelectorAll('a[href]') as $anchor) {
+                $links[] = (string) $anchor->getAttribute('href');
+            }
+        }
+
+        return [
+            'subject' => $email->getSubject(),
+            'from' => mailContractAddresses($email->getFrom()),
+            'reply_to' => mailContractAddresses($email->getReplyTo()),
+            'to' => mailContractAddresses($email->getTo()),
+            'cc' => mailContractAddresses($email->getCc()),
+            'bcc' => mailContractAddresses($email->getBcc()),
+            'attachments' => array_map(
+                static fn ($part): string => $part->getFilename().' ('.$part->getMediaType().'/'.$part->getMediaSubtype().')',
+                $email->getAttachments(),
+            ),
+            'text' => is_string($text) ? trim((string) preg_replace('/[ \t]+$/m', '', str_replace("\r\n", "\n", $text))) : null,
+            'html_text' => is_string($html) ? seoBodyText($html) : null,
+            'links' => $links,
+        ];
+    }
+
+    /**
+     * The facts that do not depend on who renders the body.
+     *
+     * @param  array<string, mixed>  $facts
+     * @return array<string, mixed>
+     */
+    function mailContractEnvelopeFacts(array $facts): array
+    {
+        return array_intersect_key($facts, array_flip(['subject', 'from', 'reply_to', 'to', 'cc', 'bcc', 'attachments']));
+    }
+
+    /**
+     * Text compared by content only: case, whitespace, line breaks, markdown `**` and `#`, and the
+     * separators `:` `,` `،` are ignored (a label and its value may sit in two table cells).
+     */
+    function mailContractComparable(string $text): string
+    {
+        $text = str_replace(['**', ':', ',', '،'], ' ', $text);
+        $text = (string) preg_replace('/^\s*#+\s+/mu', '', $text);
+
+        return mb_strtolower(collapseWhitespace($text));
+    }
+
+    /**
+     * The lines of the old text part the new one lost.
+     *
+     * @return list<string>
+     */
+    function mailContractMissingLines(string $old, string $new): array
+    {
+        $haystack = mailContractComparable($new);
+        $missing = [];
+
+        foreach (preg_split('/\R/u', $old) ?: [] as $line) {
+            $needle = mailContractComparable($line);
+            if ($needle !== '' && ! str_contains($haystack, $needle)) {
+                $missing[] = $line;
+            }
+        }
+
+        return $missing;
+    }
+}
