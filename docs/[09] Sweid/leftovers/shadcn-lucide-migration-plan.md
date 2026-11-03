@@ -16,6 +16,24 @@
 
 Q4–Q7 and Q9–Q12 are still open.
 
+## Progress
+
+| Phase | Status | Commits |
+|---|---|---|
+| 0 — Setup | ✅ Done 2026-11-03. Standard check green: `tsc`, build, budget, Architecture guards (52), full Pest 4,965 passed / 7 skipped. | `3e30f73f` visualizer (0.2) · `c45c582b` `@/` alias (0.3) · `4dec6a42` kit move (0.4) · `9a697b06` tokens (0.5) · `44d10dcb` shadcn setup (0.6) · `3eb6edad` guards (0.7) |
+
+What Phase 0 did differently from the plan below, and what later phases need to know:
+
+- **Folder shape:** `components/ui` and `components/form` merged flat into `components/common/`. `Page`, `PageHeader`, `layout.tsx`, `Toolbar`, `DetailHeader` are in `common/layout/`. `Toaster.tsx` is at the `common/` root. Canvases are in `common/canvas/{calendar,charts,survey,pain-map}`. `components/ui/` does not exist yet; the first `shadcn add` creates it. The built `main` chunk was byte-identical after the move.
+- **Tokens:** every `var(--color-*)` read and every `--color-*:` override (portal sheets, Physio themes, Physio colored sidebar, SurveyJS designer, `SurveyForm.tsx`, the Physio Blade theme bootstrap) now uses the raw shadcn name. Reason: under `@theme inline` a utility reads `--primary` directly, so an override of `--color-primary` would silently do nothing. `--color-surface` and `--color-danger` stay as utility aliases until Phase 9.
+- **Radius scale not mapped yet.** `--radius: 0.75rem` exists, but `rounded-sm/md/lg/xl` still use Tailwind's defaults because 4 places use them today. Map the scale in Phase 3, together with the first shadcn components.
+- **`--ring` is `var(--primary)`**, so it follows each portal. Physio dark and the other new tokens (`--card`, `--popover`, `--muted`, `--secondary`, `--accent`, `--input`) have dark values in `physio.css`. **Patient still has no dark block (Q5).**
+- **`shadcn init` was not run** (it would rewrite `app.css`). `components.json` was written by hand; `shadcn info` and an `add --dry-run` resolve every alias correctly. The dry run lists a dependency called `cn`: check on the first real `add` (Phase 3) that it does not try to install an npm package with that name.
+- **Installed:** `radix-ui` 1.8.1, `class-variance-authority` 0.7.1, `lucide-react` 1.67.0, `tw-animate-css` 1.4.0 (imported in `app.css`), `rollup-plugin-visualizer` 6 (`npm run analyze` → `storage/bundle-stats.html`, git-ignored).
+- **New and changed guards:** `UiLayerImportGuardTest` (no `components/ui`, Radix or `lucide-react` outside the kit; no `import * as` from Lucide). `ComponentKitGuardTest` scans `components/common` only. `DesignSystemTokenGuardTest` checks the shadcn token block, the `data-theme` dark variant, and rejects `text-muted` / `--color-*` outside `tokens.css`. `PortalTokenGuardTest` counts stray `--primary:` declarations.
+- **Phase 1 already started elsewhere:** Chart.js now loads on first use (`09273e10`, another agent). `main` is still 1,521.7 KB because the routes are not lazy yet.
+- **Running Node:** not on the host or in `app`. Use the `vite-build` service: `docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm --no-deps vite-build sh -c "npx tsc --noEmit && npm run build"`. Run Pest with `PEST_DB_DATABASE=therapist_testing_<name>`.
+
 ---
 
 ## Summary
