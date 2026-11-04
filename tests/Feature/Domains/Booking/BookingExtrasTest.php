@@ -52,14 +52,14 @@ it('shows the next available day and time on the landing page', function (): voi
     [, , $slug] = publicFlowSetUp(['min_notice_hours' => 3]);
 
     // Now is Monday 2 Nov 10:00, three hours notice: the first free start is 13:00 the same day.
-    $this->get("/book/{$slug}")->assertBookingSee('Next available: Today, 1:00 PM');
+    assertBookingScreen($this->get("/book/{$slug}"), 'landing', 'Next available: Today, 1:00 PM');
 });
 
 it('shows no next available line when nothing is free', function (): void {
     [$therapist, , $slug] = publicFlowSetUp();
     App\Domains\Booking\Models\BookingWorkingHours::query()->where('therapist_id', $therapist->id)->delete();
 
-    $this->get("/book/{$slug}")->assertBookingDontSee('Next available');
+    expect(bookingProps($this->get("/book/{$slug}"))['nextAvailable'] ?? null)->toBeNull();
 });
 
 // ─── Contact and calendar links ────────────────────────────────────────────
@@ -78,7 +78,8 @@ it('shows Call and WhatsApp the clinic wherever the clinic phone shows', functio
     $therapist->update(['phone' => '+96171999888']);
     App\Domains\Booking\Models\BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
 
-    $this->get("/book/{$slug}")->assertBookingSee('tel:+96171999888', 'https://wa.me/96171999888', 'WhatsApp the clinic');
+    expect(bookingProps($this->get("/book/{$slug}"))['clinicLinks'])
+        ->toMatchArray(['call' => 'tel:+96171999888', 'whatsApp' => 'https://wa.me/96171999888']);
 });
 
 it('writes a Google Calendar link with UTC times and encoded text', function (): void {

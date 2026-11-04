@@ -7,8 +7,6 @@ declare(strict_types=1);
 | Blade-free guard (R1, R2)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md (S0.2, Z.2).
-|
 | Strict since phase Z: no resources/views, no public/css, no view call, every
 | count 0 (the ceilings in react-only-ceilings.php are all 0).
 |

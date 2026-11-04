@@ -10,8 +10,6 @@ use Illuminate\Support\Facades\Cache;
 | Marketing SEO HTML (R3, Track B)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md (S0.2, B.2).
-|
 | Every marketing URL, in en and ar, returns 200 with the same <head> facts
 | (title, description, robots, canonical, hreflang, OG, Twitter, JSON-LD types)
 | and the same <h1> as the S0 fixtures in tests/Fixtures/seo/marketing, and its

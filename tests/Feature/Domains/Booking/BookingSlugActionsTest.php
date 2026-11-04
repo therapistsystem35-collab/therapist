@@ -115,7 +115,7 @@ it('shows the same inactive page for a reset code and a code that never existed'
     $reset = test()->get("/book/{$first}");
     $unknown = test()->get('/book/ZZZZ-9999');
 
-    $reset->assertNotFound()->assertBookingSee('This link is no longer active');
+    expect(bookingScreen($reset->assertNotFound())['screen'])->toBe('inactive');
     $unknown->assertNotFound();
     expect(bookingScreen($reset))->toBe(bookingScreen($unknown));
 });

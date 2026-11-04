@@ -1,6 +1,6 @@
 # Patient Panel — Page 4: Profile
 
-`/patient-dashboard/profile` — identity editing (scoped to visible `patients.id` rows) + password change (`savePassword()`, scoped to `auth()->user()` only). Documented known drift: password logic lives in the Filament page, not a dedicated Action/service.
+`/patient-dashboard/profile` — identity editing (scoped to visible `patients.id` rows) + password change (`PUT /api/me/password`, scoped to the signed-in user only).
 
 ## 🔒 Security
 
@@ -9,7 +9,7 @@
 - **Can a guardian change a ward's login password from the ward's Profile view?** Per the documented scope (`auth()->user()` only, no `patients.id` param), this strongly suggests **no** — a guardian viewing "as" a ward technically can't change a password that belongs to a `users.id` that isn't their own authenticated session. Confirm this exact boundary explicitly: does the password form even render in ward-context, and if it does, does submitting it silently do nothing, error, or (worst case) actually change the *guardian's own* password by mistake because the backend ignores the ward context and just operates on `auth()->user()`? This last failure mode is the most dangerous one to rule out.
 - **Weak new password / mismatched confirmation** — confirm rejected with clear validation, current password unchanged, and no partial state (e.g. old password invalidated before the new one is confirmed valid).
 - **`savePassword()` — confirm `Hash::check()` against `auth()->user()->password` can't be bypassed via a crafted request that omits or blanks the current-password field.**
-- **Blade wiring regression check** — `wire:submit.prevent="savePassword"`, not `changePassword` (documented past bug source); confirm this hasn't regressed if the Profile page has been touched since.
+- **Form wiring regression check** — the password form saves through `/api/me/password` and the identity form through the profile endpoint; confirm neither form submits the other's fields if the Profile page has been touched since.
 - **Identity field edits — confirm scoped strictly to `patients.id` rows the authenticated user (or their guardian relationship) actually owns**, rejecting a crafted request targeting an unrelated `patients.id`.
 - **Guardian phone number editable-by-ward question (the P0 flagged elsewhere)** — this page is *exactly* where that scenario plays out physically: a ward with independent portal access attempts to edit their own phone number from here. Confirm and document the actual, intended, and currently-enforced rule (guardian-controlled / ward-editable / editable-with-notification) rather than leaving it undefined.
 

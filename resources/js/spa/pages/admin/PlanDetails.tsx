@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ClipboardListIcon, EyeIcon, Icon, PlusIcon, SquarePenIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -100,9 +100,11 @@ export function PlanDetailsPage() {
   const [discount, setDiscount] = useState<DiscountRow | null>(null);
   const [toggle, setToggle] = useState<DiscountRow | null>(null);
 
-  useEffect(() => {
+  const [pagePlanId, setPagePlanId] = useState(planId);
+  if (planId !== pagePlanId) {
+    setPagePlanId(planId);
     setSubscriptionPage(1);
-  }, [planId]);
+  }
 
   const details = useQuery({
     queryKey: queryKeys.admin.planDetails(planId, type, status, subscriptionPage),
@@ -288,7 +290,11 @@ export function PlanDetailsPage() {
 function EditPlanModal({ open, planId, initial, onClose, onSaved }: { open: boolean; planId: string; initial?: PlanEdit; onClose: () => void; onSaved: () => void }) {
   const [fields, setFields] = useState<PlanEdit | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  useEffect(() => { if (open && initial) { setFields(initial); setErrors({}); } }, [open, initial]);
+  const [synced, setSynced] = useState<{ open: boolean; initial?: PlanEdit } | null>(null);
+  if (synced === null || synced.open !== open || synced.initial !== initial) {
+    setSynced({ open, initial });
+    if (open && initial) { setFields(initial); setErrors({}); }
+  }
   const save = useMutation({
     mutationFn: async () => api.put(`/admin/subscription-plans/${encodeURIComponent(planId)}`, fields),
     onSuccess: () => { toast({ title: 'Subscription plan updated successfully', status: 'success' }); onSaved(); },
@@ -316,7 +322,11 @@ function EditPlanModal({ open, planId, initial, onClose, onSaved }: { open: bool
 function DiscountModal({ open, planId, types, onClose, onSaved }: { open: boolean; planId: string; types: Array<{ value: string; label: string }>; onClose: () => void; onSaved: () => void }) {
   const [fields, setFields] = useState(blankDiscount());
   const [errors, setErrors] = useState<Record<string, string>>({});
-  useEffect(() => { if (open) { setFields(blankDiscount()); setErrors({}); } }, [open]);
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) { setFields(blankDiscount()); setErrors({}); }
+  }
   const save = useMutation({
     mutationFn: async () => api.post(`/admin/subscription-plans/${encodeURIComponent(planId)}/discounts`, fields),
     onSuccess: () => { toast({ title: 'Discount created successfully', status: 'success' }); onSaved(); },

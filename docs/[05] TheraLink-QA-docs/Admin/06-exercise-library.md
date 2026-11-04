@@ -11,7 +11,7 @@
 
 ## 🎨 UI
 
-- Confirm the typo columns (`target_munscle`, `difficulety_klevel`) are never surfaced as visible labels to end users — they're intentional internal DB column names, not intended UI copy; verify no Blade view accidentally echoes the raw column name instead of a properly-labeled field.
+- Confirm the typo columns (`target_munscle`, `difficulety_klevel`) are never surfaced as visible labels to end users — they're intentional internal DB column names, not intended UI copy; verify no React page accidentally renders the raw column name instead of a properly-labeled field.
 - Exercise Library list with many entries — confirm search/filter by target muscle or difficulty level is usable and doesn't require scrolling through a flat unfiltered list once the library grows past a couple dozen exercises.
 - Confirm image thumbnails render consistently (broken image icon handling) if an `exercises_image.image_url` ever points to a since-removed or invalid URL.
 - Equipment field — confirm free-text vs a controlled list is used consistently, so the same equipment isn't entered as "Resistance band" in one exercise and "resistance bands" in another, fragmenting any future filter-by-equipment feature.

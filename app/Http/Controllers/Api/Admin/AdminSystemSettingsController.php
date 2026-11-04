@@ -10,7 +10,9 @@ use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Settings\DTO\UpdateActivationLimitSettingsDTO;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
+use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
 use App\Domains\Settings\Models\AdminSetting;
+use App\Domains\Settings\Requests\UpdateNotificationSettingsRules;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Users\Actions\UpdateAdminProfileAction;
 use App\Domains\Users\DTO\UpdateAdminProfileDTO;
@@ -20,6 +22,7 @@ use App\Domains\Users\Models\User;
 use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Support\PasswordChangeGuard;
 use App\Domains\Users\Support\UserCredentialGuard;
+use App\Http\Resources\AdminNotificationSettingsResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,7 +35,7 @@ use Throwable;
 /**
  * Admin system settings.
  *
- * Notifications stay read-only: the page disables those toggles and the Save button.
+ * Only `expiry_reminders` has a sender (`SubscriptionExpiryService`); the page keeps the other notification toggles disabled.
  * The database backup streams the existing encrypted dump.
  */
 final class AdminSystemSettingsController
@@ -76,6 +79,23 @@ final class AdminSystemSettingsController
                 'formGeneral' => $this->general($saved),
             ],
         ]);
+    }
+
+    public function updateNotifications(Request $request, AdminSettingService $settings): AdminNotificationSettingsResource|JsonResponse
+    {
+        $row = $settings->getOrCreate();
+        Gate::authorize('update', $row);
+
+        $validated = $request->validate(UpdateNotificationSettingsRules::rules(), [], UpdateNotificationSettingsRules::attributes());
+
+        try {
+            $saved = $settings->updateNotifications(UpdateNotificationSettingsDTO::fromArray($validated['formNotifications']));
+        } catch (Throwable $e) {
+            return $this->saveFailed($e);
+        }
+
+        return (new AdminNotificationSettingsResource($saved))
+            ->additional(['title' => 'Notification settings saved successfully']);
     }
 
     public function updateProfile(Request $request, UpdateAdminProfileAction $action): JsonResponse
@@ -217,10 +237,7 @@ final class AdminSystemSettingsController
     {
         return [
             'formGeneral' => $this->general($row),
-            'formNotifications' => [
-                'payment_reminder' => (bool) $row->payment_reminder,
-                'expiry_reminders' => (bool) $row->expiry_reminders,
-            ],
+            'formNotifications' => (new AdminNotificationSettingsResource($row))->resolve(),
             'formActivationLimits' => [
                 'activation_sends_per_therapist_per_hour' => (int) $row->activation_sends_per_therapist_per_hour,
                 'activation_sends_per_patient_per_15min' => (int) $row->activation_sends_per_patient_per_15min,

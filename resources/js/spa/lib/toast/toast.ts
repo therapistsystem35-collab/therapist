@@ -25,6 +25,7 @@ function nextId(): string {
 }
 
 export function toast({
+  id = nextId(),
   title,
   body,
   description,
@@ -32,6 +33,8 @@ export function toast({
   tone,
   duration = 6000,
 }: {
+  /** A fixed id replaces the visible toast with that id instead of stacking another one. */
+  id?: string;
   title: string;
   body?: string | null;
   description?: string | null;
@@ -39,7 +42,6 @@ export function toast({
   tone?: ToastStatus | 'neutral';
   duration?: number;
 }): string {
-  const id = nextId();
   const resolved: ToastStatus = tone === 'neutral' ? 'info' : (tone ?? status ?? 'success');
   SHOW[resolved](title, { id, description: description ?? body ?? undefined, duration });
   return id;

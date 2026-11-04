@@ -1,7 +1,6 @@
 /*
  * Print templates (resources/js/print) that the renderer prints to PDF with Chromium.
- * 8-react-only-frontend-plan.md S3.1. Values follow today's dompdf base styles
- * (resources/views/exports/partials/base-styles.blade.php) so the PDFs keep their scale.
+ * Values keep the scale of the earlier dompdf PDFs.
  * Print-only tokens stay in this entry; portal builds never see them.
  */
 @import './app.css';

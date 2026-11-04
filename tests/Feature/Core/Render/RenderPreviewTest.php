@@ -7,7 +7,7 @@ use App\Core\Render\Testing\FakeRenderer;
 use Illuminate\Support\Facades\Route;
 
 /*
-| /_dev/mail/{template} and /_dev/print/{template} (8-react-only-frontend-plan.md S4.5): local only,
+| /_dev/mail/{template} and /_dev/print/{template}: local only,
 | rendered with the template's registry fixture.
 */
 

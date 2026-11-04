@@ -16,9 +16,9 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
 
 /*
-| Shared web routes. Each track of 8-react-only-frontend-plan.md owns its own file, loaded from
-| bootstrap/app.php in the same `web` group: routes/site.php (marketing, B), routes/blog.php
-| (blog, C), routes/booking.php (booking, appointment links, exercise share, A).
+| Shared web routes. Each area owns its own file, loaded from
+| bootstrap/app.php in the same `web` group: routes/site.php (marketing), routes/blog.php
+| (blog), routes/booking.php (booking, appointment links, exercise share).
 */
 
 Route::post('/csp-violation-report', CspViolationReportController::class)

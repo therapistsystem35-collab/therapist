@@ -49,7 +49,7 @@ if (! function_exists('neutralDoneScreen')) {
         neutralToReview($slug, $phone);
         neutralSubmit($slug, $extra)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
         $page = test()->get("/book/{$slug}/done")->assertOk();
-        $screen = bookingPageText($page)."\n".json_encode(bookingScreen($page), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $screen = (string) json_encode(bookingScreen($page), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         return [$screen, neutralManageToken($page)];
     }
@@ -92,9 +92,13 @@ it('renders a real, a duplicate, a created per phone limit and a bot done screen
     [$daily, $dailyToken] = neutralDoneScreen($slug, '71 555 666');
 
     $request = BookingRequest::query()->sole();
+    $realProps = json_decode($real, true)['props'];
 
+    // The real screen keeps its manage link, length and directions; every decoy matches it.
     expect(BookingRequest::query()->count())->toBe(1)
-        ->and($real)->toContain('Save this link to check or cancel your booking.')->toContain('60 min')->toContain('Get directions')
+        ->and($realProps['manageUrl'])->not->toBeEmpty()
+        ->and($realProps['summary']['duration'])->toBe(60)
+        ->and($realProps['summary']['directions'])->not->toBeEmpty()
         ->and(neutralNormalise($duplicate))->toBe(neutralNormalise($real))
         ->and(neutralNormalise($bot))->toBe(neutralNormalise($real))
         ->and(neutralNormalise($daily))->toBe(neutralNormalise($real));
@@ -118,7 +122,7 @@ it('opens a decoy link on the very page an unknown token opens (B1)', function (
     $opened = $this->get("/booking/{$decoy}");
     $unknown = $this->get('/booking/'.str_repeat('a', 48));
 
-    $opened->assertNotFound()->assertBookingSee('This link is not active');
+    expect(bookingScreen($opened->assertNotFound())['screen'])->toBe('manage-gone');
     expect($opened->status())->toBe($unknown->status())
         ->and(bookingScreen($opened))->toBe(bookingScreen($unknown));
 });
@@ -246,8 +250,7 @@ it('with codes on, sends a struck phone its code, and tells the strike only afte
 
     $this->post("/book/{$slug}/code", ['code' => $code === '111111' ? '222222' : '111111'])
         ->assertRedirect(route('booking.public.code', ['slug' => $slug]));
-    $this->post("/book/{$slug}/code", ['code' => $code])
-        ->assertOk()->assertBookingSee('Online booking is not available for this number. Please contact the clinic directly.');
+    assertBookingNotice($this->post("/book/{$slug}/code", ['code' => $code])->assertOk(), 'blocked');
 });
 
 it('with codes on, tells a request already waiting only after the code is proved', function (): void {
@@ -261,7 +264,7 @@ it('with codes on, tells a request already waiting only after the code is proved
     publicFlowNewDetails($slug)->assertRedirect(route('booking.public.code', ['slug' => $slug]));
     $code = Queue::pushed(SendBookingOtpJob::class)->last()->code;
 
-    $this->post("/book/{$slug}/code", ['code' => $code])->assertOk()->assertBookingSee('You already have a request waiting');
+    assertBookingNotice($this->post("/book/{$slug}/code", ['code' => $code])->assertOk(), 'pending_limit');
     expect(BookingRequest::query()->count())->toBe(1);
 });
 
@@ -275,7 +278,8 @@ it('gives a struck phone with a wrong file number the same neutral miss as an un
         publicFlowPickSlot($slug, 'returning');
         publicFlowReturningDetails($slug, 'P-9999', $phone)->assertRedirect(route('booking.public.details', ['slug' => $slug]));
 
-        $page = $this->get("/book/{$slug}/details")->assertOk()->assertBookingSee("We couldn't find a file with these details.");
+        $page = $this->get("/book/{$slug}/details")->assertOk();
+        expect(bookingProps($page)['noMatch'])->toBeTrue();
 
         return json_encode(bookingScreen($page), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     };
@@ -301,7 +305,7 @@ it('moves only a GET or HEAD of an old name link, and answers a post there like 
     $reset = $this->post("/book/reset-name{$path}", $fields);
     $unknown = $this->post("/book/never-existed{$path}", $fields);
 
-    $moved->assertNotFound()->assertBookingSee('This link is no longer active');
+    expect(bookingScreen($moved->assertNotFound())['screen'])->toBe('inactive');
     expect($moved->headers->get('Location'))->toBeNull()
         ->and($reset->status())->toBe(404)->and($unknown->status())->toBe(404);
 

@@ -7,8 +7,6 @@ declare(strict_types=1);
 | Prerendered error pages (R8, Track D)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md (S0.2, D.3, D.6).
-|
 | After `npm run build`, public/build/errors/{500,502,503}.html exist, carry
 | their CSS inline, and show their message with no script: nginx serves them
 | when PHP or the renderer is down.

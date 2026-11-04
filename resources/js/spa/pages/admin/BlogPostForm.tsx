@@ -448,7 +448,7 @@ export function BlogPostFormPage() {
             if (confirm === 'publish') save.mutate('publish');
             if (confirm === 'unpublish') unpublish.mutate();
             if (confirm === 'delete') remove.mutate();
-          }} confirmLabel="Confirm" busy={save.isPending || unpublish.isPending || remove.isPending} busyLabel="Working…">
+          }} confirmLabel="Confirm" busy={save.isPending || unpublish.isPending || remove.isPending} busyLabel="Working…" variant={confirm === 'delete' ? 'danger' : 'confirm'}>
         <p>
           {confirm === 'delete' && 'This deletes the post and every image. It cannot be undone.'}
           {confirm === 'unpublish' && 'Its original publication date will be kept.'}

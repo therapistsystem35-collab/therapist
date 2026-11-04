@@ -373,6 +373,9 @@ return [
         'enquiry' => 'Enquiry',
         'technical_details' => 'Technical details',
         'delete_submission' => 'Delete submission',
+        'delete_submission_confirm' => 'Delete submission?',
+        'delete_submission_confirm_body' => 'This contact submission will be deleted permanently.',
+        'deleting' => 'Deleting…',
     ],
     'dashboard' => [
         'admin_dashboard' => 'Admin Dashboard',
@@ -437,6 +440,9 @@ return [
         'and_its_attachments' => ' and its attachments?',
         'edit_exercise' => 'Edit exercise',
         'file' => 'File',
+        'delete_attachment' => 'Delete attachment?',
+        'delete_attachment_body' => 'Delete :name permanently?',
+        'deleting' => 'Deleting…',
     ],
     'exercise_form' => [
         'not_specified' => 'Not specified',
@@ -785,6 +791,8 @@ return [
         'expiry_reminders' => 'Expiry reminders',
         'verification_updates' => 'Verification updates',
         'coming_soon' => 'Coming soon',
+        'on' => 'On',
+        'off' => 'Off',
         'activation_limits' => 'Activation limits',
         'per_therapist_per_hour' => 'Per therapist per hour',
         'per_patient_per_15_minutes' => 'Per patient per 15 minutes',

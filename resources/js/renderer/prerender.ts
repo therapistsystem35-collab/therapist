@@ -5,7 +5,7 @@ import type { Direction, Locale, Registry } from './registry/types';
 import { renderPageParts } from './render/templates';
 
 /**
- * Build-time render of every page entry with `static: true` (8-react-only-frontend-plan.md S4.2).
+ * Build-time render of every page entry with `static: true`.
  *
  * `npm run build` runs it last (`node bootstrap/ssr/renderer.mjs prerender`), after the client
  * build wrote public/build/manifest.json and both passes wrote bootstrap/ssr/documents/site.html.

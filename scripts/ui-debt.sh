@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# UI debt counters for the React migration (docs/[09] Sweid/react-conversion/7-real-react-ui-plan.md).
+# UI debt counters for the React frontend.
 #
 # Prints one count per line: "name number". UiDebtGuardTest computes the same
 # counts in PHP and fails if any count goes up. Keep the two in step.
@@ -12,11 +12,11 @@
 # filament_imports   @import lines in resources/js/spa/styles/*.css
 #                    that point at public/css/filament
 #
-# Page prefixes are the ones named in that plan (section 0.2 and section 6).
+# Page prefixes are the ones in page_re below.
 # A token inside a URL (/admin-dashboard/…) is not a class. Tailwind spacing
 # (pt-4, pt-px) is not the patient pt- prefix.
 #
-# React-only frontend counters (8-react-only-frontend-plan.md). These are not
+# React-only frontend counters. These are not
 # held at 0 yet: BladeFreeGuardTest and TranslationSourceGuardTest compare them
 # with tests/Unit/Architecture/react-only-ceilings.php, computed the same way in
 # tests/Support/ReactOnlyDebt.php.

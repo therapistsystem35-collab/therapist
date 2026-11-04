@@ -439,6 +439,7 @@ final class PhysioMedicalHistoryController
 
         return [
             'name' => $patient->fullName(),
+            'sleep_pattern' => $patient->sleep_pattern,
             'categories' => PatientDocumentRecordRules::CATEGORIES,
             'chronic' => $history
                 ->filter(static fn (MedicalHistory $row): bool => filled($row->chronic_disease))

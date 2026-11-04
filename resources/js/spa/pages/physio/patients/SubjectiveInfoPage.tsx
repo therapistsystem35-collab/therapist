@@ -13,6 +13,7 @@ import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { NationalitySelect } from '@/components/common/NationalitySelect';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { Alert } from '@/components/common/Alert';
+import { Badge } from '@/components/common/Badge';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
@@ -25,6 +26,7 @@ import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';
 import { formatTelInputDisplay, type PhoneCountryOption } from '../../../lib/phone';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
+import { toast } from '../../../lib/toast/toast';
 import { PatientRecordNav } from './PatientRecordNav';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
@@ -33,6 +35,7 @@ type ProfileForm = Record<string, string | number | null>;
 type NationalityOption = { iso: string; name: string; label: string; flag: string; pinned?: boolean };
 type SubjectivePayload = {
   patient_id: string;
+  reports_access: { label: string; can_resend: boolean };
   name: string;
   age: string | null;
   gender: string | null;
@@ -94,6 +97,14 @@ export function SubjectiveInfoPage(): ReactNode {
     queryKey: queryKeys.physio.subjective(patientId),
     enabled: patientId !== '',
     queryFn: async () => (await api.get<SubjectivePayload>(`/physio/patients/${encodeURIComponent(patientId)}/subjective`)).data,
+  });
+  const resendAccess = useMutation({
+    mutationFn: async () => api.post(`/physio/patients/${encodeURIComponent(patientId)}/reports-access/resend`),
+    onSuccess: async () => {
+      toast({ title: t('physio.reports_access.sent'), body: t('physio.reports_access.sent_body'), status: 'success' });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.physio.subjective(patientId) });
+    },
+    onError: (error) => toast({ title: axiosMessage(error), status: 'danger' }),
   });
   const [tab, setTab] = useState<Tab>('overview');
   const [draft, setDraft] = useState<ProfileForm | null>(null);
@@ -206,6 +217,14 @@ export function SubjectiveInfoPage(): ReactNode {
             <Text as="span" tone="muted">
               {data.active_cases}{t('physio.patients_subjective_info_page.active_of')}{data.total_cases}{t('physio.patients_subjective_info_page.cases')}{data.next_appointment?.date ? ` · Next ${data.next_appointment.date} ${data.next_appointment.time ?? ''}` : ''}
             </Text>
+          )}
+          actions={(
+            <Cluster>
+              <Badge>{t('physio.reports_access.label', { status: data.reports_access.label })}</Badge>
+              {data.reports_access.can_resend ? (
+                <Button variant="secondary" size="sm" type="button" disabled={resendAccess.isPending} busy={resendAccess.isPending} onClick={() => resendAccess.mutate()}>{t('physio.reports_access.resend')}</Button>
+              ) : null}
+            </Cluster>
           )}
         />
 

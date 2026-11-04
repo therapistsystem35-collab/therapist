@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
@@ -13,6 +13,7 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { DescriptionList } from '@/components/common/DescriptionList';
+import { ErrorState } from '@/components/common/ErrorState';
 import { DetailHeader } from '@/components/common/layout/DetailHeader';
 import { Page } from '@/components/common/layout/Page';
 import { api } from '../../lib/api/client';
@@ -166,6 +167,8 @@ export function PatientDetailPage() {
             </Card>
           </div>
         </div>
+      ) : detail.isError ? (
+        <ErrorState onRetry={() => void detail.refetch()} retrying={detail.isFetching} />
       ) : null}
 
       {row && guardian ? (
@@ -193,7 +196,11 @@ export function PatientDetailPage() {
 function IdentityForm({ row, onDone, onCancel }: { row: Detail; onDone: () => void; onCancel: () => void }) {
   const [fields, setFields] = useState({ ...row.edit, password: '', password_confirmation: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  useEffect(() => { setFields({ ...row.edit, password: '', password_confirmation: '' }); }, [row]);
+  const [formRow, setFormRow] = useState(row);
+  if (row !== formRow) {
+    setFormRow(row);
+    setFields({ ...row.edit, password: '', password_confirmation: '' });
+  }
   const save = useMutation({
     mutationFn: async () => api.put(`/admin/patients/${encodeURIComponent(row.id)}`, fields),
     onSuccess: (response) => {

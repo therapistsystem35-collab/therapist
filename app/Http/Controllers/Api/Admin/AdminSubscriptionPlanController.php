@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Core\Support\EncryptedId;
 use App\Domains\Subscriptions\Addons\Actions\UpdateAddonCatalogAction;
 use App\Domains\Subscriptions\Addons\DTO\UpdateAddonCatalogData;
-use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
 use App\Domains\Subscriptions\Addons\Repositories\AddonCatalogRepository;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\ListSubscriptionPlansData;
@@ -18,6 +17,10 @@ use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper;
+use App\Http\Resources\Admin\SubscriptionPlans\AddonCatalogResource;
+use App\Http\Resources\Admin\SubscriptionPlans\SubscriptionPlanCardResource;
+use App\Http\Resources\Admin\SubscriptionPlans\SubscriptionPlanPreviewResource;
+use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -47,24 +50,19 @@ final class AdminSubscriptionPlanController
             billingMonths: in_array($billing, ['1', '12'], true) ? (int) $billing : null,
         ));
 
-        return response()->json([
-            'data' => $rows->map(fn (SubscriptionPlan $plan): array => $this->planCard($plan))->values()->all(),
-            'meta' => ['has_any' => $plans->listAll(null)->isNotEmpty()],
-            'addons' => $addons->listAll()->map(fn (AddonCatalog $addon): array => $this->addonCard($addon))->values()->all(),
-        ]);
+        return SubscriptionPlanCardResource::collection($rows->values())
+            ->additional([
+                'meta' => ['has_any' => $plans->listAll(null)->isNotEmpty()],
+                'addons' => AddonCatalogResource::collection($addons->listAll())->resolve($request),
+            ])
+            ->response();
     }
 
     public function preview(SubscriptionPlanPreviewService $preview): JsonResponse
     {
         Gate::authorize('viewAny', SubscriptionPlan::class);
-        $payload = $preview->buildPreviewPayload(activeOnly: true);
-        $payload['plans'] = array_map(static function (array $plan): array {
-            $plan['id'] = EncryptedId::encode((int) $plan['id']);
 
-            return $plan;
-        }, $payload['plans']);
-
-        return response()->json(['data' => $payload]);
+        return (new SubscriptionPlanPreviewResource($preview->buildPreviewPayload(activeOnly: true)))->response();
     }
 
     public function store(Request $request, SubscriptionPlanService $plans): JsonResponse
@@ -73,7 +71,7 @@ final class AdminSubscriptionPlanController
         $payload = $this->validatedPlan($request);
         $created = $plans->createPlan(CreateSubscriptionPlanDTO::fromArray($payload));
 
-        return response()->json(['data' => ['id' => EncryptedId::encode((int) $created->id)]], 201);
+        return MutationResultResource::created((int) $created->id);
     }
 
     public function update(Request $request, string $plan, SubscriptionPlanRepository $plans, SubscriptionPlanService $service): JsonResponse
@@ -84,13 +82,12 @@ final class AdminSubscriptionPlanController
         $payload = $this->validatedPlan($request, (int) $record->id);
         $service->updatePlan((int) $record->id, UpdateSubscriptionPlanDTO::fromArray($payload));
 
-        return response()->json(['data' => ['updated' => true]]);
+        return MutationResultResource::updated();
     }
 
-    public function updateAddon(Request $request, string $addon, UpdateAddonCatalogAction $action): JsonResponse
+    public function updateAddon(Request $request, string $addon, AddonCatalogRepository $addons, UpdateAddonCatalogAction $action): JsonResponse
     {
-        $record = AddonCatalog::query()->find(EncryptedId::decode($addon));
-        abort_if($record === null, 404);
+        $record = $addons->findById(EncryptedId::decode($addon));
         Gate::authorize('update', $record);
         $constraints = SubscriptionPlanFormMapper::planFieldConstraints();
         $validated = $request->validate([
@@ -104,57 +101,7 @@ final class AdminSubscriptionPlanController
             isActive: (bool) ($validated['is_active'] ?? true),
         ));
 
-        return response()->json(['data' => ['updated' => true]]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function planCard(SubscriptionPlan $plan): array
-    {
-        $row = SubscriptionPlanFormMapper::planToRowPayload($plan);
-        $amount = (float) $plan->price;
-
-        return [
-            'id' => EncryptedId::encode((int) $plan->id),
-            'name' => $row['name'],
-            'desc' => $row['desc'] !== '' ? $row['desc'] : 'Subscription tier',
-            'price_label' => '$'.($amount === floor($amount) ? number_format($amount, 0) : number_format($amount, 2)),
-            'storage_label' => $this->storageLabel((int) $plan->max_storage_mb),
-            'max_patients' => (int) $plan->max_patients,
-            'is_active' => (bool) $row['is_active'],
-            'has_1_month' => (bool) $row['has_1_month'],
-            'has_12_month' => (bool) $row['has_12_month'],
-            'edit' => [
-                'name' => $row['name'],
-                'price' => $row['price'],
-                'max_patients' => $row['max_patients'],
-                'max_storage_gb' => $row['max_storage_gb'],
-                'desc' => $row['desc'],
-                'is_active' => $row['is_active'],
-                'has_1_month' => $row['has_1_month'],
-                'has_12_month' => $row['has_12_month'],
-                'duration_days' => $row['duration_days'],
-                'features' => $row['features'],
-            ],
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function addonCard(AddonCatalog $addon): array
-    {
-        $amount = (float) $addon->price;
-
-        return [
-            'id' => EncryptedId::encode((int) $addon->id),
-            'name' => (string) $addon->name,
-            'addon_key' => (string) $addon->addon_key,
-            'is_active' => (bool) $addon->is_active,
-            'price' => (string) $addon->price,
-            'price_label' => '$'.($amount === floor($amount) ? number_format($amount, 0) : number_format($amount, 2)),
-        ];
+        return MutationResultResource::updated();
     }
 
     /**
@@ -193,16 +140,5 @@ final class AdminSubscriptionPlanController
         }
 
         return SubscriptionPlanFormMapper::normalizeStorageFields($validated);
-    }
-
-    private function storageLabel(int $mb): string
-    {
-        if ($mb >= 1024) {
-            $gb = $mb / 1024;
-
-            return ($gb === floor($gb) ? (string) (int) $gb : number_format($gb, 1)).' GB';
-        }
-
-        return $mb.' MB';
     }
 }

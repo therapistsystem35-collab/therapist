@@ -9,8 +9,6 @@ use App\Core\Mail\ReactMailable;
 | Mail render contract (R4, Track E)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md (S0.2, E.1, E.2).
-|
 | Every Mailable and mail notification, sent through the array mailer with fixed
 | props (Support/MailContractCases.php), keeps the facts recorded in
 | tests/Fixtures/mail: subject, from, reply-to, to/cc/bcc, attachments, the text

@@ -27,6 +27,7 @@ import { FilterSelect } from '@/components/common/FilterSelect';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
 import { Select } from '@/components/common/Select';
 import { Badge } from '@/components/common/Badge';
+import { TableFrame } from '@/components/common/TableFrame';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { ChartCard } from '@/components/common/ChartCard';
@@ -41,6 +42,7 @@ import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { formatCount, formatMoney, formatPrevious, formatRevenueCard, people } from './analyticsFormat';
+import type * as Payload from './analyticsTypes';
 import { installAdminAnalytics } from './adminAnalyticsRuntime';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Combobox } from '@/components/common/Combobox';
@@ -183,7 +185,7 @@ export function AnalyticsPage() {
   const [draft, setDraft] = useState<Filters>(initialFilters);
   const [applied, setApplied] = useState<Filters>(initialFilters);
   const [meta, setMeta] = useState<Meta | null>(null);
-  const [sections, setSections] = useState<Record<string, any>>({});
+  const [sections, setSections] = useState<Payload.AnalyticsSections>({});
   const [loadError, setLoadError] = useState('');
   const [chartsReady, setChartsReady] = useState(false);
   const [query, setQuery] = useState('');
@@ -259,25 +261,15 @@ export function AnalyticsPage() {
 
   const exportCsv = async () => {
     setExporting(true);
-    try {
-      const response = await axios.post('/admin-dashboard/exports/analytics', {
-        period: applied.period,
-        date_from: applied.dateFrom || undefined,
-        date_to: applied.dateTo || undefined,
-        compare: applied.compare ? '1' : '0',
-        plan_id: applied.plan || undefined,
-        therapist_id: applied.therapist || undefined,
-      }, {
-        withCredentials: true,
-        withXSRFToken: true,
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-      });
-      toast({ title: response.data.title ?? 'Export queued', body: response.data.body, status: response.data.status === 'queued' ? 'info' : 'warning' });
-    } catch (error) {
-      toast({ title: 'Export failed', body: errorText(error) || 'The export could not be queued.', status: 'danger' });
-    } finally {
-      setExporting(false);
-    }
+    await queuePanelExport('/admin-dashboard/exports/analytics', {
+      period: applied.period,
+      date_from: applied.dateFrom || undefined,
+      date_to: applied.dateTo || undefined,
+      compare: applied.compare ? '1' : '0',
+      plan_id: applied.plan || undefined,
+      therapist_id: applied.therapist || undefined,
+    });
+    setExporting(false);
   };
 
   return (
@@ -382,13 +374,13 @@ function SectionData({ name, data, chartsReady }: { name: string; data: unknown;
   return <script id={`spa-metrics-data-${name}`} type="application/json" />;
 }
 
-const KpiRow = memo(function KpiRow({ section, label, data, chartsReady, compact = false }: { section: string; label: string; data: any; chartsReady: boolean; compact?: boolean }) {
+const KpiRow = memo(function KpiRow({ section, label, data, chartsReady, compact = false }: { section: string; label: string; data: Payload.KpiSection | undefined; chartsReady: boolean; compact?: boolean }) {
   return (
     <section className="flex flex-col gap-3" aria-label={label}>
       <SectionData name={section} data={data} chartsReady={chartsReady} />
       <StatGrid>
         {data
-          ? data.cards.map((card: any) => {
+          ? data.cards.map((card) => {
               const change = card.change
                 ? `${card.change.direction === 'up' ? '↑ ' : card.change.direction === 'down' ? '↓ ' : ''}${card.change.label}${card.previous != null ? ` vs ${formatCount(Number(card.previous))}` : ''}`
                 : card.trend_from
@@ -418,7 +410,7 @@ const KpiRow = memo(function KpiRow({ section, label, data, chartsReady, compact
   );
 });
 
-const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { data: any; chartsReady: boolean }) {
+const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { data: Payload.RevenueSection | undefined; chartsReady: boolean }) {
   const currency = data?.currency ?? 'USD';
   return (
     <section className="flex flex-col gap-4" id="aa-revenue" data-aa-section="" aria-labelledby="aa-revenue-title">
@@ -428,7 +420,7 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
           <h2 id="aa-revenue-title">{t('admin.analytics.revenue_retention')}</h2>
           <p>{t('admin.analytics.recurring_revenue_from_paying_therapists')}</p>
         </div>
-        {data && data.other_currencies?.length > 0 ? <Badge tone="neutral">{t('admin.analytics.shown_in')}{currency}{t('admin.analytics.also_billed_in')}{data.other_currencies.join(', ')}</Badge> : null}
+        {data?.other_currencies && data.other_currencies.length > 0 ? <Badge tone="neutral">{t('admin.analytics.shown_in')}{currency}{t('admin.analytics.also_billed_in')}{data.other_currencies.join(', ')}</Badge> : null}
       </div>
       {!data ? (
         <StatGrid>{Array.from({ length: 8 }, (_, index) => <StatCard key={index} label={t('admin.analytics.loading')} value="—" loading />)}</StatGrid>
@@ -437,7 +429,7 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
       ) : (
         <>
           <StatGrid>
-            {data.cards.map((card: any, index: number) => {
+            {data.cards.map((card, index) => {
               const change = card.change
                 ? `${card.change.direction === 'up' ? '↑ ' : card.change.direction === 'down' ? '↓ ' : ''}${card.format === 'money' && card.signed ? formatMoney(card.change.absolute, currency, true) : card.change.label}`
                 : formatPrevious(card, currency) || (card.value === null ? 'Not enough data' : undefined);
@@ -472,7 +464,7 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
                 <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.reactivation')}{people(data.movements.counts.reactivation, 'therapist', 'therapists')})</dt><dd>{formatMoney(data.movements.totals.reactivation, currency, true)}</dd></div>
                 <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.contraction')}</dt><dd>{formatMoney(-data.movements.totals.contraction, currency)}</dd></div>
                 <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.churn')}{people(data.movements.counts.churn, 'therapist', 'therapists')})</dt><dd>{formatMoney(-data.movements.totals.churn, currency)}</dd></div>
-                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.mrr_now')}</dt><dd>{formatMoney(data.cards[0].value, currency)}</dd></div>
+                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.mrr_now')}</dt><dd>{formatMoney(data.cards[0]?.value ?? null, currency)}</dd></div>
               </dl>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -490,7 +482,7 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
           <div className="grid gap-4 lg:grid-cols-2">
             <PanelChart title={t('admin.analytics.plan_mix')} description={t('admin.analytics.paying_therapists_and_mrr_by_plan_and')} ready empty={data.plan_mix.rows.length === 0} emptyTitle="No paying therapists" emptyText="Nobody is on a paid plan right now." icon={LayersIcon}>
               <div className="flex flex-col gap-2">
-                {data.plan_mix.rows.map((row: any) => (
+                {data.plan_mix.rows.map((row) => (
                   <div key={`${row.plan}-${row.billing}`} className="flex flex-col gap-1">
                     <div className="flex items-center justify-between gap-2">
                       <span>{row.plan} · {row.billing}</span>
@@ -514,8 +506,8 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
             </PanelChart>
           </div>
           <PanelChart title={t('admin.analytics.paid_cohorts')} description={t('admin.analytics.therapists_grouped_by_the_month_of_their')} ready empty={data.cohorts.rows.length === 0} emptyTitle="No paid cohorts" emptyText="No therapist made a first payment in the last 12 months." icon={TableIcon}>
-            <div className="w-full min-w-0" role="region" aria-label={t('admin.analytics.paid_cohort_retention')} tabIndex={0}>
-              <table className="w-full">
+            <TableFrame label={t('admin.analytics.paid_cohort_retention')}>
+              <table>
                 <thead>
                   <tr>
                     <th scope="col">{t('admin.analytics.first_paid')}</th>
@@ -524,7 +516,7 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
                   </tr>
                 </thead>
                 <tbody>
-                  {data.cohorts.rows.map((row: any) => (
+                  {data.cohorts.rows.map((row) => (
                     <tr key={row.label}>
                       <th scope="row">{row.label}</th>
                       <td>{formatCount(row.size)}</td>
@@ -538,7 +530,7 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableFrame>
           </PanelChart>
         </>
       )}
@@ -546,7 +538,7 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
   );
 });
 
-const GrowthSection = memo(function GrowthSection({ data, chartsReady }: { data: any; chartsReady: boolean }) {
+const GrowthSection = memo(function GrowthSection({ data, chartsReady }: { data: Payload.GrowthSection | undefined; chartsReady: boolean }) {
   return (
     <section className="flex flex-col gap-4" id="aa-growth" data-aa-section="" aria-labelledby="aa-growth-title">
       <SectionData name="growth" data={data} chartsReady={chartsReady} />
@@ -565,7 +557,7 @@ const GrowthSection = memo(function GrowthSection({ data, chartsReady }: { data:
             <div className="flex flex-col gap-3">
               <ChartBody height={200}><canvas data-aa-chart="status" data-section="growth" role="img" aria-label={t('admin.analytics.subscription_status_donut')} /></ChartBody>
               <ul className="flex flex-col gap-1" aria-label={t('admin.analytics.subscription_status_legend')}>
-                {data.status.slices.map((slice: any) => (
+                {data.status.slices.map((slice) => (
                   <li key={slice.key}>
                     <span data-aa-slice={slice.key} data-filters={(slice.filters ?? []).join(',')}>
                       <Button type="button" variant="secondary">
@@ -588,7 +580,7 @@ const GrowthSection = memo(function GrowthSection({ data, chartsReady }: { data:
   );
 });
 
-const EngagementSection = memo(function EngagementSection({ data, usage, distributions, chartsReady }: { data: any; usage: any; distributions: any; chartsReady: boolean }) {
+const EngagementSection = memo(function EngagementSection({ data, usage, distributions, chartsReady }: { data: Payload.EngagementSection | undefined; usage: Payload.UsageSection | undefined; distributions: Payload.DistributionsSection | undefined; chartsReady: boolean }) {
   return (
     <section className="flex flex-col gap-4" id="aa-engagement" data-aa-section="" aria-labelledby="aa-engagement-title">
       <SectionData name="engagement" data={data} chartsReady={chartsReady} />
@@ -609,7 +601,7 @@ const EngagementSection = memo(function EngagementSection({ data, usage, distrib
               <div className="grid gap-3 lg:grid-cols-2">
                 <ChartBody height={200}><canvas data-aa-chart="segments" data-section="engagement" role="img" aria-label={t('admin.analytics.engagement_segments_donut')} /></ChartBody>
                 <ul className="flex flex-col gap-1" aria-label={t('admin.analytics.engagement_segments_legend')}>
-                  {data.segments.slices.map((slice: any) => (
+                  {data.segments.slices.map((slice) => (
                     <li key={slice.key} className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-2">
                           <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 2, background: swatch(slice.color) }} />
@@ -664,7 +656,7 @@ const EngagementSection = memo(function EngagementSection({ data, usage, distrib
   );
 });
 
-const SessionsSection = memo(function SessionsSection({ sessions, heat, chartsReady }: { sessions: any; heat: any; chartsReady: boolean }) {
+const SessionsSection = memo(function SessionsSection({ sessions, heat, chartsReady }: { sessions: Payload.SessionsSection | undefined; heat: Payload.SessionsHeatmapSection | undefined; chartsReady: boolean }) {
   return (
     <section className="flex flex-col gap-4" id="aa-sessions" data-aa-section="" aria-labelledby="aa-sessions-title">
       <SectionData name="sessions" data={sessions} chartsReady={chartsReady} />
@@ -690,8 +682,7 @@ const SessionsSection = memo(function SessionsSection({ sessions, heat, chartsRe
   );
 });
 
-const ChannelsSection = memo(function ChannelsSection({ data, chartsReady }: { data: any; chartsReady: boolean }) {
-  const stats = data?.whatsapp?.stats;
+const ChannelsSection = memo(function ChannelsSection({ data, chartsReady }: { data: Payload.ChannelsSection | undefined; chartsReady: boolean }) {
   return (
     <section className="flex flex-col gap-4" id="aa-channels" data-aa-section="" aria-labelledby="aa-channels-title">
       <SectionData name="usage" data={data} chartsReady={chartsReady} />
@@ -706,8 +697,7 @@ const ChannelsSection = memo(function ChannelsSection({ data, chartsReady }: { d
               <ChartBody><canvas data-aa-chart="whatsapp" data-section="usage" role="img" aria-label={t('admin.analytics.whatsapp_messages_sent_delivered_and_failed')} /></ChartBody>
               {data.whatsapp.delivery_started_on ? <p>{t('admin.analytics.delivery_tracking_started_on')}{data.whatsapp.delivery_started_on}.</p> : !data.whatsapp.delivery_tracked ? <p>{t('admin.analytics.delivery_receipts_are_not_tracked_yet_only')}</p> : null}
               <StatGrid>
-                <StatCard label={t('admin.analytics.success_rate')} value={stats.success_rate === null ? '—' : `${formatCount(stats.success_rate, 1)}%`} delta={`${formatCount(stats.total - stats.failed)} of ${formatCount(stats.total)}`} />
-                <StatCard label={t('admin.analytics.failed')} value={formatCount(stats.failed)} tone={stats.failed > 0 ? 'danger' : 'neutral'} />
+                <WhatsAppStats stats={data.whatsapp.stats} />
               </StatGrid>
             </>
           )}
@@ -720,9 +710,18 @@ const ChannelsSection = memo(function ChannelsSection({ data, chartsReady }: { d
   );
 });
 
-const TherapistsSection = memo(function TherapistsSection({ top, attention, therapistFiltered, chartsReady }: { top: any; attention: any; therapistFiltered: boolean; chartsReady: boolean }) {
+function WhatsAppStats({ stats }: { stats: Payload.ChannelsSection['whatsapp']['stats'] }) {
+  return (
+    <>
+      <StatCard label={t('admin.analytics.success_rate')} value={stats.success_rate === null ? '—' : `${formatCount(stats.success_rate, 1)}%`} delta={`${formatCount(stats.total - stats.failed)} of ${formatCount(stats.total)}`} />
+      <StatCard label={t('admin.analytics.failed')} value={formatCount(stats.failed)} tone={stats.failed > 0 ? 'danger' : 'neutral'} />
+    </>
+  );
+}
+
+const TherapistsSection = memo(function TherapistsSection({ top, attention, therapistFiltered, chartsReady }: { top: Payload.TopSection | undefined; attention: Payload.AttentionSection | undefined; therapistFiltered: boolean; chartsReady: boolean }) {
   const hidden = therapistFiltered || top?.hidden;
-  const emptyTop = top != null && Object.values(top.metrics ?? {}).every((metric: any) => metric.rows.length === 0);
+  const emptyTop = top != null && Object.values(top.metrics ?? {}).every((metric) => metric.rows.length === 0);
   return (
     <section className="flex flex-col gap-4" id="aa-therapists" data-aa-section="" aria-labelledby="aa-therapists-title">
       <SectionData name="top" data={top} chartsReady={chartsReady} />
@@ -733,13 +732,13 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
       </div>
       {!hidden && (
         <PanelChart title={t('admin.analytics.top_therapists')} description={t('admin.analytics.the_ten_therapists_with_the_highest_value')} ready={top != null} empty={emptyTop} emptyTitle="No activity" emptyText="No therapist has activity in this period." icon={TrophyIcon} actions={<Switcher name="top" label={t('admin.analytics.measure')} options={TOP_OPTIONS} />}>
-          {top && Object.entries(top.metrics).map(([metricKey, metric]: [string, any]) => {
-            const max = Math.max(1, ...metric.rows.map((row: any) => Number(row.value)));
+          {top && Object.entries(top.metrics).map(([metricKey, metric]) => {
+            const max = Math.max(1, ...metric.rows.map((row) => Number(row.value)));
             return (
               <div key={metricKey} data-aa-top-metric={metricKey} hidden={metricKey !== 'sessions'}>
                 {metric.rows.length === 0 ? <p>{t('admin.analytics.no_therapist_has')}{String(metric.label).toLowerCase()}{t('admin.analytics.in_this_period')}</p> : (
                   <div className="flex flex-col gap-2">
-                    {metric.rows.map((row: any, index: number) => (
+                    {metric.rows.map((row, index) => (
                       <div key={row.therapist_id ?? index} className="flex flex-col gap-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex items-center gap-2">
@@ -750,7 +749,7 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
                           <span>{formatCount(Number(row.value), Number.isInteger(Number(row.value)) ? 0 : 1)}</span>
                         </div>
                         <div className="w-full" style={{ height: 8, background: 'var(--chart-track)', borderRadius: 999 }}>
-                          <div style={{ width: `${Math.max(2, Math.round((row.value / max) * 1000) / 10)}%`, height: '100%', background: 'var(--chart-teal)', borderRadius: 999 }} />
+                          <div style={{ width: `${Math.max(2, Math.round((Number(row.value) / max) * 1000) / 10)}%`, height: '100%', background: 'var(--chart-teal)', borderRadius: 999 }} />
                         </div>
                       </div>
                     ))}
@@ -764,32 +763,34 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
       <PanelChart title={t('admin.analytics.needs_attention')} description={t('admin.analytics.therapists_who_need_a_follow_up_with_the')} ready={attention != null} empty={attention?.rows?.length === 0} emptyTitle="Nothing needs attention" emptyText="No therapist matches an attention rule right now." icon={CircleCheckIcon}>
         {attention && (
           <div className="flex flex-col gap-3">
-            <div className="w-full min-w-0" role="region" aria-label={t('admin.analytics.therapists_needing_attention')} tabIndex={0} data-aa-attention="">
-              <table className="w-full">
-                <thead>
-                  <tr>
-                    <th scope="col">{t('admin.analytics.therapist')}</th>
-                    <th scope="col">{t('admin.analytics.plan')}</th>
-                    <th scope="col">{t('admin.analytics.reason')}</th>
-                    <th scope="col">{t('admin.analytics.last_seen')}</th>
-                    <th scope="col">{t('admin.analytics.subscription_ends')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {attention.rows.map((row: any, index: number) => (
-                    <tr key={row.therapist_id ?? index} data-reasons={(row.reasons ?? []).join(',')} hidden={index >= 8}>
-                      <td>{row.therapist_id ? <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${row.therapist_id}`}>{row.name}</PanelLink> : row.name}</td>
-                      <td>{row.plan}</td>
-                      <td>
-                        <Badge tone={row.reason === 'expired' || row.reason === 'churn_risk' ? 'danger' : row.reason === 'expiring' ? 'warning' : 'neutral'}>{row.reason_label}</Badge>
-                        {row.extra?.length > 0 ? <span title={row.extra.join(', ')}> +{row.extra.length}</span> : null}
-                      </td>
-                      <td>{row.last_seen ?? 'Never'}</td>
-                      <td>{row.ends_at ?? '—'}</td>
+            <div className="w-full min-w-0" data-aa-attention="">
+              <TableFrame label={t('admin.analytics.therapists_needing_attention')}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('admin.analytics.therapist')}</th>
+                      <th scope="col">{t('admin.analytics.plan')}</th>
+                      <th scope="col">{t('admin.analytics.reason')}</th>
+                      <th scope="col">{t('admin.analytics.last_seen')}</th>
+                      <th scope="col">{t('admin.analytics.subscription_ends')}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {attention.rows.map((row, index) => (
+                      <tr key={row.therapist_id ?? index} data-reasons={(row.reasons ?? []).join(',')} hidden={index >= 8}>
+                        <td>{row.therapist_id ? <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${row.therapist_id}`}>{row.name}</PanelLink> : row.name}</td>
+                        <td>{row.plan}</td>
+                        <td>
+                          <Badge tone={row.reason === 'expired' || row.reason === 'churn_risk' ? 'danger' : row.reason === 'expiring' ? 'warning' : 'neutral'}>{row.reason_label}</Badge>
+                          {row.extra && row.extra.length > 0 ? <span title={row.extra.join(', ')}> +{row.extra.length}</span> : null}
+                        </td>
+                        <td>{row.last_seen ?? 'Never'}</td>
+                        <td>{row.ends_at ?? '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableFrame>
             </div>
             <footer className="flex flex-wrap items-center gap-2">
               <span data-aa-attention-count="" data-total={attention.total}>{t('admin.analytics.showing')}{Math.min(8, attention.rows.length)}{t('admin.analytics.of')}{formatCount(attention.total)}</span>
@@ -803,7 +804,7 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
   );
 });
 
-function Heatmap({ rows, hours, caption, noun = 'sessions', singular = 'session', hasOther = false }: { rows: any[]; hours: number[]; caption: string; noun?: string; singular?: string; hasOther?: boolean }) {
+function Heatmap({ rows, hours, caption, noun = 'sessions', singular = 'session', hasOther = false }: { rows: Payload.HeatRow[]; hours: number[]; caption: string; noun?: string; singular?: string; hasOther?: boolean }) {
   return (
     <>
       <div className="w-full min-w-0" tabIndex={0} role="region" aria-label={`${caption}, scrolls sideways on small screens`}>
@@ -817,7 +818,7 @@ function Heatmap({ rows, hours, caption, noun = 'sessions', singular = 'session'
           {rows.map((row) => (
             <div key={row.day} className="flex gap-1 items-center">
               <span style={{ width: 40, fontSize: 11 }}>{String(row.day).slice(0, 3)}</span>
-              {row.cells.map((cell: any) => (
+              {row.cells.map((cell) => (
                 <span
                   key={cell.hour}
                   title={`${row.day} ${String(cell.hour).padStart(2, '0')}:00, ${formatCount(cell.value)} ${cell.value === 1 ? singular : noun}`}
@@ -847,7 +848,7 @@ function Heatmap({ rows, hours, caption, noun = 'sessions', singular = 'session'
           {rows.map((row) => (
             <tr key={row.day}>
               <th scope="row">{row.day}</th>
-              {row.cells.map((cell: any) => <td key={cell.hour}>{cell.value}</td>)}
+              {row.cells.map((cell) => <td key={cell.hour}>{cell.value}</td>)}
               {hasOther ? <td>{row.other.value}</td> : null}
             </tr>
           ))}

@@ -30,6 +30,7 @@ export function MobileNav({
 }) {
   const currentPath = shellPath(useLocation().pathname);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [openedAt, setOpenedAt] = useState(currentPath);
   const items = shell.navigation.flatMap((group) => group.items).filter((item): item is Item => !item.ghost && item.url !== null);
 
   const isActive = (item: Item) =>
@@ -41,9 +42,10 @@ export function MobileNav({
   const rest = mode === 'more' ? items.filter((item) => !pinned.some((primary) => primary.url === item.url)) : [];
   const moreActive = rest.some(isActive);
 
-  useEffect(() => {
+  if (currentPath !== openedAt) {
+    setOpenedAt(currentPath);
     setMoreOpen(false);
-  }, [currentPath]);
+  }
 
   useEffect(() => {
     const onResize = () => {

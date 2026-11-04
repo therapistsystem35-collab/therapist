@@ -18,4 +18,12 @@ final class BookingLinkVisitRepository implements IBookingLinkVisitRepository
             [$therapistId, $date],
         );
     }
+
+    public function visitsBetween(int $therapistId, string $fromDate, string $toDate): int
+    {
+        return (int) DB::table('booking_link_visits')
+            ->where('therapist_id', $therapistId)
+            ->whereBetween('date', [$fromDate, $toDate])
+            ->sum('visits');
+    }
 }

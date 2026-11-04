@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
 |--------------------------------------------------------------------------
-| Recorded fixtures (S0.3 of 8-react-only-frontend-plan.md)
+| Recorded fixtures
 |--------------------------------------------------------------------------
 |
 | Each contract test has a recorder that writes what today's output does to a

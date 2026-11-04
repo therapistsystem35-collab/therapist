@@ -1,5 +1,5 @@
 # Environment-agnostic service topology for TheraLink.
-# Local development: always combine with docker-compose.local.yml (see docs/local-docker.md).
+# Local development: always combine with docker-compose.local.yml.
 services:
   app:
     build:
@@ -123,7 +123,7 @@ services:
     networks:
       - therapist
 
-  # React pages, mail and PDFs (8-react-only-frontend-plan.md S1). Internal only:
+  # React pages, mail and PDFs. Internal only:
   # never publish a port; Laravel reaches it at http://renderer:3100 with RENDERER_TOKEN.
   # The app does not depend on it: pages fall back to client rendering, mail/PDF jobs retry.
   renderer:

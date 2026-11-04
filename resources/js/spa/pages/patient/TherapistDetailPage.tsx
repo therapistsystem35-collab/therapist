@@ -8,6 +8,7 @@ import { Card } from '@/components/common/Card';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { DetailHeader } from '@/components/common/layout/DetailHeader';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
@@ -94,6 +95,10 @@ export function TherapistDetailPage() {
           { label: detail?.pageTitle ?? 'Therapist' },
         ]}
       />
+
+      {detailQuery.isError && detail === undefined ? (
+        <ErrorState onRetry={() => void detailQuery.refetch()} retrying={detailQuery.isFetching} />
+      ) : null}
 
       {detail ? (
         <>

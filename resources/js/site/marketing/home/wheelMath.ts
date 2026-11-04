@@ -46,16 +46,3 @@ export function spokeTransform(index: number, count: number, rotation: number, r
 
   return `translate(-50%, -50%) rotate(${angle}deg) translateX(${radius}) rotate(${-angle}deg)`;
 }
-
-/** Inertia frames after a fling: the rotation per frame until it falls under INERTIA_STOP. */
-export function inertiaSteps(velocity: number): number[] {
-  const steps: number[] = [];
-  let current = velocity;
-
-  while (Math.abs(current) >= INERTIA_STOP && steps.length < 1000) {
-    current *= INERTIA_DECAY;
-    steps.push(current);
-  }
-
-  return steps;
-}

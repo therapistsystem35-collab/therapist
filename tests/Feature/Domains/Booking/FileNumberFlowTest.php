@@ -49,8 +49,7 @@ function fileFlowSubmit(string $slug): Illuminate\Testing\TestResponse
 }
 
 /**
- * The details screen as the patient gets it: what it says, then its data, without the phone the patient
- * typed (shown back on purpose).
+ * The details screen as the patient gets it, without the phone the patient typed (shown back on purpose).
  */
 function fileFlowPage(string $slug): string
 {
@@ -58,7 +57,7 @@ function fileFlowPage(string $slug): string
     $screen = bookingScreen($page);
     unset($screen['props']['phoneNational'], $screen['props']['old']);
 
-    return bookingPageText($page)."\n".json_encode($screen, JSON_UNESCAPED_UNICODE);
+    return (string) json_encode($screen, JSON_UNESCAPED_UNICODE);
 }
 
 // ─── The correct pair confirms, with no message to the patient ─────────────
@@ -69,7 +68,8 @@ it('confirms a returning patient by phone and file number, emails the therapist,
     fileFlowToDetails($slug);
 
     publicFlowReturningDetails($slug, ' '.strtolower($patient->file_no).' ')->assertRedirect(route('booking.public.review', ['slug' => $slug]));
-    $this->get("/book/{$slug}/review")->assertBookingSee('Ah***d N.')->assertBookingDontSee('Nasser');
+    $review = assertBookingScreen($this->get("/book/{$slug}/review"), 'review', 'Ah***d N.');
+    assertBookingScreenLacks($review, 'Nasser');
     fileFlowSubmit($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
     $request = BookingRequest::query()->sole();
@@ -93,7 +93,7 @@ it('confirms a child booked with the parent phone and the child file number (edg
     fileFlowToDetails($slug);
 
     publicFlowReturningDetails($slug, $child->file_no)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
-    $this->get("/book/{$slug}/review")->assertBookingSee('Li***a N.');
+    assertBookingScreen($this->get("/book/{$slug}/review"), 'review', 'Li***a N.');
     fileFlowSubmit($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
     expect(AppointmentSchedule::query()->sole()->patient_id)->toBe($child->id);
@@ -126,7 +126,7 @@ it('answers identically for a wrong number, a wrong phone, another therapist fil
 
         // The page without the phone the patient typed, which is shown back on purpose.
         $pages[$case] = fileFlowPage($slug);
-        expect($pages[$case])->toContain("We couldn't find a file with these details.")->toContain('Continue as a new patient');
+        expect($pages[$case])->toContain('"noMatch":true');
     }
 
     expect(array_unique($pages))->toHaveCount(1)
@@ -143,15 +143,12 @@ it('locks the file number option after five misses for a phone, even for the rig
 
     for ($i = 1; $i <= 4; $i++) {
         publicFlowReturningDetails($slug, 'P-'.$i);
-        $this->get("/book/{$slug}/details")->assertBookingSee(__('booking.details.file_label'))->assertBookingDontSee('Please continue as a new patient or contact the clinic.');
+        expect(bookingProps($this->get("/book/{$slug}/details")))->toMatchArray(['returning' => true, 'noMatch' => true, 'locked' => false]);
     }
 
+    // Locked: the miss and the lock copy, Continue as a new patient, and no file number field.
     publicFlowReturningDetails($slug, 'P-5');
-    $this->get("/book/{$slug}/details")
-        ->assertBookingSee("We couldn't find a file with these details.")
-        ->assertBookingSee('Please continue as a new patient or contact the clinic.')
-        ->assertBookingSee('Continue as a new patient')
-        ->assertBookingDontSee(__('booking.details.file_label'));
+    expect(bookingProps($this->get("/book/{$slug}/details")))->toMatchArray(['returning' => true, 'locked' => true]);
 
     // The right number from the same phone is refused while locked, with the same answer.
     publicFlowReturningDetails($slug, $patient->file_no)->assertRedirect(route('booking.public.details', ['slug' => $slug]));
@@ -173,7 +170,7 @@ it('locks the option for an IP after ten misses across phones, and leaves anothe
     }
 
     // Before any number is typed the page shows the lock.
-    $this->get("/book/{$slug}/details")->assertBookingSee('Please continue as a new patient or contact the clinic.')->assertBookingDontSee(__('booking.details.file_label'));
+    expect(bookingProps($this->get("/book/{$slug}/details"))['locked'])->toBeTrue();
     publicFlowReturningDetails($slug, $patient->file_no)->assertRedirect(route('booking.public.details', ['slug' => $slug]));
 
     $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.77']);
@@ -251,7 +248,7 @@ it('has codes off by default: no code step, no code sent, no code route reachabl
     Queue::fake([SendBookingOtpJob::class]);
     publicFlowPickSlot($slug);
 
-    $this->get("/book/{$slug}/details")->assertBookingDontSee("We'll send a code on WhatsApp.", 'Send code');
+    expect(bookingProps($this->get("/book/{$slug}/details"))['otp'])->toBeFalse();
     publicFlowNewDetails($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
     $this->get("/book/{$slug}/code")->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 

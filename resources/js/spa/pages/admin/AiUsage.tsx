@@ -12,6 +12,7 @@ import { Card } from '@/components/common/Card';
 import { ChartCard } from '@/components/common/ChartCard';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
@@ -275,72 +276,78 @@ export function AiUsagePage() {
         </div>
       </Card>
 
-      <div className="flex flex-col gap-2">
-        <h2>{t('admin.ai_usage.usage_summary')}</h2>
-        <StatGrid>
-          <StatCard label={t('admin.ai_usage.requests')} value={count(summary?.request_count ?? 0)} delta={summary?.request_trend ?? ''} tone={trendTone(Boolean(summary?.request_trend_up), summary?.request_trend ?? '')} loading={query.isFetching && !summary} />
-          <StatCard label={t('admin.ai_usage.total_tokens')} value={count(summary?.total_tokens ?? 0)} delta={summary?.token_trend ?? ''} tone={trendTone(Boolean(summary?.token_trend_up), summary?.token_trend ?? '')} loading={query.isFetching && !summary} />
-          <StatCard label={t('admin.ai_usage.input_tokens')} value={count(summary?.prompt_tokens ?? 0)} delta="Prompt / input" loading={query.isFetching && !summary} />
-          <StatCard label={t('admin.ai_usage.output_tokens')} value={count(summary?.completion_tokens ?? 0)} delta="Completion / output" loading={query.isFetching && !summary} />
-          <StatCard label={t('admin.ai_usage.successful')} value={count(summary?.success_count ?? 0)} delta={`${count(summary?.failed_count ?? 0)} failed`} loading={query.isFetching && !summary} />
-          <StatCard label={t('admin.ai_usage.therapists')} value={count(summary?.therapist_count ?? 0)} delta="With at least one request" loading={query.isFetching && !summary} />
-        </StatGrid>
-      </div>
+      {query.isError && query.data === undefined ? (
+        <ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
+      ) : (
+        <>
+          <div className="flex flex-col gap-2">
+            <h2>{t('admin.ai_usage.usage_summary')}</h2>
+            <StatGrid>
+              <StatCard label={t('admin.ai_usage.requests')} value={count(summary?.request_count ?? 0)} delta={summary?.request_trend ?? ''} tone={trendTone(Boolean(summary?.request_trend_up), summary?.request_trend ?? '')} loading={query.isFetching && !summary} />
+              <StatCard label={t('admin.ai_usage.total_tokens')} value={count(summary?.total_tokens ?? 0)} delta={summary?.token_trend ?? ''} tone={trendTone(Boolean(summary?.token_trend_up), summary?.token_trend ?? '')} loading={query.isFetching && !summary} />
+              <StatCard label={t('admin.ai_usage.input_tokens')} value={count(summary?.prompt_tokens ?? 0)} delta="Prompt / input" loading={query.isFetching && !summary} />
+              <StatCard label={t('admin.ai_usage.output_tokens')} value={count(summary?.completion_tokens ?? 0)} delta="Completion / output" loading={query.isFetching && !summary} />
+              <StatCard label={t('admin.ai_usage.successful')} value={count(summary?.success_count ?? 0)} delta={`${count(summary?.failed_count ?? 0)} failed`} loading={query.isFetching && !summary} />
+              <StatCard label={t('admin.ai_usage.therapists')} value={count(summary?.therapist_count ?? 0)} delta="With at least one request" loading={query.isFetching && !summary} />
+            </StatGrid>
+          </div>
 
-      <div className="flex flex-col gap-3">
-        <h2>{t('admin.ai_usage.token_trends')}</h2>
-        <div className="grid gap-4 lg:grid-cols-3">
-          <ChartCard title={t('admin.ai_usage.tokens_over_time')}>
-            {!query.isSuccess ? <p>{t('admin.ai_usage.loading_chart')}</p> : tokenChart ? <ChartJs id="aiu-daily-tokens" config={tokenChart} role="img" aria-label={t('admin.ai_usage.line_chart_of_input_and_output_tokens')} /> : (
-              <EmptyState title={filtered ? 'No tokens in this period' : 'No token history yet'} description={filtered ? 'Try a wider date range or clear the request filters.' : 'Charts appear after the first case brief generate.'} icon={ChartColumnIcon} />
-            )}
-          </ChartCard>
-          <ChartCard title={t('admin.ai_usage.by_request')}>
-            {!query.isSuccess ? <p>{t('admin.ai_usage.loading_chart')}</p> : donutChart ? <ChartJs id="aiu-label-split" config={donutChart} role="img" aria-label={t('admin.ai_usage.donut_chart_of_tokens_by_request_type')} /> : (
-              <EmptyState title={filtered ? 'No requests in this period' : 'No request split yet'} description={filtered ? 'Clear filters to see the clinical tools vs clinic card split.' : 'Each generate stores two OpenAI requests.'} icon={ChartPieIcon} />
-            )}
-          </ChartCard>
-          <ChartCard title={t('admin.ai_usage.requests_over_time')}>
-            {!query.isSuccess ? <p>{t('admin.ai_usage.loading_chart')}</p> : requestChart ? <ChartJs id="aiu-daily-requests" config={requestChart} role="img" aria-label={t('admin.ai_usage.bar_chart_of_request_counts')} /> : (
-              <EmptyState title={filtered ? 'No requests in this period' : 'No request history yet'} description={filtered ? 'Try a wider date range or clear the request filters.' : 'Bars appear after the first case brief generate.'} icon={ChartColumnIcon} />
-            )}
-          </ChartCard>
-        </div>
-      </div>
+          <div className="flex flex-col gap-3">
+            <h2>{t('admin.ai_usage.token_trends')}</h2>
+            <div className="grid gap-4 lg:grid-cols-3">
+              <ChartCard title={t('admin.ai_usage.tokens_over_time')}>
+                {!query.isSuccess ? <p>{t('admin.ai_usage.loading_chart')}</p> : tokenChart ? <ChartJs id="aiu-daily-tokens" config={tokenChart} role="img" aria-label={t('admin.ai_usage.line_chart_of_input_and_output_tokens')} /> : (
+                  <EmptyState title={filtered ? 'No tokens in this period' : 'No token history yet'} description={filtered ? 'Try a wider date range or clear the request filters.' : 'Charts appear after the first case brief generate.'} icon={ChartColumnIcon} />
+                )}
+              </ChartCard>
+              <ChartCard title={t('admin.ai_usage.by_request')}>
+                {!query.isSuccess ? <p>{t('admin.ai_usage.loading_chart')}</p> : donutChart ? <ChartJs id="aiu-label-split" config={donutChart} role="img" aria-label={t('admin.ai_usage.donut_chart_of_tokens_by_request_type')} /> : (
+                  <EmptyState title={filtered ? 'No requests in this period' : 'No request split yet'} description={filtered ? 'Clear filters to see the clinical tools vs clinic card split.' : 'Each generate stores two OpenAI requests.'} icon={ChartPieIcon} />
+                )}
+              </ChartCard>
+              <ChartCard title={t('admin.ai_usage.requests_over_time')}>
+                {!query.isSuccess ? <p>{t('admin.ai_usage.loading_chart')}</p> : requestChart ? <ChartJs id="aiu-daily-requests" config={requestChart} role="img" aria-label={t('admin.ai_usage.bar_chart_of_request_counts')} /> : (
+                  <EmptyState title={filtered ? 'No requests in this period' : 'No request history yet'} description={filtered ? 'Try a wider date range or clear the request filters.' : 'Bars appear after the first case brief generate.'} icon={ChartColumnIcon} />
+                )}
+              </ChartCard>
+            </div>
+          </div>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2>{t('admin.ai_usage.requests')}</h2>
-          <p>{meta ? `${count(meta.total)} ${meta.total === 1 ? 'request' : 'requests'}` : ''}</p>
-        </div>
-        <DataTable
-          columns={columns}
-          rows={requests}
-          rowKey={(row) => row.id}
-          loading={query.isFetching}
-          empty={
-            <EmptyState
-              title={query.data?.data.has_any_requests ? 'No requests in this period' : 'No AI requests yet'}
-              description={query.data?.data.has_any_requests ? 'Try a wider date range or clear the request filters.' : 'Case brief OpenAI calls will appear here after a generate.'}
-              icon={CpuIcon}
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2>{t('admin.ai_usage.requests')}</h2>
+              <p>{meta ? `${count(meta.total)} ${meta.total === 1 ? 'request' : 'requests'}` : ''}</p>
+            </div>
+            <DataTable
+              columns={columns}
+              rows={requests}
+              rowKey={(row) => row.id}
+              loading={query.isFetching}
+              empty={
+                <EmptyState
+                  title={query.data?.data.has_any_requests ? 'No requests in this period' : 'No AI requests yet'}
+                  description={query.data?.data.has_any_requests ? 'Try a wider date range or clear the request filters.' : 'Case brief OpenAI calls will appear here after a generate.'}
+                  icon={CpuIcon}
+                />
+              }
             />
-          }
-        />
-        {meta ? (
-          <Pagination
-            variant="footer"
-            total={meta.total}
-            perPage={meta.per_page}
-            currentPage={meta.current_page}
-            hasPrev={meta.current_page > 1}
-            hasMore={meta.current_page < meta.last_page}
-            onPrev={() => setPage((current) => Math.max(1, current - 1))}
-            onNext={() => setPage((current) => current + 1)}
-            label={t('admin.ai_usage.requests_2')}
-            busy={query.isFetching}
-          />
-        ) : null}
-      </div>
+            {meta ? (
+              <Pagination
+                variant="footer"
+                total={meta.total}
+                perPage={meta.per_page}
+                currentPage={meta.current_page}
+                hasPrev={meta.current_page > 1}
+                hasMore={meta.current_page < meta.last_page}
+                onPrev={() => setPage((current) => Math.max(1, current - 1))}
+                onNext={() => setPage((current) => current + 1)}
+                label={t('admin.ai_usage.requests_2')}
+                busy={query.isFetching}
+              />
+            ) : null}
+          </div>
+        </>
+      )}
     </Page>
   );
 }

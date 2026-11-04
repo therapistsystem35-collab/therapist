@@ -162,16 +162,16 @@ export function TurnstileSubmit({ label, token, onSubmit }: { label: string; tok
   const { t } = useT();
   const { pending } = useBookingActions();
   const checking = turnstileOn() && token === '';
-  const [held, setHeld] = useState(false);
+  const held = useRef(false);
   const submit = useRef(onSubmit);
   submit.current = onSubmit;
 
   useEffect(() => {
-    if (held && !checking) {
-      setHeld(false);
+    if (held.current && !checking) {
+      held.current = false;
       submit.current();
     }
-  }, [checking, held]);
+  }, [checking]);
 
   return (
     <Button
@@ -179,7 +179,13 @@ export function TurnstileSubmit({ label, token, onSubmit }: { label: string; tok
       busy={pending}
       busyLabel={t('booking.please_wait')}
       aria-disabled={checking ? 'true' : undefined}
-      onClick={() => (checking ? setHeld(true) : onSubmit())}
+      onClick={() => {
+        if (checking) {
+          held.current = true;
+        } else {
+          onSubmit();
+        }
+      }}
       data-turnstile-submit
       data-turnstile-state={checking ? 'checking' : 'ready'}
     >

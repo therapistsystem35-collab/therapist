@@ -3,8 +3,7 @@
 declare(strict_types=1);
 
 /*
- * Read-only check for the one-off artisan commands in
- * docs/[09] Sweid/leftovers/1-dead-code-and-leftovers.md section 6.4.
+ * Read-only check for the one-off artisan commands.
  * For each command it counts the rows that command would still change.
  * 0 everywhere means the command already ran (or was never needed) and can be deleted.
  *

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\View;
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 
 /*
-| Track A (8-react-only-frontend-plan.md): the booking JSON is built by BookingScreenData,
+| The booking JSON is built by BookingScreenData,
 | never by rendering a view. BookingSnapshotTest pins the exact payloads.
 */
 

@@ -17,8 +17,6 @@ require_once dirname(__DIR__, 3).'/Support/Fixtures.php';
 | Booking screen JSON snapshots (Track A)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md (S0.3, A.1).
-|
 | The exact JSON of every booking screen, in en and ar: the contract between
 | BookingScreenData and the React booking pages (whose screen tests render these
 | files). Recorded in S0 from the Blade-era data; Track A re-recorded them only to

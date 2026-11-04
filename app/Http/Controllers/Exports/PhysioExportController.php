@@ -6,12 +6,16 @@ namespace App\Http\Controllers\Exports;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate;
+use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
+use App\Domains\Exercises\Exceptions\ExerciseProgramTooLargeException;
 use App\Domains\Exports\Actions\RequestPhysioExportAction;
 use App\Domains\Exports\DTO\RequestPhysioExportData;
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\Models\SessionExercise;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class PhysioExportController extends Controller
 {
@@ -97,6 +102,45 @@ final class PhysioExportController extends Controller
             'sections' => $this->normalizedSections($request, [
                 'personal_info', 'referral', 'cases', 'notes',
             ]),
+        ]);
+    }
+
+    /**
+     * This session's program for the patient. The size gate runs here, so an oversized program gets a
+     * message at once instead of a failed job. Rendering re-checks the whole ownership chain.
+     */
+    public function exerciseProgram(Request $request): RedirectResponse|JsonResponse
+    {
+        $this->authorizeTherapistProfile();
+        $this->authorizeDocumentExports();
+
+        $patientId = EncryptedId::decode((string) $request->input('patient_id'));
+        $caseId = EncryptedId::decode((string) $request->input('case_id'));
+        $sessionId = EncryptedId::decode((string) $request->input('session_id'));
+        $this->authorizePatientOwnership($patientId);
+
+        $patient = Patient::query()->findOrFail($patientId);
+        $this->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
+        abort_unless(
+            WorkoutSession::query()->whereKey($sessionId)->where('injury_id', $caseId)->exists(),
+            403,
+        );
+
+        $exerciseCount = SessionExercise::query()->where('session_id', $sessionId)->count();
+
+        if ($exerciseCount > ExportExerciseProgramAction::MAX_EXERCISES) {
+            throw ValidationException::withMessages([
+                'session_id' => ExerciseProgramTooLargeException::overLimit(
+                    $exerciseCount,
+                    ExportExerciseProgramAction::MAX_EXERCISES,
+                )->getMessage(),
+            ]);
+        }
+
+        return $this->queueExport(PhysioExportType::ExerciseProgramPdf, [
+            'patient_id' => $patientId,
+            'case_id' => $caseId,
+            'session_id' => $sessionId,
         ]);
     }
 

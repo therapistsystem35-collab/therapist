@@ -13,7 +13,6 @@ import { Alert } from '@/components/common/Alert';
 import { useEffect, useMemo, useState } from 'react';
 import { BellIcon, BellOffIcon, CalendarDaysIcon, CheckIcon, ClipboardCopyIcon, DownloadIcon, EllipsisVerticalIcon, EyeIcon, FolderIcon, Icon, PencilIcon, PlusIcon, SearchIcon, SendIcon, UnlinkIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
@@ -30,10 +29,13 @@ import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
+import { queuePanelExport } from '../../../lib/api/queuePanelExport';
 import { queryKeys } from '../../../lib/api/queryKeys';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { toast } from '../../../lib/toast/toast';
 import { Page } from '@/components/common/layout/Page';
+import { BookingStrikesCard } from './BookingStrikesCard';
+import { useCaseSuggestions } from './caseSuggestions';
 import { PatientRecordNav } from './PatientRecordNav';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
@@ -394,6 +396,8 @@ export function PatientProfilePage() {
           </Stack>
         </Card>
 
+        <BookingStrikesCard patientId={patientId} />
+
         <div id="section-cases">
           <Card title={t('physio.patients_patient_profile_page.cases')}>
             <Stack gap="4">
@@ -484,6 +488,7 @@ function CaseFormModal({ title, open, busy, form, errors, areas, editing, onChan
   onSubmit: () => void;
 }) {
   const field = (key: string) => errors[`caseForm.${key}`];
+  const suggestions = useCaseSuggestions(open);
   return (
     <FormModal title={title} dialogId={editing ? 'edit-case' : 'create-case'} open={open} locked={busy} onClose={onClose}>
       <form onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
@@ -491,7 +496,7 @@ function CaseFormModal({ title, open, busy, form, errors, areas, editing, onChan
           <Stack gap="4">
             <Grid>
               <Field id="case-title" label={t('physio.patients_patient_profile_page.title')} error={field('title')} full>
-                <Input id="case-title" value={form.title} onChange={(event) => onChange({ ...form, title: event.target.value })} />
+                <Input id="case-title" value={form.title} suggestions={suggestions?.titles} onChange={(event) => onChange({ ...form, title: event.target.value })} />
               </Field>
               <Field id="case-area" label={t('physio.patients_patient_profile_page.body_area')} error={field('body_area')}>
                 <Select id="case-area" value={form.body_area} onChange={(event) => onChange({ ...form, body_area: event.target.value })}>
@@ -511,10 +516,10 @@ function CaseFormModal({ title, open, busy, form, errors, areas, editing, onChan
                 <DatePicker id="case-date" value={form.injury_date} onChange={(value) => onChange({ ...form, injury_date: value })} />
               </Field>
               <Field id="case-type" label={t('physio.patients_patient_profile_page.injury_type')}>
-                <Input id="case-type" value={form.injury_type} onChange={(event) => onChange({ ...form, injury_type: event.target.value })} />
+                <Input id="case-type" value={form.injury_type} suggestions={suggestions?.injury_types} onChange={(event) => onChange({ ...form, injury_type: event.target.value })} />
               </Field>
               <Field id="case-cause" label={t('physio.patients_patient_profile_page.cause')}>
-                <Input id="case-cause" value={form.cause} onChange={(event) => onChange({ ...form, cause: event.target.value })} />
+                <Input id="case-cause" value={form.cause} suggestions={suggestions?.causes} onChange={(event) => onChange({ ...form, cause: event.target.value })} />
               </Field>
               <Field id="case-diagnose" label={t('physio.patients_patient_profile_page.diagnosis')} full>
                 <Textarea id="case-diagnose" value={form.diagnose} onChange={(event) => onChange({ ...form, diagnose: event.target.value })} />
@@ -557,6 +562,7 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
     enabled: open && patientId !== '',
   });
   const [group, setGroup] = useState('general');
+  const [deleting, setDeleting] = useState<DocFile | null>(null);
   const upload = useMutation({
     mutationFn: async (file: File) => {
       const body = new FormData();
@@ -572,11 +578,15 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
   });
   const remove = useMutation({
     mutationFn: async (file: DocFile) => api.delete(`/physio/patients/${encodeURIComponent(patientId)}/documents/${file.kind}/${encodeURIComponent(file.id)}`),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.physio.patientDocuments(patientId) }),
+    onSuccess: () => {
+      setDeleting(null);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.physio.patientDocuments(patientId) });
+    },
     onError: (error) => toast({ title: axiosMessage(error) || 'Could not delete the file.', status: 'danger' }),
   });
 
   return (
+    <>
     <FormModal title={t('physio.patients_patient_profile_page.global_documents')} dialogId="global-documents" open={open} locked={upload.isPending} onClose={onClose} size="wide">
       <Stack gap="4">
         <Grid>
@@ -631,7 +641,7 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
                       )}
                       meta={file.size}
                       trailing={file.can_delete ? (
-                        <Button variant="secondary" type="button" disabled={remove.isPending} onClick={() => remove.mutate(file)}>{t('physio.patients_patient_profile_page.delete')}</Button>
+                        <Button variant="secondary" type="button" disabled={remove.isPending} onClick={() => setDeleting(file)}>{t('physio.patients_patient_profile_page.delete')}</Button>
                       ) : undefined}
                     />
                   ))}
@@ -642,6 +652,21 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
         </Stack>
       </Stack>
     </FormModal>
+    <ConfirmModal
+      title={t('physio.patients_patient_profile_page.delete_file')}
+      dialogId="global-documents-delete"
+      open={deleting !== null}
+      locked={remove.isPending}
+      onClose={() => setDeleting(null)}
+      onConfirm={() => { if (deleting) remove.mutate(deleting); }}
+      confirmLabel={t('physio.patients_patient_profile_page.delete')}
+      busy={remove.isPending}
+      busyLabel={t('physio.patients_patient_profile_page.deleting')}
+      variant="danger"
+    >
+      <p>{t('physio.patients_patient_profile_page.delete_file_body', { name: deleting?.name ?? '' })}</p>
+    </ConfirmModal>
+    </>
   );
 }
 
@@ -664,15 +689,9 @@ function ExportModal({ patientId, name, fileNo, open, scope, onScope, onClose }:
       <form onSubmit={async (event) => {
         event.preventDefault();
         setBusy(true);
-        try {
-          await axios.post('/physio-dashboard/exports/patient-record', { patient_id: patientId, sections }, { withCredentials: true, withXSRFToken: true, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
-          toast({ title: 'Export PDF queued', body: "We'll add a Download notification to your bell menu when it's ready.", status: 'success' });
-          onClose();
-        } catch (error) {
-          toast({ title: axiosMessage(error) || 'Could not queue the export.', status: 'danger' });
-        } finally {
-          setBusy(false);
-        }
+        const queued = await queuePanelExport('/physio-dashboard/exports/patient-record', { patient_id: patientId, sections });
+        setBusy(false);
+        if (queued) onClose();
       }}>
         <Stack gap="4">
           <Field id="export-scope" label={t('physio.patients_patient_profile_page.scope')} hint={scope === 'full' ? 'Includes personal info, history, cases, and notes.' : 'Includes cases and notes only.'}>

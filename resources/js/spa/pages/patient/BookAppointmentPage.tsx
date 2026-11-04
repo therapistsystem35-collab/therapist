@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -9,6 +9,7 @@ import { Alert } from '@/components/common/Alert';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
+import { ErrorState } from '@/components/common/ErrorState';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
@@ -106,15 +107,12 @@ export function BookAppointmentPage() {
   const [cancelTarget, setCancelTarget] = useState<{ row: BookingRow; appointment: boolean } | null>(null);
   const [cancelling, setCancelling] = useState(false);
 
-  useEffect(() => {
-    if (!options || options.therapists.length === 0 || therapistId !== null) {
-      return;
-    }
+  if (options && options.therapists.length > 0 && therapistId === null) {
     const first = options.therapists[0];
     setTherapistId(first.id);
     setPatientId(first.patients[0]?.id ?? null);
     setLocationId(first.locations[0]?.id ?? null);
-  }, [options, therapistId]);
+  }
 
   const selected = options?.therapists.find((item) => item.id === therapistId) ?? null;
   const chosenPatient = selected?.patients.find((item) => item.id === patientId) ?? null;
@@ -210,12 +208,27 @@ export function BookAppointmentPage() {
   const rows = mineQuery.data ?? [];
   const outcomeTone = outcome?.status === 'ok' ? 'success' : outcome?.status === 'warn' ? 'warning' : 'danger';
 
-  return (
-    <Page>
+  const header = (
+    <>
       <Button variant="ghost" type="button" onClick={() => navigate('/patient-dashboard')}>
         ← {copy?.back ?? 'Back to your treatment'}
       </Button>
       <PageHeader title={t('patient.book_appointment_page.book_an_appointment')} subtitle={copy?.back ?? 'Choose a time with your therapist.'} />
+    </>
+  );
+
+  if (optionsQuery.isError && options === undefined) {
+    return (
+      <Page>
+        {header}
+        <ErrorState onRetry={() => void optionsQuery.refetch()} retrying={optionsQuery.isFetching} />
+      </Page>
+    );
+  }
+
+  return (
+    <Page>
+      {header}
 
       {options && options.therapists.length === 0 ? (
         <Card title={copy?.noneTitle}>
@@ -282,7 +295,9 @@ export function BookAppointmentPage() {
             ) : null}
 
             <Field id="booking-date" label={copy.day}>
-              {days.length === 0 ? (
+              {daysQuery.isError && daysQuery.data === undefined ? (
+                <ErrorState size="compact" onRetry={() => void daysQuery.refetch()} retrying={daysQuery.isFetching} />
+              ) : days.length === 0 ? (
                 <p>{copy.noDays}</p>
               ) : (
                 <Select
@@ -303,6 +318,10 @@ export function BookAppointmentPage() {
                 </Select>
               )}
             </Field>
+
+            {date !== '' && slotsQuery.isError && slots === undefined ? (
+              <ErrorState size="compact" onRetry={() => void slotsQuery.refetch()} retrying={slotsQuery.isFetching} />
+            ) : null}
 
             {date !== '' && slots && slots.slots.length > 0 ? (
               <div className="flex flex-col gap-2">
@@ -336,6 +355,12 @@ export function BookAppointmentPage() {
               <Alert tone={outcomeTone}>{outcome.message}</Alert>
             ) : null}
           </div>
+        </Card>
+      ) : null}
+
+      {copy && mineQuery.isError && mineQuery.data === undefined ? (
+        <Card title={copy.bookingsTitle}>
+          <ErrorState size="compact" onRetry={() => void mineQuery.refetch()} retrying={mineQuery.isFetching} />
         </Card>
       ) : null}
 

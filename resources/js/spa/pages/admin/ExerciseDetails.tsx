@@ -65,6 +65,7 @@ export function ExerciseDetailsPage() {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [removingDocument, setRemovingDocument] = useState<DocumentRow | null>(null);
   const [search, setSearch] = useState('');
   const [therapist, setTherapist] = useState('');
   const [page, setPage] = useState(1);
@@ -93,7 +94,7 @@ export function ExerciseDetailsPage() {
   });
   const removeDocument = useMutation({
     mutationFn: async (documentId: string) => api.delete(`/admin/exercises/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}`),
-    onSuccess: () => { toast({ title: 'Attachment deleted', status: 'success' }); refresh(); },
+    onSuccess: () => { toast({ title: 'Attachment deleted', status: 'success' }); setRemovingDocument(null); refresh(); },
     onError: (error) => toast({ title: axiosMessage(error) || 'Could not delete the attachment', status: 'danger' }),
   });
 
@@ -177,9 +178,7 @@ export function ExerciseDetailsPage() {
                   name: document.file_name,
                   meta: `${document.category.toUpperCase()}${document.file_size ? ` · ${document.file_size}` : ''}`,
                   href: document.url ?? undefined,
-                  onRemove: () => {
-                    if (window.confirm('Delete this attachment?')) removeDocument.mutate(document.id);
-                  },
+                  onRemove: () => setRemovingDocument(document),
                 }))}
               />
             )}
@@ -234,6 +233,21 @@ export function ExerciseDetailsPage() {
 
       <ConfirmModal title={t('admin.exercise_details.delete_exercise')} dialogId="delete-movement" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)} onConfirm={() => remove.mutate()} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="alert">
         <p>{t('admin.exercise_details.delete_2')}<strong>{row?.name}</strong>{t('admin.exercise_details.and_its_attachments')}</p>
+      </ConfirmModal>
+
+      <ConfirmModal
+        title={t('admin.exercise_details.delete_attachment')}
+        dialogId="delete-movement-document"
+        open={removingDocument !== null}
+        locked={removeDocument.isPending}
+        onClose={() => setRemovingDocument(null)}
+        onConfirm={() => { if (removingDocument) removeDocument.mutate(removingDocument.id); }}
+        confirmLabel={t('admin.exercise_details.delete')}
+        busy={removeDocument.isPending}
+        busyLabel={t('admin.exercise_details.deleting')}
+        variant="danger"
+      >
+        <p>{t('admin.exercise_details.delete_attachment_body', { name: removingDocument?.file_name ?? '' })}</p>
       </ConfirmModal>
     </Page>
   );

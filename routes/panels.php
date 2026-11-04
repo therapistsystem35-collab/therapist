@@ -6,11 +6,10 @@ use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Core\Auth\Middleware\EnsureUserIsPatient;
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Core\Auth\Middleware\PanelRedirectToLogin;
-use App\Core\Support\EncryptedId;
-use App\Domains\PatientPortal\Services\PatientReportViewService;
 use App\Http\Controllers\Exports\AdminExportController;
 use App\Http\Controllers\Exports\AdminExportDownloadController;
 use App\Http\Controllers\Exports\PatientExportController;
+use App\Http\Controllers\Exports\PatientReportViewController;
 use App\Http\Controllers\Exports\PhysioExportController;
 use App\Http\Controllers\Exports\PhysioExportDownloadController;
 use App\Http\Controllers\Exports\TherapistExportDownloadController;
@@ -57,12 +56,12 @@ $panel('admin', EnsureUserIsAdmin::class, function () use ($spa): void {
         $page('/'.$slug, 'admin.pages.'.$slug);
     }
     $page('/subscription-plans/view-mode', 'admin.pages.subscription-plans.view-mode');
-    $page('/blog-posts', 'admin.resources.blog-posts.index');
-    $page('/blog-posts/create', 'admin.resources.blog-posts.create');
-    $page('/blog-posts/{record}/edit', 'admin.resources.blog-posts.edit');
-    $page('/blog-categories', 'admin.resources.blog-categories.index');
-    $page('/blog-categories/create', 'admin.resources.blog-categories.create');
-    $page('/blog-categories/{record}/edit', 'admin.resources.blog-categories.edit');
+    $page('/blog-posts', 'admin.pages.blog-posts');
+    $page('/blog-posts/create', 'admin.pages.blog-posts.create');
+    $page('/blog-posts/{record}/edit', 'admin.pages.blog-posts.edit');
+    $page('/blog-categories', 'admin.pages.blog-categories');
+    $page('/blog-categories/create', 'admin.pages.blog-categories.create');
+    $page('/blog-categories/{record}/edit', 'admin.pages.blog-categories.edit');
     // Keep POST-only export URLs from matching the SPA fallback (GET must 405).
     Route::get('/{path}', SpaController::class)
         ->where('path', '^(?!exports(?:/|$)|therapist-exports(?:/|$)).*')
@@ -77,6 +76,7 @@ $panel('physio', EnsureUserIsPhysioTherapist::class, function () use ($spa): voi
     Route::post('/exports/unbooked-patients', [PhysioExportController::class, 'unbookedPatients'])->name('physio.exports.unbooked-patients');
     Route::post('/exports/patient-record', [PhysioExportController::class, 'patientRecord'])->name('physio.exports.patient-record');
     Route::post('/exports/case-report', [PhysioExportController::class, 'caseReport'])->name('physio.exports.case-report');
+    Route::post('/exports/exercise-program', [PhysioExportController::class, 'exerciseProgram'])->name('physio.exports.exercise-program');
     Route::post('/exports/income-statement', [PhysioExportController::class, 'incomeStatement'])->name('physio.exports.income-statement');
     Route::get('/physio-exports/{exportRequest}/download', PhysioExportDownloadController::class)->name('physio.exports.download');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('physio.auth.logout');
@@ -108,25 +108,8 @@ $panel('patient', EnsureUserIsPatient::class, function () use ($spa): void {
     $page = $spa('patient');
 
     Route::middleware('throttle:pdf-exports')->group(function (): void {
-        Route::get('/view/case/{injuryId}', function (string $injuryId) {
-            $result = app(PatientReportViewService::class)
-                ->getCaseReportForViewing(EncryptedId::decode($injuryId), (int) auth()->id());
-
-            return response($result['pdf'], 200, [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
-            ]);
-        })->name('patient.report.case.view');
-
-        Route::get('/view/session/{sessionId}', function (string $sessionId) {
-            $result = app(PatientReportViewService::class)
-                ->getSessionReportForViewing(EncryptedId::decode($sessionId), (int) auth()->id());
-
-            return response($result['pdf'], 200, [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
-            ]);
-        })->name('patient.report.session.view');
+        Route::get('/view/case/{injuryId}', [PatientReportViewController::class, 'caseReport'])->name('patient.report.case.view');
+        Route::get('/view/session/{sessionId}', [PatientReportViewController::class, 'sessionReport'])->name('patient.report.session.view');
 
         Route::get('/exports/case/{injuryId}', [PatientExportController::class, 'caseReport'])->name('patient.exports.case');
         Route::get('/exports/session/{sessionId}', [PatientExportController::class, 'sessionReport'])->name('patient.exports.session');

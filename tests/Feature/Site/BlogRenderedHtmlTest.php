@@ -17,8 +17,6 @@ use Illuminate\Support\Str;
 | Blog pages, real HTML (Track C)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md (Track C).
-|
 | The markup checks the Blade-era blog tests made, against the HTML the Node renderer
 | returns for `blog.index` and `blog.article`. The default run (FakeRenderer) checks the
 | props instead, in tests/Feature/Public/Blog*Test.php.

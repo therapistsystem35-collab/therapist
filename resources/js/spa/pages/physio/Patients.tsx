@@ -17,6 +17,7 @@ import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Grid, Stack } from '@/components/common/layout/layout';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
@@ -140,9 +141,13 @@ export function PhysioPatientsPage() {
     })).data,
   });
 
-  const rows = list.data?.data ?? [];
-  const pinned = list.data?.pin_sort ? rows.filter((row) => row.is_pinned) : [];
-  const rest = list.data?.pin_sort ? rows.filter((row) => !row.is_pinned) : rows;
+  const loadFailed = list.isError && list.data === undefined;
+  const { pinned, ordered } = useMemo(() => {
+    const rows = list.data?.data ?? [];
+    const pinnedRows = list.data?.pin_sort ? rows.filter((row) => row.is_pinned) : [];
+    const rest = list.data?.pin_sort ? rows.filter((row) => !row.is_pinned) : rows;
+    return { pinned: pinnedRows, ordered: [...pinnedRows, ...rest] };
+  }, [list.data]);
   const filtersActive = applied.q.trim().length >= 2 || applied.case !== 'all' || applied.account !== 'all' || applied.practice !== 'all';
   const pinLimit = list.data?.stats.pin_limit ?? 10;
   const pinnedCount = list.data?.stats.pinned_count ?? 0;
@@ -188,7 +193,6 @@ export function PhysioPatientsPage() {
 
   const busy = search.isPending || create.isPending;
   const offset = (page - 1) * (list.data?.meta.per_page ?? 20);
-  const ordered = useMemo(() => [...pinned, ...rest], [pinned, rest]);
 
   function apply() {
     const next = new URLSearchParams();
@@ -289,7 +293,9 @@ export function PhysioPatientsPage() {
     },
   ];
 
-  const empty = (
+  const empty = loadFailed ? (
+    <ErrorState size="compact" onRetry={() => void list.refetch()} retrying={list.isFetching} />
+  ) : (
     <EmptyState
       size="compact"
       icon={UsersIcon}
@@ -372,19 +378,21 @@ export function PhysioPatientsPage() {
           )}
         />
 
-        <div className="flex flex-wrap items-center gap-3" aria-label={t('physio.patients.caseload_summary')}>
-          <span>{t('physio.patients.patients_2')}{formatNumber(list.data?.stats.caseload ?? 0)}</span>
-          <span aria-hidden="true">·</span>
-          <span>{t('physio.patients.open_cases')}{formatNumber(list.data?.stats.open_cases ?? 0)}</span>
-          <span aria-hidden="true">·</span>
-          <span>{t('physio.patients.closed_cases')}{formatNumber(list.data?.stats.closed_cases ?? 0)}</span>
-          {filtersActive ? (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>{t('physio.patients.showing')}{formatNumber(list.data?.meta.total ?? 0)}</span>
-            </>
-          ) : null}
-        </div>
+        {loadFailed ? null : (
+          <div className="flex flex-wrap items-center gap-3" aria-label={t('physio.patients.caseload_summary')}>
+            <span>{t('physio.patients.patients_2')}{formatNumber(list.data?.stats.caseload ?? 0)}</span>
+            <span aria-hidden="true">·</span>
+            <span>{t('physio.patients.open_cases')}{formatNumber(list.data?.stats.open_cases ?? 0)}</span>
+            <span aria-hidden="true">·</span>
+            <span>{t('physio.patients.closed_cases')}{formatNumber(list.data?.stats.closed_cases ?? 0)}</span>
+            {filtersActive ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{t('physio.patients.showing')}{formatNumber(list.data?.meta.total ?? 0)}</span>
+              </>
+            ) : null}
+          </div>
+        )}
 
         <div className="hidden md:block">
           <DataTable
@@ -419,7 +427,7 @@ export function PhysioPatientsPage() {
         </div>
 
         <div className="md:hidden">
-          {ordered.length === 0 && list.isSuccess ? empty : (
+          {ordered.length === 0 && (list.isSuccess || loadFailed) ? empty : (
             <List label={t('physio.patients.patients')}>
               {ordered.map((row) => (
                 <ListRow

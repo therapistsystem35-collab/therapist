@@ -247,7 +247,11 @@ function PlanModal({ open, title, planId, initial, onClose, onSaved }: { open: b
 function AddonModal({ addon, onClose, onSaved }: { addon: Addon | null; onClose: () => void; onSaved: () => void }) {
   const [price, setPrice] = useState('');
   const [active, setActive] = useState(true);
-  useEffect(() => { if (addon) { setPrice(addon.price); setActive(addon.is_active); } }, [addon]);
+  const [shownAddon, setShownAddon] = useState<Addon | null>(null);
+  if (addon !== shownAddon) {
+    setShownAddon(addon);
+    if (addon) { setPrice(addon.price); setActive(addon.is_active); }
+  }
   const save = useMutation({
     mutationFn: async () => api.put(`/admin/subscription-plans/addons/${encodeURIComponent(addon!.id)}`, { price, is_active: active }),
     onSuccess: () => { toast({ title: 'Add-on updated successfully', status: 'success' }); onClose(); onSaved(); },

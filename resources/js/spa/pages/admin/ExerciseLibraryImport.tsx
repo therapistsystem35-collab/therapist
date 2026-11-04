@@ -7,6 +7,7 @@ import { Select } from '@/components/common/Select';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Button } from '@/components/common/Button';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { SettingsSection } from '@/components/common/SettingsSection';
@@ -65,6 +66,16 @@ export function ExerciseLibraryImportPage() {
     onSuccess: (data) => { toast({ title: 'Exercise deleted', body: `${data.name} and its attachments were removed.`, status: 'success' }); setDeleteOpen(false); setDeleteId(''); refresh(); },
     onError: (error) => toast({ title: 'Cannot delete exercise', body: axiosMessage(error), status: 'danger' }),
   });
+  const metaFailed = meta.isError && meta.data === undefined;
+
+  if (metaFailed && !deleteOpen) {
+    return (
+      <Page>
+        <PageHeader title={t('admin.exercise_library_import.exercise_library_import')} subtitle="Queue Excel library imports, attach missing covers, or wipe library rows. Progress updates while this page is open." />
+        <ErrorState onRetry={() => void meta.refetch()} retrying={meta.isFetching} />
+      </Page>
+    );
+  }
 
   return (
     <Page>
@@ -174,12 +185,16 @@ export function ExerciseLibraryImportPage() {
           <Field id="delete-by-name-search" label={t('admin.exercise_library_import.search')}>
             <Input id="delete-by-name-search" value={search} onChange={(event) => setSearch(event.target.value)} />
           </Field>
-          <Field id="delete-by-name-movement" label={t('admin.exercise_library_import.exercise')} required>
-            <Select id="delete-by-name-movement" required value={deleteId} onChange={(event) => setDeleteId(event.target.value)}>
-              <option value="">{t('admin.exercise_library_import.select_an_exercise')}</option>
-              {(meta.data?.exercises ?? []).map((exercise) => <option key={exercise.id} value={exercise.id}>{exercise.name}</option>)}
-            </Select>
-          </Field>
+          {metaFailed ? (
+            <ErrorState size="compact" onRetry={() => void meta.refetch()} retrying={meta.isFetching} />
+          ) : (
+            <Field id="delete-by-name-movement" label={t('admin.exercise_library_import.exercise')} required>
+              <Select id="delete-by-name-movement" required value={deleteId} onChange={(event) => setDeleteId(event.target.value)}>
+                <option value="">{t('admin.exercise_library_import.select_an_exercise')}</option>
+                {(meta.data?.exercises ?? []).map((exercise) => <option key={exercise.id} value={exercise.id}>{exercise.name}</option>)}
+              </Select>
+            </Field>
+          )}
         </div>
       </FormModal>
     </Page>

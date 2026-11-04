@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
+import { Badge } from '@/components/common/Badge';
+import { BoxList, BoxRow } from '@/components/common/BoxList';
 import { Button } from '@/components/common/Button';
 import { SettingsSection } from '@/components/common/SettingsSection';
+import { Text } from '@/components/common/Text';
+import { Cluster } from '@/components/common/layout/layout';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';
@@ -39,9 +43,9 @@ export function PasswordForm() {
               <PasswordField id="confirm-password" label={t('physio.settings_security_tab.confirm_password')} autoComplete="new-password" value={confirmation} shown={show.confirm} error={fieldError(errors, 'password_confirmation')} onChange={setConfirmation} onToggle={() => setShow({ ...show, confirm: !show.confirm })} />
               {match && <span aria-live="polite">{password === confirmation ? 'Passwords match' : 'Passwords do not match'}</span>}
             </div>
-        <div>
+        <Cluster>
           <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_security_tab.change_password')}</Button>
-        </div>
+        </Cluster>
       </form>
     </SettingsSection>
   );
@@ -62,24 +66,20 @@ export function DevicesPanel({ devices }: { devices: Device[] }) {
 
   return (
     <SettingsSection title={t('physio.settings_security_tab.devices')} description={devices.length > 0 ? `${devices.length} active ${devices.length === 1 ? 'device' : 'devices'} — sign out devices you no longer use.` : 'Browsers and devices currently signed in to your account.'}>
-      {devices.length === 0 ? <p>{t('physio.settings_security_tab.no_active_devices')}</p> : (
-        <ul>
+      {devices.length === 0 ? <Text tone="muted">{t('physio.settings_security_tab.no_active_devices')}</Text> : (
+        <BoxList>
           {devices.map((device) => (
-            <li key={device.id}>
-              <div>
-                <div>
-                  {device.label}
-                  {device.is_current && <span>{t('physio.settings_security_tab.this_device')}</span>}
-                </div>
-              </div>
-              {device.is_revocable && (
-                <div>
-                  <Button variant="danger" type="button" onClick={() => setPending(device)}><span>{t('physio.settings_security_tab.log_out')}</span></Button>
-                </div>
-              )}
-            </li>
+            <BoxRow
+              key={device.id}
+              trailing={device.is_revocable ? <Button variant="danger" size="sm" type="button" onClick={() => setPending(device)}>{t('physio.settings_security_tab.log_out')}</Button> : undefined}
+            >
+              <Cluster>
+                {device.label}
+                {device.is_current && <Badge tone="success">{t('physio.settings_security_tab.this_device')}</Badge>}
+              </Cluster>
+            </BoxRow>
           ))}
-        </ul>
+        </BoxList>
       )}
       <ConfirmModal title={t('physio.settings_security_tab.sign_out_device')} subtitle={pending?.label} variant="alert" dialogId="device-revoke" open={pending !== null} onClose={() => { if (!revoke.isPending) setPending(null); }}  onConfirm={() => pending && revoke.mutate(pending)} confirmLabel="Log out" busy={revoke.isPending} busyLabel="Signing out…" confirmDisabled={revoke.isPending} />
     </SettingsSection>

@@ -16,8 +16,6 @@ use Illuminate\Support\Facades\Cache;
 | Blog SEO HTML (R3, Track C)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md (S0.2, C.4).
-|
 | The blog index, one category and one article, in en and ar, return 200 with
 | the same <head> facts and <h1> as the S0 fixtures in tests/Fixtures/seo/blog,
 | and their known body sentence is in the raw HTML before any JavaScript runs.

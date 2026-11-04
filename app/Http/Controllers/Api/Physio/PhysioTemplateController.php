@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Physio;
 
-use App\Core\Spa\TemplateManagementHold;
 use App\Core\Support\EncryptedId;
 use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Enums\TemplateType;
@@ -28,7 +27,6 @@ final class PhysioTemplateController
     public function index(Request $request, TemplateService $templates): JsonResponse
     {
         $user = $this->therapist($request);
-        $this->assertManagementOpen();
         Gate::authorize('viewAny', Template::class);
 
         $rows = $templates->listVisibleToTherapist((int) $user->id);
@@ -45,7 +43,6 @@ final class PhysioTemplateController
     public function action(Request $request, string $template, TemplateService $templates): JsonResponse
     {
         $user = $this->therapist($request);
-        $this->assertManagementOpen();
 
         $record = $templates->findVisibleToTherapist(EncryptedId::decode($template), (int) $user->id);
         abort_if($record === null, 404);
@@ -130,10 +127,5 @@ final class PhysioTemplateController
         abort_unless($user instanceof User && $user->isPhysioTherapist(), 403);
 
         return $user;
-    }
-
-    private function assertManagementOpen(): void
-    {
-        abort_if(TemplateManagementHold::active(), 403, 'Template management is temporarily unavailable.');
     }
 }

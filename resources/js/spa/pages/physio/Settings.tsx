@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Tabs } from '@/components/common/Tabs';
@@ -25,6 +25,15 @@ export function SettingsPage() {
   });
   usePageMeta({ title: 'Settings' });
 
+  if (settings.isError && settings.data === undefined) {
+    return (
+      <Page>
+        <PageHeader title={t('physio.settings.settings')} subtitle="Manage your profile, appointments, exercise library, categories and security." />
+        <ErrorState onRetry={() => void settings.refetch()} retrying={settings.isFetching} />
+      </Page>
+    );
+  }
+
   if (!settings.data) {
     return (
       <Page>
@@ -43,11 +52,7 @@ export function SettingsPage() {
 
 function SettingsBody({ payload }: { payload: SettingsPayload }) {
   const [params, setParams] = useSearchParams();
-  const [active, setActive] = useState(() => resolveTab(params.get('section'), payload.tabs));
-
-  useEffect(() => {
-    setActive(resolveTab(params.get('section'), payload.tabs));
-  }, [params, payload.tabs]);
+  const active = resolveTab(params.get('section'), payload.tabs);
 
   function setTab(key: string) {
     const next = new URLSearchParams(params);

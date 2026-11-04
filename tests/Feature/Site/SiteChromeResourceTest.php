@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Http\Resources\Site\SiteChromeResource;
 
 /*
-| The shared site chrome props (Track C of 8-react-only-frontend-plan.md): the SiteLayout
+| The shared site chrome props: the SiteLayout
 | shape, the blog link switch for Arabic, and the Organization facts.
 */
 

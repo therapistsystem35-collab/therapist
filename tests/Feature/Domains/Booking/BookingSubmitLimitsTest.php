@@ -266,9 +266,9 @@ it('shows a new patient with a request waiting the normal request sent screen, a
 
     limitsSubmitNew($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
     $this->post("/book/{$slug}/review", $review)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
-    $this->get("/book/{$slug}/done")->assertOk()
-        ->assertBookingSee('Request sent')
-        ->assertBookingDontSee('You already have a request waiting');
+    $done = $this->get("/book/{$slug}/done")->assertOk();
+    expect(bookingScreen($done)['screen'])->toBe('done')
+        ->and(bookingProps($done)['result']['status'])->toBe('pending');
 
     expect(BookingRequest::query()->count())->toBe(1);
     // No therapist email or in-app notice: both hang off this event.

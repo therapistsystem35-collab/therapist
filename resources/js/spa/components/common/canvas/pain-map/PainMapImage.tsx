@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 import './painMap.css';
 
 export type PainMapPoint = { x: number; y: number; severity: string };
@@ -7,13 +7,31 @@ function markerStyle(point: PainMapPoint): CSSProperties {
   return { '--pm-left': `${point.x * 100}%`, '--pm-top': `${point.y * 100}%` } as CSSProperties;
 }
 
-/** Body chart with severity markers. `thumb` is the card preview; `full` is the editor canvas. */
-export function PainMapImage({ variant, points, alt }: { variant: 'thumb' | 'full'; points: PainMapPoint[]; alt: string }) {
+/**
+ * Body chart with severity markers. `thumb` is the card preview; `full` is the editor canvas.
+ * `onPlace` makes the chart clickable and reports the click as fractions of its width and height.
+ */
+export function PainMapImage({
+  variant,
+  points,
+  alt,
+  onPlace,
+}: {
+  variant: 'thumb' | 'full';
+  points: PainMapPoint[];
+  alt: string;
+  onPlace?: (x: number, y: number) => void;
+}) {
   const base = variant === 'thumb' ? '/Images/pain_image-thumb' : '/Images/pain_image';
   const part = variant === 'thumb' ? 'pcd-pain-map-thumb' : 'pcd-pain-map-editor';
 
+  function place(event: MouseEvent<HTMLDivElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    onPlace?.((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
+  }
+
   return (
-    <div className={`${part}__canvas`}>
+    <div className={`${part}__canvas`} onClick={onPlace ? place : undefined}>
       <picture className="pcd-pain-map-picture">
         <source srcSet={`${base}.avif`} type="image/avif" />
         <source srcSet={`${base}.webp`} type="image/webp" />

@@ -127,14 +127,14 @@ it('uses only translation keys that exist in both languages in the therapist boo
 
 // ─── Every public page in Arabic, right to left ────────────────────────────
 
-it('renders every public booking page in Arabic with dir rtl, Arabic text and no raw translation keys', function (): void {
+it('serves every public booking page in Arabic, right to left, with the Arabic payload', function (): void {
     [$therapist, , $slug] = publicFlowSetUp(otp: true);
     $patient = createRequestPatient($therapist, '71 123 456');
     $pages = [];
-    // The document carries dir and lang; the copy the React screen shows comes from the oracle, where a
-    // missing key would come back as the raw key.
+    // The document carries dir and lang, the payload its locale; the Arabic copy each screen draws, with no
+    // raw key: resources/js/spa/lib/booking/copy.test.ts.
     $grab = function (string $name, $response) use (&$pages): void {
-        $pages[$name] = $response->getContent()."\n".bookingPageText($response);
+        $pages[$name] = ['html' => $response->getContent(), 'screen' => bookingScreen($response)];
     };
 
     $grab('landing', $this->get("/book/{$slug}?lang=ar"));
@@ -163,14 +163,14 @@ it('renders every public booking page in Arabic with dir rtl, Arabic text and no
     BookingSettings::query()->update(['enabled' => false]);
     $grab('closed', $this->get("/book/{$slug}?lang=ar"));
 
-    foreach ($pages as $name => $html) {
-        expect([$name => str_contains($html, 'dir="rtl"') && str_contains($html, 'lang="ar"')])->toBe([$name => true]);
-        expect([$name => preg_match('/\p{Arabic}{3,}/u', $html) === 1])->toBe([$name => true]);
-        expect([$name => preg_match('/booking\.[a-z_]+\.[a-z_]+/', $html) === 1])->toBe([$name => false]);
+    foreach ($pages as $name => ['html' => $html, 'screen' => $screen]) {
+        expect([$name => str_contains($html, 'dir="rtl"') && str_contains($html, 'lang="ar"')])->toBe([$name => true])
+            ->and([$name => [$screen['locale'], $screen['dir']]])->toBe([$name => ['ar', 'rtl']])
+            ->and([$name => preg_match('/booking\.[a-z_]+\.[a-z_]+/', (string) json_encode($screen)) === 1])->toBe([$name => false]);
     }
 
     expect(count($pages))->toBe(12)
-        ->and($pages['details-no-match'])->toContain('لم نجد ملفاً بهذه البيانات.');
+        ->and($pages['details-no-match']['screen']['props']['noMatch'])->toBeTrue();
 });
 
 it('uses logical Tailwind utilities so right to left needs no second stylesheet', function (): void {

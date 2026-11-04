@@ -24,12 +24,16 @@ import { TabLinks, Tabs } from '@/components/common/Tabs';
 import { PainMapImage, type PainMapPoint } from '@/components/common/canvas/pain-map/PainMapImage';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
+import { queuePanelExport } from '../../../lib/api/queuePanelExport';
 import { queryKeys } from '../../../lib/api/queryKeys';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { toast } from '../../../lib/toast/toast';
 import { Meter } from '@/components/common/Meter';
 import { DatePicker } from '@/components/common/DatePicker';
-import { t } from '@/lib/i18n/t';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { t, tChoice } from '@/lib/i18n/t';
+import { BriefDiff, BriefHistory, type BriefHistoryItem } from './CaseBriefExtras';
+import { useCaseSuggestions } from './caseSuggestions';
 
 type Point = PainMapPoint;
 type SessionCard = { id: string; date: string | null; date_label: string; duration: number | null; pain_before: number | null; pain_after: number | null };
@@ -79,6 +83,7 @@ type SessionPayload = {
   treatment: string | null;
   closed: boolean;
   exercises: { id: string; name: string; sets: number | null; reps: number | null; notes: string | null }[];
+  exercises_without_dose: number;
   templates: Entry[];
   payment: { total: string; count: number };
 };
@@ -91,7 +96,7 @@ type BriefPayload = {
   sections_en: { heading?: string; body?: string; lines?: string[] }[];
   at_limit: boolean;
   usage: CasePayload['usage'];
-  history: { id: string; when: string; preview: string }[];
+  history: BriefHistoryItem[];
 };
 type ExerciseCard = { id: string; name: string };
 
@@ -103,6 +108,9 @@ export function CaseDetailPage() {
   const caseId = params.get('case_id') ?? '';
   const sessionId = params.get('session_id') ?? '';
   const [tab, setTab] = useState<'main' | 'sessions' | 'assessments'>('main');
+  const [briefTab, setBriefTab] = useState<'brief' | 'diff' | 'history'>('brief');
+  const [caseExporting, setCaseExporting] = useState(false);
+  const [programExporting, setProgramExporting] = useState(false);
   const [modal, setModal] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [points, setPoints] = useState<Point[]>([]);
@@ -195,6 +203,21 @@ export function CaseDetailPage() {
     onError: failed,
   });
 
+  const suggestions = useCaseSuggestions(modal === 'info');
+
+  async function exportCase() {
+    setCaseExporting(true);
+    await queuePanelExport('/physio-dashboard/exports/case-report', { patient_id: patientId, case_id: caseId, sections: ['cases'] });
+    setCaseExporting(false);
+  }
+
+  async function exportProgram() {
+    setProgramExporting(true);
+    await queuePanelExport('/physio-dashboard/exports/exercise-program', { patient_id: patientId, case_id: caseId, session_id: sessionId });
+    setProgramExporting(false);
+    setModal(null);
+  }
+
   function selectSession(id: string) {
     setParams((current) => {
       const next = new URLSearchParams(current);
@@ -253,6 +276,7 @@ export function CaseDetailPage() {
                 }}
               >{t('physio.patients_case_detail_page.add_session')}</Button>
               <ButtonLink to={`${data.links.documents}${data.closed ? '' : '&action=upload'}`} variant="secondary">{t('physio.patients_case_detail_page.upload_doc')}</ButtonLink>
+              <Button variant="secondary" type="button" disabled={caseExporting} busy={caseExporting} busyLabel={t('physio.case_export.queuing')} onClick={() => void exportCase()}>{t('physio.case_export.export_case')}</Button>
               {data.brief_enabled ? (
                 <Button variant="secondary" type="button" onClick={() => setBriefOpen(true)}>{t('physio.patients_case_detail_page.case_brief')}</Button>
               ) : null}
@@ -457,9 +481,24 @@ export function CaseDetailPage() {
 
                     <Subsection
                       title={t('physio.patients_case_detail_page.exercises')}
-                      actions={!data.closed ? (
-                        <Button variant="secondary" size="sm" type="button" onClick={() => setModal('exercise')}>{t('physio.patients_case_detail_page.add')}</Button>
-                      ) : undefined}
+                      actions={(
+                        <Cluster>
+                          {session.data.exercises.length > 0 ? (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              type="button"
+                              disabled={programExporting}
+                              busy={programExporting}
+                              busyLabel={t('physio.case_export.queuing')}
+                              onClick={() => { if (session.data?.exercises_without_dose) setModal('program-pdf'); else void exportProgram(); }}
+                            >{t('physio.case_export.download_pdf')}</Button>
+                          ) : null}
+                          {!data.closed ? (
+                            <Button variant="secondary" size="sm" type="button" onClick={() => setModal('exercise')}>{t('physio.patients_case_detail_page.add')}</Button>
+                          ) : null}
+                        </Cluster>
+                      )}
                     >
                       {session.data.exercises.length === 0 ? (
                         <EmptyState size="compact" title={t('physio.patients_case_detail_page.no_exercises_logged')} description={t('physio.patients_case_detail_page.add_an_exercise_to_this_session')} />
@@ -586,10 +625,10 @@ export function CaseDetailPage() {
               <Input id="case-diagnose" value={info.diagnose} onChange={(event) => setInfo({ ...info, diagnose: event.target.value })} />
             </Field>
             <Field id="case-type" label={t('physio.patients_case_detail_page.case_type')}>
-              <Input id="case-type" value={info.injury_type} onChange={(event) => setInfo({ ...info, injury_type: event.target.value })} />
+              <Input id="case-type" value={info.injury_type} suggestions={suggestions?.injury_types} onChange={(event) => setInfo({ ...info, injury_type: event.target.value })} />
             </Field>
             <Field id="case-cause" label={t('physio.patients_case_detail_page.cause')}>
-              <Input id="case-cause" value={info.cause} onChange={(event) => setInfo({ ...info, cause: event.target.value })} />
+              <Input id="case-cause" value={info.cause} suggestions={suggestions?.causes} onChange={(event) => setInfo({ ...info, cause: event.target.value })} />
             </Field>
             <Field id="case-status" label={t('physio.patients_case_detail_page.status')}>
               <Select id="case-status" value={info.status} onChange={(event) => setInfo({ ...info, status: event.target.value })}>
@@ -659,33 +698,31 @@ export function CaseDetailPage() {
       </FormModal>
       <TextModal title={t('physio.patients_case_detail_page.discharge_summary')} open={modal === 'discharge'} value={discharge} error={errors.caseFieldEdit_discharge_summary} busy={mutate.isPending} onChange={setDischarge} onClose={() => setModal(null)} onSave={() => mutate.mutate({ method: 'put', path: `${base()}/discharge`, body: { caseFieldEdit_discharge_summary: discharge } })} />
 
-      <FormModal title={t('physio.patients_case_detail_page.pain_map_2')} subtitle="Case Info" open={modal === 'pain'} dialogId="pain-map" size="wide" locked={mutate.isPending} onClose={() => setModal(null)}>
-        {data.closed ? <p>{t('physio.patients_case_detail_page.this_case_is_closed_the_pain_map_is_read')}</p> : (
-          <div>
-            {['mild', 'moderate', 'severe'].map((level) => (
-              <Button variant="secondary" key={level} type="button" onClick={() => setSeverity(level)}>{level}</Button>
-            ))}
-          </div>
+      <FormModal title={t('physio.patients_case_detail_page.pain_map_2')} subtitle="Case Info" open={modal === 'pain'} dialogId="pain-map" size="wide" locked={mutate.isPending} onClose={() => setModal(null)} dirty={!data.closed && JSON.stringify(points) !== JSON.stringify(data.pain_points)}>
+        {data.closed ? <Text>{t('physio.patients_case_detail_page.this_case_is_closed_the_pain_map_is_read')}</Text> : (
+          <SegmentedControl
+            label={t('physio.patients_case_detail_page.severity')}
+            value={severity}
+            onChange={setSeverity}
+            options={['mild', 'moderate', 'severe'].map((level) => ({ value: level, label: t(`physio.patients_case_detail_page.${level}`) }))}
+          />
         )}
-        <div>
-          <div onClick={(event) => {
-            if (data.closed) return;
-            const rect = event.currentTarget.getBoundingClientRect();
-            setPoints((current) => [...current, { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height, severity }]);
-          }}>
-            <PainMapImage variant="full" points={points} alt={t('physio.patients_case_detail_page.pain_map_body_chart')} />
-          </div>
-          <div>
-            <span>{points.length}{t('physio.patients_case_detail_page.points')}</span>
-            {!data.closed ? (
-              <span>
-                <Button variant="secondary" type="button" onClick={() => setPoints((current) => current.slice(0, -1))}>{t('physio.patients_case_detail_page.undo')}</Button>
-                <Button variant="secondary" type="button" onClick={() => setPoints([])}>{t('physio.patients_case_detail_page.clear')}</Button>
-                <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/pain-map`, body: { points } })} busy={mutate.isPending} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_pain_map')}</Button>
-              </span>
-            ) : null}
-          </div>
-        </div>
+        <PainMapImage
+          variant="full"
+          points={points}
+          alt={t('physio.patients_case_detail_page.pain_map_body_chart')}
+          onPlace={data.closed ? undefined : (x, y) => setPoints((current) => [...current, { x, y, severity }])}
+        />
+        <Cluster>
+          <Text tone="muted">{points.length}{t('physio.patients_case_detail_page.points')}</Text>
+          {!data.closed ? (
+            <>
+              <Button variant="secondary" type="button" onClick={() => setPoints((current) => current.slice(0, -1))}>{t('physio.patients_case_detail_page.undo')}</Button>
+              <Button variant="secondary" type="button" onClick={() => setPoints([])}>{t('physio.patients_case_detail_page.clear')}</Button>
+              <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/pain-map`, body: { points } })} busy={mutate.isPending} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_pain_map')}</Button>
+            </>
+          ) : null}
+        </Cluster>
       </FormModal>
 
       <FormModal title={t('physio.patients_case_detail_page.treatment')} open={modal === 'treatment'} dialogId="treatment" locked={mutate.isPending} onClose={() => setModal(null)}>
@@ -767,18 +804,46 @@ export function CaseDetailPage() {
 
       <FormModal title={t('physio.patients_case_detail_page.case_brief')} subtitle={data.usage.enabled ? `${data.usage.used} of ${data.usage.limit}` : 'Not enabled'} open={briefOpen} dialogId="case-brief" size="wide" locked={mutate.isPending} onClose={() => setBriefOpen(false)}>
         <Meter value={data.usage.percent} label={t('physio.patients_case_detail_page.case_brief_usage')} valueText={`${data.usage.used} of ${data.usage.limit}`} />
-        {brief.data?.failed_message ? <p role="alert">{brief.data.failed_message}</p> : null}
-        {(brief.data?.sections_en ?? []).map((section, index) => (
-          <article key={`${section.heading ?? 'section'}-${index}`}>
-            {section.heading ? <h3>{section.heading}</h3> : null}
-            {section.body ? <p>{section.body}</p> : null}
-          </article>
-        ))}
-        {brief.data?.history.length ? (
-          <ul>{brief.data.history.map((item) => <li key={item.id}>{item.when} — {item.preview}</li>)}</ul>
-        ) : null}
-        <Button variant="primary" type="button" disabled={mutate.isPending || brief.data?.can_generate === false} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/brief` })} busy={mutate.isPending} busyLabel={brief.data?.generate_busy_label ?? 'Starting…'}>{brief.data?.generate_label ?? 'Start'}</Button>
+        <Tabs
+          label={t('physio.patients_case_detail_page.case_brief')}
+          value={briefTab}
+          onChange={(id) => setBriefTab(id as 'brief' | 'diff' | 'history')}
+          tabs={[
+            { id: 'brief', label: t('physio.case_brief_history.tab_brief') },
+            { id: 'diff', label: t('physio.case_brief_history.tab_diff') },
+            { id: 'history', label: t('physio.case_brief_history.tab_history'), hint: brief.data?.history.length ? String(brief.data.history.length) : undefined },
+          ]}
+        >
+          {briefTab === 'brief' ? (
+            <>
+              {brief.data?.failed_message ? <p role="alert">{brief.data.failed_message}</p> : null}
+              {(brief.data?.sections_en ?? []).map((section, index) => (
+                <article key={`${section.heading ?? 'section'}-${index}`}>
+                  {section.heading ? <h3>{section.heading}</h3> : null}
+                  {section.body ? <p>{section.body}</p> : null}
+                </article>
+              ))}
+              <Button variant="primary" type="button" disabled={mutate.isPending || brief.data?.can_generate === false} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/brief` })} busy={mutate.isPending} busyLabel={brief.data?.generate_busy_label ?? 'Starting…'}>{brief.data?.generate_label ?? 'Start'}</Button>
+            </>
+          ) : null}
+          {briefTab === 'diff' ? <BriefDiff patientId={patientId} caseId={caseId} /> : null}
+          {briefTab === 'history' ? <BriefHistory patientId={patientId} caseId={caseId} items={brief.data?.history ?? []} /> : null}
+        </Tabs>
       </FormModal>
+
+      <ConfirmModal
+        title={t('physio.case_export.program_title')}
+        dialogId="program-pdf-confirm"
+        open={modal === 'program-pdf'}
+        locked={programExporting}
+        onClose={() => setModal(null)}
+        onConfirm={() => void exportProgram()}
+        confirmLabel={t('physio.case_export.download')}
+        busy={programExporting}
+        busyLabel={t('physio.case_export.queuing')}
+      >
+        <p>{tChoice('physio.case_export.program_body', session.data?.exercises_without_dose ?? 0, { count: session.data?.exercises_without_dose ?? 0 })}</p>
+      </ConfirmModal>
 
     </Page>
   );

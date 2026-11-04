@@ -27,7 +27,6 @@ require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
 /**
  * Review pass, part 2: proof that the shared code the booking feature touched behaves as before.
- * See docs/najdi/audits/online-booking-shared-changes-review.md.
  */
 
 // ─── 2. The lock ────────────────────────────────────────────────────────────

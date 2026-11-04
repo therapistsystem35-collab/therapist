@@ -64,7 +64,12 @@ export function ExercisesPage() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  useEffect(() => { setPage(1); }, [debounced, bodyArea, difficulty, activeStatus, defaultFilter]);
+  const filterKey = JSON.stringify([debounced, bodyArea, difficulty, activeStatus, defaultFilter]);
+  const [pageFilterKey, setPageFilterKey] = useState(filterKey);
+  if (filterKey !== pageFilterKey) {
+    setPageFilterKey(filterKey);
+    setPage(1);
+  }
 
   const filters = { search: debounced, bodyArea, difficulty, activeStatus, defaultFilter, page };
   const list = useQuery({
@@ -74,10 +79,12 @@ export function ExercisesPage() {
     })).data,
   });
 
-  useEffect(() => {
-    if (!list.data) return;
-    setRows((current) => (list.data.meta.current_page === 1 ? list.data.data : [...current, ...list.data.data.filter((row) => !current.some((item) => item.id === row.id))]));
-  }, [list.data]);
+  const [mergedData, setMergedData] = useState<List | undefined>(undefined);
+  if (list.data && list.data !== mergedData) {
+    const next = list.data;
+    setMergedData(next);
+    setRows((current) => (next.meta.current_page === 1 ? next.data : [...current, ...next.data.filter((row) => !current.some((item) => item.id === row.id))]));
+  }
 
   const options = useQuery({
     queryKey: queryKeys.admin.exerciseOptions,
@@ -194,11 +201,14 @@ function ExerciseModal({ open, title, exerciseId, options, onClose, onSaved }: {
     enabled: open && exerciseId != null && exerciseId !== '',
     queryFn: async () => (await api.get<{ data: { edit: ExerciseFields; options: ExerciseOptions } }>(`/admin/exercises/${encodeURIComponent(exerciseId!)}`)).data.data,
   });
-  useEffect(() => {
-    if (!open) return;
-    setErrors({});
-    setFields(detail.data?.edit ?? blankExerciseFields(options.not_specified));
-  }, [open, detail.data, options.not_specified]);
+  const [synced, setSynced] = useState<{ open: boolean; data: typeof detail.data; notSpecified: string } | null>(null);
+  if (synced === null || synced.open !== open || synced.data !== detail.data || synced.notSpecified !== options.not_specified) {
+    setSynced({ open, data: detail.data, notSpecified: options.not_specified });
+    if (open) {
+      setErrors({});
+      setFields(detail.data?.edit ?? blankExerciseFields(options.not_specified));
+    }
+  }
 
   const save = useMutation({
     mutationFn: async () => exerciseId

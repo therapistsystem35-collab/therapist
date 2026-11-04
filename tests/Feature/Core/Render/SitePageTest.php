@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 
 /*
-| SitePage (8-react-only-frontend-plan.md S4.1): server-rendered site pages in the `site`
+| SitePage: server-rendered site pages in the `site`
 | host document, cached per page, URL and locale, with a client-rendered fallback.
 */
 

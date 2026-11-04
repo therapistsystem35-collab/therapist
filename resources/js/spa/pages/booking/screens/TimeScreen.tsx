@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Alert } from '@/components/common/Alert';
 import { Button, ButtonLink } from '@/components/common/Button';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
@@ -35,11 +35,13 @@ function Times({ props }: { props: TimeProps }): ReactNode {
   const { t } = useT();
   const { submit, pending, go, loadTimes } = useBookingActions();
   const [time, setTime] = useState(props.selectedTime ?? '');
+  const [synced, setSynced] = useState({ date: props.date, selectedTime: props.selectedTime });
   const any = PARTS.some((part) => (props.grouped?.[part] ?? []).length > 0);
 
-  useEffect(() => {
+  if (synced.date !== props.date || synced.selectedTime !== props.selectedTime) {
+    setSynced({ date: props.date, selectedTime: props.selectedTime });
     setTime(props.selectedTime ?? '');
-  }, [props.date, props.selectedTime]);
+  }
 
   const next = props.nextDate;
   const nextHref = next ? `/book/${props.slug}/time?date=${next.date}&month=${next.month}` : '';

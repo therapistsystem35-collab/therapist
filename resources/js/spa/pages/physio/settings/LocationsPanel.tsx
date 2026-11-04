@@ -1,12 +1,16 @@
 import { useState } from 'react';
-import { MapPinIcon } from '@/components/common/icons';
+import { Icon, MapPinIcon } from '@/components/common/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Badge } from '@/components/common/Badge';
+import { Card } from '@/components/common/Card';
 import { Checkbox } from '@/components/common/Checkbox';
+import { DescriptionList } from '@/components/common/DescriptionList';
+import { Cluster, Stack } from '@/components/common/layout/layout';
 import { Input } from '@/components/common/Input';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { Button } from '@/components/common/Button';
+import { Button, ButtonAnchor } from '@/components/common/Button';
 import { EmptyState } from '@/components/common/EmptyState';
 import { SettingsSection } from '@/components/common/SettingsSection';
 import { api } from '../../../lib/api/client';
@@ -58,36 +62,52 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
   return (
     <SettingsSection title={t('physio.settings_locations_panel.clinic_locations')} description={reminders ? "The default location's address, phone and map link are included in patient reminders." : undefined}>
       <div className="flex flex-col gap-4">
-        <div>
+        <Cluster>
           <Button variant="primary" type="button" onClick={() => { setDraft(empty); setErrors({}); setOpen(true); }}>
-            <span>{t('physio.settings_locations_panel.add_location')}</span>
+            {t('physio.settings_locations_panel.add_location')}
           </Button>
-        </div>
+        </Cluster>
         {locations.length === 0 ? (
-          <EmptyState title={t('physio.settings_locations_panel.no_clinic_locations_yet')} icon={MapPinIcon} actions={<Button variant="secondary" type="button" onClick={() => { setDraft(empty); setOpen(true); }}><span>{t('physio.settings_locations_panel.add_location')}</span></Button>} />
+          <EmptyState title={t('physio.settings_locations_panel.no_clinic_locations_yet')} icon={MapPinIcon} actions={<Button variant="secondary" type="button" onClick={() => { setDraft(empty); setOpen(true); }}>{t('physio.settings_locations_panel.add_location')}</Button>} />
         ) : (
-          <ul>
+          <Stack gap="3">
             {locations.map((location) => (
-              <li key={location.id}>
-                <div>
-                  <div>
-                    <h3>{location.name}</h3>
-                    {location.is_default && <span>{t('physio.settings_locations_panel.default')}</span>}
-                  </div>
-                  <dl>
-                    <div><dt>{t('physio.settings_locations_panel.address')}</dt><dd>{location.address || 'Not set'}</dd></div>
-                    <div><dt>{t('physio.settings_locations_panel.phone')}</dt><dd>{location.phone || 'Not set'}</dd></div>
-                    {location.map_url && <div><dt>{t('physio.settings_locations_panel.map')}</dt><dd><a href={location.map_url} target="_blank" rel="noopener noreferrer"><MapPinIcon aria-hidden="true" />{t('physio.settings_locations_panel.view_on_map')}</a></dd></div>}
-                  </dl>
-                </div>
-                <div>
-                  {!location.is_default && <Button variant="secondary" type="button" onClick={() => makeDefault.mutate(location)}><span>{t('physio.settings_locations_panel.set_default')}</span></Button>}
-                  <Button variant="secondary" type="button" onClick={() => { setDraft(location); setErrors({}); setOpen(true); }}><span>{t('physio.settings_locations_panel.edit')}</span></Button>
-                  <Button variant="danger" type="button" onClick={() => setPendingDelete(location)}><span>{t('physio.settings_locations_panel.delete')}</span></Button>
-                </div>
-              </li>
+              <Card
+                key={location.id}
+                title={
+                  <Cluster>
+                    {location.name}
+                    {location.is_default && <Badge tone="success">{t('physio.settings_locations_panel.default')}</Badge>}
+                  </Cluster>
+                }
+                actions={
+                  <>
+                    {!location.is_default && <Button variant="secondary" size="sm" type="button" disabled={makeDefault.isPending} onClick={() => makeDefault.mutate(location)}>{t('physio.settings_locations_panel.set_default')}</Button>}
+                    <Button variant="secondary" size="sm" type="button" onClick={() => { setDraft(location); setErrors({}); setOpen(true); }}>{t('physio.settings_locations_panel.edit')}</Button>
+                    <Button variant="danger" size="sm" type="button" onClick={() => setPendingDelete(location)}>{t('physio.settings_locations_panel.delete')}</Button>
+                  </>
+                }
+              >
+                <DescriptionList
+                  columns={3}
+                  items={[
+                    { label: t('physio.settings_locations_panel.address'), value: location.address || 'Not set' },
+                    { label: t('physio.settings_locations_panel.phone'), value: location.phone || 'Not set' },
+                    ...(location.map_url
+                      ? [{
+                          label: t('physio.settings_locations_panel.map'),
+                          value: (
+                            <ButtonAnchor href={location.map_url} target="_blank" rel="noopener noreferrer" variant="ghost" size="sm" icon={<Icon icon={MapPinIcon} size="sm" />}>
+                              {t('physio.settings_locations_panel.view_on_map')}
+                            </ButtonAnchor>
+                          ),
+                        }]
+                      : []),
+                  ]}
+                />
+              </Card>
             ))}
-          </ul>
+          </Stack>
         )}
       <FormModal title={draft.id ? 'Edit location' : 'Add location'} subtitle="Used for clinic appointments." dialogId="location-form" open={open} locked={save.isPending} onClose={() => { if (!save.isPending) setOpen(false); }}>
         <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
@@ -108,10 +128,10 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
               if (pin) setDraft((current) => ({ ...current, latitude: pin.latitude, longitude: pin.longitude }));
             }} />
           </Field>
-          <label><Checkbox checked={draft.is_default} onCheckedChange={(checked) => setDraft({ ...draft, is_default: checked })} />{t('physio.settings_locations_panel.default_location')}</label>
-          <div>
+          <Checkbox id="location-default" checked={draft.is_default} onCheckedChange={(checked) => setDraft({ ...draft, is_default: checked })} label={t('physio.settings_locations_panel.default_location')} />
+          <Cluster>
             <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_locations_panel.save_location')}</Button>
-          </div>
+          </Cluster>
         </form>
       </FormModal>
       <ConfirmModal title={t('physio.settings_locations_panel.delete_location')} subtitle="This only works when the location is safe to remove." variant="alert" dialogId="location-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel="Delete location" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending}>

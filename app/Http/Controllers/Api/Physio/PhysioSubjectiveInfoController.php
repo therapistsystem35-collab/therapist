@@ -14,6 +14,7 @@ use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\DTO\Patient\SavePatientPortalIdentityWithHandoffData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\Enums\NationalityPreset;
+use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Enums\PortalIdentitySaveMode;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -294,6 +295,7 @@ final class PhysioSubjectiveInfoController
 
         return [
             'patient_id' => $encrypted,
+            'reports_access' => $this->reportsAccess($patient),
             'name' => trim(implode(' ', array_filter([
                 $user?->first_name,
                 $user?->last_name,
@@ -360,6 +362,23 @@ final class PhysioSubjectiveInfoController
     /**
      * @return array{guardian_name: string, relationship: string, patient_name: string}
      */
+    /**
+     * @return array{label: string, can_resend: bool}
+     */
+    private function reportsAccess(Patient $patient): array
+    {
+        return [
+            'label' => match ($patient->reports_access_status) {
+                PatientReportsAccessStatus::Approved => 'Accepted',
+                PatientReportsAccessStatus::Pending => 'Pending',
+                PatientReportsAccessStatus::Declined => 'Declined',
+                default => 'Not requested',
+            },
+            'can_resend' => $patient->reports_access_status === PatientReportsAccessStatus::Declined
+                && $patient->user?->hasClaimedAccount() === true,
+        ];
+    }
+
     private function handoffCopy(Patient $patient): array
     {
         $link = GuardianPatient::query()->active()->where('patient_id', $patient->id)->with('guardianUser')->first();

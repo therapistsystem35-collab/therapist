@@ -12,8 +12,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Local-only previews of the React mail and print templates with their registry fixture props
- * (8-react-only-frontend-plan.md S4.5). Registered by routes/dev.php only when app()->isLocal().
+ * Local-only previews of the React mail and print templates with their registry fixture props.
+ * Registered by routes/dev.php only when app()->isLocal().
  * `?locale=ar` renders the Arabic version.
  */
 final class RenderPreviewController

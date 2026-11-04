@@ -89,6 +89,46 @@ it('saves general settings, profile, activation limits, and the password', funct
     expect(Hash::check('first-new-password', (string) $admin->refresh()->password))->toBeTrue();
 });
 
+it('saves the notification settings that the expiry reminders read', function (): void {
+    $admin = User::factory()->admin()->create(['phone' => '+96170111222']);
+
+    $this->actingAs($admin)
+        ->putJson('/api/admin/settings/notifications', [
+            'formNotifications' => [
+                'payment_reminder' => true,
+                'expiry_reminders' => false,
+            ],
+        ])
+        ->assertOk()
+        ->assertExactJson([
+            'title' => 'Notification settings saved successfully',
+            'data' => [
+                'payment_reminder' => true,
+                'expiry_reminders' => false,
+            ],
+        ]);
+
+    $row = AdminSetting::query()->firstOrFail();
+
+    expect($row->expiry_reminders)->toBeFalse()
+        ->and($row->payment_reminder)->toBeTrue();
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/settings')
+        ->assertJsonPath('data.formNotifications.expiry_reminders', false);
+});
+
+it('rejects notification settings without both toggles', function (): void {
+    $admin = User::factory()->admin()->create(['phone' => '+96170111222']);
+
+    $this->actingAs($admin)
+        ->putJson('/api/admin/settings/notifications', [
+            'formNotifications' => ['expiry_reminders' => 'not-a-boolean'],
+        ])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['formNotifications.payment_reminder', 'formNotifications.expiry_reminders']);
+});
+
 it('keeps the livewire field names on settings validation errors', function (): void {
     $admin = User::factory()->admin()->create([
         'phone' => '+96170111222',
@@ -127,6 +167,7 @@ it('refuses settings and the database backup to a therapist', function (): void 
 
     $this->actingAs($therapist)->getJson('/api/admin/settings')->assertForbidden();
     $this->actingAs($therapist)->putJson('/api/admin/settings/general', [])->assertForbidden();
+    $this->actingAs($therapist)->putJson('/api/admin/settings/notifications', [])->assertForbidden();
     $this->actingAs($therapist)->postJson('/api/admin/settings/database-backup')->assertForbidden();
 });
 

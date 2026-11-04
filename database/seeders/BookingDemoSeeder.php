@@ -31,7 +31,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Local QA data for online booking (docs/najdi/specs/online-booking-local-qa.md).
+ * Local QA data for online booking.
  *
  * Never registered in DatabaseSeeder: run it by name, on a local database only.
  *
@@ -65,7 +65,7 @@ class BookingDemoSeeder extends Seeder
 
         foreach (['phone_hash_key' => 'BOOKING_PHONE_HASH_KEY', 'manage_token_key' => 'BOOKING_MANAGE_TOKEN_KEY'] as $config => $env) {
             if (trim((string) config("booking.{$config}")) === '') {
-                throw new RuntimeException("{$env} is not set. Set it in .env first (see docs/najdi/specs/online-booking-local-qa.md).");
+                throw new RuntimeException("{$env} is not set. Set it in .env first (see .env.example).");
             }
         }
 

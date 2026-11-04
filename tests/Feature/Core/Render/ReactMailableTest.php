@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mime\Email;
 
 /*
-| The Track E and F bases (8-react-only-frontend-plan.md S4.4): ReactMailable takes its parts from
+| The mail and PDF bases: ReactMailable takes its parts from
 | IRenderer::mail(), PdfRenderer its bytes from IRenderer::pdf().
 */
 

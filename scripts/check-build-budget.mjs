@@ -28,7 +28,8 @@ const BUDGETS = {
   // wheel, plans, waiting list, clinical record drawings) and its site.css utilities (~35 KB).
   // React-only plan Z (5,480 KB measured): the portal copy moved to lang/ (~2,150 strings), built as the
   // en/ar `portal`, `account`, `admin`, `physio`, `patient` and `dev` JSON chunks. A document loads only its own.
-  viteTotalBytes: 5_540_000,
+  // After Track F (5,474 KB measured): raised to the measured size plus ~14 KB, so trim before the next raise.
+  viteTotalBytes: 5_620_000,
   viteSingleFileBytes: 1_750_000,
   // Every page is a lazy route (shadcn plan Phase 1: main was 635 KB). The shell's Radix overlays
   // (tooltip, menu, sheet, dialog), sonner (Phase 5) and the sidebar (Phase 8) took it to 777.5 KB.

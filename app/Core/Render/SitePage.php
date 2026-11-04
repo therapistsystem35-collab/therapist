@@ -19,7 +19,7 @@ use stdClass;
 
 /**
  * A marketing, blog or site error page: React rendered by the Node renderer into the `site`
- * host document, hydrated by resources/js/site/entry-client.tsx (8-react-only-frontend-plan.md S4.1).
+ * host document, hydrated by resources/js/site/entry-client.tsx.
  *
  * Only the renderer output is cached (SitePageCache). The nonce, CSRF token, bootstrap JSON and
  * lang/dir are filled per request, so a cached page never carries another visitor's token.

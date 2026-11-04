@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
 import { SearchInput } from '@/components/common/SearchInput';
+import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -82,6 +83,7 @@ export function ContactSubmissionsPage() {
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
   const [viewing, setViewing] = useState<Detail | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -142,6 +144,7 @@ export function ContactSubmissionsPage() {
     mutationFn: async (id: string) => api.delete(`/admin/contact-submissions/${encodeURIComponent(id)}`),
     onSuccess: async () => {
       toast({ title: 'Contact submission deleted', status: 'success' });
+      setConfirmingDelete(false);
       setOpen(false);
       setViewing(null);
       await queryClient.invalidateQueries({ queryKey: ['admin', 'contact-submissions'] });
@@ -395,22 +398,26 @@ export function ContactSubmissionsPage() {
               />
             </SettingsSection>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Button
-                variant="danger"
-                type="button"
-                disabled={remove.isPending}
-                busy={remove.isPending}
-                busyLabel="Deleting…"
-                onClick={() => {
-                  if (remove.isPending || !viewing) return;
-                  if (!window.confirm('Delete this contact submission permanently?')) return;
-                  remove.mutate(viewing.id);
-                }}
-              >{t('admin.contact_submissions.delete_submission')}</Button>
+              <Button variant="danger" type="button" disabled={remove.isPending} onClick={() => setConfirmingDelete(true)}>{t('admin.contact_submissions.delete_submission')}</Button>
             </div>
           </div>
         ) : null}
       </FormModal>
+
+      <ConfirmModal
+        title={t('admin.contact_submissions.delete_submission_confirm')}
+        dialogId="contact-submission-delete-confirm"
+        open={confirmingDelete}
+        locked={remove.isPending}
+        onClose={() => setConfirmingDelete(false)}
+        onConfirm={() => { if (viewing) remove.mutate(viewing.id); }}
+        confirmLabel={t('admin.contact_submissions.delete_submission')}
+        busy={remove.isPending}
+        busyLabel={t('admin.contact_submissions.deleting')}
+        variant="danger"
+      >
+        <p>{t('admin.contact_submissions.delete_submission_confirm_body')}</p>
+      </ConfirmModal>
     </Page>
   );
 }

@@ -28,7 +28,8 @@ it('names the returning button Confirm booking while it waits', function (): voi
     publicFlowPickSlot($slug, 'returning');
     publicFlowReturningDetails($slug, $patient->file_no)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 
-    $this->get("/book/{$slug}/review")->assertBookingSee('Confirm booking');
+    // A returning summary makes the button "Confirm booking": resources/js/spa/lib/booking/review.test.ts.
+    expect(bookingProps($this->get("/book/{$slug}/review"))['summary']['type'])->toBe('returning');
 });
 
 it('waits the same way on the details step, new and returning', function (string $type): void {
@@ -36,8 +37,9 @@ it('waits the same way on the details step, new and returning', function (string
     publicFlowPickSlot($slug, $type);
 
     // Checking… until the token, a press held: resources/js/spa/lib/booking/turnstile.test.ts.
-    $details = $this->get("/book/{$slug}/details")->assertOk()->assertBookingSee('Continue');
-    expect(bookingScreen($details)['turnstile_enabled'])->toBeTrue();
+    $details = $this->get("/book/{$slug}/details")->assertOk();
+    expect(bookingScreen($details))->toMatchArray(['screen' => 'details', 'turnstile_enabled' => true])
+        ->and(bookingProps($details)['otp'])->toBeFalse();
 })->with(['new', 'returning']);
 
 it('keeps the sign in pages on the auth SPA host', function (): void {
@@ -105,14 +107,15 @@ it('keeps the patient on "This time was just taken" when they switch language th
     availabilityAppointment($therapist, $location, '2026-11-04', '10:00');
 
     $taken = $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''])
-        ->assertOk()->assertBookingSee('This time was just taken');
+        ->assertOk();
+    expect(bookingScreen($taken)['screen'])->toBe('taken');
     $offered = array_map(static fn (array $slot): string => $slot['date'].'|'.$slot['start_time'], bookingProps($taken)['slots']);
 
     // The switch is a GET to the screen route, not to /review, which would send the patient elsewhere.
     expect(bookingProps($taken)['switchUrl'])->toBe('/book/'.$slug.'/screen');
 
-    $arabic = $this->get(route('booking.public.screen', ['slug' => $slug]).'?lang=ar')->assertOk()->assertSee('dir="rtl"', false)
-        ->assertBookingSee(__('booking.taken.title', [], 'ar'));
+    $arabic = $this->get(route('booking.public.screen', ['slug' => $slug]).'?lang=ar')->assertOk()->assertSee('dir="rtl"', false);
+    expect(bookingScreen($arabic))->toMatchArray(['screen' => 'taken', 'locale' => 'ar']);
     $again = array_map(static fn (array $slot): string => $slot['date'].'|'.$slot['start_time'], bookingProps($arabic)['slots']);
 
     expect($again)->toBe($offered)->not->toBe([]);
@@ -127,14 +130,14 @@ it('keeps the patient on a notice answered from a post when they switch language
     polishToReview($slug);
     config()->set('booking.submit_attempts_per_ip_per_hour', 0);
 
-    $notice = $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''])
-        ->assertStatus(429)->assertBookingSee('Too many attempts');
+    $notice = assertBookingNotice($this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''])
+        ->assertStatus(429), 'rate_limited');
 
     expect(bookingProps($notice)['switchUrl'])->toBe('/book/'.$slug.'/screen');
 
-    $this->get(route('booking.public.screen', ['slug' => $slug]).'?lang=ar')->assertStatus(429)
-        ->assertBookingSee(__('booking.notice.rate_limited_title', [], 'ar'))
+    $arabic = assertBookingNotice($this->get(route('booking.public.screen', ['slug' => $slug]).'?lang=ar')->assertStatus(429), 'rate_limited')
         ->assertSee('dir="rtl"', false);
+    expect(bookingScreen($arabic)['locale'])->toBe('ar');
 });
 
 it('sends the screen route back into the flow when nothing was answered from a post', function (): void {
@@ -164,9 +167,8 @@ it('tells the patient what to do next after a file miss', function (): void {
     publicFlowPickSlot($slug, 'returning');
     publicFlowReturningDetails($slug, 'P-0001', '71 555 000');
 
-    $this->get("/book/{$slug}/details")
-        ->assertBookingSee("We couldn't find a file with these details.")
-        ->assertBookingSee('Please check both numbers and try again, or continue as a new patient.');
+    // The miss, then "check both numbers and try again, or continue as a new patient": copy.test.ts.
+    expect(bookingProps($this->get("/book/{$slug}/details")))->toMatchArray(['returning' => true, 'noMatch' => true, 'locked' => false]);
 });
 
 it('gives every public error a next step', function (string $key): void {
@@ -192,8 +194,12 @@ it('offers the clinic phone when no other time is free after a taken one', funct
     polishToReview($slug);
     availabilityAppointment($therapist, $location, '2026-11-04', '10:00');
 
-    $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''])
-        ->assertOk()->assertBookingSee('Please pick another day or contact the clinic.', __('booking.call_clinic'));
+    // No times left, so the screen says to pick another day or call: copy.test.ts.
+    $taken = $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''])->assertOk();
+
+    expect(bookingScreen($taken)['screen'])->toBe('taken')
+        ->and(bookingProps($taken)['slots'])->toBe([])
+        ->and(bookingProps($taken)['clinicLinks']['call'])->not->toBeEmpty();
 });
 
 // ─── C9: accessibility that markup can show ────────────────────────────────
@@ -203,9 +209,10 @@ it('makes the month one tab stop with arrow keys, a hint, and a live line for th
     publicFlowPickSlot($slug);
 
     // One tab stop, the arrow keys, the hint and the live line: resources/js/spa/lib/booking/time.test.ts.
-    $time = $this->get("/book/{$slug}/time")->assertBookingSee('Use the arrow keys to move between the days with free times, then press Enter.');
+    $time = $this->get("/book/{$slug}/time");
 
-    expect(collect(bookingProps($time)['grouped'])->flatten(1)->count())->toBeGreaterThan(1);
+    expect(bookingScreen($time)['screen'])->toBe('time')
+        ->and(collect(bookingProps($time)['grouped'])->flatten(1)->count())->toBeGreaterThan(1);
 });
 
 it('labels every field on the details step and links each error to its field', function (): void {
@@ -214,8 +221,9 @@ it('labels every field on the details step and links each error to its field', f
     publicFlowNewDetails($slug, 'Rami Khoury', 'abc');
 
     // The labels, hints and error links: resources/js/spa/lib/booking/details.test.ts.
-    $details = $this->get("/book/{$slug}/details")->assertBookingSee('Full name', __('booking.details.phone_label'));
-    expect(bookingProps($details)['errors'])->toHaveKey('phone');
+    $details = $this->get("/book/{$slug}/details");
+    expect(bookingProps($details))->toMatchArray(['returning' => false, 'locked' => false])
+        ->and(bookingProps($details)['errors'])->toHaveKey('phone');
 });
 
 it('serves unknown map URLs through the public SPA host', function (): void {

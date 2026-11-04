@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { box, curvedPath, layoutArms, pointOnCircle, pointOnRectToward } from '@site/marketing/about/connectionMap';
 import { smoothPathThrough, threadPoints } from '@site/marketing/home/heroThread';
-import { INERTIA_STOP, inertiaSteps, nearestIndex, normalize, shortestDelta, spokeTransform, targetRotation, wrapIndex } from '@site/marketing/home/wheelMath';
+import { nearestIndex, normalize, shortestDelta, spokeTransform, targetRotation, wrapIndex } from '@site/marketing/home/wheelMath';
 import { describeRegistry } from '../testing/contract';
 import { registry } from './marketing';
 
@@ -78,14 +78,6 @@ describe('Home feature wheel', () => {
     it('turns to a spoke the short way, plus whole spins', () => {
         expect(targetRotation(0, 7, 8)).toBe(45);
         expect(targetRotation(0, 2, 8, 2)).toBe(-90 + 720);
-    });
-
-    it('decays a fling by 5% a frame until it stops', () => {
-        const steps = inertiaSteps(10);
-
-        expect(steps[0]).toBeCloseTo(9.5);
-        expect(Math.abs(steps[steps.length - 1])).toBeLessThan(INERTIA_STOP);
-        expect(inertiaSteps(0.05)).toEqual([]);
     });
 
     it('positions a spoke at a CSS radius and keeps it upright', () => {

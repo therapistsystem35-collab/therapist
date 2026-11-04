@@ -9,7 +9,7 @@
 - Phone-only guardian dedup with no name check (`GuardianService::resolveOrCreateGuardian()`) — test creating a patient with a guardian phone that matches an existing, unrelated `users` row; confirm this doesn't silently attach a stranger as a child's guardian with zero warning to the creating therapist.
 - Existing-user dedup flow (4-state modal) — confirm a therapist can't use this flow to fish for whether a given phone number exists in the system under a different therapist (information disclosure via a "match found" vs "no match" signal), beyond what dedup is intentionally meant to reveal.
 - Email edit rules — confirm a therapist truly cannot overwrite an already-set patient email (read-only once set, per the resolved rule table), by attempting it via a crafted request even if the UI hides the field.
-- `#[Locked]` on public Livewire ID properties (`$editingMedicationId`, `$deletingDocumentId`, etc.) — spot-check a few of these on this page for the convention.
+- IDs the page sends (medication, document, etc.) are `EncryptedId`s and the server re-authorizes every request — spot-check a few of these on this page for the convention.
 
 ## 🎨 UI
 

@@ -4,8 +4,12 @@ import { Input } from '@/components/common/Input';
 import { Select } from '@/components/common/Select';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
+import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
+import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { SettingsSection } from '@/components/common/SettingsSection';
+import { Text } from '@/components/common/Text';
+import { Cluster } from '@/components/common/layout/layout';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';
@@ -51,6 +55,11 @@ export function CategoriesPanel() {
     },
     onError: (error) => toast({ title: axiosMessage(error) || 'Cannot be deleted — this category has transactions.', status: 'danger' }),
   });
+  const columns = categoryColumns(
+    type,
+    (row) => { setError(''); setDraft({ id: row.id, name: row.name }); },
+    (row) => setPendingDelete(row),
+  );
 
   return (
     <SettingsSection title={t('physio.settings_categories_tab.categories')} description={t('physio.settings_categories_tab.manage_income_and_expense_categories_used_in')}>
@@ -61,27 +70,28 @@ export function CategoriesPanel() {
             <option value="expense">{t('physio.settings_categories_tab.expense')}</option>
           </Select>
           <Button variant="secondary" type="button" onClick={() => { setError(''); setDraft({ id: '', name: '' }); }}>
-            <span>{t('physio.settings_categories_tab.add_category')}</span>
+            {t('physio.settings_categories_tab.add_category')}
           </Button>
         </div>
-          <p>{t('physio.settings_categories_tab.swipe_horizontally_to_see_all_columns')}</p>
-          <div>
-            <table>
-              <thead><tr><th>{t('physio.settings_categories_tab.name')}</th><th>{t('physio.settings_categories_tab.type')}</th><th>{t('physio.settings_categories_tab.source')}</th><th>{t('physio.settings_categories_tab.transactions')}</th><th>{t('physio.settings_categories_tab.actions')}</th></tr></thead>
-              <tbody>
-                {custom.map((row) => <CategoryRow key={row.id} row={row} type={type} onEdit={() => { setError(''); setDraft({ id: row.id, name: row.name }); }} onDelete={() => setPendingDelete(row)} />)}
-                {preview.map((row) => <CategoryRow key={row.id} row={row} type={type} />)}
-                {showLocked && overflow.map((row) => <CategoryRow key={row.id} row={row} type={type} />)}
-              </tbody>
-            </table>
-          </div>
-          {overflow.length > 0 && <Button variant="secondary" type="button" onClick={() => setShowLocked((current) => !current)}><span>{showLocked ? 'Show fewer' : `Show ${overflow.length} more`}</span></Button>}
+        <DataTable
+          columns={columns}
+          rows={[...custom, ...preview, ...(showLocked ? overflow : [])]}
+          loading={categories.isPending}
+          rowKey={(row) => row.id}
+        />
+        {overflow.length > 0 && (
+          <Cluster>
+            <Button variant="secondary" type="button" onClick={() => setShowLocked((current) => !current)}>{showLocked ? 'Show fewer' : `Show ${overflow.length} more`}</Button>
+          </Cluster>
+        )}
       <FormModal title={draft?.id ? 'Edit category' : 'Add category'} dialogId="category-form" open={draft !== null} locked={save.isPending} onClose={() => { if (!save.isPending) setDraft(null); }}>
         <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
           <Field id="category-name" label={t('physio.settings_categories_tab.name')} required error={error}>
             <Input id="category-name" required maxLength={100} value={draft?.name ?? ''} onChange={(event) => setDraft((current) => current ? { ...current, name: event.target.value } : current)} />
           </Field>
-          <div><Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_categories_tab.save_category')}</Button></div>
+          <Cluster>
+            <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_categories_tab.save_category')}</Button>
+          </Cluster>
         </form>
       </FormModal>
       <ConfirmModal title={t('physio.settings_categories_tab.delete_category')} variant="alert" dialogId="category-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending}>
@@ -92,23 +102,40 @@ export function CategoriesPanel() {
   );
 }
 
-function CategoryRow({ row, type, onEdit, onDelete }: { row: Category; type: string; onEdit?: () => void; onDelete?: () => void }) {
-  const name = row.name.length > 40 ? `${row.name.slice(0, 40)}…` : row.name;
-  return (
-    <tr>
-      <td data-label={t('physio.settings_categories_tab.name')} title={row.name}>{name}</td>
-      <td data-label={t('physio.settings_categories_tab.type')}><span>{type === 'expense' ? t('physio.settings_categories_tab.expense') : t('physio.settings_categories_tab.income')}</span></td>
-      <td data-label={t('physio.settings_categories_tab.source')}>{row.isSystem ? <span>{t('physio.settings_categories_tab.system')}</span> : <span>{t('physio.settings_categories_tab.custom')}</span>}</td>
-      <td data-label={t('physio.settings_categories_tab.transactions')}>{row.transactionCount.toLocaleString()}</td>
-      <td data-label={t('physio.settings_categories_tab.actions')}>
-        {row.isSystem ? <span>{t('physio.settings_categories_tab.locked')}</span> : (
-          <div>
-            <Button variant="secondary" type="button" onClick={onEdit}><span>{t('physio.settings_categories_tab.edit')}</span></Button>
-            <Button variant="danger" type="button" onClick={onDelete}><span>{t('physio.settings_categories_tab.delete_2')}</span></Button>
-          </div>
-        )}
-      </td>
-    </tr>
-  
-  );
+function categoryColumns(type: string, onEdit: (row: Category) => void, onDelete: (row: Category) => void): DataTableColumn<Category>[] {
+  return [
+    {
+      key: 'name',
+      header: t('physio.settings_categories_tab.name'),
+      render: (row) => <Text as="span" title={row.name}>{row.name.length > 40 ? `${row.name.slice(0, 40)}…` : row.name}</Text>,
+    },
+    {
+      key: 'type',
+      header: t('physio.settings_categories_tab.type'),
+      hideBelow: 'lg',
+      render: () => (type === 'expense' ? t('physio.settings_categories_tab.expense') : t('physio.settings_categories_tab.income')),
+    },
+    {
+      key: 'source',
+      header: t('physio.settings_categories_tab.source'),
+      render: (row) => <Badge tone={row.isSystem ? 'neutral' : 'success'}>{row.isSystem ? t('physio.settings_categories_tab.system') : t('physio.settings_categories_tab.custom')}</Badge>,
+    },
+    {
+      key: 'transactions',
+      header: t('physio.settings_categories_tab.transactions'),
+      align: 'end',
+      render: (row) => row.transactionCount.toLocaleString(),
+    },
+    {
+      key: 'actions',
+      header: t('physio.settings_categories_tab.actions'),
+      align: 'end',
+      render: (row) => row.isSystem ? <Text as="span" tone="muted">{t('physio.settings_categories_tab.locked')}</Text> : (
+        <Cluster>
+          <Button variant="secondary" size="sm" type="button" onClick={() => onEdit(row)}>{t('physio.settings_categories_tab.edit')}</Button>
+          <Button variant="danger" size="sm" type="button" onClick={() => onDelete(row)}>{t('physio.settings_categories_tab.delete_2')}</Button>
+        </Cluster>
+      ),
+    },
+  ];
 }

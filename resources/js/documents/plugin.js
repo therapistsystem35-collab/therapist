@@ -2,7 +2,7 @@ import { build, transform } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-/** Host documents App\Core\Spa\SpaDocument serves (8-react-only-frontend-plan.md S2). */
+/** Host documents App\Core\Spa\SpaDocument serves. */
 export const DOCUMENTS = ['app', 'auth', 'booking', 'public', 'site'];
 
 const BOOT_PLACEHOLDER = '<!--app-boot-->';

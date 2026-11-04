@@ -11,8 +11,6 @@ declare(strict_types=1);
 | "❌ Forbidden: Inline style=\"\" attributes"
 | "✅ Stack: Tailwind CSS utility classes + scoped CSS in public/css/filament/ + CSS variables"
 |
-| Source: docs/[01] Checkpoints/inline-styles/[01] phased-inline-styles-cleanup-plan.md
-|
 | Enforces:
 | 1. Scans `resources/views/` recursively for raw HTML `style=""` attributes.
 | 2. Ignores exempt paths where inline CSS is strictly mandated by engines:

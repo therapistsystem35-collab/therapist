@@ -15,6 +15,7 @@ import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { DetailHeader } from '@/components/common/layout/DetailHeader';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { api } from '../../lib/api/client';
@@ -297,7 +298,7 @@ export function CaseDetailPage() {
       tooltipBorder: '',
     },
   );
-  const points = detail?.pain.points ?? [];
+  const points = useMemo(() => detail?.pain.points ?? [], [detail]);
   const chartConfig = useMemo(() => painChartConfig(points, theme), [points, theme]);
   const hasChart = detail?.pain.hasChart === true;
   useLayoutEffect(() => {
@@ -398,6 +399,10 @@ export function CaseDetailPage() {
         ]}
       />
 
+      {detailQuery.isError && detail === undefined ? (
+        <ErrorState onRetry={() => void detailQuery.refetch()} retrying={detailQuery.isFetching} />
+      ) : null}
+
       {detail ? (
         <>
           <DetailHeader
@@ -476,7 +481,9 @@ export function CaseDetailPage() {
           setViewingSession(null);
         }}
       >
-        {exercises === undefined ? (
+        {exercisesQuery.isError && exercises === undefined ? (
+          <ErrorState size="compact" onRetry={() => void exercisesQuery.refetch()} retrying={exercisesQuery.isFetching} />
+        ) : exercises === undefined ? (
           <EmptyState title={t('patient.case_detail_page.select_a_session')} description={t('patient.case_detail_page.choose_exercises_on_a_session_row_to_load')} icon={CalendarDaysIcon} size="compact" />
         ) : (
           <div className="flex flex-col gap-4">

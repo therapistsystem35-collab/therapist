@@ -27,26 +27,29 @@ type GeneralForm = {
   whatsapp_reminders_enabled: boolean;
 };
 
+type NotificationsForm = { payment_reminder: boolean; expiry_reminders: boolean };
+
 type SettingsPayload = {
   data: {
     formGeneral: GeneralForm;
-    formNotifications: { payment_reminder: boolean; expiry_reminders: boolean };
+    formNotifications: NotificationsForm;
     formActivationLimits: { activation_sends_per_therapist_per_hour: number; activation_sends_per_patient_per_15min: number };
     formProfile: { email: string; phone: string };
     phone_countries: PhoneCountryOption[];
   };
 };
 
-type SaveTarget = 'general' | 'profile' | 'activation';
+type SaveTarget = 'general' | 'notifications' | 'profile' | 'activation';
 
 const SECTION_LABEL: Record<SaveTarget, string> = {
   general: 'General Settings',
+  notifications: 'Notifications',
   profile: 'Profile',
   activation: 'Activation limits',
 };
 
 /**
- * System settings. Notification toggles and their Save button stay disabled. Backup streams the existing dump.
+ * System settings. Only expiry reminders have a sender, so the other notification toggles stay disabled. Backup streams the existing dump.
  */
 export function SystemSettingsPage() {
   usePageMeta({ title: 'Settings', breadcrumbs: [{ url: null, label: 'Settings' }] });
@@ -58,6 +61,7 @@ export function SystemSettingsPage() {
 
   const loaded = useRef(false);
   const [general, setGeneral] = useState<GeneralForm | null>(null);
+  const [notifications, setNotifications] = useState<NotificationsForm | null>(null);
   const [profile, setProfile] = useState({ email: '', phone: '' });
   const [limits, setLimits] = useState({ activation_sends_per_therapist_per_hour: 30, activation_sends_per_patient_per_15min: 3 });
   const [password, setPassword] = useState('');
@@ -75,6 +79,7 @@ export function SystemSettingsPage() {
     }
     loaded.current = true;
     setGeneral(settings.data.data.formGeneral);
+    setNotifications(settings.data.data.formNotifications);
     setProfile(settings.data.data.formProfile);
     setLimits(settings.data.data.formActivationLimits);
   }, [settings.data]);
@@ -83,6 +88,21 @@ export function SystemSettingsPage() {
     mutationFn: async () => (await api.put('/admin/settings/general', { formGeneral: general })).data as { title: string; data: { formGeneral: GeneralForm } },
     onSuccess: (payload) => {
       setGeneral(payload.data.formGeneral);
+      setErrors({});
+      setPending(null);
+      toast({ title: payload.title, status: 'success' });
+    },
+    onError: (error) => {
+      setErrors(fieldErrors(error));
+      failureToast(error);
+      setPending(null);
+    },
+  });
+
+  const saveNotifications = useMutation({
+    mutationFn: async () => (await api.put('/admin/settings/notifications', { formNotifications: notifications })).data as { title: string; data: NotificationsForm },
+    onSuccess: (payload) => {
+      setNotifications(payload.data);
       setErrors({});
       setPending(null);
       toast({ title: payload.title, status: 'success' });
@@ -169,9 +189,8 @@ export function SystemSettingsPage() {
     },
   });
 
-  const saving = saveGeneral.isPending || saveProfile.isPending || saveLimits.isPending;
-  const loading = settings.isPending || general === null;
-  const notifications = settings.data?.data.formNotifications;
+  const saving = saveGeneral.isPending || saveNotifications.isPending || saveProfile.isPending || saveLimits.isPending;
+  const loading = settings.isPending || general === null || notifications === null;
   const countries = settings.data?.data.phone_countries ?? [];
 
   const requestSave = (event: FormEvent<HTMLFormElement>, target: SaveTarget) => {
@@ -185,6 +204,8 @@ export function SystemSettingsPage() {
   const confirmSave = () => {
     if (pending === 'general') {
       saveGeneral.mutate();
+    } else if (pending === 'notifications') {
+      saveNotifications.mutate();
     } else if (pending === 'profile') {
       saveProfile.mutate();
     } else if (pending === 'activation') {
@@ -204,10 +225,18 @@ export function SystemSettingsPage() {
             <SettingsSection title={t('admin.system_settings.general_settings')}>
               <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'general')}>
                 <div className="grid gap-3">
-                  <Toggle id="maintenance-mode" label={t('admin.system_settings.maintenance_mode')} text={general.maintenance_mode ? 'On' : 'Off'} checked={general.maintenance_mode} onChange={(checked) => setGeneral({ ...general, maintenance_mode: checked })} />
-                  <Toggle id="tier-purchase-enabled" label={t('admin.system_settings.plans_purchasing')} text={general.plans_purchase_enabled ? 'On' : 'Off'} checked={general.plans_purchase_enabled} onChange={(checked) => setGeneral({ ...general, plans_purchase_enabled: checked })} />
-                  <Toggle id="waiting-list-enabled" label={t('admin.system_settings.show_waiting_list_on_homepage')} text={general.waiting_list_enabled ? 'On' : 'Off'} checked={general.waiting_list_enabled} onChange={(checked) => setGeneral({ ...general, waiting_list_enabled: checked })} />
-                  <Toggle id="whatsapp-reminders-enabled" label={t('admin.system_settings.whatsapp_reminders_activation_messages')} text={general.whatsapp_reminders_enabled ? 'On' : 'Off'} checked={general.whatsapp_reminders_enabled} onChange={(checked) => setGeneral({ ...general, whatsapp_reminders_enabled: checked })} />
+                  <Field id="maintenance-mode" label={t('admin.system_settings.maintenance_mode')}>
+                    <Switch id="maintenance-mode" checked={general.maintenance_mode} label={onOff(general.maintenance_mode)} onChange={(checked) => setGeneral({ ...general, maintenance_mode: checked })} />
+                  </Field>
+                  <Field id="tier-purchase-enabled" label={t('admin.system_settings.plans_purchasing')}>
+                    <Switch id="tier-purchase-enabled" checked={general.plans_purchase_enabled} label={onOff(general.plans_purchase_enabled)} onChange={(checked) => setGeneral({ ...general, plans_purchase_enabled: checked })} />
+                  </Field>
+                  <Field id="waiting-list-enabled" label={t('admin.system_settings.show_waiting_list_on_homepage')}>
+                    <Switch id="waiting-list-enabled" checked={general.waiting_list_enabled} label={onOff(general.waiting_list_enabled)} onChange={(checked) => setGeneral({ ...general, waiting_list_enabled: checked })} />
+                  </Field>
+                  <Field id="whatsapp-reminders-enabled" label={t('admin.system_settings.whatsapp_reminders_activation_messages')}>
+                    <Switch id="whatsapp-reminders-enabled" checked={general.whatsapp_reminders_enabled} label={onOff(general.whatsapp_reminders_enabled)} onChange={(checked) => setGeneral({ ...general, whatsapp_reminders_enabled: checked })} />
+                  </Field>
                 </div>
                 <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
               </form>
@@ -242,15 +271,19 @@ export function SystemSettingsPage() {
 
           <div className="flex flex-col gap-4">
             <SettingsSection title={t('admin.system_settings.notifications')}>
-              <form className="flex flex-col gap-4" onSubmit={(event) => event.preventDefault()}>
+              <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'notifications')}>
                 <div className="grid gap-3">
-                  <Toggle id="notice-payment" label={t('admin.system_settings.payment_reminders')} text="Coming soon" checked={notifications?.payment_reminder ?? true} disabled onChange={() => undefined} />
-                  <Toggle id="notice-expiry" label={t('admin.system_settings.expiry_reminders')} text="Coming soon" checked={notifications?.expiry_reminders ?? true} disabled onChange={() => undefined} />
+                  <Field id="notice-payment" label={t('admin.system_settings.payment_reminders')}>
+                    <Switch id="notice-payment" checked={notifications.payment_reminder} disabled label={t('admin.system_settings.coming_soon')} onChange={() => undefined} />
+                  </Field>
+                  <Field id="notice-expiry" label={t('admin.system_settings.expiry_reminders')} error={errors['formNotifications.expiry_reminders']}>
+                    <Switch id="notice-expiry" checked={notifications.expiry_reminders} label={onOff(notifications.expiry_reminders)} onChange={(checked) => setNotifications({ ...notifications, expiry_reminders: checked })} />
+                  </Field>
                   <Field id="notice-verification" label={t('admin.system_settings.verification_updates')}>
                     <Switch id="notice-verification" checked={false} disabled label={t('admin.system_settings.coming_soon')} onChange={() => undefined} />
                   </Field>
                 </div>
-                <Button type="button" variant="primary" disabled>{t('admin.system_settings.save')}</Button>
+                <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
               </form>
             </SettingsSection>
 
@@ -317,12 +350,8 @@ export function SystemSettingsPage() {
   );
 }
 
-function Toggle({ id, label, text, checked, disabled = false, onChange }: { id: string; label: string; text: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
-  return (
-    <Field id={id} label={label}>
-      <Switch id={id} checked={checked} disabled={disabled} label={text} onChange={onChange} />
-    </Field>
-  );
+function onOff(checked: boolean): string {
+  return checked ? t('admin.system_settings.on') : t('admin.system_settings.off');
 }
 
 function PasswordField({ id, label, value, shown, error, onChange, onToggle }: { id: string; label: string; value: string; shown: boolean; error?: string; onChange: (value: string) => void; onToggle: () => void }) {

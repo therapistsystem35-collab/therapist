@@ -35,9 +35,11 @@ it('shows the clinic phone in international format on the closed page as a tel b
     $therapist->update(['phone' => '+96171123456']);
     BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
 
-    $this->get("/book/{$slug}")
-        ->assertOk()
-        ->assertBookingSee('Not accepting online bookings', '+961 71 123 456', 'tel:+96171123456', 'Online booking', 'Powered by');
+    $closed = $this->get("/book/{$slug}")->assertOk();
+
+    expect(bookingScreen($closed)['screen'])->toBe('closed')
+        ->and(bookingProps($closed)['clinicPhone'])->toBe('+961 71 123 456')
+        ->and(bookingProps($closed)['clinicLinks']['call'])->toBe('tel:+96171123456');
 });
 
 // ─── Header, body, footer ──────────────────────────────────────────────────
@@ -47,26 +49,24 @@ it('has a white header with the therapist, the location and the language switch,
     $location->update(['name' => 'Hamra Clinic', 'address' => 'Hamra Street 5', 'maps_url' => null]);
 
     // The colours and the width of the shell: resources/js/spa/shells/BookingLayout.tsx.
-    $landing = $this->get("/book/{$slug}")->assertOk()->assertBookingSee(
-        $therapist->fullName(), 'Online booking', 'Hamra Clinic', 'Hamra Street 5',
-        'https://www.google.com/maps/search/?api=1&query=Hamra%20Street%205', 'Get directions', 'English', 'Arabic',
-    );
+    $landing = assertBookingScreen($this->get("/book/{$slug}")->assertOk(), 'landing', $therapist->fullName());
 
-    expect(bookingProps($landing)['therapist']['initials'])->toBe($therapist->initials());
+    expect(bookingProps($landing)['therapist']['initials'])->toBe($therapist->initials())
+        ->and(bookingProps($landing)['header'])->toMatchArray([
+            'mode' => 'auto',
+            'location' => ['id' => $location->id, 'name' => 'Hamra Clinic', 'address' => 'Hamra Street 5'],
+            'directions' => 'https://www.google.com/maps/search/?api=1&query=Hamra%20Street%205',
+        ]);
 });
 
 it('says Available at N locations in the header when several are offered', function (): void {
     [, , $slug] = publicFlowSetUp(capacities: [1, 1]);
 
-    $this->get("/book/{$slug}")->assertBookingSee('Available at 2 locations');
+    expect(bookingProps($this->get("/book/{$slug}"))['header'])->toMatchArray(['mode' => 'auto', 'location' => null, 'locationCount' => 2]);
 });
 
-it('has a footer with Powered by TheraLink and links to the existing Terms and Privacy pages', function (): void {
-    [, , $slug] = publicFlowSetUp();
-
-    // The footer links (/en/policies and #security-and-privacy): resources/js/spa/lib/booking/foundation.test.ts.
-    $this->get("/book/{$slug}")->assertBookingSee('Powered by', 'TheraLink', 'Terms', 'Privacy');
-
+it('links the footer Terms and Privacy to a page that exists', function (): void {
+    // The footer and its links (/en/policies and #security-and-privacy): resources/js/spa/lib/booking/foundation.test.ts.
     $this->get(url('/en/policies'))->assertOk();
 });
 
@@ -75,11 +75,15 @@ it('uses the same header and footer on the inactive page and the manage page', f
     createRequestPhone($therapist, '71 123 456');
     $created = createRequestSubmit($therapist, $location);
 
+    // One booking shell draws the header and footer of every screen (foundation.test.ts).
     foreach (['/book/ZZZZ-9999', '/booking/'.$created->plainToken, '/booking/'.str_repeat('z', 48)] as $path) {
-        $this->get($path)->assertBookingSee('Online booking', 'Powered by');
+        $page = $this->get($path);
+
+        expect($page->getContent())->toContain('data-portal="booking"')
+            ->and(bookingScreen($page)['screen'])->toBeString();
     }
 
-    $this->get('/booking/'.$created->plainToken)->assertBookingSee($therapist->fullName())->assertManageSee('Wednesday 4 November 2026');
+    assertBookingScreen($this->get('/booking/'.$created->plainToken), 'manage', $therapist->fullName(), 'Wednesday 4 November 2026');
 });
 
 // ─── Step 1 ────────────────────────────────────────────────────────────────
@@ -88,9 +92,11 @@ it('opens with two equal whole-card choices for a new or returning patient', fun
     [, , $slug] = publicFlowSetUp();
 
     // Two whole-card choices side by side: resources/js/spa/lib/booking/landing.test.ts.
-    $this->get("/book/{$slug}")->assertOk()
-        ->assertBookingSee('Are you a new or returning patient?', 'First time visiting', "I've been here before")
-        ->assertBookingDontSee('Step 1 of');
+    $landing = $this->get("/book/{$slug}")->assertOk();
+
+    expect(bookingScreen($landing)['screen'])->toBe('landing')
+        ->and(bookingStep($landing))->toBeNull()
+        ->and(bookingProps($landing)['typeNext'])->toHaveKeys(['new', 'returning']);
 });
 
 // ─── Later steps: progress, back, one primary button ───────────────────────
@@ -99,26 +105,28 @@ it('shows Step N of M, a thin progress bar, a Back link and one primary button o
     [, , $slug] = publicFlowSetUp();
     publicFlowPickSlot($slug);
 
-    $details = $this->get("/book/{$slug}/details")->assertOk()->assertBookingSee('Step 2 of 3', 'Back');
-    expect(bookingProps($details)['progress'])->toMatchArray(['step' => 2, 'total' => 3]);
+    $details = $this->get("/book/{$slug}/details")->assertOk();
+    expect(bookingProps($details)['progress'])->toMatchArray(['step' => 2, 'total' => 3, 'back' => '/book/'.$slug.'/time']);
 
     publicFlowNewDetails($slug);
-    $this->get("/book/{$slug}/review")->assertBookingSee('Step 3 of 3', 'Send request');
+    $review = $this->get("/book/{$slug}/review");
+    expect(bookingStep($review))->toBe(['step' => 3, 'total' => 3])
+        ->and(bookingProps($review)['summary']['type'])->toBe('new');
 });
 
 it('counts the location step only with several locations, and the code step only with codes on for a new patient', function (): void {
     [, , $slug] = publicFlowSetUp(capacities: [1, 1]);
     $this->get("/book/{$slug}");
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
-    $this->get("/book/{$slug}/location")->assertBookingSee('Step 1 of 4');
+    expect(bookingStep($this->get("/book/{$slug}/location")))->toBe(['step' => 1, 'total' => 4]);
 
     [, , $otpSlug] = publicFlowSetUp(otp: true);
     $this->get("/book/{$otpSlug}");
     $this->post("/book/{$otpSlug}/type", ['patient_type' => 'new']);
-    $this->get("/book/{$otpSlug}/time")->assertBookingSee('Step 1 of 4');
+    expect(bookingStep($this->get("/book/{$otpSlug}/time")))->toBe(['step' => 1, 'total' => 4]);
 
     $this->post("/book/{$otpSlug}/type", ['patient_type' => 'returning']);
-    $this->get("/book/{$otpSlug}/time")->assertBookingSee('Step 1 of 3');
+    expect(bookingStep($this->get("/book/{$otpSlug}/time")))->toBe(['step' => 1, 'total' => 3]);
 });
 
 // ─── Location step ─────────────────────────────────────────────────────────
@@ -130,11 +138,12 @@ it('lists locations as cards with address, next available day and directions', f
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
 
     // A card is the choice itself, with no Continue: resources/js/spa/lib/booking/location.test.ts.
-    $location = $this->get("/book/{$slug}/location")->assertOk()
-        ->assertBookingSee('Hamra Clinic', 'Hamra Street 5', 'Next available: Today, ', 'Get directions')
-        ->assertBookingDontSee('Continue');
+    $location = $this->get("/book/{$slug}/location")->assertOk();
+    $row = collect(bookingProps($location)['rows'])->firstWhere('location.id', $a->id);
 
-    expect(array_column(array_column(bookingProps($location)['rows'], 'location'), 'id'))->toContain($a->id);
+    expect($row['location'])->toMatchArray(['name' => 'Hamra Clinic', 'address' => 'Hamra Street 5'])
+        ->and($row['nextText'])->toStartWith('Today, ')
+        ->and(bookingProps($location)['directions'][$a->id])->not->toBeNull();
 });
 
 // ─── Date and time ─────────────────────────────────────────────────────────
@@ -144,14 +153,15 @@ it('shows a day strip with today marked, times as chips by part of day, and the 
     $this->get("/book/{$slug}");
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
 
-    $time = $this->get("/book/{$slug}/time?date=2026-11-04")->assertOk()
-        ->assertBookingSee('Available times, Wednesday 4 November', 'Morning', 'Afternoon', 'Evening');
-    $text = bookingPageText($time);
+    // The zone and length lines once above the chips: resources/js/spa/lib/booking/time.test.ts.
+    $time = $this->get("/book/{$slug}/time?date=2026-11-04")->assertOk();
+    $props = bookingProps($time);
 
-    expect(bookingProps($time)['date'])->toBe('2026-11-04')
-        ->and(collect(bookingProps($time)['calendar']['weeks'])->flatten(1)->firstWhere('today', true)['date'])->toBe('2026-11-02')
-        ->and(substr_count($text, 'Times are in Beirut time.'))->toBe(1)
-        ->and(substr_count($text, 'Session length: 60 min'))->toBe(1);
+    expect($props['date'])->toBe('2026-11-04')
+        ->and($props['dateCarbon']['day'])->toBe('Wednesday 4 November')
+        ->and(array_keys(array_filter($props['grouped'])))->toBe(['morning', 'afternoon', 'evening'])
+        ->and(collect($props['calendar']['weeks'])->flatten(1)->firstWhere('today', true)['date'])->toBe('2026-11-02')
+        ->and($props)->toMatchArray(['duration' => 60, 'zoneLabel' => 'Beirut time']);
 });
 
 it('greys out days with no times', function (): void {
@@ -176,11 +186,11 @@ it('says No times left this day and offers the next available day as a button', 
     $fake->shouldReceive('slotsForDate')->andReturn([]);
     app()->instance(IAvailabilityService::class, $fake);
 
-    $time = $this->get("/book/{$slug}/time?date=2026-11-03")
-        ->assertOk()
-        ->assertBookingSee('No times left this day. Try another day.', 'Next available day: Thursday 5 November');
+    $time = $this->get("/book/{$slug}/time?date=2026-11-03")->assertOk();
 
-    expect(bookingProps($time)['nextDate']['date'])->toBe('2026-11-05');
+    expect(array_filter(bookingProps($time)['grouped']))->toBe([])
+        ->and(bookingProps($time)['nextDate']['date'])->toBe('2026-11-05')
+        ->and(bookingProps($time)['nextDate']['carbon']['day'])->toBe('Thursday 5 November');
 });
 
 // ─── Details and code ──────────────────────────────────────────────────────
@@ -189,9 +199,10 @@ it('has a +961 country code select with a flag and the number field, and no code
     [, , $slug] = publicFlowSetUp();
     publicFlowPickSlot($slug);
 
-    $details = $this->get("/book/{$slug}/details")->assertOk()->assertBookingDontSee("We'll send a code on WhatsApp.");
+    $details = $this->get("/book/{$slug}/details")->assertOk();
 
-    expect(bookingProps($details)['countries'][0])->toBe(['code' => 'LB', 'dial' => '961', 'name' => 'Lebanon', 'example' => '71 123 456', 'flag' => 'https://flagcdn.com/24x18/lb.png'])
+    expect(bookingProps($details)['otp'])->toBeFalse()
+        ->and(bookingProps($details)['countries'][0])->toBe(['code' => 'LB', 'dial' => '961', 'name' => 'Lebanon', 'example' => '71 123 456', 'flag' => 'https://flagcdn.com/24x18/lb.png'])
         ->and(bookingScreen($details)['turnstile_enabled'])->toBeTrue();
 });
 
@@ -211,14 +222,15 @@ it('with codes on, sends the code and shows six code boxes, a plain fallback, th
     publicFlowPickSlot($slug);
     Queue::fake([SendBookingOtpJob::class]);
 
-    $this->get("/book/{$slug}/details")->assertBookingSee("We'll send a code on WhatsApp.", 'Send code');
+    expect(bookingProps($this->get("/book/{$slug}/details"))['otp'])->toBeTrue();
     publicFlowNewDetails($slug)->assertRedirect(route('booking.public.code', ['slug' => $slug]));
     Queue::assertPushed(SendBookingOtpJob::class);
 
     // One one-time-code field stands in for the six boxes: resources/js/spa/lib/booking/code.test.ts.
-    $code = $this->get("/book/{$slug}/code")->assertOk()->assertBookingSee('Enter the code', 'New code in 1:00', '+961 71 123 456', 'tel:+96171123456');
+    $code = assertBookingScreen($this->get("/book/{$slug}/code")->assertOk(), 'code');
 
-    expect(bookingProps($code)['cooldown'])->toBe(60);
+    expect(bookingProps($code))->toMatchArray(['cooldown' => 60, 'clinicPhone' => '+961 71 123 456'])
+        ->and(bookingProps($code)['clinicLinks']['call'])->toBe('tel:+96171123456');
 });
 
 it('with codes on, puts the number back in the field for Send a new code', function (): void {
@@ -238,16 +250,20 @@ it('shows one name field with the child hint for a new patient', function (): vo
     [, , $slug] = publicFlowSetUp();
     publicFlowPickSlot($slug);
 
-    $this->get("/book/{$slug}/details")->assertBookingSee('Full name', "Booking for a child? Enter the child's name.");
+    // The field and its child hint: resources/js/spa/lib/booking/details.test.ts.
+    expect(bookingProps($this->get("/book/{$slug}/details")))->toMatchArray(['returning' => false, 'locked' => false]);
 });
 
 it('shows the review summary card with date, time, length, therapist, location and patient', function (): void {
     [$therapist, [$location], $slug] = publicFlowSetUp();
     redesignToReview($slug);
 
-    $this->get("/book/{$slug}/review")
-        ->assertBookingSee('Wednesday 4 November 2026', '10:00 AM', '60 min', $therapist->fullName(), $location->name, 'Rami Khoury')
-        ->assertBookingSee('Get directions', 'I agree to the cancellation policy', 'Send request');
+    $review = assertBookingScreen($this->get("/book/{$slug}/review"), 'review', 'Wednesday 4 November 2026', '10:00 AM', $therapist->fullName(), $location->name, 'Rami Khoury');
+    $summary = bookingProps($review)['summary'];
+
+    expect($summary['duration'])->toBe(60)
+        ->and($summary['directions'])->not->toBeEmpty()
+        ->and($summary['type'])->toBe('new');
 });
 
 it('ends with a large check, the summary card, the manage link to save, a copy button and Call and WhatsApp the clinic', function (): void {
@@ -255,13 +271,11 @@ it('ends with a large check, the summary card, the manage link to save, a copy b
     redesignToReview($slug);
     $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''])->assertRedirect();
 
-    $done = $this->get("/book/{$slug}/done")
-        ->assertOk()
-        ->assertBookingSee('The clinic will contact you to confirm the time.', 'Wednesday 4 November 2026', 'Manage your booking')
-        ->assertBookingSee('Save this link to check or cancel your booking.', 'WhatsApp the clinic', 'https://wa.me/')
-        ->assertBookingDontSee('Details come on WhatsApp.');
+    $done = assertBookingScreen($this->get("/book/{$slug}/done")->assertOk(), 'done', 'Wednesday 4 November 2026');
 
-    expect(bookingProps($done)['manageUrl'])->toStartWith(url('/booking/'));
+    expect(bookingProps($done)['result']['status'])->toBe('pending')
+        ->and(bookingProps($done)['manageUrl'])->toStartWith(url('/booking/'))
+        ->and(bookingProps($done)['clinicLinks']['whatsApp'])->toStartWith('https://wa.me/');
 });
 
 // ─── Arabic ────────────────────────────────────────────────────────────────
@@ -269,9 +283,12 @@ it('ends with a large check, the summary card, the manage link to save, a copy b
 it('renders the redesigned pages right to left in Arabic with short Arabic copy and logical layout classes', function (): void {
     [$therapist, , $slug] = publicFlowSetUp();
 
-    $this->get("/book/{$slug}?lang=ar")->assertOk()->assertSee('dir="rtl"', false)->assertSee('lang="ar"', false)
-        ->assertBookingSee('الحجز عبر الإنترنت', 'هل أنت مريض جديد أم سابق؟', 'مدعوم من');
+    // The Arabic copy each screen draws: resources/js/spa/lib/booking/copy.test.ts.
+    $landing = $this->get("/book/{$slug}?lang=ar")->assertOk()->assertSee('dir="rtl"', false)->assertSee('lang="ar"', false);
+    expect(bookingScreen($landing))->toMatchArray(['screen' => 'landing', 'locale' => 'ar', 'dir' => 'rtl']);
 
     publicFlowPickSlot($slug);
-    $this->get("/book/{$slug}/time?lang=ar")->assertBookingSee('الخطوة 1 من 3', 'رجوع');
+    $time = $this->get("/book/{$slug}/time?lang=ar");
+    expect(bookingScreen($time)['locale'])->toBe('ar')
+        ->and(bookingStep($time))->toBe(['step' => 1, 'total' => 3]);
 });

@@ -6,7 +6,7 @@ import type { Direction, Locale, Registry } from '@renderer/registry/types';
 import { RenderContext } from '@renderer/render/context';
 
 /**
- * Browser side of a site page (App\Core\Render\SitePage, 8-react-only-frontend-plan.md S4.1).
+ * Browser side of a site page (App\Core\Render\SitePage).
  *
  * Builds the same tree the renderer did (render/templates.ts), so `hydrateRoot` adopts the
  * server markup. When the renderer was down (`ssr: false`) the body is empty and the page

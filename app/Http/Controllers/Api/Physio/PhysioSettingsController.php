@@ -19,8 +19,9 @@ use App\Domains\Booking\DTO\UpdateBookingSettingsData;
 use App\Domains\Booking\Interface\IBookingBlockRepository;
 use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\IWorkingHoursRepository;
-use App\Domains\Booking\Services\BookingLinkBuilder;
+use App\Domains\Booking\Presentation\BookingPageStatusData;
 use App\Domains\Booking\Services\BookingSetupService;
+use App\Domains\Booking\Support\BookingLinkBuilder;
 use App\Domains\Booking\Support\BookingQrCode;
 use App\Domains\Exercises\Actions\SetDefaultLibraryModeAction;
 use App\Domains\Exercises\DTO\SetDefaultLibraryModeData;
@@ -434,6 +435,7 @@ final class PhysioSettingsController
             'locations' => $this->bookingLocations($user),
             'hours' => $this->bookingHours($user),
             'blocks' => $this->bookingBlocks($user),
+            'page_status' => app(BookingPageStatusData::class)->for($user),
         ]]);
     }
 

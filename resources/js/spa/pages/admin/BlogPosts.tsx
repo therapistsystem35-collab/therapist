@@ -7,6 +7,7 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
@@ -155,20 +156,24 @@ export function BlogPostsPage() {
         }
       />
 
-      <DataTable
-        columns={columns}
-        rows={rows}
-        rowKey={(row) => row.id}
-        loading={list.isPending || list.isFetching}
-        empty={
-          <EmptyState
-            icon={NewspaperIcon}
-            title={filtered ? 'No matching blog posts' : 'No blog posts yet'}
-            description={filtered ? 'Try a different search or filter.' : 'Posts appear on the public blog at /en/blog once they are published.'}
-            actions={filtered ? undefined : <PanelLink to="/admin-dashboard/blog-posts/create"><Button type="button" variant="primary">{t('admin.blog_posts.write_your_first_post')}</Button></PanelLink>}
-          />
-        }
-      />
+      {list.isError && list.data === undefined ? (
+        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          loading={list.isPending || list.isFetching}
+          empty={
+            <EmptyState
+              icon={NewspaperIcon}
+              title={filtered ? 'No matching blog posts' : 'No blog posts yet'}
+              description={filtered ? 'Try a different search or filter.' : 'Posts appear on the public blog at /en/blog once they are published.'}
+              actions={filtered ? undefined : <PanelLink to="/admin-dashboard/blog-posts/create"><Button type="button" variant="primary">{t('admin.blog_posts.write_your_first_post')}</Button></PanelLink>}
+            />
+          }
+        />
+      )}
 
       {meta && meta.last_page > 1 ? (
         <Pagination

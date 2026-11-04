@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Physio;
 
-use App\Core\Spa\TemplateManagementHold;
 use App\Core\Support\EncryptedId;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
 use App\Domains\Templates\DTO\UpdateCustomTemplateData;
@@ -35,7 +34,6 @@ final class PhysioTemplateEditorController
     public function show(Request $request): JsonResponse
     {
         $userId = $this->therapistId($request);
-        $this->assertOpen();
         $encoded = $request->query('template_id');
         if (! is_string($encoded) || $encoded === '') {
             Gate::authorize('create', Template::class);
@@ -53,7 +51,6 @@ final class PhysioTemplateEditorController
     public function store(Request $request): JsonResponse
     {
         $userId = $this->therapistId($request);
-        $this->assertOpen();
         $encoded = $request->input('template_id');
         $existing = null;
         if (is_string($encoded) && $encoded !== '') {
@@ -202,11 +199,6 @@ final class PhysioTemplateEditorController
         abort_unless($user instanceof User && $user->isPhysioTherapist(), 403);
 
         return (int) $user->id;
-    }
-
-    private function assertOpen(): void
-    {
-        abort_if(TemplateManagementHold::active(), 403, 'Template management is temporarily unavailable.');
     }
 
     private function blank(mixed $value): ?string

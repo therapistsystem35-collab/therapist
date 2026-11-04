@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import {
   BanknoteIcon,
   ChevronRightIcon,
@@ -25,6 +25,7 @@ import { Card } from '@/components/common/Card';
 import { DataTable } from '@/components/common/DataTable';
 import { Drawer } from '@/components/common/Drawer';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { List, ListRow } from '@/components/common/List';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
@@ -84,24 +85,17 @@ function badgeTone(variant: string): BadgeTone {
   return BADGES.has(variant) ? (variant as BadgeTone) : 'neutral';
 }
 
+function subscribePresence(onChange: () => void): () => void {
+  window.addEventListener('theralink:presence-online', onChange);
+  return () => window.removeEventListener('theralink:presence-online', onChange);
+}
+
+function readPresence(): Presence | null {
+  return window.__theralinkPresenceOnline ?? null;
+}
+
 function usePresence(): Presence | null {
-  const [detail, setDetail] = useState<Presence | null>(window.__theralinkPresenceOnline ?? null);
-
-  useEffect(() => {
-    const onPresence = (event: Event) => {
-      const next = (event as CustomEvent<Presence>).detail;
-      if (next && typeof next === 'object') {
-        setDetail(next);
-      }
-    };
-    window.addEventListener('theralink:presence-online', onPresence);
-    if (window.__theralinkPresenceOnline) {
-      setDetail(window.__theralinkPresenceOnline);
-    }
-    return () => window.removeEventListener('theralink:presence-online', onPresence);
-  }, []);
-
-  return detail;
+  return useSyncExternalStore(subscribePresence, readPresence, () => null);
 }
 
 /**
@@ -135,6 +129,19 @@ export function AdminDashboard() {
   const data = dashboard.data;
   const loading = dashboard.isPending;
   const accountRows: OnlineAccount[] = (accounts.data ?? []).map((row, index) => ({ ...row, nb: index + 1 }));
+  const accountsFailed = accounts.isError && accounts.data === undefined;
+
+  if (dashboard.isError && dashboard.data === undefined) {
+    return (
+      <Page>
+        <PageHeader
+          title={t('admin.dashboard.admin_dashboard')}
+          subtitle="Central control center for therapists, patients, billing, storage, and platform health."
+        />
+        <ErrorState onRetry={() => void dashboard.refetch()} retrying={dashboard.isFetching} />
+      </Page>
+    );
+  }
 
   return (
     <Page>
@@ -157,8 +164,9 @@ export function AdminDashboard() {
       <Drawer open={sheetOpen} title={t('admin.dashboard.online_accounts')} onClose={() => setSheetOpen(false)}>
         <div className="flex flex-col gap-3">
           <p>{t('admin.dashboard.admins_and_therapists_connected_now')}</p>
-          {accounts.isFetching ? <p>{t('admin.dashboard.loading')}</p> : null}
-          {!accounts.isFetching && accountRows.length === 0 ? (
+          {accounts.isFetching && !accountsFailed ? <p>{t('admin.dashboard.loading')}</p> : null}
+          {accountsFailed ? <ErrorState size="compact" onRetry={() => void accounts.refetch()} retrying={accounts.isFetching} /> : null}
+          {!accounts.isFetching && !accountsFailed && accountRows.length === 0 ? (
             <EmptyState title={t('admin.dashboard.no_admins_or_therapists_connected')} icon={UsersIcon} size="compact" />
           ) : null}
           {!accounts.isFetching && accountRows.length > 0 ? (

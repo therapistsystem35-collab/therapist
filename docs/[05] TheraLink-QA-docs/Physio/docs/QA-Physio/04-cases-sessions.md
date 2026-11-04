@@ -21,7 +21,7 @@ Case (`Injury` model, UI always "Case") lifecycle, `WorkoutSession` records, exe
 
 ## ⚡ Performance
 
-- Case timeline view — confirm sessions-sorted-newest-first with pain-trend summary (requires ≥2 completed sessions with pain data) doesn't recompute the full trend on every Livewire round-trip; should be cached or computed once per load, not per keystroke on an unrelated field.
+- Case timeline view — confirm sessions-sorted-newest-first with pain-trend summary (requires ≥2 completed sessions with pain data) doesn't recompute the full trend on every refetch or re-render; should be cached or computed once per load, not per keystroke on an unrelated field.
 - Case Detail page load — confirm the two-column layout's data (sessions, documents, assessments) loads without N+1 (e.g. one query per session to fetch its assigned exercises, rather than an eager-loaded batch).
 - `first_visit_date` auto-populate check — confirm this doesn't add a redundant extra query on every single case/session creation just to check "is this the first one," if a simpler indexed check or cached flag could answer it.
 - Export a case report for a case with many sessions and full assessment history — confirm PDF generation stays fast and doesn't load unnecessary unrelated data (e.g. other cases for the same patient) into the export context.

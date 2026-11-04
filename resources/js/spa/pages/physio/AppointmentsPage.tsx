@@ -15,9 +15,10 @@ import { Alert } from '@/components/common/Alert';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { Drawer } from '@/components/common/Drawer';
 import { EmptyState } from '@/components/common/EmptyState';
-import { Stack } from '@/components/common/layout/layout';
+import { Cluster, Stack } from '@/components/common/layout/layout';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
+import { toast } from '../../lib/toast/toast';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { DatePicker } from '@/components/common/DatePicker';
@@ -36,7 +37,9 @@ type Detail = {
   typeClass: string;
   locationLabel: string;
   statusLabel: string;
+  statusValue: string;
   displayStatusValue: string;
+  canRevertToScheduled: boolean;
   phone: string | null;
   phoneDisplay: string | null;
   notes: string | null;
@@ -78,6 +81,8 @@ type RequestRow = {
   locationName: string;
   phone: string;
   conflictText: string | null;
+  strikes: number;
+  strikesLabel: string;
   canAccept: boolean;
   needsChoice: boolean;
   timeLeft: string;
@@ -97,6 +102,15 @@ type BookingForm = {
   selectedPatientId: string;
   newPatient: string;
 };
+
+type AppointmentStatusChoice = 'completed' | 'missed' | 'cancelled' | 'scheduled';
+
+const STATUS_ACTIONS: { status: AppointmentStatusChoice; label: string }[] = [
+  { status: 'completed', label: 'complete' },
+  { status: 'missed', label: 'missed' },
+  { status: 'cancelled', label: 'cancel' },
+  { status: 'scheduled', label: 'scheduled' },
+];
 
 type Filters = { status: string; location: string; source: string; patient: string; guest: string };
 
@@ -247,6 +261,28 @@ export function AppointmentsPage(): ReactNode {
       refetch();
     },
     onError: (reason: unknown) => setError(firstError(reason)),
+  });
+
+  const setStatus = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: AppointmentStatusChoice }) => {
+      await api.post(`/physio/calendar/appointments/${encodeURIComponent(id)}/status`, { status });
+      return status;
+    },
+    onSuccess: (status) => {
+      setDetail(null);
+      toast({ title: t(`physio.appointment_status.done_${status}`), status: 'success' });
+      refetch();
+    },
+    onError: (reason: unknown) => toast({ title: firstError(reason), status: 'danger' }),
+  });
+
+  const resetStrikes = useMutation({
+    mutationFn: async (id: string) => (await api.post<{ message: string }>(`/physio/booking-requests/${encodeURIComponent(id)}/reset-strikes`)).data,
+    onSuccess: async (result) => {
+      toast({ title: result.message, status: 'success' });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.physio.bookingRequests });
+    },
+    onError: (reason: unknown) => toast({ title: firstError(reason), status: 'danger' }),
   });
 
   const accept = useMutation({
@@ -516,7 +552,22 @@ export function AppointmentsPage(): ReactNode {
               ]}
             />
             {detail.timezoneMismatchNote ? <Alert tone="warning">{detail.timezoneMismatchNote}</Alert> : null}
-            <Button variant="danger" type="button" onClick={() => setPendingDelete(detail)}>{t('physio.appointments_page.delete')}</Button>
+            <Cluster>
+              {STATUS_ACTIONS
+                .filter((action) => detail.statusValue !== action.status && (action.status !== 'scheduled' || detail.canRevertToScheduled))
+                .map((action) => (
+                  <Button
+                    key={action.status}
+                    variant={action.status === 'completed' ? 'primary' : 'secondary'}
+                    type="button"
+                    disabled={setStatus.isPending}
+                    busy={setStatus.isPending && setStatus.variables?.status === action.status}
+                    busyLabel={t('physio.appointment_status.updating')}
+                    onClick={() => setStatus.mutate({ id: detail.id, status: action.status })}
+                  >{t(`physio.appointment_status.${action.label}`)}</Button>
+                ))}
+              <Button variant="danger" type="button" disabled={setStatus.isPending} onClick={() => setPendingDelete(detail)}>{t('physio.appointments_page.delete')}</Button>
+            </Cluster>
           </Stack>
         ) : null}
       </FormModal>
@@ -532,6 +583,10 @@ export function AppointmentsPage(): ReactNode {
                 <p>{row.typeLabel} · {row.dateLabel} · {row.timeLabel} · {row.durationLabel}</p>
                 {row.locationName ? <p>{row.locationName}</p> : null}
                 {row.conflictText ? <p>{row.conflictText}</p> : null}
+                <Cluster>
+                  <p>{t('physio.appointment_status.missed_bookings')}: {row.strikesLabel}</p>
+                  {row.strikes > 0 ? <Button variant="secondary" size="sm" type="button" disabled={resetStrikes.isPending} onClick={() => resetStrikes.mutate(row.id)}>{t('physio.appointment_status.reset')}</Button> : null}
+                </Cluster>
                 <p>{row.timeLeft}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   {row.canAccept ? <Button variant="primary" type="button" onClick={() => (row.needsChoice ? setAccepting(row) : accept.mutate(row))}>{t('physio.appointments_page.accept')}</Button> : null}

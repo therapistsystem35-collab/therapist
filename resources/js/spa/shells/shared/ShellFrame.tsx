@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
+import { ErrorState } from '@/components/common/ErrorState';
 import { CssGate } from '@/components/common/loading/CssGate';
 import { Toaster } from '@/components/common/Toaster';
 import { useMe } from '../../lib/auth/useMe';
@@ -31,7 +32,7 @@ export function ShellFrame({ panel, brand, children }: { panel: Panel; brand: st
 }
 
 function ShellFrameInner({ panel, brand, children }: { panel: Panel; brand: string; children: (shell: ShellData) => ReactNode }) {
-  const { data: shell } = useShell(panel);
+  const { data: shell, isError: shellFailed, isFetching: shellFetching, refetch: refetchShell } = useShell(panel);
   const { data: me } = useMe();
   const meta = useCurrentPageMeta();
   const location = useLocation();
@@ -43,13 +44,15 @@ function ShellFrameInner({ panel, brand, children }: { panel: Panel; brand: stri
     document.title = documentTitle(meta.title, brand);
   }, [meta.title, brand]);
 
-  // First paint done: drop the FOUC curtain set by css-gate-critical.
+  // First paint done (or failed): drop the FOUC curtain set by css-gate-critical.
   useEffect(() => {
-    if (shell) {
+    if (shell || shellFailed) {
       document.documentElement.classList.remove('tl-css-pending');
+    }
+    if (shell) {
       bootRum(panel);
     }
-  }, [shell, panel]);
+  }, [shell, shellFailed, panel]);
 
   useEffect(() => {
     if (firstLocation.current) {
@@ -60,7 +63,14 @@ function ShellFrameInner({ panel, brand, children }: { panel: Panel; brand: stri
   }, [location.pathname]);
 
   if (!shell) {
-    return <CssGate state="active" />;
+    return shellFailed ? (
+      <>
+        <CssGate state="hidden" />
+        <ErrorState fullPage onRetry={() => void refetchShell()} retrying={shellFetching} />
+      </>
+    ) : (
+      <CssGate state="active" />
+    );
   }
 
   return (

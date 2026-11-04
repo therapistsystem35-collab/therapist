@@ -13,6 +13,7 @@ import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/common/Badge';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { List, ListRow } from '@/components/common/List';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { api } from '../../lib/api/client';
@@ -60,10 +61,20 @@ export function PhysioDashboardPage() {
     queryFn: async () => (await api.get<DashboardPayload>('/physio/dashboard')).data,
   });
   const data = dashboard.data;
+  const header = <PageHeader title={data?.greeting ?? 'Welcome back'} subtitle="Ready to help your patients today?" />;
+
+  if (dashboard.isError && data === undefined) {
+    return (
+      <Page>
+        {header}
+        <ErrorState onRetry={() => void dashboard.refetch()} retrying={dashboard.isFetching} />
+      </Page>
+    );
+  }
 
   return (
     <Page>
-      <PageHeader title={data?.greeting ?? 'Welcome back'} subtitle="Ready to help your patients today?" />
+      {header}
       <StatGrid>
         <StatCard label={t('physio.dashboard_page.today_s_appointments')} value={(data?.stats.today ?? 0).toLocaleString()} delta="All statuses" icon={<CalendarDaysIcon />} />
         <StatCard label={t('physio.dashboard_page.upcoming_sessions')} value={(data?.stats.remaining_week ?? 0).toLocaleString()} delta="This week" tone="success" icon={<ClockIcon />} />

@@ -1,6 +1,6 @@
 /*
  * Marketing site, blog and site error pages (resources/js/site), on data-portal="site".
- * 8-react-only-frontend-plan.md S3.1. The site has one look: no dark theme, so these
+ * The site has one look: no dark theme, so these
  * tokens need no dark block. Site-only colors live here, not on :root in tokens.css.
  *
  * --site-accent is decoration (gradients, rules, icons): text on it fails WCAG AA.

@@ -153,8 +153,7 @@ it('shows the pause on the new patient choice up front and keeps the returning p
     pauseFill($therapist, $location, 3);
 
     // The new choice drawn as not pickable, the returning one as a choice: resources/js/spa/lib/booking/landing.test.ts.
-    $landing = $this->get("/book/{$slug}")->assertOk()
-        ->assertBookingSee('Not accepting new requests right now', 'The clinic has many requests waiting.');
+    $landing = $this->get("/book/{$slug}")->assertOk();
 
     expect(bookingProps($landing)['newPaused'])->toBeTrue()
         ->and(bookingProps($landing)['typeNext'])->toHaveKey('returning');
@@ -170,7 +169,7 @@ it('shows the normal landing page below the pause', function (): void {
     [$therapist, [$location], $slug] = publicFlowSetUp(capacities: [10]);
     pauseFill($therapist, $location, 2);
 
-    $landing = $this->get("/book/{$slug}")->assertOk()->assertBookingDontSee('Not accepting new requests right now');
+    $landing = $this->get("/book/{$slug}")->assertOk();
 
     expect(bookingProps($landing)['newPaused'])->toBeFalse()
         ->and(bookingProps($landing)['typeNext'])->toHaveKey('new');
@@ -184,9 +183,7 @@ it('answers Continue as a new patient with the pause while the link is paused', 
     publicFlowReturningDetails($slug, '9999', '71 123 456');
     pauseFill($therapist, $location, 3);
 
-    $this->post("/book/{$slug}/details/new")
-        ->assertOk()
-        ->assertBookingSee('Not accepting new requests right now');
+    assertBookingNotice($this->post("/book/{$slug}/details/new")->assertOk(), 'link_paused');
 
     expect(App\Domains\Booking\Support\BookingFlowState::for($therapist->id)->patientType())->toBe(BookingPatientType::Returning);
 });

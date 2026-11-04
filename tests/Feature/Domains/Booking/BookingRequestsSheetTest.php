@@ -80,3 +80,25 @@ it('marks a directly confirmed appointment online booked and a manual one not', 
         ->and($events['2026-11-05T14:00:00']['extendedProps']['online_booked'])->toBeFalse()
         ->and($events['2026-11-05T14:00:00']['extendedProps']['detail']['isOnlineBooked'])->toBeFalse();
 });
+
+// ─── Block with waiting requests: reject all (spec 5.4.2) ──────────────────
+
+it('takes the therapist lock before it reads the waiting requests for "Reject all"', function (): void {
+    [$therapist, [$location]] = acceptSetUp(capacities: [3]);
+    acceptPending($therapist, $location, '71 100 001');
+    $order = [];
+
+    DB::listen(function ($query) use (&$order): void {
+        if (str_contains($query->sql, 'pg_advisory_xact_lock')) {
+            $order[] = 'lock';
+        } elseif (str_contains($query->sql, 'from "booking_requests"') && str_contains($query->sql, '"status" = ?')) {
+            $order[] = 'requests';
+        }
+    });
+
+    app(App\Domains\Booking\Actions\CreateBlockAndRejectRequestsAction::class)->execute(new App\Domains\Booking\DTO\CreateBookingBlockData(
+        kind: 'full_day', startDate: '2026-11-04', endDate: '2026-11-04', startTime: null, endTime: null, locationId: null, label: null,
+    ));
+
+    expect($order[0] ?? null)->toBe('lock')->and($order)->toContain('requests');
+});

@@ -125,9 +125,7 @@ it('counts the landing page in the slot listing limit and answers with the neutr
     $this->get("/book/{$slug}")->assertOk();
     $this->get("/book/{$slug}")->assertOk();
 
-    $this->get("/book/{$slug}")
-        ->assertStatus(429)
-        ->assertBookingSee(__('booking.notice.rate_limited_slots_title'));
+    assertBookingNotice($this->get("/book/{$slug}")->assertStatus(429), 'rate_limited_slots');
 });
 
 it('counts the location step in the same bucket as the date and time step', function (): void {
@@ -137,7 +135,7 @@ it('counts the location step in the same bucket as the date and time step', func
     $this->post("/book/{$slug}/type", ['patient_type' => 'new'])->assertRedirect(route('booking.public.location', ['slug' => $slug]));
     $this->get("/book/{$slug}/location")->assertOk();
 
-    $this->get("/book/{$slug}/location")->assertStatus(429)->assertBookingSee(__('booking.notice.rate_limited_slots_lead'));
+    assertBookingNotice($this->get("/book/{$slug}/location")->assertStatus(429), 'rate_limited_slots');
 
     $this->post("/book/{$slug}/location", ['location_id' => App\Domains\Therapists\Models\TherapistLocation::query()->value('id')])
         ->assertRedirect(route('booking.public.time', ['slug' => $slug]));

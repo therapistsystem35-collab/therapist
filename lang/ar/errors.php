@@ -1,8 +1,7 @@
 <?php
 
 /**
- * HTTP error and maintenance pages (resources/js/site/pages/ErrorPage.tsx). Track D of
- * 8-react-only-frontend-plan.md; was resources/views/errors/*.blade.php.
+ * HTTP error and maintenance pages (resources/js/site/pages/ErrorPage.tsx).
  */
 return [
     'page_title' => ':code - :heading | :app',

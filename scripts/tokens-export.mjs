@@ -7,7 +7,7 @@
  * Only values that resolve to a literal are written (var() chains are followed; color-mix()
  * and calc() are left out, since mail clients cannot read them either).
  *
- * 8-react-only-frontend-plan.md S3.1. Run by `npm run build` (`npm run tokens:build`).
+ * Run by `npm run build` (`npm run tokens:build`).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';

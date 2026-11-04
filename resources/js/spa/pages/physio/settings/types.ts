@@ -50,6 +50,7 @@ export type BookingPayload = {
   locations: { id: string; name: string; address: string; offered: boolean; capacity: number }[];
   hours: Record<string, Record<string, { start: string; end: string }[]>>;
   blocks: { id: string; label: string; start_date: string | null; end_date: string | null; start_time: string | null; end_time: string | null }[];
+  page_status: { state: string; tone: 'success' | 'warning' | 'danger'; text: string; link_label: string | null; month_line: string };
 };
 
 export const WEEKDAYS = [

@@ -22,17 +22,17 @@ function uxToReview(string $slug): string
 it('says today rather than the date when the next free time is today', function (): void {
     [, , $slug] = publicFlowSetUp();
 
-    $this->get("/book/{$slug}")->assertOk()
-        ->assertBookingSee('Next available: Today, ')
-        ->assertBookingDontSee('Next available: Mon 2 Nov')
-        ->assertBookingSee('Booking takes about two minutes.');
+    $landing = $this->get("/book/{$slug}")->assertOk();
+
+    expect(bookingScreen($landing)['screen'])->toBe('landing')
+        ->and(bookingProps($landing)['nextAvailable'])->toStartWith('Next available: Today, ');
 });
 
 it('says tomorrow when nothing is left today', function (): void {
     [, [$location], $slug] = publicFlowSetUp();
     BookingWorkingHours::query()->where('therapist_location_id', $location->id)->where('weekday', 1)->delete();
 
-    $this->get("/book/{$slug}")->assertBookingSee('Next available: Tomorrow, 8:00 AM');
+    expect(bookingProps($this->get("/book/{$slug}"))['nextAvailable'])->toStartWith('Next available: Tomorrow, 8:00 AM');
 });
 
 it('names the location in the next available line and shows the count as plain text when there are several', function (): void {
@@ -41,9 +41,10 @@ it('names the location in the next available line and shows the count as plain t
     $b->update(['name' => 'Jounieh Clinic']);
     BookingWorkingHours::query()->where('therapist_location_id', $a->id)->where('weekday', 1)->delete();
 
-    $landing = $this->get("/book/{$slug}")->assertOk()->assertBookingSee('Next available: Today, ', ', Jounieh Clinic', 'Available at 2 locations');
+    $landing = $this->get("/book/{$slug}")->assertOk();
 
-    expect(bookingProps($landing)['header'])->toMatchArray(['mode' => 'auto', 'location' => null, 'locationCount' => 2]);
+    expect(bookingProps($landing)['nextAvailable'])->toStartWith('Next available: Today, ')->toEndWith(', Jounieh Clinic')
+        ->and(bookingProps($landing)['header'])->toMatchArray(['mode' => 'auto', 'location' => null, 'locationCount' => 2]);
 });
 
 // ─── Location ──────────────────────────────────────────────────────────────
@@ -56,9 +57,7 @@ it('marks the location with the soonest time, and none on a tie', function (): v
     expect(bookingProps($this->get("/book/{$slug}/location"))['soonestId'])->toBeNull();
 
     BookingWorkingHours::query()->where('therapist_location_id', $a->id)->whereIn('weekday', [1, 2])->delete();
-    $location = $this->get("/book/{$slug}/location")->assertBookingSee('Soonest');
-
-    expect(bookingProps($location)['soonestId'])->toBe($b->id);
+    expect(bookingProps($this->get("/book/{$slug}/location"))['soonestId'])->toBe($b->id);
 });
 
 // ─── Date and time ─────────────────────────────────────────────────────────
@@ -103,8 +102,7 @@ it('says the code was sent once, and offers a new code as a link, not a second b
     // The new code as a link (with its countdown): resources/js/spa/lib/booking/code.test.ts.
     $code = assertBookingScreen($this->get("/book/{$slug}/code")->assertOk(), 'code');
 
-    expect(substr_count(bookingPageText($code), 'a code is on its way'))->toBe(1)
-        ->and(bookingProps($code)['cooldown'])->toBeGreaterThan(0);
+    expect(bookingProps($code)['cooldown'])->toBeGreaterThan(0);
 });
 
 // ─── Review ────────────────────────────────────────────────────────────────
@@ -121,7 +119,6 @@ it('has Change links on the review rows and leaves out the visit type row', func
         'where' => null,
         'patient' => '/book/'.$slug.'/details',
     ]);
-    $review->assertBookingDontSee(__('booking.review.type_new'));
 });
 
 it('comes back to review after a new time is picked from Change', function (): void {
@@ -131,7 +128,7 @@ it('comes back to review after a new time is picked from Change', function (): v
     $this->post("/book/{$slug}/time", ['date' => '2026-11-05', 'time' => '11:00'])
         ->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 
-    $this->get("/book/{$slug}/review")->assertBookingSee('Thursday 5 November 2026');
+    expect(bookingProps($this->get("/book/{$slug}/review"))['summary']['date']['day_with_year'])->toBe('Thursday 5 November 2026');
 });
 
 it('shows the consent error under the box, from the booking strings', function (): void {
@@ -157,13 +154,6 @@ it('shows a clock while the request waits and a tick once confirmed', function (
 });
 
 // ─── Shared ────────────────────────────────────────────────────────────────
-
-it('names the brand once in the footer and drops the Online booking subtitle', function (): void {
-    [, , $slug] = publicFlowSetUp();
-
-    // The footer itself is the booking shell's (resources/js/spa/lib/booking/foundation.test.ts).
-    $this->get("/book/{$slug}")->assertBookingSee(__('booking.powered_by'));
-});
 
 // ─── Second round ──────────────────────────────────────────────────────────
 
@@ -204,7 +194,7 @@ it('tells a new patient at the pending limit right after the code, not after the
     publicFlowNewDetails($slug)->assertRedirect(route('booking.public.code', ['slug' => $slug]));
     $code = Illuminate\Support\Facades\Queue::pushed(App\Domains\Booking\Jobs\SendBookingOtpJob::class)->last()->code;
 
-    $this->post("/book/{$slug}/code", ['code' => $code])->assertOk()->assertBookingSee('You already have a request waiting');
+    assertBookingNotice($this->post("/book/{$slug}/code", ['code' => $code])->assertOk(), 'pending_limit');
 });
 
 it('says nothing about the upcoming limit on the details step, and gives the blocked number answer at submit', function (): void {
@@ -220,11 +210,9 @@ it('says nothing about the upcoming limit on the details step, and gives the blo
     publicFlowNewDetails($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
     $key = (string) bookingProps($this->get("/book/{$slug}/review"))['idempotencyKey'];
 
-    $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '', 'idempotency_key' => $key])
-        ->assertOk()
-        ->assertBookingSee('Online booking is not available for this number. Please contact the clinic directly.')
-        ->assertBookingDontSee('Booking limit reached')
-        ->assertBookingDontSee('upcoming bookings with');
+    // The neutral blocked answer, never the upcoming limit one.
+    assertBookingNotice($this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '', 'idempotency_key' => $key])
+        ->assertOk(), 'blocked');
 });
 
 it('shows the picked location in the header after the location step, with Change on the time step only', function (): void {
@@ -252,7 +240,7 @@ it('keeps the header to the therapist on the done page, where the summary names 
     $done = $this->get("/book/{$slug}/done");
 
     expect(bookingProps($done)['header']['mode'])->toBe('none')
-        ->and(substr_count(bookingPageText($done), __('booking.get_directions')))->toBe(1)
+        ->and(bookingProps($done)['summary']['directions'])->not->toBeEmpty()
         ->and(bookingProps($done)['clinicLinks']['call'])->toStartWith('tel:+');
 });
 
@@ -286,20 +274,21 @@ it('always shows the zone label, with no hook for a script to hide it (spec 6.3 
     [, , $slug] = publicFlowSetUp();
     uxToReview($slug);
 
-    $this->get("/book/{$slug}/review")->assertBookingSee('(Beirut time)');
+    expect(bookingProps($this->get("/book/{$slug}/review"))['summary']['zone'])->toBe('Beirut time');
 
     $this->post("/book/{$slug}/time", ['date' => '2026-11-04', 'time' => '10:00']);
-    $this->getJson("/book/{$slug}/times?date=2026-11-04")->assertBookingSee('Times are in Beirut time.');
+    expect(bookingProps($this->getJson("/book/{$slug}/times?date=2026-11-04"))['zoneLabel'])->toBe('Beirut time');
 });
 
 it('names the zone in Arabic on the Arabic page, and falls back to the ICU name for a zone with no line', function (): void {
     [, , $slug] = publicFlowSetUp();
     uxToReview($slug);
 
-    $this->withCookie('tl_locale', 'ar')->get("/book/{$slug}/time?date=2026-11-04")
-        ->assertBookingSee('الأوقات حسب توقيت بيروت.')->assertBookingDontSee('Beirut time');
+    $arabic = $this->withCookie('tl_locale', 'ar')->get("/book/{$slug}/time?date=2026-11-04");
+    assertBookingScreenLacks($arabic, 'Beirut time');
 
-    expect(BookingZoneLabel::for('Asia/Beirut', 'ar'))->toBe('توقيت بيروت')
+    expect(bookingProps($arabic)['zoneLabel'])->toBe('توقيت بيروت')
+        ->and(BookingZoneLabel::for('Asia/Beirut', 'ar'))->toBe('توقيت بيروت')
         ->and(BookingZoneLabel::for('Europe/Paris', 'en'))->toBe('France Time')
         ->and(BookingZoneLabel::for('Europe/Paris', 'ar'))->toBe('توقيت فرنسا');
 });
@@ -348,13 +337,14 @@ it('uses one next available format on the landing page and the cards, with the t
 
     // Landing: the type is not known, so the line above the choices shows the earliest of the two, and
     // each choice its own (BookingTakenAndNextAvailableTest).
-    $this->get("/book/{$slug}")->assertBookingSee('Next available: Today, 6:30 PM');
+    expect(bookingProps($this->get("/book/{$slug}"))['nextAvailable'])->toStartWith('Next available: Today, 6:30 PM');
 
+    $nextTexts = fn (): array => collect(bookingProps($this->get("/book/{$slug}/location"))['rows'])->pluck('nextText')->all();
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
-    $this->get("/book/{$slug}/location")->assertBookingSee('Next available: Tomorrow, 8:00 AM');
+    expect($nextTexts())->toContain('Tomorrow, 8:00 AM')->not->toContain('Today, 6:30 PM');
 
     $this->post("/book/{$slug}/type", ['patient_type' => 'returning']);
-    $this->get("/book/{$slug}/location")->assertBookingSee('Next available: Today, 6:30 PM');
+    expect($nextTexts())->toContain('Today, 6:30 PM');
 
     expect(App\Domains\Booking\Support\BookingNextAvailable::when('2026-11-04', '10:30', '2026-11-02'))->toBe('Wed 4 Nov, 10:30 AM');
 });
@@ -367,10 +357,11 @@ it('describes each location button with its address and next time, and names eac
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
 
     // How each button names its address and next time: resources/js/spa/lib/booking/location.test.ts.
-    $location = $this->get("/book/{$slug}/location")->assertBookingSee('Get directions to Hamra Clinic');
+    $location = $this->get("/book/{$slug}/location");
     $rows = collect(bookingProps($location)['rows'])->keyBy('location.id');
 
-    expect($rows[$a->id]['location']['address'])->toBe('Hamra Street 5')->and($rows[$a->id]['nextText'])->not->toBeNull()
+    expect(bookingProps($location)['directions'][$a->id])->not->toBeNull()
+        ->and($rows[$a->id]['location']['address'])->toBe('Hamra Street 5')->and($rows[$a->id]['nextText'])->not->toBeNull()
         ->and($rows[$b->id]['location']['address'])->toBe('');
 });
 
@@ -379,8 +370,8 @@ it('offers Try again next to Continue as a new patient after a miss', function (
     publicFlowPickSlot($slug, 'returning');
     publicFlowReturningDetails($slug, 'P-0001', '71 555 000');
 
-    $this->get("/book/{$slug}/details")
-        ->assertBookingSee("We couldn't find a file with these details.", 'Try again', 'Continue as a new patient');
+    // The miss with Try again and Continue as a new patient: resources/js/spa/lib/booking/details.test.ts.
+    expect(bookingProps($this->get("/book/{$slug}/details")))->toMatchArray(['returning' => true, 'noMatch' => true, 'locked' => false]);
 });
 
 it('holds a too early submit on the booking pages instead of disabling the button', function (): void {
@@ -399,5 +390,7 @@ it('names the zone on the done page in the language the page is shown in, not th
     $key = uxToReview($slug);
     $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '', 'idempotency_key' => $key]);
 
-    $this->withCookie('tl_locale', 'ar')->get("/book/{$slug}/done")->assertBookingSee('(توقيت بيروت)')->assertBookingDontSee('Beirut time');
+    $done = $this->withCookie('tl_locale', 'ar')->get("/book/{$slug}/done");
+    assertBookingScreenLacks($done, 'Beirut time');
+    expect(bookingProps($done)['summary']['zone'])->toBe('توقيت بيروت');
 });

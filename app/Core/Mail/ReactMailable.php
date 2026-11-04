@@ -12,7 +12,7 @@ use Illuminate\Support\HtmlString;
 
 /**
  * A Mailable whose HTML and text parts come from a React Email template in
- * resources/js/mail, registered in renderer/registry/mail.ts (8-react-only-frontend-plan.md S4.4, Track E).
+ * resources/js/mail, registered in renderer/registry/mail.ts.
  *
  * Subclasses keep envelope() (subject, from, reply-to) and implement template() and props().
  * The renderer's subject is used only when the envelope sets none. The message is rendered once,

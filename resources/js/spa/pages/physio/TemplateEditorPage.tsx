@@ -14,6 +14,8 @@ import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { Page } from '@/components/common/layout/Page';
+import { Tabs } from '@/components/common/Tabs';
+import { TemplateResponsesPanel } from './TemplateResponsesPanel';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { t } from '@/lib/i18n/t';
 
@@ -74,6 +76,7 @@ export function TemplateEditorPage() {
   const [fields, setFields] = useState<FieldRow[]>([]);
   const [seed, setSeed] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [editorTab, setEditorTab] = useState<'questions' | 'responses'>('questions');
 
   if (source && seed !== `${source.id ?? 'new'}:${source.status}:${source.newTemplate_fields.length}`) {
     setSeed(`${source.id ?? 'new'}:${source.status}:${source.newTemplate_fields.length}`);
@@ -128,8 +131,21 @@ export function TemplateEditorPage() {
   return (
     <Page>
       <PageHeader title={t('physio.template_editor_page.template')} />
+      {source.id ? (
+        <Tabs
+          label={t('physio.template_editor_page.template')}
+          value={editorTab}
+          onChange={(id) => setEditorTab(id as 'questions' | 'responses')}
+          tabs={[
+            { id: 'questions', label: t('physio.template_responses.tab_questions') },
+            { id: 'responses', label: t('physio.template_responses.tab_responses') },
+          ]}
+        >
+          {editorTab === 'responses' ? <TemplateResponsesPanel templateId={source.id} /> : null}
+        </Tabs>
+      ) : null}
 
-    <div>
+    <div hidden={editorTab === 'responses'}>
       <header>
         <h1>{source.id ? 'Edit template' : 'Create template'}</h1>
         <div>

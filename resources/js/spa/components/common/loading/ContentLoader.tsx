@@ -57,8 +57,14 @@ function useRouteLoaderState(): LoaderState {
   const navigating = useNavigation().state !== 'idle';
   const [pending, setPending] = useState(false);
   const [state, setState] = useState<LoaderState>('hidden');
+  const [wasNavigating, setWasNavigating] = useState(false);
   const firstRoute = useRef(true);
   const shownAt = useRef(0);
+
+  if (navigating !== wasNavigating) {
+    setWasNavigating(navigating);
+    if (navigating) setPending(true);
+  }
 
   useEffect(() => {
     if (firstRoute.current) {
@@ -67,10 +73,6 @@ function useRouteLoaderState(): LoaderState {
     }
     setPending(true);
   }, [location.pathname, location.search]);
-
-  useEffect(() => {
-    if (navigating) setPending(true);
-  }, [navigating]);
 
   useEffect(() => {
     if (!pending) return undefined;

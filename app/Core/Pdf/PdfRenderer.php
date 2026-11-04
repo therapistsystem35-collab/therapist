@@ -9,7 +9,7 @@ use App\Core\Render\Interface\IRenderer;
 
 /**
  * PDFs from React print templates in resources/js/print, registered in renderer/registry/print.ts
- * and printed by the renderer's Chromium (8-react-only-frontend-plan.md S4.4, Track F).
+ * and printed by the renderer's Chromium.
  *
  * Export actions build the props and call this; they never touch a view. A renderer outage throws
  * RendererUnavailableException: queued exports are retried by the queue.

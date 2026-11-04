@@ -357,14 +357,6 @@ final class AdminTherapistController
         return response()->json(['data' => $this->exportPayload($status, $detail->therapistUserId)], 202);
     }
 
-    public function exportStatus(string $therapist, AdminTherapistLocator $locator, TherapistExportStatusService $status): JsonResponse
-    {
-        $profile = $locator->profile($therapist);
-        Gate::authorize('view', $profile);
-
-        return response()->json(['data' => $this->exportPayload($status, (int) $profile->user_id)]);
-    }
-
     /**
      * @return list<array{id: string, name: string}>
      */

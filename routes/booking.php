@@ -11,8 +11,8 @@ use App\Http\Middleware\PrivatePageHeaders;
 use Illuminate\Support\Facades\Route;
 
 /*
-| Online booking, the manage link, appointment links and exercise share pages (Track A of
-| 8-react-only-frontend-plan.md). Loaded from bootstrap/app.php inside the `web` middleware
+| Online booking, the manage link, appointment links and exercise share pages.
+| Loaded from bootstrap/app.php inside the `web` middleware
 | group, like routes/web.php.
 */
 

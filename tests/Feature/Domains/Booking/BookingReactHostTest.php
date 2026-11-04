@@ -8,7 +8,7 @@ use Illuminate\Testing\TestResponse;
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 
 /*
-| Track A (8-react-only-frontend-plan.md): a browser opening a booking page gets the React host
+| A browser opening a booking page gets the React host
 | document, with the same payload a JSON client gets embedded as spa.booking, the same status,
 | and the same private headers.
 */

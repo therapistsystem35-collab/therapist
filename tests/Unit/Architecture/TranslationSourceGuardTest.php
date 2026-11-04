@@ -9,8 +9,6 @@ use Illuminate\Support\Arr;
 | Translation source guard (R7)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md (S0.2, S3.6, Z.2).
-|
 | lang/{en,ar}/*.php is the only source of copy. React reads it as JSON that
 | `npm run i18n:build` generates at build time (S3.4), never committed.
 |

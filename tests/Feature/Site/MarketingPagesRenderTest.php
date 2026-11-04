@@ -16,8 +16,6 @@ use Illuminate\Support\Str;
 | Marketing pages, real HTML (Track B)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md (Track B).
-|
 | The copy and markup checks the Blade-era page tests made, against the HTML the
 | Node renderer returns for the React pages. The default run (FakeRenderer) checks
 | the props instead, in tests/Feature/Public. Text is compared after decoding

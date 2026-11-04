@@ -10,7 +10,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | When maintenance_mode is enabled in admin_settings, only these emails may
-    | log in. See docs/sweid/private/maintenance-bypass-emails.md
+    | log in.
     |
     */
 

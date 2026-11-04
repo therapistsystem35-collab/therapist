@@ -245,7 +245,7 @@ services:
       - therapist-staging
 
 
-  # React pages, mail and PDFs (8-react-only-frontend-plan.md S1). Internal only: no ports.
+  # React pages, mail and PDFs. Internal only: no ports.
   # RENDERER_TOKEN comes from the --env-file; the PHP services read the same key from env_file.
   renderer:
     build:

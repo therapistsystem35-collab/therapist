@@ -9,21 +9,16 @@ use Tests\Unit\Architecture\Support\CrossDomainImportScanner;
 | Cross-domain import guard (Phase 9 — fail on new)
 |--------------------------------------------------------------------------
 |
-| Source of truth:
-|   docs/[01] Checkpoints/Cross-domain coupling/[01] phased-decoupling-plan.md
-| Event recipe:
-|   docs/[01] Checkpoints/Cross-domain coupling/[02] event-recipe.md
-|
 | Phase 0–8: snapshot baseline (count must not increase).
 | Phase 9: every tracked category-E import must appear on the frozen allowlist
 |          in Support/cross-domain-category-e-allowlist.php. New illegal
 |          Service/Action/Repository imports across domains fail this test.
 |
-| Allowed exceptions live in plan §6 / §6.1 (hubs, ports, orchestrators) and
-| are either scanner-excluded or listed explicitly on the allowlist.
+| Allowed exceptions (hubs, ports, orchestrators) are either scanner-excluded
+| or listed explicitly on the allowlist.
 |
 | To remove debt: delete the coupling AND remove the matching allowlist line.
-| To accept a new coupling: document in §6 / §6.1, then add the allowlist line.
+| To accept a new coupling: add the allowlist line with a comment saying why.
 |
 */
 

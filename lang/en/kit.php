@@ -2,7 +2,6 @@
 
 /**
  * Built-in labels of the React app kit (resources/js/spa/components/common).
- * Shared: edited in the S-phases and Z of 8-react-only-frontend-plan.md only.
  */
 return [
     'loading' => 'Loading',
@@ -17,6 +16,10 @@ return [
     'confirm' => 'Confirm',
     'close' => 'Close',
     'cancel' => 'Cancel',
+    'unsaved_title' => 'Discard unsaved changes?',
+    'unsaved_body' => 'You changed this form but have not saved it. Closing it will lose those changes.',
+    'keep_editing' => 'Keep editing',
+    'discard' => 'Discard',
     'form_guidance' => 'Form guidance',
     'no_results' => 'No results',
     'searching' => 'Searching…',
@@ -56,6 +59,21 @@ return [
         'previous_month' => 'Previous month',
         'next_month' => 'Next month',
         'month_days' => 'Month days',
+    ],
+    'error_state' => [
+        'load_title' => 'Couldn’t load this',
+        'load_description' => 'Check your connection and try again.',
+        'crash_title' => 'Something went wrong',
+        'crash_description' => 'This page hit an unexpected error. Reload to try again.',
+        'not_found_title' => 'Page not found',
+        'not_found_description' => 'The page you’re looking for doesn’t exist or has been moved.',
+        'retry' => 'Try again',
+        'reload' => 'Reload page',
+        'home' => 'Go to your dashboard',
+    ],
+    'request_failed' => [
+        'load' => 'Couldn’t load data. Check your connection and try again.',
+        'save' => 'That didn’t go through. Please try again.',
     ],
     'app' => [
         'common_alert' => [

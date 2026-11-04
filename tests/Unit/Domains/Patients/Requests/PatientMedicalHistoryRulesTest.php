@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Requests\MedicationHistoryRecordRules;
 use App\Domains\Patients\Requests\PatientDocumentRecordRules;
+use App\Domains\Patients\Requests\PatientSleepPatternRules;
 use App\Domains\Patients\Requests\RehabilitationRecordRules;
 use App\Domains\Patients\Requests\SurgicalHistoryRecordRules;
 
@@ -60,4 +61,12 @@ it('provides patient document upload and edit rules and messages', function (): 
 
     expect(PatientDocumentRecordRules::uploadMessages()['uploadFile.required'])->toBe('Please choose a file to upload.')
         ->and(PatientDocumentRecordRules::editMessages()['editFileName.required'])->toBe('File name cannot be empty.');
+});
+
+it('provides patient sleep pattern rules and messages', function (): void {
+    $rules = PatientSleepPatternRules::rules();
+    expect($rules)->toHaveKey('sleepPatternForm');
+
+    $messages = PatientSleepPatternRules::messages();
+    expect($messages['sleepPatternForm.max'])->toContain('5000');
 });

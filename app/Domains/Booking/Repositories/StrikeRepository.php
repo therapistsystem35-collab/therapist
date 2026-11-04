@@ -44,4 +44,12 @@ final class StrikeRepository implements IStrikeRepository
     {
         $strike->delete();
     }
+
+    public function deleteFor(int $therapistId, string $phoneHash): int
+    {
+        return BookingStrike::query()
+            ->where('therapist_id', $therapistId)
+            ->where('phone_hash', $phoneHash)
+            ->delete();
+    }
 }

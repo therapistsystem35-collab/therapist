@@ -1,19 +1,19 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
 import { Button } from '@/components/common/Button';
 import { ChartCard } from '@/components/common/ChartCard';
 import { DataTable } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
-import { toast } from '../../lib/toast/toast';
+import { queuePanelExport } from '../../lib/api/queuePanelExport';
 import { incomeBreakdownChart, incomeSeriesChart } from './analysisCharts';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
@@ -56,6 +56,7 @@ export function IncomeStatementPage() {
     })).data,
   });
   const data = income.data;
+  const loadFailed = income.isError && data === undefined;
   const activePeriod = data?.period ?? 'monthly';
   const custom = appliedFrom !== '' && appliedTo !== '';
   const remember = useMutation({ mutationFn: async (next: string) => api.post('/physio/ui-prefs/period', { period: next }) });
@@ -85,19 +86,12 @@ export function IncomeStatementPage() {
   const exportPdf = async () => {
     setExporting(true);
     try {
-      const response = await axios.post('/physio-dashboard/exports/income-statement', {
+      await queuePanelExport('/physio-dashboard/exports/income-statement', {
         period: activePeriod,
         date_from: appliedFrom,
         date_to: appliedTo,
         currency: data?.currency ?? 'USD',
-      }, {
-        withCredentials: true,
-        withXSRFToken: true,
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       });
-      toast({ title: response.data.title ?? 'Export queued', body: response.data.body, status: 'info' });
-    } catch {
-      toast({ title: 'Export failed', body: 'The income statement could not be queued.', status: 'danger' });
     } finally {
       setExporting(false);
     }
@@ -132,7 +126,8 @@ export function IncomeStatementPage() {
         <Button variant="secondary" onClick={() => saveCurrency.mutate('USD')}>{t('physio.income_statement_page.usd')}</Button>
         <Button variant="secondary" onClick={() => saveCurrency.mutate('LBP')}>{t('physio.income_statement_page.lbp_l_l')}</Button>
       </div>
-      {view === 'analytics' ? (
+      {loadFailed && view !== 'accounting' ? <ErrorState onRetry={() => void income.refetch()} retrying={income.isFetching} /> : null}
+      {view === 'analytics' && !loadFailed ? (
         <>
           <StatGrid>
             <StatCard label={t('physio.income_statement_page.total_revenue')} value={data?.statement.revenue ?? '—'} tone="success" />
@@ -149,7 +144,7 @@ export function IncomeStatementPage() {
           </div>
         </>
       ) : null}
-      {view === 'sessions' ? (
+      {view === 'sessions' && !loadFailed ? (
         <DataTable
           columns={[
             { key: 'date', header: 'Date' },

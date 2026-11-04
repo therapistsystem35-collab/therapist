@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
+import { Field as KitField } from '@/components/common/Field';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { SettingsSection } from '@/components/common/SettingsSection';
+import { Text } from '@/components/common/Text';
+import { Cluster, Stack } from '@/components/common/layout/layout';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors } from '../../../lib/api/errors';
 import { toast } from '../../../lib/toast/toast';
@@ -25,29 +29,38 @@ export function RemindersForm({ reminders }: { reminders: NonNullable<SettingsPa
 
   return (
     <SettingsSection title={t('physio.settings_reminders_tab.whatsapp_reminders')}>
-      <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
-        <div>
-          <span id="reminder-timing-heading">{t('physio.settings_reminders_tab.when_to_send')}</span>
-          <div role="radiogroup" aria-labelledby="reminder-timing-heading">
-            <Button variant="secondary" type="button" role="radio" aria-checked={mode === 'relative'} onClick={() => setMode('relative')}>{t('physio.settings_reminders_tab.n24_hours_before')}</Button>
-            <Button variant="secondary" type="button" role="radio" aria-checked={mode === 'fixed_time'} onClick={() => setMode('fixed_time')}>{t('physio.settings_reminders_tab.fixed_daily_time')}</Button>
-          </div>
-          {mode === 'fixed_time' && (
-            <label htmlFor="reminder-time">
-              <span>{t('physio.settings_reminders_tab.daily_send_time')}</span>
-              <Input id="reminder-time" type="time" required value={time} onChange={(event) => setTime(event.target.value)} aria-describedby="reminder-time-zone-hint" />
-            </label>
-          )}
-          <span id="reminder-time-zone-hint">{t('physio.settings_reminders_tab.in_your_practice_time_zone')}{reminders.timezone_label}</span>
-          {fieldError(errors, 'formReminderTime') && <span role="alert">{fieldError(errors, 'formReminderTime')}</span>}
-        </div>
-        <div>
-          <label htmlFor="reminder-display-name">{t('physio.settings_reminders_tab.name_on_the_message')}</label>
+      <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
+        <Stack gap="2">
+          <Text weight="medium">{t('physio.settings_reminders_tab.when_to_send')}</Text>
+          <SegmentedControl
+            label={t('physio.settings_reminders_tab.when_to_send')}
+            value={mode}
+            onChange={(value) => setMode(value as typeof mode)}
+            options={[
+              { value: 'relative', label: t('physio.settings_reminders_tab.n24_hours_before') },
+              { value: 'fixed_time', label: t('physio.settings_reminders_tab.fixed_daily_time') },
+            ]}
+          />
+        </Stack>
+        {mode === 'fixed_time' ? (
+          <KitField
+            id="reminder-time"
+            label={t('physio.settings_reminders_tab.daily_send_time')}
+            required
+            hint={`${t('physio.settings_reminders_tab.in_your_practice_time_zone')}${reminders.timezone_label}`}
+            error={fieldError(errors, 'formReminderTime') || null}
+          >
+            <Input id="reminder-time" type="time" required value={time} onChange={(event) => setTime(event.target.value)} />
+          </KitField>
+        ) : (
+          <Text tone="muted">{t('physio.settings_reminders_tab.in_your_practice_time_zone')}{reminders.timezone_label}</Text>
+        )}
+        <KitField id="reminder-display-name" label={t('physio.settings_reminders_tab.name_on_the_message')} error={fieldError(errors, 'formReminderDisplayName') || null}>
           <Input id="reminder-display-name" maxLength={255} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
-        </div>
-        <div>
+        </KitField>
+        <Cluster>
           <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_reminders_tab.save')}</Button>
-        </div>
+        </Cluster>
       </form>
     </SettingsSection>
   );

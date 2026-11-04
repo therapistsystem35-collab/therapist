@@ -1,4 +1,4 @@
-# Asset build image (docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md, S3):
+# Asset build image:
 # Node for Vite plus a PHP CLI, because `npm run build` runs `php artisan i18n:export`
 # first (lang/*.php is the only translation source; React reads the generated JSON).
 #

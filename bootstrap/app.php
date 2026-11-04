@@ -20,7 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         channels: __DIR__.'/../routes/channels.php',
         health: '/up',
         then: function (): void {
-            // One route file per track (8-react-only-frontend-plan.md S4.3), in the same `web` group as web.php.
+            // One route file per area, in the same `web` group as web.php.
             Route::middleware('web')->group(__DIR__.'/../routes/site.php');
             Route::middleware('web')->group(__DIR__.'/../routes/blog.php');
             Route::middleware('web')->group(__DIR__.'/../routes/booking.php');

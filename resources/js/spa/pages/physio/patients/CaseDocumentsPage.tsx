@@ -3,7 +3,7 @@ import { Select } from '@/components/common/Select';
 import { Input } from '@/components/common/Input';
 import { Field } from '@/components/common/Field';
 import { Button } from '@/components/common/Button';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { DownloadIcon, Icon, PaperclipIcon, Trash2Icon, UploadIcon } from '@/components/common/icons';
@@ -12,6 +12,7 @@ import { Card } from '@/components/common/Card';
 import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { api } from '../../../lib/api/client';
@@ -70,9 +71,9 @@ export function CaseDocumentsPage(): ReactNode {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [category, setCategory] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<CaseDocument | null>(null);
   const [error, setError] = useState('');
-  const openedUpload = useRef(false);
+  const [openedUpload, setOpenedUpload] = useState(false);
 
   usePageMeta({
     title: query.data?.title ? `${query.data.title} · Documents` : 'Documents',
@@ -84,16 +85,17 @@ export function CaseDocumentsPage(): ReactNode {
     ],
   });
 
+  if (query.data && !openedUpload && params.get('action') === 'upload' && !query.data.closed) {
+    setOpenedUpload(true);
+    setUploadOpen(true);
+  }
+
   useEffect(() => {
-    if (!query.data || openedUpload.current) return;
-    if (params.get('action') === 'upload' && !query.data.closed) {
-      openedUpload.current = true;
-      setUploadOpen(true);
-      const url = new URL(window.location.href);
-      url.searchParams.delete('action');
-      window.history.replaceState({}, '', `${url.pathname}${url.search}`);
-    }
-  }, [params, query.data]);
+    if (!openedUpload) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('action');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+  }, [openedUpload]);
 
   const refresh = async (payload: CaseDocumentsPayload): Promise<void> => {
     queryClient.setQueryData(queryKeys.physio.caseDocuments(patientId, caseId), payload);
@@ -119,7 +121,7 @@ export function CaseDocumentsPage(): ReactNode {
   const remove = useMutation({
     mutationFn: async (id: string) => (await api.delete<CaseDocumentsPayload>(`${base}/${encodeURIComponent(id)}`)).data,
     onSuccess: async (payload) => {
-      setDeletingId(null);
+      setDeleting(null);
       setError('');
       await refresh(payload);
     },
@@ -174,37 +176,30 @@ export function CaseDocumentsPage(): ReactNode {
       header: '',
       align: 'end',
       render: (document) => (
-        deletingId === document.id ? (
-          <Cluster>
-            <Button variant="danger" size="sm" type="button" disabled={remove.isPending} onClick={() => remove.mutate(document.id)} busy={remove.isPending} busyLabel="Deleting…">{t('physio.patients_case_documents_page.delete')}</Button>
-            <Button variant="ghost" size="sm" type="button" onClick={() => setDeletingId(null)}>{t('physio.patients_case_documents_page.cancel')}</Button>
-          </Cluster>
-        ) : (
-          <Cluster>
+        <Cluster>
+          <Button
+            variant="secondary"
+            size="sm"
+            iconOnly
+            type="button"
+            aria-label={`Download ${document.file_name}`}
+            title={t('physio.patients_case_documents_page.download')}
+            onClick={() => download.mutate(document.id)}
+            icon={<Icon icon={DownloadIcon} />}
+          >{t('physio.patients_case_documents_page.download')}</Button>
+          {!data.closed ? (
             <Button
-              variant="secondary"
+              variant="danger"
               size="sm"
               iconOnly
               type="button"
-              aria-label={`Download ${document.file_name}`}
-              title={t('physio.patients_case_documents_page.download')}
-              onClick={() => download.mutate(document.id)}
-              icon={<Icon icon={DownloadIcon} />}
-            >{t('physio.patients_case_documents_page.download')}</Button>
-            {!data.closed ? (
-              <Button
-                variant="danger"
-                size="sm"
-                iconOnly
-                type="button"
-                aria-label={`Delete ${document.file_name}`}
-                title={t('physio.patients_case_documents_page.delete')}
-                onClick={() => setDeletingId(document.id)}
-                icon={<Icon icon={Trash2Icon} />}
-              >{t('physio.patients_case_documents_page.delete')}</Button>
-            ) : null}
-          </Cluster>
-        )
+              aria-label={`Delete ${document.file_name}`}
+              title={t('physio.patients_case_documents_page.delete')}
+              onClick={() => setDeleting(document)}
+              icon={<Icon icon={Trash2Icon} />}
+            >{t('physio.patients_case_documents_page.delete')}</Button>
+          ) : null}
+        </Cluster>
       ),
     },
   ];
@@ -264,6 +259,21 @@ export function CaseDocumentsPage(): ReactNode {
           empty={<EmptyState title={t('physio.patients_case_documents_page.no_documents_yet')} description={t('physio.patients_case_documents_page.upload_x_rays_referrals_or_other_case_files')} icon={PaperclipIcon} size="compact" />}
         />
       </Stack>
+
+      <ConfirmModal
+        title={t('physio.patients_case_documents_page.delete_document')}
+        dialogId="case-document-delete-confirm"
+        open={deleting !== null}
+        locked={remove.isPending}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => { if (deleting) remove.mutate(deleting.id); }}
+        confirmLabel={t('physio.patients_case_documents_page.delete')}
+        busy={remove.isPending}
+        busyLabel={t('physio.patients_case_documents_page.deleting')}
+        variant="danger"
+      >
+        <p>{t('physio.patients_case_documents_page.delete_document_body', { name: deleting?.file_name ?? '' })}</p>
+      </ConfirmModal>
     </Page>
   );
 }

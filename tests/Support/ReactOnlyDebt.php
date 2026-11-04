@@ -7,9 +7,7 @@ declare(strict_types=1);
 | React-only frontend debt counters
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md (S0.1).
-|
-| The same counts as the last five lines of scripts/ui-debt.sh. Keep the
+| The same counts as the last six lines of scripts/ui-debt.sh. Keep the
 | patterns and file sets of the two in step.
 |
 | blade_views        *.blade.php files under resources/views
@@ -21,10 +19,15 @@ declare(strict_types=1);
 | hardcoded_strings  JSX text with a letter, and literal placeholder|title|aria-label|
 |                    alt|label|description="…" props, in resources/js/**\/*.tsx (not *.test.tsx;
 |                    TypeScript `> & T<`, `> | T<`, ternaries and `> extends` are not text)
+| hardcoded_props    the copy hardcoded_strings can't see, in the same files, after t('…') and
+|                    tChoice('…') keys are blanked: literal "…" on other copy props (subtitle,
+|                    *Label, *Title, …), '…' literals inside a copy prop's {…}, copy keys in
+|                    object literals (toast titles, column headers, breadcrumbs) and
+|                    clientToast('…'). One line each; template literals are not counted.
 |
 */
 
-const REACT_ONLY_DEBT_NAMES = ['blade_views', 'view_calls', 'site_css_lines', 'dompdf_refs', 'hardcoded_strings'];
+const REACT_ONLY_DEBT_NAMES = ['blade_views', 'view_calls', 'site_css_lines', 'dompdf_refs', 'hardcoded_strings', 'hardcoded_props'];
 
 const REACT_ONLY_VIEW_CALL_PATTERN = '/(?<!function )(?<![\w$>:|])view\(|response\(\)\s*->view\(|View::(?:make|composer|share|first)\(|Route::view\(|loadView\(/';
 
@@ -33,6 +36,15 @@ const REACT_ONLY_DOMPDF_PATTERN = '/(?i:dompdf)|\bPdf::/';
 const REACT_ONLY_JSX_TEXT_PATTERN = '/(?<![=\-])>(?!\s*(?:[|:?,]|&(?!#?\w+;)|extends\b))([^<>{}();=]*[A-Za-z][^<>{}();=]*)<\/?[A-Za-z]/';
 
 const REACT_ONLY_LITERAL_PROP_PATTERN = '/\b(?:placeholder|title|aria-label|alt|label|description)="[^"]*[A-Za-z][^"]*"/';
+
+const REACT_ONLY_T_KEY_PATTERN = "/\\b(t|tChoice)\\([ \\t]*'[^'\\n]*'/";
+
+const REACT_ONLY_COPY_PROP_PATTERNS = [
+    '/\b(?:subtitle|hint|meta|message|caption|heading|tooltip|delta|[a-z][A-Za-z]*(?:Label|Title|Text|Message|Hint))="(?=[^"\n]*[A-Za-z])(?=[^"\n]*[A-Z ])[^"\n]*"/',
+    "/\\b(?:placeholder|title|aria-label|alt|label|description|subtitle|hint|meta|message|caption|heading|tooltip|delta|[a-z][A-Za-z]*(?:Label|Title|Text|Message|Hint))=\\{[^{}\\n]*?'(?=[^'{}\\n]*[A-Za-z])(?=[^'{}\\n]*[A-Z ])[^'{}\\n]*'/",
+    "/\\b(?:title|body|label|header|description|subtitle|message|placeholder|hint|busyLabel|confirmLabel|cancelLabel|submitLabel)[ \\t]*:[ \\t]*'(?=[^'\\n]*[A-Za-z])(?=[^'\\n]*[A-Z ])[^'\\n]*'/",
+    "/\\bclientToast\\([ \\t]*'(?=[^'\\n]*[A-Za-z])(?=[^'\\n]*[A-Z ])[^'\\n]*'/",
+];
 
 function reactOnlyDebtRoot(): string
 {
@@ -131,15 +143,47 @@ function reactOnlySiteCssLines(): int
     return $lines;
 }
 
-function reactOnlyHardcodedStrings(): int
+/**
+ * @return list<string>
+ */
+function reactOnlyTsxFiles(): array
 {
-    $files = array_values(array_filter(
+    return array_values(array_filter(
         reactOnlyDebtFiles(reactOnlyDebtRoot().'/resources/js', '.tsx'),
         static fn (string $file): bool => ! str_ends_with($file, '.test.tsx'),
     ));
+}
+
+function reactOnlyHardcodedStrings(): int
+{
+    $files = reactOnlyTsxFiles();
 
     return reactOnlyDebtCount($files, REACT_ONLY_JSX_TEXT_PATTERN)
         + reactOnlyDebtCount($files, REACT_ONLY_LITERAL_PROP_PATTERN);
+}
+
+function reactOnlyHardcodedPropsIn(string $source): int
+{
+    $source = (string) preg_replace(REACT_ONLY_T_KEY_PATTERN, '$1(K', $source);
+    $count = 0;
+
+    foreach (REACT_ONLY_COPY_PROP_PATTERNS as $pattern) {
+        $found = preg_match_all($pattern, $source);
+        $count += $found === false ? 0 : $found;
+    }
+
+    return $count;
+}
+
+function reactOnlyHardcodedProps(): int
+{
+    $count = 0;
+
+    foreach (reactOnlyTsxFiles() as $file) {
+        $count += reactOnlyHardcodedPropsIn((string) file_get_contents($file));
+    }
+
+    return $count;
 }
 
 /**
@@ -155,11 +199,12 @@ function reactOnlyDebtCounts(): array
         'site_css_lines' => reactOnlySiteCssLines(),
         'dompdf_refs' => reactOnlyDebtCount(reactOnlyDompdfFiles(), REACT_ONLY_DOMPDF_PATTERN),
         'hardcoded_strings' => reactOnlyHardcodedStrings(),
+        'hardcoded_props' => reactOnlyHardcodedProps(),
     ];
 }
 
 /**
- * The five React-only counts as printed by scripts/ui-debt.sh.
+ * The six React-only counts as printed by scripts/ui-debt.sh.
  *
  * @return array<string, int>
  */

@@ -2,7 +2,6 @@
 
 /**
  * Built-in labels of the React app kit (resources/js/spa/components/common).
- * Shared: edited in the S-phases and Z of 8-react-only-frontend-plan.md only.
  */
 return [
     'loading' => 'جارٍ التحميل',
@@ -17,6 +16,10 @@ return [
     'confirm' => 'تأكيد',
     'close' => 'إغلاق',
     'cancel' => 'إلغاء',
+    'unsaved_title' => 'تجاهل التغييرات غير المحفوظة؟',
+    'unsaved_body' => 'عدّلت هذا النموذج ولم تحفظه بعد. إغلاقه سيُضيّع هذه التغييرات.',
+    'keep_editing' => 'متابعة التعديل',
+    'discard' => 'تجاهل',
     'form_guidance' => 'إرشادات النموذج',
     'no_results' => 'لا توجد نتائج',
     'searching' => 'جارٍ البحث…',
@@ -56,6 +59,21 @@ return [
         'previous_month' => 'الشهر السابق',
         'next_month' => 'الشهر التالي',
         'month_days' => 'أيام الشهر',
+    ],
+    'error_state' => [
+        'load_title' => 'تعذّر التحميل',
+        'load_description' => 'تحقّق من اتصالك وحاول مرة أخرى.',
+        'crash_title' => 'حدث خطأ ما',
+        'crash_description' => 'واجهت هذه الصفحة خطأً غير متوقّع. أعد تحميلها للمحاولة مرة أخرى.',
+        'not_found_title' => 'الصفحة غير موجودة',
+        'not_found_description' => 'الصفحة التي تبحث عنها غير موجودة أو تم نقلها.',
+        'retry' => 'حاول مرة أخرى',
+        'reload' => 'إعادة تحميل الصفحة',
+        'home' => 'الانتقال إلى لوحة التحكم',
+    ],
+    'request_failed' => [
+        'load' => 'تعذّر تحميل البيانات. تحقّق من اتصالك وحاول مرة أخرى.',
+        'save' => 'لم تكتمل العملية. يُرجى المحاولة مرة أخرى.',
     ],
     'app' => [
         'common_alert' => [

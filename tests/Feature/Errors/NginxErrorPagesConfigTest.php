@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /*
-| nginx serves the prerendered error pages (public/build/errors, Track D.3 of
-| 8-react-only-frontend-plan.md) for the errors it makes itself: PHP-FPM down or timing out.
+| nginx serves the prerendered error pages (public/build/errors) for the errors it makes
+| itself: PHP-FPM down or timing out.
 | Laravel's own 500/503 must pass through, so fastcgi_intercept_errors stays off.
 */
 

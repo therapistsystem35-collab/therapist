@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Icon, PencilIcon, PhoneOutgoingIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -136,19 +136,20 @@ export function LeadsPage() {
   const filtered = query.data?.data.filters.has_active_filters ?? (search !== '' || status !== 'all' || source !== 'all' || overdue);
   const total = meta?.total ?? 0;
 
-  useEffect(() => {
-    if (editing === null) {
-      return;
+  const [editingShown, setEditingShown] = useState<Row | null>(null);
+  if (editing !== editingShown) {
+    setEditingShown(editing);
+    if (editing !== null) {
+      setEditFields({
+        name: editing.name,
+        phone: editing.phone,
+        status: editing.status,
+        source: editing.source,
+        follow_up_date: editing.follow_up_date,
+        notes: editing.notes,
+      });
     }
-    setEditFields({
-      name: editing.name,
-      phone: editing.phone,
-      status: editing.status,
-      source: editing.source,
-      follow_up_date: editing.follow_up_date,
-      notes: editing.notes,
-    });
-  }, [editing]);
+  }
 
   const apply = () => {
     setSearch(draftSearch.trim());

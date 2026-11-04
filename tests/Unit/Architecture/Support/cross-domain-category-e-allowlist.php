@@ -45,6 +45,7 @@ return [
     // booking T15: the public page header shows the therapist's photo (Therapists owns it).
     'Booking|App\\Domains\\Therapists\\Services\\TherapistPhotoService|Booking/Presentation/BookingHeaderData.php',
     // booking T15: the Booking tab's monthly line counts the practice's calendar month.
+    'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/BookingLinkStatsService.php',
     // booking: the per phone upcoming limit counts from now on the practice clock (spec 7.3).
     'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/BookingPhoneLimits.php',
     'Exercises|App\\Domains\\PatientPortal\\Repositories\\PatientPortalRepository|Exercises/Services/ExerciseDocumentService.php',

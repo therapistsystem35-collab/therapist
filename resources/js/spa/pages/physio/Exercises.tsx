@@ -22,7 +22,8 @@ import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { ExerciseFormModal, blankExerciseFields, type ExerciseFields, type ExerciseOption } from './ExerciseForm';
-import { t } from '@/lib/i18n/t';
+import { t, tChoice } from '@/lib/i18n/t';
+import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 
 type CardRow = {
   id: string;
@@ -63,6 +64,8 @@ function activeTitle(exercise: CardRow): string {
   return exercise.is_active ? 'Mark inactive. Existing sessions are not affected.' : 'Mark active again.';
 }
 
+type VisibilityChange = { default_count: number; custom_count: number; total: number; library_mode_changed: boolean };
+
 export function ExercisesPage() {
   usePageMeta({ title: 'Exercises', breadcrumbs: [{ url: null, label: 'Exercises' }] });
   const queryClient = useQueryClient();
@@ -84,6 +87,7 @@ export function ExercisesPage() {
   const [editId, setEditId] = useState<string | null>(null);
   const [editFields, setEditFields] = useState<ExerciseFields>(blankExerciseFields());
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [bulkActive, setBulkActive] = useState<boolean | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(search), 200);
@@ -187,6 +191,36 @@ export function ExercisesPage() {
     },
     onError: (error) => toast({ title: axiosMessage(error), status: 'danger' }),
   });
+
+  const filterParams = {
+    q: debounced,
+    library_source: source,
+    body_area: bodyArea,
+    target_muscle: muscle,
+    difficulty,
+    active_status: status,
+  };
+  const bulkPreview = useMutation({
+    mutationFn: async (isActive: boolean) => (await api.post<{ data: VisibilityChange }>('/physio/exercises/active/preview', { ...filterParams, is_active: isActive })).data.data,
+    onError: (error) => {
+      setBulkActive(null);
+      toast({ title: axiosMessage(error), status: 'danger' });
+    },
+  });
+  const bulkApply = useMutation({
+    mutationFn: async (isActive: boolean) => (await api.post<{ data: VisibilityChange }>('/physio/exercises/active/filter', { ...filterParams, is_active: isActive })).data.data,
+    onSuccess: (change, isActive) => {
+      setBulkActive(null);
+      setSelected([]);
+      toast({ title: tChoice(isActive ? 'physio.exercise_visibility.done_activated' : 'physio.exercise_visibility.done_deactivated', change.total, { count: change.total }), status: 'success' });
+      refresh();
+    },
+    onError: (error) => toast({ title: axiosMessage(error), status: 'danger' }),
+  });
+  const openBulk = (isActive: boolean) => {
+    setBulkActive(isActive);
+    bulkPreview.mutate(isActive);
+  };
 
   const toggle = (id: string) => setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
   const selectedRows = rows.filter((row) => selected.includes(row.id));
@@ -399,6 +433,12 @@ export function ExercisesPage() {
             {advanced ? (
               <Button variant="secondary" type="button" onClick={clearFilters}>{t('physio.exercises.clear_filters')}</Button>
             ) : null}
+            {selectMode ? (
+              <>
+                <Button variant="secondary" type="button" onClick={() => openBulk(true)}>{t('physio.exercise_visibility.activate_all')}</Button>
+                <Button variant="secondary" type="button" onClick={() => openBulk(false)}>{t('physio.exercise_visibility.deactivate_all')}</Button>
+              </>
+            ) : null}
           </>
         )}
       />
@@ -476,6 +516,34 @@ export function ExercisesPage() {
           ) : null}
         </div>
       ) : null}
+
+      <ConfirmModal
+        title={t(bulkActive ? 'physio.exercise_visibility.activate_title' : 'physio.exercise_visibility.deactivate_title')}
+        dialogId="library-bulk-confirm"
+        open={bulkActive !== null}
+        locked={bulkApply.isPending}
+        onClose={() => setBulkActive(null)}
+        onConfirm={() => { if (bulkActive !== null) bulkApply.mutate(bulkActive); }}
+        confirmLabel={t(bulkActive ? 'physio.exercise_visibility.activate' : 'physio.exercise_visibility.deactivate')}
+        busy={bulkApply.isPending}
+        busyLabel={t(bulkActive ? 'physio.exercise_visibility.activating' : 'physio.exercise_visibility.deactivating')}
+        confirmDisabled={bulkPreview.isPending || !bulkPreview.data || bulkPreview.data.total === 0}
+        variant={bulkActive ? 'confirm' : 'danger'}
+      >
+        {bulkPreview.isPending || !bulkPreview.data ? <p>{t('physio.exercise_visibility.counting')}</p> : null}
+        {!bulkPreview.isPending && bulkPreview.data?.total === 0 ? (
+          <p>{t(bulkActive ? 'physio.exercise_visibility.nothing_active' : 'physio.exercise_visibility.nothing_inactive')}</p>
+        ) : null}
+        {!bulkPreview.isPending && bulkPreview.data && bulkPreview.data.total > 0 ? (
+          <div className="flex flex-col gap-2">
+            <p>{t(bulkActive ? 'physio.exercise_visibility.activates' : 'physio.exercise_visibility.deactivates', { count: bulkPreview.data.total })}</p>
+            <p>{t('physio.exercise_visibility.default_count', { count: bulkPreview.data.default_count })}</p>
+            <p>{t('physio.exercise_visibility.custom_count', { count: bulkPreview.data.custom_count })}</p>
+            {bulkPreview.data.library_mode_changed ? <p>{t(bulkActive ? 'physio.exercise_visibility.library_on' : 'physio.exercise_visibility.library_off')}</p> : null}
+            {!bulkActive ? <p>{t('physio.exercise_visibility.keep_note')}</p> : null}
+          </div>
+        ) : null}
+      </ConfirmModal>
 
       <ExerciseFormModal
         idPrefix="library-form"

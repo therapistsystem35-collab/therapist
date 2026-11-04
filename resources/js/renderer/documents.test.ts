@@ -4,7 +4,7 @@ import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Host documents (8-react-only-frontend-plan.md S2): `npm run build` writes
+ * Host documents: `npm run build` writes
  * bootstrap/ssr/documents/*.html with boot.ts inlined. App\Core\Spa\SpaDocument fills the rest.
  */
 const DOCUMENTS = ['app', 'auth', 'booking', 'public', 'site'];

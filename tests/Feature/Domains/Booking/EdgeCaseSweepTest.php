@@ -16,8 +16,7 @@ use Illuminate\Support\Facades\Event;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
-// Gaps the sweep found in the edge case catalogue (spec section 19). The rest are covered where the matrix
-// in docs/najdi/audits/online-booking-edge-case-matrix.md says.
+// Gaps the edge case sweep found; the other edge cases are covered by the other booking tests.
 
 it('edge 12: a practice time zone change leaves requests and appointments on the same date and time', function (): void {
     [$therapist, [$location]] = acceptSetUp();

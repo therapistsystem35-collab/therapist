@@ -32,9 +32,6 @@
 .idea
 .vscode
 
-# Pest Browser screenshots (generated on failure)
-/tests/Browser/Screenshots
-
 # Laravel / tooling
 /.phpunit.cache
 /public/build

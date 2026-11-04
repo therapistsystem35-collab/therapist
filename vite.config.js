@@ -35,7 +35,7 @@ export default defineConfig(({ isSsrBuild }) => ({
                 // S4.1: hydrates the server-rendered site pages (App\Core\Render\SitePage).
                 'resources/js/site/entry-client.tsx',
             ],
-            // Node renderer service (8-react-only-frontend-plan.md S1): `vite build --ssr` → bootstrap/ssr/renderer.mjs.
+            // Node renderer service: `vite build --ssr` → bootstrap/ssr/renderer.mjs.
             ssr: 'resources/js/renderer/server.ts',
 
 
@@ -43,7 +43,7 @@ export default defineConfig(({ isSsrBuild }) => ({
         }),
         react(),
         tailwindcss(),
-        // Host documents (8-react-only-frontend-plan.md S2) → bootstrap/ssr/documents/*.html.
+        // Host documents → bootstrap/ssr/documents/*.html.
         documents(),
         analyze && visualizer({ filename: 'storage/bundle-stats.html', gzipSize: true, brotliSize: true, template: 'treemap' }),
     ],

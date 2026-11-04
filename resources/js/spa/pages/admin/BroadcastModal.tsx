@@ -11,6 +11,7 @@ import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
+import { ErrorState } from '@/components/common/ErrorState';
 import { SettingsSection } from '@/components/common/SettingsSection';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors } from '../../lib/api/errors';
@@ -195,7 +196,9 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
               />
               {errors.audience !== undefined ? <p>{errors.audience}</p> : null}
 
-              {audience === 'therapists_by_plan' ? (
+              {audience === 'therapists_by_plan' && plans.isError && plans.data === undefined ? (
+                <ErrorState size="compact" onRetry={() => void plans.refetch()} retrying={plans.isFetching} />
+              ) : audience === 'therapists_by_plan' ? (
                 <Field id="spa-broadcast-plan" label={t('admin.broadcast_modal.subscription_plan')} required hint="Targets active therapists whose current subscription matches the selected plan." error={errors.plan_id}>
                   <Select id="spa-broadcast-plan" invalid={errors.plan_id !== undefined} value={planId} onChange={(event) => setPlanId(event.target.value)}>
                     <option value="">{t('admin.broadcast_modal.select_a_plan')}</option>
@@ -258,6 +261,9 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                     emptyText={search.trim() === '' ? 'Type a name, phone, or email.' : 'No users match.'}
                   />
                 </Field>
+                {suggestions.isError && suggestions.data === undefined ? (
+                  <ErrorState size="compact" onRetry={() => void suggestions.refetch()} retrying={suggestions.isFetching} />
+                ) : null}
               </div>
             </SettingsSection>
           ) : null}
@@ -273,15 +279,19 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
             </div>
           </SettingsSection>
 
-          <p aria-live="polite">{t('admin.broadcast_modal.recipients')}{' '}
-            {audience === 'specific_user' && selected.length === 0
-              ? 'Select at least one user to preview'
-              : audience === 'therapists_by_plan' && planId === ''
-                ? 'Select a plan to preview'
-                : count === 1
-                  ? '1 recipient'
-                  : `${count} recipients`}
-          </p>
+          {preview.isError && preview.data === undefined ? (
+            <ErrorState size="compact" onRetry={() => void preview.refetch()} retrying={preview.isFetching} />
+          ) : (
+            <p aria-live="polite">{t('admin.broadcast_modal.recipients')}{' '}
+              {audience === 'specific_user' && selected.length === 0
+                ? 'Select at least one user to preview'
+                : audience === 'therapists_by_plan' && planId === ''
+                  ? 'Select a plan to preview'
+                  : count === 1
+                    ? '1 recipient'
+                    : `${count} recipients`}
+            </p>
+          )}
         </fieldset>
       </FormModal>
 

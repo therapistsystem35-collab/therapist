@@ -10,6 +10,7 @@ import { IconTile } from '@/components/common/IconTile';
 import { Card } from '@/components/common/Card';
 import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Cluster, Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
@@ -94,7 +95,7 @@ export function TemplatesPage() {
     onError: (error) => toast({ title: axiosMessage(error) || 'Template action could not be completed.', status: 'danger' }),
   });
 
-  const templates = list.data ?? [];
+  const templates = useMemo(() => list.data ?? [], [list.data]);
   const query = search.trim().toLowerCase();
   const visible = useMemo(
     () => templates.filter((template) => query === ''
@@ -103,17 +104,31 @@ export function TemplatesPage() {
     [templates, query],
   );
   const copy = pending ? actionCopy(pending) : null;
+  const header = (
+    <PageHeader
+      title={t('physio.templates.templates')}
+      subtitle="Build reusable patient intake and assessment forms."
+      actions={(
+        <ButtonLink to="/physio-dashboard/templates/create" icon={<Icon icon={PlusIcon} />}>{t('physio.templates.create_template')}</ButtonLink>
+      )}
+    />
+  );
+
+  if (list.isError && list.data === undefined) {
+    return (
+      <Page>
+        <Stack gap="6">
+          {header}
+          <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
+        </Stack>
+      </Page>
+    );
+  }
 
   return (
     <Page>
       <Stack gap="6">
-        <PageHeader
-          title={t('physio.templates.templates')}
-          subtitle="Build reusable patient intake and assessment forms."
-          actions={(
-            <ButtonLink to="/physio-dashboard/templates/create" icon={<Icon icon={PlusIcon} />}>{t('physio.templates.create_template')}</ButtonLink>
-          )}
-        />
+        {header}
 
         <Toolbar search={<SearchInput value={search} placeholder={t('physio.templates.search_templates')} onChange={setSearch} />} />
 

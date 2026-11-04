@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
- * The HTML error pages (Track D of 8-react-only-frontend-plan.md; was resources/views/errors).
+ * The HTML error pages.
  *
  * Runs on every response Laravel's exception handler builds (bootstrap/app.php `respond`).
  * 400, 401, 402, 403, 404, 405, 410, 413, 419 and 429 become the React page `errors.{code}` through SitePage.

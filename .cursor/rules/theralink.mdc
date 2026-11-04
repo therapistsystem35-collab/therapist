@@ -52,7 +52,7 @@ How work is split (from the consistency audit). Drift here causes most mess.
 - **Client ids:** never trust ids from the client. Decode `EncryptedId`, resolve via Service, and `authorize('view'|…)` on every request, including each section load.
 - **Errors:** uncaught → `UncaughtExceptionReporter` → `system_errors` (skip 4xx/auth/validation noise).
 - **Perf:** eager-load; queries in repos; cache dashboards; queue mail/PDF/notifications. Prefer SQL-bounded search/`LIMIT` — do not cache full global `User` collections or hydrate-all-then-filter in PHP for analytics.
-- **Tests:** Pest. Architecture guards are law — do not weaken them.
+- **Tests:** Pest. Architecture guards are law — do not weaken them. What to test and what not to: see **Tests: what to write**.
 
 **Naming:** `CreatePatientAction`, `PatientService`, `CreatePatientData`, `StoreCaseRules`, `PatientPolicy`, `PatientCreated`.
 
@@ -64,12 +64,12 @@ The rules live in **React frontend** and **SPA UI rules** below. In short: dialo
 
 | Action | Use |
 |--------|-----|
-| Save / delete / confirm | `BusyButton` (React Query `isPending`) |
+| Save / delete / confirm | `<Button busy>` (React Query `isPending`) |
 | Nav / first paint | `CssGate` |
 | Filter / search / paginate | `TableOverlay` |
 | Async section | `SectionOverlay` |
 | Upload | `UploadProgress` |
-| Export / PDF | `BusyButton` (`Generating…`) |
+| Export / PDF | `<Button busy busyLabel>` (`Generating…`) |
 
 No decorative filters. Analytics and income date ranges: period pills apply at once; a custom range needs **Apply**. **Charts:** Chart.js 4.4.1. **Calendar:** FullCalendar 6. **Forms builder:** SurveyJS 3.0.2.
 
@@ -79,7 +79,7 @@ No decorative filters. Analytics and income date ranges: period pills apply at o
 
 Every screen, email and PDF is React; `resources/views` and dompdf are gone. No Blade view, view call or dompdf code may be added (`BladeFreeGuardTest`).
 
-**Stack:** React 19 + TypeScript · React Router 7 (basename from `window.__theralinkSpa`) · TanStack Query · Axios (`lib/api/client.ts`, Sanctum cookie + XSRF) · Zod · Tailwind 4 · Chart.js 4.4.1 · FullCalendar 6 · SurveyJS 3.0.2 · Laravel Echo → Reverb · React Email (`resources/js/mail`) · the Node renderer (`resources/js/renderer`, Puppeteer + Chromium for PDF) for server HTML, mail and PDF · Vitest for the renderer and SPA unit tests.
+**Stack:** React 19 + TypeScript · React Router 7 (basename from `window.__theralinkSpa`) · TanStack Query · Axios (`lib/api/client.ts`, Sanctum cookie + XSRF) · Zod · Tailwind 4 · Chart.js 4.4.1 · FullCalendar 6 · SurveyJS 3.0.2 · Laravel Echo → Reverb · React Email (`resources/js/mail`) · the Node renderer (`resources/js/renderer`, Puppeteer + Chromium for PDF) for server HTML, mail and PDF · Vitest for the renderer and SPA tests · Oxlint (`npm run lint`, `.oxlintrc.json`) as the linter: TypeScript 7 is the native compiler with no JS API, so `typescript-eslint` cannot run; do not add ESLint.
 
 **Areas under `resources/js/`:**
 
@@ -104,7 +104,7 @@ Every screen, email and PDF is React; `resources/views` and dompdf are gone. No 
 | `lib/` | `api/` · `auth/` · `booking/` · `dates/` · `hooks/` · `i18n/` · `navigation/` · `realtime/` · `shell/` · `theme/` · `toast/` · `uiPrefs/`, plus `cn.ts`, `format.ts`, `overlay.ts`, `phone.ts`, `rum.ts`, `spaConfig.ts` |
 | `styles/` | `tokens.css` (shared `@theme`), `app.css`, per-surface `@import` lists (`admin` · `physio` · `patient` · `public` · `auth` · `booking.css`), `site.css` (site colors), `print.css` (inlined by `PrintLayout`), `chart-palette.css` |
 
-**Components:** modals → `<FormModal>` / `<ConfirmModal>` (always mounted, `.is-open`, focus trap, Esc/overlay close, `lockWhen`, validation failure keeps it open). Loading → the cases in the table under **UI** (`BusyButton`, `TableOverlay`, `SectionOverlay`, `UploadProgress`, `CssGate`); busy state from React Query `isPending` / `isFetching`. Empty → `<EmptyState>` with true-empty vs filtered-empty copy. Icons → Lucide, only from `@/components/common/icons`. Colors → shadcn token names (`bg-background`, `text-muted-foreground`, `var(--primary)`); never `--color-*` in CSS or `text-muted`. Physio UI prefs keep their existing localStorage and cookie keys (sidebar in `layout/Sidebar.tsx`, sections in `useCollapsiblePersist`); never rename a key. Form drafts: `FormModal` takes `dirtyKey` (restores the draft and shows `DraftRestoredNote`) and `beforeClose` (unsaved-changes guard); reference: `SubjectiveInfoPage`.
+**Components:** modals → `<FormModal>` / `<ConfirmModal>` (always mounted, `.is-open`, focus trap, Esc/overlay close, `lockWhen`, validation failure keeps it open). Loading → the cases in the table under **UI** (`<Button busy>`, `TableOverlay`, `SectionOverlay`, `UploadProgress`, `CssGate`); busy state from React Query `isPending` / `isFetching`. Empty → `<EmptyState>` with true-empty vs filtered-empty copy. Failed load → `<ErrorState onRetry={() => query.refetch()}>` (`size="compact"` in a section or modal) when the query errors with no data, never the empty state; crashes and unknown URLs are the router's `RouteErrorPage`, session expiry is the API client's (401/419 → login). Icons → Lucide, only from `@/components/common/icons`. Colors → shadcn token names (`bg-background`, `text-muted-foreground`, `var(--primary)`); never `--color-*` in CSS or `text-muted`. Physio UI prefs keep their existing localStorage and cookie keys (sidebar in `layout/Sidebar.tsx`, sections in `useCollapsiblePersist`); never rename a key. Form drafts: `FormModal` takes `dirtyKey` (restores the draft and shows `DraftRestoredNote`) and `beforeClose` (unsaved-changes guard); reference: `SubjectiveInfoPage`.
 
 ### Server rendering (pages, mail, PDF)
 
@@ -150,6 +150,26 @@ The shadcn/ui + lucide-react migration is finished (plan deleted afterwards; his
 
 ---
 
+## Tests: what to write
+
+**Pest (PHP)** tests behaviour the backend owns:
+- Tenant isolation first: another therapist gets 403 on every endpoint, export and job.
+- Actions and Services: the business rules (booking, appointments, quotas, clinical records).
+- API contract: auth, 422 with stable field names, response shape (assert JSON / props, not HTML).
+- Side effects: `Event::assertDispatched`, mail, PDF and queued jobs, plus the user-visible effect.
+
+**Vitest (React)** tests what the React code owns: pure `lib/` logic, and component behaviour. A component test opts into the DOM with `// @vitest-environment jsdom` and mounts with `createRoot` + `act` (helpers: `spa/lib/booking/testing.tsx`: `mountBookingScreen`, `press`, `typeInto`, `recorded`). Do not add Testing Library; that would be a second way to do the same thing.
+
+**Do not write:**
+- Structure tests: "class exists", reflection on method names, return types or parameters, "DTO is readonly / has no property X", enum backed values or case counts, "table has columns". PHP types and migrations already enforce these. Defaults and helpers with logic (`label()`, `options()`, `canTransitionTo()`, a DTO default) are fine.
+- Pest tests that read `.tsx` / `.ts` source as text, or that rebuild a React screen's text in PHP. Pest asserts the props; Vitest renders them (booking: `BookingSnapshotTest` records the payloads, `spa/lib/booking/*.test.ts` renders them). `assertBookingSee` (`tests/Feature/Domains/Booking/Support/BookingScreenTestHelpers.php`) is such a PHP mirror: debt, do not extend it.
+- Negative checks for removed stacks (`fi-panel-*`, `livewire`, `wire:click`, Flux paths). `FilamentRemovedGuardTest` owns that.
+- E2E or browser tests (Playwright and `pest-plugin-browser` are removed).
+
+**Oxlint baseline:** rules that already had hits are `"warn"` in `.oxlintrc.json` (count in the comment); CI fails only on errors. Never add a new hit to a warned rule; once a rule is clean, switch it to `"error"`.
+
+---
+
 ## Tests: what to run, when
 
 Run the **smallest set that covers the change**; widen only at the end. Never run the full suite after each edit, never re-run a suite that passed if no code changed since, and never run the same check twice in one answer. Where a plan or doc says "standard check" or lists its own check commands, ignore that list: run tier 2 per item and tier 3 once at the end of the whole plan or track, never per item or per commit. Never check work in a throwaway copy of the repo (`git archive`, `storage/framework/*/check`); check the working tree.
@@ -179,12 +199,12 @@ NODE="$DC run --rm --no-deps vite-build sh -c"
 | API controller, `routes/api.php` entry, Resource, `*Rules`, Policy | that endpoint's file in `tests/Feature/Api/` (flat, named `<Panel><Area>Test.php`; find it with `rg -l 'route-or-uri' tests/Feature/Api`) + the domain row |
 | Model, migration, Observer | the domain row + `rg -l 'ModelName' tests` |
 | `app/Core/**`, middleware, `bootstrap/app.php`, `routes/*.php` structure, `config/*`, `tests/Pest.php`, `tests/Support/**` | **tier 3** (shared by everything) |
-| React page or shell in `spa/` | `$NODE "npx tsc --noEmit"` + Vitest for that area if it has tests |
+| React page or shell in `spa/` | `$NODE "npx tsc --noEmit && npm run lint"` + Vitest for that area if it has tests |
 | `components/common/**` or `components/ui/**` | `$NODE "npx tsc --noEmit && npm run build && npm run budget"` |
 | `site/`, `mail/`, `print/`, `renderer/`, a registry file | `$NODE "npm run test:renderer"` + the Pest contract for the area (`tests/Feature/Mail`, `tests/Feature/Exports`, `tests/Feature/Site`, `tests/Feature/Errors`); the real-renderer group (tier 3) only if the rendered output changed |
 | `lang/*.php` | `$PEST tests/Unit/Architecture/TranslationSourceGuardTest.php tests/Feature/I18n tests/Feature/Domains/Booking/LanguageParityTest.php` |
 | CSS, `tokens.css`, `site.css`, `print.css` | `$PEST tests/Unit/Architecture --filter='Token|DesignSystem|UiDebt'` + `$NODE "npm run build && npm run budget"` |
-| `package.json`, lockfile, `vite.config.js`, `tsconfig*.json` | `$NODE "npm ci && npx tsc --noEmit && npm run build && npm run budget && npm run test:renderer"` |
+| `package.json`, lockfile, `vite.config.js`, `tsconfig*.json`, `.oxlintrc.json` | `$NODE "npx tsc --noEmit && npm run lint && npm run build && npm run budget && npm run test:renderer"` (`npm ci` only per **Shared workspace**) |
 | Booking slots, holds or locking | the domain row |
 | Docs, rules, comments only | nothing |
 
@@ -193,14 +213,23 @@ NODE="$DC run --rm --no-deps vite-build sh -c"
 **Tier 3 — full run, once, at the end:** only when the change touched a shared row above, spans 3+ domains, or the user asks for a commit/PR-ready check.
 
 ```bash
-$NODE "npx tsc --noEmit && npm run build && npm run budget && npm run test:renderer"
-$PEST --parallel        # Postgres "out of shared memory" → re-run that folder without --parallel before calling it a failure
+$NODE "npx tsc --noEmit && npm run lint && npm run build && npm run budget && npm run test:renderer"
+$PEST --parallel --testsuite=Unit,Feature   # Postgres "out of shared memory" → re-run that folder without --parallel before calling it a failure
 $DC restart renderer && $DC exec -T -e PEST_DB_DATABASE=therapist_testing_renderer \
   -e RENDERER_URL=http://renderer:3100 -e RENDERER_TOKEN=local-renderer-token -e RENDERER_FAKE=false \
   app php artisan test --compact --group=renderer
 ```
 
 Pint runs in CI (`vendor/bin/pint --test`); locally run `$DC exec -T app vendor/bin/pint --dirty` on the PHP files you changed, not the whole repo.
+
+**CI (`.github/workflows/tests.yml`):** Pint · Frontend (`tsc`, Oxlint, build, budget, Vitest) · Unit · Feature (2 shards). The `renderer` group is not in CI: run it locally (tier 3) whenever rendered mail, PDF or page output changes. No Larastan / PHPStan.
+
+**Test-speed facts (keep them):**
+- Several suites go comma-separated: `--testsuite=Unit,Feature`. Repeating `--testsuite` runs only the last one.
+- `tests/Pest.php` forces `BCRYPT_ROUNDS=4` (Docker injects 12, about 250 ms per hash). Do not remove it.
+- Local Postgres runs with `max_locks_per_transaction=256` (`docker-compose.local.yml`) so 8 parallel workers can rebuild the schema at once.
+- `--shard` with `--processes` fails (Pest passes `--processes` to its own test listing); with `--shard`, leave the process count to the CPU count.
+- The asset budget (`scripts/check-build-budget.mjs`) is raised only on purpose, with a comment saying what grew.
 
 ### Shared workspace (several agents at once)
 

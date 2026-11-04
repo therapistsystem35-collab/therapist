@@ -8,6 +8,7 @@ import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { InlineLink } from '@/components/common/InlineLink';
 import { Meter } from '@/components/common/Meter';
@@ -227,6 +228,15 @@ export function SubscriptionPage() {
     },
   ];
 
+  if (account.isError && data === undefined) {
+    return (
+      <Page>
+        <PageHeader title={t('physio.subscription.subscription')} subtitle="Manage your plan, usage, and billing history." />
+        <ErrorState onRetry={() => void account.refetch()} retrying={account.isFetching} />
+      </Page>
+    );
+  }
+
   return (
     <Page>
       <PageHeader
@@ -352,7 +362,9 @@ export function SubscriptionPage() {
                 actions={<Button variant="ghost" type="button" onClick={() => { setOrder('newest'); setDate('all'); setRecordType('all'); setPage(1); }}>{t('physio.subscription.clear_filters')}</Button>}
               />
             ) : null}
-            {(history.data?.rows.length ?? 0) === 0 && !history.isLoading ? (
+            {history.isError && history.data === undefined ? (
+              <ErrorState size="compact" onRetry={() => void history.refetch()} retrying={history.isFetching} />
+            ) : (history.data?.rows.length ?? 0) === 0 && !history.isLoading ? (
               (history.data?.history_total ?? 0) === 0
                 ? <EmptyState title={t('physio.subscription.no_subscription_history_yet')} description={t('physio.subscription.your_plan_changes_renewals_and_bonus_days')} icon={LayersIcon} />
                 : <EmptyState title={t('physio.subscription.no_records_match')} description={t('physio.subscription.try_adjusting_or_clearing_your_filters')} icon={SearchIcon} />

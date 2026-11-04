@@ -11,7 +11,7 @@ use App\Http\Middleware\SetPublicLocale;
 use Illuminate\Support\Facades\Route;
 
 /*
-| Blog, sitemap, llms.txt and blog media (Track C of 8-react-only-frontend-plan.md). Loaded from
+| Blog, sitemap, llms.txt and blog media. Loaded from
 | bootstrap/app.php inside the `web` middleware group, like routes/web.php.
 */
 

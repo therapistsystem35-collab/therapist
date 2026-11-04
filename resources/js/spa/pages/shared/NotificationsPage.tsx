@@ -11,6 +11,7 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
@@ -239,7 +240,8 @@ export function NotificationsPage() {
     .filter((group) => group.rows.length > 0);
   const hasSelection = selected.length > 0;
   const selectedCount = selectAll ? (inbox?.total ?? 0) : selected.length;
-  const showEmpty = rows.length === 0 && pinned.length === 0;
+  const loadFailed = inboxQuery.isError && inbox === undefined;
+  const showEmpty = rows.length === 0 && pinned.length === 0 && !loadFailed;
 
   const toggleRow = (id: string) => {
     setSelectAll(false);
@@ -376,6 +378,8 @@ export function NotificationsPage() {
             </List>
           </div>
         ))}
+
+        {loadFailed ? <ErrorState onRetry={() => void inboxQuery.refetch()} retrying={inboxQuery.isFetching} /> : null}
 
         {showEmpty ? (
           <EmptyState title={t('portal.pages_shared_notifications_page.no_notifications_yet')} description={t('portal.pages_shared_notifications_page.notifications_will_appear_here_when_there_is')} iconSlot={<Icon icon={BellIcon} size="md" />} />

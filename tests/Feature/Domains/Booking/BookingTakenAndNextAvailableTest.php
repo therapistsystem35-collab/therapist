@@ -50,7 +50,8 @@ it('offers the free times nearest to the taken one, earlier ones included', func
     takenToReview($slug);
     availabilityAppointment($therapist, $location, '2026-11-04', '10:00');
 
-    $taken = takenSubmit($slug)->assertOk()->assertBookingSee('This time was just taken');
+    $taken = takenSubmit($slug)->assertOk();
+    expect(bookingScreen($taken)['screen'])->toBe('taken');
 
     // 09:00 and 11:00 are an hour away either side, 08:45 and 11:15 the next nearest.
     expect(takenOffered($taken))->toBe(['2026-11-04|09:00', '2026-11-04|11:00', '2026-11-04|08:45'])
@@ -74,8 +75,7 @@ it('goes on to the next day when nothing else is free that day', function (): vo
     $taken = takenSubmit($slug)->assertOk();
 
     expect(takenOffered($taken))->toBe(['2026-11-05|08:00', '2026-11-05|08:15', '2026-11-05|08:30'])
-        ->and(bookingPageText($taken))->toContain('Thursday 5 November')
-        ->and(bookingPageText($taken))->not->toContain('Wednesday 4 November');
+        ->and(bookingProps($taken)['slotDays'])->toBe(['2026-11-05' => 'Thursday 5 November']);
 });
 
 it('says so when no other time is free in the coming days', function (): void {
@@ -85,9 +85,10 @@ it('says so when no other time is free in the coming days', function (): void {
     takenToReview($slug);
     availabilityAppointment($therapist, $location, '2026-11-04', '10:00');
 
-    $taken = takenSubmit($slug)->assertOk()->assertBookingSee('There are no other free times in the coming days.');
+    $taken = takenSubmit($slug)->assertOk();
 
-    expect(takenOffered($taken))->toBe([]);
+    expect(bookingScreen($taken)['screen'])->toBe('taken')
+        ->and(takenOffered($taken))->toBe([]);
 });
 
 it('shows the session length and the zone with the other times, in English', function (): void {
@@ -95,8 +96,9 @@ it('shows the session length and the zone with the other times, in English', fun
     takenToReview($slug);
     availabilityAppointment($therapist, $location, '2026-11-04', '10:00');
 
-    takenSubmit($slug)->assertOk()
-        ->assertBookingSee('Session length: 60 min', 'Times are in Beirut time.', 'Wednesday 4 November', '9:00 AM', '11:00 AM');
+    $taken = assertBookingScreen(takenSubmit($slug)->assertOk(), 'taken', 'Wednesday 4 November', '9:00 AM', '11:00 AM');
+
+    expect(bookingProps($taken))->toMatchArray(['duration' => 60, 'zoneLabel' => 'Beirut time']);
 });
 
 it('shows the session length, the zone and Levantine times in Arabic', function (): void {
@@ -104,35 +106,32 @@ it('shows the session length, the zone and Levantine times in Arabic', function 
     takenToReview($slug, query: '?lang=ar');
     availabilityAppointment($therapist, $location, '2026-11-04', '10:00');
 
-    $html = bookingPageText(takenSubmit($slug, '?lang=ar')->assertOk());
+    // The Arabic title and "مدة الجلسة: ٦٠ دقيقة" the screen draws from these: copy.test.ts.
+    $taken = takenSubmit($slug, '?lang=ar')->assertOk();
+    $text = bookingScreenText($taken);
 
-    expect($html)->toContain('تم حجز هذا الوقت للتو')
-        ->and($html)->toContain('مدة الجلسة: 60 دقيقة')
-        ->and($html)->toContain('الأوقات حسب توقيت بيروت.')
-        ->and($html)->toContain('الأربعاء 4 تشرين الثاني')
-        ->and($html)->toContain('9:00 صباحاً')
-        ->and($html)->toContain('11:00 صباحاً')
-        ->and($html)->not->toContain('نوفمبر')
-        ->and($html)->not->toContain('Beirut time');
+    expect(bookingScreen($taken))->toMatchArray(['screen' => 'taken', 'locale' => 'ar'])
+        ->and(bookingProps($taken))->toMatchArray(['duration' => 60, 'zoneLabel' => 'توقيت بيروت'])
+        ->and($text)->toContain('الأربعاء 4 تشرين الثاني')
+        ->and($text)->toContain('9:00 صباحاً')
+        ->and($text)->toContain('11:00 صباحاً')
+        ->and($text)->not->toContain('نوفمبر')
+        ->and($text)->not->toContain('Beirut time');
 });
 
 // ─── A18: next available per type ──────────────────────────────────────────
 
 /**
- * @return array{0: string, 1: string} the new and the returning choice's next time line
+ * The new and the returning choice's next free time, null when none (the line each card draws from it:
+ * resources/js/spa/lib/booking/landing.test.ts and copy.test.ts).
+ *
+ * @return array{0: ?string, 1: ?string}
  */
-function landingTypeLines(Illuminate\Testing\TestResponse $landing): array
+function landingTypeNext(Illuminate\Testing\TestResponse $landing): array
 {
-    $screen = bookingScreen($landing);
-    $locale = app()->getLocale();
-    app()->setLocale($screen['locale']);
-    $line = static fn (?string $when): string => $when !== null ? __('booking.landing.card_next', ['when' => $when]) : __('booking.location.none');
+    $next = bookingProps($landing)['typeNext'];
 
-    try {
-        return [$line($screen['props']['typeNext']['new']), $line($screen['props']['typeNext']['returning'])];
-    } finally {
-        app()->setLocale($locale);
-    }
+    return [$next['new'], $next['returning']];
 }
 
 it('never shows a new patient a next time that only fits the shorter returning session', function (): void {
@@ -142,28 +141,28 @@ it('never shows a new patient a next time that only fits the shorter returning s
     takenBlock($therapist, '2026-11-02', '00:00', '18:30');
 
     $landing = $this->get("/book/{$slug}")->assertOk();
-    [$new, $returning] = landingTypeLines($landing);
+    [$new, $returning] = landingTypeNext($landing);
 
-    expect($new)->toBe('Next free time: Tomorrow, 8:00 AM')
-        ->and($returning)->toBe('Next free time: Today, 6:30 PM')
+    expect($new)->toBe('Tomorrow, 8:00 AM')
+        ->and($returning)->toBe('Today, 6:30 PM')
         // The line above the choices is the earliest of the two.
-        ->and(bookingPageText($landing))->toContain('Next available: Today, 6:30 PM');
+        ->and(bookingProps($landing)['nextAvailable'])->toStartWith('Next available: Today, 6:30 PM');
 
     // Once the type is chosen, the calendar and its times use that type's length.
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
     $today = bookingProps($this->get("/book/{$slug}/time?date=2026-11-02")->assertOk());
     expect(collect($today['grouped'])->flatten(1)->pluck('start_time'))->not->toContain('18:30');
-    $this->get("/book/{$slug}/time?date=2026-11-03")->assertOk()->assertBookingSee('Session length: 120 min');
+    expect(bookingProps($this->get("/book/{$slug}/time?date=2026-11-03")->assertOk())['duration'])->toBe(120);
 });
 
 it('says when a choice has no online time at all', function (): void {
     [$therapist, , $slug] = publicFlowSetUp(['new_duration_min' => 120, 'returning_duration_min' => 30, 'horizon_days' => 0, 'min_notice_hours' => 0]);
     takenBlock($therapist, '2026-11-02', '00:00', '18:30');
 
-    [$new, $returning] = landingTypeLines($this->get("/book/{$slug}")->assertOk());
+    [$new, $returning] = landingTypeNext($this->get("/book/{$slug}")->assertOk());
 
-    expect($new)->toBe('No online times available')
-        ->and($returning)->toBe('Next free time: Today, 6:30 PM');
+    expect($new)->toBeNull()
+        ->and($returning)->toBe('Today, 6:30 PM');
 });
 
 it('writes each choice\'s next time the Levantine way in Arabic', function (): void {
@@ -171,8 +170,8 @@ it('writes each choice\'s next time the Levantine way in Arabic', function (): v
     takenBlock($therapist, '2026-11-02', '00:00', '18:30');
     App\Domains\Booking\Models\BookingWorkingHours::query()->where('weekday', 2)->delete();
 
-    [$new, $returning] = landingTypeLines($this->get("/book/{$slug}?lang=ar")->assertOk());
+    [$new, $returning] = landingTypeNext($this->get("/book/{$slug}?lang=ar")->assertOk());
 
-    expect($new)->toBe('أقرب وقت متاح: الأربعاء 4 تشرين الثاني، 8:00 صباحاً')
-        ->and($returning)->toBe('أقرب وقت متاح: اليوم، 6:30 مساءً');
+    expect($new)->toBe('الأربعاء 4 تشرين الثاني، 8:00 صباحاً')
+        ->and($returning)->toBe('اليوم، 6:30 مساءً');
 });

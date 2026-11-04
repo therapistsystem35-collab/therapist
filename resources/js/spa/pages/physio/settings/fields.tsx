@@ -4,9 +4,9 @@ import { Field as KitField } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
 
-export function Field({ id, label, required, error, children }: { id: string; label: string; required?: boolean; error?: string; children: ReactNode }) {
+export function Field({ id, label, required, error, hint, children }: { id: string; label: string; required?: boolean; error?: string; hint?: string; children: ReactNode }) {
   return (
-    <KitField id={id} label={label} required={required} error={error || null}>
+    <KitField id={id} label={label} required={required} error={error || null} hint={hint}>
       {children}
     </KitField>
   );

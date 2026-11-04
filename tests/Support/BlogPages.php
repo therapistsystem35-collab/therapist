@@ -6,7 +6,7 @@ use App\Core\Render\Interface\IRenderer;
 use App\Core\Render\Testing\FakeRenderer;
 
 /*
-| Blog pages are React (Track C of 8-react-only-frontend-plan.md). Under FakeRenderer the default
+| Blog pages are React. Under FakeRenderer the default
 | suite checks the props the controllers hand to SitePage; the markup is checked against the real
 | renderer in tests/Feature/Site/BlogRenderedHtmlTest.php (`renderer` group).
 */

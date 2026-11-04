@@ -9,8 +9,7 @@ declare(strict_types=1);
 |
 | Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (rules in 2.7, guards in Progress), deleted when done (git history).
 | Originally 7-real-react-ui-plan.md (section 3.2), retired in 56bc5111 (see git history).
-| S2 of docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md: the host
-| documents are App\Core\Spa\SpaDocument over resources/js/documents/*.html.
+| The host documents are App\Core\Spa\SpaDocument over resources/js/documents/*.html.
 |
 | Each host document (admin, physio, patient, auth, booking, public) must
 | return 200 with no fi- class on <body>, a data-portal attribute, no link

@@ -14,6 +14,7 @@ import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Toolbar } from '@/components/common/layout/Toolbar';
@@ -143,20 +144,24 @@ export function BlogCategoriesPage() {
         actions={<PanelLink to="/admin-dashboard/blog-categories/create"><Button type="button" variant="primary">{t('admin.blog_categories.create_category')}</Button></PanelLink>}
       />
       <Toolbar search={<SearchInput value={search} placeholder={t('admin.blog_categories.search')} onChange={setSearch} />} />
-      <DataTable
-        columns={columns}
-        rows={rows}
-        rowKey={(row) => row.id}
-        loading={list.isPending || list.isFetching}
-        empty={
-          <EmptyState
-            icon={TagIcon}
-            title={filtered ? 'No matching categories' : 'No categories yet'}
-            description={filtered ? 'Try a different search.' : 'Categories group your posts on the blog, so readers can find related articles.'}
-            actions={filtered ? undefined : <PanelLink to="/admin-dashboard/blog-categories/create"><Button type="button" variant="primary">{t('admin.blog_categories.create_category')}</Button></PanelLink>}
-          />
-        }
-      />
+      {list.isError && list.data === undefined ? (
+        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          loading={list.isPending || list.isFetching}
+          empty={
+            <EmptyState
+              icon={TagIcon}
+              title={filtered ? 'No matching categories' : 'No categories yet'}
+              description={filtered ? 'Try a different search.' : 'Categories group your posts on the blog, so readers can find related articles.'}
+              actions={filtered ? undefined : <PanelLink to="/admin-dashboard/blog-categories/create"><Button type="button" variant="primary">{t('admin.blog_categories.create_category')}</Button></PanelLink>}
+            />
+          }
+        />
+      )}
       <ConfirmModal title={t('admin.blog_categories.permanently_delete_category')} dialogId="category-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null}>
         <p>{pendingDelete ? (pendingDelete.posts_count > 0 ? `This category is used by ${pendingDelete.posts_count} ${pendingDelete.posts_count === 1 ? 'post' : 'posts'}, so it cannot be deleted.` : 'This cannot be undone.') : ''}</p>
       </ConfirmModal>
@@ -188,11 +193,10 @@ export function BlogCategoryFormPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [ready, setReady] = useState(!editing);
 
-  useEffect(() => {
-    if (!existing.data) {
-      return;
-    }
+  const [loaded, setLoaded] = useState<ShowPayload | undefined>(undefined);
+  if (existing.data && existing.data !== loaded) {
     const row = existing.data.data;
+    setLoaded(existing.data);
     setNameEn(row.name_en);
     setNameAr(row.name_ar);
     setDescriptionEn(row.description_en ?? '');
@@ -200,7 +204,7 @@ export function BlogCategoryFormPage() {
     setActive(row.is_active);
     setOrder(row.sort_order);
     setReady(true);
-  }, [existing.data]);
+  }
 
   const save = useMutation({
     mutationFn: async () => {
@@ -239,6 +243,16 @@ export function BlogCategoryFormPage() {
     }
     save.mutate();
   };
+
+  const source = editing ? existing : catalog;
+  if (source.isError && source.data === undefined) {
+    return (
+      <Page>
+        <PageHeader title={editing ? 'Edit category' : 'Create category'} subtitle="Categories group posts on the blog and appear as filters at the top of it." />
+        <ErrorState onRetry={() => void source.refetch()} retrying={source.isFetching} />
+      </Page>
+    );
+  }
 
   if ((editing && !ready) || (!editing && catalog.isPending)) {
     return <Page><SectionOverlay show message="Loading category…" /></Page>;

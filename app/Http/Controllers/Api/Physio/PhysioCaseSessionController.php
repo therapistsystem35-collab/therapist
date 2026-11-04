@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Physio;
 
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Exceptions\DuplicatePaymentMutationException;
+use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Finance\Actions\RecordSessionPaymentAction;
 use App\Domains\Finance\DTO\RecordSessionPaymentData;
@@ -21,6 +22,7 @@ use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\DTO\UpdateSessionData;
 use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
+use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Domains\Sessions\Services\SessionExerciseService;
@@ -299,6 +301,7 @@ final class PhysioCaseSessionController
             'feedback' => $session->feedback,
             'treatment' => $session->treatment,
             'closed' => $this->guard->isCaseClosed($case),
+            'exercises_without_dose' => $log->reject(static fn (SessionExercise $row): bool => ExportExerciseProgramAction::hasDose($row))->count(),
             'exercises' => $log->map(static fn ($row): array => [
                 'id' => EncryptedId::encode((int) $row->id),
                 'name' => (string) ($row->exercise?->name ?? 'Exercise'),

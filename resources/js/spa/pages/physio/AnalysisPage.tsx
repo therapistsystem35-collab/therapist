@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import axios from 'axios';
 import { CalendarDaysIcon, LockIcon } from '@/components/common/icons';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
@@ -15,9 +14,9 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { api } from '../../lib/api/client';
+import { queuePanelExport } from '../../lib/api/queuePanelExport';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
-import { toast } from '../../lib/toast/toast';
 import { countChart, openedClosedChart, peakChart, readPalette, remindersChart, statusChart } from './analysisCharts';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
@@ -125,18 +124,8 @@ export function PhysioAnalysisPage() {
 
   const queueExport = async (url: string) => {
     setExporting(url);
-    try {
-      const response = await axios.post(url, { period: activePeriod, date_from: appliedFrom, date_to: appliedTo }, {
-        withCredentials: true,
-        withXSRFToken: true,
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-      });
-      toast({ title: response.data.title ?? 'Export queued', body: response.data.body, status: 'info' });
-    } catch {
-      toast({ title: 'Export failed', body: 'The export could not be queued.', status: 'danger' });
-    } finally {
-      setExporting(null);
-    }
+    await queuePanelExport(url, { period: activePeriod, date_from: appliedFrom, date_to: appliedTo });
+    setExporting(null);
   };
 
   const cards = data?.dashboard.statCards;
@@ -177,7 +166,13 @@ export function PhysioAnalysisPage() {
       </StatGrid>
       {data?.dashboard.keyInsight.message ? <Card title={t('physio.analysis_page.key_insight')}>{data.dashboard.keyInsight.message}</Card> : null}
       {unbooked ? (
-        <Card title={t('physio.analysis_page.mid_treatment_nothing_booked')} subtitle={`${unbooked.flagged_count} patients need attention`}>
+        <Card
+          title={t('physio.analysis_page.mid_treatment_nothing_booked')}
+          subtitle={`${unbooked.flagged_count} patients need attention`}
+          actions={data?.exports_enabled && unbooked.flagged_count > 0 ? (
+            <Button variant="secondary" size="sm" onClick={() => void queueExport('/physio-dashboard/exports/unbooked-patients')} busy={exporting?.endsWith('/unbooked-patients')}>{t('physio.case_export.export')}</Button>
+          ) : undefined}
+        >
           <DataTable
             columns={[
               { key: 'patient', header: 'Patient', render: (row) => <div className="flex items-center gap-2"><Avatar fallback={row.initials} /><PanelLink to={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(row.patient_id)}`}>{row.full_name}</PanelLink></div> },

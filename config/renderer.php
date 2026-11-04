@@ -7,8 +7,7 @@ declare(strict_types=1);
 | Node renderer service
 |--------------------------------------------------------------------------
 |
-| React pages, React Email and PDFs (resources/js/renderer, see
-| docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md S1).
+| React pages, React Email and PDFs (resources/js/renderer).
 | Internal network only; every POST carries X-Renderer-Token.
 |
 | `fake` swaps in App\Core\Render\Testing\FakeRenderer (default under

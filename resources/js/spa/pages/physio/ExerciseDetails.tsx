@@ -118,9 +118,11 @@ export function ExerciseDetailsPage() {
       { url: null, label: data?.name || 'Exercise details' },
     ],
   });
-  useEffect(() => {
+  const [syncedData, setSyncedData] = useState<Details | undefined>(undefined);
+  if (data !== syncedData) {
+    setSyncedData(data);
     if (data) setFields(data.edit);
-  }, [data]);
+  }
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.physio.exercise(id) });
   const save = useMutation({

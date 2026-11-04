@@ -1,4 +1,4 @@
-# Node renderer service (docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md, S1):
+# Node renderer service:
 # React pages, React Email and PDFs (headless Chromium). Internal network only.
 #
 # Local / CI: docker-compose.local.yml mounts the repo and runs the bundle that

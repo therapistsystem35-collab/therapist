@@ -5,6 +5,7 @@ import { Select } from '@/components/common/Select';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { Button } from '@/components/common/Button';
 import { SettingsSection } from '@/components/common/SettingsSection';
+import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
 import { queryKeys } from '../../../lib/api/queryKeys';
@@ -17,6 +18,7 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
   const client = useQueryClient();
   const [profile, setProfile] = useState(payload.profile);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [removeOpen, setRemoveOpen] = useState(false);
   const save = useMutation({
     mutationFn: async () => api.put('/physio/settings/profile', profile),
     onSuccess: async () => {
@@ -41,9 +43,11 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
   const removePhoto = useMutation({
     mutationFn: async () => api.delete('/physio/settings/photo'),
     onSuccess: async () => {
+      setRemoveOpen(false);
       toast({ title: 'Photo removed', status: 'success' });
       await client.invalidateQueries({ queryKey: queryKeys.physio.settings });
     },
+    onError: (error) => toast({ title: axiosMessage(error) || 'Could not remove the photo', status: 'danger' }),
   });
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -70,7 +74,7 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
                   <Input id="pph-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) photo.mutate(file); event.target.value = ''; }} />
                 </label>
                 {payload.photo_url && (
-                  <Button variant="secondary" type="button" onClick={() => removePhoto.mutate()} disabled={removePhoto.isPending}>{t('physio.settings_profile_tab.remove')}</Button>
+                  <Button variant="secondary" type="button" onClick={() => setRemoveOpen(true)} disabled={removePhoto.isPending}>{t('physio.settings_profile_tab.remove')}</Button>
                 )}
               </div>
               <span>{t('physio.settings_profile_tab.jpeg_png_or_webp_up_to_10_mb_saved')}</span>
@@ -115,6 +119,20 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
           <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_profile_tab.save_changes')}</Button>
         </div>
       </form>
+      <ConfirmModal
+        title={t('physio.settings_profile_tab.remove_photo')}
+        dialogId="profile-photo-remove"
+        open={removeOpen}
+        locked={removePhoto.isPending}
+        onClose={() => setRemoveOpen(false)}
+        onConfirm={() => removePhoto.mutate()}
+        confirmLabel={t('physio.settings_profile_tab.remove')}
+        busy={removePhoto.isPending}
+        busyLabel={t('physio.settings_profile_tab.removing')}
+        variant="danger"
+      >
+        <p>{t('physio.settings_profile_tab.remove_photo_body')}</p>
+      </ConfirmModal>
     </SettingsSection>
   );
 }

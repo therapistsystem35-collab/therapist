@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
 /*
-| lang/*.php is the only translation source (8-react-only-frontend-plan.md, R7).
+| lang/*.php is the only translation source.
 | `npm run build` runs `php artisan i18n:export` before Vite, inside an image with
 | no database, so the command must only read lang files.
 */

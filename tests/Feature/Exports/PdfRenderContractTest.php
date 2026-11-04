@@ -7,8 +7,6 @@ declare(strict_types=1);
 | PDF render contract (R5, Track F)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md (S0.2, F.1, F.3).
-|
 | Strict since F.3: every export, run through its action with one fixed seed
 | (Support/PdfContractCases.php), prints a React print template through PdfRenderer
 | in English. In Pest the renderer is the FakeRenderer, so here each export sends the

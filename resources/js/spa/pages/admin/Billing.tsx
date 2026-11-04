@@ -75,9 +75,12 @@ export function BillingPage() {
     const timer = window.setTimeout(() => setDebounced(search.trim()), 300);
     return () => window.clearTimeout(timer);
   }, [search]);
-  useEffect(() => {
+  const filterKey = JSON.stringify([debounced, status, plan, order]);
+  const [pageFilterKey, setPageFilterKey] = useState(filterKey);
+  if (filterKey !== pageFilterKey) {
+    setPageFilterKey(filterKey);
     setPage(1);
-  }, [debounced, status, plan, order]);
+  }
 
   const list = useQuery({
     queryKey: queryKeys.admin.billing({ search: debounced, status, plan, order, page }),
@@ -247,12 +250,14 @@ export function BillingPage() {
 function AmountModal({ payment, onClose, onSaved }: { payment: Payment | null; onClose: () => void; onSaved: () => void }) {
   const [amount, setAmount] = useState('');
   const [error, setError] = useState('');
-  useEffect(() => {
+  const [shownPayment, setShownPayment] = useState<Payment | null>(null);
+  if (payment !== shownPayment) {
+    setShownPayment(payment);
     if (payment) {
       setAmount(payment.amount_raw);
       setError('');
     }
-  }, [payment]);
+  }
   const save = useMutation({
     mutationFn: async () => api.put(`/admin/billing/payments/${encodeURIComponent(payment!.id)}`, { amount }),
     onSuccess: () => {

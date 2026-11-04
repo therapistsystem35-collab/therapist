@@ -1,18 +1,32 @@
 import type { ComponentType } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, type RouteObject } from 'react-router-dom';
 import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
 import { AdminShell } from './shells/AdminShell';
 import { PhysioShell } from './shells/PhysioShell';
 import { PatientShell } from './shells/PatientShell';
 import { AuthLayout } from './shells/AuthLayout';
+import { NotFoundPage, RouteErrorPage } from './pages/shared/RouteErrorPage';
+import { isChunkLoadError, reloadForNewDeploy } from './lib/navigation/staleChunk';
 import { spaConfig } from './lib/spaConfig';
+
+/** A chunk that 404s after a deploy reloads the page once; otherwise the error reaches the errorElement. */
+async function importPage<T>(load: () => Promise<T>): Promise<T> {
+  try {
+    return await load();
+  } catch (error) {
+    if (isChunkLoadError(error) && reloadForNewDeploy()) {
+      return new Promise<T>(() => undefined);
+    }
+    throw error;
+  }
+}
 
 /**
  * Lazy route for a page module's named export. Each page is its own chunk, so a portal
  * downloads only the pages it opens (FullCalendar, Chart.js, SurveyJS stay off `main`).
  */
 function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
-  return async () => ({ Component: (await load())[name] });
+  return async () => ({ Component: (await importPage(load))[name] });
 }
 
 /** First load of a lazy page inside a shell: the shell paints, the content area waits. */
@@ -31,10 +45,10 @@ function BlankFallback() {
  *
  * Shells stay eager so they start their shell-data request at once. Pages sit under a pathless
  * route whose HydrateFallback renders inside the shell's <Outlet /> (React Router renders the
- * fallback in place of the nearest route that has one).
+ * fallback in place of the nearest route that has one). The same route's errorElement and `*`
+ * child keep a crashed page or an unknown panel URL inside the shell; the root route catches the rest.
  */
-export const router = createBrowserRouter(
-  [
+const routes: RouteObject[] = [
     {
       element: <AuthLayout />,
       HydrateFallback: BlankFallback,
@@ -54,7 +68,7 @@ export const router = createBrowserRouter(
       path: '/map/:code',
       HydrateFallback: BlankFallback,
       lazy: async () => {
-        const { AppointmentLinkPage } = await import('./pages/public/AppointmentLinkPage');
+        const { AppointmentLinkPage } = await importPage(() => import('./pages/public/AppointmentLinkPage'));
         return { element: <AppointmentLinkPage purpose="map" /> };
       },
     },
@@ -62,7 +76,7 @@ export const router = createBrowserRouter(
       path: '/contact/:code',
       HydrateFallback: BlankFallback,
       lazy: async () => {
-        const { AppointmentLinkPage } = await import('./pages/public/AppointmentLinkPage');
+        const { AppointmentLinkPage } = await importPage(() => import('./pages/public/AppointmentLinkPage'));
         return { element: <AppointmentLinkPage purpose="contact" /> };
       },
     },
@@ -76,6 +90,7 @@ export const router = createBrowserRouter(
       children: [
         {
           HydrateFallback: PageFallback,
+          errorElement: <RouteErrorPage />,
           children: [
             { index: true, lazy: page(() => import('./pages/admin/Dashboard'), 'AdminDashboard') },
             { path: 'admins', lazy: page(() => import('./pages/admin/Admins'), 'AdminsPage') },
@@ -110,6 +125,7 @@ export const router = createBrowserRouter(
             { path: 'blog-categories/create', lazy: page(() => import('./pages/admin/BlogCategories'), 'BlogCategoryFormPage') },
             { path: 'blog-categories/:categoryId/edit', lazy: page(() => import('./pages/admin/BlogCategories'), 'BlogCategoryFormPage') },
             { path: 'notifications', lazy: page(() => import('./pages/shared/NotificationsPage'), 'NotificationsPage') },
+            { path: '*', element: <NotFoundPage /> },
           ],
         },
       ],
@@ -120,6 +136,7 @@ export const router = createBrowserRouter(
       children: [
         {
           HydrateFallback: PageFallback,
+          errorElement: <RouteErrorPage />,
           children: [
             { index: true, lazy: page(() => import('./pages/physio/DashboardPage'), 'PhysioDashboardPage') },
             { path: 'income-statement', lazy: page(() => import('./pages/physio/IncomeStatementPage'), 'IncomeStatementPage') },
@@ -141,6 +158,7 @@ export const router = createBrowserRouter(
             { path: 'patients/case-documents', lazy: page(() => import('./pages/physio/patients/CaseDocumentsPage'), 'CaseDocumentsPage') },
             { path: 'patients/appointments', lazy: page(() => import('./pages/physio/patients/AppointmentsChainPage'), 'AppointmentsChainPage') },
             { path: 'appointments', lazy: page(() => import('./pages/physio/AppointmentsPage'), 'AppointmentsPage') },
+            { path: '*', element: <NotFoundPage /> },
           ],
         },
       ],
@@ -151,6 +169,7 @@ export const router = createBrowserRouter(
       children: [
         {
           HydrateFallback: PageFallback,
+          errorElement: <RouteErrorPage />,
           children: [
             { index: true, lazy: page(() => import('./pages/patient/HomePage'), 'HomePage') },
             { path: 'profile', lazy: page(() => import('./pages/patient/ProfilePage'), 'ProfilePage') },
@@ -158,6 +177,7 @@ export const router = createBrowserRouter(
             { path: 'therapist/:encryptedPatientId', lazy: page(() => import('./pages/patient/TherapistDetailPage'), 'TherapistDetailPage') },
             { path: 'case/:encryptedInjuryId', lazy: page(() => import('./pages/patient/CaseDetailPage'), 'CaseDetailPage') },
             { path: 'book-appointment', lazy: page(() => import('./pages/patient/BookAppointmentPage'), 'BookAppointmentPage') },
+            { path: '*', element: <NotFoundPage /> },
           ],
         },
       ],
@@ -166,6 +186,9 @@ export const router = createBrowserRouter(
     ...(import.meta.env.DEV
       ? [{ path: '/_components', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/_dev/ComponentsShowcase'), 'ComponentsShowcase') }]
       : []),
-  ],
+];
+
+export const router = createBrowserRouter(
+  [{ errorElement: <RouteErrorPage fullPage />, children: [...routes, { path: '*', element: <NotFoundPage fullPage /> }] }],
   { basename: spaConfig().basename },
 );

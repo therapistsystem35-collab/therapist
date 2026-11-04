@@ -103,7 +103,7 @@ export function contactFixture(): ContactPageProps {
     };
 }
 
-/** Track B: marketing pages (8-react-only-frontend-plan.md). Server-rendered by SitePage::make. */
+/** Marketing pages. Server-rendered by SitePage::make. */
 export const registry: Registry = {
     'marketing.contact': defineEntry({ component: ContactPage, schema: contactPageSchema, fixture: contactFixture() }),
     'marketing.home': defineEntry({ component: HomePage, schema: homePageSchema, fixture: homeFixture() }),

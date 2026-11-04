@@ -39,7 +39,7 @@ function phoneFileDonePage(string $slug, string $phone): string
         ->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
     $page = test()->get("/book/{$slug}/done")->assertOk();
-    $done = bookingPageText($page)."\n".json_encode(bookingScreen($page), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $done = (string) json_encode(bookingScreen($page), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
     return (string) preg_replace('/[A-Za-z0-9_+\/=\-]{24,}/', 'X', $done);
 }
@@ -106,7 +106,7 @@ it('serves a byte identical done page whether or not the phone has a file', func
     $without = phoneFileDonePage($slug, '71 555 444');
 
     expect(BookingRequest::query()->count())->toBe(2)
-        ->and($withFile)->toContain('Request sent')
+        ->and($withFile)->toContain('"screen":"done"')->toContain('"status":"pending"')
         ->and($withFile)->not->toContain('already linked')->not->toContain('Ahmad')->not->toContain('Nasser')
         ->and($withFile)->toBe($without);
 });

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -27,6 +28,39 @@ it('shows a plan for an admin and hides numeric ids', function (): void {
     expect($response->json('data.id'))->toBeString()
         ->and(EncryptedId::decode($response->json('data.id')))->toBe((int) $plan->id)
         ->and($response->json('data.edit'))->not->toHaveKey('id');
+});
+
+it('answers plan details in the shape the page reads', function (): void {
+    $admin = User::factory()->admin()->create();
+    $plan = SubscriptionPlan::factory()->create(['price' => 40, 'max_storage_mb' => 512, 'has_1_month' => true, 'has_12_month' => true]);
+    Subscription::factory()->create(['plan_id' => $plan->id, 'total_price' => 40]);
+    DiscountSubscriptionPlan::query()->create([
+        'subscription_plan_id' => $plan->id,
+        'discount_type' => 'percentage',
+        'discount_value' => 12.5,
+        'is_active' => true,
+        'has_1_month' => true,
+        'has_12_month' => false,
+    ]);
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/subscription-plans/'.rawurlencode(EncryptedId::encode((int) $plan->id)).'/details')
+        ->assertOk()
+        ->assertJsonStructure(['data' => [
+            'id', 'name', 'price_label', 'is_active', 'max_patients', 'storage_label', 'billing_periods', 'desc', 'can_delete', 'edit',
+            'subscriptions' => [['therapist_name', 'therapist_email', 'plan_name', 'total_price', 'discount', 'created_at', 'cancelled_at', 'notes']],
+            'discounts' => [['id', 'type', 'type_label', 'value', 'is_active', 'status_label', 'billing_periods', 'expiry_date', 'is_expired', 'created_at']],
+            'meta' => ['discount_total', 'has_active_discount', 'discount_types' => [['value', 'label']], 'subscriptions' => ['total', 'per_page', 'current_page', 'has_more']],
+        ]])
+        ->assertJsonPath('data.price_label', '$40')
+        ->assertJsonPath('data.storage_label', '512 MB')
+        ->assertJsonPath('data.can_delete', false)
+        ->assertJsonPath('data.subscriptions.0.total_price', '$40')
+        ->assertJsonPath('data.discounts.0.value', '12.5%')
+        ->assertJsonPath('data.discounts.0.billing_periods', '1 month')
+        ->assertJsonPath('data.meta.discount_total', 1)
+        ->assertJsonPath('data.meta.has_active_discount', true)
+        ->assertJsonPath('data.meta.subscriptions.total', 1);
 });
 
 it('refuses plan details to a therapist', function (): void {

@@ -22,7 +22,6 @@ import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { Pagination } from '@/components/common/Pagination';
 import { InfoTip } from '@/components/common/InfoTip';
 import { CharLimitHint } from '@/components/common/CharLimitHint';
-import { TruncatedNotes } from '@/components/common/TruncatedNotes';
 import { fieldA11y } from '@/components/common/FormFieldError';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
@@ -133,9 +132,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * Phase 0 contract. Names and allowed props match
- * docs/[09] Sweid/react-conversion/6-design-billing-plan.md.
- * The control under each list is the live component. A page may pass only the listed props.
+ * Kit contract. The control under each list is the live component. A page may pass only the listed props.
  */
 function ContractRow({ name, allowed, live, children }: { name: string; allowed: string; live?: string; children?: ReactNode }) {
   return (
@@ -523,9 +520,6 @@ export function ComponentsShowcase() {
         <div style={{ width: 320 }}>
           <Textarea value={notes} maxLength={40} onChange={(e) => setNotes(e.target.value)} />
           <CharLimitHint value={notes} max={40} />
-        </div>
-        <div style={{ width: 320 }}>
-          <TruncatedNotes text={'Long clinical note. '.repeat(30)} />
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 20 }}>
           {ICON_NAMES.map((name) => (

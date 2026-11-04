@@ -7,6 +7,7 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
@@ -96,6 +97,15 @@ export function HomePage() {
     setPendingAction(key);
     action();
   };
+
+  if (homeQuery.isError && home === undefined) {
+    return (
+      <Page>
+        <PageHeader title={t('patient.home_page.your_treatment')} subtitle="Follow your care, review your sessions, and find your exercises." />
+        <ErrorState onRetry={() => void homeQuery.refetch()} retrying={homeQuery.isFetching} />
+      </Page>
+    );
+  }
 
   return (
     <Page>

@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /*
 |--------------------------------------------------------------------------
-| HTML error pages (Track D of 8-react-only-frontend-plan.md)
+| HTML error pages
 |--------------------------------------------------------------------------
 |
 | App\Http\Errors\ErrorPageResponder: 400/401/402/403/404/405/410/413/419/429 are the React page errors.{code}
