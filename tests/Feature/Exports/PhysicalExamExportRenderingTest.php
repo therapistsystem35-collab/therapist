@@ -150,17 +150,16 @@ it('renders seeded physical exam template data in the therapist bulk export case
     fillSeededPhysicalExamTemplatesForCase($case, (int) $therapist->user_id);
 
     app(RenderTherapistExportCaseReportAction::class)->execute($case, 'Demo Therapist');
+    $render = pdfLastRender();
 
-    $html = view('exports.therapist-export-case-report', [
-        'patient' => $case->patient,
-        'case' => $case,
-        'generatedBy' => 'Demo Therapist',
-        'logoDataUri' => null,
-    ])->render();
-
-    expect($html)->toContain('<td>6</td>')
-        ->and($html)->toContain('Visible swelling over lateral malleolus')
-        ->and($html)->toContain('Ibuprofen PRN');
+    // The physical assessment table itself: print-therapist-export-case-report.test.ts.
+    expect($render['template'])->toBe('therapist-export-case-report')
+        ->and($render['props']['generatedBy'])->toBe('Demo Therapist')
+        ->and($render['props']['physical'])->toMatchArray([
+            'painLevel' => '6',
+            'inspection' => 'Visible swelling over lateral malleolus',
+            'medications' => 'Ibuprofen PRN',
+        ]);
 });
 
 it('renders seeded physical exam template data in the patient record export', function (): void {

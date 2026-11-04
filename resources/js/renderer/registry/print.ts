@@ -2,6 +2,7 @@ import { CaseReport, caseReportFixture, caseReportSchema } from '@print/CaseRepo
 import { IncomeStatementReport, incomeStatementFixture, incomeStatementSchema } from '@print/IncomeStatementReport';
 import { reportPdf } from '@print/parts';
 import { PatientCaseReport, patientCaseReportFixture, patientCaseReportSchema } from '@print/PatientCaseReport';
+import { TherapistExportCaseReport, therapistExportCaseReportFixture, therapistExportCaseReportSchema } from '@print/TherapistExportCaseReport';
 import { PatientSessionReport, patientSessionReportFixture, patientSessionReportSchema } from '@print/PatientSessionReport';
 import { defineEntry, type Registry } from './types';
 
@@ -29,6 +30,12 @@ export const registry: Registry = {
         component: CaseReport,
         schema: caseReportSchema,
         fixture: caseReportFixture,
+        pdf: () => reportPdf(),
+    }),
+    'therapist-export-case-report': defineEntry({
+        component: TherapistExportCaseReport,
+        schema: therapistExportCaseReportSchema,
+        fixture: therapistExportCaseReportFixture,
         pdf: () => reportPdf(),
     }),
 };

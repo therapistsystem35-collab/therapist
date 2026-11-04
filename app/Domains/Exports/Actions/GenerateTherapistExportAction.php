@@ -249,7 +249,7 @@ final class GenerateTherapistExportAction
                 self::formatCsvPainPoints($case->painPoints),
             ]);
 
-            $casePdf = $this->renderCaseReportAction->execute($case, $generatedBy)->output();
+            $casePdf = $this->renderCaseReportAction->execute($case, $generatedBy);
             $label = Str::slug((string) ($case->title ?: $case->body_area ?: 'case'));
             $zip->addPatientFile(
                 $folder,
