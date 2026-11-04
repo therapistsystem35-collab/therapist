@@ -6,9 +6,12 @@ namespace App\Domains\Automation\Jobs\Concerns;
 
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\DTO\WhatsAppFailedSend;
 use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
 use App\Domains\Automation\Support\WhatsAppBackoff;
+use App\Domains\Automation\Support\WhatsAppRecipientHash;
 use Illuminate\Support\Facades\Log;
 use LogicException;
 
@@ -109,14 +112,28 @@ trait DefersWhatsAppSends
         return true;
     }
 
+    /**
+     * A deferred send this job is dropping at its own deadline (an expired code, a stale notice):
+     * one failed outbound row, so the message does not vanish from the log.
+     */
+    protected function recordDroppedWhatsAppSend(MessageData $data): void
+    {
+        $this->recordFailedWhatsAppSend(WhatsAppFailedSend::fromMessage(
+            $data,
+            WhatsAppFailedSend::DEFERRAL_EXPIRED,
+            app(WhatsAppRecipientHash::class)->of($data->to),
+        ));
+    }
+
     private function recordThrottledGiveUp(WhatsAppSendDeferred $deferred): void
     {
-        $failed = $deferred->failedSend;
-
-        if ($failed === null) {
-            return;
+        if ($deferred->failedSend !== null) {
+            $this->recordFailedWhatsAppSend($deferred->failedSend);
         }
+    }
 
+    private function recordFailedWhatsAppSend(WhatsAppFailedSend $failed): void
+    {
         try {
             app(IOutboundMessageRepository::class)->recordFailedSend(
                 $failed->templateKey,

@@ -11,6 +11,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Enums\ReminderMode;
@@ -18,7 +19,6 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Queue;
-use Twilio\Exceptions\TwilioException;
 
 final class RecordingAppointmentReminderChannel implements IMessageChannel
 {
@@ -36,12 +36,13 @@ final class RecordingAppointmentReminderChannel implements IMessageChannel
         if ($this->failuresRemaining > 0) {
             $this->failuresRemaining--;
 
-            $twilioFailure = new TwilioException('Simulated provider failure for +96170123456');
+            // A transient Graph failure: no permanent code, so the job retries.
+            $graphFailure = new MetaWhatsAppApiException('Simulated provider failure for +96170123456');
 
             throw new MessageDeliveryException(
-                'WhatsApp delivery failed: '.$twilioFailure->getMessage(),
-                (int) $twilioFailure->getCode(),
-                $twilioFailure,
+                'WhatsApp delivery failed: '.$graphFailure->getMessage(),
+                (int) $graphFailure->getCode(),
+                $graphFailure,
             );
         }
 
@@ -178,8 +179,6 @@ function reminderBootstrapTestClock(?Carbon $now = null): void
     Carbon::setTestNow($now ?? reminderDefaultTestNow());
     config([
         'app.timezone' => 'Asia/Beirut',
-        'services.twilio.whatsapp_appointment_reminder_template' => 'HXfea8bae2f376b88e6c789c5d7b207e7a',
-        'services.twilio.whatsapp_appointment_reminder_private_template' => 'HX9d4f143b8247ede750a24492396b45ab',
     ]);
     Queue::fake();
 }
@@ -247,4 +246,18 @@ function reminderRepositoryWithMarkSentResults(array $markSentResults): Appointm
     );
 
     return $mock;
+}
+
+/**
+ * The English half of a reminder's Meta body, keyed "1" onwards: name, date, time, therapist, then
+ * the clinic address and phone, or the private phone.
+ *
+ * @return array<string, string>
+ */
+function reminderEnglishBody(MessageData $message): array
+{
+    $body = $message->template?->bodyParameters ?? [];
+    $english = array_slice($body, 0, intdiv(count($body), 2));
+
+    return array_combine(array_map(static fn (int $i): string => (string) ($i + 1), array_keys($english)), $english);
 }

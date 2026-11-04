@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Services;
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Appointments\DTO\WhatsAppReminderFilterData;
 use App\Domains\Appointments\Enums\AppointmentLinkPurpose;
 use App\Domains\Appointments\Enums\ReminderMessageEventType;
 use App\Domains\Appointments\Enums\ReminderMessageStatus;
@@ -20,17 +19,14 @@ use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
- * Everything the admin WhatsApp Reminders page shows, in plain language and with names instead of
- * ids. List rows never carry the phone number or the message; the detail view decrypts one row on
- * request. Button codes are never stored, so they can never be shown.
+ * A reminder's own detail for the admin WhatsApp Messages page, in plain language and with names
+ * instead of ids: the message as sent, the phone (decrypted on request), the timeline, taps and
+ * link clicks. Button codes are never stored, so they can never be shown.
  */
 final class WhatsAppReminderAdminService
 {
-    public const array PERIODS = ['today' => 'Today', '7d' => '7 days', '30d' => '30 days', '90d' => '90 days'];
-
     private const string DIVIDER = '━━━━━━━━━━';
 
     private const array NOT_SENT_REASONS = [
@@ -55,96 +51,6 @@ final class WhatsAppReminderAdminService
     ];
 
     public function __construct(private readonly IAppointmentReminderMessageReadRepository $messages) {}
-
-    /**
-     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
-     */
-    public function periodRange(string $preset, string $from = '', string $to = ''): array
-    {
-        $zone = (string) config('app.timezone');
-        $now = CarbonImmutable::now($zone);
-
-        if ($preset === 'custom' && $from !== '' && $to !== '') {
-            return [CarbonImmutable::parse($from, $zone)->startOfDay(), CarbonImmutable::parse($to, $zone)->endOfDay()];
-        }
-
-        return match ($preset) {
-            'today' => [$now->startOfDay(), $now->endOfDay()],
-            '30d' => [$now->subDays(29)->startOfDay(), $now->endOfDay()],
-            '90d' => [$now->subDays(89)->startOfDay(), $now->endOfDay()],
-            default => [$now->subDays(6)->startOfDay(), $now->endOfDay()],
-        };
-    }
-
-    /**
-     * @return LengthAwarePaginator<int, array<string, mixed>>
-     */
-    public function paginate(WhatsAppReminderFilterData $filters, int $page, int $perPage): LengthAwarePaginator
-    {
-        $paginator = $this->messages->paginate($filters, $page, $perPage);
-
-        $paginator->setCollection($paginator->getCollection()->map(fn (AppointmentReminderMessage $message): array => $this->row($message)));
-
-        return $paginator;
-    }
-
-    /**
-     * The six summary cards. Each count uses the page's filters with its own status, so it always
-     * equals the table total after clicking the card.
-     *
-     * @return array<string, mixed>
-     */
-    public function summary(WhatsAppReminderFilterData $filters): array
-    {
-        $sent = $this->messages->count($filters->withStatus('sent'));
-        $delivered = $this->messages->count($filters->withStatus('delivered'));
-        $read = $this->messages->count($filters->withStatus('read'));
-        $rejected = $this->messages->count($filters->withStatus('rejected'));
-        $failed = $this->messages->count($filters->withStatus('failed'));
-        $decided = $sent + $rejected;
-        $codes = $this->messages->problemCodeCounts($filters);
-        $topCode = array_key_first($codes);
-        $top = $topCode !== null ? WhatsAppErrorExplanation::for($topCode !== '' ? (string) $topCode : null) : null;
-
-        return [
-            'sent' => $sent,
-            'delivered' => $delivered,
-            'read' => $read,
-            'read_percent' => $delivered > 0 ? (int) floor($read * 100 / $delivered) : null,
-            'problems' => $rejected + $failed,
-            'rejected' => $rejected,
-            'failed' => $failed,
-            'failure_rate' => $decided > 0 ? round(($rejected + $failed) * 100 / $decided, 1) : null,
-            'top_reason' => $top !== null ? ['reason' => $top->reason, 'label' => $top->label, 'count' => (int) $codes[$topCode]] : null,
-        ];
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    public function therapistOptions(): array
-    {
-        return $this->messages->therapistOptions();
-    }
-
-    /**
-     * Plain labels of the error reasons present in the log, keyed by reason.
-     *
-     * @return array<string, string>
-     */
-    public function errorReasonOptions(): array
-    {
-        $options = [];
-
-        foreach ($this->messages->problemCodes() as $code) {
-            $explanation = WhatsAppErrorExplanation::for($code !== '' ? $code : null);
-            $options[$explanation->reason] = $explanation->label;
-        }
-
-        asort($options);
-
-        return $options;
-    }
 
     /**
      * Everything the detail view shows about one reminder, or null when it does not exist.

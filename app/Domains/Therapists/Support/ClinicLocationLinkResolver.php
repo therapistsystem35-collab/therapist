@@ -9,8 +9,6 @@ use App\Domains\Therapists\Models\TherapistLocation;
 
 final class ClinicLocationLinkResolver implements IClinicLocationLinkResolver
 {
-    public const FALLBACK_LOCATION_LINE = 'Clinic location';
-
     private const COORDINATE_URL_TEMPLATE = 'https://www.google.com/maps/search/?api=1&query=%s,%s';
 
     public function patientFacingUrl(?TherapistLocation $location): ?string
@@ -32,26 +30,6 @@ final class ClinicLocationLinkResolver implements IClinicLocationLinkResolver
         }
 
         return self::coordinateUrl($location->latitude, $location->longitude);
-    }
-
-    public function reminderLocationLine(?TherapistLocation $location): string
-    {
-        if ($location === null) {
-            return self::FALLBACK_LOCATION_LINE;
-        }
-
-        $address = trim((string) ($location->address ?? ''));
-        $url = $this->patientFacingUrl($location) ?? '';
-
-        if ($address !== '' && $url !== '') {
-            return $address.' — '.$url;
-        }
-
-        if ($url !== '') {
-            return $url;
-        }
-
-        return $address !== '' ? $address : self::FALLBACK_LOCATION_LINE;
     }
 
     /**

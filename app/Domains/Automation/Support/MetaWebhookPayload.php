@@ -11,7 +11,7 @@ namespace App\Domains\Automation\Support;
  * number id, and account changes for another WhatsApp Business Account, are skipped.
  *
  * A status also keeps Meta's error message and details, the pricing, and the raw status object
- * without the recipient's number, for the WhatsApp Reminders log. An inbound button tap keeps the
+ * without the recipient's number, for the WhatsApp message log. An inbound button tap keeps the
  * id of the message it answers (context.id) and the button's text and payload: a template button
  * label, never anything the patient typed.
  */

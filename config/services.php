@@ -43,13 +43,6 @@ return [
     ],
 
     /*
-    | Which WhatsApp provider sends: "twilio" (Content Templates by SID) or "meta" (WhatsApp
-    | Cloud API, templates by name and language). Twilio stays the default until cutover and
-    | stays the rollback.
-    */
-    'whatsapp_provider' => env('WHATSAPP_PROVIDER', 'twilio'),
-
-    /*
     | Comma separated numbers whatsapp:test-template may send to outside local and testing. Empty
     | (the default) means staging and production refuse every number.
     */
@@ -64,31 +57,6 @@ return [
         'app_secret' => env('META_APP_SECRET'),
         'base_url' => env('META_WA_BASE_URL', 'https://graph.facebook.com'),
         'timeout' => (int) env('META_WA_TIMEOUT', 15),
-    ],
-
-    'twilio' => [
-        'sid' => env('TWILIO_ACCOUNT_SID'),
-        'token' => env('TWILIO_AUTH_TOKEN'),
-        'from' => env('TWILIO_FROM_NUMBER'),
-        'whatsapp_from' => env('TWILIO_WHATSAPP_FROM', 'whatsapp:+14155238886'),
-        'whatsapp_activation_template' => env('TWILIO_WHATSAPP_ACTIVATION_TEMPLATE_SID'),
-        'whatsapp_login_ready_template' => env('TWILIO_WHATSAPP_LOGIN_READY_TEMPLATE_SID', ''),
-        'whatsapp_otp_template' => env('TWILIO_WHATSAPP_OTP_TEMPLATE_SID'),
-        'whatsapp_account_locked_template' => env('TWILIO_WHATSAPP_ACCOUNT_LOCKED_TEMPLATE_SID', ''),
-        'whatsapp_appointment_reminder_template' => env(
-            'TWILIO_WHATSAPP_APPOINTMENT_REMINDER_TEMPLATE_SID',
-            '',
-        ),
-        'whatsapp_appointment_reminder_private_template' => env(
-            'TWILIO_WHATSAPP_APPOINTMENT_REMINDER_PRIVATE_TEMPLATE_SID',
-            '',
-        ),
-        'whatsapp_subscription_expiry_template' => env(
-            'TWILIO_WHATSAPP_SUBSCRIPTION_EXPIRY_TEMPLATE_SID',
-            '',
-        ),
-        // Off by default: when true, sends carry a status callback URL and Twilio posts delivery receipts.
-        'status_callback_enabled' => (bool) env('TWILIO_STATUS_CALLBACK_ENABLED', false),
     ],
 
     'turnstile' => [

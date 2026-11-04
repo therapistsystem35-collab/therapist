@@ -7,8 +7,6 @@ use Illuminate\Support\Facades\Http;
 
 beforeEach(function (): void {
     config([
-        // The command always uses Meta, whatever the bound provider is.
-        'services.whatsapp_provider' => 'twilio',
         'services.meta_whatsapp.access_token' => 'test-system-user-token',
         'services.meta_whatsapp.phone_number_id' => '1448175831706017',
         'services.meta_whatsapp.base_url' => 'https://graph.facebook.com',

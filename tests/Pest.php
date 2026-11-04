@@ -26,9 +26,8 @@ $testEnv = [
     'OPENAI_LOG_ENABLED' => 'false',
     'CONTACT_TO_EMAIL' => 'info@theralink.cloud',
     'WHISH_ENABLED' => 'false',
-    // WhatsApp: Twilio unless a test switches to Meta itself, and never a real Meta token or app
-    // secret from a developer .env (a Meta test without Http::fake must not reach Graph).
-    'WHATSAPP_PROVIDER' => 'twilio',
+    // WhatsApp: never a real Meta token or app secret from a developer .env (a Meta test without
+    // Http::fake must not reach Graph).
     'META_WA_ACCESS_TOKEN' => '',
     'META_WA_VERIFY_TOKEN' => '',
     'META_APP_SECRET' => '',

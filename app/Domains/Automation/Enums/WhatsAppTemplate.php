@@ -6,8 +6,7 @@ namespace App\Domains\Automation\Enums;
 
 /**
  * The approved Meta WhatsApp templates (WABA 1847330349596877), all language code "en". The exact
- * names in WhatsApp Manager live only in metaName(), so a rename is a one-line change. Twilio
- * ignores this and keeps sending by Content SID until cutover.
+ * names in WhatsApp Manager live only in metaName(), so a rename is a one-line change.
  */
 enum WhatsAppTemplate
 {

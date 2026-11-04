@@ -25,9 +25,11 @@ use App\Domains\Appointments\Listeners\RecordReminderMessageAcceptedListener;
 use App\Domains\Appointments\Listeners\RecordReminderMessageRefusedListener;
 use App\Domains\Automation\Events\WhatsAppButtonReplied;
 use App\Domains\Automation\Events\WhatsAppMessageFailed;
+use App\Domains\Automation\Events\WhatsAppSendDropped;
 use App\Domains\Automation\Events\WhatsAppStatusReceived;
 use App\Domains\Automation\Events\WhatsAppTemplateAccepted;
 use App\Domains\Automation\Events\WhatsAppTemplateRefused;
+use App\Domains\Automation\Listeners\RecordDroppedWhatsAppSendListener;
 use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Listeners\NotifyPatientTherapistLinkedListener;
@@ -347,6 +349,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(WhatsAppTemplateAccepted::class, RecordReminderMessageAcceptedListener::class);
         Event::listen(WhatsAppTemplateRefused::class, RecordReminderMessageRefusedListener::class);
         Event::listen(WhatsAppStatusReceived::class, ApplyReminderMessageStatusListener::class);
+        Event::listen(WhatsAppSendDropped::class, RecordDroppedWhatsAppSendListener::class);
         Event::listen(WhatsAppButtonReplied::class, RecordReminderButtonReplyListener::class);
 
         Event::listen(DiagnosingHealth::class, CheckDependencyHealth::class);

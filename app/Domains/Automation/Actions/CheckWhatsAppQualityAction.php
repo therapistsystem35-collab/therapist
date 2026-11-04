@@ -7,7 +7,6 @@ namespace App\Domains\Automation\Actions;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
 use App\Domains\Automation\Interface\Clients\IMetaWhatsAppClient;
 use App\Domains\Automation\Services\WhatsAppAdminAlertService;
-use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Settings\Services\AdminSettingService;
 
@@ -27,16 +26,12 @@ final class CheckWhatsAppQualityAction
     ) {}
 
     /**
-     * The rating Graph returned, or null when the provider is not meta or Graph returned none.
+     * The rating Graph returned, or null when Graph returned none.
      *
      * @throws MetaWhatsAppApiException
      */
     public function execute(): ?string
     {
-        if (! WhatsAppProvider::isMeta()) {
-            return null;
-        }
-
         $rating = $this->client->phoneNumberQuality();
 
         if ($rating === null) {

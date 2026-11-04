@@ -7,6 +7,7 @@ namespace App\Domains\Automation\Channels;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\DTO\WhatsAppFailedSend;
 use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Events\WhatsAppTemplateAccepted;
 use App\Domains\Automation\Events\WhatsAppTemplateRefused;
@@ -26,9 +27,8 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Sends through the Meta WhatsApp Cloud API: approved templates by name and language, with body
- * and URL button parameters. Bound when WHATSAPP_PROVIDER=meta. Reads only `$data->template`;
- * the Twilio `contentSid` and `variables` are ignored. Accepted and failed sends go to
- * outbound_messages under the same template keys as Twilio, so analytics read one log. A throttle
+ * and URL button parameters. The only WhatsApp provider. Accepted and failed sends go to
+ * outbound_messages, the one log every message type is read from. A throttle
  * code (MetaWhatsAppApiException::THROTTLE_CODES) writes no failed row: GuardedMessageChannel
  * defers the send, and the job writes one row only if it finally gives up. A send with a correlation
  * id also raises WhatsAppTemplateAccepted or WhatsAppTemplateRefused, inside the same best effort
@@ -45,13 +45,28 @@ final class MetaWhatsAppChannel implements IMessageChannel
 
     public function send(MessageData $data): void
     {
-        $message = $data->template ?? throw new MessageDeliveryException(
-            'WhatsApp delivery failed: Meta template is not set for this message.',
-        );
+        $e164 = $this->recipientNumber->toE164($data->to);
+        $message = $data->template;
 
-        $e164 = $this->recipientNumber->toE164($data->to) ?? throw new MessageDeliveryException(
-            'WhatsApp delivery failed: recipient '.LogRedactor::maskPhone($data->to).' is not a valid international number.',
-        );
+        // Refused before any call to Meta: still one failed row, so the log shows the attempt.
+        if ($message === null || $e164 === null) {
+            $code = $message === null ? WhatsAppFailedSend::NO_TEMPLATE : WhatsAppFailedSend::INVALID_NUMBER;
+            $failed = WhatsAppFailedSend::fromMessage($data, $code, $e164 !== null ? WhatsAppRecipientHash::fromE164($e164) : null);
+
+            $this->record(fn () => $this->messages->recordFailedSend(
+                $failed->templateKey,
+                $failed->therapistId,
+                $failed->userId,
+                $failed->errorCode,
+                $failed->provider,
+                $failed->context,
+                $failed->recipientHash,
+            ));
+
+            throw new MessageDeliveryException($message === null
+                ? 'WhatsApp delivery failed: Meta template is not set for this message.'
+                : 'WhatsApp delivery failed: recipient '.LogRedactor::maskPhone($data->to).' is not a valid international number.');
+        }
 
         $templateKey = $data->templateKey ?? WhatsAppTemplateKey::fromMetaTemplate($message->template);
         $recipientHash = WhatsAppRecipientHash::fromE164($e164);

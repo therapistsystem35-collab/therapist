@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Http;
 
 beforeEach(function (): void {
     config([
-        'services.whatsapp_provider' => 'meta',
         'services.meta_whatsapp.access_token' => 'test-system-user-token',
         'services.meta_whatsapp.phone_number_id' => '1448175831706017',
         'services.meta_whatsapp.base_url' => 'https://graph.facebook.com',
@@ -69,16 +68,6 @@ it('does not alert when quality holds or recovers', function (string $from, stri
     'GREEN to GREEN' => ['GREEN', 'GREEN'],
     'GREEN to UNKNOWN' => ['GREEN', 'UNKNOWN'],
 ]);
-
-it('does nothing unless the provider is meta', function (): void {
-    config(['services.whatsapp_provider' => 'twilio']);
-    Http::fake();
-
-    $this->artisan('whatsapp:check-quality')->assertSuccessful();
-
-    Http::assertNothingSent();
-    expect(app(AdminSettingService::class)->whatsAppQualityRating())->toBeNull();
-});
 
 it('is scheduled hourly', function (): void {
     $event = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())

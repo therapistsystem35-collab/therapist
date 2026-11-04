@@ -16,7 +16,7 @@ use Illuminate\Console\Command;
  * every URL button must start with https://theralink.cloud/, hold no %7B (a "{" typed into the URL
  * field instead of a variable), and be the URL the app fills (WhatsAppTemplate::buttonUrls()). The
  * reminder templates must also match WhatsAppTemplateCopy word for word (header, body, footer,
- * button labels), the copy the WhatsApp Reminders log renders messages from.
+ * button labels), the copy the WhatsApp Messages page renders reminders from.
  * Sends nothing and writes nothing. Exits non zero when any template fails.
  *
  * Graph lists an authentication template's copy code button as a URL button on whatsapp.com/otp.

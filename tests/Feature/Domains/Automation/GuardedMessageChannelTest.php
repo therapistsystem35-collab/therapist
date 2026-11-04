@@ -24,7 +24,6 @@ beforeEach(function (): void {
     (new AutomationServiceProvider(app()))->register();
     Carbon::setTestNow(Carbon::create(2026, 11, 2, 12, 0, 0, 'UTC'));
     config([
-        'services.whatsapp_provider' => 'meta',
         'services.meta_whatsapp.access_token' => 'test-system-user-token',
         'services.meta_whatsapp.phone_number_id' => '1448175831706017',
         'services.meta_whatsapp.base_url' => 'https://graph.facebook.com',
@@ -122,13 +121,6 @@ it('passes a permanent Meta refusal through as a permanent delivery failure with
     expect($row->status)->toBe(OutboundMessage::STATUS_FAILED)
         ->and($row->error_code)->toBe('131026')
         ->and($row->recipient_hash)->toBe(WhatsAppRecipientHash::fromE164('+96170111111'));
-});
-
-it('applies the caps under Twilio too', function (): void {
-    config(['services.whatsapp_provider' => 'twilio']);
-    waSafetyFillStandardSecond();
-
-    expect(fn () => app(IMessageChannel::class)->send(guardedReminder()))->toThrow(WhatsAppSendDeferred::class);
 });
 
 it('lets an urgent send through a full standard budget and a cooldown', function (): void {

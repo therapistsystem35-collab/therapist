@@ -14,8 +14,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 
 /**
- * Every auth and activation send carries its Meta template next to the unchanged Twilio fields,
- * so switching WHATSAPP_PROVIDER needs no caller change.
+ * Every auth and activation send carries its approved Meta template and parameters.
  */
 beforeEach(function (): void {
     $this->channel = new class implements IMessageChannel
@@ -29,12 +28,6 @@ beforeEach(function (): void {
         }
     };
     $this->app->instance(IMessageChannel::class, $this->channel);
-    config([
-        'services.twilio.whatsapp_login_ready_template' => 'HXloginready',
-        'services.twilio.whatsapp_account_locked_template' => 'HXlocked',
-        'services.twilio.whatsapp_otp_template' => 'HXotp',
-        'services.twilio.whatsapp_activation_template' => 'HXactivation',
-    ]);
 });
 
 it('sends login_ready with the login path as the button suffix', function (): void {
@@ -43,9 +36,7 @@ it('sends login_ready with the login path as the button suffix', function (): vo
     app(SendLoginReadyMessageAction::class)->execute($user);
 
     $sent = $this->channel->sent[0];
-    expect($sent->contentSid)->toBe('HXloginready')
-        ->and($sent->variables['1'])->toEndWith('/login')
-        ->and($sent->template?->template)->toBe(WhatsAppTemplate::LoginReady)
+    expect($sent->template?->template)->toBe(WhatsAppTemplate::LoginReady)
         ->and($sent->template->bodyParameters)->toBe([])
         ->and($sent->template->buttonParameters)->toBe([0 => 'login']);
 });
@@ -56,8 +47,8 @@ it('sends account_locked with no parameters', function (): void {
     (new DispatchAccountLockoutNotificationJob((int) $user->id, 'whatsapp', '+96170111111'))->handle($this->channel, app(AuditLogService::class));
 
     $sent = $this->channel->sent[0];
-    expect($sent->contentSid)->toBe('HXlocked')
-        ->and($sent->template?->template)->toBe(WhatsAppTemplate::AccountLocked)
+    expect($sent->template?->template)->toBe(WhatsAppTemplate::AccountLocked)
+        ->and($sent->userId)->toBe((int) $user->id)
         ->and($sent->template->bodyParameters)->toBe([])
         ->and($sent->template->buttonParameters)->toBe([]);
 });
@@ -68,8 +59,10 @@ it('sends the password reset code through verification_code in English', functio
     (new DispatchPasswordResetOtpJob((int) $user->id, '482913', 'whatsapp', '+96170111111'))->handle($this->channel, app(AuditLogService::class));
 
     $sent = $this->channel->sent[0];
-    expect($sent->variables)->toBe(['1' => '482913'])
-        ->and($sent->template?->template)->toBe(WhatsAppTemplate::VerificationCode)
+    expect($sent->template?->template)->toBe(WhatsAppTemplate::VerificationCode)
+        ->and($sent->userId)->toBe((int) $user->id)
+        ->and($sent->context?->type)->toBe('user')
+        ->and($sent->context?->id)->toBe((int) $user->id)
         ->and($sent->template->language)->toBe('en')
         ->and($sent->template->bodyParameters)->toBe(['482913'])
         ->and($sent->template->buttonParameters)->toBe([0 => '482913']);
@@ -83,6 +76,6 @@ it('sends account_activation with the bare token as the button suffix', function
 
     $sent = $this->channel->sent[0];
     expect($sent->template?->template)->toBe(WhatsAppTemplate::AccountActivation)
-        ->and($sent->template->buttonParameters)->toBe([0 => $sent->variables['1']])
-        ->and($sent->variables['1'])->not->toContain('/');
+        ->and($sent->template->buttonParameters[0])->not->toBe('')
+        ->and($sent->template->buttonParameters[0])->not->toContain('/');
 });

@@ -72,7 +72,7 @@ it('produces byte identical output to the old reminder sanitizer for every kind 
     }
 });
 
-it('produces the same reminder variables through the service as before the extraction', function (): void {
+it('sends sanitized reminder body parameters through the service', function (): void {
     reminderBootstrapTestClock();
     $channel = reminderBindRecordingChannel();
     [$therapist] = reminderTherapist();
@@ -82,11 +82,11 @@ it('produces the same reminder variables through the service as before the extra
     $appointment->therapistLocation?->update(['address' => "Street 5,\n\n     Floor 2"]);
 
     app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
-    $variables = $channel->messages[0]->variables;
+    $body = $channel->messages[0]->template?->bodyParameters ?? [];
 
-    expect($variables)->each->not->toContain("\n")->not->toContain("\t")
-        ->and($variables['1'])->not->toBe('')
-        ->and(array_map('strval', array_keys($variables)))->toBe(['1', '2', '3', '4', '5', '6']);
+    expect($body)->each->not->toContain("\n")->not->toContain("\t")
+        ->and($body[0])->not->toBe('')
+        ->and($body)->toHaveCount(12);
 });
 
 it('caps each variable at 200 characters by default and leaves short ones alone', function (): void {

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A WhatsApp appointment reminder as Meta received it, for the admin WhatsApp Reminders page.
+ * A WhatsApp appointment reminder as Meta received it, for the admin WhatsApp Messages page.
  * Written only by the reminder send path, the Meta webhook and the backfill; nobody edits it.
  *
  * @property int $id

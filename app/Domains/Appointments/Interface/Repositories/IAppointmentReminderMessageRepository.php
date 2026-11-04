@@ -61,7 +61,4 @@ interface IAppointmentReminderMessageRepository
 
     /** Clears the raw Meta objects received before $cutoff. Returns how many events lost theirs. */
     public function clearRawPayloadsBefore(CarbonInterface $cutoff): int;
-
-    /** Deletes reminders (their timeline with them) that happened before $cutoff. */
-    public function deleteMessagesBefore(CarbonInterface $cutoff): int;
 }

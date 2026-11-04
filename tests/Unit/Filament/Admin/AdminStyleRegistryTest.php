@@ -6,7 +6,7 @@ use App\Filament\Admin\Pages\Analytics;
 use App\Filament\Admin\Pages\Dashboard;
 use App\Filament\Admin\Pages\Patients;
 use App\Filament\Admin\Pages\Therapist\Therapists;
-use App\Filament\Admin\Pages\WhatsAppReminders;
+use App\Filament\Admin\Pages\WhatsAppMessages;
 use App\Filament\Admin\Support\AdminStyleRegistry;
 
 uses(Tests\TestCase::class);
@@ -53,7 +53,7 @@ it('falls back to pcd and modals when livewire component is unknown', function (
 });
 
 it('gives the WhatsApp Reminders page pcd and modals, without dashboard chrome', function (): void {
-    expect(AdminStyleRegistry::resolve(new WhatsAppReminders))->toBe([
+    expect(AdminStyleRegistry::resolve(new WhatsAppMessages))->toBe([
         'css/filament/Physio/physio-pcd-components.css',
         'css/filament/form-modal.css',
     ]);

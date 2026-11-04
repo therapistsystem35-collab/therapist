@@ -68,8 +68,6 @@ final class SendLoginReadyMessageAction
             $outcome = $this->messageChannel->sendOrQueue(new MessageData(
                 to: $phone,
                 body: '',
-                variables: ['1' => $loginUrl],
-                contentSid: (string) config('services.twilio.whatsapp_login_ready_template'),
                 template: new WhatsAppTemplateMessage(WhatsAppTemplate::LoginReady, buttonParameters: [0 => self::META_LOGIN_PATH]),
                 context: new MessageContext(MessageContext::USER, (int) $user->id),
             ), $sentAction !== null ? new WhatsAppQueuedAudit($sentAction, $user->getMorphClass(), (int) $user->id, null, ['user_id' => (int) $user->id]) : null);

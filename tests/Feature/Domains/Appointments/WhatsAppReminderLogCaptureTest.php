@@ -29,7 +29,6 @@ beforeEach(function (): void {
     Carbon::setTestNow(Carbon::create(2026, 7, 22, 10, 0, 0, 'Asia/Beirut'));
     config([
         'app.timezone' => 'Asia/Beirut',
-        'services.whatsapp_provider' => 'meta',
         'services.meta_whatsapp.access_token' => 'test-system-user-token',
         'services.meta_whatsapp.phone_number_id' => '1448175831706017',
         'services.meta_whatsapp.base_url' => 'https://graph.facebook.com',
@@ -278,21 +277,6 @@ it('sends the reminder when the log table cannot be written at all', function ()
         ->and(AppointmentReminderMessage::query()->count())->toBe(0);
 });
 
-it('writes nothing to the log for a Twilio send', function (): void {
-    config([
-        'services.whatsapp_provider' => 'twilio',
-        'services.twilio.whatsapp_appointment_reminder_template' => 'HXfea8bae2f376b88e6c789c5d7b207e7a',
-    ]);
-    $channel = reminderBindRecordingChannel();
-    [$job] = logReminderJob();
-
-    logRun($job);
-
-    expect($channel->messages)->toHaveCount(1)
-        ->and($channel->messages[0]->correlationId)->toBeNull()
-        ->and(AppointmentReminderMessage::query()->count())->toBe(0);
-});
-
 it('marks the row not sent when a delayed reminder reaches the appointment start', function (): void {
     Http::fake(['graph.facebook.com/*' => Http::response(logGraphRefuses(130429), 400)]);
     [$job, $appointment] = logReminderJob(['date' => '2026-07-22', 'time' => '10:30:00']);
@@ -310,4 +294,9 @@ it('marks the row not sent when a delayed reminder reaches the appointment start
     expect($message->status)->toBe(ReminderMessageStatus::NotSent)
         ->and($message->closed_reason)->toBe('past_start')
         ->and(collect(logEventTypes($message))->last())->toBe(ReminderMessageEventType::NotSent->value);
+
+    $outbound = OutboundMessage::query()->where('error_code', 'deferral_expired')->sole();
+    expect($outbound->template_key)->toBe('reminder_clinic')
+        ->and($outbound->context_type)->toBe('appointment')
+        ->and($outbound->context_id)->toBe($appointment->id);
 });

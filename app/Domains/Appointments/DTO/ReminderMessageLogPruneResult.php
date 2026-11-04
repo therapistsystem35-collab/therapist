@@ -8,7 +8,6 @@ final readonly class ReminderMessageLogPruneResult
 {
     public function __construct(
         public int $rawCleared,
-        public int $messagesDeleted,
         public int $clicksDeleted,
     ) {}
 }

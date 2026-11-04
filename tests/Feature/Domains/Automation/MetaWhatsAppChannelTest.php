@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Domains\Automation\AutomationServiceProvider;
 use App\Domains\Automation\Channels\GuardedMessageChannel;
 use App\Domains\Automation\Channels\MetaWhatsAppChannel;
-use App\Domains\Automation\Channels\TwilioWhatsAppChannel;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
@@ -21,7 +20,6 @@ use Illuminate\Support\Facades\Http;
 
 beforeEach(function (): void {
     config([
-        'services.whatsapp_provider' => 'meta',
         'services.meta_whatsapp.access_token' => 'test-system-user-token',
         'services.meta_whatsapp.phone_number_id' => '1448175831706017',
         'services.meta_whatsapp.api_version' => 'v26.0',
@@ -48,31 +46,13 @@ function metaChannel(): MetaWhatsAppChannel
 
 // ─── Binding ───────────────────────────────────────────────────────────────
 
-it('binds Twilio by default and Meta for WHATSAPP_PROVIDER=meta, both behind the send budget', function (): void {
+it('binds Meta as the only channel, behind the send budget', function (): void {
     (new AutomationServiceProvider(app()))->register();
 
-    $inner = static function (): IMessageChannel {
-        $channel = app(IMessageChannel::class);
-        expect($channel)->toBeInstanceOf(GuardedMessageChannel::class);
+    $channel = app(IMessageChannel::class);
 
-        return $channel->inner();
-    };
-
-    config(['services.whatsapp_provider' => 'twilio']);
-    expect($inner())->toBeInstanceOf(TwilioWhatsAppChannel::class);
-
-    config(['services.whatsapp_provider' => 'meta']);
-    expect($inner())->toBeInstanceOf(MetaWhatsAppChannel::class);
-
-    config(['services.whatsapp_provider' => 'twilio']);
-    expect($inner())->toBeInstanceOf(TwilioWhatsAppChannel::class);
-});
-
-it('refuses an unknown provider at boot', function (): void {
-    config(['services.whatsapp_provider' => 'sms']);
-
-    expect(fn () => (new AutomationServiceProvider(app()))->boot())
-        ->toThrow(RuntimeException::class, 'WHATSAPP_PROVIDER=sms is not supported');
+    expect($channel)->toBeInstanceOf(GuardedMessageChannel::class)
+        ->and($channel->inner())->toBeInstanceOf(MetaWhatsAppChannel::class);
 });
 
 it('refuses Meta in production without its token and app secret', function (): void {
@@ -91,8 +71,6 @@ it('sends a template by name and language with body and URL button parameters', 
     metaChannel()->send(new MessageData(
         to: '+96170111111',
         body: '',
-        variables: ['1' => 'ignored by Meta'],
-        contentSid: 'HXignored',
         template: new WhatsAppTemplateMessage(WhatsAppTemplate::AppointmentReminder, 'en', ["Rana\nSaleh", 'Aug 1, 2026'], [1 => 'contactcode', 0 => 'mapcode']),
     ));
 
@@ -176,18 +154,41 @@ it('refuses a number that is not international without calling Meta', function (
     Http::assertNothingSent();
 });
 
-it('refuses a message without a Meta template', function (): void {
+it('refuses a message without a Meta template, and logs it as not sent', function (): void {
     metaFakeGraph();
 
-    expect(fn () => metaChannel()->send(new MessageData(to: '+96170111111', body: '', contentSid: 'HXonlytwilio')))
+    expect(fn () => metaChannel()->send(new MessageData(to: '+96170111111', body: '', context: new MessageContext(MessageContext::USER, 7))))
         ->toThrow(MessageDeliveryException::class, 'Meta template is not set');
 
     Http::assertNothingSent();
+
+    $row = OutboundMessage::query()->sole();
+    expect($row->status)->toBe(OutboundMessage::STATUS_FAILED)
+        ->and($row->error_code)->toBe('no_template')
+        ->and($row->provider_sid)->toBeNull()
+        ->and($row->template_key)->toBe('other')
+        ->and($row->context_id)->toBe(7)
+        ->and($row->recipient_hash)->not->toBeNull();
+});
+
+it('refuses a number that is not international, and logs it as not sent', function (): void {
+    metaFakeGraph();
+
+    expect(fn () => metaChannel()->send(new MessageData(to: 'not a phone', body: '', template: new WhatsAppTemplateMessage(WhatsAppTemplate::AccountLocked))))
+        ->toThrow(MessageDeliveryException::class, 'not a valid international number');
+
+    Http::assertNothingSent();
+
+    $row = OutboundMessage::query()->sole();
+    expect($row->status)->toBe(OutboundMessage::STATUS_FAILED)
+        ->and($row->error_code)->toBe('invalid_number')
+        ->and($row->template_key)->toBe('account_locked')
+        ->and($row->recipient_hash)->toBeNull();
 });
 
 // ─── Results ───────────────────────────────────────────────────────────────
 
-it('logs the accepted wamid in outbound_messages under the Twilio template key, with its context', function (): void {
+it('logs the accepted wamid in outbound_messages under its template key, with its context', function (): void {
     metaFakeGraph('wamid.ABC');
     $user = User::factory()->therapist()->create();
 
@@ -213,7 +214,7 @@ it('logs the accepted wamid in outbound_messages under the Twilio template key, 
         ->and($row->context_id)->toBe(42);
 });
 
-it('keys every approved template like its Twilio send, so analytics groups stay the same', function (WhatsAppTemplate $template, string $key): void {
+it('keys every approved template with the key rows logged before Meta use, so analytics groups stay the same', function (WhatsAppTemplate $template, string $key): void {
     metaFakeGraph('wamid.'.$key);
 
     metaChannel()->send(new MessageData(to: '+96170111111', body: '', template: new WhatsAppTemplateMessage($template)));

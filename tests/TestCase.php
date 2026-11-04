@@ -54,10 +54,9 @@ abstract class TestCase extends BaseTestCase
             VerifyCsrfToken::class,
         ]);
 
-        // Prevent real Twilio SDK calls in tests.
-        // Tests that assert activation message behaviour mock NotificationDispatcher directly,
-        // which overrides this binding. All other tests get a no-op channel
-        // so patient creation does not try to initialise the Twilio client.
+        // Prevent real WhatsApp sends in tests.
+        // Tests that assert message behaviour bind their own channel or mock NotificationDispatcher,
+        // which overrides this binding. All other tests get a no-op channel.
         $this->app->bind(
             \App\Domains\Automation\Interface\Channels\IMessageChannel::class,
             fn () => new class implements \App\Domains\Automation\Interface\Channels\IMessageChannel

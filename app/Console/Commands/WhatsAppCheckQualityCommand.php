@@ -6,7 +6,6 @@ namespace App\Console\Commands;
 
 use App\Domains\Automation\Actions\CheckWhatsAppQualityAction;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
-use App\Domains\Automation\Support\WhatsAppProvider;
 use Illuminate\Console\Command;
 
 /**
@@ -21,12 +20,6 @@ final class WhatsAppCheckQualityCommand extends Command
 
     public function handle(CheckWhatsAppQualityAction $action): int
     {
-        if (! WhatsAppProvider::isMeta()) {
-            $this->line('WHATSAPP_PROVIDER is not meta; nothing to check.');
-
-            return self::SUCCESS;
-        }
-
         try {
             $rating = $action->execute();
         } catch (MetaWhatsAppApiException $e) {

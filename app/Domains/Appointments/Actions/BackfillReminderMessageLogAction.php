@@ -30,25 +30,30 @@ use Illuminate\Support\Str;
  * the page says so. Names, file number and place come from the appointment as it is now.
  *
  * Meta rows first (they carry the wamid and Meta's statuses), then reminder audit rows that no
- * logged reminder covers: Twilio sends and sends whose outbound row is missing.
+ * logged reminder covers (sends whose outbound row is missing). Only Meta sends: audits that carry
+ * a Twilio content SID, and anything before $metaCutover, are left out.
  */
 final class BackfillReminderMessageLogAction
 {
     /** Two records of one send are this close in time. */
     private const int SAME_SEND_SECONDS = 600;
 
-    private const int TWILIO_MATCH_SECONDS = 120;
-
     public function __construct(
         private readonly IReminderBackfillSourceRepository $sources,
         private readonly IAppointmentReminderMessageRepository $messages,
     ) {}
 
-    public function execute(CarbonImmutable $from, CarbonImmutable $to, bool $write): ReminderMessageBackfillResult
+    public function execute(CarbonImmutable $from, CarbonImmutable $to, bool $write, ?CarbonImmutable $metaCutover): ReminderMessageBackfillResult
     {
         $tally = ['outbound_seen' => 0, 'audits_seen' => 0, 'inserted' => 0, 'existing' => 0, 'covered' => 0, 'planned' => []];
         /** @var array<int, list<int>> $covered appointment id => send times already covered in this run */
         $covered = [];
+
+        if ($metaCutover === null || $metaCutover->greaterThan($to)) {
+            return new ReminderMessageBackfillResult(0, 0, 0, 0, 0, []);
+        }
+
+        $from = $from->greaterThan($metaCutover) ? $from : $metaCutover;
 
         foreach ($this->sources->reminderOutboundMessages($from, $to) as $outbound) {
             $tally['outbound_seen']++;
@@ -57,6 +62,11 @@ final class BackfillReminderMessageLogAction
 
         foreach ($this->sources->reminderAudits($from, $to) as $audit) {
             $tally['audits_seen']++;
+
+            if (! empty($audit->new_values['content_sid'] ?? null)) {
+                continue;
+            }
+
             $at = CarbonImmutable::instance($audit->created_at);
             $this->consider((int) $audit->entity_id, $at, fn (): AppointmentReminderMessage => $this->fromAudit($audit, (int) $audit->entity_id, $at), 'audit', $write, $covered, $tally);
         }
@@ -135,10 +145,6 @@ final class BackfillReminderMessageLogAction
         $private = ($values['location_type'] ?? $appointment?->location_type->value) === 'private';
         $templateKey = $private ? 'reminder_private' : 'reminder_clinic';
         $failed = $audit->action === 'reminder.failed_final';
-        $twilio = ! empty($values['content_sid']);
-        $twilioRow = $twilio && $appointment?->therapist_id !== null
-            ? $this->sources->twilioOutboundNear((int) $appointment->therapist_id, $templateKey, $at, self::TWILIO_MATCH_SECONDS)
-            : null;
         $start = isset($values['appointment_start']) && is_string($values['appointment_start'])
             ? CarbonImmutable::parse($values['appointment_start'])
             : null;
@@ -151,15 +157,11 @@ final class BackfillReminderMessageLogAction
             ] : []),
             'backfill_key' => 'audit:'.$audit->id,
             'recipient_kind' => $values['recipient_kind'] ?? null,
-            'recipient_hash' => $twilioRow?->recipient_hash,
-            'provider' => $twilio ? 'twilio' : WhatsAppProvider::META,
+            'provider' => WhatsAppProvider::META,
             'template' => WhatsAppTemplateKey::metaNameFor($templateKey) ?? WhatsAppTemplate::AppointmentReminder->metaName(),
             'occurred_at' => $at,
             'accepted_at' => $failed ? null : $at,
             'rejected_at' => $failed ? $at : null,
-            'delivered_at' => $twilioRow?->delivered_at,
-            'failed_at' => $failed ? null : $twilioRow?->failed_at,
-            'error_code' => $failed ? null : $twilioRow?->error_code,
             'error_message' => $failed && isset($values['error']) ? mb_substr((string) $values['error'], 0, 2000) : null,
             'closed_at' => $failed ? $at : null,
             'closed_reason' => $failed ? ReminderMessageStatusResolver::FINAL_FAILURE : null,

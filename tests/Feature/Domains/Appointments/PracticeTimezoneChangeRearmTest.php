@@ -35,8 +35,6 @@ beforeEach(function (): void {
     reminderUseZone('Asia/Beirut', 2026, 10, 20, 10);
     config([
         'app.timezone' => 'Asia/Beirut',
-        'services.twilio.whatsapp_appointment_reminder_template' => 'HXfea8bae2f376b88e6c789c5d7b207e7a',
-        'services.twilio.whatsapp_appointment_reminder_private_template' => 'HX9d4f143b8247ede750a24492396b45ab',
     ]);
     $this->channel = reminderBindRecordingChannel();
 });

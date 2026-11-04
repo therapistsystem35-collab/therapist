@@ -21,7 +21,6 @@ const WEBHOOK_PHONE_NUMBER_ID = '1448175831706017';
 
 beforeEach(function (): void {
     config([
-        'services.whatsapp_provider' => 'meta',
         'services.meta_whatsapp.access_token' => 'test-token',
         'services.meta_whatsapp.phone_number_id' => WEBHOOK_PHONE_NUMBER_ID,
         'services.meta_whatsapp.verify_token' => 'verify-me',

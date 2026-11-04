@@ -1,14 +1,14 @@
 <x-form-modal
-    title="Reminder details"
-    subtitle="The message as the patient received it, and everything WhatsApp reported about it."
+    title="Message details"
+    subtitle="Who it went to, what it was, and everything WhatsApp reported about it."
     alpine-show="detailOpen"
     alpine-close-method="closeDetail"
-    dialog-id="whatsapp-reminder-details"
+    dialog-id="whatsapp-message-details"
     overlay-class="tm-overlay--bounded"
     modal-class="tm-modal--bounded whatsapp-reminders-page__modal"
 >
-    <div class="whatsapp-reminders-page__detail-state" x-show="detailLoading" role="status">Loading reminder…</div>
-    <div class="whatsapp-reminders-page__detail-state" x-show="!detailLoading && detailMissing" x-cloak role="status">This reminder could not be loaded. It may have been removed after the retention period.</div>
+    <div class="whatsapp-reminders-page__detail-state" x-show="detailLoading" role="status">Loading message…</div>
+    <div class="whatsapp-reminders-page__detail-state" x-show="!detailLoading && detailMissing" x-cloak role="status">This message could not be loaded.</div>
 
     <div class="whatsapp-reminders-page__detail" x-show="detail && !detailLoading" x-cloak>
         <div class="whatsapp-reminders-page__detail-left">
@@ -29,7 +29,7 @@
                             </div>
                         </template>
                         <template x-if="detail && !detail.message?.stored">
-                            <p class="whatsapp-reminders-page__bubble-missing">Message text was not stored for reminders sent before detailed logging.</p>
+                            <p class="whatsapp-reminders-page__bubble-missing" x-text="detail.message?.missing_note ?? 'The text of this message is not stored.'"></p>
                         </template>
                         <p class="whatsapp-reminders-page__bubble-footer" x-show="detail?.message?.footer" x-text="detail?.message?.footer"></p>
                         <span class="whatsapp-reminders-page__bubble-time" x-text="detail?.sent_label ?? ''"></span>
@@ -57,23 +57,23 @@
                         <dt>From</dt>
                         <dd>
                             <template x-if="detail?.therapist_url">
-                                <a x-bind:href="detail.therapist_url" class="whatsapp-reminders-page__link"><span x-text="detail.therapist_name"></span><x-filament::icon icon="heroicon-m-arrow-up-right" aria-hidden="true" /></a>
+                                <a x-bind:href="detail.therapist_url" class="whatsapp-reminders-page__link"><span x-text="detail.from_name"></span><x-filament::icon icon="heroicon-m-arrow-up-right" aria-hidden="true" /></a>
                             </template>
-                            <template x-if="!detail?.therapist_url"><span x-text="detail?.therapist_name ?? ''"></span></template>
-                            <small x-text="detail?.practice ?? ''"></small>
+                            <template x-if="!detail?.therapist_url"><span x-text="detail?.from_name ?? ''"></span></template>
+                            <small x-show="detail?.from_note" x-text="detail?.from_note ?? ''"></small>
                         </dd>
                     </div>
                     <div>
-                        <dt>Patient</dt>
+                        <dt>To</dt>
                         <dd>
                             <template x-if="detail?.patient_url">
-                                <a x-bind:href="detail.patient_url" class="whatsapp-reminders-page__link"><span x-text="detail.patient_name"></span><x-filament::icon icon="heroicon-m-arrow-up-right" aria-hidden="true" /></a>
+                                <a x-bind:href="detail.patient_url" class="whatsapp-reminders-page__link"><span x-text="detail.to_name"></span><x-filament::icon icon="heroicon-m-arrow-up-right" aria-hidden="true" /></a>
                             </template>
-                            <template x-if="!detail?.patient_url"><span x-text="detail?.patient_name ?? ''"></span></template>
+                            <template x-if="!detail?.patient_url"><span x-text="detail?.to_name ?? ''"></span></template>
                             <small x-show="detail?.file_no" x-text="'File ' + (detail?.file_no ?? '')"></small>
                         </dd>
                     </div>
-                    <div>
+                    <div x-show="detail?.is_reminder">
                         <dt>Sent to</dt>
                         <dd>
                             <span x-text="detail?.recipient_kind_label ?? ''"></span>
@@ -82,17 +82,25 @@
                     </div>
                     <div>
                         <dt>Phone</dt>
-                        <dd dir="ltr" x-text="detail?.phone ?? detail?.phone_masked ?? 'Not stored'"></dd>
+                        <dd dir="ltr" x-text="detail?.phone ?? 'Not stored'"></dd>
                     </div>
                 </dl>
             </section>
 
-            <section class="whatsapp-reminders-page__detail-card" aria-label="Appointment">
+            <section class="whatsapp-reminders-page__detail-card" aria-label="Message type">
+                <h3 class="whatsapp-reminders-page__section-title">Message</h3>
+                <dl class="whatsapp-reminders-page__dl">
+                    <div><dt>Type</dt><dd x-text="detail?.type_label ?? ''"></dd></div>
+                    <div><dt>Status</dt><dd x-text="detail?.status_label ?? ''"></dd></div>
+                    <div x-show="detail?.is_backfill"><dt>Source</dt><dd>Recorded from older records</dd></div>
+                </dl>
+            </section>
+
+            <section class="whatsapp-reminders-page__detail-card" aria-label="Appointment" x-show="detail?.is_reminder" x-cloak>
                 <h3 class="whatsapp-reminders-page__section-title">Appointment</h3>
                 <dl class="whatsapp-reminders-page__dl">
                     <div><dt>When</dt><dd x-text="detail?.appointment_label ?? 'Not recorded'"></dd></div>
                     <div><dt>Where</dt><dd x-text="detail?.location ?? ''"></dd></div>
-                    <div><dt>Template</dt><dd x-text="detail?.template_name ?? ''"></dd></div>
                 </dl>
             </section>
 
@@ -151,10 +159,10 @@
                 </ol>
             </section>
 
-            <section class="whatsapp-reminders-page__detail-card" aria-label="Patient actions">
-                <h3 class="whatsapp-reminders-page__section-title">Patient actions</h3>
+            <section class="whatsapp-reminders-page__detail-card" aria-label="Recipient actions">
+                <h3 class="whatsapp-reminders-page__section-title">Recipient actions</h3>
                 <template x-if="(detail?.taps ?? []).length === 0 && (detail?.clicks ?? []).length === 0">
-                    <p class="whatsapp-reminders-page__muted">The patient has not opened the Map or Therapist link yet.</p>
+                    <p class="whatsapp-reminders-page__muted">No button tap or link open has been reported yet.</p>
                 </template>
                 <ul class="whatsapp-reminders-page__actions">
                     <template x-for="(click, index) in (detail?.clicks ?? [])" x-bind:key="'click-' + index">

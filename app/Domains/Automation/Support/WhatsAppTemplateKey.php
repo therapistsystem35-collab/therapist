@@ -7,23 +7,12 @@ namespace App\Domains\Automation\Support;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
 
 /**
- * The stable template key analytics groups by, for both providers: from a Twilio content SID or a
- * Meta template. Twilio and Meta sends of the same message share one key.
+ * The stable template key outbound_messages and analytics group by. Rows logged before Twilio was
+ * removed carry the same keys, so old and new sends of one message share a key.
  */
 final class WhatsAppTemplateKey
 {
     public const string OTHER = 'other';
-
-    /** @var array<string, string> template key => config key */
-    private const array CONFIG = [
-        'activation' => 'services.twilio.whatsapp_activation_template',
-        'login_ready' => 'services.twilio.whatsapp_login_ready_template',
-        'otp' => 'services.twilio.whatsapp_otp_template',
-        'account_locked' => 'services.twilio.whatsapp_account_locked_template',
-        'reminder_clinic' => 'services.twilio.whatsapp_appointment_reminder_template',
-        'reminder_private' => 'services.twilio.whatsapp_appointment_reminder_private_template',
-        'subscription_expiry' => 'services.twilio.whatsapp_subscription_expiry_template',
-    ];
 
     public static function fromMetaTemplate(WhatsAppTemplate $template): string
     {
@@ -53,17 +42,14 @@ final class WhatsAppTemplateKey
         return null;
     }
 
-    public static function fromContentSid(?string $contentSid): string
+    /**
+     * The key of a Meta template name, or OTHER for a name no template has.
+     */
+    public static function forMetaName(string $metaName): string
     {
-        $sid = trim((string) $contentSid);
-
-        if ($sid === '') {
-            return self::OTHER;
-        }
-
-        foreach (self::CONFIG as $key => $configKey) {
-            if ($sid === trim((string) config($configKey))) {
-                return $key;
+        foreach (WhatsAppTemplate::cases() as $template) {
+            if ($template->metaName() === $metaName) {
+                return self::fromMetaTemplate($template);
             }
         }
 
