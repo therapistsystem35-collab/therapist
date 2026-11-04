@@ -78,7 +78,7 @@ Commit `73726929` is titled "Delete the PHP backing for features the React panel
 ### High
 
 - ✅ **No error handling at router level:** [router.tsx](../../../resources/js/spa/router.tsx) has no `errorElement`, ErrorBoundary or `*` route, and there's no `vite:preloadError` handler. Laravel's catch-all serves unknown panel URLs, so they'd hit React Router's default error screen. So would a render crash or a stale chunk after a deploy.
-- **Failed queries show nothing or mislead:** `new QueryClient()` has no global handler, and 47 modules have no error branch. *Partial: ✅ global handler; the per-page branches (with `ErrorState`), including the two below, are still open.*
+- ✅ **Failed queries show nothing or mislead:** `new QueryClient()` has no global handler, and 47 modules have no error branch. *Done: global toast handler, plus `ErrorState` on every page and section that loads data (shell, Analytics included). Left quiet on purpose: nav badges, the brief usage meter, the booking strikes card and case-form suggestions (the global toast covers them).*
   - [Settings.tsx:28](../../../resources/js/spa/pages/physio/Settings.tsx#L28) keeps showing its loader forever.
   - [DashboardPage.tsx](../../../resources/js/spa/pages/physio/DashboardPage.tsx) shows zero appointments, which looks like a real empty schedule.
 - ✅ **Silent mutation failures:** these mutations have no `onError`, and 13 modules have fewer `onError` handlers than mutations:
@@ -89,20 +89,20 @@ Commit `73726929` is titled "Delete the PHP backing for features the React panel
 
 ### Medium
 
-- **Exports bypass the API client:** five exports repeat raw `axios.post` setup, including [AnalysisPage.tsx:129](../../../resources/js/spa/pages/physio/AnalysisPage.tsx#L129), [Analytics.tsx:263](../../../resources/js/spa/pages/admin/Analytics.tsx#L263) and [IncomeStatementPage.tsx:88](../../../resources/js/spa/pages/physio/IncomeStatementPage.tsx#L88).
-- **`any` types:** 20 of 21 are in [Analytics.tsx](../../../resources/js/spa/pages/admin/Analytics.tsx), which is also the largest page at 858 lines.
-- **Lint warnings:** 33 `set-state-in-effect` and 7 `exhaustive-deps`.
-- **Backend debt the rules already recognise:**
+- ✅ **Exports bypass the API client:** *(all panel exports now go through `lib/api/queuePanelExport.ts`)* five exports repeat raw `axios.post` setup, including [AnalysisPage.tsx:129](../../../resources/js/spa/pages/physio/AnalysisPage.tsx#L129), [Analytics.tsx:263](../../../resources/js/spa/pages/admin/Analytics.tsx#L263) and [IncomeStatementPage.tsx:88](../../../resources/js/spa/pages/physio/IncomeStatementPage.tsx#L88).
+- ✅ **`any` types:** *(none left in `spa/`; Analytics payloads are typed in `analyticsTypes.ts`)* 20 of 21 are in [Analytics.tsx](../../../resources/js/spa/pages/admin/Analytics.tsx), which is also the largest page at 858 lines.
+- ✅ **Lint warnings:** 33 `set-state-in-effect` and 7 `exhaustive-deps`. *(0 left; both rules are now `"error"` in `.oxlintrc.json`)*
+- **Backend debt the rules already recognise:** *Not done: needs its own plan; the rules handle it as "migrate an endpoint when you touch it".*
   - 319 inline `response()->json([...])` calls
   - 23 controllers doing queries
   - [PhysioSettingsController.php](../../../app/Http/Controllers/Api/Physio/PhysioSettingsController.php) at 830 lines
-- **Logic in route closures:** [panels.php:119-135](../../../routes/panels.php#L119-L135), against the thin-controller rule.
-- **Thin UI test coverage:** 15 SPA test files, of which only one covers a page and one a component. This is why the feature losses went unnoticed.
+- ✅ **Logic in route closures:** *(moved to `PatientReportViewController`; no route closures left)* [panels.php:119-135](../../../routes/panels.php#L119-L135), against the thin-controller rule.
+- **Thin UI test coverage:** 15 SPA test files, of which only one covers a page and one a component. This is why the feature losses went unnoticed. *Partial: added tests for the error policy, query client, stale-chunk reload, `ErrorState` and the route error screens; most pages still have no test.*
 
 ### Low
 
-- **Stale temporary hold:** `TemplateManagementHold` always returns `false`.
-- **Stale rules:** they name `BusyButton`, which doesn't exist; the kit uses `Button busy`.
+- ✅ **Stale temporary hold:** *(deleted)* `TemplateManagementHold` always returns `false`.
+- ✅ **Stale rules:** they name `BusyButton`, which doesn't exist; the kit uses `Button busy`.
 
 ---
 
