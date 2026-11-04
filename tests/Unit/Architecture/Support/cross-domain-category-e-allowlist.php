@@ -73,6 +73,9 @@ return [
     'PatientPortal|App\\Domains\\Automation\\Actions\\SendPatientActivationMessageAction|PatientPortal/Listeners/SendActivationMessageListener.php',
     'PatientPortal|App\\Domains\\Patients\\Services\\PatientDocumentService|PatientPortal/Services/PatientPortalService.php',
     'Patients|App\\Domains\\Subscriptions\\Services\\FeatureAccessService|Patients/Services/MonthlyNeglectedCasesReportService.php',
+    // Track F: the patient record PDF prints form answers the way FormEntryService::displayValue writes them
+    // (the Blade view called it at render time; the print props now do).
+    'Patients|App\\Domains\\Templates\\Services\\FormEntryService|Patients/Support/PatientRecordPrintProps.php',
     'Subscriptions|App\\Domains\\Analytics\\Admin\\Services\\AdminDashboardService|Subscriptions/Listeners/BustAdminBillingCacheListener.php',
     'Subscriptions|App\\Domains\\Analytics\\Physio\\Repositories\\AnalyticsRepository|Subscriptions/Services/FeatureAccessService.php',
     'Storage|App\\Domains\\Analytics\\Admin\\Services\\AdminDashboardService|Storage/Actions/FinalizeDocumentDeletionAction.php',

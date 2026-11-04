@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Core\Pdf\PdfRenderer;
 use App\Domains\Exports\Actions\GenerateTherapistExportAction;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Jobs\GenerateTherapistExportJob;
 use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\PatientRecordPrintProps;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Storage;
@@ -38,7 +40,7 @@ it('increases progress_percent monotonically across patients and only reaches 10
             ->andReturnUsing(function (...$args) use (&$progressSnapshots, $request) {
                 $progressSnapshots[] = $request->fresh()->progress_percent;
 
-                return (new ExportPatientRecordAction)->execute(...$args);
+                return (new ExportPatientRecordAction(app(PdfRenderer::class), app(PatientRecordPrintProps::class)))->execute(...$args);
             });
     });
 
@@ -82,7 +84,7 @@ it('records total_patients, patients_processed, and export_started_at as the exp
             ->andReturnUsing(function (...$args) use (&$processedSnapshots, $request) {
                 $processedSnapshots[] = $request->fresh()->patients_processed;
 
-                return (new ExportPatientRecordAction)->execute(...$args);
+                return (new ExportPatientRecordAction(app(PdfRenderer::class), app(PatientRecordPrintProps::class)))->execute(...$args);
             });
     });
 
@@ -126,7 +128,7 @@ it('retains the last reached progress_percent when the export job fails partway 
                     throw new RuntimeException('Induced failure for test.');
                 }
 
-                return (new ExportPatientRecordAction)->execute(...$args);
+                return (new ExportPatientRecordAction(app(PdfRenderer::class), app(PatientRecordPrintProps::class)))->execute(...$args);
             });
     });
 

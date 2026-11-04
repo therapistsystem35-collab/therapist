@@ -6,6 +6,7 @@ use App\Core\Audit\Models\AuditLog;
 use App\Core\Support\EncryptedId;
 use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Models\Subscription;
@@ -15,6 +16,8 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
+
+require_once __DIR__.'/Support/PdfContractCases.php';
 
 // ─── Admin panel ─────────────────────────────────────────────────────────────
 
@@ -141,47 +144,26 @@ it('patient record PDF includes only requested sections (cases-only vs full)', f
 
     $this->actingAs($therapist);
 
-    // View-level assertion: unchecked / omitted sections must not render.
-    $patient->load('user');
-    $casesHtml = view('exports.patient-record', [
-        'patient' => $patient,
-        'sections' => ['cases', 'notes'],
-        'medications' => collect(),
-        'medicalHistory' => collect(),
-        'surgicalHistory' => collect(),
-        'rehabilitation' => collect(),
-        'cases' => collect(),
-        'formEntries' => collect(),
-        'logoDataUri' => null,
-    ])->render();
+    // An unchecked section is sent as null and left out of the PDF (print-patient-record.test.ts).
+    app(ExportPatientRecordAction::class)->execute($patient, ['cases', 'notes'], 'Tester');
+    $casesOnly = pdfLastRender()['props'];
 
-    expect($casesHtml)
-        ->toContain('Cases, sessions, examinations')
-        ->toContain('Clinical notes')
-        ->not->toContain('<div class="section-title">Medications</div>')
-        ->not->toContain('<div class="section-title">Personal information</div>')
-        ->not->toContain('<div class="section-title">Medical history</div>');
+    expect($casesOnly['cases'])->toBeArray()
+        ->and($casesOnly['notes'])->toBeArray()
+        ->and($casesOnly['medications'])->toBeNull()
+        ->and($casesOnly['personal'])->toBeNull()
+        ->and($casesOnly['medicalHistory'])->toBeNull();
 
-    $fullHtml = view('exports.patient-record', [
-        'patient' => $patient,
-        'sections' => [
-            'personal_info', 'referral', 'medications', 'medical_history',
-            'surgical_history', 'rehabilitation', 'cases', 'notes',
-        ],
-        'medications' => collect(),
-        'medicalHistory' => collect(),
-        'surgicalHistory' => collect(),
-        'rehabilitation' => collect(),
-        'cases' => collect(),
-        'formEntries' => collect(),
-        'logoDataUri' => null,
-    ])->render();
+    app(ExportPatientRecordAction::class)->execute($patient, [
+        'personal_info', 'referral', 'medications', 'medical_history',
+        'surgical_history', 'rehabilitation', 'cases', 'notes',
+    ], 'Tester');
+    $full = pdfLastRender()['props'];
 
-    expect($fullHtml)
-        ->toContain('<div class="section-title">Personal information</div>')
-        ->toContain('<div class="section-title">Medications</div>')
-        ->toContain('<div class="section-title">Medical history</div>')
-        ->toContain('Cases, sessions, examinations');
+    expect($full['personal'])->toBeArray()
+        ->and($full['medications'])->toBeArray()
+        ->and($full['medicalHistory'])->toBeArray()
+        ->and($full['cases'])->toBeArray();
 });
 
 it('queues the mid-treatment patients export without applying date filters', function (): void {

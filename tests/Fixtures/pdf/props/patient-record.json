@@ -1,0 +1,98 @@
+{
+    "template": "patient-record",
+    "locale": "en",
+    "props": {
+        "logo": "data:sha1:15c76fff9ecf9032f90780a809022456b4a270e6",
+        "generatedAt": "Oct 15, 2026",
+        "generatedBy": "Maya Haddad",
+        "footerGeneratedAt": "Oct 15, 2026 at 09:00",
+        "patient": {
+            "name": "Rana علي Saleh",
+            "fileNo": "P-0042",
+            "age": 36,
+            "gender": "female",
+            "phone": "+961 71 123 456",
+            "bloodType": null
+        },
+        "truncated": false,
+        "personal": {
+            "nationality": null,
+            "profession": null,
+            "maritalStatus": null,
+            "education": null,
+            "firstVisit": null,
+            "email": "rana.saleh@example.test",
+            "dateOfBirth": "Mar 04, 1990",
+            "familyTel": null,
+            "mother": null,
+            "father": null,
+            "children": null,
+            "address": null,
+            "emergencyName": null,
+            "emergencyRelation": null,
+            "workplace": null,
+            "workPhone": null,
+            "insuranceProvider": null,
+            "insuranceHolder": null,
+            "insurancePhone": null,
+            "bloodType": null
+        },
+        "referral": {
+            "diagnosis": null,
+            "familyHistory": null,
+            "referredBy": null,
+            "referredDate": null,
+            "complaint": null,
+            "medicalHistory": null,
+            "healthStatus": null
+        },
+        "medications": [],
+        "medicalHistory": [],
+        "surgicalHistory": [],
+        "rehabilitation": [],
+        "cases": [
+            {
+                "title": "Left knee rehabilitation",
+                "status": "Open",
+                "statusTone": "neutral",
+                "bodyArea": "Knee",
+                "severity": "Moderate",
+                "start": "Jul 01, 2026",
+                "closed": null,
+                "type": "Acute",
+                "cause": "Football tackle",
+                "diagnosis": "التواء في الركبة اليسرى",
+                "activities": {
+                    "personal": null,
+                    "work": null,
+                    "devices": null
+                },
+                "notes": "Quadriceps weakness after the sprain",
+                "sessions": [
+                    {
+                        "date": "Jul 20, 2026",
+                        "durationMinutes": 45,
+                        "progression": "Improving steadily",
+                        "notes": "Tolerated the loading well",
+                        "exercises": [
+                            {
+                                "name": "Wall squat hold",
+                                "sets": null,
+                                "reps": null,
+                                "notes": null
+                            }
+                        ]
+                    }
+                ],
+                "physical": null,
+                "lifestyle": [],
+                "psychological": [],
+                "documents": []
+            }
+        ],
+        "notes": {
+            "profile": null,
+            "forms": []
+        }
+    }
+}

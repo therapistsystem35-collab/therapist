@@ -175,12 +175,14 @@ it('renders seeded physical exam template data in the patient record export', fu
     fillSeededPhysicalExamTemplatesForCase($case, (int) $therapist->user_id);
 
     app(ExportPatientRecordAction::class)->execute($patient, ['cases'], 'Demo Therapist');
+    $render = pdfLastRender();
 
-    $viewData = app(ExportPatientRecordAction::class)->buildViewData($patient, ['cases'], 'Demo Therapist');
-    $html = view('exports.patient-record', $viewData)->render();
-
-    expect($html)->toContain('Visible swelling over lateral malleolus')
-        ->and($html)->toContain('Ibuprofen PRN')
-        ->and($html)->toContain('ROM &amp; strength recorded')
-        ->and($html)->toContain('>6<');
+    // The physical examination rows themselves: print-patient-record.test.ts.
+    expect($render['template'])->toBe('patient-record')
+        ->and($render['props']['cases'][0]['physical'])->toMatchArray([
+            'painLevel' => '6',
+            'inspection' => 'Visible swelling over lateral malleolus',
+            'medications' => 'Ibuprofen PRN',
+            'romRecorded' => true,
+        ]);
 });

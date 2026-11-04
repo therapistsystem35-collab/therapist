@@ -228,7 +228,7 @@ final class GenerateTherapistExportAction
 
         $intakePdf = $this->exportPatientRecordAction->execute($patient, [
             'personal_info', 'referral', 'medications', 'medical_history', 'surgical_history', 'rehabilitation',
-        ], $generatedBy)->output();
+        ], $generatedBy);
 
         $zip->addPatientFile($folder, 'Clinical_Data/clinical_intake.pdf', $intakePdf);
         $zip->addPatientJson($folder, 'Clinical_Data/patient_data.json', $this->buildPatientJsonData($patient, $isActive));
