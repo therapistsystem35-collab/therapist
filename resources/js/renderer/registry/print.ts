@@ -1,5 +1,6 @@
 import { AnalyticsReport, analyticsReportFixture, analyticsReportSchema } from '@print/AnalyticsReport';
 import { CaseReport, caseReportFixture, caseReportSchema } from '@print/CaseReport';
+import { ExerciseProgram, exerciseProgramFixture, exerciseProgramPdf, exerciseProgramSchema } from '@print/ExerciseProgram';
 import { IncomeStatementReport, incomeStatementFixture, incomeStatementSchema } from '@print/IncomeStatementReport';
 import { reportPdf } from '@print/parts';
 import { PatientCaseReport, patientCaseReportFixture, patientCaseReportSchema } from '@print/PatientCaseReport';
@@ -44,5 +45,11 @@ export const registry: Registry = {
         schema: analyticsReportSchema,
         fixture: analyticsReportFixture,
         pdf: (props) => reportPdf({ footer: props.footer }),
+    }),
+    'exercise-program': defineEntry({
+        component: ExerciseProgram,
+        schema: exerciseProgramSchema,
+        fixture: exerciseProgramFixture,
+        pdf: exerciseProgramPdf,
     }),
 };

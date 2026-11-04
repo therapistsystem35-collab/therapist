@@ -25,34 +25,15 @@ use App\Domains\Sessions\Services\SessionExerciseService;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\View;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-/** Records every text run dompdf paints, for the Arabic spike. */
-class RecordingCpdf extends Dompdf\Adapter\CPDF
-{
-    /** @var list<array{float, float, string, float}> y, x, text, painted width in pt */
-    public static array $texts = [];
-
-    /** @var list<float> font size in pt of every text run */
-    public static array $sizes = [];
-
-    public function text($x, $y, $text, $font, $size, $color = [0, 0, 0], $word_space = 0.0, $char_space = 0.0, $angle = 0.0)
-    {
-        self::$sizes[] = (float) $size;
-        self::$texts[] = [round((float) $y, 1), round((float) $x, 1), (string) $text, round((float) $this->get_text_width((string) $text, $font, $size, $word_space, $char_space), 1)];
-
-        return parent::text($x, $y, $text, $font, $size, $color, $word_space, $char_space, $angle);
-    }
-}
+require_once dirname(__DIR__, 2).'/Exports/Support/PdfContractCases.php';
 
 /**
  * @return array{therapist: User, patient: Patient, case: Injury, session: WorkoutSession}
@@ -218,12 +199,23 @@ function programPixel(string $jpeg, int $x, int $y): string
     };
 }
 
-/** @return list<string> JPEG bytes found in the data URIs of an HTML string. */
-function programEmbeddedJpegs(string $html): array
+/**
+ * @param  array<string, mixed>  $props
+ * @return list<string> JPEG bytes of every frame the program embeds (data: URIs)
+ */
+function programFrames(array $props): array
 {
-    preg_match_all('#data:image/jpeg;base64,([A-Za-z0-9+/=]+)#', $html, $matches);
+    $frames = [];
 
-    return array_map(static fn (string $encoded): string => (string) base64_decode($encoded), $matches[1]);
+    foreach ($props['exercises'] as $exercise) {
+        foreach ($exercise['media']['frames'] ?? [] as $frame) {
+            if (preg_match('#^data:image/jpeg;base64,([A-Za-z0-9+/=]+)$#', $frame['uri'], $match) === 1) {
+                $frames[] = (string) base64_decode($match[1]);
+            }
+        }
+    }
+
+    return $frames;
 }
 
 function programFresh(Exercise $exercise): Exercise
@@ -232,37 +224,49 @@ function programFresh(Exercise $exercise): Exercise
 }
 
 /**
- * Runs the action and returns the document plus the HTML its view produced.
- * The view data is captured as it is built; dompdf frees its own copy once rendered.
+ * Runs the action and returns the document plus the props it sent to the print template
+ * (resources/js/print/ExerciseProgram.tsx; its markup is covered by print-exercise-program.test.ts).
  *
- * @return array{ExerciseProgramDocument, string}
+ * @return array{ExerciseProgramDocument, array<string, mixed>}
  */
 function programRender(array $context): array
 {
-    $captured = [];
-    View::composer('exports.exercise-program', function ($view) use (&$captured): void {
-        $captured = Arr::except($view->getData(), ['__env', 'app', 'errors']);
-    });
-
     $document = app(ExportExerciseProgramAction::class)->execute(
         (int) $context['therapist']->id,
         (int) $context['patient']->id,
         (int) $context['case']->id,
         (int) $context['session']->id,
     );
+    $render = pdfLastRender();
+    expect($render['template'])->toBe('exercise-program')
+        ->and($render['locale'])->toBe('en');
 
-    return [$document, view('exports.exercise-program', $captured)->render()];
+    return [$document, $render['props']];
 }
 
-/** Visible text of the rendered view: tags dropped, whitespace collapsed. */
-function programText(string $html): string
-{
-    return trim((string) preg_replace('/\s+/u', ' ', strip_tags(Str::after($html, '<body>'))));
-}
-
-function programHtml(array $context): string
+/**
+ * @return array<string, mixed>
+ */
+function programProps(array $context): array
 {
     return programRender($context)[1];
+}
+
+/**
+ * The program's exercise card named $name.
+ *
+ * @param  array<string, mixed>  $props
+ * @return array<string, mixed>
+ */
+function programCard(array $props, string $name): array
+{
+    foreach ($props['exercises'] as $exercise) {
+        if ($exercise['name'] === $name) {
+            return $exercise;
+        }
+    }
+
+    throw new RuntimeException("No card named {$name}.");
 }
 
 beforeEach(function (): void {
@@ -449,15 +453,15 @@ describe('3/4 Sit-Up with one webp attachment', function (): void {
         programImageDocument($exercise, $bytes, 'webp', 'exercises/library/'.$exercise->id.'/sit-up');
         programAssign($context['session'], $exercise, ['sets' => 3, 'reps' => 12]);
 
-        [$document, $html] = programRender($context);
+        [$document, $props] = programRender($context);
+        $card = programCard($props, '3/4 Sit-Up');
 
         expect(ExerciseDocument::query()->where('exercise_id', $exercise->id)->count())->toBe(1)
-            ->and(programEmbeddedJpegs($html))->toHaveCount(3)
-            ->and($html)->toContain('class="ep-strip"')
-            ->toContain('>Start</div>')
-            ->toContain('>End</div>')
-            ->toContain('Play animation')
-            ->and(str_starts_with($document->pdf->output(), '%PDF'))->toBeTrue();
+            ->and(programFrames($props))->toHaveCount(3)
+            ->and($card['media']['isStrip'])->toBeTrue()
+            ->and(array_column($card['media']['frames'], 'label'))->toBe(['Start', 'Middle', 'End'])
+            ->and($card['playUrl'])->not->toBeNull()
+            ->and(str_starts_with($document->contents, '%PDF'))->toBeTrue();
     });
 });
 
@@ -568,52 +572,36 @@ describe('ExportExerciseProgramAction', function (): void {
             'notes' => 'Slow tempo',
         ]);
 
-        $html = programHtml($context);
+        $props = programProps($context);
+        $card = programCard($props, 'Bridge hold');
 
-        expect(programText($html))->toContain('Prepared for Rana Saleh · Jul 20, 2026')
-            ->toContain('Questions? Contact Dr. Maya Haddad · +961 71 555 555')
-            ->toContain('Equipment: Resistance band');
+        expect($props['patientName'])->toBe('Rana Saleh')
+            ->and($props['sessionDate'])->toBe('Jul 20, 2026')
+            ->and($props['therapistName'])->toContain('Maya Haddad')
+            ->and($props['clinic'])->toBe(['name' => 'Haddad Physio Clinic', 'phone' => '+961 71 555 555', 'address' => 'Hamra Street, Beirut'])
+            ->and($props['footer']['contact'])->toBe('Questions? Contact Dr. Maya Haddad · +961 71 555 555')
+            ->and($props['footer']['pageOf'])->toBe('Page {page} of {pages}');
 
-        expect($html)->toContain('Your home exercise program')
-            ->toContain('Jul 20, 2026')
-            ->toContain('Maya Haddad')
-            ->toContain('Haddad Physio Clinic')
-            ->toContain('Hamra Street, Beirut')
-            ->toContain('+961 71 555 555')
-            ->toContain('How to use this program')
-            ->toContain('Do the exercises in order and follow your dose.')
-            ->toContain('Tap Play animation to see the movement and save it to your phone.')
-            ->toContain('If pain gets worse, stop and call us.')
-            ->not->toContain('Do these exercises as your therapist showed you.')
-            ->toContain('Bridge hold')
-            ->toContain('>3 sets of 12 reps · hold 1 min 35 sec · 2.5 kg</div>')
-            ->not->toContain('Your dose')
-            ->not->toContain('Also works')
-            ->toContain('How to do it')
-            ->toContain('A glute strengthening move.')
-            ->toContain('Note from your therapist')
-            ->toContain('Slow tempo')
-            ->toContain('data:image/jpeg;base64,')
-            ->toContain('<a class="ep-button" href="https://www.youtube.com/watch?v=abc123">Watch how to do it</a>')
-            ->toMatch('#<a class="ep-button" href="http[^"]+/e/[a-f0-9]{64}">Play animation</a>#')
-            ->not->toContain('View in TheraLink')
-            ->not->toContain('Case')
-            ->not->toContain('Left knee rehab')
-            ->not->toContain('Target muscle')
-            ->not->toContain('Difficulty')
-            ->not->toContain('Body area')
+        // Typed numbers and bullets are dropped from the steps, empty lines ignored; the template numbers them.
+        expect($card)->toMatchArray([
+            'number' => 1,
+            'doseLines' => ['3 sets of 12 reps · hold 1 min 35 sec · 2.5 kg'],
+            'description' => 'A glute strengthening move.',
+            'steps' => ['Lie on your back.', 'Lift your hips.', 'Hold for a moment.'],
+            'equipment' => 'Resistance band',
+            'notes' => 'Slow tempo',
+            'videoUrl' => 'https://www.youtube.com/watch?v=abc123',
+            'isEmpty' => false,
+        ])
+            ->and($card['playUrl'])->toMatch('#^http[^"]+/e/[a-f0-9]{64}$#')
+            ->and($card['media']['frames'][0]['uri'])->toStartWith('data:image/jpeg;base64,');
+
+        // Only what the patient needs: no case, no catalogue facts.
+        $sent = json_encode($props, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        expect($sent)->not->toContain('Left knee rehab')
             ->not->toContain('Lower back')
             ->not->toContain('gluteus')
             ->not->toContain('beginner');
-
-        // Steps are numbered by the card; typed numbers and bullets are dropped, empty lines ignored.
-        expect(substr_count($html, 'class="ep-step"'))->toBe(3)
-            ->and($html)->toContain('>1.</div>')
-            ->toContain('>3.</div>')
-            ->toContain('Lie on your back.')
-            ->toContain('Lift your hips.')
-            ->toContain('Hold for a moment.')
-            ->not->toContain('2. Lift');
     });
 
     it('prints the dose as plain sentences with only the parts that exist', function (): void {
@@ -624,51 +612,47 @@ describe('ExportExerciseProgramAction', function (): void {
         programAssign($context['session'], programExercise(['name' => 'Three rounds']), ['sets' => 3, 'duration_seconds' => 60]);
         programAssign($context['session'], programExercise(['name' => 'Nothing', 'instructions' => 'Walk.']));
 
-        $html = Str::after(programHtml($context), '<body>');
+        $props = programProps($context);
 
-        expect(substr_count($html, 'class="ep-dose-line"'))->toBe(4)
-            ->and($html)->toContain('>8 reps</div>')
-            ->toContain('>Hold 30 sec</div>')
-            ->toContain('>1 set of 1 rep · 5 kg</div>')
-            ->toContain('>3 sets · hold 1 min</div>')
-            ->not->toContain('class="ep-dose"')
-            ->not->toContain('ep-dose-value')
-            ->not->toContain('Sets')
-            ->not->toContain('Weight');
+        expect(programCard($props, 'Reps only')['doseLines'])->toBe(['8 reps'])
+            ->and(programCard($props, 'Held')['doseLines'])->toBe(['Hold 30 sec'])
+            ->and(programCard($props, 'One set')['doseLines'])->toBe(['1 set of 1 rep · 5 kg'])
+            ->and(programCard($props, 'Three rounds')['doseLines'])->toBe(['3 sets · hold 1 min'])
+            ->and(programCard($props, 'Nothing')['doseLines'])->toBe([]);
     });
 
-    it('prints only name and number for an all-empty row, with no dashes', function (): void {
+    it('sends only name and number for an all-empty row, with no dashes', function (): void {
         $context = programContext();
         programAssign($context['session'], programExercise(['name' => 'Plain walk']));
 
-        $html = Str::after(programHtml($context), '<body>');
+        $card = programCard(programProps($context), 'Plain walk');
 
-        expect($html)->toContain('Plain walk')
-            ->toContain('<span class="ep-number">1.</span>')
-            ->toContain('<div class="ep-empty">Your therapist will show you how to do this one.</div>')
-            ->not->toContain('ep-dose-line')
-            ->not->toContain('Your dose')
-            ->not->toContain('How to do it')
-            ->not->toContain('ep-note')
-            ->not->toContain('Equipment')
-            ->not->toContain('class="ep-button"')
-            ->not->toContain('class="ep-media"')
-            ->not->toContain('Play animation</a>')
-            ->not->toContain('—')
-            ->not->toContain('–');
+        expect($card)->toMatchArray([
+            'number' => 1,
+            'media' => null,
+            'doseLines' => [],
+            'equipment' => null,
+            'notes' => null,
+            'description' => null,
+            'steps' => [],
+            'videoUrl' => null,
+            'playUrl' => null,
+            'isEmpty' => true,
+        ])
+            ->and(json_encode($card, JSON_UNESCAPED_UNICODE))->not->toContain('—')->not->toContain('–');
     });
 
-    it('prints the empty line only when the card has no media, dose, steps, description or note', function (): void {
+    it('marks a card empty only when it has no media, dose, steps, description or note', function (): void {
         $context = programContext();
         programAssign($context['session'], programExercise(['name' => 'Dose only']), ['reps' => 5]);
         programAssign($context['session'], programExercise(['name' => 'Steps only', 'instructions' => 'Stand tall.']));
         programAssign($context['session'], programExercise(['name' => 'Note only']), ['notes' => 'Easy pace']);
         programAssign($context['session'], programExercise(['name' => 'Bare']));
 
-        expect(substr_count(programHtml($context), 'Your therapist will show you how to do this one.'))->toBe(1);
+        expect(array_keys(array_filter(array_column(programProps($context)['exercises'], 'isEmpty', 'name'))))->toBe(['Bare']);
     });
 
-    it('draws no image box for an exercise with no image or only a pdf document', function (): void {
+    it('sends no picture for an exercise with no image or only a pdf document', function (): void {
         $context = programContext();
         $withPdf = programExercise(['name' => 'Pdf only']);
         ExerciseDocument::query()->create([
@@ -682,10 +666,10 @@ describe('ExportExerciseProgramAction', function (): void {
         programAssign($context['session'], $withPdf, ['instructions' => null, 'sets' => 2]);
         programAssign($context['session'], programExercise(['name' => 'No document']));
 
-        $html = Str::after(programHtml($context), '<body>');
+        $props = programProps($context);
 
-        expect($html)->not->toContain('class="ep-media"')
-            ->not->toContain('data:image/jpeg');
+        expect(array_column($props['exercises'], 'media'))->toBe([null, null])
+            ->and(programFrames($props))->toBe([]);
     });
 
     it('embeds a static image once, at most 150 pt (200 px) wide and never larger than its source', function (): void {
@@ -694,37 +678,32 @@ describe('ExportExerciseProgramAction', function (): void {
         programImageDocument($exercise, programPng(300, 150), 'png');
         programAssign($context['session'], $exercise);
 
-        $html = programHtml($context);
+        $props = programProps($context);
+        $media = programCard($props, 'With picture')['media'];
 
-        expect(count(programEmbeddedJpegs($html)))->toBe(1)
-            ->and($html)->toContain('class="ep-media"')
-            ->toContain('width="200" height="100"')
-            ->not->toContain('class="ep-strip"')
-            ->not->toContain('>Start<')
-            ->not->toContain('ep-image')
-            ->not->toContain('min-height');
+        expect(programFrames($props))->toHaveCount(1)
+            ->and($media['isStrip'])->toBeFalse()
+            ->and($media['frames'][0])->toMatchArray(['width' => 200, 'height' => 100, 'label' => null]);
     });
 
-    it('puts media left of the name and dose in one top row, and buttons last', function (): void {
+    it('sends media, equipment, note and both links for one card and nothing for another', function (): void {
         $context = programContext();
         $withMedia = programExercise(['name' => 'With media', 'equipment_needed' => 'band', 'video_url' => 'https://youtu.be/abc']);
         programImageDocument($withMedia, programDeltaWebp(), 'webp');
         programAssign($context['session'], $withMedia, ['sets' => 3, 'notes' => 'Slow']);
         programAssign($context['session'], programExercise(['name' => 'No media']), ['reps' => 8]);
 
-        $html = Str::after(programHtml($context), '<body>');
-        $firstCard = Str::before(Str::after($html, 'With media'), 'No media');
+        $props = programProps($context);
+        $first = programCard($props, 'With media');
 
-        expect(substr_count($html, 'class="ep-top"'))->toBe(2)
-            ->and(substr_count($html, 'class="ep-top-media"'))->toBe(1)
-            ->and($html)->toContain('<a class="ep-button" href="https://youtu.be/abc">Watch how to do it</a>')
-            ->not->toContain('ep-badge')
-            ->not->toContain('ep-wide')
-            ->not->toContain('position: absolute')
-            // Equipment, then the note, then the buttons.
-            ->and(strpos($firstCard, 'Equipment'))->toBeLessThan(strpos($firstCard, 'Note from your therapist'))
-            ->and(strpos($firstCard, 'Note from your therapist'))->toBeLessThan(strpos($firstCard, 'Play animation</a>'))
-            ->and(strpos($firstCard, 'Play animation</a>'))->toBeLessThan(strpos($firstCard, 'Watch how to do it</a>'));
+        // The order inside a card (media beside the name, equipment, note, then the buttons) is the
+        // template's: print-exercise-program.test.ts.
+        expect($first['media'])->not->toBeNull()
+            ->and($first['equipment'])->toBe('Band')
+            ->and($first['notes'])->toBe('Slow')
+            ->and($first['playUrl'])->not->toBeNull()
+            ->and($first['videoUrl'])->toBe('https://youtu.be/abc')
+            ->and(programCard($props, 'No media')['media'])->toBeNull();
     });
 
     it('caps a tall static image at about 150 pt (200 px) high', function (): void {
@@ -733,7 +712,7 @@ describe('ExportExerciseProgramAction', function (): void {
         programImageDocument($exercise, programPng(600, 800), 'png');
         programAssign($context['session'], $exercise);
 
-        expect(programHtml($context))->toContain('width="150" height="200"');
+        expect(programCard(programProps($context), 'Tall picture')['media']['frames'][0])->toMatchArray(['width' => 150, 'height' => 200]);
     });
 
     it('embeds three composited frames labelled Start, Middle and End for an animated webp', function (): void {
@@ -742,39 +721,37 @@ describe('ExportExerciseProgramAction', function (): void {
         programImageDocument($exercise, programDeltaWebp(), 'webp');
         programAssign($context['session'], $exercise);
 
-        $html = programHtml($context);
-        $frames = programEmbeddedJpegs($html);
+        $props = programProps($context);
+        $frames = programFrames($props);
 
         expect($frames)->toHaveCount(3)
-            ->and($html)->toContain('class="ep-strip"')
-            ->toContain('>Start</div>')
-            ->toContain('>Middle</div>')
-            ->toContain('>End</div>')
+            ->and(programCard($props, 'Animated')['media']['isStrip'])->toBeTrue()
+            ->and(array_column(programCard($props, 'Animated')['media']['frames'], 'label'))->toBe(['Start', 'Middle', 'End'])
             ->and(getimagesizefromstring($frames[2])[0])->toBe(100)
             ->and(programPixel($frames[2], 20, 20))->toBe('green')
             ->and(programPixel($frames[2], 70, 70))->toBe('blue');
     });
 
-    it('shows only the button for an exercise with a video link and no media', function (): void {
+    it('sends only the video link for an exercise with a video link and no media', function (): void {
         $context = programContext();
         programAssign($context['session'], programExercise(['name' => 'Video only', 'video_url' => 'https://youtu.be/lfguSp3of6w']));
 
-        $html = programHtml($context);
+        $card = programCard(programProps($context), 'Video only');
 
-        expect($html)->toContain('<a class="ep-button" href="https://youtu.be/lfguSp3of6w">Watch how to do it</a>')
-            ->not->toContain('Play animation</a>')
-            ->not->toContain('class="ep-media"')
-            ->not->toContain('data:image/jpeg')
-            ->and(programText($html))->not->toContain('youtu.be');
+        expect($card['videoUrl'])->toBe('https://youtu.be/lfguSp3of6w')
+            ->and($card['playUrl'])->toBeNull()
+            ->and($card['media'])->toBeNull();
     });
 
-    it('prints no button for a missing or unsafe video value', function (): void {
+    it('sends no link for a missing or unsafe video value', function (): void {
         $context = programContext();
         programAssign($context['session'], programExercise(['name' => 'Unsafe', 'video_url' => 'javascript:alert(1)']));
         programAssign($context['session'], programExercise(['name' => 'None', 'video_url' => null]));
 
-        expect(Str::after(programHtml($context), '<body>'))->not->toContain('class="ep-button"')
-            ->not->toContain('javascript:');
+        $props = programProps($context);
+
+        expect(array_column($props['exercises'], 'videoUrl'))->toBe([null, null])
+            ->and(json_encode($props))->not->toContain('javascript:');
     });
 
     it('leaves out the QR code completely', function (): void {
@@ -783,12 +760,11 @@ describe('ExportExerciseProgramAction', function (): void {
         programImageDocument($exercise, programPng(), 'png');
         programAssign($context['session'], $exercise, ['sets' => 3]);
 
-        [$document, $html] = programRender($context);
+        [$document, $props] = programRender($context);
 
-        expect($html)->not->toContain('Scan to watch')
-            ->not->toContain('ep-qr')
+        expect(array_keys(programCard($props, 'Linked')))->not->toContain('qr')
             ->and(class_exists('App\\Domains\\Exercises\\Support\\ExerciseVideoQr'))->toBeFalse()
-            ->and(str_starts_with($document->pdf->output(), '%PDF'))->toBeTrue();
+            ->and(str_starts_with($document->contents, '%PDF'))->toBeTrue();
     });
 
     it('still produces a PDF, without media, when frame extraction returns nothing', function (): void {
@@ -806,13 +782,11 @@ describe('ExportExerciseProgramAction', function (): void {
         programImageDocument($exercise, programDeltaWebp(), 'webp');
         programAssign($context['session'], $exercise, ['sets' => 3]);
 
-        [$document, $html] = programRender($context);
+        [$document, $props] = programRender($context);
 
-        expect(str_starts_with($document->pdf->output(), '%PDF'))->toBeTrue()
-            ->and($html)->not->toContain('data:image/jpeg')
-            ->not->toContain('class="ep-media"')
-            ->toContain('Watch how to do it')
-            ->toContain('Broken media');
+        expect(str_starts_with($document->contents, '%PDF'))->toBeTrue()
+            ->and(programCard($props, 'Broken media')['media'])->toBeNull()
+            ->and(programCard($props, 'Broken media')['videoUrl'])->not->toBeNull();
         Log::shouldHaveReceived('warning')->atLeast()->once();
     });
 
@@ -820,7 +794,7 @@ describe('ExportExerciseProgramAction', function (): void {
         Cache::flush();
         $this->app->bind(IExerciseFrameExtractor::class, fn () => new class implements IExerciseFrameExtractor
         {
-            public function extract(string $bytes): ?array
+            public function extract(string $bytes): array
             {
                 throw new RuntimeException('decoder blew up');
             }
@@ -830,11 +804,10 @@ describe('ExportExerciseProgramAction', function (): void {
         programImageDocument($exercise, programPng(), 'png');
         programAssign($context['session'], $exercise);
 
-        [$document, $html] = programRender($context);
+        [$document, $props] = programRender($context);
 
-        expect(str_starts_with($document->pdf->output(), '%PDF'))->toBeTrue()
-            ->and($html)->toContain('Throwing media')
-            ->not->toContain('data:image/jpeg');
+        expect(str_starts_with($document->contents, '%PDF'))->toBeTrue()
+            ->and(programCard($props, 'Throwing media')['media'])->toBeNull();
     });
 
     it('prints how often and which side, only the parts that are set', function (): void {
@@ -844,14 +817,12 @@ describe('ExportExerciseProgramAction', function (): void {
         programAssign($context['session'], programExercise(['name' => 'Side only']), ['side' => 'left']);
         programAssign($context['session'], programExercise(['name' => 'Week only']), ['days_per_week' => 3]);
 
-        $html = Str::after(programHtml($context), '<body>');
+        $props = programProps($context);
 
-        expect($html)->toContain('>2 sets</div>')
-            ->toContain('>2 times a day, 5 days a week · each side</div>')
-            ->toContain('>1 time a day</div>')
-            ->toContain('>Left side</div>')
-            ->toContain('>3 days a week</div>')
-            ->and(substr_count($html, 'class="ep-dose-line"'))->toBe(5);
+        expect(programCard($props, 'Full')['doseLines'])->toBe(['2 sets', '2 times a day, 5 days a week · each side'])
+            ->and(programCard($props, 'Daily')['doseLines'])->toBe(['1 time a day'])
+            ->and(programCard($props, 'Side only')['doseLines'])->toBe(['Left side'])
+            ->and(programCard($props, 'Week only')['doseLines'])->toBe(['3 days a week']);
     });
 
     it('keeps a short card whole and lets a card taller than a page start fresh and break', function (): void {
@@ -862,57 +833,17 @@ describe('ExportExerciseProgramAction', function (): void {
             'instructions' => implode("\n", array_fill(0, 40, 'Keep the knee in line with the second toe and breathe steadily while you move.')),
         ]));
 
-        $html = Str::after(programHtml($context), '<body>');
+        $props = programProps($context);
 
-        expect($html)->toContain('class="ep-card ep-card--keep"')
-            ->and($html)->toContain('class="ep-card ep-card--long"');
-    });
-
-    it('never paints text below 9pt and keeps body text at 11pt', function (): void {
-        $context = programContext();
-        $exercise = programExercise(['name' => 'Size check', 'desc' => 'Body text.', 'instructions' => 'A step.', 'equipment_needed' => 'band', 'video_url' => 'https://youtu.be/abc']);
-        programAssign($context['session'], $exercise, ['sets' => 3, 'times_per_day' => 2, 'notes' => 'A note']);
-        $html = programHtml($context);
-
-        RecordingCpdf::$sizes = [];
-        $recorder = new Dompdf\Dompdf(array_merge((array) config('dompdf.options'), ['pdf_backend' => RecordingCpdf::class]));
-        $recorder->loadHtml($html);
-        $recorder->setPaper('A4', 'portrait');
-        $recorder->render();
-
-        expect(RecordingCpdf::$sizes)->not->toBeEmpty()
-            ->and(min(RecordingCpdf::$sizes))->toBeGreaterThanOrEqual(9.0)
-            ->and($html)->toContain('body { font-family: \'Inter\', \'DejaVu Sans\', sans-serif; font-size: 11pt;');
+        expect(programCard($props, 'Short')['keepTogether'])->toBeTrue()
+            ->and(programCard($props, 'Very long')['keepTogether'])->toBeFalse();
     });
 
     it('humanizes underscores in equipment', function (): void {
         $context = programContext();
         programAssign($context['session'], programExercise(['name' => 'Band row', 'equipment_needed' => 'foam_roller']));
 
-        expect(programText(programHtml($context)))->toContain('Equipment: Foam roller');
-    });
-
-    it('runs to more than one page for a long program', function (): void {
-        $context = programContext();
-        $longText = implode("\n", array_fill(0, 12, 'Keep the knee in line with the second toe and breathe steadily.'));
-
-        foreach (range(1, 14) as $index) {
-            programAssign($context['session'], programExercise([
-                'name' => 'Long exercise '.$index,
-                'instructions' => $longText,
-            ]), ['sets' => 3, 'reps' => 10]);
-        }
-
-        $document = app(ExportExerciseProgramAction::class)->execute(
-            (int) $context['therapist']->id,
-            (int) $context['patient']->id,
-            (int) $context['case']->id,
-            (int) $context['session']->id,
-        );
-        $bytes = $document->pdf->output();
-
-        expect(str_starts_with($bytes, '%PDF'))->toBeTrue()
-            ->and((int) preg_match_all('/\/Type\s*\/Page(?![s\w])/', $bytes))->toBeGreaterThan(1);
+        expect(programCard(programProps($context), 'Band row')['equipment'])->toBe('Foam roller');
     });
 
     it('names the file after the file number and never the patient', function (): void {
@@ -937,7 +868,7 @@ describe('ExportExerciseProgramAction', function (): void {
             programAssign($context['session'], programExercise(['name' => 'Bulk '.$index]));
         }
 
-        expect(fn () => programHtml($context))->toThrow(
+        expect(fn () => programProps($context))->toThrow(
             ExerciseProgramTooLargeException::class,
             'This session has 61 exercises. The PDF can hold up to 60.',
         );
@@ -950,7 +881,7 @@ describe('ExportExerciseProgramAction', function (): void {
             programAssign($context['session'], programExercise(['name' => 'Bulk '.$index]));
         }
 
-        expect(programHtml($context))->toContain('Bulk 60');
+        expect(programProps($context)['exercises'])->toHaveCount(60);
     });
 
     it('does not count an assignment whose exercise row is missing toward the cap', function (): void {
@@ -968,16 +899,16 @@ describe('ExportExerciseProgramAction', function (): void {
             'updated_at' => now(),
         ]);
 
-        expect(programHtml($context))->toContain('Existing 60');
+        expect(array_column(programProps($context)['exercises'], 'name'))->toContain('Existing 60');
     });
 
-    it('never renders session, treatment or progression notes', function (): void {
+    it('never sends session, treatment or progression notes', function (): void {
         $context = programContext();
         programAssign($context['session'], programExercise(['name' => 'Bridge hold']));
 
-        $html = programHtml($context);
+        $sent = json_encode(programProps($context), JSON_UNESCAPED_UNICODE);
 
-        expect($html)->not->toContain('SECRET SESSION NOTE')
+        expect($sent)->not->toContain('SECRET SESSION NOTE')
             ->not->toContain('SECRET TREATMENT NOTE')
             ->not->toContain('SECRET FEEDBACK')
             ->not->toContain('SECRET PROGRESSION');
@@ -987,7 +918,7 @@ describe('ExportExerciseProgramAction', function (): void {
         $context = programContext();
         programAssign($context['session'], programExercise());
 
-        programHtml($context);
+        programProps($context);
 
         $entry = AuditLog::query()->where('action', 'physio.exercise_program_downloaded')->sole();
 
@@ -1114,144 +1045,19 @@ describe('authorization', function (): void {
     });
 });
 
-describe('Arabic spike (writes a file for review, asserts only that it renders)', function (): void {
-    it('renders Arabic fixtures and records line order and shaping', function (): void {
-        $context = programContext();
-        $context['patient']->user->forceFill(['first_name' => 'علي', 'last_name' => 'حداد'])->save();
-
-        $paragraph = [
-            'استلقِ على ظهرك مع ثني الركبتين وإبقاء القدمين مسطحتين على الأرض بعرض الوركين ثم ارفع الحوض ببطء حتى يصبح الجسم في خط مستقيم من الكتفين إلى الركبتين.',
-            'ثبّت الوضعية لمدة ثلاث ثوانٍ مع شد عضلات الأرداف ثم انزل ببطء إلى الوضع الابتدائي وتنفس بانتظام طوال التمرين ولا تقوس أسفل الظهر.',
-            'كرر الحركة عشر مرات ثم ارتح لمدة دقيقة قبل المجموعة التالية.',
-            'قم بأداء 3 sets مع Resistance band لمدة ثلاث دقائق',
-        ];
-        // One very long logical line (about twice the content width) so wrapping is actually exercised.
-        $paragraph[] = $paragraph[0].' '.$paragraph[1];
-        $exercise = programExercise([
-            'name' => 'تمرين الجسر',
-            'desc' => 'تمرين لتقوية عضلات الأرداف',
-            'instructions' => implode("\n", $paragraph),
-        ]);
-        programAssign($context['session'], $exercise, ['sets' => 3, 'reps' => 12, 'notes' => 'ببطء']);
-
-        // A card with an image and a QR code is the narrowest text column (about 54 characters).
-        $narrow = programExercise([
-            'name' => 'تمرين الجسر الثاني',
-            'desc' => $paragraph[1],
-            'instructions' => $paragraph[0]."\n".'قم بأداء 3 sets مع Resistance band لمدة ثلاث دقائق ثم كرر الحركة مع Foam roller لمدة دقيقة واحدة بعد ذلك مباشرة',
-            'video_url' => 'https://youtu.be/lfguSp3of6w',
-        ]);
-        programImageDocument($narrow, programPng(900, 700), 'png', 'exercises/spike/narrow');
-        programAssign($context['session'], $narrow, ['sets' => 2, 'reps' => 10, 'notes' => $paragraph[2]]);
-
-        [$document, $rawHtml] = programRender($context);
-        $html = $rawHtml;
-
-        $dir = storage_path('app/tmp');
-        is_dir($dir) || mkdir($dir, 0775, true);
-
-        // Same HTML and options, but on a canvas that records every painted text run.
-        $source = implode("\n", $paragraph);
-        $analysis = [];
-        $record = function (string $markup, string $file) use ($dir, $source, &$analysis): void {
-            RecordingCpdf::$texts = [];
-            $recorder = new Dompdf\Dompdf(array_merge((array) config('dompdf.options'), ['pdf_backend' => RecordingCpdf::class]));
-            $recorder->loadHtml($markup);
-            $recorder->setPaper('A4', 'portrait');
-            $recorder->render();
-            file_put_contents($dir.'/'.$file, implode("\n", array_map(
-                static fn (array $row): string => sprintf('y=%06.1f x=%06.1f w=%06.1f | %s', $row[0], $row[1], $row[3], $row[2]),
-                RecordingCpdf::$texts,
-            ))."\n");
-
-            // Undo shaping (NFKC) and the visual reversal, then find where each painted line sits in the logical source.
-            foreach (RecordingCpdf::$texts as $row) {
-                if (preg_match('/\p{Arabic}/u', $row[2]) !== 1 || mb_strlen($row[2]) < 25) {
-                    continue;
-                }
-                $logical = implode('', array_reverse(mb_str_split((string) \Normalizer::normalize($row[2], \Normalizer::FORM_KC))));
-                $analysis[$file][] = sprintf('y=%06.1f  logical offset in source=%s  (%d chars)', $row[0], var_export(mb_strpos($source, mb_substr($logical, 4, 9)), true), mb_strlen($logical));
-            }
-        };
-
-        $record($rawHtml, 'exercise-program-arabic-spike-layout.txt');
-        // Variant: let the Arabic spans wrap like ordinary block text, to see what wrapping does to line order.
-        $record(str_replace('</head>', '<style>.arabic-text{display:block;white-space:normal;}</style></head>', $rawHtml), 'exercise-program-arabic-spike-layout-wrapping.txt');
-
-        file_put_contents($dir.'/exercise-program-arabic-spike-order.txt', json_encode($analysis, JSON_PRETTY_PRINT));
-
-        $bytes = $document->pdf->output();
-        file_put_contents($dir.'/exercise-program-arabic-spike.pdf', $bytes);
-
-        expect(str_starts_with($bytes, '%PDF'))->toBeTrue()
-            ->and((int) preg_match('/[\x{FE70}-\x{FEFF}]/u', $html))->toBe(1);
-    });
-});
-
-describe('Review samples (write files to storage/app/tmp, assert only that they render)', function (): void {
-    /** Library animation by source id, or a generated one when the library folder is not on this machine. */
-    $library = static function (int $sourceId): string {
-        $path = public_path(sprintf('data/exercises/images_animated_webp/%04d.webp', $sourceId));
-
-        return is_file($path) ? (string) file_get_contents($path) : programDeltaWebp();
-    };
-
-    $save = static function (string $name, string $bytes): void {
-        $dir = storage_path('app/tmp');
-        is_dir($dir) || mkdir($dir, 0775, true);
-        file_put_contents($dir.'/'.$name, $bytes);
-    };
-
-    it('renders a P-0015 stand-in (3/4 Sit-Up from the library) and saves its GIF download', function () use ($library, $save): void {
+describe('the 3/4 Sit-Up GIF download', function (): void {
+    it('serves the library animation as a GIF from the play link', function (): void {
         Storage::fake('local');
+        $path = public_path('data/exercises/images_animated_webp/0001.webp');
         $context = programContext();
-        $exercise = programExercise([
-            'name' => '3/4 Sit-Up',
-            'instructions' => "Lie flat on your back with your knees bent and feet flat on the ground.\nPlace your hands behind your head with your elbows pointing outwards.\nEngaging your abs, slowly lift your upper body off the ground, curling forward until your torso is at a 45 degree angle.\nPause for a moment at the top, then slowly lower your upper body back down to the starting position.\nRepeat for the desired number of reps.",
-            'equipment_needed' => 'body weight',
-        ]);
-        programImageDocument($exercise, $library(1), 'webp', 'exercises/library/'.$exercise->id.'/sit-up');
-        $row = programAssign($context['session'], $exercise, ['sets' => 3, 'reps' => 12, 'times_per_day' => 1, 'days_per_week' => 5, 'notes' => 'Keep your chin off your chest.']);
+        $exercise = programExercise(['name' => '3/4 Sit-Up']);
+        programImageDocument($exercise, is_file($path) ? (string) file_get_contents($path) : programDeltaWebp(), 'webp', 'exercises/library/'.$exercise->id.'/sit-up');
+        $row = programAssign($context['session'], $exercise, ['sets' => 3, 'reps' => 12]);
 
-        [$document] = programRender($context);
-        $bytes = $document->pdf->output();
-        $save('exercise-program-p0015-standin.pdf', $bytes);
-
+        // Printing the program gives the assignment its share link.
+        programProps($context);
         $gif = $this->get('/e/'.$row->fresh()->share_token.'/download')->streamedContent();
-        $save('3-4-sit-up.gif', $gif);
 
-        expect(str_starts_with($bytes, '%PDF'))->toBeTrue()
-            ->and(substr($gif, 0, 6))->toBe('GIF89a');
-    });
-
-    it('renders a six exercise sample with library animations, a still, video, Arabic and an empty card', function () use ($library, $save): void {
-        $context = programContext();
-
-        $rows = [
-            ['3/4 Sit-Up', null, "Lie on your back with knees bent.\nCurl up until your torso is at about 45 degrees.\nLower slowly.", 'body_weight', null, ['sets' => 3, 'reps' => 12, 'duration_seconds' => 60, 'weight' => 5, 'times_per_day' => 2, 'days_per_week' => 5, 'side' => 'both'], 1],
-            ['Barbell Lunge', 'Leg strength and balance.', "Stand tall with the bar across your upper back.\nStep forward and lower the back knee toward the floor.\nPush back to the start.\nSwitch legs.", 'barbell', 'https://youtu.be/lfguSp3of6w', ['sets' => 3, 'reps' => 10, 'side' => 'each_side', 'notes' => 'Keep the front knee over the ankle. Stop if the knee hurts.'], 54],
-            ['Ankle Circles', null, "Sit with one leg lifted.\nDraw slow circles with your foot.\nChange direction halfway.", null, null, ['reps' => 10, 'times_per_day' => 3], 1368],
-            ['All Fours Quad Stretch', null, "Start on hands and knees.\nReach back and hold one foot.\nHold the stretch, then switch.", 'Mat', null, ['duration_seconds' => 30, 'side' => 'each_side'], 1512],
-            ['تمرين الجسر', null, "استلقِ على ظهرك مع ثني الركبتين.\nارفع الوركين ببطء ثم أنزلهما.", null, null, ['sets' => 2, 'reps' => 15, 'notes' => 'حافظ على استقامة الظهر.'], 'still'],
-            ['Seated March', null, null, null, null, [], null],
-        ];
-
-        foreach ($rows as [$name, $desc, $instructions, $equipment, $video, $dose, $media]) {
-            $exercise = programExercise(['name' => $name, 'desc' => $desc, 'instructions' => $instructions, 'equipment_needed' => $equipment, 'video_url' => $video]);
-
-            if ($media === 'still') {
-                programImageDocument($exercise, programPng(900, 700), 'jpg', 'exercises/sample/'.$exercise->id);
-            } elseif (is_int($media)) {
-                programImageDocument($exercise, $library($media), 'webp', 'exercises/library/'.$exercise->id.'/sample');
-            }
-
-            programAssign($context['session'], $exercise, $dose);
-        }
-
-        [$document] = programRender($context);
-        $bytes = $document->pdf->output();
-        $save('exercise-program-sample-6.pdf', $bytes);
-
-        expect(str_starts_with($bytes, '%PDF'))->toBeTrue();
+        expect(substr($gif, 0, 6))->toBe('GIF89a');
     });
 });

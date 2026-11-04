@@ -6,6 +6,7 @@ namespace App\Domains\Exercises\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Export\ExportLogoHelper;
+use App\Core\Pdf\PdfRenderer;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Exercises\DTO\ExerciseProgramDocument;
 use App\Domains\Exercises\Interface\Services\IExerciseProgramService;
@@ -17,18 +18,17 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use App\Domains\Users\Models\User;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Barryvdh\DomPDF\PDF as DomPdf;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
 /**
- * Renders one session's exercise assignments as a patient-facing PDF.
+ * Renders one session's exercise assignments as a patient-facing PDF
+ * (resources/js/print/ExerciseProgram.tsx), in English.
  *
  * Ownership, case-of-patient and session-of-case are re-checked here from the
  * database; callers pass ids, never trusted models. Only the fields the
  * program needs reach the view: session notes, treatment notes and internal
- * ids are never passed in.
+ * ids are never sent to the template.
  */
 class ExportExerciseProgramAction
 {
@@ -36,15 +36,11 @@ class ExportExerciseProgramAction
 
     public const string AUDIT_ACTION = 'physio.exercise_program_downloaded';
 
-    /** 18 mm, shared with the view's @page margin. */
-    public const float SIDE_MARGIN_PT = 51.0;
-
-    private const float PAGE_NUMBER_FROM_BOTTOM_PT = 70.0;
-
     public function __construct(
         private readonly PhoneDisplayFormatter $phoneFormatter,
         private readonly AuditLogService $auditLogService,
         private readonly IExerciseProgramService $programService,
+        private readonly PdfRenderer $pdfRenderer,
     ) {}
 
     public function execute(int $therapistUserId, int $patientId, int $caseId, int $sessionId): ExerciseProgramDocument
@@ -71,17 +67,31 @@ class ExportExerciseProgramAction
         $today = now($profile !== null ? TherapistTimezone::current($profile) : TherapistTimezone::DEFAULT);
         $clinic = $this->clinic($therapist);
 
-        $pdf = Pdf::loadView('exports.exercise-program', [
-            'logoDataUri' => ExportLogoHelper::logoDataUri(),
-            'patientName' => (string) $patient->fullName(),
-            'therapistName' => TherapistProfilePresenter::reminderDisplayName($therapist->therapistProfile, $therapist),
-            'clinic' => $clinic,
-            'sessionDate' => $this->formatDate($session->session_date),
-            'generatedDate' => $this->formatDate($today),
-            'exercises' => $cards,
-        ])->setPaper('A4', 'portrait');
+        $therapistName = TherapistProfilePresenter::reminderDisplayName($therapist->therapistProfile, $therapist);
+        $patientName = (string) $patient->fullName();
+        $generatedDate = $this->formatDate($today);
+        $contactLine = trim($therapistName).($clinic['phone'] !== '' ? ' · '.$clinic['phone'] : '');
 
-        $this->drawPageNumbers($pdf);
+        $contents = $this->pdfRenderer->render('exercise-program', [
+            'logo' => ExportLogoHelper::logoDataUri(),
+            'therapistName' => $therapistName,
+            'clinic' => $clinic,
+            'patientName' => $patientName,
+            'sessionDate' => $this->formatDate($session->session_date),
+            'footer' => [
+                'contact' => __('print.exercise_program.footer_contact', ['contact' => $contactLine], 'en'),
+                'address' => $clinic['address'],
+                'confidential' => __('print.exercise_program.footer_confidential', ['name' => $patientName, 'date' => $generatedDate], 'en'),
+                'pageOf' => __('print.exercise_program.page_of', [], 'en'),
+            ],
+            'exercises' => array_map(static fn (array $card): array => [
+                ...$card,
+                'media' => $card['media'] === null ? null : [
+                    'isStrip' => $card['media']->isStrip,
+                    'frames' => $card['media']->frames,
+                ],
+            ], $cards),
+        ], 'en');
 
         $this->auditLogService->log(
             self::AUDIT_ACTION,
@@ -97,29 +107,9 @@ class ExportExerciseProgramAction
         );
 
         return new ExerciseProgramDocument(
-            $pdf,
+            $contents,
             'exercise-program-'.$patient->file_no.'-'.$today->format('Y-m-d').'.pdf',
         );
-    }
-
-    /**
-     * "Page x of y" on every page. dompdf resolves CSS counter(pages) to 0
-     * while laying out, so the number is drawn on the canvas after render.
-     */
-    private function drawPageNumbers(DomPdf $pdf): void
-    {
-        $pdf->render();
-
-        $dompdf = $pdf->getDomPDF();
-        $canvas = $dompdf->getCanvas();
-        $metrics = $dompdf->getFontMetrics();
-        $font = $metrics->getFont('Inter') ?: $metrics->getFont('DejaVu Sans');
-        $size = 9.0;
-        $pages = max(1, $canvas->get_page_count());
-        $sample = 'Page '.$pages.' of '.$pages;
-        $x = $canvas->get_width() - self::SIDE_MARGIN_PT - $metrics->getTextWidth($sample, $font, $size);
-
-        $canvas->page_text($x, $canvas->get_height() - self::PAGE_NUMBER_FROM_BOTTOM_PT, 'Page {PAGE_NUM} of {PAGE_COUNT}', $font, $size, [0.42, 0.45, 0.5]);
     }
 
     /**

@@ -588,6 +588,150 @@ exports[`registry/print.ts (pdf) > case-report renders its fixture (en) 1`] = `
             span"
 `;
 
+exports[`registry/print.ts (pdf) > exercise-program renders its fixture (ar) 1`] = `
+"html[dir=rtl lang=ar]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        span
+        div[class]
+          span[class dir=auto]
+          span[dir=auto]
+          span
+      div[class]
+        h1[class]
+        p[class]
+          span[dir=auto]
+      div[class]
+        div[class]
+        div
+        div
+        div
+      article[class data-keep]
+        div[class]
+          div[class data-media]
+            div[class]
+              figure[class]
+                img[alt class height src width]
+                figcaption[class]
+              figure[class]
+                img[alt class height src width]
+                figcaption[class]
+              figure[class]
+                img[alt class height src width]
+                figcaption[class]
+          div[class]
+            h2[class]
+              span[class]
+              span[dir=auto]
+            div[class data-dose]
+            div[class data-dose]
+        div[class]
+          div[dir=auto]
+        div[class]
+          div[class]
+          ol[class]
+            li[class data-step]
+              span[class]
+              span[dir=auto]
+            li[class data-step]
+              span[class]
+              span[dir=auto]
+            li[class data-step]
+              span[class]
+              span[dir=auto]
+        div[class dir=auto]
+        div[class]
+          div[class]
+          div[dir=auto]
+        div[class]
+          a[class href]
+          a[class href]
+      article[class data-keep]
+        div[class]
+          div[class]
+            h2[class]
+              span[class]
+              span[dir=auto]
+            div[class]"
+`;
+
+exports[`registry/print.ts (pdf) > exercise-program renders its fixture (en) 1`] = `
+"html[dir=ltr lang=en]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        span
+        div[class]
+          span[class dir=auto]
+          span[dir=auto]
+          span
+      div[class]
+        h1[class]
+        p[class]
+          span[dir=auto]
+      div[class]
+        div[class]
+        div
+        div
+        div
+      article[class data-keep]
+        div[class]
+          div[class data-media]
+            div[class]
+              figure[class]
+                img[alt class height src width]
+                figcaption[class]
+              figure[class]
+                img[alt class height src width]
+                figcaption[class]
+              figure[class]
+                img[alt class height src width]
+                figcaption[class]
+          div[class]
+            h2[class]
+              span[class]
+              span[dir=auto]
+            div[class data-dose]
+            div[class data-dose]
+        div[class]
+          div[dir=auto]
+        div[class]
+          div[class]
+          ol[class]
+            li[class data-step]
+              span[class]
+              span[dir=auto]
+            li[class data-step]
+              span[class]
+              span[dir=auto]
+            li[class data-step]
+              span[class]
+              span[dir=auto]
+        div[class dir=auto]
+        div[class]
+          div[class]
+          div[dir=auto]
+        div[class]
+          a[class href]
+          a[class href]
+      article[class data-keep]
+        div[class]
+          div[class]
+            h2[class]
+              span[class]
+              span[dir=auto]
+            div[class]"
+`;
+
 exports[`registry/print.ts (pdf) > income-statement-report renders its fixture (ar) 1`] = `
 "html[dir=rtl lang=ar]
   head

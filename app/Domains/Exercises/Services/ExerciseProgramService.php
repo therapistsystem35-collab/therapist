@@ -21,8 +21,8 @@ use App\Domains\Sessions\Models\SessionExercise;
 class ExerciseProgramService implements IExerciseProgramService
 {
     /**
-     * Page body height in estimate units. DomPDF lays out at 96 dpi, so the 685 pt of usable body
-     * is about 913 px, and the estimate below runs about 25 percent high; a card over this really
+     * Page body height in estimate units. Chromium lays out A4 at 96 CSS px per inch, so the usable
+     * body is about 900 px, and the estimate below runs about 25 percent high; a card over this really
      * is taller than a page.
      */
     private const int PAGE_BODY_PX = 1100;

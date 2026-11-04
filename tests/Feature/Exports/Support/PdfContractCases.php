@@ -236,14 +236,12 @@ if (! function_exists('pdfContractSeed')) {
             ],
             'exercise-program' => [
                 static function (array $seed): string {
-                    $document = app(ExportExerciseProgramAction::class)->execute(
+                    return app(ExportExerciseProgramAction::class)->execute(
                         (int) $seed['therapist']->id,
                         (int) $seed['patient']->id,
                         (int) $seed['case']->id,
                         (int) $seed['session']->id,
-                    );
-
-                    return property_exists($document, 'contents') ? $document->contents : pdfContractBytes($document->pdf);
+                    )->contents;
                 },
                 ['Wall squat hold', 'Keep the knees over the toes.', 'Haddad Physio Clinic', 'Rana', 'Saleh'],
                 [],

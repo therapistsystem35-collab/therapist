@@ -232,7 +232,7 @@ final class GeneratePhysioExportAction
             $sessionId,
         );
 
-        return $this->fromPdf($document->pdf, $document->fileName);
+        return $this->fromPdf($document->contents, $document->fileName);
     }
 
     /**

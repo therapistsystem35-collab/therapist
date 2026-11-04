@@ -2,6 +2,23 @@
 
 // React print templates (resources/js/print), printed to PDF by the renderer.
 return [
+    'exercise_program' => [
+        'title' => 'برنامج تمارينك المنزلية',
+        'prepared_for' => 'أُعدّ لـ :name',
+        'howto_title' => 'كيف تستخدم هذا البرنامج',
+        'howto_order' => 'نفّذ التمارين بالترتيب والتزم بالجرعة.',
+        'howto_play' => 'اضغط على تشغيل الحركة لترى الحركة واحفظها على هاتفك.',
+        'howto_pain' => 'إذا ازداد الألم، توقف واتصل بنا.',
+        'empty' => 'سيريك معالجك كيف تؤدي هذا التمرين.',
+        'how_to' => 'طريقة الأداء',
+        'equipment' => 'المعدات: :text',
+        'note' => 'ملاحظة من معالجك',
+        'play' => 'تشغيل الحركة',
+        'watch' => 'شاهد طريقة الأداء',
+        'footer_contact' => 'أسئلة؟ تواصل مع :contact',
+        'footer_confidential' => 'سري. أُعدّ لـ :name. أُنشئ في :date.',
+        'page_of' => 'صفحة {page} من {pages}',
+    ],
     'analytics' => [
         'document_title' => 'تقرير التحليلات من TheraLink',
         'title' => 'تقرير التحليلات',

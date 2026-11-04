@@ -2,6 +2,23 @@
 
 // React print templates (resources/js/print), printed to PDF by the renderer.
 return [
+    'exercise_program' => [
+        'title' => 'Your home exercise program',
+        'prepared_for' => 'Prepared for :name',
+        'howto_title' => 'How to use this program',
+        'howto_order' => 'Do the exercises in order and follow your dose.',
+        'howto_play' => 'Tap Play animation to see the movement and save it to your phone.',
+        'howto_pain' => 'If pain gets worse, stop and call us.',
+        'empty' => 'Your therapist will show you how to do this one.',
+        'how_to' => 'How to do it',
+        'equipment' => 'Equipment: :text',
+        'note' => 'Note from your therapist',
+        'play' => 'Play animation',
+        'watch' => 'Watch how to do it',
+        'footer_contact' => 'Questions? Contact :contact',
+        'footer_confidential' => 'Confidential. Prepared for :name. Generated :date.',
+        'page_of' => 'Page {page} of {pages}',
+    ],
     'analytics' => [
         'document_title' => 'TheraLink Analytics Report',
         'title' => 'Analytics Report',
