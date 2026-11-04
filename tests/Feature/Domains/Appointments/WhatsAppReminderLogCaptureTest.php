@@ -279,7 +279,10 @@ it('sends the reminder when the log table cannot be written at all', function ()
 });
 
 it('writes nothing to the log for a Twilio send', function (): void {
-    config(['services.whatsapp_provider' => 'twilio']);
+    config([
+        'services.whatsapp_provider' => 'twilio',
+        'services.twilio.whatsapp_appointment_reminder_template' => 'HXfea8bae2f376b88e6c789c5d7b207e7a',
+    ]);
     $channel = reminderBindRecordingChannel();
     [$job] = logReminderJob();
 
