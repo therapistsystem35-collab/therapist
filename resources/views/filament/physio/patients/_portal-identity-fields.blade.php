@@ -178,7 +178,7 @@
         <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->phone) }}">
             <label class="pp-inp-label" for="pi-phone">Tel.</label>
             @if ($editable)
-                <x-phone-country-input id="pi-phone" model="profileForm_phone" :value="$profileForm_phone ?? ''" class="pp-inp" />
+                <x-phone-country-input id="pi-phone" model="profileForm_phone" :value="$profileForm_phone ?? ''" class="pp-inp" blur />
                 @if ($hasLinkedGuardian)
                     <p class="pp-field-hint">Optional while guardian-managed. Add when the patient should sign in on their own number.</p>
                 @endif
@@ -233,7 +233,7 @@
             </div>
             <div>
                 <label class="pp-inp-label" for="pi-fam-tel">Family tel.</label>
-                <x-phone-country-input id="pi-fam-tel" model="profileForm_family_tel" :value="$profileForm_family_tel ?? ''" class="pp-inp" />
+                <x-phone-country-input id="pi-fam-tel" model="profileForm_family_tel" :value="$profileForm_family_tel ?? ''" class="pp-inp" blur />
                 @error('profileForm.family_tel')<p class="si-field-error">{{ $message }}</p>@enderror
             </div>
         </div>
@@ -258,7 +258,7 @@
             </div>
             <div>
                 <label class="pp-inp-label" for="ins-phone">Insurance tel.</label>
-                <x-phone-country-input id="ins-phone" model="profileForm_insurance_phone" :value="$profileForm_insurance_phone ?? ''" class="pp-inp" />
+                <x-phone-country-input id="ins-phone" model="profileForm_insurance_phone" :value="$profileForm_insurance_phone ?? ''" class="pp-inp" blur />
                 @error('profileForm.insurance_phone')<p class="si-field-error">{{ $message }}</p>@enderror
             </div>
         </div>

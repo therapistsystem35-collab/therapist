@@ -98,7 +98,7 @@
                     </div>
                     <div>
                         <label class="pp-inp-label" for="so-work-phone">Work phone</label>
-                        <x-phone-country-input id="so-work-phone" model="profileForm_work_phone" :value="$profileForm_work_phone ?? ''" class="pp-inp" />
+                        <x-phone-country-input id="so-work-phone" model="profileForm_work_phone" :value="$profileForm_work_phone ?? ''" class="pp-inp" blur />
                         @error('profileForm.work_phone')<p class="si-field-error">{{ $message }}</p>@enderror
                     </div>
                 </div>
