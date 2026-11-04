@@ -43,8 +43,6 @@ it('serves the SPA host page with the panel classes, csrf meta, nonce and theme 
     $response->assertOk()
         ->assertSee('<div id="root"></div>', false)
         ->assertSee('data-portal="physio"', false)
-        ->assertDontSee('fi-body', false)
-        ->assertDontSee('fi-panel-physio', false)
         ->assertSee('name="csrf-token"', false)
         ->assertSee('window.__theralinkSpa=', false)
         ->assertSee('window.theralinkPhysioTheme=', false)

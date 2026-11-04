@@ -3,10 +3,11 @@ import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { turnstileRenderOptions } from '@/lib/auth/turnstileOptions';
 import { bookingTurnstileLook, TurnstileSubmit } from '@/pages/booking/screens/parts';
-import { press } from './testing';
+import { mountBookingScreen, press, recorded } from './testing';
 
 afterEach(() => {
   delete (window as { __theralinkSpa?: unknown }).__theralinkSpa;
+  delete window.turnstile;
 });
 
 describe('booking bot check', () => {
@@ -47,5 +48,22 @@ describe('booking bot check', () => {
 
     root.unmount();
     container.remove();
+  });
+
+  it.each([
+    ['details-new', 'details-turnstile'],
+    ['review', 'review-turnstile'],
+  ])('renders the %s form widget into its own box, invisible unless Cloudflare needs a click', async (screen, boxId) => {
+    (window as { __theralinkSpa?: unknown }).__theralinkSpa = { panel: null, basename: '', echo: null, turnstileEnabled: true, turnstileSiteKey: 'key' };
+    const render = vi.fn((_element: HTMLElement, _options: Record<string, unknown>) => 'widget');
+    window.turnstile = { render, remove: vi.fn() };
+
+    const { unmount } = await mountBookingScreen(recorded(screen));
+
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(render.mock.calls[0][0].id).toBe(boxId);
+    expect(render.mock.calls[0][1]).toMatchObject({ sitekey: 'key', appearance: 'interaction-only' });
+
+    unmount();
   });
 });

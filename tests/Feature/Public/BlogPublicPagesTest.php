@@ -229,24 +229,19 @@ it('limits related posts by category and locale and excludes the current post', 
         ->not->toContain($current->id);
 });
 
-it('passes responsive image data and loads no Filament or editor assets', function (): void {
+it('passes the same responsive image data to the index and the article', function (): void {
     $author = User::factory()->create();
     $category = publicBlogCategory();
     $post = publicBlogPost($author, $category);
 
-    $index = $this->get('/en/blog')->assertOk();
+    $this->get('/en/blog')->assertOk();
     $image = blogRenderedProps('blog.index')['featured']['image'];
     expect($image)->toMatchArray(['width' => 1600, 'height' => 1067, 'alt' => 'Physiotherapist helping a patient'])
         ->and($image['hero'])->toEndWith('/hero.webp')
         ->and($image['card'])->toEndWith('/card.webp');
 
-    $article = $this->get('/en/blog/'.$post->slug)->assertOk();
+    $this->get('/en/blog/'.$post->slug)->assertOk();
     expect(blogRenderedProps('blog.article')['cover'])->toBe($image);
-    foreach ([$index, $article] as $response) {
-        $response->assertDontSee('/vendor/filament', false)
-            ->assertDontSee('markdown-editor', false)
-            ->assertDontSee('livewire', false);
-    }
 });
 
 it('wraps markdown tables in a scroll region with a hint', function (): void {

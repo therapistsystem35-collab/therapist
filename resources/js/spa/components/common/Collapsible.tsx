@@ -1,12 +1,10 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   Collapsible as CollapsibleRoot,
   CollapsibleContent as CollapsiblePanel,
   CollapsibleTrigger as CollapsibleButton,
 } from '@/components/ui/collapsible';
 import { useCollapsiblePersist } from './useCollapsiblePersist';
-
-const CollapsibleOpenContext = createContext<boolean | null>(null);
 
 /** Disclosure. `persistKey` remembers open or closed. `forceOpen` wins over the stored value. */
 export function Collapsible({
@@ -23,11 +21,9 @@ export function Collapsible({
   const [open, setOpen] = useCollapsiblePersist({ defaultOpen, persistKey, forceOpen });
 
   return (
-    <CollapsibleOpenContext.Provider value={open}>
-      <CollapsibleRoot open={open} onOpenChange={setOpen} className="w-full">
-        {children}
-      </CollapsibleRoot>
-    </CollapsibleOpenContext.Provider>
+    <CollapsibleRoot open={open} onOpenChange={setOpen} className="w-full">
+      {children}
+    </CollapsibleRoot>
   );
 }
 
@@ -45,14 +41,6 @@ function CollapsibleContent({ children }: { children?: ReactNode }) {
       {children}
     </CollapsiblePanel>
   );
-}
-
-export function useCollapsibleOpen(): boolean {
-  const open = useContext(CollapsibleOpenContext);
-  if (open === null) {
-    throw new Error('Collapsible.Trigger / Collapsible.Content must be inside <Collapsible>.');
-  }
-  return open;
 }
 
 Collapsible.Trigger = CollapsibleTrigger;

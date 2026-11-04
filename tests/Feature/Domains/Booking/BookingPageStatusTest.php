@@ -40,16 +40,3 @@ it('never tells a patient the reason the page is closed', function (): void {
         ->assertBookingSee('Not accepting online bookings')
         ->assertBookingDontSee('subscription')->assertBookingDontSee('Off, turn on')->assertBookingDontSee('No hours set')->assertBookingDontSee('Changes not saved');
 });
-
-// ─── Part 3: descriptions live in (i) icons ────────────────────────────────
-
-it('serves booking settings from the kit SPA without the deleted page stylesheet', function (): void {
-    expect(file_exists(public_path('css/filament/Physio/Pages/booking-settings.css')))->toBeFalse();
-
-    $page = (string) file_get_contents(base_path('resources/js/spa/pages/physio/settings/BookingTab.tsx'));
-
-    expect($page)
-        ->toContain('BookingPanel')
-        ->not->toContain('bkset__')
-        ->not->toContain('margin-left');
-});

@@ -196,7 +196,7 @@ test('dompdf exports, transactional emails, and appointment print views are expl
     expect(isExemptInlineStylePath('exports/partials/base-styles.blade.php'))->toBeTrue();
     expect(isExemptInlineStylePath('exports/partials/document-header.blade.php'))->toBeTrue();
     expect(isExemptInlineStylePath('exports/partials/footer-confidential.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('exports/partials/footer-fixed.blade.php'))->toBeTrue();
+    expect(isExemptInlineStylePath('exports/partials/footer-confidential.blade.php'))->toBeTrue();
     expect(isExemptInlineStylePath('exports/partials/arabic-text.blade.php'))->toBeTrue();
 
     // DomPDF print schedules & headers

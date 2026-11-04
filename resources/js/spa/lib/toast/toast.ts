@@ -24,10 +24,6 @@ function nextId(): string {
   return `tl-toast-${Date.now().toString(36)}-${counter}`;
 }
 
-export function dismissToast(id: string): void {
-  sonner.dismiss(id);
-}
-
 export function toast({
   title,
   body,

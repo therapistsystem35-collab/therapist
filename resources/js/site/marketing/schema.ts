@@ -93,6 +93,5 @@ export type HomePlan = z.infer<typeof homePlanSchema>;
 export type HomeProps = z.infer<typeof homePageSchema> & { waitingList: NonNullable<z.infer<typeof homePageSchema>['waitingList']> };
 export type HomePageProps = z.infer<typeof homePageSchema>;
 
-export type MarketingChrome = z.infer<typeof chromeSchema>;
 export type MarketingSeo = z.infer<typeof seoSchema>;
 export type MarketingPageProps = z.infer<typeof marketingPageSchema>;

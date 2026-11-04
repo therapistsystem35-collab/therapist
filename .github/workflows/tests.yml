@@ -9,8 +9,7 @@ on:
     branches:
       - develop
       - dev
-
-# Browser / Playwright (tests/Browser) is intentionally NOT in CI yet.
+      - main
 
 env:
   APP_ENV: testing
@@ -43,9 +42,6 @@ jobs:
           extensions: mbstring, bcmath, intl, gd, pdo, pdo_pgsql, zip
           tools: composer:v2
           coverage: none
-
-      - name: Add Flux Credentials Loaded From ENV
-        run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
 
       # package:discover writes real-time facade stubs under storage/framework/cache;
       # missing dir → tempnam() falls back to /tmp and fails hard on PHP 8.4.
@@ -90,9 +86,6 @@ jobs:
           tools: composer:v2
           coverage: none
 
-      - name: Add Flux Credentials Loaded From ENV
-        run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
-
       - name: Prepare storage and cache directories
         run: |
           mkdir -p storage/framework/views storage/framework/cache storage/framework/sessions storage/logs bootstrap/cache
@@ -114,9 +107,13 @@ jobs:
         run: ./vendor/bin/pest --parallel --processes=4 --testsuite=Unit
 
   feature:
-    name: Feature (parallel)
+    name: Feature (parallel, shard ${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     environment: Testing
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     services:
       postgres:
         image: postgres:15
@@ -150,13 +147,10 @@ jobs:
           cache: 'npm'
 
       - name: Install Node Dependencies
-        run: npm i
+        run: npm ci
 
       - name: Install pdftotext (PDF contract tests)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
-
-      - name: Add Flux Credentials Loaded From ENV
-        run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
 
       - name: Prepare storage and cache directories
         run: |
@@ -176,22 +170,27 @@ jobs:
         run: chmod -R 777 storage bootstrap/cache
 
       - name: Typecheck the React SPA
+        if: matrix.shard == 1
         run: npx tsc --noEmit -p tsconfig.json
 
       - name: Build Assets
         run: npm run build
 
       - name: Check asset weight budget (P9-03)
+        if: matrix.shard == 1
         run: npm run budget
 
-      - name: Renderer contract suite (Vitest)
+      - name: Vitest (renderer contract and SPA)
+        if: matrix.shard == 1
         run: npm run test:renderer
 
       - name: Run Migrations
         run: php artisan migrate --force
 
+      # No --processes: with --shard, Pest passes it on to its own test listing, which rejects it.
+      # Parallel then uses one worker per CPU (4 on a GitHub runner).
       - name: Run Feature Tests (parallel)
-        run: ./vendor/bin/pest --parallel --processes=4 --testsuite=Feature
+        run: ./vendor/bin/pest --parallel --testsuite=Feature --shard=${{ matrix.shard }}/2
 
   # The `renderer` Pest group against the real Node renderer (Chromium included),
   # started from docker/renderer/Dockerfile with the bundle this job builds.
@@ -235,8 +234,8 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      - name: Add Flux Credentials Loaded From ENV
-        run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
+      - name: Install pdftotext (PDF contract tests)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
 
       - name: Prepare storage and cache directories
         run: |
@@ -248,6 +247,12 @@ jobs:
 
       - name: Install Node Dependencies
         run: npm ci
+
+      - name: Copy Environment File
+        run: cp .env.example .env
+
+      - name: Generate Application Key
+        run: php artisan key:generate
 
       - name: Build Assets and the renderer bundle
         run: npm run build
@@ -265,12 +270,6 @@ jobs:
           done
           docker logs renderer
           exit 1
-
-      - name: Copy Environment File
-        run: cp .env.example .env
-
-      - name: Generate Application Key
-        run: php artisan key:generate
 
       - name: Run Migrations
         run: php artisan migrate --force

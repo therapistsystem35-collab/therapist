@@ -62,15 +62,15 @@
         ],
         "test": [
             "@php artisan config:clear --ansi",
-            "@php artisan test --parallel --processes=4 --testsuite=Unit --testsuite=Feature"
+            "@php artisan test --parallel --testsuite=Unit,Feature"
         ],
         "test:unit": [
             "@php artisan config:clear --ansi",
-            "@php artisan test --parallel --processes=6 --testsuite=Unit"
+            "@php artisan test --parallel --testsuite=Unit"
         ],
         "test:feature": [
             "@php artisan config:clear --ansi",
-            "@php artisan test --parallel --processes=4 --testsuite=Feature"
+            "@php artisan test --parallel --testsuite=Feature"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

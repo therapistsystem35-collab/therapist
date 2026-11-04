@@ -262,8 +262,7 @@ describe('play page', function (): void {
 
         $this->get('/e/'.$token)
             ->assertOk()
-            ->assertSee('id="root"', false)
-            ->assertDontSee('Save to phone');
+            ->assertSee('id="root"', false);
 
         $this->getJson('/e/'.$token)
             ->assertOk()

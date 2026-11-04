@@ -1,7 +1,10 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-/** Renderer contract suite (`npm run test:renderer`): Node only. From the SPA, only pure lib/ units (no DOM). */
+/**
+ * Renderer contract suite plus the SPA tests (`npm run test:renderer`, `npm run test:spa`). Node by default;
+ * a test that mounts components opts in with `// @vitest-environment jsdom`.
+ */
 export default defineConfig({
     resolve: {
         alias: {
@@ -14,7 +17,7 @@ export default defineConfig({
     },
     test: {
         environment: 'node',
-        include: ['resources/js/renderer/**/*.test.ts', 'resources/js/spa/lib/**/*.test.ts'],
+        include: ['resources/js/renderer/**/*.test.ts', 'resources/js/spa/**/*.test.{ts,tsx}'],
         setupFiles: ['resources/js/spa/test/setup.ts'],
     },
 });

@@ -342,7 +342,6 @@ it('rolls the appointment back when the request insert fails', function (): void
     };
     app()->instance(App\Domains\Booking\Interface\IBookingRequestRepository::class, $failing);
 
-    // That no job escapes a rolled back confirm is proven with real commits in tests/Concurrency.
     expect(fn () => directConfirm($therapist, $location, $patient))->toThrow(RuntimeException::class)
         ->and(AppointmentSchedule::query()->count())->toBe(0)
         ->and(AuditLog::query()->where('action', 'appointment.location_type.set')->count())->toBe(0);

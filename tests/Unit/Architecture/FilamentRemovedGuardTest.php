@@ -31,6 +31,9 @@ it('does not keep Filament or Livewire application trees on disk', function () u
         'config/livewire.php',
         'resources/views/filament',
         'resources/views/livewire',
+        'resources/css/app.css',
+        'resources/css/filament-panel.css',
+        'public/css/filament',
     ];
 
     $present = [];

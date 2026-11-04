@@ -38,7 +38,7 @@ export interface PhoneCountryInputProps {
   disabled?: boolean;
   invalid?: boolean;
   blurSync?: boolean;
-  /** Field key for FormFieldA11y (aria-invalid / aria-describedby). */
+  /** Field key for aria-invalid / aria-describedby. */
   errorKey?: string;
   /** Server/validation error for `errorKey`. */
   error?: string | null;

@@ -44,19 +44,6 @@ it('notes a partial overlap at the same location as Same time, and never a reque
         ->and($rows[$elsewhere->id]['sameTimeText'])->toBeNull();
 });
 
-// ─── Accept dialog and accessibility (C5, C9) ──────────────────────────────
-
-it('serves booking requests from the kit SPA without the deleted page stylesheet', function (): void {
-    expect(file_exists(public_path('css/filament/Physio/Pages/booking-requests.css')))->toBeFalse();
-
-    $page = (string) file_get_contents(base_path('resources/js/spa/pages/physio/AppointmentsPage.tsx'));
-
-    expect($page)
-        ->toContain('booking-requests')
-        ->not->toContain('brs__btn')
-        ->not->toContain('#d9480f');
-});
-
 // ─── Arabic (Q1, C10) ──────────────────────────────────────────────────────
 
 /**

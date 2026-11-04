@@ -23,7 +23,3 @@ it('no-ops applyDefaults and raise on non-pgsql connections', function (): void 
 
     expect(true)->toBeTrue();
 });
-
-it('exposes a heavy-job timeout literal for export workers', function (): void {
-    expect(PostgresStatementTimeout::HEAVY_JOB_TIMEOUT)->toBe('120s');
-});

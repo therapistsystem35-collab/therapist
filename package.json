@@ -12,6 +12,7 @@
         "budget": "node scripts/check-build-budget.mjs",
         "start:renderer": "node bootstrap/ssr/renderer.mjs",
         "test:renderer": "tsc --noEmit -p tsconfig.renderer.json && vitest run --config vitest.config.ts",
+        "test:spa": "vitest run --config vitest.config.ts resources/js/spa",
         "analyze": "ANALYZE=1 vite build",
         "lighthouse:baseline": "bash scripts/run-lighthouse-baseline.sh"
     },

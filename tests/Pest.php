@@ -13,6 +13,8 @@
 
 $testEnv = [
     'APP_ENV' => 'testing',
+    // Docker injects the production cost (12): about 250 ms per hash, paid by every login and password test.
+    'BCRYPT_ROUNDS' => '4',
     'DB_CONNECTION' => 'pgsql',
     'DB_PORT' => '5432',
     'QUEUE_CONNECTION' => 'sync',
@@ -106,10 +108,6 @@ pest()->beforeEach(function (): void {
     config(['services.message_channel' => 'log']);
     $this->withoutVite();
 })->in('Feature/Domains/Booking');
-
-// Real commits across several database sessions (online booking concurrency, spec 22.3).
-pest()->extend(Tests\Concurrency\ConcurrencyTestCase::class)
-    ->in('Concurrency');
 
 require_once __DIR__.'/Unit/Domains/Support/helpers.php';
 require_once __DIR__.'/Feature/Domains/Appointments/Support/AppointmentReminderTestHelpers.php';

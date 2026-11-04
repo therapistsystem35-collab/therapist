@@ -388,10 +388,13 @@ test('panel stylesheets import the spa entry without a legacy layer', function (
         ->and($app)->toContain("@import 'tailwindcss';")
         ->and($app)->toContain("@import './tokens.css';");
 
+    $vite = (string) file_get_contents(dirname(__DIR__, 3).'/vite.config.js');
+
     foreach (['admin.css', 'physio.css', 'patient.css'] as $sheet) {
         $css = (string) file_get_contents($root.'/'.$sheet);
         expect($css)->toContain("@import './app.css';")
-            ->and($css)->not->toContain('layer(legacy)');
+            ->and($css)->not->toContain('layer(legacy)')
+            ->and($vite)->toContain("'resources/js/spa/styles/{$sheet}'");
     }
 });
 

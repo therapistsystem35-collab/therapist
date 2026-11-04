@@ -106,8 +106,7 @@ it('renders the index with one h1, the category row, the featured post and the c
         ->and($html)->toContain('sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"')
         ->and($document->querySelectorAll('main img[srcset][width="1600"][height="1067"][loading="lazy"]')->length)->toBeGreaterThan(0)
         ->and($document->querySelectorAll('img[fetchpriority="high"]')->length)->toBe(0)
-        ->and($html)->toContain('Grid article 2')
-        ->and($html)->not->toContain('livewire')->not->toContain('css/site/blog.css')->not->toContain('js/blog.js');
+        ->and($html)->toContain('Grid article 2');
 })->group('renderer');
 
 it('renders the article contents, faq, one eager cover and the wide table region', function (): void {

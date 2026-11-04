@@ -171,8 +171,7 @@ it('serves the auth host to a guest without a panel shell', function (): void {
         ->assertSee('data-portal="auth"', false)
         ->assertSee('Login — TheraLink', false)
         ->assertSee('noindex, nofollow', false)
-        ->assertSee('location.hostname==="127.0.0.1"', false)
-        ->assertDontSee('fi-panel-', false);
+        ->assertSee('location.hostname==="127.0.0.1"', false);
 
     $bootstrap = spaDocumentBootstrap($response);
 

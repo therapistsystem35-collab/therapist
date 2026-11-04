@@ -22,8 +22,6 @@ test('physio dashboard serves the SPA host shell', function () {
     $response->assertSee('id="root"', false);
     $response->assertSee('data-portal="physio"', false);
     $response->assertSee('window.__theralinkSpa', false);
-    $response->assertDontSee('physio-page-shell', false);
-    $response->assertDontSee('fi-panel-physio', false);
 });
 
 test('physio panel wraps all pages in the SPA host shell', function () {
@@ -39,6 +37,5 @@ test('physio panel wraps all pages in the SPA host shell', function () {
     $this->get('/physio-dashboard/patients')
         ->assertSuccessful()
         ->assertSee('id="root"', false)
-        ->assertSee('data-portal="physio"', false)
-        ->assertDontSee('physio-page-shell', false);
+        ->assertSee('data-portal="physio"', false);
 });

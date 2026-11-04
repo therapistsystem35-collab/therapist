@@ -183,8 +183,6 @@ export const SOLID_ICONS = {
 } as const satisfies Record<string, IconComponent>;
 
 export type IconName = keyof typeof OUTLINE_ICONS;
-export type SolidIconName = keyof typeof SOLID_ICONS;
-
 export const ICON_NAMES = Object.keys(OUTLINE_ICONS) as IconName[];
 
 const FALLBACK_ICON: IconComponent = CircleHelpIcon;

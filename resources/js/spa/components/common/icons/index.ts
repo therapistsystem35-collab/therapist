@@ -94,6 +94,6 @@ export {
 export { BookmarkSolidIcon, MapPinSolidIcon } from './solid';
 
 export { ICON_NAMES, OUTLINE_ICONS, SOLID_ICONS, resolveIcon } from './registry';
-export type { IconComponent, IconName, SolidIconName } from './registry';
+export type { IconComponent, IconName } from './registry';
 export { ICON_SIZE_CLASS, Icon, UiIcon } from './Icon';
 export type { IconSize } from './Icon';

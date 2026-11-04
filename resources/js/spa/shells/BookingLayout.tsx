@@ -1,15 +1,9 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { Outlet } from 'react-router-dom';
 import { Avatar } from '@/components/common/Avatar';
 import { MapPinIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { isBookingUrl, useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload } from '@/lib/booking/types';
-
-/** Booking host shell. Route outlet for /book and /booking. */
-export function BookingLayout() {
-  return <Outlet />;
-}
 
 /** Said by the details form before the page reloads in the other language (it keeps what was typed). */
 export const LOCALE_SWITCH_EVENT = 'tlb:locale-switch';

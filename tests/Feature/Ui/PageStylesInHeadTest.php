@@ -38,7 +38,6 @@ it('serves admin panel pages as the React app, without a per-page CSS slot', fun
 
         expect($html)->toContain('id="root"')
             ->and($html)->toContain('data-portal="admin"')
-            ->and($html)->not->toContain('fi-panel-admin')
             ->and($html)->not->toContain('tl-css-slot');
         assertNoBodyStylesheets($html);
     }
@@ -52,7 +51,6 @@ it('serves physio panel pages as the React app, with the theme bootstrap and no 
 
         expect($html)->toContain('id="root"')
             ->and($html)->toContain('data-portal="physio"')
-            ->and($html)->not->toContain('fi-panel-physio')
             ->and($html)->toContain('window.theralinkPhysioTheme')
             ->and($html)->not->toContain('tl-css-slot');
         assertNoBodyStylesheets($html);
@@ -76,7 +74,6 @@ it('serves the patient panel as the React app, without a per-page CSS slot', fun
     $notifications = $this->actingAs($patientUser)->get('/patient-dashboard/notifications')->assertOk()->getContent();
     expect($notifications)->toContain('id="root"')
         ->and($notifications)->toContain('data-portal="patient"')
-        ->and($notifications)->not->toContain('fi-panel-patient')
         ->and($notifications)->not->toContain('tl-css-slot');
     assertNoBodyStylesheets($notifications);
 

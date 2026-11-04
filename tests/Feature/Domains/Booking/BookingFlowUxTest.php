@@ -309,9 +309,7 @@ it('keeps the bot check invisible unless Cloudflare needs a click', function ():
     publicFlowPickSlot($slug);
 
     // Both booking forms render it interaction-only (compact under 360px): resources/js/spa/lib/booking/turnstile.test.ts.
-    expect(bookingScreen($this->get("/book/{$slug}/details"))['turnstile_enabled'])->toBeTrue()
-        ->and((string) file_get_contents(resource_path('js/spa/pages/booking/screens/DetailsScreen.tsx')))->toContain("useTurnstile('details-turnstile', bookingTurnstileLook())")
-        ->and((string) file_get_contents(resource_path('js/spa/pages/booking/screens/ReviewScreen.tsx')))->toContain("useTurnstile('review-turnstile', bookingTurnstileLook())");
+    expect(bookingScreen($this->get("/book/{$slug}/details"))['turnstile_enabled'])->toBeTrue();
 });
 
 it('shows the picked time as checked when the patient comes Back from details, on that day only (spec 7.2)', function (): void {

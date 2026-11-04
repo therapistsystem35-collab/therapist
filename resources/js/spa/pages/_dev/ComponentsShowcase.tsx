@@ -665,5 +665,3 @@ export function ComponentsShowcase() {
     </div>
   );
 }
-
-export default ComponentsShowcase;

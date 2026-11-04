@@ -10,7 +10,6 @@ import {
   SidebarHeader as SidebarHeaderPrimitive,
   SidebarInset as SidebarInsetPrimitive,
   SidebarMenu as SidebarMenuPrimitive,
-  SidebarMenuBadge as SidebarMenuBadgePrimitive,
   SidebarMenuButton as SidebarMenuButtonPrimitive,
   SidebarMenuItem as SidebarMenuItemPrimitive,
   SidebarProvider as SidebarProviderPrimitive,
@@ -203,10 +202,6 @@ export function SidebarMenuButton(props: SidebarMenuButtonProps) {
       className="data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground"
     />
   );
-}
-
-export function SidebarMenuBadge({ children }: { children?: ReactNode }) {
-  return <SidebarMenuBadgePrimitive>{children}</SidebarMenuBadgePrimitive>;
 }
 
 /** Header button: opens the sheet on phones, collapses the rail on desktop. Ctrl/Cmd+B does the same. */

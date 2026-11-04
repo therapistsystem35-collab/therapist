@@ -141,9 +141,7 @@ it('runs the admin host document boot script under the request nonce', function 
     expect($html)
         ->toContain('id="root"', false)
         ->toMatch('/<script(?=[^>]*nonce="[^"]+")[^>]*>(?:(?!<\/script>).)*window\.__theralinkCsp=/s')
-        ->toMatch('/<script(?=[^>]*nonce="[^"]+")[^>]*>(?:(?!<\/script>).)*document\.documentElement\.classList\.add\("tl-css-pending"\)/s')
-        ->not->toContain('window.filamentData')
-        ->not->toContain('filament-realtime');
+        ->toMatch('/<script(?=[^>]*nonce="[^"]+")[^>]*>(?:(?!<\/script>).)*document\.documentElement\.classList\.add\("tl-css-pending"\)/s');
 });
 
 it('runs the physio host document boot script under the request nonce', function (): void {
@@ -158,10 +156,7 @@ it('runs the physio host document boot script under the request nonce', function
     expect($html)
         ->toContain('id="root"', false)
         ->toContain('data-portal="physio"', false)
-        ->not->toContain('fi-panel-physio', false)
-        ->toMatch('/<script(?=[^>]*nonce="[^"]+")[^>]*>(?:(?!<\/script>).)*window\.__theralinkCsp=/s')
-        ->not->toContain('window.filamentData')
-        ->not->toContain('filament-realtime');
+        ->toMatch('/<script(?=[^>]*nonce="[^"]+")[^>]*>(?:(?!<\/script>).)*window\.__theralinkCsp=/s');
 });
 
 it('does not render a per-navigation therapists scroll inline script on the therapists page', function (): void {

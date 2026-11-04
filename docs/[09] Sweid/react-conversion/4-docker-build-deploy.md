@@ -102,7 +102,7 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up -d renderer 
 
 **Deploy:** build and pull `therapist-system-renderer:{latest|staging}` together with the app image, and roll both in the same release. The app does not wait for the renderer. If it is down, pages fall back to client rendering and mail/PDF jobs retry from the queue.
 
-- [ ] `deploy.yml` / `deploy-staging.yml`: also build and push the `renderer` target to GHCR, pull and tag it on the VPS, and add `renderer` to the `up -d` service list. They do not do this yet. Required before the first track that calls the renderer reaches staging.
+- [x] `deploy.yml` / `deploy-staging.yml`: build and push the `renderer` target to the same GHCR package (tags `renderer-<sha>`, `renderer-prod|staging`), pull and tag it on the VPS as `therapist-system-renderer:{latest|staging}`, and start it with the other services. The deploy stops before touching anything when `RENDERER_TOKEN` is missing from `.env.production` / `.env.staging`, and fails when the renderer is not healthy after about a minute.
 
 ## Asset build needs PHP (React-only frontend plan, S3)
 
@@ -128,7 +128,6 @@ Laravel is the API, sessions, jobs, webhooks, files and page data. React is ever
 | Maintenance | `php artisan down` **without** `--render`: Laravel answers 503 with `public/build/errors/503.html`, and nginx serves the same file when PHP is down |
 | Fonts | `public/fonts/manrope/manrope-latin-wght-normal.woff2` (variable) and `public/fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-{400,500,600,700}-normal.woff2` (static, Arabic subset, from `@fontsource/ibm-plex-sans-arabic`). The browser loads them through `spa/styles/app.css`; the renderer image copies both folders to `/app/fonts` and inlines 400 + 700 Arabic into every PDF. Debian `fonts-noto-core` is the fallback |
 | Copy | Every string is in `lang/{en,ar}/*.php` (Arabic mirrors English where it is not translated yet). The build turns it into one JSON chunk per group and locale; a portal document preloads `portal`, `account` and its panel's group before the first render |
-
 
 ---
 
