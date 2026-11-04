@@ -192,7 +192,7 @@ exports[`registry/mail.ts (mail) > booking-therapist renders its fixture (en) 1`
                                       span"
 `;
 
-exports[`registry/mail.ts (mail) > case-report renders its fixture (ar) 1`] = `
+exports[`registry/mail.ts (mail) > case-report-email renders its fixture (ar) 1`] = `
 "html[dir=rtl lang=ar]
   head
     meta[content http-equiv]
@@ -225,7 +225,7 @@ exports[`registry/mail.ts (mail) > case-report renders its fixture (ar) 1`] = `
                           td"
 `;
 
-exports[`registry/mail.ts (mail) > case-report renders its fixture (en) 1`] = `
+exports[`registry/mail.ts (mail) > case-report-email renders its fixture (en) 1`] = `
 "html[dir=ltr lang=en]
   head
     meta[content http-equiv]

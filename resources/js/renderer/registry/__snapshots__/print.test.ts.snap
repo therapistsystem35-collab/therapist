@@ -1,5 +1,205 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`registry/print.ts (pdf) > case-report renders its fixture (ar) 1`] = `
+"html[dir=rtl lang=ar]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        div[class]
+          div[class]
+            span[class]
+            span
+        div[class]
+          h1[class]
+          span
+          span
+      div[class]
+        h2[class]
+        p[class]
+      section[class]
+        div[class]
+          div[class]
+            span[class]
+            span[class]
+          div[class]
+      section[class]
+        h2[class]
+        div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+      footer[class]
+        span
+        span
+          span[class]
+            span
+            span"
+`;
+
+exports[`registry/print.ts (pdf) > case-report renders its fixture (en) 1`] = `
+"html[dir=ltr lang=en]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        div[class]
+          div[class]
+            span[class]
+            span
+        div[class]
+          h1[class]
+          span
+          span
+      div[class]
+        h2[class]
+        p[class]
+      section[class]
+        div[class]
+          div[class]
+            span[class]
+            span[class]
+          div[class]
+      section[class]
+        h2[class]
+        div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+      footer[class]
+        span
+        span
+          span[class]
+            span
+            span"
+`;
+
 exports[`registry/print.ts (pdf) > income-statement-report renders its fixture (ar) 1`] = `
 "html[dir=rtl lang=ar]
   head

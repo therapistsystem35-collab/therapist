@@ -5,15 +5,15 @@
         "logo": "data:sha1:15c76fff9ecf9032f90780a809022456b4a270e6",
         "therapist": {
             "name": "Maya Haddad",
-            "clinicAddress": "3829 Ullrich Shores\nKeithmouth, AL 28207-8392",
-            "license": "LIC-9999",
-            "email": "marjory67@example.com"
+            "clinicAddress": "Hamra Street, Beirut",
+            "license": "PT-4410",
+            "email": "maya.haddad@example.test"
         },
         "sessionNumber": 1,
         "totalSessions": 1,
         "caseTitle": "Left knee rehabilitation",
         "patientName": "Rana علي Saleh",
-        "dateOfBirth": "Mar 04, 1977",
+        "dateOfBirth": "Mar 04, 1990",
         "date": "Jul 20, 2026",
         "durationMinutes": 45,
         "painBefore": 6,

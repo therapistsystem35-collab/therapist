@@ -45,7 +45,7 @@ final class PatientCaseReportMail extends ReactMailable
 
     protected function template(): string
     {
-        return 'case-report';
+        return 'case-report-email';
     }
 
     /**

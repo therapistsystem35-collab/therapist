@@ -5,28 +5,37 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Actions;
 
 use App\Core\Export\ExportLogoHelper;
+use App\Core\Export\PrintText;
+use App\Core\Pdf\PdfRenderer;
 use App\Domains\Exports\Support\CaseReportExportLimits;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Barryvdh\DomPDF\PDF as DomPdf;
+use App\Domains\Patients\Support\PhoneDisplayFormatter;
+use App\Domains\Sessions\Models\WorkoutSession;
+use Carbon\Carbon;
+use Illuminate\Support\Str;
 
 /**
- * Render a single case report as a downloadable PDF.
+ * Render a single case report as PDF bytes (resources/js/print/CaseReport.tsx), in English.
  *
- * The report mirrors the therapist case detail page: case info, pain map,
- * sessions, and assigned templates. The legacy $sections argument is accepted
- * for route compatibility but no longer controls extra patient-level content.
+ * The report mirrors the therapist case detail page: case info, sessions, and assigned
+ * templates. The legacy $sections argument is accepted for route compatibility but no
+ * longer controls extra patient-level content.
  *
  * Authorization is the caller's responsibility. This action assumes the
  * therapist owns both the patient and the case.
  */
 class ExportCaseReportAction
 {
+    public function __construct(
+        private readonly PdfRenderer $pdfRenderer,
+        private readonly PhoneDisplayFormatter $phoneFormatter,
+    ) {}
+
     /**
      * @param  array<int, string>  $sections
      */
-    public function execute(Patient $patient, Injury $case, array $sections): DomPdf
+    public function execute(Patient $patient, Injury $case, array $sections): string
     {
         $patient->loadMissing('user');
 
@@ -43,15 +52,74 @@ class ExportCaseReportAction
             'therapist',
         ]);
 
-        $pdf = Pdf::loadView('exports.case-report', [
-            'patient' => $patient,
-            'case' => $case,
-            'therapist' => $case->therapist,
-            'sessions' => $case->workoutSessions,
-            'sections' => $sections,
-            'logoDataUri' => ExportLogoHelper::logoDataUri(),
-        ])->setPaper('A4', 'portrait');
+        $user = $patient->user;
+        $therapist = $case->therapist;
+        $phone = $this->phoneFormatter->format($user?->phone);
 
-        return $pdf;
+        return $this->pdfRenderer->render('case-report', [
+            'logo' => ExportLogoHelper::logoDataUri(),
+            'generatedAt' => now()->format('M d, Y'),
+            'generatedBy' => ($therapist?->fullName() ?? '') ?: ($therapist?->email ?? '—'),
+            'footerGeneratedAt' => now()->format('M d, Y \a\t H:i'),
+            'therapistEmail' => PrintText::text($therapist?->email),
+            'patient' => [
+                'name' => trim(implode(' ', array_filter([$user?->first_name, $user?->middle_name, $user?->last_name]))),
+                'fileNo' => PrintText::text($patient->file_no),
+                'age' => $user?->date_of_birth ? Carbon::parse($user->date_of_birth)->age : null,
+                'gender' => in_array($user?->gender, ['male', 'female'], true) ? $user->gender : null,
+                'phone' => $phone !== '' ? $phone : null,
+            ],
+            'case' => [
+                'title' => PrintText::text($case->title),
+                'status' => ucfirst(str_replace('_', ' ', (string) $case->status)),
+                'statusTone' => match ($case->status) {
+                    'active' => 'success',
+                    'on_hold' => 'warning',
+                    default => 'neutral',
+                },
+                'start' => PrintText::date($case->injury_date),
+                'end' => PrintText::date($case->end_date),
+            ],
+            'info' => [
+                'bodyArea' => PrintText::text($case->body_area),
+                'severity' => in_array($case->severity, ['severe', 'moderate', 'mild'], true) ? $case->severity : null,
+                'type' => PrintText::text($case->injury_type),
+                'cause' => PrintText::text($case->cause),
+                'diagnosis' => PrintText::text($case->diagnose),
+                'referredBy' => PrintText::text($patient->reffered_by),
+                'referralDate' => PrintText::date($patient->referred_date),
+                'complaint' => PrintText::text($patient->note),
+                'medicalHistory' => PrintText::text($patient->pmh),
+                'healthStatus' => PrintText::text($patient->general_health_status),
+                'activities' => [
+                    'personal' => PrintText::text($case->activities_personal),
+                    'work' => PrintText::text($case->activities_work),
+                    'devices' => PrintText::text($case->activities_devices),
+                ],
+                'notes' => PrintText::text($case->notes),
+                'discharge' => PrintText::text($case->discharge_summary),
+            ],
+            'sessions' => $case->workoutSessions->sortBy('session_date')->values()
+                ->map(static fn (WorkoutSession $session, int $index): array => [
+                    'number' => (int) ($session->case_ordinal ?? $index + 1),
+                    'date' => PrintText::date($session->session_date),
+                    'durationMinutes' => $session->duration_minutes ? (int) $session->duration_minutes : null,
+                    'painBefore' => $session->pain_level_before !== null ? (int) $session->pain_level_before : null,
+                    'painAfter' => $session->pain_level_after !== null ? (int) $session->pain_level_after : null,
+                    'progression' => PrintText::text($session->progression_evaluation !== null ? Str::limit($session->progression_evaluation, 40) : null),
+                    'notes' => PrintText::text($session->notes !== null ? Str::limit($session->notes, 40) : null),
+                ])->all(),
+            'templates' => $case->formEntries
+                ->filter(static fn ($entry): bool => $entry->isActive())
+                ->sortBy(static fn ($entry): array => [
+                    $entry->filled_at === null ? 1 : 0,
+                    $entry->filled_at?->timestamp ?? $entry->assigned_at?->timestamp ?? 0,
+                ])
+                ->values()
+                ->map(static fn ($entry): array => [
+                    'name' => PrintText::text($entry->template?->name),
+                    'filledAt' => $entry->filled_at?->format('M d, Y g:i A'),
+                ])->all(),
+        ], 'en');
     }
 }

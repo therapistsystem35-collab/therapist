@@ -67,8 +67,13 @@ if (! function_exists('pdfContractSeed')) {
             'middle_name' => null,
             'last_name' => 'Haddad',
             'phone' => '+96170123456',
+            'email' => 'maya.haddad@example.test',
         ]);
-        $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
+        $profile = TherapistProfile::factory()->physicalTherapist()->create([
+            'user_id' => $therapist->id,
+            'license_nb' => 'PT-4410',
+            'clinic_address' => 'Hamra Street, Beirut',
+        ]);
         TherapistLocation::query()->create([
             'therapist_profile_id' => $profile->id,
             'name' => 'Haddad Physio Clinic',
@@ -90,8 +95,16 @@ if (! function_exists('pdfContractSeed')) {
             'middle_name' => 'علي',
             'last_name' => 'Saleh',
             'phone' => '+96171123456',
+            'email' => 'rana.saleh@example.test',
+            'gender' => 'female',
+            'date_of_birth' => '1990-03-04',
         ]);
-        $patient = Patient::factory()->create(['user_id' => $patientUser->id, 'therapist_id' => $therapist->id]);
+        // Every field a PDF prints is fixed here, so the props fixtures do not depend on the factories' randomness.
+        $patient = Patient::factory()->create([
+            'user_id' => $patientUser->id,
+            'therapist_id' => $therapist->id,
+            'file_no' => 'P-0042',
+        ]);
 
         $case = Injury::factory()->create([
             'user_id' => $patientUser->id,

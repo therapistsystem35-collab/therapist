@@ -36,10 +36,11 @@ it('bounds physio case report session hydration', function (): void {
     }
 
     $case = $case->fresh();
-    $pdf = app(ExportCaseReportAction::class)->execute($patient->fresh(), $case, ['cases']);
+    $bytes = app(ExportCaseReportAction::class)->execute($patient->fresh(), $case, ['cases']);
 
     expect($case->workoutSessions)->toHaveCount(CaseReportExportLimits::MAX_SESSIONS)
-        ->and($pdf->output())->not->toBe('');
+        ->and($bytes)->not->toBe('')
+        ->and(pdfLastRender()['props']['sessions'])->toHaveCount(CaseReportExportLimits::MAX_SESSIONS);
 });
 
 it('bounds patient-portal case report session hydration', function (): void {

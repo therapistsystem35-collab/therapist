@@ -33,7 +33,7 @@ export const registry: Registry = {
         fixture: neglectedReportFixture,
         subject: (props, locale) => mailTranslator(locale).t('mail.neglected_report.subject', { month: props.monthLabel }),
     }),
-    'case-report': defineEntry({
+    'case-report-email': defineEntry({
         component: CaseReportMail,
         schema: caseReportSchema,
         fixture: caseReportFixture,

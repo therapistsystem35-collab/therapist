@@ -1,5 +1,5 @@
 {
-    "template": "case-report",
+    "template": "case-report-email",
     "locale": "en",
     "props": {
         "recipientName": "Rami Haddad",

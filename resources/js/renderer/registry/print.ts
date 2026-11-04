@@ -1,3 +1,4 @@
+import { CaseReport, caseReportFixture, caseReportSchema } from '@print/CaseReport';
 import { IncomeStatementReport, incomeStatementFixture, incomeStatementSchema } from '@print/IncomeStatementReport';
 import { reportPdf } from '@print/parts';
 import { PatientCaseReport, patientCaseReportFixture, patientCaseReportSchema } from '@print/PatientCaseReport';
@@ -22,6 +23,12 @@ export const registry: Registry = {
         component: PatientCaseReport,
         schema: patientCaseReportSchema,
         fixture: patientCaseReportFixture,
+        pdf: () => reportPdf(),
+    }),
+    'case-report': defineEntry({
+        component: CaseReport,
+        schema: caseReportSchema,
+        fixture: caseReportFixture,
         pdf: () => reportPdf(),
     }),
 };
