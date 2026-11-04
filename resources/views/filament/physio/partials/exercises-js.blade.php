@@ -1,5 +1,3 @@
-@include('filament.physio.partials.modal-draft-js')
-
 @php
     $exerciseLibraryListJsPath = public_path('js/filament/shared/exercise-library-list.js');
     $exercisesJsPath = public_path('js/filament/filament/exercises.js');

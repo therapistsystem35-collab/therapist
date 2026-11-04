@@ -1,5 +1,4 @@
 <x-filament-panels::page>
-@include('filament.physio.partials.modal-draft-js')
 
 @push('styles')
 <link

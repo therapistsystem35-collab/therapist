@@ -7,7 +7,9 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\DailyBriefingSeenStore;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Pages\Dashboard;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientCaseDocuments;
 use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
@@ -213,4 +215,19 @@ it('renders the shared search markup byte for byte as before when no recent url 
 
     // Fixture captured from the partial before the recent patients change.
     expect($html)->toBe(file_get_contents(base_path('tests/Fixtures/panel-page-search/admin-search.html')));
+});
+
+it('loads modal-draft.js in the head of every physio page, including ones that never used it', function (): void {
+    $therapist = rpsPhysio();
+    $this->actingAs($therapist);
+    app(DailyBriefingSeenStore::class)->markSeenToday((int) $therapist->id);
+
+    $html = $this->get(Dashboard::getUrl(panel: 'physio'))
+        ->assertOk()
+        ->getContent();
+
+    $head = (string) strstr($html, '</head>', true);
+
+    expect($head)->toContain('js/filament/filament/modal-draft.js')
+        ->and(substr_count($html, 'js/filament/filament/modal-draft.js'))->toBe(1);
 });

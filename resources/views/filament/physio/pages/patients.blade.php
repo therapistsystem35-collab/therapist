@@ -1,6 +1,6 @@
 <x-filament::page>
-    @include('filament.physio.partials.modal-draft-js')
     @include('filament.physio.patients._responsive-utils')
+    @include('filament.physio.patients._patients-list-recent')
     @push('styles')
         <link
             href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ md5_file(public_path('css/filament/Physio/Pages/patients.css')) }}"
@@ -322,7 +322,11 @@
                 class="physio-patients-filterbar"
                 wire:key="physio-patients-filter-bar-{{ $caseStatusFilter }}-{{ $accountStatusFilter }}-{{ $practiceTypeFilter }}-{{ $search }}"
             >
-                <div class="physio-patients-filterbar__search">
+                <div
+                    class="physio-patients-filterbar__search"
+                    x-data="physioPatientsRecentSearch(@js(route('physio.api.recent-patients')))"
+                    x-on:focusout="recentFocusOut($event)"
+                >
                     <svg
                         class="physio-patients-filterbar__search-icon"
                         width="14"
@@ -346,9 +350,54 @@
                         aria-label="Search patients"
                         autocomplete="off"
                         class="physio-patients-filterbar__input"
-                        x-on:keydown.enter.prevent="submitApplyFilters()"
+                        x-ref="patientFilterInput"
+                        x-on:focus="recentShow()"
+                        x-on:click="recentOpen || recentShow()"
+                        x-on:input="recentShow()"
+                        x-on:keydown.arrow-down="recentMove(1, $event)"
+                        x-on:keydown.arrow-up="recentMove(-1, $event)"
+                        x-on:keydown.escape="recentEscape($event)"
+                        x-on:keydown.enter.prevent="recentEnter() || submitApplyFilters()"
                         aria-describedby="patient-filter-hint"
+                        aria-controls="physio-patients-recent-list"
+                        :aria-expanded="recentVisible ? 'true' : 'false'"
+                        :aria-activedescendant="recentVisible && recentActive >= 0 ? 'physio-patients-recent-' + recentActive : null"
                     >
+                    <div class="physio-patients-recent" x-show="recentVisible" x-cloak wire:ignore>
+                        <p class="physio-patients-recent__heading" id="physio-patients-recent-heading">Recent patients</p>
+                        <ul
+                            id="physio-patients-recent-list"
+                            class="physio-patients-recent__list"
+                            role="listbox"
+                            aria-labelledby="physio-patients-recent-heading"
+                        >
+                            <template x-for="(patient, index) in recentPatients" :key="patient.id">
+                                <li role="presentation">
+                                    <a
+                                        class="physio-patients-recent__row"
+                                        :class="{ 'is-active': index === recentActive }"
+                                        :id="'physio-patients-recent-' + index"
+                                        :href="patient.url"
+                                        role="option"
+                                        :aria-selected="index === recentActive ? 'true' : 'false'"
+                                        x-on:mouseenter="recentActive = index"
+                                        x-on:mousedown.prevent
+                                        x-on:click.prevent="recentOpenPatient(patient)"
+                                    >
+                                        <span class="physio-patients-recent__avatar" aria-hidden="true" x-text="patient.initials"></span>
+                                        <span class="physio-patients-recent__text">
+                                            <span class="physio-patients-recent__name" x-text="patient.name"></span>
+                                            <span
+                                                class="physio-patients-recent__file"
+                                                x-show="patient.file_no"
+                                                x-text="patient.file_no ? 'File ' + patient.file_no : ''"
+                                            ></span>
+                                        </span>
+                                    </a>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
                     @if (strlen(trim($draftSearch)) === 1)
                         <p id="patient-filter-hint" class="physio-patients-filterbar__hint">
                             Type at least 2 characters to filter

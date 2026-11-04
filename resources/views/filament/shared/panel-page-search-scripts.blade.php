@@ -116,7 +116,11 @@
                                 this.activeIndex = this.firstActiveIndex();
                             }
                         } catch (error) {
-                            // Aborted, failed or 403: hide the section silently.
+                            // Aborted, failed or 403: hide the section; warn unless cancelled.
+                            if (error?.name !== 'AbortError') {
+                                console.warn('Recent patients could not be loaded.', error);
+                            }
+
                             if (recentRequest === controller) {
                                 this.recentPatients = [];
 

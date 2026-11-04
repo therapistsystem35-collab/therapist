@@ -144,6 +144,7 @@ class PhysioPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.sidebar-store-script')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.shared.css-gate-critical')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.ui-prefs-script')->render())
+            ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.partials.modal-draft-js')->render())
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
                 function (array $data = []): string {

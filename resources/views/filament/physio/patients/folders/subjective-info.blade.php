@@ -2,7 +2,6 @@
     $patient = $this->patient;
 @endphp
 <x-filament::page>
-@include('filament.physio.partials.modal-draft-js')
 @include('filament.physio.partials.appointment-booking-host-alpine')
 @include('filament.physio.patients._responsive-utils')
 @push('styles')
@@ -25,7 +24,7 @@
         restored: false,
         submitting: false,
         saveTimer: null,
-        initialSnapshot: '',
+        initialSnapshot: null,
         /**
          * Prefer the nearest nested Livewire island (overview / clinical), not the
          * parent PatientSubjectiveInfo page — draft fields live on the child.
@@ -43,6 +42,8 @@
             return this.$wire ?? null;
         },
         init() {
+            // markDirty() runs from the <form>'s own listeners, where $el is the form; keep the card root.
+            this._root = this.$el;
             Alpine.store('unsavedChanges')?.register(config.key, {
                 save: () => this.saveForm(),
                 discard: () => this.discardChanges(),
@@ -81,6 +82,11 @@
             });
         },
         markDirty() {
+            // Ignore init-time events (e.g. phone picker sync) fired before the baseline exists.
+            if (this.initialSnapshot === null) {
+                return;
+            }
+
             this.$nextTick(() => {
                 this.dirty = this.formSnapshot() !== this.initialSnapshot;
                 this.dirty
@@ -90,9 +96,9 @@
             this.queueDraftSave();
         },
         formSnapshot() {
-            const form = this.$el?.querySelector('form');
+            const form = (this._root ?? this.$el)?.querySelector('form');
             if (! form) return '';
-            return JSON.stringify(Array.from(form.querySelectorAll('input:not([type="hidden"]), textarea, select')).map((field) => [field.name || field.id || field.getAttribute('wire:model') || '', ['checkbox', 'radio'].includes(field.type) ? field.checked : field.value]));
+            return JSON.stringify(Array.from(form.querySelectorAll('input:not([type="hidden"]):not([type="search"]), textarea, select')).map((field) => [field.name || field.id || field.getAttribute('wire:model') || '', ['checkbox', 'radio'].includes(field.type) ? field.checked : field.value]));
         },
         queueDraftSave() {
             window.clearTimeout(this.saveTimer);

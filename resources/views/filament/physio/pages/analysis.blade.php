@@ -4,7 +4,6 @@
         <link rel="stylesheet" href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
         <link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/appointments.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/appointments.css')) }}">
     @endpush
-    @include('filament.physio.partials.modal-draft-js')
     @include('filament.physio.partials.appointment-booking-host-alpine')
     @script
     <script>
