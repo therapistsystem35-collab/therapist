@@ -77,7 +77,12 @@ describe('Profile save', function (): void {
             ->get();
 
         expect($logs)->toHaveCount(1)
-            ->and($logs[0]->old_values['field'])->toBe('first_name');
+            ->and($logs[0]->old_values)->toBeNull()
+            ->and($logs[0]->new_values)->toBe([
+                'field' => 'first_name',
+                'actor_role' => 'patient',
+                'basis' => 'patient',
+            ]);
     });
 
     it('updates nationality, blood type, and address on the patients row', function (): void {

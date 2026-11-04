@@ -103,7 +103,7 @@ it('accepts a signed post and queues only statuses and senders, never message te
     ]))->assertOk();
 
     Queue::assertPushed(ProcessMetaWhatsAppWebhookJob::class, function (ProcessMetaWhatsAppWebhookJob $job): bool {
-        return $job->inbound === [['from' => '96170111111', 'id' => 'wamid.IN', 'type' => 'text']]
+        return $job->inbound === [['from' => '96170111111', 'id' => 'wamid.IN', 'type' => 'text', 'timestamp' => 0, 'context_id' => null, 'button_text' => null, 'button_payload' => null]]
             && $job->statuses[0]['status'] === 'delivered'
             && ! str_contains(serialize($job), 'my secret question');
     });

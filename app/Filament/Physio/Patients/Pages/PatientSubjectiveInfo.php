@@ -7,6 +7,7 @@ namespace App\Filament\Physio\Patients\Pages;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Injuries\Services\InjuryService;
+use App\Domains\Patients\Actions\RecordRecentPatientAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
@@ -67,6 +68,7 @@ class PatientSubjectiveInfo extends Page
         }
 
         $this->authorize('view', $patient);
+        app(RecordRecentPatientAction::class)->execute($this->therapistUserId(), $patientId);
     }
 
     public function loadTab(string $tab): void

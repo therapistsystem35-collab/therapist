@@ -339,7 +339,7 @@ it('writes one audit log row when only one field changes', function (): void {
         ->get();
 
     expect($logs)->toHaveCount(1)
-        ->and($logs[0]->old_values['field'])->toBe('first_name')
+        ->and($logs[0]->old_values)->toBeNull()
         ->and($logs[0]->new_values['field'])->toBe('first_name');
 });
 
@@ -367,17 +367,13 @@ it('writes one audit log row per changed field', function (): void {
         ->get();
 
     expect($logs)->toHaveCount(2)
-        ->and($logs[0]->old_values)->toMatchArray([
+        ->and($logs[0]->old_values)->toBeNull()
+        ->and($logs[0]->new_values)->toBe([
             'field' => 'first_name',
-            'value' => 'Jane',
             'actor_role' => UserRole::Patient->value,
+            'basis' => 'patient',
         ])
-        ->and($logs[0]->new_values)->toMatchArray([
-            'field' => 'first_name',
-            'value' => 'Janet',
-            'actor_role' => UserRole::Patient->value,
-        ])
-        ->and($logs[1]->old_values['field'])->toBe('last_name');
+        ->and($logs[1]->new_values['field'])->toBe('last_name');
 });
 
 it('allows a patient to overwrite their own email', function (): void {

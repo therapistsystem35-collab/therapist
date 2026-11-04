@@ -7,6 +7,7 @@ use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Services\AdminPatientService;
+use App\Domains\Patients\Services\PatientContactUniquenessService;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -15,6 +16,7 @@ use App\Domains\Users\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Independent pgsql sessions for concurrency proofs against unique indexes.
@@ -105,13 +107,13 @@ it('maps a users_phone_unique race on identity edit to the existing field error'
 
     $takenPhone = (string) $holder->phone;
 
-    // Bypass the PHP pre-check (the race window) and hit the repository
-    // boundary — it must translate 23505 into the field error PatientDetail maps.
+    // Bypass the PHP pre-check (the race window): the shared write guard must
+    // translate 23505 into the field error PatientDetail maps.
     $repo = app(\App\Domains\Patients\Repositories\AdminPatientRepository::class);
 
-    expect(fn () => $repo->updateUserIdentity((int) $editor->id, [
-        'phone' => $takenPhone,
-    ]))->toThrow(RuntimeException::class, PatientUniqueConstraint::phoneInUseByAnotherAccountMessage());
+    expect(fn () => app(PatientContactUniquenessService::class)->guardWrite(
+        fn () => $repo->updateUserIdentity((int) $editor->id, ['phone' => $takenPhone]),
+    ))->toThrow(ValidationException::class, PatientUniqueConstraint::phoneInUseByAnotherAccountMessage());
 
     // Service path still surfaces the same message via the PHP guard (non-race).
     expect(fn () => app(AdminPatientService::class)->updateIdentity(
@@ -128,7 +130,7 @@ it('maps a users_phone_unique race on identity edit to the existing field error'
             bloodType: null,
             address: null,
         ),
-    ))->toThrow(RuntimeException::class, PatientUniqueConstraint::phoneInUseByAnotherAccountMessage());
+    ))->toThrow(ValidationException::class, PatientUniqueConstraint::phoneInUseByAnotherAccountMessage());
 });
 
 it('allows only one of two concurrent inserts for the same patient-therapist link', function (): void {

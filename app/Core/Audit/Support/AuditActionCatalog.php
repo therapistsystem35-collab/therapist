@@ -153,6 +153,7 @@ final class AuditActionCatalog
         'therapist.login_ready_message_sent',
         'therapist.login_ready_message_skipped_whatsapp_disabled',
         'therapist.panel_theme_updated',
+        'therapist.patient_identity_permission_updated',
         'therapist.password_reset_by_admin',
         'therapist.plan_changed',
         'therapist.profile_updated',

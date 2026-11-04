@@ -51,6 +51,10 @@
                 <p class="login-card__context">Secure access for therapists and patients</p>
             </header>
 
+            @if ($maintenanceNotice ?? null)
+                <div class="login-notice" role="status">{{ $maintenanceNotice }}</div>
+            @endif
+
             @if (session('error'))
                 <div class="login-error">{{ session('error') }}</div>
             @endif

@@ -64,5 +64,6 @@ final readonly class TherapistAdminDetailData
         public string $subscriptionEndsState,
         public string $licenseReviewNotes,
         public array $editData,
+        public bool $canEditPatientIdentity = false,
     ) {}
 }

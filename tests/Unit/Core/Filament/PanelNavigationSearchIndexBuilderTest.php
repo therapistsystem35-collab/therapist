@@ -42,7 +42,8 @@ it('indexes physio sidebar pages without patient detail routes', function (): vo
         ->assertOk()
         ->getContent();
 
-    preg_match("/panelPageSearch\\(\\{ pages: JSON\\.parse\\('([^']+)'\\) \\}\\)/", $html, $matches);
+    // Physio also passes recentPatientsUrl after the pages.
+    preg_match("/panelPageSearch\\(\\{ pages: JSON\\.parse\\('([^']+)'\\)(?:, recentPatientsUrl: '[^']*')? \\}\\)/", $html, $matches);
 
     expect($matches[1] ?? '')->not->toBe('');
 

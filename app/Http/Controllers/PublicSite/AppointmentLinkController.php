@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\PublicSite;
 
+use App\Domains\Appointments\Actions\RecordAppointmentLinkClickAction;
 use App\Domains\Appointments\Actions\ResolveAppointmentContactLinkAction;
 use App\Domains\Appointments\Actions\ResolveAppointmentMapLinkAction;
 use App\Domains\Appointments\DTO\AppointmentLinkTarget;
+use App\Domains\Appointments\Enums\AppointmentLinkPurpose;
 use App\Support\Localization\PublicLocale;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,18 +20,25 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class AppointmentLinkController
 {
+    public function __construct(private readonly RecordAppointmentLinkClickAction $recordClick) {}
+
     public function map(Request $request, string $code, ResolveAppointmentMapLinkAction $action): Response
     {
-        return $this->respond($request, $action->execute($code), 'map');
+        return $this->respond($request, $action->execute($code), AppointmentLinkPurpose::Map);
     }
 
     public function contact(Request $request, string $code, ResolveAppointmentContactLinkAction $action): Response
     {
-        return $this->respond($request, $action->execute($code), 'contact');
+        return $this->respond($request, $action->execute($code), AppointmentLinkPurpose::Contact);
     }
 
-    private function respond(Request $request, AppointmentLinkTarget $target, string $purpose): Response
+    private function respond(Request $request, AppointmentLinkTarget $target, AppointmentLinkPurpose $linkPurpose): Response
     {
+        if ($target->found && $target->appointmentId !== null) {
+            $this->recordClick->execute($target->appointmentId, $linkPurpose, $request->ip(), $request->userAgent());
+        }
+
+        $purpose = $linkPurpose->value;
         $locale = self::locale($request);
         // The public site's language switcher partial reads its labels in the app locale.
         app()->setLocale($locale);

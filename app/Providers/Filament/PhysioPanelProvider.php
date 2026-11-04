@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Core\Auth\Middleware\BlockDuringMaintenance;
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Auth\Middleware\RecordUserLastSeen;
@@ -108,6 +109,7 @@ class PhysioPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
                 ApplyContentSecurityPolicy::class,
                 PreventSensitiveResponseCaching::class,
+                BlockDuringMaintenance::class,
             ])
             ->authMiddleware([
                 FilamentRedirectToLogin::class,

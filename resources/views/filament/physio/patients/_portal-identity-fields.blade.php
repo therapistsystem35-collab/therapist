@@ -11,6 +11,45 @@
     };
 @endphp
 
+<style>
+    /* Locked identity values reuse the red si-locked-input box, on text instead of an input. */
+    .si-overview-section .si-locked-input .si-identity-locked {
+        display: flex;
+        align-items: center;
+        margin: 0;
+        overflow-wrap: anywhere;
+        cursor: default;
+    }
+    .si-overview-section .si-locked-input .si-identity-locked--multiline {
+        align-items: flex-start;
+        min-height: 5.5rem;
+        white-space: pre-line;
+    }
+    .si-overview-section .si-locked-input .si-identity-locked--empty {
+        opacity: 0.7;
+    }
+    .si-overview-section .si-identity-locked__sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+    .si-overview-card .si-identity-notice {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+    .si-overview-card .si-identity-notice__icon {
+        flex: 0 0 auto;
+        color: #dc2626;
+    }
+    html[data-theme='dark'] .fi-panel-physio .si-identity-notice__icon {
+        color: #f87171;
+    }
+</style>
+
 <div id="section-user-identity" class="si-overview-section">
     <div class="si-overview-grid">
         {{-- First name --}}
@@ -21,12 +60,7 @@
                 <input id="pi-first-name" type="text" class="pp-inp" wire:model="profileForm_first_name" placeholder="First name" autocomplete="given-name" x-name-capitalize>
                 @error('profileForm.first_name')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <div class="si-locked-input">
-                    <input id="pi-first-name" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->first_name ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
-                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
-                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
-                    </span>
-                </div>
+                @include('filament.physio.patients._portal-identity-locked-value', ['id' => 'pi-first-name', 'value' => $portalUser?->first_name])
             @endif
         </div>
 
@@ -38,12 +72,7 @@
                 <input id="pi-last-name" type="text" class="pp-inp" wire:model="profileForm_last_name" placeholder="Last name" autocomplete="family-name" x-name-capitalize>
                 @error('profileForm.last_name')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <div class="si-locked-input">
-                    <input id="pi-last-name" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->last_name ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
-                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
-                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
-                    </span>
-                </div>
+                @include('filament.physio.patients._portal-identity-locked-value', ['id' => 'pi-last-name', 'value' => $portalUser?->last_name])
             @endif
         </div>
 
@@ -55,12 +84,7 @@
                 <input id="pi-middle-name" type="text" class="pp-inp" wire:model="profileForm_middle_name" placeholder="Middle name" autocomplete="additional-name" x-name-capitalize>
                 @error('profileForm.middle_name')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <div class="si-locked-input">
-                    <input id="pi-middle-name" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->middle_name ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
-                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
-                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
-                    </span>
-                </div>
+                @include('filament.physio.patients._portal-identity-locked-value', ['id' => 'pi-middle-name', 'value' => $portalUser?->middle_name])
             @endif
         </div>
 
@@ -78,12 +102,7 @@
                 @error('profileForm.nationality')<p class="si-field-error">{{ $message }}</p>@enderror
                 @error('profileForm.nationality_other')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <div class="si-locked-input">
-                    <input id="pi-nationality" type="text" class="pp-inp pp-inp--readonly" value="{{ ($natDisplay ?? '') !== '' ? $natDisplay : '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
-                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
-                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
-                    </span>
-                </div>
+                @include('filament.physio.patients._portal-identity-locked-value', ['id' => 'pi-nationality', 'value' => $natDisplay ?? ''])
             @endif
         </div>
 
@@ -99,12 +118,7 @@
                 </select>
                 @error('profileForm.gender')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <div class="si-locked-input">
-                    <input id="pi-gender" type="text" class="pp-inp pp-inp--readonly" value="{{ $genderFull ?? '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
-                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
-                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
-                    </span>
-                </div>
+                @include('filament.physio.patients._portal-identity-locked-value', ['id' => 'pi-gender', 'value' => $genderFull ?? ''])
             @endif
         </div>
 
@@ -121,12 +135,7 @@
                 </select>
                 @error('form_blood_type')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <div class="si-locked-input">
-                    <input id="pi-blood-type" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalContact['blood_type'] ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
-                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
-                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
-                    </span>
-                </div>
+                @include('filament.physio.patients._portal-identity-locked-value', ['id' => 'pi-blood-type', 'value' => $portalContact['blood_type'] ?? ''])
             @endif
         </div>
 
@@ -138,21 +147,7 @@
                 <input id="pi-dob" type="date" class="pp-inp" wire:model="profileForm_date_of_birth" max="{{ now()->toDateString() }}">
                 @error('profileForm.date_of_birth')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <div class="si-locked-input">
-                    <input
-                        id="pi-dob"
-                        type="text"
-                        class="pp-inp pp-inp--readonly"
-                        value="@if ($portalUser?->date_of_birth){{ $portalUser->date_of_birth->format('M d, Y') }}@if($ageYrs) · {{ $ageYrs }}@endif @endif"
-                        placeholder="—"
-                        readonly
-                        tabindex="-1"
-                        aria-readonly="true"
-                    >
-                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
-                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
-                    </span>
-                </div>
+                @include('filament.physio.patients._portal-identity-locked-value', ['id' => 'pi-dob', 'value' => $portalUser?->date_of_birth ? $portalUser->date_of_birth->format('M d, Y').($ageYrs ? ' · '.$ageYrs : '') : ''])
             @endif
         </div>
 
@@ -164,12 +159,7 @@
                 <input id="pi-email" type="email" class="pp-inp" wire:model="profileForm_email" placeholder="email@example.com" autocomplete="email">
                 @error('profileForm.email')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <div class="si-locked-input">
-                    <input id="pi-email" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->email ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
-                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
-                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
-                    </span>
-                </div>
+                @include('filament.physio.patients._portal-identity-locked-value', ['id' => 'pi-email', 'value' => $portalUser?->email])
             @endif
         </div>
 
@@ -178,18 +168,13 @@
         <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->phone) }}">
             <label class="pp-inp-label" for="pi-phone">Tel.</label>
             @if ($editable)
-                <x-phone-country-input id="pi-phone" model="profileForm_phone" :value="$profileForm_phone ?? ''" class="pp-inp" />
+                <x-phone-country-input id="pi-phone" model="profileForm_phone" :value="$profileForm_phone ?? ''" class="pp-inp" blur />
                 @if ($hasLinkedGuardian)
                     <p class="pp-field-hint">Optional while guardian-managed. Add when the patient should sign in on their own number.</p>
                 @endif
                 @error('profileForm.phone')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <div class="si-locked-input">
-                    <input id="pi-phone" type="text" class="pp-inp pp-inp--readonly" value="@phoneDisplay($portalUser?->phone, '')" placeholder="—" readonly tabindex="-1" aria-readonly="true">
-                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
-                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
-                    </span>
-                </div>
+                @include('filament.physio.patients._portal-identity-locked-value', ['id' => 'pi-phone', 'value' => app(\App\Domains\Patients\Support\PhoneDisplayFormatter::class)->format($portalUser?->phone, '')])
             @endif
         </div>
 
@@ -204,12 +189,7 @@
                 <textarea id="pi-address" class="pp-inp" rows="3" wire:model="profileForm_address" placeholder="Town · District · Street · Building · Floor"></textarea>
                 @error('profileForm.address')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <div class="si-locked-input si-locked-input--textarea">
-                    <textarea id="pi-address" class="pp-inp pp-inp--readonly" rows="3" readonly tabindex="-1" aria-readonly="true" placeholder="—">{{ $portalContact['address'] ?: '' }}</textarea>
-                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
-                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
-                    </span>
-                </div>
+                @include('filament.physio.patients._portal-identity-locked-value', ['id' => 'pi-address', 'value' => $portalContact['address'] ?? '', 'multiline' => true])
             @endif
         </div>
     </div>
@@ -233,7 +213,7 @@
             </div>
             <div>
                 <label class="pp-inp-label" for="pi-fam-tel">Family tel.</label>
-                <x-phone-country-input id="pi-fam-tel" model="profileForm_family_tel" :value="$profileForm_family_tel ?? ''" class="pp-inp" />
+                <x-phone-country-input id="pi-fam-tel" model="profileForm_family_tel" :value="$profileForm_family_tel ?? ''" class="pp-inp" blur />
                 @error('profileForm.family_tel')<p class="si-field-error">{{ $message }}</p>@enderror
             </div>
         </div>
@@ -258,7 +238,7 @@
             </div>
             <div>
                 <label class="pp-inp-label" for="ins-phone">Insurance tel.</label>
-                <x-phone-country-input id="ins-phone" model="profileForm_insurance_phone" :value="$profileForm_insurance_phone ?? ''" class="pp-inp" />
+                <x-phone-country-input id="ins-phone" model="profileForm_insurance_phone" :value="$profileForm_insurance_phone ?? ''" class="pp-inp" blur />
                 @error('profileForm.insurance_phone')<p class="si-field-error">{{ $message }}</p>@enderror
             </div>
         </div>

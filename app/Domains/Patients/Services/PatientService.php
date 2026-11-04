@@ -10,7 +10,6 @@ use App\Core\Support\RequestMemo;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
-use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
 use App\Domains\Patients\Events\PatientTherapistCountIncreased;
@@ -275,118 +274,6 @@ class PatientService
         return $patient;
     }
 
-    public function updateProfileDetails(
-        Patient $patient,
-        UpdatePatientProfileDetailsData $data,
-        bool $skipUserIdentity = false,
-    ): Patient {
-        PatientPracticeSettingGuard::assertAtLeastOne(
-            $data->isClinicPatient,
-            $data->isPrivatePatient,
-        );
-
-        $attributes = [
-            'file_no' => $data->fileNo,
-            'mother_name' => $data->motherName,
-            'profession' => $data->profession,
-            'educational_level' => $data->educationalLevel,
-            'marital_status' => $data->maritalStatus,
-            'nb_children' => $data->nbChildren,
-            'reffered_by' => $data->refferedBy,
-            'first_visit_date' => $data->firstVisitDate,
-            'note' => $data->note,
-            'clinical_note' => $data->clinicalNote,
-            'family_tel' => $data->familyTel,
-            'father_name' => $data->fatherName,
-            'diagnosis' => $data->diagnosis,
-            'referred_date' => $data->referredDate,
-            'emergency_contact_name' => $data->emergencyContactName,
-            'emergency_contact_relation' => $data->emergencyContactRelation,
-            'workplace' => $data->workplace,
-            'work_phone' => $data->workPhone,
-            'insurance_provider' => $data->insuranceProvider,
-            'insurance_holder_name' => $data->insuranceHolderName,
-            'insurance_phone' => $data->insurancePhone,
-            'pmh' => $data->pmh,
-            'family_history' => $data->familyHistory,
-            'general_health_status' => $data->generalHealthStatus,
-            'activities_personal' => $data->activitiesPersonal,
-            'activities_work' => $data->activitiesWork,
-            'activities_devices' => $data->activitiesDevices,
-            'is_clinic_patient' => $data->isClinicPatient,
-            'is_private_patient' => $data->isPrivatePatient,
-        ];
-
-        $originalPractice = [
-            'is_clinic_patient' => (bool) $patient->is_clinic_patient,
-            'is_private_patient' => (bool) $patient->is_private_patient,
-        ];
-
-        $updated = $this->patientRepository->updateProfileDetails($patient, $attributes);
-        $this->forgetFindForTherapistMemo((int) $updated->id, (int) $updated->therapist_id);
-
-        $this->auditPracticeSettingChangeIfNeeded(
-            $updated,
-            $originalPractice,
-            [
-                'is_clinic_patient' => $data->isClinicPatient,
-                'is_private_patient' => $data->isPrivatePatient,
-            ],
-        );
-
-        $user = $updated->user;
-        if ($skipUserIdentity || $user === null) {
-            return $updated->fresh(['user']);
-        }
-
-        $userUpdates = [
-            'first_name' => $data->firstName,
-            'middle_name' => $data->middleName,
-            'last_name' => $data->lastName,
-        ];
-
-        $phone = trim($data->phone);
-        if ($phone !== '') {
-            $userUpdates['phone'] = $phone;
-        }
-
-        $dateOfBirth = trim($data->dateOfBirth);
-        if ($dateOfBirth !== '') {
-            $userUpdates['date_of_birth'] = $dateOfBirth;
-        }
-
-        $gender = trim($data->gender);
-        if ($gender !== '') {
-            $userUpdates['gender'] = $gender;
-        }
-
-        // users.email guard — therapists may ADD an email when one is
-        // missing, but they must never overwrite an existing email
-        // (which may already be in use as a login credential in Phase 2).
-        //
-        // Rules enforced here, in order:
-        //   1. The DTO must carry a non-blank email string.
-        //   2. The current users.email must be null. Any non-null value
-        //      is owned by the patient or admin flow; silently ignore.
-        //   3. No other users row may already use that email
-        //      (uniqueness). On violation, silently skip the write —
-        //      this is the server-side defense in depth. The Livewire
-        //      validation layer surfaces this case as a form error
-        //      before the request ever reaches the service.
-        $candidateEmail = trim((string) ($data->email ?? ''));
-        if (
-            $candidateEmail !== ''
-            && $user->email === null
-            && ! $this->emailTakenByAnotherUser($candidateEmail, (int) $user->id)
-        ) {
-            $userUpdates['email'] = $candidateEmail;
-        }
-
-        $user->update($userUpdates);
-
-        return $updated->fresh(['user']);
-    }
-
     public function updateProfileAttributes(Patient $patient, array $attributes): Patient
     {
         $allowed = PatientProfileSectionAttributes::onlyAllowed($attributes);
@@ -486,19 +373,6 @@ class PatientService
             $original,
             $next,
         );
-    }
-
-    /**
-     * Uniqueness check used by the email-add guard above. Lives in the
-     * Service layer (not in the Livewire component) so the rule cannot be
-     * bypassed by anything calling the service directly.
-     */
-    private function emailTakenByAnotherUser(string $email, int $excludeUserId): bool
-    {
-        return DB::table('users')
-            ->where('email', $email)
-            ->where('id', '!=', $excludeUserId)
-            ->exists();
     }
 
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient

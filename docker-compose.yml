@@ -52,6 +52,8 @@ services:
 
   redis:
     image: redis:7-alpine
+    # AOF: the delayed auto close jobs live only in Redis; snapshots alone lost them on a hard stop.
+    command: redis-server --appendonly yes
     restart: unless-stopped
     volumes:
       - redis_data:/data

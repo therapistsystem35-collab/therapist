@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\CspViolationReportController;
 use App\Http\Controllers\Exercises\ExerciseLibraryJsonController;
 use App\Http\Controllers\Exercises\ExerciseSessionUsageJsonController;
+use App\Http\Controllers\Patients\RecentPatientsJsonController;
 use App\Http\Controllers\PublicSite\AppointmentLinkController;
 use App\Http\Controllers\PublicSite\BlogController;
 use App\Http\Controllers\PublicSite\BlogMediaController;
@@ -164,6 +165,9 @@ Route::middleware(['web', 'auth', EnsureUserIsPhysioTherapist::class])
             ->middleware('throttle:exercises-api')
             ->whereNumber('exercise')
             ->name('physio.api.exercises.session-usage');
+
+        Route::get('/recent-patients', RecentPatientsJsonController::class)
+            ->name('physio.api.recent-patients');
     });
 
 Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])

@@ -87,12 +87,12 @@ final class PatientProfileSectionAttributes
 
     /**
      * All patient-table keys the profile page is allowed to mass-assign
-     * through the section updater (defense in depth).
+     * through the section updater (defense in depth). file_no is never editable
+     * after creation, so it is not in this list.
      *
      * @var list<string>
      */
     public const ALLOWED = [
-        'file_no',
         'mother_name',
         'father_name',
         'family_tel',

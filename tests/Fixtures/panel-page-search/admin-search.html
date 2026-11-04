@@ -1,0 +1,92 @@
+<div
+    class="panel-page-search"
+    x-data="panelPageSearch({ pages: JSON.parse('[{\u0022label\u0022:\u0022Dashboard\u0022,\u0022url\u0022:\u0022https:\\\/\\\/example.test\\\/admin\u0022,\u0022group\u0022:null,\u0022icon\u0022:\u0022heroicon-o-home\u0022},{\u0022label\u0022:\u0022Patients\u0022,\u0022url\u0022:\u0022https:\\\/\\\/example.test\\\/admin\\\/patients\u0022,\u0022group\u0022:\u0022Clinical\u0022,\u0022icon\u0022:null}]') })"
+    x-on:keydown.window="handleGlobalShortcut($event)"
+    x-on:click.outside="close()"
+    wire:ignore
+>
+    
+    <div class="panel-page-search__field-wrap" x-show="! mobileCollapsed" x-cloak>
+        <label class="sr-only" for="panel-page-search-input-admin">Search pages</label>
+        <div class="panel-page-search__field">
+            <svg aria-hidden="true" class="panel-page-search__icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>
+</svg>            <input
+                id="panel-page-search-input-admin"
+                type="search"
+                class="panel-page-search__input"
+                placeholder="Search pages…"
+                autocomplete="off"
+                spellcheck="false"
+                x-ref="input"
+                x-model="query"
+                x-on:focus="openDropdown()"
+                x-on:input="openDropdown()"
+                x-on:keydown.escape.prevent="close()"
+                x-on:keydown.arrow-down.prevent="moveActive(1)"
+                x-on:keydown.arrow-up.prevent="moveActive(-1)"
+                x-on:keydown.enter.prevent="navigateActive()"
+            />
+            <button
+                type="button"
+                class="panel-page-search__clear"
+                x-show="query.trim() !== ''"
+                x-cloak
+                x-on:click="clearQuery()"
+                aria-label="Clear search"
+            >
+                <svg aria-hidden="true" class="panel-page-search__clear-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+</svg>            </button>
+            <kbd class="panel-page-search__shortcut" aria-hidden="true">⌘K</kbd>
+        </div>
+
+        <div
+            class="panel-page-search__dropdown"
+            x-show="open && (filteredPages.length > 0 || query.trim() !== '')"
+            x-transition.opacity.duration.150ms
+            x-cloak
+        >
+            <template x-if="filteredPages.length === 0">
+                <div
+    role="status"
+    class="tl-empty-state tl-empty-state--compact"
+>
+            <div class="tl-empty-state__icon-wrap" aria-hidden="true">
+            <svg class="tl-empty-state__icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>
+</svg>        </div>
+    
+    <h3 class="tl-empty-state__title">No pages match</h3>
+
+            <p class="tl-empty-state__description">Try a different search term.</p>
+    
+    </div>
+            </template>
+
+            <ul class="panel-page-search__results" role="listbox">
+                <template x-for="(page, index) in filteredPages" :key="page.url">
+                    <li role="presentation">
+                        <a
+                            class="panel-page-search__result"
+                            :class="{ 'is-active': index === activeIndex }"
+                            :href="page.url"
+                            wire:navigate
+                            role="option"
+                            :aria-selected="index === activeIndex"
+                            x-on:mouseenter="activeIndex = index"
+                            x-on:click="close()"
+                        >
+                            <span class="panel-page-search__result-label" x-text="page.label"></span>
+                            <span
+                                class="panel-page-search__result-group"
+                                x-show="page.group"
+                                x-text="page.group"
+                            ></span>
+                        </a>
+                    </li>
+                </template>
+            </ul>
+        </div>
+    </div>
+</div>

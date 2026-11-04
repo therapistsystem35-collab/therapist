@@ -180,8 +180,14 @@ class SystemSettings extends Page
         }
 
         try {
-            $service->updateGeneral(UpdateGeneralSettingsDTO::fromArray($this->formGeneral));
+            $wasInMaintenance = (bool) $service->getOrCreate()->maintenance_mode;
+            $saved = $service->updateGeneral(UpdateGeneralSettingsDTO::fromArray($this->formGeneral));
             $this->notifySaved('General settings');
+
+            if ((bool) $saved->maintenance_mode !== $wasInMaintenance) {
+                // The maintenance banner is a panel render hook, so it only changes on a page load.
+                $this->redirect(static::getUrl(), navigate: true);
+            }
         } catch (Throwable $e) {
             $this->notifySaveFailed($e);
         }

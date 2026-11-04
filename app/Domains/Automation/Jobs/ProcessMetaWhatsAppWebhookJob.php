@@ -6,6 +6,7 @@ namespace App\Domains\Automation\Jobs;
 
 use App\Domains\Automation\Actions\HandleInboundWhatsAppMessageAction;
 use App\Domains\Automation\Actions\HandleWhatsAppAccountEventAction;
+use App\Domains\Automation\Actions\ProcessWhatsAppButtonReplyAction;
 use App\Domains\Automation\Actions\ProcessWhatsAppStatusAction;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -38,8 +39,8 @@ final class ProcessMetaWhatsAppWebhookJob implements ShouldBeEncrypted, ShouldQu
     public array $account = [];
 
     /**
-     * @param  list<array{id: string, status: string, timestamp: int, error_code: ?string, error_title: ?string}>  $statuses
-     * @param  list<array{from: string, id: string, type: string}>  $inbound
+     * @param  list<array<string, mixed>>  $statuses  MetaWebhookPayload statuses
+     * @param  list<array<string, mixed>>  $inbound  MetaWebhookPayload inbound messages
      * @param  list<array{field: string, event: string, current_limit: ?string, max_daily_conversations_per_business: ?string}>  $account
      */
     public function __construct(
@@ -62,7 +63,9 @@ final class ProcessMetaWhatsAppWebhookJob implements ShouldBeEncrypted, ShouldQu
         ProcessWhatsAppStatusAction $statusAction,
         HandleInboundWhatsAppMessageAction $inboundAction,
         HandleWhatsAppAccountEventAction $accountAction,
+        ProcessWhatsAppButtonReplyAction $buttonReplyAction,
     ): void {
+        // Jobs queued before the reminder log carry only the first five keys; the rest default.
         foreach ($this->statuses as $status) {
             $statusAction->execute(
                 $status['id'],
@@ -70,6 +73,13 @@ final class ProcessMetaWhatsAppWebhookJob implements ShouldBeEncrypted, ShouldQu
                 $status['timestamp'],
                 $status['error_code'],
                 $status['error_title'],
+                [
+                    'error_message' => $status['error_message'] ?? null,
+                    'error_details' => $status['error_details'] ?? null,
+                    'pricing' => $status['pricing'] ?? null,
+                    'conversation_origin' => $status['conversation_origin'] ?? null,
+                    'raw' => $status['raw'] ?? [],
+                ],
             );
         }
 
@@ -78,6 +88,13 @@ final class ProcessMetaWhatsAppWebhookJob implements ShouldBeEncrypted, ShouldQu
         }
 
         foreach ($this->inbound as $message) {
+            $buttonReplyAction->execute(
+                $message['id'],
+                (int) ($message['timestamp'] ?? 0),
+                $message['context_id'] ?? null,
+                $message['button_text'] ?? null,
+                $message['button_payload'] ?? null,
+            );
             $inboundAction->execute($message['from'], $message['type']);
         }
     }

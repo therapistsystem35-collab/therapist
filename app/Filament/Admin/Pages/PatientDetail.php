@@ -28,6 +28,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use RuntimeException;
 use UnitEnum;
@@ -276,20 +277,14 @@ class PatientDetail extends Page
                 bloodType: $this->editBloodType !== '' ? $this->editBloodType : null,
                 address: $this->editAddress !== '' ? $this->editAddress : null,
             ), $patientRecordId);
-        } catch (RuntimeException $exception) {
-            if ($exception->getMessage() === 'Email already in use by another account.') {
-                $this->addError('editEmail', $exception->getMessage());
-
-                return;
+        } catch (ValidationException $exception) {
+            foreach (['email' => 'editEmail', 'phone' => 'editPhone'] as $field => $formField) {
+                if (isset($exception->errors()[$field][0])) {
+                    $this->addError($formField, $exception->errors()[$field][0]);
+                }
             }
 
-            if ($exception->getMessage() === 'Phone already in use by another account.') {
-                $this->addError('editPhone', $exception->getMessage());
-
-                return;
-            }
-
-            throw $exception;
+            return;
         }
 
         $newPassword = trim($this->editPassword);

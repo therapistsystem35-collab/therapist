@@ -61,7 +61,10 @@
         <div>
             <p class="pp-section-label">Identity &amp; Contact</p>
             @if ($this->portalIdentitySectionLockNotice)
-                <p class="pp-section-sub">{{ $this->portalIdentitySectionLockNotice }}</p>
+                <p class="pp-section-sub si-identity-notice" role="status">
+                    <x-physio.icon name="lock" class="pp-icon pp-icon--lock si-identity-notice__icon" aria-hidden="true" />
+                    <span>{{ $this->portalIdentitySectionLockNotice }}</span>
+                </p>
             @else
                 <p class="pp-section-sub">Edit fields directly — save when something changes</p>
             @endif

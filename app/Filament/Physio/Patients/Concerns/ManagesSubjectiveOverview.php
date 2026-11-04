@@ -70,6 +70,8 @@ trait ManagesSubjectiveOverview
 
     private function fillOverviewFormFromPatient(Patient $patient): void
     {
+        $this->forgetPortalIdentityAccess();
+
         $user = $patient->user;
 
         $nat = $user?->nationality;
@@ -316,8 +318,12 @@ trait ManagesSubjectiveOverview
         $user = $patient->user;
         $identityData = null;
 
-        if ($user !== null && $this->hasEditablePortalIdentityFields) {
+        // Runs even when nothing is editable: a changed locked field rejects the whole save.
+        if ($user !== null) {
             $this->assertNoLockedPortalIdentitySubmission($user);
+        }
+
+        if ($user !== null && $this->hasEditablePortalIdentityFields) {
             $identityData = $this->buildPortalIdentitySaveData($user);
 
             if (! $this->portalIdentityDataIsEmpty($identityData)) {

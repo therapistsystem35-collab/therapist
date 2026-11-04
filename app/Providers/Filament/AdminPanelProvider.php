@@ -6,6 +6,8 @@ use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Auth\Middleware\RecordUserLastSeen;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
+use App\Domains\Settings\Services\MaintenanceModeService;
+use App\Filament\Admin\Pages\SystemSettings;
 use App\Filament\Admin\Support\AdminScriptRegistry;
 use App\Filament\Admin\Support\AdminStyleRegistry;
 use App\Http\Controllers\Exports\AdminExportController;
@@ -150,6 +152,14 @@ class AdminPanelProvider extends PanelProvider
                     ])->render();
                 },
             )
-            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.filament-realtime-echo')->render());
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.filament-realtime-echo')->render())
+            ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                fn (): string => app(MaintenanceModeService::class)->isOn()
+                    ? view('filament.admin.partials.maintenance-banner', [
+                        'settingsUrl' => SystemSettings::getUrl(),
+                    ])->render()
+                    : '',
+            );
     }
 }

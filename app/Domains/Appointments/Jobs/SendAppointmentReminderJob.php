@@ -58,6 +58,8 @@ final class SendAppointmentReminderJob implements ShouldQueue
             $reminderService->send($this->appointmentId, $this->jobId, $attempt, $this->wasDeferred());
         } catch (WhatsAppSendDeferred $deferred) {
             if ($this->deferWhatsAppSend($deferred)) {
+                $reminderService->recordDeferral($this->appointmentId, $this->jobId, $deferred);
+
                 return;
             }
 

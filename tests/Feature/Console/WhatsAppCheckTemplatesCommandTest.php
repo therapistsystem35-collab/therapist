@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Automation\Enums\WhatsAppTemplate;
+use App\Domains\Automation\Support\WhatsAppTemplateCopy;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -23,17 +24,33 @@ beforeEach(function (): void {
  */
 function graphTemplate(WhatsAppTemplate $template, string $status = 'APPROVED', ?array $urls = null): array
 {
+    // The reminder templates carry their approved copy, as WhatsAppTemplateCopy holds it.
+    $copy = WhatsAppTemplateCopy::for($template);
+    $labels = $copy['buttons'] ?? [];
+
     $buttons = $template === WhatsAppTemplate::VerificationCode
         // As Graph lists an authentication template's copy code button.
         ? [['type' => 'URL', 'text' => 'Copy code', 'url' => 'https://www.whatsapp.com/otp/code/?otp_type=COPY_CODE&code_expiration_minutes=10&code=otp{{1}}']]
-        : array_map(static fn (string $url): array => ['type' => 'URL', 'text' => 'Open', 'url' => $url], $urls ?? $template->buttonUrls());
+        : array_map(
+            static fn (int $index, string $url): array => ['type' => 'URL', 'text' => $labels[$index] ?? 'Open', 'url' => $url],
+            array_keys($urls ?? $template->buttonUrls()),
+            $urls ?? $template->buttonUrls(),
+        );
+
+    $texts = $copy !== null
+        ? [
+            ['type' => 'HEADER', 'format' => 'TEXT', 'text' => $copy['header']],
+            ['type' => 'BODY', 'text' => $copy['body']],
+            ['type' => 'FOOTER', 'text' => $copy['footer']],
+        ]
+        : [['type' => 'BODY', 'text' => 'Hello']];
 
     return [
         'name' => $template->metaName(),
         'status' => $status,
         'language' => 'en',
         'components' => [
-            ['type' => 'BODY', 'text' => 'Hello'],
+            ...$texts,
             ...($buttons !== [] ? [['type' => 'BUTTONS', 'buttons' => array_values($buttons)]] : []),
         ],
     ];
@@ -165,5 +182,19 @@ it('fails with the Graph error and never prints the token', function (): void {
     $this->artisan('whatsapp:check-templates')
         ->expectsOutputToContain('whatsapp_business_management')
         ->doesntExpectOutputToContain('test-system-user-token')
+        ->assertFailed();
+});
+
+it('fails a reminder template whose approved text no longer matches the copy the log renders from', function (): void {
+    $edited = graphTemplate(WhatsAppTemplate::AppointmentReminder);
+    $edited['components'][1]['text'] = str_replace('Please arrive on time.', 'Please come early.', (string) $edited['components'][1]['text']);
+
+    fakeGraphTemplates([
+        ...array_filter(allGraphTemplates(), static fn (array $t): bool => $t['name'] !== 'appointment_reminder'),
+        $edited,
+    ]);
+
+    $this->artisan('whatsapp:check-templates')
+        ->expectsOutputToContain('body text differs from WhatsAppTemplateCopy')
         ->assertFailed();
 });

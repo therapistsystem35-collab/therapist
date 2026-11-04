@@ -28,10 +28,12 @@ final class ActivityPresenterRegistry
         'appointment.' => ['date', 'time', 'location_type', 'guest_patient_name'],
         'reminder.' => ['channel', 'recipient_kind', 'appointment_start', 'remind_at', 'location_type', 'attempts', 'failure_reason', 'trigger'],
         'patient.case_report_' => ['channel', 'recipient_kind', 'recipient_user_id', 'reason'],
+        'patient.identity_field_updated' => ['field', 'actor_role', 'basis'],
         'patient.portal_activation_' => ['channel', 'recipient_kind', 'email', 'phone'],
         'physio.export_' => ['export_type', 'status'],
         'therapist.export_' => ['export_type', 'patient_count', 'status'],
         'therapist.subscription_' => ['plan_name', 'duration_months', 'duration_days', 'subscription_ends_at'],
+        'therapist.patient_identity_' => ['can_edit_patient_identity'],
         'subscription_plan.' => ['name', 'price', 'max_patients', 'max_storage_mb', 'is_active', 'duration_days', 'is_free_trial'],
         'admin.analytics_' => ['format'],
         'admin.broadcast_' => ['audience', 'recipient_count', 'title', 'plan_name'],
@@ -111,6 +113,9 @@ final class ActivityPresenterRegistry
             'physio.export_downloaded' => $actor.' downloaded a physiotherapy data export.',
             'physio.export_failed' => 'A physiotherapy data export could not be prepared.',
             'therapist.panel_theme_updated' => $actor.' changed '.$person."'s panel from ".$this->plainValue($old['panel_theme'] ?? null).' to '.$this->theme($new['panel_theme'] ?? null).'.',
+            'therapist.patient_identity_permission_updated' => ($new['can_edit_patient_identity'] ?? false) === true
+                ? $actor.' allowed '.$person.' to edit patient identity.'
+                : $actor.' stopped '.$person.' from editing patient identity.',
             'therapist.timezone_updated' => $actor.' changed '.$person."'s time zone".$this->fromToSuffix($old, $new, 'timezone').'.',
             'therapist.subscription_assigned' => $actor.' assigned the '.$this->assignedPlanName($new, $context).' plan to '.$person.'.',
             'patient.created' => $actor.' added '.$person.' as a patient.',

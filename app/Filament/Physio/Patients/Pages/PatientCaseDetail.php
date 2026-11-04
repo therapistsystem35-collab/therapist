@@ -14,6 +14,7 @@ use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Services\InjuryService;
+use App\Domains\Patients\Actions\RecordRecentPatientAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Sessions\DTO\CreateSessionData;
@@ -169,6 +170,8 @@ class PatientCaseDetail extends Page
         if (! $case) {
             abort(404);
         }
+
+        app(RecordRecentPatientAction::class)->execute($this->therapistUserId(), (int) $patient->id);
 
         $this->patientId = (int) $patient->id;
         $this->caseId = (int) $case->id;

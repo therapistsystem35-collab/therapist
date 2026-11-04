@@ -33,8 +33,12 @@ final class HandleInboundWhatsAppMessageAction
 
     private const int WINDOW_SECONDS = 86_400;
 
-    /** Not a message from a person: a reaction to one of ours, or a type WhatsApp could not read. */
-    private const array IGNORED_TYPES = ['reaction', 'unsupported', 'system', 'ephemeral'];
+    /**
+     * Not a question from a person: a reaction to one of ours, a type WhatsApp could not read, or a
+     * tap on one of our buttons (quick reply or reply button). A tap is recorded by
+     * ProcessWhatsAppButtonReplyAction and gets no auto-reply.
+     */
+    private const array IGNORED_TYPES = ['reaction', 'unsupported', 'system', 'ephemeral', 'button', 'interactive'];
 
     public function __construct(
         private readonly IMetaWhatsAppClient $client,
