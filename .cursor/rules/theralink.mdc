@@ -6,7 +6,7 @@ alwaysApply: true
 # TheraLink
 
 Physiotherapy SaaS. Laravel 12 · PHP ^8.2 · React 19 + TypeScript (Vite) · Tailwind 4 · shadcn/ui · Pest. Laravel is the backend (API, sessions, jobs, webhooks, files, page data); every screen is React (see **React frontend**). Filament, Livewire and Alpine are gone.
-**Authority:** this file overrides older habits when they conflict. Current frontend plan: `docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md`.
+**Authority:** this file overrides older habits, plans and docs when they conflict. The React-only plan (`docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md`) is done: history, not instructions.
 
 ## Vision
 
@@ -77,7 +77,7 @@ No decorative filters. Analytics and income date ranges: period pills apply at o
 
 ## React frontend
 
-Plan: `docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md`. Every screen, email and PDF is React. Only `exports/patient-record` (and `exercise-program` until its Track F commit lands) still goes through Blade + dompdf; Track F.3 then removes dompdf and `resources/views`. No Blade view, view call or dompdf code may be added (`BladeFreeGuardTest`).
+Every screen, email and PDF is React; `resources/views` and dompdf are gone. No Blade view, view call or dompdf code may be added (`BladeFreeGuardTest`).
 
 **Stack:** React 19 + TypeScript · React Router 7 (basename from `window.__theralinkSpa`) · TanStack Query · Axios (`lib/api/client.ts`, Sanctum cookie + XSRF) · Zod · Tailwind 4 · Chart.js 4.4.1 · FullCalendar 6 · SurveyJS 3.0.2 · Laravel Echo → Reverb · React Email (`resources/js/mail`) · the Node renderer (`resources/js/renderer`, Puppeteer + Chromium for PDF) for server HTML, mail and PDF · Vitest for the renderer and SPA unit tests.
 
@@ -152,7 +152,9 @@ The shadcn/ui + lucide-react migration is finished (plan deleted afterwards; his
 
 ## Tests: what to run, when
 
-Run the **smallest set that covers the change**; widen only at the end. Never run the full suite after each edit, never re-run a suite that passed if no code changed since, and never run the same check twice in one answer. Where a plan says "standard check", that means tier 3 once at the end of the item, not after every step.
+Run the **smallest set that covers the change**; widen only at the end. Never run the full suite after each edit, never re-run a suite that passed if no code changed since, and never run the same check twice in one answer. Where a plan or doc says "standard check" or lists its own check commands, ignore that list: run tier 2 per item and tier 3 once at the end of the whole plan or track, never per item or per commit. Never check work in a throwaway copy of the repo (`git archive`, `storage/framework/*/check`); check the working tree.
+
+**Budget per answer:** read with Read/Grep, not shell `cat`/`sed`/`rg` loops; batch independent reads in one call. Tier 1 and 2 take seconds (one Feature file ≈ 4 s, `tests/Unit/Architecture` ≈ 3 s, `tsc` ≈ 3 s); `npm run build` ≈ 1 min; full Pest is the only slow thing. If you are about to run the same heavy command a third time in one answer, stop and say why.
 
 Everything runs in Docker (no Node or PHP on the host). Define these **once per session**:
 
