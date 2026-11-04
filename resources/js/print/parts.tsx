@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import type { PdfOptions } from '../renderer/registry/types';
+import type { Translator } from '@/lib/i18n/translator';
 import { printFont, printToken } from './tokens';
 
 /**
@@ -85,4 +86,85 @@ export function PrintMeta({ lines }: { lines: { key: string; label: ReactNode; v
 /** A figure coloured by its sign (net amounts in tables). */
 export function Signed({ positive, children }: { positive: boolean; children: ReactNode }) {
   return <span className={positive ? 'text-success' : 'text-destructive'}>{children}</span>;
+}
+
+/** The case (or document) title and the line under it: patient, date of birth (`.case-title` / `.case-meta`). */
+export function CaseHeading({ title, meta }: { title: ReactNode; meta: ReactNode[] }) {
+  return (
+    <div className="mb-print-section">
+      <h2 className="mb-1.5 text-[20px] font-bold text-foreground">{title}</h2>
+      <p className="text-print-table text-muted-foreground">
+        {meta
+          .filter((part) => part !== null && part !== '')
+          .map((part, index) => (
+            <Fragment key={index}>
+              {index > 0 ? ' · ' : null}
+              {part}
+            </Fragment>
+          ))}
+      </p>
+    </div>
+  );
+}
+
+export interface PrintStatCard {
+  key: string;
+  label: ReactNode;
+  value: ReactNode;
+}
+
+/** Two columns of boxed label-over-value cards (`.stat-card`). */
+export function PrintStatCards({ cards }: { cards: PrintStatCard[] }) {
+  return (
+    <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-2.5">
+      {cards.map((card) => (
+        <div key={card.key} className="min-h-14 break-inside-avoid rounded-sm border border-border px-3 py-2.5">
+          <div className="mb-1 text-print-meta uppercase tracking-wider text-muted-foreground">{card.label}</div>
+          <div className="text-[15px] font-semibold text-foreground">{card.value}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Free text in a bordered box, line breaks kept (`.note-box`). */
+export function PrintNote({ children }: { children: ReactNode }) {
+  return <div className="whitespace-pre-line rounded-sm border border-border p-3 leading-relaxed text-foreground">{children}</div>;
+}
+
+/** The muted italic line for an empty list (`.empty`). */
+export function PrintEmpty({ children }: { children: ReactNode }) {
+  return <p className="mt-1 text-print-table italic text-muted-foreground">{children}</p>;
+}
+
+/** Stacked lines (the footer's therapist, license and email). */
+export function PrintLines({ lines }: { lines: ReactNode[] }) {
+  return (
+    <span className="grid justify-items-end text-end">
+      {lines.map((line, index) => (
+        <span key={index}>{line}</span>
+      ))}
+    </span>
+  );
+}
+
+/** A length in seconds as "45 sec", "2 min" or "1 min 30 sec"; a dash when unknown. */
+export function formatSeconds(t: Translator['t'], seconds: number | null): string {
+  if (seconds === null) {
+    return t('print.common.dash');
+  }
+
+  if (seconds < 60) {
+    return t('print.common.seconds', { count: seconds });
+  }
+
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+
+  return remainder === 0 ? t('print.common.minutes', { count: minutes }) : t('print.common.minutes_seconds', { minutes, seconds: remainder });
+}
+
+/** "6/10", or a dash when no level was recorded. */
+export function formatPain(t: Translator['t'], level: number | null): string {
+  return level === null ? t('print.common.dash') : t('print.common.pain', { level });
 }

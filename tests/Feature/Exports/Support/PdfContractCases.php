@@ -289,6 +289,21 @@ if (! function_exists('pdfContractSeed')) {
         return ['template' => $call['template'], 'locale' => $call['locale'], 'props' => pdfContractStable($call['props'])];
     }
 
+    /**
+     * The last print template the FakeRenderer was asked for, with its props as sent (for the export
+     * tests that check what a PDF shows).
+     *
+     * @return array{template: string, locale: string, props: array<string, mixed>}
+     */
+    function pdfLastRender(): array
+    {
+        $calls = array_values(array_filter(app(IRenderer::class)->rendered(), static fn (array $call): bool => $call['kind'] === 'pdf'));
+        expect($calls)->not->toBeEmpty('No PDF was rendered.');
+        $call = end($calls);
+
+        return ['template' => $call['template'], 'locale' => $call['locale'], 'props' => $call['props']];
+    }
+
     function pdfContractStable(mixed $value): mixed
     {
         if (is_array($value)) {

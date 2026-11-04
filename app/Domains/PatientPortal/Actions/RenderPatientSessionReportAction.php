@@ -5,19 +5,25 @@ declare(strict_types=1);
 namespace App\Domains\PatientPortal\Actions;
 
 use App\Core\Export\ExportLogoHelper;
+use App\Core\Pdf\PdfRenderer;
+use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Barryvdh\DomPDF\PDF as DomPdf;
+use Carbon\Carbon;
 
 /**
- * Render a patient-portal single-session report as a downloadable PDF.
+ * Render a patient-portal single-session report as PDF bytes
+ * (resources/js/print/PatientSessionReport.tsx), in English.
  *
  * On-demand render only — nothing is written to storage. Authorization is
  * the caller's responsibility.
  */
 final class RenderPatientSessionReportAction
 {
-    public function execute(WorkoutSession $session): DomPdf
+    public function __construct(
+        private readonly PdfRenderer $pdfRenderer,
+    ) {}
+
+    public function execute(WorkoutSession $session): string
     {
         $session->load([
             'injury.patient.user',
@@ -27,21 +33,50 @@ final class RenderPatientSessionReportAction
         ]);
 
         $injury = $session->injury;
-        $patient = $injury?->patient;
+        $patientUser = $injury?->patient?->user ?? $injury?->user;
+        $therapist = $injury?->therapist;
+        $profile = $therapist?->therapistProfile;
 
         [$sessionNumber, $totalSessions] = $this->sessionStats($session);
 
-        return Pdf::loadView('exports.patient-session-report', [
-            'session' => $session,
-            'case' => $injury,
-            'patient' => $patient,
-            'patientUser' => $patient?->user ?? $injury?->user,
+        return $this->pdfRenderer->render('patient-session-report', [
+            'logo' => ExportLogoHelper::logoDataUri(),
+            'therapist' => [
+                'name' => (string) ($therapist?->fullName() ?? ''),
+                'clinicAddress' => self::text($profile?->clinic_address),
+                'license' => self::text($profile?->license_nb),
+                'email' => self::text($therapist?->email),
+            ],
             'sessionNumber' => $sessionNumber,
             'totalSessions' => $totalSessions,
-            'therapist' => $injury?->therapist,
-            'therapistProfile' => $injury?->therapist?->therapistProfile,
-            'logoDataUri' => ExportLogoHelper::logoDataUri(),
-        ])->setPaper('A4', 'portrait');
+            'caseTitle' => self::text($injury?->title),
+            'patientName' => trim(implode(' ', array_filter([
+                $patientUser?->first_name,
+                $patientUser?->middle_name,
+                $patientUser?->last_name,
+            ]))),
+            'dateOfBirth' => $patientUser?->date_of_birth ? Carbon::parse($patientUser->date_of_birth)->format('M d, Y') : null,
+            'date' => $session->session_date ? Carbon::parse($session->session_date)->format('M d, Y') : null,
+            'durationMinutes' => $session->duration_minutes !== null ? (int) $session->duration_minutes : null,
+            'painBefore' => $session->pain_level_before !== null ? (int) $session->pain_level_before : null,
+            'painAfter' => $session->pain_level_after !== null ? (int) $session->pain_level_after : null,
+            'exercises' => $session->sessionExercises->map(static fn (SessionExercise $row): array => [
+                'name' => self::text($row->exercise?->name),
+                'sets' => $row->sets !== null ? (int) $row->sets : null,
+                'reps' => $row->reps !== null ? (int) $row->reps : null,
+                'durationSeconds' => $row->duration_seconds !== null ? (int) $row->duration_seconds : null,
+                'equipment' => self::text($row->eequipment),
+                'notes' => self::text($row->notes),
+            ])->values()->all(),
+            'note' => filled($session->notes) ? (string) $session->notes : null,
+        ], 'en');
+    }
+
+    private static function text(mixed $value): ?string
+    {
+        $text = trim((string) ($value ?? ''));
+
+        return $text === '' ? null : $text;
     }
 
     /**

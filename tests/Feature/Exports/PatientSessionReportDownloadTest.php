@@ -15,6 +15,8 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 
+require_once __DIR__.'/Support/PdfContractCases.php';
+
 function sessionReportTherapist(): array
 {
     $user = User::factory()->therapist()->create();
@@ -188,21 +190,24 @@ it('renders a session PDF with exercises and pain values via the render action',
         'notes' => 'Slow tempo',
     ]);
 
-    $pdf = app(RenderPatientSessionReportAction::class)->execute($session->fresh());
-    $html = $pdf->getDomPDF()->outputHtml();
+    // The labels, "50 min", "7/10" and the rest are written by resources/js/print/PatientSessionReport.tsx
+    // (resources/js/renderer/registry/print-patient-session-report.test.ts).
+    $bytes = app(RenderPatientSessionReportAction::class)->execute($session->fresh());
+    $render = pdfLastRender();
 
-    expect($html)
-        ->toContain('Session report')
-        ->toContain('Session 2 of 2')
-        ->toContain('Tinker Case Title')
-        ->toContain('50 min')
-        ->toContain('7/10')
-        ->toContain('4/10')
-        ->toContain('Completed')
-        ->toContain('Tinker Quad Set')
-        ->toContain('Resistance band')
-        ->toContain('Tinker therapist note content')
-        ->toContain('PT-9988');
+    expect($bytes)->toStartWith('%PDF-')
+        ->and($render['template'])->toBe('patient-session-report')
+        ->and($render['props'])->toMatchArray([
+            'sessionNumber' => 2,
+            'totalSessions' => 2,
+            'caseTitle' => 'Tinker Case Title',
+            'durationMinutes' => 50,
+            'painBefore' => 7,
+            'painAfter' => 4,
+            'note' => 'Tinker therapist note content',
+        ])
+        ->and($render['props']['therapist']['license'])->toBe('PT-9988')
+        ->and($render['props']['exercises'][0])->toMatchArray(['name' => 'Tinker Quad Set', 'equipment' => 'Resistance band']);
 });
 
 it('renders null pain values without zero placeholders in the PDF', function (): void {
@@ -218,12 +223,10 @@ it('renders null pain values without zero placeholders in the PDF', function ():
         'pain_level_after' => null,
     ]);
 
-    $html = app(RenderPatientSessionReportAction::class)
-        ->execute($session)
-        ->getDomPDF()
-        ->outputHtml();
+    app(RenderPatientSessionReportAction::class)->execute($session);
 
-    expect($html)->not->toContain('0/10');
+    // A null level prints a dash, never 0/10 (print-patient-session-report.test.ts).
+    expect(pdfLastRender()['props'])->toMatchArray(['painBefore' => null, 'painAfter' => null]);
 });
 
 it('renders a session with zero exercises without error', function (): void {
@@ -237,10 +240,8 @@ it('renders a session with zero exercises without error', function (): void {
         'session_date' => now()->toDateString(),
     ]);
 
-    $html = app(RenderPatientSessionReportAction::class)
-        ->execute($session)
-        ->getDomPDF()
-        ->outputHtml();
+    app(RenderPatientSessionReportAction::class)->execute($session);
 
-    expect($html)->toContain('No exercises assigned for this session.');
+    // The empty line itself: print-patient-session-report.test.ts.
+    expect(pdfLastRender()['props']['exercises'])->toBe([]);
 });

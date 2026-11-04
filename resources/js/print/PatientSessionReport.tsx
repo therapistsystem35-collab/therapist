@@ -1,0 +1,138 @@
+import { z } from 'zod';
+import { useT } from '@/lib/i18n/I18nProvider';
+import { DocumentHeader, FooterConfidential, Logo, PrintLayout, PrintSection } from './PrintLayout';
+import { PrintTable } from './components/PrintTable';
+import { CaseHeading, formatPain, formatSeconds, PrintEmpty, PrintLines, PrintNote, PrintStatCards } from './parts';
+
+/**
+ * The patient portal's single-session report (App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction).
+ * Dates come formatted; numbers come raw and are written here. Never a session's private notes beyond
+ * the therapist note the patient may see.
+ */
+const nullableText = z.string().nullable();
+
+export const patientSessionReportSchema = z.object({
+  logo: z.string(),
+  therapist: z.object({ name: z.string(), clinicAddress: nullableText, license: nullableText, email: nullableText }),
+  sessionNumber: z.number().int(),
+  totalSessions: z.number().int(),
+  caseTitle: nullableText,
+  patientName: z.string(),
+  dateOfBirth: nullableText,
+  date: nullableText,
+  durationMinutes: z.number().int().nullable(),
+  painBefore: z.number().int().nullable(),
+  painAfter: z.number().int().nullable(),
+  exercises: z.array(
+    z.object({
+      name: nullableText,
+      sets: z.number().int().nullable(),
+      reps: z.number().int().nullable(),
+      durationSeconds: z.number().int().nullable(),
+      equipment: nullableText,
+      notes: nullableText,
+    }),
+  ),
+  note: nullableText,
+});
+
+export type PatientSessionReportProps = z.infer<typeof patientSessionReportSchema>;
+
+export const patientSessionReportFixture: PatientSessionReportProps = {
+  logo: '',
+  therapist: { name: 'Maya Haddad', clinicAddress: 'Hamra Street, Beirut', license: 'PT-9988', email: 'maya@example.test' },
+  sessionNumber: 2,
+  totalSessions: 3,
+  caseTitle: 'Left knee rehabilitation',
+  patientName: 'Rana علي Saleh',
+  dateOfBirth: 'Mar 04, 1990',
+  date: 'Jul 20, 2026',
+  durationMinutes: 45,
+  painBefore: 6,
+  painAfter: 3,
+  exercises: [{ name: 'Wall squat hold', sets: 3, reps: 12, durationSeconds: 90, equipment: 'Resistance band', notes: 'Slow tempo' }],
+  note: 'Tolerated the loading well',
+};
+
+export function PatientSessionReport(props: PatientSessionReportProps) {
+  const { t } = useT();
+  const dash = t('print.common.dash');
+  const date = props.date ?? dash;
+  const or = (value: string | number | null): string => (value === null || value === '' ? dash : String(value));
+
+  return (
+    <PrintLayout
+      title={t('print.session_report.document_title', { date })}
+      header={
+        <DocumentHeader
+          logo={props.logo !== '' ? <Logo src={props.logo} /> : undefined}
+          clinic={{ name: or(props.therapist.name), lines: props.therapist.clinicAddress !== null ? [props.therapist.clinicAddress] : [] }}
+          title={t('print.session_report.label')}
+          meta={[t('print.session_report.position', { number: props.sessionNumber, total: props.totalSessions })]}
+        />
+      }
+      footer={
+        <FooterConfidential
+          start={t('print.session_report.footer')}
+          end={
+            <PrintLines
+              lines={[
+                or(props.therapist.name),
+                ...(props.therapist.license !== null ? [t('print.common.license', { number: props.therapist.license })] : []),
+                ...(props.therapist.email !== null ? [props.therapist.email] : []),
+              ]}
+            />
+          }
+        />
+      }
+    >
+      <CaseHeading
+        title={props.caseTitle ?? t('print.common.untitled_case')}
+        meta={[props.patientName !== '' ? props.patientName : dash, props.dateOfBirth !== null ? t('print.common.dob', { date: props.dateOfBirth }) : null]}
+      />
+
+      <PrintSection title={t('print.session_report.overview')}>
+        <PrintStatCards
+          cards={[
+            { key: 'date', label: t('print.session_report.date'), value: date },
+            { key: 'duration', label: t('print.session_report.duration'), value: props.durationMinutes !== null ? t('print.common.minutes', { count: props.durationMinutes }) : dash },
+            { key: 'before', label: t('print.session_report.pain_before'), value: formatPain(t, props.painBefore) },
+            { key: 'after', label: t('print.session_report.pain_after'), value: formatPain(t, props.painAfter) },
+            { key: 'status', label: t('print.session_report.status'), value: t('print.session_report.completed') },
+          ]}
+        />
+      </PrintSection>
+
+      <PrintSection title={t('print.session_report.exercises')}>
+        {props.exercises.length > 0 ? (
+          <PrintTable
+            columns={[
+              { key: 'name', header: t('print.session_report.exercise') },
+              { key: 'sets', header: t('print.session_report.sets') },
+              { key: 'reps', header: t('print.session_report.reps') },
+              { key: 'duration', header: t('print.session_report.duration') },
+              { key: 'equipment', header: t('print.session_report.equipment') },
+              { key: 'notes', header: t('print.session_report.notes') },
+            ]}
+            rows={props.exercises.map((row) => ({
+              name: or(row.name),
+              sets: or(row.sets),
+              reps: or(row.reps),
+              duration: formatSeconds(t, row.durationSeconds),
+              equipment: or(row.equipment),
+              notes: or(row.notes),
+            }))}
+          />
+        ) : (
+          <PrintEmpty>{t('print.session_report.no_exercises')}</PrintEmpty>
+        )}
+      </PrintSection>
+
+      {props.note !== null ? (
+        <PrintSection title={t('print.session_report.therapist_note')}>
+          <PrintNote>{props.note}</PrintNote>
+        </PrintSection>
+      ) : null}
+    </PrintLayout>
+  );
+}

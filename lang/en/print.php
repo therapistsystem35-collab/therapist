@@ -2,6 +2,37 @@
 
 // React print templates (resources/js/print), printed to PDF by the renderer.
 return [
+    'common' => [
+        'dash' => '—',
+        'seconds' => ':count sec',
+        'minutes' => ':count min',
+        'minutes_seconds' => ':minutes min :seconds sec',
+        'pain' => ':level/10',
+        'dob' => 'DOB :date',
+        'license' => 'License: :number',
+        'untitled_case' => 'Untitled case',
+    ],
+    'session_report' => [
+        'document_title' => 'Session report · :date',
+        'label' => 'Session report',
+        'position' => 'Session :number of :total',
+        'overview' => 'Session overview',
+        'date' => 'Date',
+        'duration' => 'Duration',
+        'pain_before' => 'Pain before',
+        'pain_after' => 'Pain after',
+        'status' => 'Status',
+        'completed' => 'Completed',
+        'exercises' => 'Exercises',
+        'exercise' => 'Exercise',
+        'sets' => 'Sets',
+        'reps' => 'Reps',
+        'equipment' => 'Equipment',
+        'notes' => 'Notes',
+        'no_exercises' => 'No exercises assigned for this session.',
+        'therapist_note' => 'Therapist note',
+        'footer' => "This session report is generated on demand from your therapist's records.",
+    ],
     'income_statement' => [
         'document_title' => 'TheraLink Income Statement',
         'title' => 'Income Statement',

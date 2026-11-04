@@ -84,10 +84,8 @@ final class GeneratePatientExportAction
             throw new RuntimeException('Session report export target is invalid.');
         }
 
-        $pdf = $this->sessionReportAction->execute($session);
-
         return [
-            'contents' => $pdf->output(),
+            'contents' => $this->sessionReportAction->execute($session),
             'file_name' => 'session-report-'.$sessionId.'-'.now()->format('Y-m-d').'.pdf',
             'mime_type' => 'application/pdf',
         ];

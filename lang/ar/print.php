@@ -2,6 +2,37 @@
 
 // React print templates (resources/js/print), printed to PDF by the renderer.
 return [
+    'common' => [
+        'dash' => '—',
+        'seconds' => ':count ث',
+        'minutes' => ':count د',
+        'minutes_seconds' => ':minutes د :seconds ث',
+        'pain' => ':level/10',
+        'dob' => 'تاريخ الميلاد :date',
+        'license' => 'رقم الترخيص: :number',
+        'untitled_case' => 'حالة بلا عنوان',
+    ],
+    'session_report' => [
+        'document_title' => 'تقرير الجلسة · :date',
+        'label' => 'تقرير الجلسة',
+        'position' => 'الجلسة :number من :total',
+        'overview' => 'ملخص الجلسة',
+        'date' => 'التاريخ',
+        'duration' => 'المدة',
+        'pain_before' => 'الألم قبل',
+        'pain_after' => 'الألم بعد',
+        'status' => 'الحالة',
+        'completed' => 'مكتملة',
+        'exercises' => 'التمارين',
+        'exercise' => 'التمرين',
+        'sets' => 'المجموعات',
+        'reps' => 'التكرارات',
+        'equipment' => 'المعدات',
+        'notes' => 'ملاحظات',
+        'no_exercises' => 'لا توجد تمارين لهذه الجلسة.',
+        'therapist_note' => 'ملاحظة المعالج',
+        'footer' => 'يُنشأ تقرير الجلسة هذا عند الطلب من سجلات معالجك.',
+    ],
     'income_statement' => [
         'document_title' => 'بيان الدخل من TheraLink',
         'title' => 'بيان الدخل',
