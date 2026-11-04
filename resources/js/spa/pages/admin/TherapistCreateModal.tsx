@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Checkbox } from '@/components/common/Checkbox';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Field } from '@/components/common/Field';
 import { FormFieldError } from '@/components/common/FormFieldError';
 import { Input } from '@/components/common/Input';
@@ -84,6 +85,7 @@ export function TherapistCreateModal({
   const plans = options.data?.plans ?? [];
   const plan = plans.find((item) => item.id === fields.plan_id) ?? null;
   const phoneCountries = countries.length > 0 ? countries : (options.data?.phone_countries ?? []);
+  const optionsFailed = options.isError && options.data === undefined;
 
   const create = useMutation({
     mutationFn: async () => {
@@ -124,7 +126,10 @@ export function TherapistCreateModal({
       busy={create.isPending}
       submitLabel="Create therapist"
       busyLabel="Saving…"
-      onSubmit={() => create.mutate()}
+      onSubmit={() => {
+        if (optionsFailed) return;
+        create.mutate();
+      }}
       onClose={() => {
         if (create.isPending) return;
         setFields(BLANK);
@@ -176,21 +181,25 @@ export function TherapistCreateModal({
             onChange={(event) => set('password_confirmation', event.target.value)}
           />
         </Field>
-        <Field id="at-plan" label={t('admin.therapist_create_modal.subscription_plan')} required error={errors.plan_id}>
-          <Select
-            required
-            invalid={errors.plan_id !== undefined}
-            value={fields.plan_id}
-            onChange={(event) => setFields((current) => ({ ...current, plan_id: event.target.value, duration_months: '' }))}
-          >
-            <option value="">{t('admin.therapist_create_modal.select_a_plan')}</option>
-            {plans.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        {optionsFailed ? (
+          <ErrorState size="compact" onRetry={() => void options.refetch()} retrying={options.isFetching} />
+        ) : (
+          <Field id="at-plan" label={t('admin.therapist_create_modal.subscription_plan')} required error={errors.plan_id}>
+            <Select
+              required
+              invalid={errors.plan_id !== undefined}
+              value={fields.plan_id}
+              onChange={(event) => setFields((current) => ({ ...current, plan_id: event.target.value, duration_months: '' }))}
+            >
+              <option value="">{t('admin.therapist_create_modal.select_a_plan')}</option>
+              {plans.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
         <Field id="at-duration" label={t('admin.therapist_create_modal.duration')} required error={errors.duration_months}>
           <Select
             required

@@ -4,6 +4,7 @@ import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Cluster, Stack } from '@/components/common/layout/layout';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { Text } from '@/components/common/Text';
@@ -43,6 +44,7 @@ export function BriefDiff({ patientId, caseId }: { patientId: string; caseId: st
     queryFn: async () => (await api.get<{ data: DiffPayload }>(`${basePath(patientId, caseId)}/diff`)).data.data,
   });
 
+  if (diff.isError && !diff.data) return <ErrorState size="compact" onRetry={() => void diff.refetch()} retrying={diff.isFetching} />;
   if (diff.isLoading || !diff.data) return <Text tone="muted">{t('physio.case_brief_history.comparing')}</Text>;
   if (!diff.data.has_snapshot) {
     return <EmptyState size="compact" title={t('physio.case_brief_history.no_snapshot')} description={t('physio.case_brief_history.no_snapshot_body')} />;
@@ -112,6 +114,8 @@ export function BriefHistory({ patientId, caseId, items }: { patientId: string; 
               <Text tone="muted">{entry.data.when}</Text>
               <SectionCards sections={entry.data.sections} />
             </>
+          ) : entry.isError ? (
+            <ErrorState size="compact" onRetry={() => void entry.refetch()} retrying={entry.isFetching} />
           ) : null}
         </>
       ) : items.length === 0 ? (

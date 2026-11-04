@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import { EyeIcon, FunnelIcon, Icon, LayersIcon, PlusIcon, SparklesIcon, SquarePenIcon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -15,40 +13,10 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { PricingCard } from '@/components/common/PricingCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
-import { queryKeys } from '../../lib/api/queryKeys';
+import { useSavePlan, useSubscriptionPlans, useUpdateAddon, type Addon, type PlanCard, type PlanEdit } from '@/lib/api/admin/subscriptionPlans';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
-
-type PlanEdit = {
-  name: string;
-  price: string;
-  max_patients: number;
-  max_storage_gb: number;
-  desc: string;
-  is_active: boolean;
-  has_1_month: boolean;
-  has_12_month: boolean;
-  duration_days: number | null;
-  features: Record<string, unknown>;
-};
-type Plan = {
-  id: string;
-  name: string;
-  desc: string;
-  price_label: string;
-  storage_label: string;
-  max_patients: number;
-  is_active: boolean;
-  has_1_month: boolean;
-  has_12_month: boolean;
-  edit: PlanEdit;
-};
-type Addon = { id: string; name: string; addon_key: string; is_active: boolean; price: string; price_label: string };
-type List = { data: Plan[]; meta: { has_any: boolean }; addons: Addon[] };
 
 const blankPlan = (): PlanEdit => ({
   name: '', price: '', max_patients: 100, max_storage_gb: 1, desc: '', is_active: true, has_1_month: true, has_12_month: false, duration_days: null, features: {},
@@ -56,20 +24,15 @@ const blankPlan = (): PlanEdit => ({
 
 export function SubscriptionPlansPage() {
   usePageMeta({ title: 'Subscription Plans', breadcrumbs: [{ url: null, label: 'Subscription Plans' }] });
-  const queryClient = useQueryClient();
   const [status, setStatus] = useState('all');
   const [billing, setBilling] = useState('all');
   const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState<Plan | null>(null);
+  const [editing, setEditing] = useState<PlanCard | null>(null);
   const [addon, setAddon] = useState<Addon | null>(null);
 
-  const list = useQuery({
-    queryKey: queryKeys.admin.subscriptionPlans(status, billing),
-    queryFn: async () => (await api.get<List>('/admin/subscription-plans', { params: { status, billing } })).data,
-  });
+  const list = useSubscriptionPlans({ status, billing });
   const rows = list.data?.data ?? [];
   const hasAny = list.data?.meta.has_any ?? false;
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['admin', 'subscription-plans'] });
 
   return (
     <Page>
@@ -182,26 +145,23 @@ export function SubscriptionPlansPage() {
         )}
       </div>
 
-      <PlanModal open={creating} title={t('admin.subscription_plans.add_plan')} initial={blankPlan()} onClose={() => setCreating(false)} onSaved={() => { setCreating(false); refresh(); }} />
-      <PlanModal open={editing !== null} title={t('admin.subscription_plans.edit_plan')} planId={editing?.id} initial={editing?.edit ?? blankPlan()} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); }} />
-      <AddonModal addon={addon} onClose={() => setAddon(null)} onSaved={refresh} />
+      <PlanModal open={creating} title={t('admin.subscription_plans.add_plan')} initial={blankPlan()} onClose={() => setCreating(false)} />
+      <PlanModal open={editing !== null} title={t('admin.subscription_plans.edit_plan')} planId={editing?.id} initial={editing?.edit ?? blankPlan()} onClose={() => setEditing(null)} />
+      <AddonModal addon={addon} onClose={() => setAddon(null)} />
     </Page>
   );
 }
 
-function PlanModal({ open, title, planId, initial, onClose, onSaved }: { open: boolean; title: string; planId?: string; initial: PlanEdit; onClose: () => void; onSaved: () => void }) {
+function PlanModal({ open, title, planId, initial, onClose }: { open: boolean; title: string; planId?: string; initial: PlanEdit; onClose: () => void }) {
   const [fields, setFields] = useState(initial);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const save = useSavePlan(planId);
+  const errors = save.fieldErrors;
+  const close = () => { save.reset(); onClose(); };
   const prefix = planId ? 'edit' : 'add';
   useEffect(() => {
-    if (open) { setFields(initial); setErrors({}); }
+    if (open) setFields(initial);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, planId]);
-  const save = useMutation({
-    mutationFn: async () => planId ? api.put(`/admin/subscription-plans/${encodeURIComponent(planId)}`, fields) : api.post('/admin/subscription-plans', fields),
-    onSuccess: () => { toast({ title: planId ? 'Subscription plan updated successfully' : 'Subscription plan created successfully', status: 'success' }); onSaved(); },
-    onError: (error) => setErrors(fieldErrors(error)),
-  });
   const set = (patch: Partial<PlanEdit>) => setFields((current) => ({ ...current, ...patch }));
 
   return (
@@ -213,8 +173,8 @@ function PlanModal({ open, title, planId, initial, onClose, onSaved }: { open: b
       busy={save.isPending}
       busyLabel="Saving…"
       submitLabel="Save changes"
-      onClose={onClose}
-      onSubmit={() => save.mutate()}
+      onClose={close}
+      onSubmit={() => save.mutate(fields, { onSuccess: close })}
     >
       <div className="grid gap-3 md:grid-cols-2">
         <Field id={`${prefix}-tier-name`} label={t('admin.subscription_plans.plan_name')} required error={errors.name}>
@@ -244,7 +204,7 @@ function PlanModal({ open, title, planId, initial, onClose, onSaved }: { open: b
   );
 }
 
-function AddonModal({ addon, onClose, onSaved }: { addon: Addon | null; onClose: () => void; onSaved: () => void }) {
+function AddonModal({ addon, onClose }: { addon: Addon | null; onClose: () => void }) {
   const [price, setPrice] = useState('');
   const [active, setActive] = useState(true);
   const [shownAddon, setShownAddon] = useState<Addon | null>(null);
@@ -252,11 +212,7 @@ function AddonModal({ addon, onClose, onSaved }: { addon: Addon | null; onClose:
     setShownAddon(addon);
     if (addon) { setPrice(addon.price); setActive(addon.is_active); }
   }
-  const save = useMutation({
-    mutationFn: async () => api.put(`/admin/subscription-plans/addons/${encodeURIComponent(addon!.id)}`, { price, is_active: active }),
-    onSuccess: () => { toast({ title: 'Add-on updated successfully', status: 'success' }); onClose(); onSaved(); },
-    onError: (error) => toast({ title: 'Could not update the add-on', body: axiosMessage(error), status: 'danger' }),
-  });
+  const save = useUpdateAddon();
   return (
     <FormModal
       title={t('admin.subscription_plans.edit_add_on_pricing')}
@@ -267,7 +223,7 @@ function AddonModal({ addon, onClose, onSaved }: { addon: Addon | null; onClose:
       busyLabel="Saving…"
       submitLabel="Save changes"
       onClose={onClose}
-      onSubmit={() => save.mutate()}
+      onSubmit={() => addon && save.mutate({ id: addon.id, price, is_active: active }, { onSuccess: onClose })}
     >
       <div className="flex flex-col gap-3">
         <p>{addon?.name}</p>
@@ -278,14 +234,4 @@ function AddonModal({ addon, onClose, onSaved }: { addon: Addon | null; onClose:
       </div>
     </FormModal>
   );
-}
-
-function fieldErrors(error: unknown): Record<string, string> {
-  const out = axiosFieldErrors(error);
-  if (!isAxiosError(error) || error.response?.status !== 422) {
-    toast({ title: 'Could not save the plan', status: 'danger' });
-    return {};
-  }
-  toast({ title: 'Please fix the highlighted fields', body: Object.values(out).slice(0, 4).join('\n'), status: 'danger' });
-  return out;
 }

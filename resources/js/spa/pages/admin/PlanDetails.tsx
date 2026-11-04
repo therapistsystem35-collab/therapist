@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { ClipboardListIcon, EyeIcon, Icon, PlusIcon, SquarePenIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
@@ -21,75 +19,28 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import {
+  useCreateDiscount,
+  useDeletePlan,
+  usePlanDetails,
+  useSavePlan,
+  useToggleDiscount,
+  type DiscountForm,
+  type DiscountRow,
+  type PlanEdit,
+  type SubscriptionRow,
+} from '@/lib/api/admin/subscriptionPlans';
+import type { Option } from '@/lib/api/types';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
-type PlanEdit = {
-  name: string;
-  price: string;
-  max_patients: number;
-  max_storage_gb: number;
-  desc: string;
-  is_active: boolean;
-  has_1_month: boolean;
-  has_12_month: boolean;
-  duration_days: number | null;
-  features: Record<string, unknown>;
-};
-type SubscriptionRow = {
-  therapist_name: string;
-  therapist_email: string;
-  plan_name: string;
-  total_price: string;
-  discount: string;
-  created_at: string;
-  cancelled_at: string;
-  notes: string;
-};
-type DiscountRow = {
-  id: string;
-  type: string;
-  type_label: string;
-  value: string;
-  is_active: boolean;
-  status_label: string;
-  billing_periods: string;
-  expiry_date: string;
-  is_expired: boolean;
-  created_at: string;
-};
-type Details = {
-  id: string;
-  name: string;
-  price_label: string;
-  is_active: boolean;
-  max_patients: number;
-  storage_label: string;
-  billing_periods: string;
-  desc: string;
-  can_delete: boolean;
-  edit: PlanEdit;
-  subscriptions: SubscriptionRow[];
-  discounts: DiscountRow[];
-  meta: {
-    discount_total: number;
-    has_active_discount: boolean;
-    discount_types: Array<{ value: string; label: string }>;
-    subscriptions: { total: number; per_page: number; current_page: number; has_more: boolean };
-  };
-};
-
-const blankDiscount = () => ({ discount_type: 'percentage', discount_value: '', is_active: true, expiry_date: '', has_1_month: true, has_12_month: false });
+const blankDiscount = (): DiscountForm => ({ discount_type: 'percentage', discount_value: '', is_active: true, expiry_date: '', has_1_month: true, has_12_month: false });
 
 export function PlanDetailsPage() {
   const [params] = useSearchParams();
   const planId = params.get('plan_id') ?? '';
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const [type, setType] = useState('all');
   const [status, setStatus] = useState('all');
   const [subscriptionPage, setSubscriptionPage] = useState(1);
@@ -106,29 +57,14 @@ export function PlanDetailsPage() {
     setSubscriptionPage(1);
   }
 
-  const details = useQuery({
-    queryKey: queryKeys.admin.planDetails(planId, type, status, subscriptionPage),
-    enabled: planId !== '',
-    queryFn: async () => (await api.get<{ data: Details }>(`/admin/subscription-plans/${encodeURIComponent(planId)}/details`, {
-      params: { type, status, subscriptions_page: subscriptionPage },
-    })).data.data,
-  });
+  const details = usePlanDetails(planId, { type, status, subscriptionsPage: subscriptionPage });
   const plan = details.data;
   usePageMeta({
     title: plan?.name || 'Plan details',
     breadcrumbs: [{ url: '/admin-dashboard/subscription-plans', label: 'Subscription Plans' }, { url: null, label: plan?.name || 'Plan details' }],
   });
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['admin', 'tier-details', planId] });
-  const remove = useMutation({
-    mutationFn: async () => api.delete(`/admin/subscription-plans/${encodeURIComponent(planId)}`),
-    onSuccess: () => { toast({ title: 'Subscription plan deleted', status: 'success' }); void navigate('/admin-dashboard/subscription-plans'); },
-    onError: (error) => toast({ title: 'Could not delete the plan', body: messageOf(error), status: 'danger' }),
-  });
-  const setActive = useMutation({
-    mutationFn: async (row: DiscountRow) => api.patch(`/admin/subscription-plans/${encodeURIComponent(planId)}/discounts/${encodeURIComponent(row.id)}`, { is_active: !row.is_active }),
-    onSuccess: (_data, row) => { toast({ title: row.is_active ? 'Discount deactivated' : 'Discount activated', status: 'success' }); setToggle(null); refresh(); },
-    onError: (error) => toast({ title: 'Cannot activate this discount', body: messageOf(error), status: 'danger' }),
-  });
+  const remove = useDeletePlan(planId);
+  const setActive = useToggleDiscount(planId);
 
   const blocked = toggle !== null && !toggle.is_active && (toggle.is_expired || (plan?.meta.has_active_discount ?? false));
   const blockReason = toggle?.is_expired
@@ -271,15 +207,15 @@ export function PlanDetailsPage() {
         </div>
       ) : null}
 
-      <EditPlanModal open={editing} planId={planId} initial={plan?.edit} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); refresh(); }} />
-      <DiscountModal open={adding} planId={planId} types={plan?.meta.discount_types ?? []} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); refresh(); }} />
+      <EditPlanModal open={editing} planId={planId} initial={plan?.edit} onClose={() => setEditing(false)} />
+      <DiscountModal open={adding} planId={planId} types={plan?.meta.discount_types ?? []} onClose={() => setAdding(false)} />
       <ViewModal title={t('admin.plan_details.subscription')} open={subscription !== null} onClose={() => setSubscription(null)} rows={subscription ? [['Therapist', subscription.therapist_name], ['Email', subscription.therapist_email], ['Plan', subscription.plan_name], ['Total price', subscription.total_price], ['Discount', subscription.discount], ['Created', subscription.created_at], ['Cancelled at', subscription.cancelled_at]] : []} notes={subscription?.notes} />
       <ViewModal title={t('admin.plan_details.discount')} open={discount !== null} onClose={() => setDiscount(null)} rows={discount ? [['Type', discount.type_label], ['Value', discount.value], ['Status', discount.status_label], ['Expiry date', discount.expiry_date], ['Billing periods', discount.billing_periods], ['Created', discount.created_at]] : []} />
-      <ConfirmModal title={t('admin.plan_details.delete_subscription_plan')} subtitle={plan ? `Remove ${plan.name} permanently.` : ''} dialogId="delete-subscription-plan" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)} onConfirm={() => remove.mutate()} confirmLabel="Delete plan" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="danger">
+      <ConfirmModal title={t('admin.plan_details.delete_subscription_plan')} subtitle={plan ? `Remove ${plan.name} permanently.` : ''} dialogId="delete-subscription-plan" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)} onConfirm={() => remove.mutate(undefined, { onSuccess: () => void navigate('/admin-dashboard/subscription-plans') })} confirmLabel="Delete plan" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="danger">
         <p>{t('admin.plan_details.are_you_sure_you_want_to_delete')}<strong>{plan?.name}</strong>?</p>
         <p>{t('admin.plan_details.you_can_only_delete_a_plan_when_no_therapist')}</p>
       </ConfirmModal>
-      <ConfirmModal title={t('admin.plan_details.update_discount_status')} subtitle="Confirm before changing this discount's availability." dialogId="toggle-discount-status" open={toggle !== null} locked={setActive.isPending} onClose={() => setToggle(null)} onConfirm={() => toggle && setActive.mutate(toggle)} confirmDisabled={setActive.isPending}>
+      <ConfirmModal title={t('admin.plan_details.update_discount_status')} subtitle="Confirm before changing this discount's availability." dialogId="toggle-discount-status" open={toggle !== null} locked={setActive.isPending} onClose={() => setToggle(null)} onConfirm={() => toggle && setActive.mutate(toggle, { onSuccess: () => setToggle(null) })} confirmDisabled={setActive.isPending}>
         <p>{blocked ? 'This discount cannot be activated' : toggle?.is_active ? 'Deactivate the discount' : 'Activate the discount'} <strong>{toggle?.type_label} · {toggle?.value}</strong>.</p>
         <p>{blocked ? blockReason : toggle?.is_active ? 'Subscribers will no longer be able to use it.' : 'It will become available to subscribers immediately.'}</p>
       </ConfirmModal>
@@ -287,23 +223,20 @@ export function PlanDetailsPage() {
   );
 }
 
-function EditPlanModal({ open, planId, initial, onClose, onSaved }: { open: boolean; planId: string; initial?: PlanEdit; onClose: () => void; onSaved: () => void }) {
+function EditPlanModal({ open, planId, initial, onClose }: { open: boolean; planId: string; initial?: PlanEdit; onClose: () => void }) {
   const [fields, setFields] = useState<PlanEdit | null>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [synced, setSynced] = useState<{ open: boolean; initial?: PlanEdit } | null>(null);
   if (synced === null || synced.open !== open || synced.initial !== initial) {
     setSynced({ open, initial });
-    if (open && initial) { setFields(initial); setErrors({}); }
+    if (open && initial) setFields(initial);
   }
-  const save = useMutation({
-    mutationFn: async () => api.put(`/admin/subscription-plans/${encodeURIComponent(planId)}`, fields),
-    onSuccess: () => { toast({ title: 'Subscription plan updated successfully', status: 'success' }); onSaved(); },
-    onError: (error) => setErrors(fieldErrors(error, 'Could not save the plan')),
-  });
+  const save = useSavePlan(planId);
+  const errors = save.fieldErrors;
+  const close = () => { save.reset(); onClose(); };
   if (!fields) return <FormModal title={t('admin.plan_details.edit_plan')} dialogId="edit-tier-details" open={false} onClose={onClose}><span /></FormModal>;
   const set = (patch: Partial<PlanEdit>) => setFields((current) => current ? { ...current, ...patch } : current);
   return (
-    <FormModal title={t('admin.plan_details.edit_plan')} dialogId="edit-tier-details" open={open} locked={save.isPending} busy={save.isPending} busyLabel="Saving…" submitLabel="Save changes" onClose={onClose} onSubmit={() => save.mutate()}>
+    <FormModal title={t('admin.plan_details.edit_plan')} dialogId="edit-tier-details" open={open} locked={save.isPending} busy={save.isPending} busyLabel="Saving…" submitLabel="Save changes" onClose={close} onSubmit={() => save.mutate(fields, { onSuccess: close })}>
       <div className="grid gap-3 md:grid-cols-2">
         <Field id="pd-name" label={t('admin.plan_details.plan_name')} required error={errors.name}><Input id="pd-name" required value={fields.name} onChange={(event) => set({ name: event.target.value })} /></Field>
         <Field id="pd-price" label={t('admin.plan_details.price')} required error={errors.price}><Input id="pd-price" required inputMode="decimal" value={fields.price} onChange={(event) => set({ price: event.target.value })} /></Field>
@@ -319,22 +252,19 @@ function EditPlanModal({ open, planId, initial, onClose, onSaved }: { open: bool
   );
 }
 
-function DiscountModal({ open, planId, types, onClose, onSaved }: { open: boolean; planId: string; types: Array<{ value: string; label: string }>; onClose: () => void; onSaved: () => void }) {
+function DiscountModal({ open, planId, types, onClose }: { open: boolean; planId: string; types: Option[]; onClose: () => void }) {
   const [fields, setFields] = useState(blankDiscount());
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [wasOpen, setWasOpen] = useState(false);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) { setFields(blankDiscount()); setErrors({}); }
+    if (open) setFields(blankDiscount());
   }
-  const save = useMutation({
-    mutationFn: async () => api.post(`/admin/subscription-plans/${encodeURIComponent(planId)}/discounts`, fields),
-    onSuccess: () => { toast({ title: 'Discount created successfully', status: 'success' }); onSaved(); },
-    onError: (error) => setErrors(fieldErrors(error, 'Could not create the discount')),
-  });
-  const set = (patch: Partial<ReturnType<typeof blankDiscount>>) => setFields((current) => ({ ...current, ...patch }));
+  const save = useCreateDiscount(planId);
+  const errors = save.fieldErrors;
+  const close = () => { save.reset(); onClose(); };
+  const set = (patch: Partial<DiscountForm>) => setFields((current) => ({ ...current, ...patch }));
   return (
-    <FormModal title={t('admin.plan_details.add_discount')} dialogId="add-discount" open={open} locked={save.isPending} busy={save.isPending} busyLabel="Adding…" submitLabel="Add discount" onClose={onClose} onSubmit={() => save.mutate()}>
+    <FormModal title={t('admin.plan_details.add_discount')} dialogId="add-discount" open={open} locked={save.isPending} busy={save.isPending} busyLabel="Adding…" submitLabel="Add discount" onClose={close} onSubmit={() => save.mutate(fields, { onSuccess: close })}>
       <div className="grid gap-3 md:grid-cols-2">
         <Field id="pd-discount-type" label={t('admin.plan_details.type')} required>
           <Select id="pd-discount-type" required value={fields.discount_type} onChange={(event) => set({ discount_type: event.target.value })}>
@@ -369,30 +299,4 @@ function ViewModal({ title, open, onClose, rows, notes }: { title: string; open:
       </div>
     </FormModal>
   );
-}
-
-function messageOf(error: unknown): string {
-  if (!isAxiosError(error)) return '';
-  const bag = error.response?.data?.errors;
-  if (bag && typeof bag === 'object') {
-    const first = Object.values(bag as Record<string, string[]>)[0]?.[0];
-    if (typeof first === 'string') return first;
-  }
-  return String(error.response?.data?.message ?? '');
-}
-
-function fieldErrors(error: unknown, title: string): Record<string, string> {
-  if (!isAxiosError(error) || error.response?.status !== 422) {
-    toast({ title, status: 'danger' });
-    return {};
-  }
-  const bag = error.response.data?.errors;
-  const out: Record<string, string> = {};
-  if (bag && typeof bag === 'object') {
-    for (const [key, messages] of Object.entries(bag as Record<string, string[]>)) {
-      if (typeof messages[0] === 'string') out[key] = messages[0];
-    }
-  }
-  toast({ title: 'Please fix the highlighted fields', body: Object.values(out).slice(0, 4).join('\n'), status: 'danger' });
-  return out;
 }

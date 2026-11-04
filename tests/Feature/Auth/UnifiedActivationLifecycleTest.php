@@ -13,7 +13,6 @@ use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 
 function unifiedActivationTherapistDto(?string $password = null): CreateTherapistDTO
@@ -60,50 +59,7 @@ beforeEach(function (): void {
 });
 
 describe('Unified activation lifecycle', function (): void {
-    it('stamps account_claimed_at on therapist first login', function (): void {
-        Carbon::setTestNow('2026-06-25 10:00:00');
-
-        $therapist = User::factory()->therapist()->create([
-            'email' => 'unified.therapist@theralink.test',
-            'password' => bcrypt('password'),
-            'account_claimed_at' => null,
-            'is_active' => true,
-        ]);
-
-        TherapistProfile::factory()->physicalTherapist()->create([
-            'user_id' => $therapist->id,
-            'subscription_ends_at' => now()->addDays(30),
-        ]);
-
-        $this->post('/login', withTurnstile([
-            'email' => 'unified.therapist@theralink.test',
-            'password' => 'password',
-        ]))->assertRedirect('/physio-dashboard');
-
-        expect($therapist->fresh()->account_claimed_at?->toDateTimeString())->toBe('2026-06-25 10:00:00');
-
-        Carbon::setTestNow();
-    });
-
-    it('stamps account_claimed_at on patient first login', function (): void {
-        Carbon::setTestNow('2026-06-25 10:00:00');
-
-        $patient = User::factory()->patient()->create([
-            'phone' => '+96171234001',
-            'password' => bcrypt('password'),
-            'account_claimed_at' => null,
-            'is_active' => true,
-        ]);
-
-        $this->post('/login', withTurnstile([
-            'email' => '+96171234001',
-            'password' => 'password',
-        ]))->assertRedirect('/patient-dashboard');
-
-        expect($patient->fresh()->account_claimed_at?->toDateTimeString())->toBe('2026-06-25 10:00:00');
-
-        Carbon::setTestNow();
-    });
+    // The first-login account_claimed_at stamp: AccountClaimedAtTest.
 
     it('blocks forgot-password when account_claimed_at is null', function (): void {
         $therapist = User::factory()->therapist()->create([

@@ -12,6 +12,7 @@ import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
@@ -323,19 +324,23 @@ export function ContactSubmissionsPage() {
         {(enquiry !== 'all' || dateActive) ? ' with active filters' : null}
       </p>
 
-      <DataTable
-        columns={columns}
-        rows={rows}
-        rowKey={(row) => row.id}
-        loading={list.isPending || list.isFetching}
-        empty={
-          <EmptyState
-            icon={InboxIcon}
-            title={filtered ? 'No submissions match your filters' : 'No contact submissions yet'}
-            description={filtered ? 'Try adjusting your search or filters.' : 'New public contact enquiries will appear here.'}
-          />
-        }
-      />
+      {list.isError && !list.data ? (
+        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          loading={list.isPending || list.isFetching}
+          empty={
+            <EmptyState
+              icon={InboxIcon}
+              title={filtered ? 'No submissions match your filters' : 'No contact submissions yet'}
+              description={filtered ? 'Try adjusting your search or filters.' : 'New public contact enquiries will appear here.'}
+            />
+          }
+        />
+      )}
 
       {meta && meta.last_page > 1 ? (
         <Pagination

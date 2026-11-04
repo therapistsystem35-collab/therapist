@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -122,13 +122,14 @@ export function BlogPostFormPage() {
   const [markdown, setMarkdown] = useState('');
   const [ready, setReady] = useState(!editing);
 
-  useEffect(() => {
-    if (!existing.data) {
-      return;
+  const [formSource, setFormSource] = useState<typeof existing.data>(undefined);
+  if (existing.data !== formSource) {
+    setFormSource(existing.data);
+    if (existing.data) {
+      setForm({ ...EMPTY, ...existing.data.data, faqs: existing.data.data.faqs ?? [], inline_images: existing.data.data.inline_images ?? [] });
+      setReady(true);
     }
-    setForm({ ...EMPTY, ...existing.data.data, faqs: existing.data.data.faqs ?? [], inline_images: existing.data.data.inline_images ?? [] });
-    setReady(true);
-  }, [existing.data]);
+  }
 
   const patch = (partial: Partial<PostForm>) => setForm((current) => ({ ...current, ...partial }));
 

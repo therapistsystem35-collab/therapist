@@ -8,6 +8,7 @@ import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
@@ -62,12 +63,10 @@ export function SystemErrorsPage() {
     queryFn: async () => (await api.get<ErrorPayload>('/admin/system-errors', { params: { search: debounced || undefined, page } })).data,
   });
 
-  useEffect(() => {
-    const current = list.data?.meta.current_page;
-    if (current !== undefined && current !== page) {
-      setPage(current);
-    }
-  }, [list.data?.meta.current_page, page]);
+  const serverPage = list.data?.meta.current_page;
+  if (serverPage !== undefined && serverPage !== page) {
+    setPage(serverPage);
+  }
 
   const remove = useMutation({
     mutationFn: async (id: string) => (await api.delete<{ title: string }>(`/admin/system-errors/${encodeURIComponent(id)}`)).data,
@@ -125,19 +124,23 @@ export function SystemErrorsPage() {
 
       <Toolbar search={<SearchInput value={search} placeholder={t('admin.system_errors.search_message_or_url')} onChange={setSearch} />} />
 
-      <DataTable
-        columns={columns}
-        rows={rows}
-        rowKey={(row) => row.id}
-        loading={list.isPending || list.isFetching}
-        empty={
-          <EmptyState
-            title={filtered ? 'No matching system errors' : 'No system errors recorded yet'}
-            description={filtered ? 'Try a different search term.' : 'Uncaught exceptions and operational failures will appear here.'}
-            icon={TriangleAlertIcon}
-          />
-        }
-      />
+      {list.isError && list.data === undefined ? (
+        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          loading={list.isPending || list.isFetching}
+          empty={
+            <EmptyState
+              title={filtered ? 'No matching system errors' : 'No system errors recorded yet'}
+              description={filtered ? 'Try a different search term.' : 'Uncaught exceptions and operational failures will appear here.'}
+              icon={TriangleAlertIcon}
+            />
+          }
+        />
+      )}
 
       {meta && meta.last_page > 1 ? (
         <Pagination

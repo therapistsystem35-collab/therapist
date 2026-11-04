@@ -38,10 +38,12 @@ export const queryKeys = {
     exerciseImport: (search: string) => ['admin', 'exercise-import', search] as const,
     templates: ['admin', 'templates'] as const,
     templateOptions: ['admin', 'templates', 'options'] as const,
-    subscriptionPlans: (status: string, billing: string) => ['admin', 'subscription-plans', status, billing] as const,
+    /** Prefix of every subscription-plan key: invalidating it refreshes the list, the preview and plan details. */
+    subscriptionPlansRoot: ['admin', 'subscription-plans'] as const,
+    subscriptionPlans: (status: string, billing: string) => ['admin', 'subscription-plans', 'list', status, billing] as const,
     subscriptionPlanPreview: ['admin', 'subscription-plans', 'preview'] as const,
     planDetails: (id: string, type: string, status: string, subscriptionsPage: number) =>
-      ['admin', 'plan-details', id, type, status, subscriptionsPage] as const,
+      ['admin', 'subscription-plans', 'details', id, type, status, subscriptionsPage] as const,
     billing: (filters: { search: string; status: string; plan: string; order: string; page: number }) =>
       ['admin', 'billing', filters] as const,
     whishPay: (externalId: string) => ['admin', 'whish-pay', externalId] as const,

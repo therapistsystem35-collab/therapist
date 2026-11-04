@@ -156,6 +156,32 @@ test('react has no hardcoded strings left', function (): void {
     expect(reactOnlyDebtCounts()['hardcoded_strings'])->toBe(0);
 });
 
+test('hardcoded copy props in the spa stay at or below their ceiling', function (): void {
+    $count = reactOnlyDebtCounts()['hardcoded_props'];
+    $ceiling = reactOnlyDebtCeilings()['hardcoded_props'];
+
+    expect($count)->toBeLessThanOrEqual(
+        $ceiling,
+        "hardcoded_props went up to {$count} (ceiling {$ceiling}). Put new copy in lang/{en,ar} and read it with t().",
+    );
+});
+
+test('the hardcoded props patterns catch copy, not keys or enum values', function (): void {
+    $source = <<<'TSX'
+        <PageHeader title={t('admin.x')} subtitle="Review enquiries received here." />
+        <Button busy={saving} busyLabel="Saving…" variant="primary">{t('admin.save')}</Button>
+        <Badge tone={row.active ? 'success' : 'neutral'} label={row.active ? 'Active' : 'Inactive'} />
+        <Card title={tr('health_profile')} hint={t('admin.hint', { name })} />
+        <ConfirmModal variant={confirm === 'delete' ? 'danger' : 'confirm'} />
+        toast({ title: 'Contact submission deleted', status: 'success' });
+        const columns = [{ key: 'name', header: 'Contact' }, { key: 'status', header: t('admin.status') }];
+        clientToast('Export CSV queued', body, 'pending');
+        <Field label={`Across ${count} accounts`} />
+        TSX;
+
+    expect(reactOnlyHardcodedPropsIn($source))->toBe(6);
+});
+
 /**
  * Dotted key paths of a lang file ("nav.logo_alt").
  *

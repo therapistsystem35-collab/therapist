@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
+import { ErrorState } from '@/components/common/ErrorState';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
@@ -48,9 +49,20 @@ export function SeedsPage() {
 
   const loading = catalog.isPending;
 
+  const header = <PageHeader title={t('admin.seeds.seeds')} subtitle="Run catalog seeders for staging and production. Each action is idempotent and requires confirmation." />;
+
+  if (catalog.isError && catalog.data === undefined) {
+    return (
+      <Page>
+        {header}
+        <ErrorState onRetry={() => void catalog.refetch()} retrying={catalog.isFetching} />
+      </Page>
+    );
+  }
+
   return (
     <Page>
-      <PageHeader title={t('admin.seeds.seeds')} subtitle="Run catalog seeders for staging and production. Each action is idempotent and requires confirmation." />
+      {header}
       {loading ? (
         <SectionOverlay show message="Loading seeds…" />
       ) : (

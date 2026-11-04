@@ -108,6 +108,7 @@ function useHeroScene() {
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const [thread, setThread] = useState<{ d: string; width: number; height: number } | null>(null);
   const [walking, setWalking] = useState(false);
+  const threaded = thread !== null;
 
   useEffect(() => {
     const visual = visualRef.current;
@@ -198,7 +199,7 @@ function useHeroScene() {
 
   useEffect(() => {
     const path = pathRef.current;
-    if (!walking || thread === null || path === null || reducedMotion() || typeof path.animate !== 'function') {
+    if (!walking || !threaded || path === null || reducedMotion() || typeof path.animate !== 'function') {
       return;
     }
 
@@ -220,7 +221,7 @@ function useHeroScene() {
 
     return () => draw.cancel();
     // The walk plays once; later layouts (resize) only move the path.
-  }, [walking]);
+  }, [walking, threaded]);
 
   return { visualRef, backgroundRef, pathRef, cardRefs, thread, walking };
 }

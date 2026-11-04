@@ -1,19 +1,15 @@
 import { useState } from 'react';
 import { Icon, LayersIcon, TagIcon } from '@/components/common/icons';
-import { useQuery } from '@tanstack/react-query';
 import { Badge } from '@/components/common/Badge';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { PricingCard } from '@/components/common/PricingCard';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import { useSubscriptionPlanPreview } from '@/lib/api/admin/subscriptionPlans';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
-
-type Period = { available: boolean; has_discount: boolean; base_total_label: string; discounted_total_label: string; discount?: { label: string; expiry_label: string } | null };
-type Plan = { id: string; name: string; desc: string; monthly_price_label: string; max_patients: number; max_storage_label: string; periods: Record<string, Period> };
 
 export function SubscriptionPlansViewModePage() {
   usePageMeta({
@@ -21,17 +17,25 @@ export function SubscriptionPlansViewModePage() {
     breadcrumbs: [{ url: '/admin-dashboard/subscription-plans', label: 'Subscription Plans' }, { url: null, label: 'View mode' }],
   });
   const [months, setMonths] = useState(1);
-  const preview = useQuery({
-    queryKey: queryKeys.admin.subscriptionPlanPreview,
-    queryFn: async () => (await api.get<{ data: { periods: number[]; plans: Plan[] } }>('/admin/subscription-plans/preview')).data.data,
-  });
+  const preview = useSubscriptionPlanPreview();
   const periods = preview.data?.periods ?? [1, 12];
   const plans = preview.data?.plans ?? [];
   const periodLabel = months === 1 ? '1 month' : `${months} months`;
 
+  const header = <PageHeader title={t('admin.subscription_plans_view_mode.view_mode')} subtitle="How active plans look for a selected billing period." />;
+
+  if (preview.isError && preview.data === undefined) {
+    return (
+      <Page>
+        {header}
+        <ErrorState onRetry={() => void preview.refetch()} retrying={preview.isFetching} />
+      </Page>
+    );
+  }
+
   return (
     <Page>
-      <PageHeader title={t('admin.subscription_plans_view_mode.view_mode')} subtitle="How active plans look for a selected billing period." />
+      {header}
       <SegmentedControl
         label={t('admin.subscription_plans_view_mode.billing_period')}
         value={String(months)}

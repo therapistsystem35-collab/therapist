@@ -6,6 +6,7 @@ import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
+import { ErrorState } from '@/components/common/ErrorState';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { SettingsSection } from '@/components/common/SettingsSection';
 import { Text } from '@/components/common/Text';
@@ -73,12 +74,16 @@ export function CategoriesPanel() {
             {t('physio.settings_categories_tab.add_category')}
           </Button>
         </div>
-        <DataTable
-          columns={columns}
-          rows={[...custom, ...preview, ...(showLocked ? overflow : [])]}
-          loading={categories.isPending}
-          rowKey={(row) => row.id}
-        />
+        {categories.isError && !categories.data ? (
+          <ErrorState size="compact" onRetry={() => void categories.refetch()} retrying={categories.isFetching} />
+        ) : (
+          <DataTable
+            columns={columns}
+            rows={[...custom, ...preview, ...(showLocked ? overflow : [])]}
+            loading={categories.isPending}
+            rowKey={(row) => row.id}
+          />
+        )}
         {overflow.length > 0 && (
           <Cluster>
             <Button variant="secondary" type="button" onClick={() => setShowLocked((current) => !current)}>{showLocked ? 'Show fewer' : `Show ${overflow.length} more`}</Button>

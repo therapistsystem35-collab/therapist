@@ -15,6 +15,7 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
@@ -105,6 +106,7 @@ export function PatientsPage() {
   const meta = list.data?.meta;
   const stats = list.data?.stats;
   const filtered = applied.search !== '' || applied.therapist !== '' || applied.caseStatus !== 'all' || applied.accountStatus !== 'all';
+  const listFailed = list.isError && list.data === undefined;
 
   const columns: DataTableColumn<Row>[] = [
     {
@@ -202,12 +204,14 @@ export function PatientsPage() {
         }
       />
 
-      <StatGrid>
-        <StatCard label={t('admin.patients.total_patients')} value={(stats?.total ?? 0).toLocaleString()} delta="All patients on the platform" icon={<Icon icon={UsersIcon} size="md" />} />
-        <StatCard label={t('admin.patients.active_accounts')} value={(stats?.active ?? 0).toLocaleString()} delta="Can log in to the portal" tone="success" icon={<Icon icon={UsersIcon} size="md" />} />
-        <StatCard label={t('admin.patients.open_cases')} value={(stats?.open ?? 0).toLocaleString()} delta="At least one active injury" tone="primary" icon={<Icon icon={UsersIcon} size="md" />} />
-        <StatCard label={t('admin.patients.closed_cases')} value={(stats?.closed ?? 0).toLocaleString()} delta="No active injuries" icon={<Icon icon={UsersIcon} size="md" />} />
-      </StatGrid>
+      {listFailed ? null : (
+        <StatGrid>
+          <StatCard label={t('admin.patients.total_patients')} value={(stats?.total ?? 0).toLocaleString()} delta="All patients on the platform" icon={<Icon icon={UsersIcon} size="md" />} />
+          <StatCard label={t('admin.patients.active_accounts')} value={(stats?.active ?? 0).toLocaleString()} delta="Can log in to the portal" tone="success" icon={<Icon icon={UsersIcon} size="md" />} />
+          <StatCard label={t('admin.patients.open_cases')} value={(stats?.open ?? 0).toLocaleString()} delta="At least one active injury" tone="primary" icon={<Icon icon={UsersIcon} size="md" />} />
+          <StatCard label={t('admin.patients.closed_cases')} value={(stats?.closed ?? 0).toLocaleString()} delta="No active injuries" icon={<Icon icon={UsersIcon} size="md" />} />
+        </StatGrid>
+      )}
 
       <Toolbar
         search={
@@ -252,20 +256,24 @@ export function PatientsPage() {
         }
       />
 
-      <DataTable
-        columns={columns}
-        rows={rows}
-        rowKey={(row) => row.id ?? row.email}
-        loading={list.isFetching}
-        empty={
-          <EmptyState
-            size="compact"
-            icon={UsersIcon}
-            title={t('admin.patients.no_patients_found')}
-            description={filtered ? 'Try adjusting your filters.' : 'Add a patient to get started.'}
-          />
-        }
-      />
+      {listFailed ? (
+        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id ?? row.email}
+          loading={list.isFetching}
+          empty={
+            <EmptyState
+              size="compact"
+              icon={UsersIcon}
+              title={t('admin.patients.no_patients_found')}
+              description={filtered ? 'Try adjusting your filters.' : 'Add a patient to get started.'}
+            />
+          }
+        />
+      )}
 
       {meta ? (
         <Pagination
@@ -312,11 +320,15 @@ export function PatientsPage() {
         confirmLabel="Delete account"
         busy={hardMutation.isPending}
         busyLabel="Deleting…"
-        confirmDisabled={hardText !== 'DELETE' || (deletion.data?.requires_guardian_ack && !guardianAck) || hardMutation.isPending}
+        confirmDisabled={hardText !== 'DELETE' || (deletion.isError && deletion.data === undefined) || (deletion.data?.requires_guardian_ack && !guardianAck) || hardMutation.isPending}
         variant="danger"
       >
         <p>{t('admin.patients.delete_2')}<strong>{hard?.name}</strong>{t('admin.patients.and_the_records_listed_below')}</p>
-        <ul>{(deletion.data?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
+        {deletion.isError && deletion.data === undefined ? (
+          <ErrorState size="compact" onRetry={() => void deletion.refetch()} retrying={deletion.isFetching} />
+        ) : (
+          <ul>{(deletion.data?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
+        )}
         {deletion.data?.requires_guardian_ack ? (
           <Checkbox checked={guardianAck} onCheckedChange={(checked) => setGuardianAck(checked)} label={t('admin.patients.this_person_is_a_guardian_of_other_patients')} />
         ) : null}
@@ -396,6 +408,9 @@ function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose:
         <Field id="add-therapist" label={t('admin.patients.therapist')}>
           <Input id="add-therapist" value={therapistQuery} onChange={(event) => { setTherapistQuery(event.target.value); setTherapistId(''); }} placeholder={t('admin.patients.search_by_name')} />
         </Field>
+        {suggestions.isError && suggestions.data === undefined && therapistId === '' ? (
+          <ErrorState size="compact" onRetry={() => void suggestions.refetch()} retrying={suggestions.isFetching} />
+        ) : null}
         {(suggestions.data ?? []).length > 0 && therapistId === '' ? (
           <ul className="flex flex-col gap-1">
             {(suggestions.data ?? []).map((item) => (

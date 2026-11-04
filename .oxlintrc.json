@@ -9,8 +9,8 @@
 
     // Baseline: these already had hits when Oxlint was added (count in each note). CI fails only on
     // errors; switch a rule back to "error" once its hits are fixed.
-    "react/exhaustive-deps": "warn", // baseline: 7 existing
-    "react/set-state-in-effect": "warn", // baseline: 33 existing
+    "react/exhaustive-deps": "error",
+    "react/set-state-in-effect": "error",
     "react/refs": "warn", // baseline: 9 existing
     "react/immutability": "warn", // baseline: 7 existing
     "react/purity": "warn", // baseline: 6 existing

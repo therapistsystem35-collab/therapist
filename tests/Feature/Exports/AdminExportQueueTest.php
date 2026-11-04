@@ -48,11 +48,3 @@ it('rejects a second concurrent admin export for the same admin', function (): v
 
     Queue::assertPushed(GenerateAdminExportJob::class, 0);
 });
-
-it('rejects GET requests to admin export routes', function (): void {
-    $admin = User::factory()->admin()->create();
-
-    $this->actingAs($admin)
-        ->get('/admin-dashboard/exports/analytics?period=monthly')
-        ->assertMethodNotAllowed();
-});

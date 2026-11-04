@@ -16,6 +16,7 @@ import { Alert } from '@/components/common/Alert';
 import { Badge } from '@/components/common/Badge';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
@@ -23,6 +24,7 @@ import { Tabs } from '@/components/common/Tabs';
 import { Text } from '@/components/common/Text';
 import { api } from '../../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
+import { httpStatus } from '../../../lib/api/errorPolicy';
 import { queryKeys } from '../../../lib/api/queryKeys';
 import { formatTelInputDisplay, type PhoneCountryOption } from '../../../lib/phone';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
@@ -192,6 +194,11 @@ export function SubjectiveInfoPage(): ReactNode {
 
   if (query.isPending) {
     return <Page><Text tone="muted">{t('physio.patients_subjective_info_page.loading_subjective_info')}</Text></Page>;
+  }
+
+  const failedStatus = httpStatus(query.error);
+  if (!data && query.isError && failedStatus !== 403 && failedStatus !== 404) {
+    return <Page><ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} /></Page>;
   }
 
   if (!data) {

@@ -19,11 +19,13 @@ declare(strict_types=1);
 | hardcoded_strings  JSX text with a letter, and literal placeholder|title|aria-label|
 |                    alt|label|description="…" props, in resources/js/**\/*.tsx (not *.test.tsx;
 |                    TypeScript `> & T<`, `> | T<`, ternaries and `> extends` are not text)
-| hardcoded_props    the copy hardcoded_strings can't see, in the same files, after t('…') and
-|                    tChoice('…') keys are blanked: literal "…" on other copy props (subtitle,
-|                    *Label, *Title, …), '…' literals inside a copy prop's {…}, copy keys in
-|                    object literals (toast titles, column headers, breadcrumbs) and
-|                    clientToast('…'). One line each; template literals are not counted.
+| hardcoded_props    the copy hardcoded_strings can't see, in resources/js/spa/**\/*.tsx (not
+|                    *.test.tsx), after t('…') and tChoice('…') keys are blanked: literal "…" on
+|                    other copy props (subtitle, *Label, *Title, …), '…' literals inside a copy
+|                    prop's {…}, copy keys in object literals (toast titles, column headers,
+|                    breadcrumbs) and clientToast('…'). A literal is copy when it has a letter
+|                    and a capital or a space (keys and enum values have neither). One line
+|                    each; template literals are not counted.
 |
 */
 
@@ -177,9 +179,10 @@ function reactOnlyHardcodedPropsIn(string $source): int
 
 function reactOnlyHardcodedProps(): int
 {
+    $spa = reactOnlyDebtRoot().'/resources/js/spa/';
     $count = 0;
 
-    foreach (reactOnlyTsxFiles() as $file) {
+    foreach (array_filter(reactOnlyTsxFiles(), static fn (string $file): bool => str_starts_with($file, $spa)) as $file) {
         $count += reactOnlyHardcodedPropsIn((string) file_get_contents($file));
     }
 

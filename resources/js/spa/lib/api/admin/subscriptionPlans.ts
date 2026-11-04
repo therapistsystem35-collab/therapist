@@ -1,0 +1,200 @@
+import { useQuery } from '@tanstack/react-query';
+import { t } from '../../i18n/t';
+import { api } from '../client';
+import { useApiMutation } from '../mutation';
+import { queryKeys } from '../queryKeys';
+import type { Created, Deleted, Option, PageMeta, Updated } from '../types';
+
+/**
+ * Admin subscription plans, add-ons and plan discounts: /api/admin/subscription-plans/*
+ * (AdminSubscriptionPlanController, AdminPlanDetailsController, Resources in
+ * app/Http/Resources/Admin/SubscriptionPlans). Every write refreshes the whole area.
+ */
+
+/** The plan form's values (SubscriptionPlanFormMapper::planToRowPayload without the id). */
+export type PlanEdit = {
+  name: string;
+  price: string;
+  max_patients: number;
+  max_storage_gb: number;
+  desc: string;
+  is_active: boolean;
+  has_1_month: boolean;
+  has_12_month: boolean;
+  duration_days: number | null;
+  features: Record<string, unknown>;
+};
+
+export type PlanCard = {
+  id: string;
+  name: string;
+  desc: string;
+  price_label: string;
+  storage_label: string;
+  max_patients: number;
+  is_active: boolean;
+  has_1_month: boolean;
+  has_12_month: boolean;
+  edit: PlanEdit;
+};
+
+export type Addon = { id: string; name: string; addon_key: string; is_active: boolean; price: string; price_label: string };
+
+export type PlanList = { data: PlanCard[]; meta: { has_any: boolean }; addons: Addon[] };
+
+export type PreviewPeriod = {
+  available: boolean;
+  has_discount: boolean;
+  base_total_label: string;
+  discounted_total_label: string;
+  discount?: { label: string; expiry_label: string } | null;
+};
+
+export type PreviewPlan = {
+  id: string;
+  name: string;
+  desc: string;
+  monthly_price_label: string;
+  max_patients: number;
+  max_storage_label: string;
+  periods: Record<string, PreviewPeriod>;
+};
+
+export type PlanPreview = { periods: number[]; plans: PreviewPlan[] };
+
+export type SubscriptionRow = {
+  therapist_name: string;
+  therapist_email: string;
+  plan_name: string;
+  total_price: string;
+  discount: string;
+  created_at: string;
+  cancelled_at: string;
+  notes: string;
+};
+
+export type DiscountRow = {
+  id: string;
+  type: string;
+  type_label: string;
+  value: string;
+  is_active: boolean;
+  status_label: string;
+  billing_periods: string;
+  expiry_date: string;
+  is_expired: boolean;
+  created_at: string;
+};
+
+export type PlanDetails = {
+  id: string;
+  name: string;
+  price_label: string;
+  is_active: boolean;
+  max_patients: number;
+  storage_label: string;
+  billing_periods: string;
+  desc: string;
+  can_delete: boolean;
+  edit: PlanEdit;
+  subscriptions: SubscriptionRow[];
+  discounts: DiscountRow[];
+  meta: {
+    discount_total: number;
+    has_active_discount: boolean;
+    discount_types: Option[];
+    subscriptions: PageMeta;
+  };
+};
+
+export type DiscountForm = {
+  discount_type: string;
+  discount_value: string;
+  is_active: boolean;
+  expiry_date: string;
+  has_1_month: boolean;
+  has_12_month: boolean;
+};
+
+const BASE = '/admin/subscription-plans';
+const planUrl = (planId: string) => `${BASE}/${encodeURIComponent(planId)}`;
+const refreshArea = [queryKeys.admin.subscriptionPlansRoot] as const;
+
+export function useSubscriptionPlans(filters: { status: string; billing: string }) {
+  return useQuery({
+    queryKey: queryKeys.admin.subscriptionPlans(filters.status, filters.billing),
+    queryFn: async () => (await api.get<PlanList>(BASE, { params: filters })).data,
+  });
+}
+
+export function useSubscriptionPlanPreview() {
+  return useQuery({
+    queryKey: queryKeys.admin.subscriptionPlanPreview,
+    queryFn: async () => (await api.get<{ data: PlanPreview }>(`${BASE}/preview`)).data.data,
+  });
+}
+
+export function usePlanDetails(planId: string, filters: { type: string; status: string; subscriptionsPage: number }) {
+  return useQuery({
+    queryKey: queryKeys.admin.planDetails(planId, filters.type, filters.status, filters.subscriptionsPage),
+    enabled: planId !== '',
+    queryFn: async () => (await api.get<{ data: PlanDetails }>(`${planUrl(planId)}/details`, {
+      params: { type: filters.type, status: filters.status, subscriptions_page: filters.subscriptionsPage },
+    })).data.data,
+  });
+}
+
+/** Creates a plan, or updates `planId`. */
+export function useSavePlan(planId?: string) {
+  return useApiMutation({
+    mutationFn: async (fields: PlanEdit) => (planId
+      ? (await api.put<Updated>(planUrl(planId), fields)).data
+      : (await api.post<Created>(BASE, fields)).data),
+    invalidates: refreshArea,
+    success: planId ? t('admin.subscription_plans.toasts.plan_updated') : t('admin.subscription_plans.toasts.plan_created'),
+    failure: t('admin.subscription_plans.toasts.plan_save_failed'),
+    form: true,
+  });
+}
+
+export function useDeletePlan(planId: string) {
+  return useApiMutation({
+    mutationFn: async () => (await api.delete<Deleted>(planUrl(planId))).data,
+    invalidates: refreshArea,
+    success: t('admin.subscription_plans.toasts.plan_deleted'),
+    failure: t('admin.subscription_plans.toasts.plan_delete_failed'),
+  });
+}
+
+export function useUpdateAddon() {
+  return useApiMutation({
+    mutationFn: async ({ id, ...fields }: { id: string; price: string; is_active: boolean }) =>
+      (await api.put<Updated>(`${BASE}/addons/${encodeURIComponent(id)}`, fields)).data,
+    invalidates: refreshArea,
+    success: t('admin.subscription_plans.toasts.addon_updated'),
+    failure: t('admin.subscription_plans.toasts.addon_update_failed'),
+  });
+}
+
+export function useCreateDiscount(planId: string) {
+  return useApiMutation({
+    mutationFn: async (fields: DiscountForm) => (await api.post<Created>(`${planUrl(planId)}/discounts`, fields)).data,
+    invalidates: refreshArea,
+    success: t('admin.subscription_plans.toasts.discount_created'),
+    failure: t('admin.subscription_plans.toasts.discount_create_failed'),
+    form: true,
+  });
+}
+
+/** Flips one discount on or off. */
+export function useToggleDiscount(planId: string) {
+  return useApiMutation({
+    mutationFn: async (row: DiscountRow) =>
+      (await api.patch<Updated>(`${planUrl(planId)}/discounts/${encodeURIComponent(row.id)}`, { is_active: !row.is_active })).data,
+    invalidates: refreshArea,
+    success: (row) => (row.is_active
+      ? t('admin.subscription_plans.toasts.discount_deactivated')
+      : t('admin.subscription_plans.toasts.discount_activated')),
+    failure: t('admin.subscription_plans.toasts.discount_update_failed'),
+  });
+}

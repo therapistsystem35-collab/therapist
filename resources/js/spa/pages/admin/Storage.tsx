@@ -10,6 +10,7 @@ import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
@@ -76,6 +77,7 @@ export function StoragePage() {
 
   const data = list.data?.data;
   const rows = data?.therapists ?? [];
+  const listFailed = list.isError && list.data === undefined;
 
   const columns: DataTableColumn<StorageRow>[] = [
     {
@@ -134,24 +136,30 @@ export function StoragePage() {
     <Page>
       <PageHeader title={t('admin.storage.storage')} subtitle="Monitor file storage usage across all therapists." />
 
-      <StatGrid>
-        <StatCard label={t('admin.storage.total_used')} value={data?.total_used_label ?? '0 B'} delta={`Across ${data?.total_therapists ?? 0} therapists`} icon={<Icon icon={ServerIcon} size="md" />} />
-        <StatCard label={t('admin.storage.near_limit')} value={String(data?.near_limit_count ?? 0)} delta="Utilization above 80%" tone="warning" />
-        <StatCard label={t('admin.storage.at_limit')} value={String(data?.at_limit_count ?? 0)} delta="Utilization above 95%" tone="danger" />
-      </StatGrid>
+      {listFailed ? null : (
+        <StatGrid>
+          <StatCard label={t('admin.storage.total_used')} value={data?.total_used_label ?? '0 B'} delta={`Across ${data?.total_therapists ?? 0} therapists`} icon={<Icon icon={ServerIcon} size="md" />} />
+          <StatCard label={t('admin.storage.near_limit')} value={String(data?.near_limit_count ?? 0)} delta="Utilization above 80%" tone="warning" />
+          <StatCard label={t('admin.storage.at_limit')} value={String(data?.at_limit_count ?? 0)} delta="Utilization above 95%" tone="danger" />
+        </StatGrid>
+      )}
 
       <Toolbar
         search={<SearchInput value={search} placeholder={t('admin.storage.search_by_name_email_phone')} onChange={setSearch} />}
         filters={<Button variant="secondary" type="button" onClick={() => { setSearch(''); setDebounced(''); setPage(1); }}>{t('admin.storage.clear_filters')}</Button>}
       />
 
-      <DataTable
-        columns={columns}
-        rows={rows}
-        rowKey={(row) => row.id}
-        loading={list.isPending || list.isFetching}
-        empty={<EmptyState icon={ServerIcon} title={t('admin.storage.no_therapists_found')} description={t('admin.storage.try_adjusting_your_search')} />}
-      />
+      {listFailed ? (
+        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          loading={list.isPending || list.isFetching}
+          empty={<EmptyState icon={ServerIcon} title={t('admin.storage.no_therapists_found')} description={t('admin.storage.try_adjusting_your_search')} />}
+        />
+      )}
 
       {list.data?.meta ? (
         <Pagination

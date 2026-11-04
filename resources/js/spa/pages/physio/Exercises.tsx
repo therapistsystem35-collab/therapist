@@ -11,6 +11,7 @@ import { Card } from '@/components/common/Card';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuLinkItem } from '@/components/common/DropdownMenu';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
@@ -93,10 +94,13 @@ export function ExercisesPage() {
     const timer = window.setTimeout(() => setDebounced(search), 200);
     return () => window.clearTimeout(timer);
   }, [search]);
-  useEffect(() => {
+  const filterKey = JSON.stringify([debounced, source, bodyArea, muscle, difficulty, status, sort]);
+  const [rowsFilterKey, setRowsFilterKey] = useState(filterKey);
+  if (rowsFilterKey !== filterKey) {
+    setRowsFilterKey(filterKey);
     setPage(1);
     setRows([]);
-  }, [debounced, source, bodyArea, muscle, difficulty, status, sort]);
+  }
 
   const params = {
     page,
@@ -117,17 +121,23 @@ export function ExercisesPage() {
     queryFn: async () => (await api.get<{ data: { edit: ExerciseFields; legacy: ExerciseFields } }>(`/physio/exercises/${encodeURIComponent(editId ?? '')}`)).data.data,
     enabled: editId !== null,
   });
-  useEffect(() => {
+  const [editorSource, setEditorSource] = useState<typeof editor.data>(undefined);
+  if (editor.data !== editorSource) {
+    setEditorSource(editor.data);
     if (editor.data) setEditFields(editor.data.edit);
-  }, [editor.data]);
-  useEffect(() => {
-    if (!list.data) return;
-    setRows((current) => (
-      list.data.meta.current_page === 1
-        ? list.data.data
-        : [...current, ...list.data.data.filter((row) => !current.some((item) => item.id === row.id))]
-    ));
-  }, [list.data]);
+  }
+  const [rowsSource, setRowsSource] = useState<List | undefined>(undefined);
+  if (list.data !== rowsSource) {
+    setRowsSource(list.data);
+    const loaded = list.data;
+    if (loaded) {
+      setRows((current) => (
+        loaded.meta.current_page === 1
+          ? loaded.data
+          : [...current, ...loaded.data.filter((row) => !current.some((item) => item.id === row.id))]
+      ));
+    }
+  }
 
   const catalog = list.data?.catalog ?? EMPTY_CATALOG;
   const stats = list.data?.stats;
@@ -493,7 +503,10 @@ export function ExercisesPage() {
           </div>
         ) : null}
 
-        {!list.isLoading && rows.length === 0 && (stats?.total ?? 0) > 0 ? (
+        {list.isError && rows.length === 0 ? (
+          <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
+        ) : null}
+        {!list.isLoading && !list.isError && rows.length === 0 && (stats?.total ?? 0) > 0 ? (
           <EmptyState
             title={t('physio.exercises.no_exercises_found')}
             description={t('physio.exercises.try_changing_your_search_or_filters_to_see')}
@@ -501,7 +514,7 @@ export function ExercisesPage() {
             actions={advanced ? <Button variant="secondary" type="button" onClick={clearFilters}>{t('physio.exercises.reset_filters')}</Button> : undefined}
           />
         ) : null}
-        {!list.isLoading && rows.length === 0 && (stats?.total ?? 0) === 0 ? (
+        {!list.isLoading && !list.isError && rows.length === 0 && (stats?.total ?? 0) === 0 ? (
           <EmptyState title={t('physio.exercises.no_exercises_found')} description={t('physio.exercises.create_your_first_exercise_using_the_new')} icon={ListIcon} />
         ) : null}
       </div>

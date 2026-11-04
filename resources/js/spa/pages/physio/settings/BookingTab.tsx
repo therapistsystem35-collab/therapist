@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Input } from '@/components/common/Input';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Button } from '@/components/common/Button';
+import { ErrorState } from '@/components/common/ErrorState';
 import { SettingsSection } from '@/components/common/SettingsSection';
 import { api } from '../../../lib/api/client';
 import { axiosMessage } from '../../../lib/api/errors';
@@ -46,7 +47,11 @@ export function BookingPanel() {
   const [copied, setCopied] = useState(false);
   const [blockForm, setBlockForm] = useState<BlockForm>(BLANK_BLOCK);
   const [blockPreview, setBlockPreview] = useState<BlockPreview | null>(null);
-  useEffect(() => { if (booking.data) setForm(booking.data); }, [booking.data]);
+  const [formSource, setFormSource] = useState<BookingPayload | undefined>(undefined);
+  if (booking.data !== formSource) {
+    setFormSource(booking.data);
+    if (booking.data) setForm(booking.data);
+  }
   const save = useMutation({
     mutationFn: async () => api.put('/physio/settings/booking', { form: form?.form, locations: form?.locations, hours: form?.hours }),
     onSuccess: async () => {
@@ -108,7 +113,7 @@ export function BookingPanel() {
     onError: (error) => toast({ title: axiosMessage(error) || 'Could not remove time off', status: 'danger' }),
   });
 
-  if (!form) return null;
+  if (!form) return booking.isError ? <ErrorState size="compact" onRetry={() => void booking.refetch()} retrying={booking.isFetching} /> : null;
 
   const dirty = JSON.stringify({ form: form.form, locations: form.locations, hours: form.hours })
     !== JSON.stringify({ form: booking.data?.form, locations: booking.data?.locations, hours: booking.data?.hours });

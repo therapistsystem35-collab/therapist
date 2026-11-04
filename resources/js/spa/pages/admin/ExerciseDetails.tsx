@@ -16,6 +16,7 @@ import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { DetailHeader } from '@/components/common/layout/DetailHeader';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { FileList } from '@/components/common/FileList';
 import { Page } from '@/components/common/layout/Page';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
@@ -203,16 +204,20 @@ export function ExerciseDetailsPage() {
               />
               <div className="flex flex-col gap-3">
                 <SectionOverlay show={usage.isFetching} message="Loading session usage…" />
-                <DataTable
-                  columns={usageColumns}
-                  rows={usage.data?.rows ?? []}
-                  rowKey={(item, index) => `${item.therapist_name}-${item.date}-${index}`}
-                  empty={
-                    !usage.isFetching ? (
-                      <EmptyState icon={filteredUsage ? SearchIcon : HeartIcon} title={filteredUsage ? 'No rows match the current filters' : 'No session usage yet'} description={filteredUsage ? 'Try adjusting or clearing your filters.' : 'This exercise is not assigned to any workout session yet.'} />
-                    ) : null
-                  }
-                />
+                {usage.isError && !usage.data ? (
+                  <ErrorState size="compact" onRetry={() => void usage.refetch()} retrying={usage.isFetching} />
+                ) : (
+                  <DataTable
+                    columns={usageColumns}
+                    rows={usage.data?.rows ?? []}
+                    rowKey={(item, index) => `${item.therapist_name}-${item.date}-${index}`}
+                    empty={
+                      !usage.isFetching ? (
+                        <EmptyState icon={filteredUsage ? SearchIcon : HeartIcon} title={filteredUsage ? 'No rows match the current filters' : 'No session usage yet'} description={filteredUsage ? 'Try adjusting or clearing your filters.' : 'This exercise is not assigned to any workout session yet.'} />
+                      ) : null
+                    }
+                  />
+                )}
                 {(usage.data?.pagination.last_page ?? 1) > 1 ? (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p>{t('admin.exercise_details.showing')}{usage.data?.pagination.from}–{usage.data?.pagination.to}{t('admin.exercise_details.of')}{usage.data?.pagination.total}</p>
@@ -229,6 +234,8 @@ export function ExerciseDetailsPage() {
           {editing ? <EditModal row={row} onClose={() => setEditing(false)} onSaved={refresh} /> : null}
           <UploadModal open={uploading} exerciseId={id} onClose={() => setUploading(false)} onSaved={refresh} />
         </div>
+      ) : detail.isError ? (
+        <ErrorState onRetry={() => void detail.refetch()} retrying={detail.isFetching} />
       ) : null}
 
       <ConfirmModal title={t('admin.exercise_details.delete_exercise')} dialogId="delete-movement" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)} onConfirm={() => remove.mutate()} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="alert">

@@ -25,6 +25,7 @@ import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Toolbar } from '@/components/common/layout/Toolbar';
@@ -169,12 +170,12 @@ export function SystemActivityPage() {
     })).data,
   });
 
-  useEffect(() => {
-    if (list.data?.meta.fell_back) {
-      setCursor(null);
-      setOffset(0);
-    }
-  }, [list.dataUpdatedAt, list.data?.meta.fell_back]);
+  const [fellBackAt, setFellBackAt] = useState(0);
+  if (list.data?.meta.fell_back && list.dataUpdatedAt !== fellBackAt) {
+    setFellBackAt(list.dataUpdatedAt);
+    setCursor(null);
+    setOffset(0);
+  }
 
   const loading = list.isPending;
   const rows = list.data?.data ?? [];
@@ -187,11 +188,9 @@ export function SystemActivityPage() {
   const rowOffset = meta?.fell_back ? 0 : offset;
   const active = hasActiveFilters({ search: debounced, panel, action, actor, entity, datePreset, appliedFrom, appliedTo });
 
-  useEffect(() => {
-    if (action !== 'all' && actions.length > 0 && !actions.some((option) => option.value === action)) {
-      setAction('all');
-    }
-  }, [actions, action]);
+  if (action !== 'all' && actions.length > 0 && !actions.some((option) => option.value === action)) {
+    setAction('all');
+  }
 
   const choosePanel = (value: string) => {
     setPanel(value);
@@ -307,7 +306,9 @@ export function SystemActivityPage() {
       <div data-ops-activity="" className="flex flex-col gap-4">
         <PageHeader title={t('admin.system_activity.system_activity')} subtitle="Readable business and security events, with technical audit details one click away." />
 
-        {loading ? (
+        {list.isError && list.data === undefined ? (
+          <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
+        ) : loading ? (
           <SectionOverlay show message="Loading activity…" />
         ) : (
           <div className="flex flex-col gap-4" ref={feedRef}>

@@ -111,9 +111,10 @@ it('redirects locked-out therapists from the dashboard to subscription without l
         'is_active' => true,
     ]);
 
+    // Just past the grace period: the lock starts exactly when grace ends.
     TherapistProfile::factory()->physicalTherapist()->create([
         'user_id' => $therapist->id,
-        'subscription_ends_at' => now()->subDays(5),
+        'subscription_ends_at' => now()->subDays(TherapistSubscriptionGuard::POST_EXPIRY_GRACE_DAYS)->subHour(),
     ]);
 
     $this->actingAs($therapist);
@@ -150,6 +151,25 @@ it('returns 403 json for locked-out therapists on physio api routes', function (
         ]);
 
     $this->assertAuthenticatedAs($therapist);
+
+    Carbon::setTestNow();
+});
+
+it('allows physio api routes during post-expiry grace', function (): void {
+    Carbon::setTestNow('2026-06-22 10:00:00');
+
+    $therapist = User::factory()->therapist()->create([
+        'email' => 'api.grace@theralink.test',
+        'password' => bcrypt('password'),
+        'is_active' => true,
+    ]);
+
+    TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $therapist->id,
+        'subscription_ends_at' => now()->subDay(),
+    ]);
+
+    $this->actingAs($therapist)->getJson(route('api.physio.exercises.index'))->assertOk();
 
     Carbon::setTestNow();
 });

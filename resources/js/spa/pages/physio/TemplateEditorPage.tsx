@@ -17,6 +17,7 @@ import { Page } from '@/components/common/layout/Page';
 import { Tabs } from '@/components/common/Tabs';
 import { TemplateResponsesPanel } from './TemplateResponsesPanel';
 import { PageHeader } from '@/components/common/layout/PageHeader';
+import { ErrorState } from '@/components/common/ErrorState';
 import { t } from '@/lib/i18n/t';
 
 type FieldRow = {
@@ -119,6 +120,15 @@ export function TemplateEditorPage() {
 
   const locked = useMemo(() => new Set(source?.locked_field_ids ?? []), [source?.locked_field_ids]);
   usePageMeta({ title: source?.id ? 'Edit template' : 'Create template' });
+
+  if (editor.isError && !source) {
+    return (
+      <Page>
+        <PageHeader title={t('physio.template_editor_page.template')} />
+        <ErrorState onRetry={() => void editor.refetch()} retrying={editor.isFetching} />
+      </Page>
+    );
+  }
 
   if (editor.isLoading || !source) {
     return <p>{t('physio.template_editor_page.loading_template')}</p>;

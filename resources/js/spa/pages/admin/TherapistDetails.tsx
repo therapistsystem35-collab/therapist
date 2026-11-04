@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { DownloadIcon, Icon, SquarePenIcon, Trash2Icon } from '@/components/common/icons';
 import { useSearchParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
@@ -20,6 +20,7 @@ import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
+import { ErrorState } from '@/components/common/ErrorState';
 import { DetailHeader } from '@/components/common/layout/DetailHeader';
 import { Page } from '@/components/common/layout/Page';
 import { Pagination } from '@/components/common/Pagination';
@@ -167,7 +168,6 @@ export function TherapistDetailsPage() {
   if (id === '') {
     return <Page><p>{t('admin.therapist_details.therapist_not_found')}</p></Page>;
   }
-
   const exportStatus = row?.export.status ?? null;
   const exportBusy = exportStatus === 'pending' || exportStatus === 'generating';
 
@@ -208,27 +208,33 @@ export function TherapistDetailsPage() {
         </Card>
       ) : null}
 
-      <StatGrid>
-        <StatCard label={t('admin.therapist_details.total_patients')} value={row?.total_patients ?? '—'} />
-        <StatCard label={t('admin.therapist_details.current_plan')} value={row?.subscription_plan || '—'} />
-      </StatGrid>
+      {detail.isError && row === undefined ? (
+        <ErrorState onRetry={() => void detail.refetch()} retrying={detail.isFetching} />
+      ) : (
+        <>
+          <StatGrid>
+            <StatCard label={t('admin.therapist_details.total_patients')} value={row?.total_patients ?? '—'} />
+            <StatCard label={t('admin.therapist_details.current_plan')} value={row?.subscription_plan || '—'} />
+          </StatGrid>
 
-      <Tabs
-        label={t('admin.therapist_details.therapist_detail_sections')}
-        value={tab}
-        onChange={(next) => setTab(next as Tab)}
-        tabs={[
-          { id: 'profile', label: 'Profile' },
-          { id: 'subscription', label: 'Subscription' },
-          { id: 'quota', label: 'Quota' },
-          { id: 'activity', label: 'Activity' },
-        ]}
-      >
-        {row && tab === 'profile' ? <ProfilePanel row={row} /> : null}
-        {row && tab === 'subscription' ? <SubscriptionPanel id={id} row={row} /> : null}
-        {row && tab === 'quota' ? <QuotaPanel id={id} row={row} /> : null}
-        {row && tab === 'activity' ? <ActivityPanel id={id} row={row} /> : null}
-      </Tabs>
+          <Tabs
+            label={t('admin.therapist_details.therapist_detail_sections')}
+            value={tab}
+            onChange={(next) => setTab(next as Tab)}
+            tabs={[
+              { id: 'profile', label: 'Profile' },
+              { id: 'subscription', label: 'Subscription' },
+              { id: 'quota', label: 'Quota' },
+              { id: 'activity', label: 'Activity' },
+            ]}
+          >
+            {row && tab === 'profile' ? <ProfilePanel row={row} /> : null}
+            {row && tab === 'subscription' ? <SubscriptionPanel id={id} row={row} /> : null}
+            {row && tab === 'quota' ? <QuotaPanel id={id} row={row} /> : null}
+            {row && tab === 'activity' ? <ActivityPanel id={id} row={row} /> : null}
+          </Tabs>
+        </>
+      )}
 
       {row ? <EditModal id={id} row={row} open={editOpen} onClose={() => setEditOpen(false)} /> : null}
 
@@ -351,7 +357,11 @@ function SubscriptionPanel({ id, row }: { id: string; row: Detail }) {
               />
             }
           />
-          <DataTable columns={columns} rows={historyRows} rowKey={(item) => String(item.id)} loading={query.isFetching} />
+          {query.isError && query.data === undefined ? (
+            <ErrorState size="compact" onRetry={() => void query.refetch()} retrying={query.isFetching} />
+          ) : (
+            <DataTable columns={columns} rows={historyRows} rowKey={(item) => String(item.id)} loading={query.isFetching} />
+          )}
           {history ? (
             <Pagination
               variant="footer"
@@ -423,7 +433,11 @@ function QuotaPanel({ id, row }: { id: string; row: Detail }) {
       >
         <div className="flex flex-col gap-3">
           <StatCard label={t('admin.therapist_details.patient_limit')} value={row.patient_limit_breakdown} />
-          <DataTable columns={columns} rows={rows} rowKey={(limit) => limit.id} loading={query.isFetching} />
+          {query.isError && query.data === undefined ? (
+            <ErrorState size="compact" onRetry={() => void query.refetch()} retrying={query.isFetching} />
+          ) : (
+            <DataTable columns={columns} rows={rows} rowKey={(limit) => limit.id} loading={query.isFetching} />
+          )}
           {query.data ? (
             <Pagination
               variant="footer"
@@ -515,11 +529,15 @@ function ActivityPanel({ id, row }: { id: string; row: Detail }) {
             </div>
           )}
         />
-        <StatGrid>
-          <StatCard label={t('admin.therapist_details.activation')} value={query.data?.activation ?? 0} />
-          <StatCard label={t('admin.therapist_details.reminders')} value={query.data?.reminders ?? 0} />
-          <StatCard label={t('admin.therapist_details.total')} value={query.data?.total ?? 0} />
-        </StatGrid>
+        {query.isError && query.data === undefined ? (
+          <ErrorState size="compact" onRetry={() => void query.refetch()} retrying={query.isFetching} />
+        ) : (
+          <StatGrid>
+            <StatCard label={t('admin.therapist_details.activation')} value={query.data?.activation ?? 0} />
+            <StatCard label={t('admin.therapist_details.reminders')} value={query.data?.reminders ?? 0} />
+            <StatCard label={t('admin.therapist_details.total')} value={query.data?.total ?? 0} />
+          </StatGrid>
+        )}
       </div>
     </Card>
   );
@@ -529,9 +547,11 @@ function EditModal({ id, row, open, onClose }: { id: string; row: Detail; open: 
   const queryClient = useQueryClient();
   const [fields, setFields] = useState({ ...row.edit, password: '', password_confirmation: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  useEffect(() => {
+  const [synced, setSynced] = useState<{ open: boolean; row: Detail } | null>(null);
+  if (synced === null || synced.open !== open || synced.row !== row) {
+    setSynced({ open, row });
     if (open) setFields({ ...row.edit, password: '', password_confirmation: '' });
-  }, [open, row]);
+  }
   const countries = useQuery({
     queryKey: queryKeys.admin.therapistOptions,
     enabled: open,
@@ -570,9 +590,13 @@ function EditModal({ id, row, open, onClose }: { id: string; row: Detail; open: 
         <Field id="et-email" label={t('admin.therapist_details.email')} error={errors.email}>
           <Input id="et-email" type="email" value={fields.email} onChange={(event) => setFields({ ...fields, email: event.target.value })} />
         </Field>
-        <Field id="et-phone" label={t('admin.therapist_details.phone')} required error={errors.phone}>
-          <PhoneCountryInput id="et-phone" options={countries.data ?? []} value={fields.phone} onChange={(phone) => setFields({ ...fields, phone })} blurSync error={errors.phone} />
-        </Field>
+        {countries.isError && countries.data === undefined ? (
+          <ErrorState size="compact" onRetry={() => void countries.refetch()} retrying={countries.isFetching} />
+        ) : (
+          <Field id="et-phone" label={t('admin.therapist_details.phone')} required error={errors.phone}>
+            <PhoneCountryInput id="et-phone" options={countries.data ?? []} value={fields.phone} onChange={(phone) => setFields({ ...fields, phone })} blurSync error={errors.phone} />
+          </Field>
+        )}
         <Field id="et-license" label={t('admin.therapist_details.license_number')}>
           <Input id="et-license" value={fields.license_nb} onChange={(event) => setFields({ ...fields, license_nb: event.target.value })} />
         </Field>
@@ -623,12 +647,16 @@ function PlanModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
       onSubmit={() => save.mutate()}
     >
       <div className="flex flex-col gap-3">
-        <Field id="assign-tier-id" label={t('admin.therapist_details.plan')} required>
-          <Select id="assign-tier-id" required value={tierId} onChange={(event) => setTierId(event.target.value)}>
-            <option value="">{t('admin.therapist_details.select_a_plan')}</option>
-            {(options.data ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </Select>
-        </Field>
+        {options.isError && options.data === undefined ? (
+          <ErrorState size="compact" onRetry={() => void options.refetch()} retrying={options.isFetching} />
+        ) : (
+          <Field id="assign-tier-id" label={t('admin.therapist_details.plan')} required>
+            <Select id="assign-tier-id" required value={tierId} onChange={(event) => setTierId(event.target.value)}>
+              <option value="">{t('admin.therapist_details.select_a_plan')}</option>
+              {(options.data ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </Select>
+          </Field>
+        )}
         <Field id="assign-duration" label={t('admin.therapist_details.duration')} required>
           <Select id="assign-duration" required value={duration} onChange={(event) => setDuration(event.target.value)}>
             <option value="">{t('admin.therapist_details.select_a_duration')}</option>

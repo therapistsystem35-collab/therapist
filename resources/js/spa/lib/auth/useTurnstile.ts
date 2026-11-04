@@ -21,8 +21,14 @@ export function useTurnstile(elementId: string, look?: TurnstileLook): { token: 
   const [token, setToken] = useState('');
   const [failed, setFailed] = useState(false);
   const widgetId = useRef<string | null>(null);
+  // `look` is read once, when the widget renders: a new object on every render must not render it again.
+  const lookRef = useRef(look);
   const siteKeyRaw = spaConfig().turnstileSiteKey ?? '';
   const siteKey = spaConfig().turnstileEnabled !== false && siteKeyRaw !== '' ? siteKeyRaw : '';
+
+  useEffect(() => {
+    lookRef.current = look;
+  });
 
   useEffect(() => {
     const element = document.getElementById(elementId);
@@ -50,7 +56,7 @@ export function useTurnstile(elementId: string, look?: TurnstileLook): { token: 
             setToken('');
             setFailed(true);
           },
-        }, look),
+        }, lookRef.current),
       );
     };
 
@@ -85,7 +91,6 @@ export function useTurnstile(elementId: string, look?: TurnstileLook): { token: 
         widgetId.current = null;
       }
     };
-  // `look` is read once, when the widget renders: a new object on every render must not render it again.
   }, [elementId, siteKey]);
 
   return { token, failed };

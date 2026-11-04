@@ -74,6 +74,7 @@ return [
     'request_failed' => [
         'load' => 'Couldn’t load data. Check your connection and try again.',
         'save' => 'That didn’t go through. Please try again.',
+        'fields' => 'Please fix the highlighted fields',
     ],
     'app' => [
         'common_alert' => [

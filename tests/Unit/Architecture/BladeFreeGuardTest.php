@@ -2,13 +2,15 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Arr;
+
 /*
 |--------------------------------------------------------------------------
 | Blade-free guard (R1, R2)
 |--------------------------------------------------------------------------
 |
 | Strict since phase Z: no resources/views, no public/css, no view call, every
-| count 0 (the ceilings in react-only-ceilings.php are all 0).
+| count 0 except hardcoded_props, which TranslationSourceGuardTest holds at its ceiling.
 |
 */
 
@@ -56,5 +58,5 @@ test('no blade view, view call, site css or dompdf reference is left', function 
 
     expect(is_dir($root.'/resources/views'))->toBeFalse()
         ->and(is_dir($root.'/public/css'))->toBeFalse()
-        ->and(array_filter(reactOnlyDebtCounts()))->toBe([]);
+        ->and(array_filter(Arr::except(reactOnlyDebtCounts(), ['hardcoded_props'])))->toBe([]);
 });

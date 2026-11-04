@@ -131,13 +131,17 @@ export function AdminDashboard() {
   const accountRows: OnlineAccount[] = (accounts.data ?? []).map((row, index) => ({ ...row, nb: index + 1 }));
   const accountsFailed = accounts.isError && accounts.data === undefined;
 
+  const header = (
+    <PageHeader
+      title={t('admin.dashboard.admin_dashboard')}
+      subtitle="Central control center for therapists, patients, billing, storage, and platform health."
+    />
+  );
+
   if (dashboard.isError && dashboard.data === undefined) {
     return (
       <Page>
-        <PageHeader
-          title={t('admin.dashboard.admin_dashboard')}
-          subtitle="Central control center for therapists, patients, billing, storage, and platform health."
-        />
+        {header}
         <ErrorState onRetry={() => void dashboard.refetch()} retrying={dashboard.isFetching} />
       </Page>
     );
@@ -145,10 +149,7 @@ export function AdminDashboard() {
 
   return (
     <Page>
-      <PageHeader
-        title={t('admin.dashboard.admin_dashboard')}
-        subtitle="Central control center for therapists, patients, billing, storage, and platform health."
-      />
+      {header}
 
       <div className="min-w-0 w-full">
         <SectionOverlay show={loading} message="Loading dashboard…" />

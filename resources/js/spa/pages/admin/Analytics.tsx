@@ -20,7 +20,7 @@ import {
   TrophyIcon,
   UsersIcon,
 } from '@/components/common/icons';
-import axios, { isAxiosError } from 'axios';
+import { isAxiosError } from 'axios';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -32,12 +32,14 @@ import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { ChartCard } from '@/components/common/ChartCard';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Skeleton } from '@/components/common/Skeleton';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../lib/api/client';
+import { queuePanelExport } from '../../lib/api/queuePanelExport';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
@@ -187,12 +189,23 @@ export function AnalyticsPage() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [sections, setSections] = useState<Payload.AnalyticsSections>({});
   const [loadError, setLoadError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
   const [chartsReady, setChartsReady] = useState(false);
   const [query, setQuery] = useState('');
   const [therapistName, setTherapistName] = useState('');
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [exporting, setExporting] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const params = useMemo(() => paramsOf(applied), [applied]);
+  const [loadedFor, setLoadedFor] = useState({ params, attempt });
+  if (loadedFor.params !== params || loadedFor.attempt !== attempt) {
+    setLoadedFor({ params, attempt });
+    setSections({});
+    setMeta(null);
+    setLoadError('');
+    setLoadFailed(false);
+  }
+  const visibleSuggestions = query.trim() === '' ? [] : suggestions;
 
   useEffect(() => {
     let alive = true;
@@ -210,9 +223,6 @@ export function AnalyticsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setSections({});
-    setMeta(null);
-    setLoadError('');
     window.__adminAnalytics?.destroy();
     (async () => {
       try {
@@ -234,16 +244,16 @@ export function AnalyticsPage() {
         if (controller.signal.aborted) return;
         const text = errorText(error);
         setLoadError(text);
+        setLoadFailed(true);
         if (text) toast({ title: 'Check the analytics filters', body: text, status: 'warning' });
       }
     })();
     return () => controller.abort();
-  }, [params]);
+  }, [params, attempt]);
 
   useEffect(() => {
     const term = query.trim();
     if (term.length < 1) {
-      setSuggestions([]);
       return;
     }
     const timer = window.setTimeout(async () => {
@@ -313,7 +323,7 @@ export function AnalyticsPage() {
                     <Combobox
                       id="spa-metrics-person"
                       width="md"
-                      options={suggestions}
+                      options={visibleSuggestions}
                       getKey={(row) => row.id}
                       value={draft.therapist}
                       valueLabel={therapistName || meta?.selected_therapist || undefined}
@@ -338,6 +348,8 @@ export function AnalyticsPage() {
             {loadError ? <p>{loadError}</p> : null}
           </div>
         </Card>
+
+        {loadFailed && meta === null ? <ErrorState onRetry={() => setAttempt((count) => count + 1)} /> : null}
 
         <nav className="flex flex-wrap gap-2" aria-label={t('admin.analytics.analytics_sections')} data-aa-nav="">
           {NAV.map(([anchor, text]) => (

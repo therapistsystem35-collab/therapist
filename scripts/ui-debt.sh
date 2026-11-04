@@ -30,6 +30,8 @@
 #                    tests/Support/ReactOnlyDebt.php) plus composer.json
 # hardcoded_strings  JSX text with a letter, and literal placeholder|title|
 #                    aria-label|alt|label|description="…" props, in resources/js/**/*.tsx
+# hardcoded_props    copy hardcoded_strings can't see, in resources/js/spa/**/*.tsx
+#                    (see tests/Support/ReactOnlyDebt.php); held at a ceiling, not 0
 #
 # Requires GNU grep (grep -P).
 
@@ -101,6 +103,26 @@ view_call_re='(?<!function )(?<![\w$>:|])view\(|response\(\)\s*->view\(|View::(?
 dompdf_re='(?i:dompdf)|\bPdf::'
 jsx_text_re='(?<![=\-])>(?!\s*(?:[|:?,]|&(?!#?\w+;)|extends\b))([^<>{}();=]*[A-Za-z][^<>{}();=]*)</?[A-Za-z]'
 literal_prop_re='\b(?:placeholder|title|aria-label|alt|label|description)="[^"]*[A-Za-z][^"]*"'
+copy_attr_re='\b(?:subtitle|hint|meta|message|caption|heading|tooltip|delta|[a-z][A-Za-z]*(?:Label|Title|Text|Message|Hint))="(?=[^"\n]*[A-Za-z])(?=[^"\n]*[A-Z ])[^"\n]*"'
+copy_expr_re="\b(?:placeholder|title|aria-label|alt|label|description|subtitle|hint|meta|message|caption|heading|tooltip|delta|[a-z][A-Za-z]*(?:Label|Title|Text|Message|Hint))=\{[^{}\n]*?'(?=[^'{}\n]*[A-Za-z])(?=[^'{}\n]*[A-Z ])[^'{}\n]*'"
+copy_key_re="\b(?:title|body|label|header|description|subtitle|message|placeholder|hint|busyLabel|confirmLabel|cancelLabel|submitLabel)[ \t]*:[ \t]*'(?=[^'\n]*[A-Za-z])(?=[^'\n]*[A-Z ])[^'\n]*'"
+client_toast_re="\bclientToast\([ \t]*'(?=[^'\n]*[A-Za-z])(?=[^'\n]*[A-Z ])[^'\n]*'"
+
+# Line-based PCRE match count over the given files with t('…') / tChoice('…') keys blanked.
+# Every copy pattern stays on one line, so this matches the PHP whole-file count.
+count_copy_props() {
+    if [[ $# -eq 0 ]]; then
+        echo 0
+        return
+    fi
+    local stripped total=0 n re
+    stripped=$(for file in "$@"; do sed -E "s/\b(t|tChoice)\([[:blank:]]*'[^']*'/\1(K/g" -- "$file"; echo; done)
+    for re in "$copy_attr_re" "$copy_expr_re" "$copy_key_re" "$client_toast_re"; do
+        n=$(printf '%s\n' "$stripped" | { grep -a -o -P -e "$re" || true; } | wc -l | tr -d ' ')
+        total=$((total + n))
+    done
+    echo "$total"
+}
 
 blade_views=0
 if [[ -d resources/views ]]; then
@@ -129,6 +151,9 @@ dompdf_refs=$(count_matches_z "$dompdf_re" "${dompdf_files[@]}")
 mapfile -d '' tsx_files < <(find resources/js -type f -name '*.tsx' -not -name '*.test.tsx' -print0 2>/dev/null)
 hardcoded_strings=$(( $(count_matches_z "$jsx_text_re" "${tsx_files[@]}") + $(count_matches_z "$literal_prop_re" "${tsx_files[@]}") ))
 
+mapfile -d '' spa_tsx_files < <(find resources/js/spa -type f -name '*.tsx' -not -name '*.test.tsx' -print0 2>/dev/null)
+hardcoded_props=$(count_copy_props "${spa_tsx_files[@]}")
+
 printf 'css_lines %s\n' "$css_lines"
 printf 'tm %s\n' "$tm"
 printf 'fi %s\n' "$fi"
@@ -140,3 +165,4 @@ printf 'view_calls %s\n' "$view_calls"
 printf 'site_css_lines %s\n' "$site_css_lines"
 printf 'dompdf_refs %s\n' "$dompdf_refs"
 printf 'hardcoded_strings %s\n' "$hardcoded_strings"
+printf 'hardcoded_props %s\n' "$hardcoded_props"

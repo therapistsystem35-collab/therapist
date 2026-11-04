@@ -244,11 +244,12 @@ export function BlogCategoryFormPage() {
     save.mutate();
   };
 
+  const header = <PageHeader title={editing ? 'Edit category' : 'Create category'} subtitle="Categories group posts on the blog and appear as filters at the top of it." />;
   const source = editing ? existing : catalog;
   if (source.isError && source.data === undefined) {
     return (
       <Page>
-        <PageHeader title={editing ? 'Edit category' : 'Create category'} subtitle="Categories group posts on the blog and appear as filters at the top of it." />
+        {header}
         <ErrorState onRetry={() => void source.refetch()} retrying={source.isFetching} />
       </Page>
     );
@@ -260,7 +261,7 @@ export function BlogCategoryFormPage() {
 
   return (
     <Page>
-      <PageHeader title={editing ? 'Edit category' : 'Create category'} subtitle="Categories group posts on the blog and appear as filters at the top of it." />
+      {header}
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <div className="grid gap-3 md:grid-cols-2">
           <Field id="category-name-en" label={t('admin.blog_categories.name_english')} required error={errors.name_en}>

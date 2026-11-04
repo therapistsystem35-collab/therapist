@@ -133,7 +133,7 @@ Commit `73726929` is titled "Delete the PHP backing for features the React panel
 - ✅ **Page tables with no styling source:** `[&_table]` rules exist only inside `FormModal`, and there's no global table CSS. That leaves 5 tables in [MedicalHistoryPage.tsx](../../../resources/js/spa/pages/physio/patients/MedicalHistoryPage.tsx), 1 in [CategoriesTab.tsx](../../../resources/js/spa/pages/physio/settings/CategoriesTab.tsx) and 2 in Analytics without one.
 - **Classless wrappers:** 120 bare `<div>`s across pages, led by MedicalHistory and PracticeTab at 17 each. I confirmed this in the code but haven't seen how it renders, and many of these sit safely inside `FormModal`.
 - ✅ **Three confirmation styles:** `ConfirmModal`, inline row confirmation and `window.confirm`.
-- **Hardcoded English:** at least 515 literals in toasts and props such as `subtitle` and `busyLabel`. `ui-debt.sh` reports `hardcoded_strings 0` because it doesn't check those props.
+- **Hardcoded English:** at least 515 literals in toasts and props such as `subtitle` and `busyLabel`. `ui-debt.sh` reports `hardcoded_strings 0` because it doesn't check those props. (✅ the guard gap: the new `hardcoded_props` counter catches them, about 1,330, held at a ceiling that can only go down. The strings themselves still need converting.)
 
 ### Low
 
@@ -141,7 +141,7 @@ Commit `73726929` is titled "Delete the PHP backing for features the React panel
 
 ---
 
-## E. Functional issues
+## E. Functional issues ✅
 
 Critical items are in section A. The rest:
 

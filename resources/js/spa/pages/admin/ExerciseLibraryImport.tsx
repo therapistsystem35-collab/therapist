@@ -67,11 +67,12 @@ export function ExerciseLibraryImportPage() {
     onError: (error) => toast({ title: 'Cannot delete exercise', body: axiosMessage(error), status: 'danger' }),
   });
   const metaFailed = meta.isError && meta.data === undefined;
+  const header = <PageHeader title={t('admin.exercise_library_import.exercise_library_import')} subtitle="Queue Excel library imports, attach missing covers, or wipe library rows. Progress updates while this page is open." />;
 
   if (metaFailed && !deleteOpen) {
     return (
       <Page>
-        <PageHeader title={t('admin.exercise_library_import.exercise_library_import')} subtitle="Queue Excel library imports, attach missing covers, or wipe library rows. Progress updates while this page is open." />
+        {header}
         <ErrorState onRetry={() => void meta.refetch()} retrying={meta.isFetching} />
       </Page>
     );
@@ -79,7 +80,7 @@ export function ExerciseLibraryImportPage() {
 
   return (
     <Page>
-      <PageHeader title={t('admin.exercise_library_import.exercise_library_import')} subtitle="Queue Excel library imports, attach missing covers, or wipe library rows. Progress updates while this page is open." />
+      {header}
 
       {progress?.active ? (
         <div role="status" aria-live="polite" aria-label={`${progress.label} progress`} className="flex flex-col gap-2">
