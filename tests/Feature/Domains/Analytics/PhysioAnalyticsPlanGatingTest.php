@@ -6,6 +6,7 @@ use App\Domains\Analytics\Physio\Actions\ExportPhysioAnalyticsExcelAction;
 use App\Domains\Analytics\Physio\Actions\ExportPhysioAnalyticsPdfAction;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Exports\AnalyticsExport;
+use App\Domains\Analytics\Physio\Support\AnalyticsReportPrintProps;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
@@ -185,39 +186,20 @@ it('omits gated sections from the PDF report', function (): void {
     $user = analyticsPlanGatingTherapist(analyticsPlanGatingExportsWithStarterMetrics());
     $data = app(ExportPhysioAnalyticsPdfAction::class)->buildExportData(analyticsPlanGatingFilter($user));
 
-    $html = view('exports.analytics-report', [
-        'data' => $data,
-        'therapistName' => 'Test Therapist',
-        'generatedAt' => 'Jun 16, 2026',
-        'statCards' => $data['statCards'],
-        'appointmentsByStatus' => $data['appointmentsByStatus'],
-        'casesOpenedVsClosed' => $data['casesOpenedVsClosed'],
-        'caseCompletionRate' => $data['caseCompletionRate'],
-        'busiestDays' => $data['busiestDays'],
-        'peakHours' => $data['peakHours'],
-        'unbookedPatients' => null,
-        'exerciseUsage' => null,
-        'bodyAreas' => null,
-        'remindersSentStat' => $data['remindersSentStat'],
-        'remindersSent' => $data['remindersSent'],
-        'noShowBySlot' => $data['noShowBySlot'],
-        'bookingLeadTime' => $data['bookingLeadTime'],
-        'clinicalPainChange' => $data['clinicalPainChange'],
-        'logoDataUri' => '',
-    ])->render();
+    $props = AnalyticsReportPrintProps::from($data);
 
-    expect($html)
-        ->toContain('Summary')
-        ->toContain('Appointments by status')
-        ->toContain('Case completion rate')
-        ->not->toContain('Cases opened vs closed')
-        ->not->toContain('Peak hours')
-        ->not->toContain('Pain relief vs lasting change')
-        ->not->toContain('Exercise library usage')
-        ->not->toContain('Body areas treated')
-        ->not->toContain('WhatsApp reminders sent')
-        ->not->toContain('No-show rate by weekday and hour')
-        ->not->toContain('Booking lead time');
+    // A null section is left out of the PDF (print-analytics-report.test.ts).
+    expect($props['stats'])->not->toBeNull()
+        ->and($props['appointmentsByStatus'])->toBeArray()
+        ->and($props['completion'])->not->toBeNull()
+        ->and($props['casesOpenedVsClosed'])->toBeNull()
+        ->and($props['peakHours'])->toBeNull()
+        ->and($props['painChange'])->toBeNull()
+        ->and($props['exerciseUsage'])->toBeNull()
+        ->and($props['bodyAreas'])->toBeNull()
+        ->and($props['reminders'])->toBeNull()
+        ->and($props['noShow'])->toBeNull()
+        ->and($props['leadTime'])->toBeNull();
 
     $binary = app(ExportPhysioAnalyticsPdfAction::class)->execute(
         analyticsPlanGatingFilter($user),

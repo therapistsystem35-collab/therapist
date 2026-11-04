@@ -6,10 +6,11 @@ namespace App\Domains\Analytics\Physio\Actions;
 
 use App\Core\Export\ExportBinary;
 use App\Core\Export\ExportLogoHelper;
+use App\Core\Pdf\PdfRenderer;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Services\AnalyticsService;
+use App\Domains\Analytics\Physio\Support\AnalyticsReportPrintProps;
 use App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate as MetricGate;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 
 final class ExportPhysioAnalyticsPdfAction
@@ -44,6 +45,7 @@ final class ExportPhysioAnalyticsPdfAction
     public function __construct(
         private readonly AnalyticsService $analyticsService,
         private readonly MetricGate $metricGate,
+        private readonly PdfRenderer $pdfRenderer,
     ) {}
 
     /**
@@ -87,33 +89,16 @@ final class ExportPhysioAnalyticsPdfAction
         string $dateTo,
     ): ExportBinary {
         $data = $this->buildExportData($filter);
+        $generatedAt = Carbon::now()->format('M d, Y');
 
-        $pdf = Pdf::loadView('exports.analytics-report', [
-            'data' => $data,
+        return $this->pdfRenderer->binary('analytics-report', [
+            'logo' => ExportLogoHelper::logoDataUri(),
             'therapistName' => $therapistName,
-            'generatedAt' => Carbon::now()->format('M d, Y'),
-            'statCards' => $data['statCards'],
-            'appointmentsByStatus' => $data['appointmentsByStatus'],
-            'casesOpenedVsClosed' => $data['casesOpenedVsClosed'],
-            'caseCompletionRate' => $data['caseCompletionRate'],
-            'busiestDays' => $data['busiestDays'],
-            'peakHours' => $data['peakHours'],
-            'unbookedPatients' => $data['unbookedPatients'] !== null ? ($data['unbookedPatients']['patients'] ?? []) : null,
-            'exerciseUsage' => $data['exerciseUsage'],
-            'bodyAreas' => $data['bodyAreas'],
-            'remindersSentStat' => $data['remindersSentStat'],
-            'remindersSent' => $data['remindersSent'],
-            'noShowBySlot' => $data['noShowBySlot'],
-            'bookingLeadTime' => $data['bookingLeadTime'],
-            'clinicalPainChange' => $data['clinicalPainChange'],
-            'logoDataUri' => ExportLogoHelper::logoDataUri(),
-        ])->setPaper('a4', 'portrait');
-
-        return new ExportBinary(
-            contents: $pdf->output(),
-            fileName: $this->filename($period, $dateFrom, $dateTo, 'pdf'),
-            mimeType: 'application/pdf',
-        );
+            'period' => $data['from']->format('M d, Y').' – '.$data['to']->format('M d, Y'),
+            'generatedAt' => $generatedAt,
+            'footer' => __('print.analytics.footer', ['date' => $generatedAt], 'en'),
+            ...AnalyticsReportPrintProps::from($data),
+        ], $this->filename($period, $dateFrom, $dateTo, 'pdf'), 'en');
     }
 
     public function filename(string $period, string $dateFrom, string $dateTo, string $extension): string

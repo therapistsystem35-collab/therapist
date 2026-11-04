@@ -1,3 +1,4 @@
+import { AnalyticsReport, analyticsReportFixture, analyticsReportSchema } from '@print/AnalyticsReport';
 import { CaseReport, caseReportFixture, caseReportSchema } from '@print/CaseReport';
 import { IncomeStatementReport, incomeStatementFixture, incomeStatementSchema } from '@print/IncomeStatementReport';
 import { reportPdf } from '@print/parts';
@@ -37,5 +38,11 @@ export const registry: Registry = {
         schema: therapistExportCaseReportSchema,
         fixture: therapistExportCaseReportFixture,
         pdf: () => reportPdf(),
+    }),
+    'analytics-report': defineEntry({
+        component: AnalyticsReport,
+        schema: analyticsReportSchema,
+        fixture: analyticsReportFixture,
+        pdf: (props) => reportPdf({ footer: props.footer }),
     }),
 };
