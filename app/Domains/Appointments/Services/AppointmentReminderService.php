@@ -6,6 +6,9 @@ namespace App\Domains\Appointments\Services;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Appointments\Actions\CloseReminderMessageAction;
+use App\Domains\Appointments\Actions\RecordReminderMessageDeferredAction;
+use App\Domains\Appointments\Actions\RecordReminderMessageQueuedAction;
 use App\Domains\Appointments\DTO\AppointmentWhatsAppMessage;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
@@ -17,9 +20,12 @@ use App\Domains\Appointments\Support\AppointmentReminderEligibility;
 use App\Domains\Appointments\Support\AppointmentReminderSendInstantResolver;
 use App\Domains\Appointments\Support\AppointmentReminderWindow;
 use App\Domains\Appointments\Support\AppointmentWhatsAppMessageBuilder;
+use App\Domains\Appointments\Support\ReminderMessageStatusResolver;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
+use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Support\UnicodeIsolate;
 use App\Domains\Automation\Support\WhatsAppProvider;
@@ -50,6 +56,9 @@ class AppointmentReminderService
         private readonly TherapistLocationService $therapistLocationService,
         private readonly IAppointmentClock $clock,
         private readonly AppointmentWhatsAppMessageBuilder $messageBuilder,
+        private readonly RecordReminderMessageQueuedAction $recordQueuedMessage,
+        private readonly RecordReminderMessageDeferredAction $recordDeferredMessage,
+        private readonly CloseReminderMessageAction $closeMessage,
     ) {}
 
     public function arm(
@@ -315,11 +324,21 @@ class AppointmentReminderService
             || $appointment->status !== AppointmentStatus::Scheduled
             || $appointment->patient_id === null
             || $appointment->reminder_sent_at !== null) {
+            // Already sent: its row is Meta's, not closed here.
+            if ($appointment === null || $appointment->reminder_sent_at === null) {
+                $this->closeOpenReminderMessage($appointmentId, $jobId, 'appointment_closed');
+            }
+
             return;
         }
 
         if ($appointment->reminder_job_id !== $jobId) {
             $this->tryRecoverPersistAfterSuccessfulDelivery($appointment, $appointmentId, $jobId, $attempt);
+
+            // A claim token is this job's own delivered send being recovered, not a replacement.
+            if (! AppointmentReminderClaimToken::isClaim($appointment->reminder_job_id)) {
+                $this->closeOpenReminderMessage($appointmentId, $jobId, 'replaced');
+            }
 
             return;
         }
@@ -327,12 +346,14 @@ class AppointmentReminderService
         if (! $this->reminderEligibility->patientAcceptsReminders((int) $appointment->patient_id)) {
             $this->repository->clearJobIdIfMatches($appointmentId, $jobId);
             $this->auditPatientOptedOut($appointment, null, 'send');
+            $this->closeOpenReminderMessage($appointmentId, $jobId, 'opted_out');
 
             return;
         }
 
         if ($deferred && $this->clock->startAt($appointment)->isPast()) {
             $this->repository->clearJobIdIfMatches($appointmentId, $jobId);
+            $this->closeOpenReminderMessage($appointmentId, $jobId, 'past_start');
             $this->auditLogService->log(
                 'reminder.skipped_deferred_past_start',
                 $appointment,
@@ -352,6 +373,7 @@ class AppointmentReminderService
 
         if ($recipient === null) {
             $this->repository->clearJobIdIfMatches($appointmentId, $jobId);
+            $this->closeOpenReminderMessage($appointmentId, $jobId, 'no_contact');
             $this->auditLogService->log(
                 'reminder.skipped_no_contact',
                 $appointment,
@@ -364,6 +386,7 @@ class AppointmentReminderService
         }
 
         if (! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
+            $this->closeOpenReminderMessage($appointmentId, $jobId, 'reminders_disabled');
             $this->auditLogService->log(
                 'reminder.skipped_whatsapp_reminders_disabled',
                 $appointment,
@@ -386,6 +409,12 @@ class AppointmentReminderService
             return;
         }
 
+        // Meta sends only: the WhatsApp Reminders log has no place for Twilio. Best effort, so a
+        // null id just means this send is not logged.
+        $correlationId = WhatsAppProvider::isMeta()
+            ? $this->recordQueuedMessage->execute($appointment, $recipient, $message->meta, $this->resolveClinicLocation($appointment), $jobId, $attempt)
+            : null;
+
         try {
             $this->messageChannel->send(new MessageData(
                 to: $recipient->phone,
@@ -395,6 +424,7 @@ class AppointmentReminderService
                 therapistId: (int) $appointment->therapist_id,
                 template: $message->meta,
                 context: new MessageContext(MessageContext::APPOINTMENT, $appointmentId),
+                correlationId: $correlationId,
             ));
         } catch (Throwable $failure) {
             $this->repository->restoreClaimForRetry($appointmentId, $claimToken, $jobId);
@@ -446,6 +476,42 @@ class AppointmentReminderService
                 'channel' => 'whatsapp',
             ],
         );
+
+        $graphError = $this->graphErrorOf($failure);
+        $this->closeMessage->execute(
+            $appointmentId,
+            $jobId,
+            ReminderMessageStatusResolver::FINAL_FAILURE,
+            $graphError?->graphCode !== null ? (string) $graphError->graphCode : null,
+            LogRedactor::maskSensitiveSubstrings($graphError?->getMessage() ?? $failure->getMessage()),
+        );
+    }
+
+    /**
+     * The send budget or a Meta throttle held the reminder and the job is about to put a delayed
+     * copy of itself on the queue: the reminder's log row shows the delay.
+     */
+    public function recordDeferral(int $appointmentId, string $jobId, WhatsAppSendDeferred $deferred): void
+    {
+        $this->recordDeferredMessage->execute($appointmentId, $jobId, $deferred->reason->value, $deferred->retryAfterSeconds);
+    }
+
+    private function closeOpenReminderMessage(int $appointmentId, string $jobId, string $reason): void
+    {
+        if (WhatsAppProvider::isMeta()) {
+            $this->closeMessage->execute($appointmentId, $jobId, $reason);
+        }
+    }
+
+    private function graphErrorOf(Throwable $failure): ?MetaWhatsAppApiException
+    {
+        for ($e = $failure; $e !== null; $e = $e->getPrevious()) {
+            if ($e instanceof MetaWhatsAppApiException) {
+                return $e;
+            }
+        }
+
+        return null;
     }
 
     private function markSentWithRetries(int $appointmentId, string $claimToken): bool

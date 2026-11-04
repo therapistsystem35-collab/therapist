@@ -2,7 +2,6 @@
     $patient = $this->patient;
 @endphp
 <x-filament::page>
-@include('filament.physio.partials.modal-draft-js')
 @include('filament.physio.partials.appointment-booking-host-alpine')
 @include('filament.physio.patients._responsive-utils')
 @push('styles')

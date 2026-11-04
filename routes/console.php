@@ -102,8 +102,23 @@ Schedule::command('whatsapp:check-quality')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Backstop for the per-appointment auto close job: complete Scheduled rows whose end passed
+// (only those ending at or after config appointments.auto_close_sweep.cutoff).
+Schedule::command('theralink:sweep-overdue-appointments')
+    ->cron(sprintf('*/%d * * * *', (int) config('appointments.auto_close_sweep.every_minutes')))
+    ->name('sweep-overdue-appointments')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Delete WhatsApp map and contact link codes 7 days after their appointment.
 Schedule::command('theralink:prune-appointment-link-codes')->dailyAt('03:30');
+
+// WhatsApp Reminders log: clear raw Meta payloads after 30 days, delete rows and link clicks after 180 (config/whatsapp_reminder_log.php).
+Schedule::command('theralink:prune-whatsapp-reminder-log')
+    ->dailyAt('03:45')
+    ->name('prune-whatsapp-reminder-log')
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Resolve appointment reminders stuck after delivery succeeded but mark-sent failed.
 Schedule::command('theralink:reconcile-stuck-reminder-claims')->daily();

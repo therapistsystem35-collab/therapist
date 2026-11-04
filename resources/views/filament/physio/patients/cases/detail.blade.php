@@ -1,5 +1,4 @@
 <x-filament::page>
-@include('filament.physio.partials.modal-draft-js')
 @include('filament.physio.patients._responsive-utils')
 @php
     $patient = $this->patient;

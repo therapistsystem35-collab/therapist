@@ -435,3 +435,16 @@ it('treats all case/account defaults as unrestricted and ANDs search with case s
     expect(collect($anded->get('patients')->items())->pluck('id')->all())
         ->toBe([$activeMatch->id]);
 });
+
+it('renders the recent patients dropdown on the search box wired to the topbar endpoint', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(PatientsList::class)
+        ->assertSeeHtml('window.physioPatientsRecentSearch = function')
+        ->assertSeeHtml('physioPatientsRecentSearch(\''.str_replace('/', '\/', route('physio.api.recent-patients')).'\')')
+        ->assertSeeHtml('class="physio-patients-recent"')
+        ->assertSeeHtml('x-on:keydown.enter.prevent="recentEnter() || submitApplyFilters()"');
+});

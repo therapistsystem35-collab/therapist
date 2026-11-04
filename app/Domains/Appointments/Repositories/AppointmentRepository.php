@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Repositories;
 
+use App\Domains\Appointments\DTO\AppointmentChainStatsData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
+use App\Domains\Appointments\Interface\Repositories\IAppointmentChainStatsRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Models\AppointmentStatusEvent;
 use Carbon\Carbon;
+use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
-class AppointmentRepository
+class AppointmentRepository implements IAppointmentChainStatsRepository
 {
     private readonly AppointmentStatusEventRepository $statusEvents;
 
@@ -251,14 +254,69 @@ class AppointmentRepository
                 return;
             }
 
-            $from = $appointment->status;
-
-            $appointment->forceFill([
-                'status' => $status->value,
-            ])->save();
-
-            $this->statusEvents->record($appointment, $from, $status, $source, $actorId);
+            $this->applyStatus($appointment, $status, $source, $actorId);
         });
+    }
+
+    /**
+     * Auto close: Scheduled → Completed by the system, decided under the row lock.
+     * The end-time job and the backstop sweep both close through here, so whichever
+     * runs second sees Completed and skips: no second write, no duplicate status event.
+     * $stillDue sees the locked row and can veto (token superseded, end moved).
+     *
+     * @param  Closure(AppointmentSchedule): bool  $stillDue
+     */
+    public function completeIfScheduled(int $id, Closure $stillDue): bool
+    {
+        return DB::transaction(function () use ($id, $stillDue): bool {
+            $appointment = AppointmentSchedule::query()->lockForUpdate()->find($id);
+
+            if ($appointment === null
+                || $appointment->status !== AppointmentStatus::Scheduled
+                || ! $stillDue($appointment)) {
+                return false;
+            }
+
+            $appointment->close_job_id = null;
+            $this->applyStatus($appointment, AppointmentStatus::Completed, AppointmentStatusSource::System, null);
+
+            return true;
+        });
+    }
+
+    /**
+     * Scheduled rows with `date` in [$from, $to] (open start when $from is null), in id
+     * chunks. Safe while $each changes their status: chunkById pages by id, not offset.
+     *
+     * @param  Closure(AppointmentSchedule): void  $each
+     */
+    public function eachScheduledBetweenDates(?string $from, string $to, int $batchSize, Closure $each): void
+    {
+        AppointmentSchedule::query()
+            ->where('status', AppointmentStatus::Scheduled->value)
+            ->when($from !== null, fn ($q) => $q->where('date', '>=', $from))
+            ->where('date', '<=', $to)
+            ->chunkById($batchSize, function (Collection $rows) use ($each): void {
+                $rows->each($each);
+            });
+    }
+
+    /**
+     * Must run inside the caller's transaction, on a row it holds locked.
+     */
+    private function applyStatus(
+        AppointmentSchedule $appointment,
+        AppointmentStatus $status,
+        AppointmentStatusSource $source,
+        ?int $actorId,
+    ): void {
+        $from = $appointment->status;
+
+        $appointment->forceFill([
+            'status' => $status->value,
+        ])->save();
+
+        $this->statusEvents->record($appointment, $from, $status, $source, $actorId);
     }
 
     /**
@@ -368,6 +426,37 @@ class AppointmentRepository
             ->whereBetween('date', [$start, $end])
             ->when($status !== null, fn ($q) => $q->where('status', $status))
             ->count();
+    }
+
+    public function statusCountsForPatient(
+        int $therapistId,
+        int $patientId,
+        ?string $from,
+        ?string $to,
+        string $localNow,
+    ): AppointmentChainStatsData {
+        $rows = AppointmentSchedule::query()
+            ->toBase()
+            ->selectRaw(
+                'status, count(*) as total, count(*) filter (where status = ? and (date + time) > ?::timestamp) as upcoming',
+                [AppointmentStatus::Scheduled->value, $localNow],
+            )
+            ->where('therapist_id', $therapistId)
+            ->where('patient_id', $patientId)
+            ->when($from !== null, fn ($q) => $q->where('date', '>=', $from))
+            ->when($to !== null, fn ($q) => $q->where('date', '<=', $to))
+            ->groupBy('status')
+            ->get();
+
+        $count = static fn (AppointmentStatus $status): int => (int) ($rows->firstWhere('status', $status->value)->total ?? 0);
+
+        return new AppointmentChainStatsData(
+            total: (int) $rows->sum('total'),
+            completed: $count(AppointmentStatus::Completed),
+            cancelled: $count(AppointmentStatus::Cancelled),
+            missed: $count(AppointmentStatus::Missed),
+            upcoming: (int) $rows->sum('upcoming'),
+        );
     }
 
     public function visitNumberFor(

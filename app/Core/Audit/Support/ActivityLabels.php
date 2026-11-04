@@ -95,6 +95,7 @@ final class ActivityLabels
         'therapist.login_ready_message_queued' => 'Login-ready Message Queued',
         'therapist.login_ready_message_sent' => 'Login-ready Message Sent',
         'therapist.panel_theme_updated' => 'Panel Theme Updated',
+        'therapist.patient_identity_permission_updated' => 'Patient Identity Permission Updated',
         'therapist.reminder_display_name_updated' => 'Reminder Display Name Updated',
         'therapist.reminder_timing_updated' => 'Reminder Timing Updated',
         'therapist.password_reset_by_admin' => 'Password Reset By Admin',

@@ -17,10 +17,17 @@ final readonly class AppointmentLinkTarget
         public ?string $address = null,
         public ?string $phoneDisplay = null,
         public ?string $phoneE164 = null,
+        public ?int $appointmentId = null,
     ) {}
 
     public static function notFound(): self
     {
         return new self(false);
+    }
+
+    /** The same target, tagged with the appointment whose code was opened (for the click log). */
+    public function forAppointment(int $appointmentId): self
+    {
+        return new self($this->found, $this->redirectUrl, $this->locationName, $this->address, $this->phoneDisplay, $this->phoneE164, $appointmentId);
     }
 }

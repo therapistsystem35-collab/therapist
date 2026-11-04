@@ -540,9 +540,10 @@
     color: #155a7f;
 }
 
+/* Upcoming wears the Scheduled blue: it is a still-Scheduled visit that has not started. */
 .pac-card__flag--upcoming {
-    background: #ecfdf5;
-    color: #047857;
+    background: var(--appt-status-scheduled-bg, #d6e8f2);
+    color: var(--appt-status-scheduled-text, #155a7f);
 }
 
 .pac-card__badges {
@@ -614,31 +615,85 @@
     white-space: pre-line;
 }
 
-@media (max-width: 640px) {
+/* Tablet and phone: titles on their own row, then one toolbar row: date filter left, legend and Schedule right. */
+@media (max-width: 1023px) {
     .pac-header {
-        grid-template-columns: 1fr;
-        align-items: stretch;
-    }
-
-    .pac-header__titles,
-    .pac-header__actions,
-    .pac-filter {
-        grid-column: 1;
-        justify-self: stretch;
-    }
-
-    .pac-filter {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "titles titles"
+            "filter actions";
         align-items: center;
+        gap: 0.85rem 0.75rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .pac-header__titles {
+        grid-area: titles;
+    }
+
+    .pac-filter {
+        grid-area: filter;
+        justify-self: start;
+        align-items: flex-start;
+        min-width: 0;
     }
 
     .pac-header__actions {
-        justify-content: flex-start;
+        grid-area: actions;
+        flex-wrap: nowrap;
     }
 
-    .pac-legend__card {
-        right: auto;
+    .pac-cal-wrap {
         left: 0;
-        transform-origin: top left;
+        transform: none;
+    }
+
+    /* Same 44px touch target as the other patient-flow buttons (mobile-flow.css). */
+    .pac-filter__btn {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 640px) {
+    .pac-title {
+        font-size: 1.25rem;
+    }
+
+    /* The date filter takes the free width; a long picked date ellipsizes instead of wrapping. */
+    .pac-filter,
+    .pac-filter__bar {
+        justify-self: stretch;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .pac-filter__btn {
+        flex: 1 1 auto;
+        min-width: 0;
+        justify-content: center;
+    }
+
+    .pac-header__actions {
+        gap: 0.4rem;
+    }
+
+    .pac-header__actions .pp-btn-secondary {
+        padding-inline: 0.8rem;
+    }
+
+    .pac-filter__btn > span:not(.pac-filter__count) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .pac-filter__clear {
+        flex: none;
+    }
+
+    .pac-legend__btn {
+        width: 44px;
+        height: 44px;
     }
 
     .pac-card__badges {
@@ -680,4 +735,18 @@ html[data-theme='dark'] .fi-panel-physio .pac-page :is(.pac-card, .pac-filter-sh
 html[data-theme='dark'] .fi-panel-physio .pac-page :is(.pac-chip, .pac-summary-pill, .pac-input-shell) {
     background: var(--physio-table-head);
     border-color: var(--physio-border);
+}
+
+/* Very small phones: the date filter gets its own row so its label (or the picked date) never truncates. */
+@media (max-width: 360px) {
+    .pac-header {
+        grid-template-areas:
+            "titles titles"
+            "filter filter"
+            "actions actions";
+    }
+
+    .pac-header__actions {
+        justify-content: flex-end;
+    }
 }

@@ -5,6 +5,7 @@
 >
     <div class="therapist-details__profile-body">
         @include('filament.admin.TherapistPage.partials.therapist-information-section')
+        @include('filament.admin.TherapistPage.partials.therapist-patient-identity-section')
     </div>
 
     {{-- Header Edit Therapist modal — owned here; page Alpine opens via Livewire.dispatch --}}

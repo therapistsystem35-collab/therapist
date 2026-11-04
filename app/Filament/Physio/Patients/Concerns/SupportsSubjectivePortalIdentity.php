@@ -4,84 +4,62 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Concerns;
 
+use App\Domains\Patients\DTO\Patient\PatientIdentityAccess;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
+use App\Domains\Patients\Enums\PatientIdentityLockReason;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Patients\Services\PatientIdentityService;
+use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Portal identity lock helpers + payload/validation for overview saves.
+ * Which fields are editable comes only from PatientIdentityService::editableFieldsFor().
  *
  * Used by {@see ManagesSubjectiveOverview}.
  */
 trait SupportsSubjectivePortalIdentity
 {
+    /** Per-request memo; not a Livewire public property, so it never round-trips. */
+    protected ?PatientIdentityAccess $portalIdentityAccessMemo = null;
+
     public function canTherapistEditIdentityField(string $field): bool
     {
-        if (auth()->user()?->isAdmin()) {
-            return in_array($field, PatientIdentityService::SHARED_IDENTITY_FIELDS, true);
-        }
-
-        $user = $this->patient?->user;
-
-        if ($user === null) {
-            return false;
-        }
-
-        return app(PatientIdentityService::class)->canTherapistEditIdentityField($user, $field);
-    }
-
-    public function therapistIdentityFieldLockNotice(string $field): ?string
-    {
-        $user = $this->patient?->user;
-
-        if ($user === null) {
-            return null;
-        }
-
-        return app(PatientIdentityService::class)->therapistIdentityFieldLockNotice($user, $field);
+        return $this->portalIdentityAccess()->canEdit($field);
     }
 
     public function getHasEditablePortalIdentityFieldsProperty(): bool
     {
-        foreach (PatientIdentityService::SHARED_IDENTITY_FIELDS as $field) {
-            if ($this->canTherapistEditIdentityField($field)) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->portalIdentityAccess()->hasEditableFields();
     }
 
     public function getPortalIdentitySectionLockNoticeProperty(): ?string
     {
+        return $this->portalIdentityAccess()->lockNotice();
+    }
+
+    private function portalIdentityAccess(): PatientIdentityAccess
+    {
+        if ($this->portalIdentityAccessMemo !== null) {
+            return $this->portalIdentityAccessMemo;
+        }
+
         $user = $this->patient?->user;
+        $actor = auth()->user();
 
-        if ($user === null) {
-            return null;
+        if ($user === null || ! $actor instanceof User) {
+            return PatientIdentityAccess::none();
         }
 
-        $hasLockedField = false;
+        return $this->portalIdentityAccessMemo = app(PatientIdentityService::class)->editableFieldsFor($user, $actor);
+    }
 
-        foreach (PatientIdentityService::SHARED_IDENTITY_FIELDS as $field) {
-            if ($this->therapistIdentityFieldLockNotice($field) !== null) {
-                $hasLockedField = true;
-
-                break;
-            }
-        }
-
-        if (! $hasLockedField) {
-            return null;
-        }
-
-        if (! $this->hasEditablePortalIdentityFields) {
-            return 'Already set — only the patient or an admin can change this.';
-        }
-
-        return 'Filled fields are locked. Blank fields below can still be edited.';
+    /** Call after any write that can change which fields are blank. */
+    private function forgetPortalIdentityAccess(): void
+    {
+        $this->portalIdentityAccessMemo = null;
     }
 
     private function mapSharedIdentityValidationErrors(ValidationException $exception): void
@@ -133,9 +111,14 @@ trait SupportsSubjectivePortalIdentity
 
     private function portalFieldWouldChange(User $user, string $field, string $submitted): bool
     {
+        // Baseline = what fillOverviewFormFromPatient() put in the form, so an untouched
+        // locked field never reads as a change (legacy casing / preset values).
         $original = match ($field) {
             'date_of_birth' => $user->date_of_birth?->format('Y-m-d') ?? '',
-            'nationality' => (string) ($user->nationality ?? ''),
+            'nationality' => NationalityHelper::normalizeForStorage($user->nationality) ?? '',
+            'gender' => in_array(strtolower((string) $user->gender), ['male', 'female'], true)
+                ? strtolower((string) $user->gender)
+                : '',
             default => (string) ($user->{$field} ?? ''),
         };
 
@@ -167,7 +150,7 @@ trait SupportsSubjectivePortalIdentity
             }
 
             if (! $this->canTherapistEditIdentityField($field)) {
-                abort(403);
+                abort(403, $this->portalIdentityAccess()->lockNotice() ?? PatientIdentityLockReason::Locked->notice());
             }
         }
     }

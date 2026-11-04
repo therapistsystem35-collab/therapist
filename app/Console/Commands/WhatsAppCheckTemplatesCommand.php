@@ -7,13 +7,16 @@ namespace App\Console\Commands;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
 use App\Domains\Automation\Interface\Clients\IMetaWhatsAppClient;
+use App\Domains\Automation\Support\WhatsAppTemplateCopy;
 use Illuminate\Console\Command;
 
 /**
  * Read only, safe on any environment: fetches the WhatsApp Business Account's templates from Meta
  * and checks each template the app sends. It must exist in the app's language, be APPROVED, and
  * every URL button must start with https://theralink.cloud/, hold no %7B (a "{" typed into the URL
- * field instead of a variable), and be the URL the app fills (WhatsAppTemplate::buttonUrls()).
+ * field instead of a variable), and be the URL the app fills (WhatsAppTemplate::buttonUrls()). The
+ * reminder templates must also match WhatsAppTemplateCopy word for word (header, body, footer,
+ * button labels), the copy the WhatsApp Reminders log renders messages from.
  * Sends nothing and writes nothing. Exits non zero when any template fails.
  *
  * Graph lists an authentication template's copy code button as a URL button on whatsapp.com/otp.
@@ -120,6 +123,49 @@ final class WhatsAppCheckTemplatesCommand extends Command
 
         foreach (array_diff_key($urls, $template->buttonUrls()) as $index => $url) {
             $problems[] = "button {$index} is a URL the app does not fill";
+        }
+
+        return [...$problems, ...self::copyProblems($found, $template)];
+    }
+
+    /**
+     * The reminder log stores each message rendered from WhatsAppTemplateCopy, so that copy must be
+     * the approved text word for word.
+     *
+     * @param  array<string, mixed>  $found
+     * @return list<string>
+     */
+    private static function copyProblems(array $found, WhatsAppTemplate $template): array
+    {
+        $copy = WhatsAppTemplateCopy::for($template);
+
+        if ($copy === null) {
+            return [];
+        }
+
+        $texts = ['HEADER' => null, 'BODY' => null, 'FOOTER' => null];
+        $buttons = [];
+
+        foreach ((array) ($found['components'] ?? []) as $component) {
+            $type = is_array($component) ? strtoupper((string) ($component['type'] ?? '')) : '';
+
+            if (array_key_exists($type, $texts)) {
+                $texts[$type] = (string) ($component['text'] ?? '');
+            } elseif ($type === 'BUTTONS') {
+                $buttons = array_map(static fn (mixed $button): string => is_array($button) ? (string) ($button['text'] ?? '') : '', array_values((array) ($component['buttons'] ?? [])));
+            }
+        }
+
+        $problems = [];
+
+        foreach (['HEADER' => 'header', 'BODY' => 'body', 'FOOTER' => 'footer'] as $type => $key) {
+            if ($texts[$type] !== $copy[$key]) {
+                $problems[] = strtolower($type).' text differs from WhatsAppTemplateCopy';
+            }
+        }
+
+        if ($buttons !== $copy['buttons']) {
+            $problems[] = 'button labels differ from WhatsAppTemplateCopy';
         }
 
         return $problems;

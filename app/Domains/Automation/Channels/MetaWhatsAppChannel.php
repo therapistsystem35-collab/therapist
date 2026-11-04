@@ -8,6 +8,8 @@ use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
+use App\Domains\Automation\Events\WhatsAppTemplateAccepted;
+use App\Domains\Automation\Events\WhatsAppTemplateRefused;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
@@ -19,6 +21,7 @@ use App\Domains\Automation\Support\WhatsAppRecipientHash;
 use App\Domains\Automation\Support\WhatsAppRecipientNumber;
 use App\Domains\Automation\Support\WhatsAppTemplateKey;
 use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -27,7 +30,9 @@ use Illuminate\Support\Facades\Log;
  * the Twilio `contentSid` and `variables` are ignored. Accepted and failed sends go to
  * outbound_messages under the same template keys as Twilio, so analytics read one log. A throttle
  * code (MetaWhatsAppApiException::THROTTLE_CODES) writes no failed row: GuardedMessageChannel
- * defers the send, and the job writes one row only if it finally gives up.
+ * defers the send, and the job writes one row only if it finally gives up. A send with a correlation
+ * id also raises WhatsAppTemplateAccepted or WhatsAppTemplateRefused, inside the same best effort
+ * guard, so a listener error never makes the caller retry.
  */
 final class MetaWhatsAppChannel implements IMessageChannel
 {
@@ -51,8 +56,13 @@ final class MetaWhatsAppChannel implements IMessageChannel
         $templateKey = $data->templateKey ?? WhatsAppTemplateKey::fromMetaTemplate($message->template);
         $recipientHash = WhatsAppRecipientHash::fromE164($e164);
 
+        // Sanitized once here, so the payload and the WhatsAppTemplateAccepted event carry the same values.
+        $body = $message->bodyParameters !== []
+            ? array_values($this->sanitizer->sanitize(array_values($message->bodyParameters)))
+            : [];
+
         try {
-            $wamid = $this->client->sendTemplate($this->payload(ltrim($e164, '+'), $message));
+            $wamid = $this->client->sendTemplate($this->payload(ltrim($e164, '+'), $message, $body));
         } catch (MetaWhatsAppApiException $raw) {
             // Graph may echo the parameters it was sent (an OTP code, a name). Only a redacted copy
             // goes on: to system_errors, the log, and up to the job as the previous exception.
@@ -81,6 +91,19 @@ final class MetaWhatsAppChannel implements IMessageChannel
                 $data->context,
                 $recipientHash,
             ));
+
+            if ($data->correlationId !== null) {
+                $this->record(fn () => WhatsAppTemplateRefused::dispatch(
+                    $data->correlationId,
+                    $message->template->metaName(),
+                    $e->graphCode,
+                    $e->graphSubcode,
+                    $e->getMessage(),
+                    $e->traceId,
+                    $e->httpStatus,
+                    CarbonImmutable::now(),
+                ));
+            }
 
             try {
                 SystemErrorReporter::report('whatsapp.send_failed', 'error', [
@@ -111,6 +134,17 @@ final class MetaWhatsAppChannel implements IMessageChannel
             $data->context,
             $recipientHash,
         ));
+
+        if ($data->correlationId !== null) {
+            $this->record(fn () => WhatsAppTemplateAccepted::dispatch(
+                $data->correlationId,
+                $wamid,
+                $message->template->metaName(),
+                $message->language,
+                $body,
+                CarbonImmutable::now(),
+            ));
+        }
     }
 
     /**
@@ -134,20 +168,19 @@ final class MetaWhatsAppChannel implements IMessageChannel
     }
 
     /**
+     * @param  list<string>  $body  the sanitized body parameters
      * @return array<string, mixed>
      */
-    private function payload(string $toDigits, WhatsAppTemplateMessage $message): array
+    private function payload(string $toDigits, WhatsAppTemplateMessage $message, array $body): array
     {
         $components = [];
 
-        if ($message->bodyParameters !== []) {
-            $body = $this->sanitizer->sanitize(array_values($message->bodyParameters));
-
+        if ($body !== []) {
             $components[] = [
                 'type' => 'body',
                 'parameters' => array_map(
                     static fn (string $text): array => ['type' => 'text', 'text' => $text],
-                    array_values($body),
+                    $body,
                 ),
             ];
         }

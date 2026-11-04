@@ -7,7 +7,6 @@ use App\Domains\Patients\Actions\Patient\CreatePatientAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
-use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
@@ -66,34 +65,11 @@ it('audits practice setting changes and skips audit when unrelated fields change
     expect($patient->is_clinic_patient)->toBeTrue()
         ->and($patient->is_private_patient)->toBeFalse();
 
-    $base = [
-        'firstName' => $patient->user?->first_name ?? 'Test',
-        'middleName' => null,
-        'lastName' => $patient->user?->last_name ?? 'User',
-        'fileNo' => $patient->file_no,
-        'dateOfBirth' => '1990-05-01',
-        'gender' => 'male',
-        'phone' => $patient->user?->phone ?? '+96170000000',
-        'motherName' => null,
-        'profession' => null,
-        'educationalLevel' => null,
-        'maritalStatus' => null,
-        'nbChildren' => null,
-        'refferedBy' => null,
-        'firstVisitDate' => null,
+    app(UpdatePatientProfileDetailsAction::class)->executeAttributes($patient, [
         'note' => 'Note only',
-        'familyTel' => null,
-        'fatherName' => null,
-        'diagnosis' => null,
-        'referredDate' => null,
-        'isClinicPatient' => true,
-        'isPrivatePatient' => false,
-    ];
-
-    app(UpdatePatientProfileDetailsAction::class)->execute(
-        $patient,
-        new UpdatePatientProfileDetailsData(...$base),
-    );
+        'is_clinic_patient' => true,
+        'is_private_patient' => false,
+    ]);
 
     expect(
         AuditLog::query()
@@ -102,13 +78,11 @@ it('audits practice setting changes and skips audit when unrelated fields change
             ->exists()
     )->toBeFalse();
 
-    $base['isPrivatePatient'] = true;
-    $base['note'] = 'Still note';
-
-    app(UpdatePatientProfileDetailsAction::class)->execute(
-        $patient->fresh(['user']),
-        new UpdatePatientProfileDetailsData(...$base),
-    );
+    app(UpdatePatientProfileDetailsAction::class)->executeAttributes($patient->fresh(['user']), [
+        'note' => 'Still note',
+        'is_clinic_patient' => true,
+        'is_private_patient' => true,
+    ]);
 
     $log = AuditLog::query()
         ->where('action', 'patient.practice_setting.changed')

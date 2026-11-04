@@ -1,5 +1,4 @@
 <x-filament::page>
-@include('filament.physio.partials.modal-draft-js')
 @include('filament.physio.patients._responsive-utils')
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientMedicalHistory.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientMedicalHistory.css')) }}">

@@ -6,6 +6,7 @@ namespace App\Filament\Physio\Patients\Pages;
 
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
+use App\Domains\Patients\Actions\RecordRecentPatientAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\PatientSleepPatternRules;
 use App\Domains\Patients\Services\MedicalHistoryService;
@@ -113,6 +114,7 @@ class PatientMedicalHistory extends Page
 
         $this->patient = $patient;
         $this->authorize('view', $this->patient);
+        app(RecordRecentPatientAction::class)->execute($this->therapistUserId(), $patientId);
 
         $this->sleepPatternForm = $patient->sleep_pattern;
 

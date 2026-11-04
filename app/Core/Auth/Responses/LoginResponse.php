@@ -7,7 +7,6 @@ namespace App\Core\Auth\Responses;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Services\DeviceDetectionService;
 use App\Core\Auth\Services\LoginAttemptService;
-use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Notifications\Events\Clinical\PatientPortalActivated;
@@ -86,20 +85,6 @@ class LoginResponse implements LoginResponseContract
         }
 
         $user = $request->user();
-
-        if ($user instanceof User) {
-            $maintenanceLogin = app(MaintenanceModeLoginService::class);
-
-            if (! $maintenanceLogin->canLogin((string) $user->email)) {
-                Auth::guard('web')->logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-
-                return redirect('/login')
-                    ->withInput($request->only('email'))
-                    ->with('error', $maintenanceLogin->maintenanceBlockedMessage());
-            }
-        }
 
         if ($user instanceof User && ! $user->is_active) {
             Auth::guard('web')->logout();

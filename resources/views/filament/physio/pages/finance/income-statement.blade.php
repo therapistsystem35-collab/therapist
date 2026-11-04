@@ -1,5 +1,4 @@
 <x-filament::page>
-    @include('filament.physio.partials.modal-draft-js')
 
     @push('styles')
         <link href="{{ asset('css/filament/Physio/Pages/income-statement.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/income-statement.css')) }}" rel="stylesheet">

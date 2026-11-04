@@ -16,10 +16,18 @@ use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Health\Listeners\CheckDependencyHealth;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Appointments\Listeners\ApplyPatientReminderPreferenceListener;
+use App\Domains\Appointments\Listeners\ApplyReminderMessageStatusListener;
 use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimezoneChangedListener;
 use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimingChangedListener;
 use App\Domains\Appointments\Listeners\RecordFailedReminderDeliveryListener;
+use App\Domains\Appointments\Listeners\RecordReminderButtonReplyListener;
+use App\Domains\Appointments\Listeners\RecordReminderMessageAcceptedListener;
+use App\Domains\Appointments\Listeners\RecordReminderMessageRefusedListener;
+use App\Domains\Automation\Events\WhatsAppButtonReplied;
 use App\Domains\Automation\Events\WhatsAppMessageFailed;
+use App\Domains\Automation\Events\WhatsAppStatusReceived;
+use App\Domains\Automation\Events\WhatsAppTemplateAccepted;
+use App\Domains\Automation\Events\WhatsAppTemplateRefused;
 use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Listeners\NotifyPatientTherapistLinkedListener;
@@ -188,6 +196,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Appointments\Models\AppointmentReminderMessage::class,
+            \App\Domains\Appointments\Policies\AppointmentReminderMessagePolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead::class,
             \App\Domains\PublicIntake\TherapistLeads\Policies\TherapistLeadPolicy::class,
         );
@@ -331,6 +344,10 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(TherapistTimezoneChanged::class, RearmUpcomingRemindersOnTimezoneChangedListener::class);
         Event::listen(PatientAppointmentRemindersChanged::class, ApplyPatientReminderPreferenceListener::class);
         Event::listen(WhatsAppMessageFailed::class, RecordFailedReminderDeliveryListener::class);
+        Event::listen(WhatsAppTemplateAccepted::class, RecordReminderMessageAcceptedListener::class);
+        Event::listen(WhatsAppTemplateRefused::class, RecordReminderMessageRefusedListener::class);
+        Event::listen(WhatsAppStatusReceived::class, ApplyReminderMessageStatusListener::class);
+        Event::listen(WhatsAppButtonReplied::class, RecordReminderButtonReplyListener::class);
 
         Event::listen(DiagnosingHealth::class, CheckDependencyHealth::class);
 

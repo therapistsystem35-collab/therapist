@@ -8,15 +8,21 @@ use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Settings\DTO\UpdateActivationLimitSettingsDTO;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
+use App\Domains\Settings\Interface\IMaintenanceModeRepository;
 use App\Domains\Settings\Models\AdminSetting;
 use App\Domains\Settings\Repositories\AdminSettingRepository;
 use App\Domains\Settings\Support\AdminSettingDefaults;
 
 class AdminSettingService
 {
+    public const string MAINTENANCE_SOURCE_SETTINGS = 'settings';
+
+    public const string MAINTENANCE_SOURCE_ARTISAN = 'artisan';
+
     public function __construct(
         private readonly AdminSettingRepository $repository,
         private readonly AuditLogService $auditLogService,
+        private readonly IMaintenanceModeRepository $maintenanceMode,
     ) {}
 
     public function getOrCreate(): AdminSetting
@@ -80,7 +86,24 @@ class AdminSettingService
         $setting = $this->getOrCreate();
         $incoming = $dto->toArray();
 
-        return $this->applyUpdateWithAudit($setting, $incoming);
+        return $this->applyUpdateWithAudit($setting, $incoming, self::MAINTENANCE_SOURCE_SETTINGS);
+    }
+
+    /**
+     * Turns maintenance mode on or off outside the Settings page (theralink:maintenance).
+     * Audited as the same settings.updated diff. Returns false when it was already in that state.
+     */
+    public function setMaintenanceMode(bool $enabled, string $source): bool
+    {
+        $setting = $this->getOrCreate();
+
+        if ((bool) $setting->maintenance_mode === $enabled) {
+            return false;
+        }
+
+        $this->applyUpdateWithAudit($setting, ['maintenance_mode' => $enabled], $source);
+
+        return true;
     }
 
     public function updateNotifications(UpdateNotificationSettingsDTO $dto): AdminSetting
@@ -102,7 +125,7 @@ class AdminSettingService
     /**
      * @param  array<string, mixed>  $incoming
      */
-    private function applyUpdateWithAudit(AdminSetting $setting, array $incoming): AdminSetting
+    private function applyUpdateWithAudit(AdminSetting $setting, array $incoming, ?string $maintenanceSource = null): AdminSetting
     {
         $diff = $this->buildFieldDiff($setting, $incoming);
 
@@ -111,6 +134,12 @@ class AdminSettingService
         }
 
         $updated = $this->repository->update($setting, $incoming);
+
+        if (isset($diff['maintenance_mode'])) {
+            // Kept inside the field's entry so the activity text still lists only changed fields.
+            $diff['maintenance_mode']['source'] = $maintenanceSource ?? self::MAINTENANCE_SOURCE_SETTINGS;
+            $this->maintenanceMode->forget();
+        }
 
         $this->auditLogService->log(
             'settings.updated',

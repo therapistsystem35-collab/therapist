@@ -60,3 +60,6 @@ theralink-prod-*
 /*.sql
 /*.sql.gz
 /*.dump
+
+# Vite SSR build output
+/bootstrap/ssr/
