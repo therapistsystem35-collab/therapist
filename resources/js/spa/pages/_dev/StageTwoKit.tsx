@@ -26,6 +26,7 @@ import { Timeline } from '@/components/common/Timeline';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { UploadZone } from '@/components/common/UploadZone';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 const STATUS = [
   { value: 'all', label: 'All' },
@@ -70,27 +71,27 @@ export function StageTwoKit() {
 
   return (
     <section className="grid w-full gap-6">
-      <h2 >Stage 2 components</h2>
+      <h2 >{t('dev.stage_two_kit.stage_2_components')}</h2>
 
       <StatGrid>
-        <StatCard label="Active patients" value="128" delta="+12 this month" tone="success" icon={<UsersIcon  />} />
-        <StatCard label="Sessions" value="46" delta="4 fewer" tone="warning" icon={<UsersIcon  />} />
-        <StatCard label="Loading" value="—" loading />
+        <StatCard label={t('dev.stage_two_kit.active_patients')} value="128" delta="+12 this month" tone="success" icon={<UsersIcon  />} />
+        <StatCard label={t('dev.stage_two_kit.sessions')} value="46" delta="4 fewer" tone="warning" icon={<UsersIcon  />} />
+        <StatCard label={t('dev.stage_two_kit.loading')} value="—" loading />
       </StatGrid>
 
       <Toolbar
-        search={<SearchInput value={query} placeholder="Search patients" onChange={setQuery} onSubmit={() => undefined} />}
+        search={<SearchInput value={query} placeholder={t('dev.stage_two_kit.search_patients')} onChange={setQuery} onSubmit={() => undefined} />}
         filters={
           <>
-            <FilterSelect label="Status" value={status} options={STATUS} onChange={setStatus} />
-            <FilterChips label="Visit" value={chip} options={[{ value: 'clinic', label: 'Clinic' }, { value: 'home', label: 'Home' }]} onChange={setChip} />
+            <FilterSelect label={t('dev.stage_two_kit.status')} value={status} options={STATUS} onChange={setStatus} />
+            <FilterChips label={t('dev.stage_two_kit.visit')} value={chip} options={[{ value: 'clinic', label: 'Clinic' }, { value: 'home', label: 'Home' }]} onChange={setChip} />
           </>
         }
-        actions={<Button type="button" onClick={() => setDrawer(true)}>Filters</Button>}
+        actions={<Button type="button" onClick={() => setDrawer(true)}>{t('dev.stage_two_kit.filters')}</Button>}
       />
 
       <SegmentedControl
-        label="Layout"
+        label={t('dev.stage_two_kit.layout')}
         value={view}
         options={[{ value: 'list', label: 'List' }, { value: 'grid', label: 'Grid' }]}
         onChange={setView}
@@ -109,25 +110,25 @@ export function StageTwoKit() {
         empty="No patients match that search."
         pagination={{ page, lastPage: 3, onPage: setPage }}
       />
-      <p >Selected: {picked}</p>
+      <p >{t('dev.stage_two_kit.selected')}{picked}</p>
 
       <PeriodPicker
         value={period}
         onChange={setPeriod}
         custom={
           <div className="flex flex-wrap gap-3">
-            <DatePicker id="kit-period-from" aria-label="From" />
-            <DatePicker id="kit-period-to" aria-label="To" />
+            <DatePicker id="kit-period-from" aria-label={t('dev.stage_two_kit.from')} />
+            <DatePicker id="kit-period-to" aria-label={t('dev.stage_two_kit.to')} />
           </div>
         }
       />
 
       <DetailHeader
         avatar={<Avatar fallback="NH" alt="" />}
-        title="Nour Haddad"
+        title={t('dev.stage_two_kit.nour_haddad')}
         meta="Patient · since March 2024"
-        badges={<Badge tone="success">Active</Badge>}
-        actions={<Button type="button" variant="secondary">Edit</Button>}
+        badges={<Badge tone="success">{t('dev.stage_two_kit.active')}</Badge>}
+        actions={<Button type="button" variant="secondary">{t('dev.stage_two_kit.edit')}</Button>}
       />
 
       <DescriptionList
@@ -140,9 +141,9 @@ export function StageTwoKit() {
         ]}
       />
 
-      <ChartCard title="Sessions this week" actions={<Button type="button" variant="ghost" size="sm">Export</Button>}>
+      <ChartCard title={t('dev.stage_two_kit.sessions_this_week')} actions={<Button type="button" variant="ghost" size="sm">{t('dev.stage_two_kit.export')}</Button>}>
         <div className="w-full">
-          <ChartJs config={chartConfig} aria-label="Sessions this week" />
+          <ChartJs config={chartConfig} aria-label={t('dev.stage_two_kit.sessions_this_week')} />
         </div>
       </ChartCard>
 
@@ -151,9 +152,9 @@ export function StageTwoKit() {
         renderItem={(item) => <p >{item}</p>}
       />
 
-      <List label="Notifications">
-        <ListRow title="Appointment confirmed" meta="Today, 10:00" trailing="Now" unread onClick={() => undefined} />
-        <ListRow title="Invoice paid" meta="Yesterday" trailing="Read" />
+      <List label={t('dev.stage_two_kit.notifications')}>
+        <ListRow title={t('dev.stage_two_kit.appointment_confirmed')} meta="Today, 10:00" trailing="Now" unread onClick={() => undefined} />
+        <ListRow title={t('dev.stage_two_kit.invoice_paid')} meta="Yesterday" trailing="Read" />
       </List>
 
       <FileList files={files.map((file) => ({ ...file, onRemove: () => setFiles((current) => current.filter((item) => item.id !== file.id)) }))} />
@@ -165,27 +166,27 @@ export function StageTwoKit() {
           price="$49 / month"
           features={['Unlimited patients', 'Exercise library', 'Online booking']}
           current
-          action={<Button type="button">Current plan</Button>}
+          action={<Button type="button">{t('dev.stage_two_kit.current_plan')}</Button>}
         />
         <PricingCard
           name="Practice"
           price="$29 / month"
           features={['Up to 40 patients', 'Exercise library']}
-          action={<Button type="button" variant="secondary">Choose plan</Button>}
+          action={<Button type="button" variant="secondary">{t('dev.stage_two_kit.choose_plan')}</Button>}
         />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <MediaCard title="Shoulder stretch" meta="8 minutes · Mobility" badges={<Badge>Upper body</Badge>} onClick={() => undefined} />
-        <MediaCard title="Elias Saad" meta="Orthopedics" image={<span className="w-full" />} />
+        <MediaCard title={t('dev.stage_two_kit.shoulder_stretch')} meta="8 minutes · Mobility" badges={<Badge>{t('dev.stage_two_kit.upper_body')}</Badge>} onClick={() => undefined} />
+        <MediaCard title={t('dev.stage_two_kit.elias_saad')} meta="Orthopedics" image={<span className="w-full" />} />
       </div>
 
-      <SettingsSection title="Practice" description="Shown on the public booking page.">
-        <Input id="kit-practice" placeholder="Clinic name" defaultValue="Cedar Physio" />
+      <SettingsSection title={t('dev.stage_two_kit.practice')} description={t('dev.stage_two_kit.shown_on_the_public_booking_page')}>
+        <Input id="kit-practice" placeholder={t('dev.stage_two_kit.clinic_name')} defaultValue="Cedar Physio" />
       </SettingsSection>
 
-      <Drawer open={drawer} title="Filters" onClose={() => setDrawer(false)}>
-        <FilterChips label="Visit" value={chip} options={[{ value: 'clinic', label: 'Clinic' }, { value: 'home', label: 'Home' }]} onChange={setChip} />
+      <Drawer open={drawer} title={t('dev.stage_two_kit.filters')} onClose={() => setDrawer(false)}>
+        <FilterChips label={t('dev.stage_two_kit.visit')} value={chip} options={[{ value: 'clinic', label: 'Clinic' }, { value: 'home', label: 'Home' }]} onChange={setChip} />
       </Drawer>
     </section>
   );

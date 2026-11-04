@@ -51,8 +51,6 @@ use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\View;
-use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -313,12 +311,6 @@ class AppServiceProvider extends ServiceProvider
             'runCatalogSeeder',
             static fn (\App\Domains\Users\Models\User $user): bool => $user->isAdmin(),
         );
-
-        View::composer('*', function (\Illuminate\View\View $view): void {
-            if (! $view->offsetExists('cspNonce')) {
-                $view->with('cspNonce', Vite::cspNonce() ?? Vite::useCspNonce());
-            }
-        });
 
         Event::listen(AdminUserCreated::class, [RecordAdminUserAuditLogs::class, 'handleCreated']);
         Event::listen(AdminUserUpdated::class, [RecordAdminUserAuditLogs::class, 'handleUpdated']);

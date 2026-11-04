@@ -7,6 +7,7 @@ import { submitLogin, type LoginLockoutBody } from '../../lib/auth/login';
 import { turnstileRenderOptions } from '../../lib/auth/turnstileOptions';
 import { spaConfig } from '../../lib/spaConfig';
 import { AuthScreen } from './AuthScreen';
+import { t } from '@/lib/i18n/t';
 
 /**
  * Login. Served at /login. Posts to Fortify POST /login.
@@ -287,31 +288,27 @@ export function LoginPage(): ReactNode {
 
   return (
     <AuthScreen
-      title="Therapist Management System"
+      title={t('account.login_page.therapist_management_system')}
       context="Secure access for therapists and patients"
       status={bannerStatus !== '' ? bannerStatus : null}
       error={bannerError !== '' ? bannerError : null}
       beforeCard={
         <div className="flex w-full justify-start">
-          <Button variant="ghost" type="button" size="sm" onClick={() => { window.location.assign(`/${locale}/home`); }}>
-            Back to home
-          </Button>
+          <Button variant="ghost" type="button" size="sm" onClick={() => { window.location.assign(`/${locale}/home`); }}>{t('account.login_page.back_to_home')}</Button>
         </div>
       }
       footer={
-        <>
-          Accounts are created by clinic administrators.{' '}
-          <a href={`/${locale}/contact`}>Contact</a> your administrator for access.
-        </>
+        <>{t('account.login_page.accounts_are_created_by_clinic')}{' '}
+          <a href={`/${locale}/contact`}>{t('account.login_page.contact')}</a>{t('account.login_page.your_administrator_for_access')}</>
       }
     >
       <form id="loginForm" className="flex flex-col gap-3" data-turnstile-state={turnstileState} onSubmit={(event) => void onSubmit(event)}>
-        <Field id="email" label="Email or Phone Number" required error={emailError !== '' ? emailError : null}>
+        <Field id="email" label={t('account.login_page.email_or_phone_number')} required error={emailError !== '' ? emailError : null}>
           <Input
             type="text"
             name="email"
             value={email}
-            placeholder="Email or phone number (+961...)"
+            placeholder={t('account.login_page.email_or_phone_number_961')}
             autoComplete="username"
             required
             maxLength={255}
@@ -322,7 +319,7 @@ export function LoginPage(): ReactNode {
           />
         </Field>
 
-        <Field id="password" label="Password" required error={passwordError !== '' ? passwordError : null}>
+        <Field id="password" label={t('account.login_page.password')} required error={passwordError !== '' ? passwordError : null}>
           <div className="flex w-full items-center gap-2">
             <Input
               type={passwordVisible ? 'text' : 'password'}
@@ -353,7 +350,7 @@ export function LoginPage(): ReactNode {
         </Field>
 
         <div className="flex w-full justify-end">
-          <Link to="/forgot-password">Forgot password?</Link>
+          <Link to="/forgot-password">{t('account.login_page.forgot_password')}</Link>
         </div>
 
         {turnstileEnabled ? (

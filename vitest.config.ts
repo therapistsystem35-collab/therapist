@@ -15,5 +15,6 @@ export default defineConfig({
     test: {
         environment: 'node',
         include: ['resources/js/renderer/**/*.test.ts', 'resources/js/spa/lib/**/*.test.ts'],
+        setupFiles: ['resources/js/spa/test/setup.ts'],
     },
 });

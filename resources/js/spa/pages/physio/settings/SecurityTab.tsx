@@ -9,6 +9,7 @@ import { queryKeys } from '../../../lib/api/queryKeys';
 import { toast } from '../../../lib/toast/toast';
 import { PasswordField } from './fields';
 import { fieldError, type Device } from './types';
+import { t } from '@/lib/i18n/t';
 
 export function PasswordForm() {
   const [current, setCurrent] = useState('');
@@ -30,16 +31,16 @@ export function PasswordForm() {
   const match = password.length > 0 && confirmation.length > 0;
 
   return (
-    <SettingsSection title="Change password" description="Update your password to keep your account secure.">
+    <SettingsSection title={t('physio.settings_security_tab.change_password')} description={t('physio.settings_security_tab.update_your_password_to_keep_your_account')}>
       <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
         <div className="flex flex-col gap-4">
-              <PasswordField id="current-password" label="Current password" autoComplete="current-password" value={current} shown={show.current} error={fieldError(errors, 'current_password')} onChange={setCurrent} onToggle={() => setShow({ ...show, current: !show.current })} />
-              <PasswordField id="new-password" label="New password" autoComplete="new-password" value={password} shown={show.next} minLength={8} hint="At least 8 characters" error={fieldError(errors, 'password')} onChange={setPassword} onToggle={() => setShow({ ...show, next: !show.next })} />
-              <PasswordField id="confirm-password" label="Confirm password" autoComplete="new-password" value={confirmation} shown={show.confirm} error={fieldError(errors, 'password_confirmation')} onChange={setConfirmation} onToggle={() => setShow({ ...show, confirm: !show.confirm })} />
+              <PasswordField id="current-password" label={t('physio.settings_security_tab.current_password')} autoComplete="current-password" value={current} shown={show.current} error={fieldError(errors, 'current_password')} onChange={setCurrent} onToggle={() => setShow({ ...show, current: !show.current })} />
+              <PasswordField id="new-password" label={t('physio.settings_security_tab.new_password')} autoComplete="new-password" value={password} shown={show.next} minLength={8} hint="At least 8 characters" error={fieldError(errors, 'password')} onChange={setPassword} onToggle={() => setShow({ ...show, next: !show.next })} />
+              <PasswordField id="confirm-password" label={t('physio.settings_security_tab.confirm_password')} autoComplete="new-password" value={confirmation} shown={show.confirm} error={fieldError(errors, 'password_confirmation')} onChange={setConfirmation} onToggle={() => setShow({ ...show, confirm: !show.confirm })} />
               {match && <span aria-live="polite">{password === confirmation ? 'Passwords match' : 'Passwords do not match'}</span>}
             </div>
         <div>
-          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Change password</Button>
+          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_security_tab.change_password')}</Button>
         </div>
       </form>
     </SettingsSection>
@@ -60,27 +61,27 @@ export function DevicesPanel({ devices }: { devices: Device[] }) {
   });
 
   return (
-    <SettingsSection title="Devices" description={devices.length > 0 ? `${devices.length} active ${devices.length === 1 ? 'device' : 'devices'} — sign out devices you no longer use.` : 'Browsers and devices currently signed in to your account.'}>
-      {devices.length === 0 ? <p>No active devices.</p> : (
+    <SettingsSection title={t('physio.settings_security_tab.devices')} description={devices.length > 0 ? `${devices.length} active ${devices.length === 1 ? 'device' : 'devices'} — sign out devices you no longer use.` : 'Browsers and devices currently signed in to your account.'}>
+      {devices.length === 0 ? <p>{t('physio.settings_security_tab.no_active_devices')}</p> : (
         <ul>
           {devices.map((device) => (
             <li key={device.id}>
               <div>
                 <div>
                   {device.label}
-                  {device.is_current && <span>This device</span>}
+                  {device.is_current && <span>{t('physio.settings_security_tab.this_device')}</span>}
                 </div>
               </div>
               {device.is_revocable && (
                 <div>
-                  <Button variant="danger" type="button" onClick={() => setPending(device)}><span>Log out</span></Button>
+                  <Button variant="danger" type="button" onClick={() => setPending(device)}><span>{t('physio.settings_security_tab.log_out')}</span></Button>
                 </div>
               )}
             </li>
           ))}
         </ul>
       )}
-      <ConfirmModal title="Sign out device?" subtitle={pending?.label} variant="alert" dialogId="device-revoke" open={pending !== null} onClose={() => { if (!revoke.isPending) setPending(null); }}  onConfirm={() => pending && revoke.mutate(pending)} confirmLabel="Log out" busy={revoke.isPending} busyLabel="Signing out…" confirmDisabled={revoke.isPending} />
+      <ConfirmModal title={t('physio.settings_security_tab.sign_out_device')} subtitle={pending?.label} variant="alert" dialogId="device-revoke" open={pending !== null} onClose={() => { if (!revoke.isPending) setPending(null); }}  onConfirm={() => pending && revoke.mutate(pending)} confirmLabel="Log out" busy={revoke.isPending} busyLabel="Signing out…" confirmDisabled={revoke.isPending} />
     </SettingsSection>
   );
 }

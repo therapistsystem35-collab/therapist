@@ -15,6 +15,7 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { t } from '@/lib/i18n/t';
 
 /**
  * Patient home ("Your treatment"). Kit components own the look.
@@ -99,13 +100,12 @@ export function HomePage() {
   return (
     <Page>
       {home?.guardian ? (
-        <Alert tone="neutral" title="Viewing:">
-          {home.guardian.firstName}&rsquo;s account
-        </Alert>
+        <Alert tone="neutral" title={t('patient.home_page.viewing')}>
+          {home.guardian.firstName}{t('patient.home_page.s_account')}</Alert>
       ) : null}
 
       {home && home.notices.length > 0 ? (
-        <List label="Care team notices">
+        <List label={t('patient.home_page.care_team_notices')}>
           {home.notices.map((notice) => (
             <ListRow
               key={notice.patientId}
@@ -116,11 +116,9 @@ export function HomePage() {
                   variant="secondary"
                   size="sm"
                   busy={pendingAction === `dismiss:${notice.patientId}`}
-                  aria-label="Dismiss notice"
+                  aria-label={t('patient.home_page.dismiss_notice')}
                   onClick={() => run(`dismiss:${notice.patientId}`, () => dismiss.mutate(notice.patientId))}
-                >
-                  Got it
-                </Button>
+                >{t('patient.home_page.got_it')}</Button>
               }
             />
           ))}
@@ -128,13 +126,11 @@ export function HomePage() {
       ) : null}
 
       <PageHeader
-        title="Your treatment"
+        title={t('patient.home_page.your_treatment')}
         subtitle="Follow your care, review your sessions, and find your exercises."
         actions={
           home?.canBook ? (
-            <Button variant="secondary" data-book-appointment-link onClick={() => navigate('/patient-dashboard/book-appointment')}>
-              Book an appointment
-            </Button>
+            <Button variant="secondary" data-book-appointment-link onClick={() => navigate('/patient-dashboard/book-appointment')}>{t('patient.home_page.book_an_appointment')}</Button>
           ) : undefined
         }
       />
@@ -145,16 +141,15 @@ export function HomePage() {
             label={home.stats.therapists === 1 ? 'Therapist' : 'Therapists'}
             value={home.stats.therapists}
           />
-          <StatCard label="With active care" value={home.stats.active} />
-          <StatCard label="Files" value={home.stats.files} />
+          <StatCard label={t('patient.home_page.with_active_care')} value={home.stats.active} />
+          <StatCard label={t('patient.home_page.files')} value={home.stats.files} />
         </StatGrid>
       ) : null}
 
       {home && home.relationships.length > 0 ? (
         <div className="flex flex-col gap-4">
           <h2>
-            <UsersRoundIcon aria-hidden="true" /> Your care team
-          </h2>
+            <UsersRoundIcon aria-hidden="true" />{t('patient.home_page.your_care_team')}</h2>
           <div className="grid gap-4 md:grid-cols-2">
             {home.relationships.map((relationship) => (
               <TherapistCard
@@ -171,10 +166,10 @@ export function HomePage() {
 
       {home && home.relationships.length === 0 ? (
         <EmptyState
-          title="No reports yet"
-          description="Your therapist hasn't shared any reports with you yet. Reports will appear here once they're available."
+          title={t('patient.home_page.no_reports_yet')}
+          description={t('patient.home_page.your_therapist_hasn_t_shared_any_reports')}
           icon={FileTextIcon}
-          actions={<Badge tone="warning">Waiting for therapist</Badge>}
+          actions={<Badge tone="warning">{t('patient.home_page.waiting_for_therapist')}</Badge>}
         />
       ) : null}
     </Page>
@@ -198,12 +193,12 @@ function TherapistCard({
 
   const statusBadges = (
     <div className="flex flex-wrap gap-2">
-      {isActive ? <Badge tone="success">Active</Badge> : <Badge tone="neutral">Inactive</Badge>}
-      {status === 'approved' ? <Badge tone="success">Access approved</Badge> : null}
-      {status === 'pending' ? <Badge tone="warning">Pending approval</Badge> : null}
+      {isActive ? <Badge tone="success">{t('patient.home_page.active')}</Badge> : <Badge tone="neutral">{t('patient.home_page.inactive')}</Badge>}
+      {status === 'approved' ? <Badge tone="success">{t('patient.home_page.access_approved')}</Badge> : null}
+      {status === 'pending' ? <Badge tone="warning">{t('patient.home_page.pending_approval')}</Badge> : null}
       {status === 'pending' && countdown ? <Badge tone={expired ? 'danger' : 'warning'}>{countdown}</Badge> : null}
-      {status === 'not_applicable' ? <Badge tone="warning">Waiting for therapist</Badge> : null}
-      {status === 'declined' ? <Badge tone="neutral">Access declined</Badge> : null}
+      {status === 'not_applicable' ? <Badge tone="warning">{t('patient.home_page.waiting_for_therapist')}</Badge> : null}
+      {status === 'declined' ? <Badge tone="neutral">{t('patient.home_page.access_declined')}</Badge> : null}
     </div>
   );
 
@@ -211,13 +206,13 @@ function TherapistCard({
     <div className="flex flex-col gap-2">
       {therapist.phone ? (
         <a href={`tel:${therapist.phone}`}>
-          <span className="sr-only">Phone: </span>
+          <span className="sr-only">{t('patient.home_page.phone')}</span>
           <PhoneIcon aria-hidden="true" /> {therapist.phoneDisplay || therapist.phone}
         </a>
       ) : null}
       {therapist.email ? (
         <a href={`mailto:${therapist.email}`}>
-          <span className="sr-only">Email: </span>
+          <span className="sr-only">{t('patient.home_page.email')}</span>
           <MailIcon aria-hidden="true" /> {therapist.email}
         </a>
       ) : null}
@@ -245,7 +240,7 @@ function TherapistCard({
           {statusBadges}
           {contact}
           {caseCount === 0 ? (
-            <EmptyState title="No records yet" description="Cases and shared reports will appear here once your therapist adds them." size="compact" />
+            <EmptyState title={t('patient.home_page.no_records_yet')} description={t('patient.home_page.cases_and_shared_reports_will_appear_here')} size="compact" />
           ) : (
             <p>
               {caseCount === 1 ? '1 case on record' : `${caseCount} cases on record`}
@@ -263,25 +258,15 @@ function TherapistCard({
       actions={
         status === 'pending' && !expired ? (
           <>
-            <Button variant="ghost" busy={busy} onClick={onDecline}>
-              Decline
-            </Button>
-            <Button variant="primary" busy={busy} onClick={onApprove}>
-              Approve
-            </Button>
+            <Button variant="ghost" busy={busy} onClick={onDecline}>{t('patient.home_page.decline')}</Button>
+            <Button variant="primary" busy={busy} onClick={onApprove}>{t('patient.home_page.approve')}</Button>
           </>
         ) : status === 'pending' && expired ? (
-          <Button variant="ghost" disabled>
-            Expired
-          </Button>
+          <Button variant="ghost" disabled>{t('patient.home_page.expired')}</Button>
         ) : status === 'not_applicable' ? (
-          <Button variant="ghost" disabled>
-            Awaiting access
-          </Button>
+          <Button variant="ghost" disabled>{t('patient.home_page.awaiting_access')}</Button>
         ) : (
-          <Button variant="ghost" disabled>
-            Unavailable
-          </Button>
+          <Button variant="ghost" disabled>{t('patient.home_page.unavailable')}</Button>
         )
       }
     >

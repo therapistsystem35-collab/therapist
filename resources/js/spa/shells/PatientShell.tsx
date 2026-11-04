@@ -5,6 +5,7 @@ import { AppShell } from './shared/AppShell';
 import { ShellFrame } from './shared/ShellFrame';
 import { ShellLink } from './shared/ShellLink';
 import { ThemeSelector } from './shared/ThemeSelector';
+import { t } from '@/lib/i18n/t';
 
 /** Patient chrome. The treatment label, profile link, and theme control are the extras. */
 export function PatientShell() {
@@ -31,8 +32,7 @@ function PatientChrome({ shell }: { shell: ShellData }) {
       homeLabel="Treatment"
       relabel={relabelPatient}
       headerStart={
-        <ShellLink href={shell.urls.dashboard} className="min-w-0 truncate text-control font-medium md:hidden">
-          TheraLink <span className="font-normal text-muted-foreground">Your treatment portal</span>
+        <ShellLink href={shell.urls.dashboard} className="min-w-0 truncate text-control font-medium md:hidden">{t('patient.shell_patient_shell.theralink')}<span className="font-normal text-muted-foreground">{t('patient.shell_patient_shell.your_treatment_portal')}</span>
         </ShellLink>
       }
       accountBefore={
@@ -40,7 +40,7 @@ function PatientChrome({ shell }: { shell: ShellData }) {
           <ThemeSelector panel="patient" />
           {shell.urls.settings ? (
             <DropdownMenuLinkItem>
-              <ShellLink href={shell.urls.settings}>Profile & appearance</ShellLink>
+              <ShellLink href={shell.urls.settings}>{t('patient.shell_patient_shell.profile_appearance')}</ShellLink>
             </DropdownMenuLinkItem>
           ) : null}
         </>

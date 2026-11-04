@@ -19,6 +19,7 @@ import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { t } from '@/lib/i18n/t';
 
 type TemplateCard = {
   id: string;
@@ -107,23 +108,21 @@ export function TemplatesPage() {
     <Page>
       <Stack gap="6">
         <PageHeader
-          title="Templates"
+          title={t('physio.templates.templates')}
           subtitle="Build reusable patient intake and assessment forms."
           actions={(
-            <ButtonLink to="/physio-dashboard/templates/create" icon={<Icon icon={PlusIcon} />}>
-              Create template
-            </ButtonLink>
+            <ButtonLink to="/physio-dashboard/templates/create" icon={<Icon icon={PlusIcon} />}>{t('physio.templates.create_template')}</ButtonLink>
           )}
         />
 
-        <Toolbar search={<SearchInput value={search} placeholder="Search templates…" onChange={setSearch} />} />
+        <Toolbar search={<SearchInput value={search} placeholder={t('physio.templates.search_templates')} onChange={setSearch} />} />
 
         {list.isSuccess && templates.length === 0 ? (
-          <EmptyState title="No templates yet" description="Create a reusable intake or assessment form to get started." icon={FileTextIcon} />
+          <EmptyState title={t('physio.templates.no_templates_yet')} description={t('physio.templates.create_a_reusable_intake_or_assessment_form')} icon={FileTextIcon} />
         ) : null}
 
         {templates.length > 0 && query !== '' && visible.length === 0 ? (
-          <EmptyState title="No templates match your search" description="Try a different name or clear the search field." icon={SearchIcon} />
+          <EmptyState title={t('physio.templates.no_templates_match_your_search')} description={t('physio.templates.try_a_different_name_or_clear_the_search')} icon={SearchIcon} />
         ) : null}
 
         {visible.length > 0 ? (
@@ -141,18 +140,14 @@ export function TemplatesPage() {
                         variant="secondary"
                         size="sm"
                         iconOnly
-                        aria-label="View template"
-                        title="View"
+                        aria-label={t('physio.templates.view_template')}
+                        title={t('physio.templates.view')}
                         icon={<Icon icon={EyeIcon} />}
-                      >
-                        View template
-                      </ButtonLink>
+                      >{t('physio.templates.view_template')}</ButtonLink>
                       <DropdownMenu
                         align="end"
                         trigger={(
-                          <Button variant="secondary" size="sm" iconOnly type="button" aria-label="More actions" icon={<Icon icon={EllipsisIcon} />}>
-                            More actions
-                          </Button>
+                          <Button variant="secondary" size="sm" iconOnly type="button" aria-label={t('physio.templates.more_actions')} icon={<Icon icon={EllipsisIcon} />}>{t('physio.templates.more_actions')}</Button>
                         )}
                       >
                         <DropdownMenuItem

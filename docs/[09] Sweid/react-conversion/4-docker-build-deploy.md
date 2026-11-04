@@ -116,6 +116,20 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up -d renderer 
 
 `i18n:export` must never need a database, Redis, or the real `APP_KEY`. `I18nExportCommandTest` checks that.
 
+## No Blade (React-only frontend plan, Z)
+
+Laravel is the API, sessions, jobs, webhooks, files and page data. React is every UI: the portals (SPA), the site (marketing, blog, error pages through the renderer), mail (React Email) and print (PDF through the renderer's Chromium).
+
+| Piece | How |
+|---|---|
+| Views | There is no `resources/views` and no `public/css`. `config/view.php` has `'paths' => []`, so `php artisan view:clear` and `view:cache` still work (they only see vendor namespaces). `BladeFreeGuardTest` is strict |
+| Error pages | 400, 401, 402, 403, 404, 405, 410, 413, 419 and 429 are React pages rendered by the renderer (`ErrorPageResponder`). 500, 502 and 503 are prerendered by `npm run build` to `public/build/errors/{500,502,503}.html`: no PHP, database or renderer needed |
+| nginx | `docker-compose.prod.yml` / `.staging.yml` mount `./nginx-public` (filled by the deploy's rsync of `public/` plus `public/build` from the app image) at `/var/www/html/public`, so nginx serves `/build/assets/*`, `/fonts/*` and the `error_page` files in `/build/errors/` itself |
+| Maintenance | `php artisan down` **without** `--render`: Laravel answers 503 with `public/build/errors/503.html`, and nginx serves the same file when PHP is down |
+| Fonts | `public/fonts/manrope/manrope-latin-wght-normal.woff2` (variable) and `public/fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-{400,500,600,700}-normal.woff2` (static, Arabic subset, from `@fontsource/ibm-plex-sans-arabic`). The browser loads them through `spa/styles/app.css`; the renderer image copies both folders to `/app/fonts` and inlines 400 + 700 Arabic into every PDF. Debian `fonts-noto-core` is the fallback |
+| Copy | Every string is in `lang/{en,ar}/*.php` (Arabic mirrors English where it is not translated yet). The build turns it into one JSON chunk per group and locale; a portal document preloads `portal`, `account` and its panel's group before the first render |
+
+
 ---
 
 ## What you do **not** need (for this plan)

@@ -17,6 +17,7 @@ import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { toast } from '../../lib/toast/toast';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
+import { t } from '@/lib/i18n/t';
 
 /**
  * Admin broadcast notification modal. Specific-user sends go out immediately. Every other audience opens the confirm modal first.
@@ -172,7 +173,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
   return (
     <>
       <FormModal
-        title="Broadcast notification"
+        title={t('admin.broadcast_modal.broadcast_notification')}
         subtitle="Send an in-app notification to the selected audience."
         dialogId="spa-broadcast"
         open={open}
@@ -184,8 +185,8 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
         onSubmit={submit}
       >
         <fieldset className="flex flex-col gap-4" disabled={locked}>
-          <SettingsSection title="Audience">
-            <div className="flex flex-col gap-3" aria-label="Broadcast audience">
+          <SettingsSection title={t('admin.broadcast_modal.audience')}>
+            <div className="flex flex-col gap-3" aria-label={t('admin.broadcast_modal.broadcast_audience')}>
               <RadioGroup
                 name="broadcast_audience"
                 value={audience}
@@ -195,9 +196,9 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
               {errors.audience !== undefined ? <p>{errors.audience}</p> : null}
 
               {audience === 'therapists_by_plan' ? (
-                <Field id="spa-broadcast-plan" label="Subscription plan" required hint="Targets active therapists whose current subscription matches the selected plan." error={errors.plan_id}>
+                <Field id="spa-broadcast-plan" label={t('admin.broadcast_modal.subscription_plan')} required hint="Targets active therapists whose current subscription matches the selected plan." error={errors.plan_id}>
                   <Select id="spa-broadcast-plan" invalid={errors.plan_id !== undefined} value={planId} onChange={(event) => setPlanId(event.target.value)}>
-                    <option value="">Select a plan</option>
+                    <option value="">{t('admin.broadcast_modal.select_a_plan')}</option>
                     {(plans.data ?? []).map((plan) => (
                       <option key={plan.id} value={plan.id}>{plan.name}</option>
                     ))}
@@ -206,16 +207,16 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
               ) : null}
 
               {audience === 'all_patients' ? (
-                <p>Guardians who also have a patient role may see this notification twice (once as their own account, once via a linked ward). This is expected.</p>
+                <p>{t('admin.broadcast_modal.guardians_who_also_have_a_patient_role_may')}</p>
               ) : null}
             </div>
           </SettingsSection>
 
           {audience === 'specific_user' ? (
-            <SettingsSection title="Specific users">
+            <SettingsSection title={t('admin.broadcast_modal.specific_users')}>
               <div className="flex flex-col gap-3">
                 {selected.length > 0 ? (
-                  <ul className="flex flex-wrap gap-2" aria-label="Selected users">
+                  <ul className="flex flex-wrap gap-2" aria-label={t('admin.broadcast_modal.selected_users')}>
                     {selected.map((user) => (
                       <li key={user.id} className="flex items-center gap-2">
                         <Badge tone="neutral">{user.name} · {user.role}</Badge>
@@ -232,7 +233,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                     ))}
                   </ul>
                 ) : null}
-                <Field id="spa-broadcast-user-search" label="Search by name or phone" required={selected.length === 0} error={errors.user_ids}>
+                <Field id="spa-broadcast-user-search" label={t('admin.broadcast_modal.search_by_name_or_phone')} required={selected.length === 0} error={errors.user_ids}>
                   <Combobox
                     id="spa-broadcast-user-search"
                     invalid={errors.user_ids !== undefined}
@@ -261,19 +262,18 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
             </SettingsSection>
           ) : null}
 
-          <SettingsSection title="Message">
+          <SettingsSection title={t('admin.broadcast_modal.message')}>
             <div className="flex flex-col gap-3">
-              <Field id="spa-broadcast-title" label="Title" required error={errors.title}>
+              <Field id="spa-broadcast-title" label={t('admin.broadcast_modal.title')} required error={errors.title}>
                 <Input id="spa-broadcast-title" type="text" maxLength={200} invalid={errors.title !== undefined} value={title} onChange={(event) => setTitle(event.target.value)} />
               </Field>
-              <Field id="spa-broadcast-message" label="Message" required error={errors.message}>
+              <Field id="spa-broadcast-message" label={t('admin.broadcast_modal.message')} required error={errors.message}>
                 <Textarea id="spa-broadcast-message" rows={6} maxLength={5000} invalid={errors.message !== undefined} value={message} onChange={(event) => setMessage(event.target.value)} />
               </Field>
             </div>
           </SettingsSection>
 
-          <p aria-live="polite">
-            Recipients:{' '}
+          <p aria-live="polite">{t('admin.broadcast_modal.recipients')}{' '}
             {audience === 'specific_user' && selected.length === 0
               ? 'Select at least one user to preview'
               : audience === 'therapists_by_plan' && planId === ''
@@ -286,7 +286,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
       </FormModal>
 
       <ConfirmModal
-        title="Send broadcast?"
+        title={t('admin.broadcast_modal.send_broadcast')}
         subtitle="This cannot be undone. Recipients will see this in their in-app inbox."
         dialogId="spa-broadcast-confirm"
         open={confirmOpen}
@@ -300,12 +300,10 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
         busyLabel="Sending…"
         confirmDisabled={send.isPending}
       >
-        <p>
-          Send <strong>{title.trim() !== '' ? title.trim() : 'this notification'}</strong> to{' '}
+        <p>{t('admin.broadcast_modal.send')}<strong>{title.trim() !== '' ? title.trim() : 'this notification'}</strong>{t('admin.broadcast_modal.to')}{' '}
           {audience === 'therapists_by_plan' && planName !== null ? (
             <>
-              <strong>{count}</strong> {count === 1 ? 'therapist' : 'therapists'} on the <strong>{planName}</strong> plan
-            </>
+              <strong>{count}</strong> {count === 1 ? 'therapist' : 'therapists'}{t('admin.broadcast_modal.on_the')}<strong>{planName}</strong>{t('admin.broadcast_modal.plan')}</>
           ) : (
             <>
               <strong>{count}</strong> {count === 1 ? 'recipient' : 'recipients'}

@@ -13,6 +13,7 @@ import { toast } from '../../../lib/toast/toast';
 import { Field } from './fields';
 import { WEEKDAYS, type BookingPayload } from './types';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 export function BookingPanel() {
   const booking = useQuery({
@@ -61,10 +62,10 @@ export function BookingPanel() {
   if (!form) return null;
 
   return (
-    <SettingsSection title="Online appointments">
+    <SettingsSection title={t('physio.settings_booking_tab.online_appointments')}>
       <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
-        <label id="booking-enabled-label" htmlFor="booking-enabled">Accept bookings</label>
+        <label id="booking-enabled-label" htmlFor="booking-enabled">{t('physio.settings_booking_tab.accept_bookings')}</label>
         <Checkbox id="booking-enabled" role="switch" checked={form.form.enabled} onCheckedChange={(checked) => setForm({ ...form, form: { ...form.form, enabled: checked } })} />
       </div>
       <div>
@@ -72,9 +73,9 @@ export function BookingPanel() {
           <span dir="ltr"><span>{form.link.display}</span></span>
           <div>
             <Button variant="secondary" type="button" onClick={() => { void navigator.clipboard.writeText(form.link.url); setCopied(true); window.setTimeout(() => setCopied(false), 2000); }}>{copied ? 'Copied' : 'Copy'}</Button>
-            <a href={form.link.url} target="_blank" rel="noopener noreferrer">Open</a>
-            <Button variant="secondary" type="button" onClick={() => setResetOpen(true)}>Reset link</Button>
-            <a href="/api/physio/settings/booking/qr?format=png">PNG</a>
+            <a href={form.link.url} target="_blank" rel="noopener noreferrer">{t('physio.settings_booking_tab.open')}</a>
+            <Button variant="secondary" type="button" onClick={() => setResetOpen(true)}>{t('physio.settings_booking_tab.reset_link')}</Button>
+            <a href="/api/physio/settings/booking/qr?format=png">{t('physio.settings_booking_tab.png')}</a>
           </div>
         </div>
       </div>
@@ -93,16 +94,16 @@ export function BookingPanel() {
             <Input type="number" required value={form.form[key]} onChange={(event) => setForm({ ...form, form: { ...form.form, [key]: Number(event.target.value) } })} />
           </label>
         ))}
-        <label><Checkbox checked={form.form.notify_email} onCheckedChange={(checked) => setForm({ ...form, form: { ...form.form, notify_email: checked } })} /> Email me when a patient books</label>
+        <label><Checkbox checked={form.form.notify_email} onCheckedChange={(checked) => setForm({ ...form, form: { ...form.form, notify_email: checked } })} />{t('physio.settings_booking_tab.email_me_when_a_patient_books')}</label>
       </div>
       {form.locations.map((location) => (
         <section key={location.id}>
           <header>
             <h3>{location.name}</h3>
-            <label><Checkbox checked={location.offered} onCheckedChange={(checked) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, offered: checked } : row) })} /> Offered</label>
+            <label><Checkbox checked={location.offered} onCheckedChange={(checked) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, offered: checked } : row) })} />{t('physio.settings_booking_tab.offered')}</label>
           </header>
           <label>
-            <span>Capacity</span>
+            <span>{t('physio.settings_booking_tab.capacity')}</span>
             <Input type="number" min={1} value={location.capacity} onChange={(event) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, capacity: Number(event.target.value) } : row) })} />
           </label>
           {WEEKDAYS.map(([day, label]) => (
@@ -114,37 +115,37 @@ export function BookingPanel() {
                   <Input type="time" value={range.end} onChange={(event) => updateRange(location.id, day, index, 'end', event.target.value)} />
                 </span>
               ))}
-              <Button variant="secondary" type="button" onClick={() => updateHours(location.id, day, [...(form.hours[location.id]?.[day] ?? []), { start: '09:00', end: '17:00' }])}>Add hours</Button>
+              <Button variant="secondary" type="button" onClick={() => updateHours(location.id, day, [...(form.hours[location.id]?.[day] ?? []), { start: '09:00', end: '17:00' }])}>{t('physio.settings_booking_tab.add_hours')}</Button>
             </div>
           ))}
         </section>
       ))}
       <div>
-        <Button variant="secondary" type="button" onClick={() => setBlockOpen(true)}><span>Add time off</span></Button>
+        <Button variant="secondary" type="button" onClick={() => setBlockOpen(true)}><span>{t('physio.settings_booking_tab.add_time_off')}</span></Button>
         <ul>
           {form.blocks.map((block) => (
             <li key={block.id}>
               <span>{[block.start_date, block.end_date].filter(Boolean).join(' – ')} {block.label}</span>
-              <Button variant="secondary" type="button" onClick={() => removeBlock.mutate(block.id)}>Remove</Button>
+              <Button variant="secondary" type="button" onClick={() => removeBlock.mutate(block.id)}>{t('physio.settings_booking_tab.remove')}</Button>
             </li>
           ))}
         </ul>
       </div>
       <div id="booking-savebar">
-        <Button variant="primary" type="button" disabled={save.isPending} onClick={() => save.mutate()} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
+        <Button variant="primary" type="button" disabled={save.isPending} onClick={() => save.mutate()} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_booking_tab.save_changes')}</Button>
       </div>
-      <ConfirmModal title="Reset booking link?" subtitle="The current link will stop working." variant="alert" dialogId="booking-reset" open={resetOpen} onClose={() => setResetOpen(false)}  onConfirm={() => reset.mutate()} confirmLabel="Reset link" busy={reset.isPending} busyLabel="Resetting…" confirmDisabled={reset.isPending} />
-      <FormModal title="Add time off" dialogId="booking-block" open={blockOpen} locked={addBlock.isPending} onClose={() => { if (!addBlock.isPending) setBlockOpen(false); }}>
+      <ConfirmModal title={t('physio.settings_booking_tab.reset_booking_link')} subtitle="The current link will stop working." variant="alert" dialogId="booking-reset" open={resetOpen} onClose={() => setResetOpen(false)}  onConfirm={() => reset.mutate()} confirmLabel="Reset link" busy={reset.isPending} busyLabel="Resetting…" confirmDisabled={reset.isPending} />
+      <FormModal title={t('physio.settings_booking_tab.add_time_off')} dialogId="booking-block" open={blockOpen} locked={addBlock.isPending} onClose={() => { if (!addBlock.isPending) setBlockOpen(false); }}>
         <form onSubmit={(event) => {
           event.preventDefault();
           if (!event.currentTarget.reportValidity()) return;
           const data = new FormData(event.currentTarget);
           addBlock.mutate({ kind: 'full_day', start_date: String(data.get('start_date') ?? ''), end_date: String(data.get('end_date') ?? ''), label: String(data.get('label') ?? '') });
         }}>
-          <Field id="block-start" label="Start date" required><DatePicker id="block-start" name="start_date" required /></Field>
-          <Field id="block-end" label="End date"><DatePicker id="block-end" name="end_date" /></Field>
-          <Field id="block-label" label="Label"><Input id="block-label" name="label" maxLength={120} /></Field>
-          <div><Button variant="primary" type="submit" disabled={addBlock.isPending} busy={addBlock.isPending} busyLabel="Saving…">Add time off</Button></div>
+          <Field id="block-start" label={t('physio.settings_booking_tab.start_date')} required><DatePicker id="block-start" name="start_date" required /></Field>
+          <Field id="block-end" label={t('physio.settings_booking_tab.end_date')}><DatePicker id="block-end" name="end_date" /></Field>
+          <Field id="block-label" label={t('physio.settings_booking_tab.label')}><Input id="block-label" name="label" maxLength={120} /></Field>
+          <div><Button variant="primary" type="submit" disabled={addBlock.isPending} busy={addBlock.isPending} busyLabel="Saving…">{t('physio.settings_booking_tab.add_time_off')}</Button></div>
         </form>
       </FormModal>
     </div>

@@ -7,6 +7,7 @@ import { api } from '../../../lib/api/client';
 import { axiosFieldErrors } from '../../../lib/api/errors';
 import { toast } from '../../../lib/toast/toast';
 import { fieldError, type SettingsPayload } from './types';
+import { t } from '@/lib/i18n/t';
 
 export function RemindersForm({ reminders }: { reminders: NonNullable<SettingsPayload['reminders']> }) {
   const [mode, setMode] = useState(reminders.mode);
@@ -23,29 +24,29 @@ export function RemindersForm({ reminders }: { reminders: NonNullable<SettingsPa
   });
 
   return (
-    <SettingsSection title="WhatsApp reminders">
+    <SettingsSection title={t('physio.settings_reminders_tab.whatsapp_reminders')}>
       <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
         <div>
-          <span id="reminder-timing-heading">When to send</span>
+          <span id="reminder-timing-heading">{t('physio.settings_reminders_tab.when_to_send')}</span>
           <div role="radiogroup" aria-labelledby="reminder-timing-heading">
-            <Button variant="secondary" type="button" role="radio" aria-checked={mode === 'relative'} onClick={() => setMode('relative')}>24 hours before</Button>
-            <Button variant="secondary" type="button" role="radio" aria-checked={mode === 'fixed_time'} onClick={() => setMode('fixed_time')}>Fixed daily time</Button>
+            <Button variant="secondary" type="button" role="radio" aria-checked={mode === 'relative'} onClick={() => setMode('relative')}>{t('physio.settings_reminders_tab.n24_hours_before')}</Button>
+            <Button variant="secondary" type="button" role="radio" aria-checked={mode === 'fixed_time'} onClick={() => setMode('fixed_time')}>{t('physio.settings_reminders_tab.fixed_daily_time')}</Button>
           </div>
           {mode === 'fixed_time' && (
             <label htmlFor="reminder-time">
-              <span>Daily send time</span>
+              <span>{t('physio.settings_reminders_tab.daily_send_time')}</span>
               <Input id="reminder-time" type="time" required value={time} onChange={(event) => setTime(event.target.value)} aria-describedby="reminder-time-zone-hint" />
             </label>
           )}
-          <span id="reminder-time-zone-hint">In your practice time zone: {reminders.timezone_label}</span>
+          <span id="reminder-time-zone-hint">{t('physio.settings_reminders_tab.in_your_practice_time_zone')}{reminders.timezone_label}</span>
           {fieldError(errors, 'formReminderTime') && <span role="alert">{fieldError(errors, 'formReminderTime')}</span>}
         </div>
         <div>
-          <label htmlFor="reminder-display-name">Name on the message</label>
+          <label htmlFor="reminder-display-name">{t('physio.settings_reminders_tab.name_on_the_message')}</label>
           <Input id="reminder-display-name" maxLength={255} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
         </div>
         <div>
-          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save</Button>
+          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_reminders_tab.save')}</Button>
         </div>
       </form>
     </SettingsSection>

@@ -12,6 +12,7 @@ import { queryKeys } from '../../../lib/api/queryKeys';
 import { toast } from '../../../lib/toast/toast';
 import { Field } from './fields';
 import type { Category } from './types';
+import { t } from '@/lib/i18n/t';
 
 export function CategoriesPanel() {
   const client = useQueryClient();
@@ -52,21 +53,21 @@ export function CategoriesPanel() {
   });
 
   return (
-    <SettingsSection title="Categories" description="Manage income and expense categories used in transactions.">
+    <SettingsSection title={t('physio.settings_categories_tab.categories')} description={t('physio.settings_categories_tab.manage_income_and_expense_categories_used_in')}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap gap-2">
-          <Select aria-label="Filter categories by type" value={type} onChange={(event) => { setType(event.target.value === 'expense' ? 'expense' : 'income'); setShowLocked(false); }}>
-            <option value="income">Income</option>
-            <option value="expense">Expense</option>
+          <Select aria-label={t('physio.settings_categories_tab.filter_categories_by_type')} value={type} onChange={(event) => { setType(event.target.value === 'expense' ? 'expense' : 'income'); setShowLocked(false); }}>
+            <option value="income">{t('physio.settings_categories_tab.income')}</option>
+            <option value="expense">{t('physio.settings_categories_tab.expense')}</option>
           </Select>
           <Button variant="secondary" type="button" onClick={() => { setError(''); setDraft({ id: '', name: '' }); }}>
-            <span>Add category</span>
+            <span>{t('physio.settings_categories_tab.add_category')}</span>
           </Button>
         </div>
-          <p>Swipe horizontally to see all columns</p>
+          <p>{t('physio.settings_categories_tab.swipe_horizontally_to_see_all_columns')}</p>
           <div>
             <table>
-              <thead><tr><th>Name</th><th>Type</th><th>Source</th><th>Transactions</th><th>Actions</th></tr></thead>
+              <thead><tr><th>{t('physio.settings_categories_tab.name')}</th><th>{t('physio.settings_categories_tab.type')}</th><th>{t('physio.settings_categories_tab.source')}</th><th>{t('physio.settings_categories_tab.transactions')}</th><th>{t('physio.settings_categories_tab.actions')}</th></tr></thead>
               <tbody>
                 {custom.map((row) => <CategoryRow key={row.id} row={row} type={type} onEdit={() => { setError(''); setDraft({ id: row.id, name: row.name }); }} onDelete={() => setPendingDelete(row)} />)}
                 {preview.map((row) => <CategoryRow key={row.id} row={row} type={type} />)}
@@ -77,14 +78,14 @@ export function CategoriesPanel() {
           {overflow.length > 0 && <Button variant="secondary" type="button" onClick={() => setShowLocked((current) => !current)}><span>{showLocked ? 'Show fewer' : `Show ${overflow.length} more`}</span></Button>}
       <FormModal title={draft?.id ? 'Edit category' : 'Add category'} dialogId="category-form" open={draft !== null} locked={save.isPending} onClose={() => { if (!save.isPending) setDraft(null); }}>
         <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
-          <Field id="category-name" label="Name" required error={error}>
+          <Field id="category-name" label={t('physio.settings_categories_tab.name')} required error={error}>
             <Input id="category-name" required maxLength={100} value={draft?.name ?? ''} onChange={(event) => setDraft((current) => current ? { ...current, name: event.target.value } : current)} />
           </Field>
-          <div><Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save category</Button></div>
+          <div><Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_categories_tab.save_category')}</Button></div>
         </form>
       </FormModal>
-      <ConfirmModal title="Delete category?" variant="alert" dialogId="category-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending}>
-        <p>Delete <strong>{pendingDelete?.name}</strong>?</p>
+      <ConfirmModal title={t('physio.settings_categories_tab.delete_category')} variant="alert" dialogId="category-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending}>
+        <p>{t('physio.settings_categories_tab.delete')}<strong>{pendingDelete?.name}</strong>?</p>
       </ConfirmModal>
     </div>
     </SettingsSection>
@@ -95,15 +96,15 @@ function CategoryRow({ row, type, onEdit, onDelete }: { row: Category; type: str
   const name = row.name.length > 40 ? `${row.name.slice(0, 40)}…` : row.name;
   return (
     <tr>
-      <td data-label="Name" title={row.name}>{name}</td>
-      <td data-label="Type"><span>{type === 'expense' ? 'Expense' : 'Income'}</span></td>
-      <td data-label="Source">{row.isSystem ? <span>System</span> : <span>Custom</span>}</td>
-      <td data-label="Transactions">{row.transactionCount.toLocaleString()}</td>
-      <td data-label="Actions">
-        {row.isSystem ? <span>Locked</span> : (
+      <td data-label={t('physio.settings_categories_tab.name')} title={row.name}>{name}</td>
+      <td data-label={t('physio.settings_categories_tab.type')}><span>{type === 'expense' ? t('physio.settings_categories_tab.expense') : t('physio.settings_categories_tab.income')}</span></td>
+      <td data-label={t('physio.settings_categories_tab.source')}>{row.isSystem ? <span>{t('physio.settings_categories_tab.system')}</span> : <span>{t('physio.settings_categories_tab.custom')}</span>}</td>
+      <td data-label={t('physio.settings_categories_tab.transactions')}>{row.transactionCount.toLocaleString()}</td>
+      <td data-label={t('physio.settings_categories_tab.actions')}>
+        {row.isSystem ? <span>{t('physio.settings_categories_tab.locked')}</span> : (
           <div>
-            <Button variant="secondary" type="button" onClick={onEdit}><span>Edit</span></Button>
-            <Button variant="danger" type="button" onClick={onDelete}><span>Delete</span></Button>
+            <Button variant="secondary" type="button" onClick={onEdit}><span>{t('physio.settings_categories_tab.edit')}</span></Button>
+            <Button variant="danger" type="button" onClick={onDelete}><span>{t('physio.settings_categories_tab.delete_2')}</span></Button>
           </div>
         )}
       </td>

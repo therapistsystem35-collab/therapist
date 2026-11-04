@@ -298,18 +298,4 @@ return [
 
     'sheet_expires_soon_minutes' => 120, // highlight a row with less than this left
 
-    /*
-    |---------------------------------------------------------------------------
-    | Bot check on the public pages (spec 7.2 step 4 item 4)
-    |---------------------------------------------------------------------------
-    |
-    | Seconds the details and review steps wait for a Turnstile token before
-    | they say the check failed and offer Try again. Until then the submit
-    | button reads "Checking…" and a press is held and sent by itself. 0 waits
-    | for Cloudflare's own error and timeout answers only.
-    |
-    */
-
-    'turnstile_timeout_seconds' => 20, // seconds before Try again; 0 waits for Cloudflare only
-
 ];

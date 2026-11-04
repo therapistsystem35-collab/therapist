@@ -20,6 +20,7 @@ import { PanelLink } from '../../lib/navigation/PanelLink';
 import { toast } from '../../lib/toast/toast';
 import { countChart, openedClosedChart, peakChart, readPalette, remindersChart, statusChart } from './analysisCharts';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 type StatCards = {
   sessions_completed: number;
@@ -85,7 +86,7 @@ function LockedInsight({ plan }: { plan: string | null }) {
 function ChartContent({ config }: { config: ReturnType<typeof statusChart> | null }) {
   return config
     ? <ChartJs config={config} />
-    : <EmptyState title="No data for this period" description="Try selecting a wider date range." size="compact" icon={CalendarDaysIcon} />;
+    : <EmptyState title={t('physio.analysis_page.no_data_for_this_period')} description={t('physio.analysis_page.try_selecting_a_wider_date_range')} size="compact" icon={CalendarDaysIcon} />;
 }
 
 export function PhysioAnalysisPage() {
@@ -147,12 +148,12 @@ export function PhysioAnalysisPage() {
   return (
     <Page>
       <PageHeader
-        title="Analytics"
+        title={t('physio.analysis_page.analytics')}
         subtitle="Track sessions, caseload trends, and clinical insights for your practice."
         actions={data?.exports_enabled ? (
           <>
-            <Button variant="secondary" onClick={() => void queueExport('/physio-dashboard/exports/analytics/pdf')} busy={exporting?.endsWith('/pdf')}>Export PDF</Button>
-            <Button variant="secondary" onClick={() => void queueExport('/physio-dashboard/exports/analytics/xlsx')} busy={exporting?.endsWith('/xlsx')}>Export Excel</Button>
+            <Button variant="secondary" onClick={() => void queueExport('/physio-dashboard/exports/analytics/pdf')} busy={exporting?.endsWith('/pdf')}>{t('physio.analysis_page.export_pdf')}</Button>
+            <Button variant="secondary" onClick={() => void queueExport('/physio-dashboard/exports/analytics/xlsx')} busy={exporting?.endsWith('/xlsx')}>{t('physio.analysis_page.export_excel')}</Button>
           </>
         ) : <Badge tone="warning">{data?.exports_upgrade_plan ? `Exports require ${data.exports_upgrade_plan}` : 'Exports unavailable'}</Badge>}
       />
@@ -161,54 +162,54 @@ export function PhysioAnalysisPage() {
         onChange={(next) => next === 'custom' ? setPeriod('custom') : choosePeriod(next)}
         custom={(
           <div className="flex flex-wrap items-center gap-2">
-            <DatePicker aria-label="From date" value={dateFrom} onChange={(value) => setDateFrom(value)} />
-            <DatePicker aria-label="To date" value={dateTo} onChange={(value) => setDateTo(value)} />
-            <Button disabled={!dateFrom || !dateTo} busy={analysis.isFetching} onClick={() => { setAppliedFrom(dateFrom); setAppliedTo(dateTo); }}>Apply</Button>
+            <DatePicker aria-label={t('physio.analysis_page.from_date')} value={dateFrom} onChange={(value) => setDateFrom(value)} />
+            <DatePicker aria-label={t('physio.analysis_page.to_date')} value={dateTo} onChange={(value) => setDateTo(value)} />
+            <Button disabled={!dateFrom || !dateTo} busy={analysis.isFetching} onClick={() => { setAppliedFrom(dateFrom); setAppliedTo(dateTo); }}>{t('physio.analysis_page.apply')}</Button>
           </div>
         )}
       />
       <StatGrid>
-        <StatCard label="Sessions completed" value={cards?.sessions_completed ?? 0} delta={cards?.sessions_completed_trend ?? '0'} tone={cards?.sessions_completed_trend_up ? 'success' : 'danger'} />
-        <StatCard label="Active patients" value={cards?.active_patients ?? 0} delta={cards?.active_patients_trend ?? '0'} tone={cards?.active_patients_trend_up ? 'success' : 'danger'} />
-        <StatCard label="New patients" value={cards?.new_patients ?? 0} delta={cards?.new_patients_trend ?? '0'} tone={cards?.new_patients_trend_up ? 'success' : 'danger'} />
-        <StatCard label="Appointments held" value={cards?.sessions_in_period ?? 0} delta={cards?.sessions_in_period_trend ?? '0'} tone={cards?.sessions_in_period_trend_up ? 'success' : 'danger'} />
-        {data?.access.reminders_sent ? <StatCard label="Reminders sent" value={data.dashboard.remindersSent?.count ?? 0} delta={data.dashboard.remindersSent?.trend ?? '0'} /> : null}
+        <StatCard label={t('physio.analysis_page.sessions_completed')} value={cards?.sessions_completed ?? 0} delta={cards?.sessions_completed_trend ?? '0'} tone={cards?.sessions_completed_trend_up ? 'success' : 'danger'} />
+        <StatCard label={t('physio.analysis_page.active_patients')} value={cards?.active_patients ?? 0} delta={cards?.active_patients_trend ?? '0'} tone={cards?.active_patients_trend_up ? 'success' : 'danger'} />
+        <StatCard label={t('physio.analysis_page.new_patients')} value={cards?.new_patients ?? 0} delta={cards?.new_patients_trend ?? '0'} tone={cards?.new_patients_trend_up ? 'success' : 'danger'} />
+        <StatCard label={t('physio.analysis_page.appointments_held')} value={cards?.sessions_in_period ?? 0} delta={cards?.sessions_in_period_trend ?? '0'} tone={cards?.sessions_in_period_trend_up ? 'success' : 'danger'} />
+        {data?.access.reminders_sent ? <StatCard label={t('physio.analysis_page.reminders_sent')} value={data.dashboard.remindersSent?.count ?? 0} delta={data.dashboard.remindersSent?.trend ?? '0'} /> : null}
       </StatGrid>
-      {data?.dashboard.keyInsight.message ? <Card title="Key insight">{data.dashboard.keyInsight.message}</Card> : null}
+      {data?.dashboard.keyInsight.message ? <Card title={t('physio.analysis_page.key_insight')}>{data.dashboard.keyInsight.message}</Card> : null}
       {unbooked ? (
-        <Card title="Mid-treatment, nothing booked" subtitle={`${unbooked.flagged_count} patients need attention`}>
+        <Card title={t('physio.analysis_page.mid_treatment_nothing_booked')} subtitle={`${unbooked.flagged_count} patients need attention`}>
           <DataTable
             columns={[
               { key: 'patient', header: 'Patient', render: (row) => <div className="flex items-center gap-2"><Avatar fallback={row.initials} /><PanelLink to={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(row.patient_id)}`}>{row.full_name}</PanelLink></div> },
               { key: 'last', header: 'Last activity', render: (row) => row.last_session_date ?? 'No visits yet' },
-              { key: 'days', header: 'Inactive', render: (row) => <Badge tone={row.days_inactive > 35 ? 'danger' : 'warning'}>{row.days_inactive} days</Badge> },
+              { key: 'days', header: 'Inactive', render: (row) => <Badge tone={row.days_inactive > 35 ? 'danger' : 'warning'}>{row.days_inactive}{t('physio.analysis_page.days')}</Badge> },
               { key: 'cases', header: 'Open cases', render: (row) => row.open_cases_count },
             ]}
             rows={unbooked.patients}
             rowKey={(row) => row.patient_id}
-            empty={<EmptyState title="Every open case has a next appointment" size="compact" />}
+            empty={<EmptyState title={t('physio.analysis_page.every_open_case_has_a_next_appointment')} size="compact" />}
           />
         </Card>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-2">
-        <ChartCard title="Appointments by status"><ChartContent config={statusConfig} /></ChartCard>
-        <Card title="Pain relief vs lasting change">
+        <ChartCard title={t('physio.analysis_page.appointments_by_status')}><ChartContent config={statusConfig} /></ChartCard>
+        <Card title={t('physio.analysis_page.pain_relief_vs_lasting_change')}>
           {pain === null || pain === undefined ? <LockedInsight plan={null} /> : pain.has_data ? (
             <StatGrid>
-              <StatCard label="Session change" value={pain.relief?.toFixed(1) ?? 'Not enough data'} delta={`${pain.relief_sessions ?? 0} sessions`} />
-              <StatCard label="Case change" value={pain.lasting?.toFixed(1) ?? 'Not enough data'} delta={`${pain.lasting_cases ?? 0} cases`} />
+              <StatCard label={t('physio.analysis_page.session_change')} value={pain.relief?.toFixed(1) ?? 'Not enough data'} delta={`${pain.relief_sessions ?? 0} sessions`} />
+              <StatCard label={t('physio.analysis_page.case_change')} value={pain.lasting?.toFixed(1) ?? 'Not enough data'} delta={`${pain.lasting_cases ?? 0} cases`} />
             </StatGrid>
-          ) : <EmptyState title="No scored sessions in this period" size="compact" />}
+          ) : <EmptyState title={t('physio.analysis_page.no_scored_sessions_in_this_period')} size="compact" />}
         </Card>
-        <ChartCard title="Cases opened vs closed">{charts?.locked.casesOpenedVsClosed ? <LockedInsight plan={null} /> : <ChartContent config={casesConfig} />}</ChartCard>
-        <Card title="Case completion rate">{completion ? <StatCard label="Completion rate" value={`${(completion.rate ?? 0).toFixed(1)}%`} delta={completion.trend_display ?? `${completion.closed_this_period ?? 0} of ${completion.caseload_in_period ?? 0} cases closed`} /> : <LockedInsight plan={null} />}</Card>
-        <ChartCard title="Peak appointment hours">{charts?.locked.peakHours ? <LockedInsight plan={null} /> : <ChartContent config={peakConfig} />}</ChartCard>
-        <ChartCard title="Busiest days"><ChartContent config={busiestConfig} /></ChartCard>
-        {data?.access.reminders_sent ? <ChartCard title="WhatsApp reminders sent"><ChartContent config={remindersConfig} /></ChartCard> : null}
-        <ChartCard title="Booking lead time">{charts?.locked.bookingLeadTime ? <LockedInsight plan={null} /> : <ChartContent config={leadConfig} />}</ChartCard>
+        <ChartCard title={t('physio.analysis_page.cases_opened_vs_closed')}>{charts?.locked.casesOpenedVsClosed ? <LockedInsight plan={null} /> : <ChartContent config={casesConfig} />}</ChartCard>
+        <Card title={t('physio.analysis_page.case_completion_rate')}>{completion ? <StatCard label={t('physio.analysis_page.completion_rate')} value={`${(completion.rate ?? 0).toFixed(1)}%`} delta={completion.trend_display ?? `${completion.closed_this_period ?? 0} of ${completion.caseload_in_period ?? 0} cases closed`} /> : <LockedInsight plan={null} />}</Card>
+        <ChartCard title={t('physio.analysis_page.peak_appointment_hours')}>{charts?.locked.peakHours ? <LockedInsight plan={null} /> : <ChartContent config={peakConfig} />}</ChartCard>
+        <ChartCard title={t('physio.analysis_page.busiest_days')}><ChartContent config={busiestConfig} /></ChartCard>
+        {data?.access.reminders_sent ? <ChartCard title={t('physio.analysis_page.whatsapp_reminders_sent')}><ChartContent config={remindersConfig} /></ChartCard> : null}
+        <ChartCard title={t('physio.analysis_page.booking_lead_time')}>{charts?.locked.bookingLeadTime ? <LockedInsight plan={null} /> : <ChartContent config={leadConfig} />}</ChartCard>
       </div>
       {data?.dashboard.exerciseUsage?.has_data ? (
-        <Card title="Exercise library usage">
+        <Card title={t('physio.analysis_page.exercise_library_usage')}>
           <DataTable columns={[
             { key: 'name', header: 'Exercise', render: (row) => <PanelLink to={`/physio-dashboard/exercises/details?exercise=${encodeURIComponent(row.exercise_id)}`}>{row.name}</PanelLink> },
             { key: 'times_prescribed', header: 'Prescribed' },

@@ -14,9 +14,9 @@ use Illuminate\Support\Arr;
 | lang/{en,ar}/*.php is the only source of copy. React reads it as JSON that
 | `npm run i18n:build` generates at build time (S3.4), never committed.
 |
-| Report mode: hardcoded_strings (JSX text and literal user-facing props in
-| resources/js/**\/*.tsx) stays at or below its S0 ceiling. Since S3.6 site/,
-| mail/ and print/ are strict; Z makes all of resources/js strict.
+| Strict since phase Z: no JSX text or literal user-facing prop in
+| resources/js/**\/*.tsx (site/, mail/ and print/ have been strict since S3.6),
+| and lang/en and lang/ar carry the same keys.
 |
 */
 
@@ -143,12 +143,55 @@ test('the hardcoded string patterns catch jsx text and literal props only', func
         return <Button title="Save changes" onClick={save}>Save changes</Button>;
         return <Input placeholder={t('site.name')} aria-label="Search" />;
         return <p>{t('site.lead')}</p>;
+        type Props = React.ComponentProps<'button'> & VariantProps<typeof buttonVariants>;
+        return ready ? <Chart /> : loading ? <Spinner /> : null;
+        interface ChartProps<T>
+          extends Omit<CanvasHTMLAttributes<HTMLCanvasElement>, 'children'> {}
+        return <td data-label="Since">{since}</td>;
         TSX;
 
     expect(preg_match_all(REACT_ONLY_JSX_TEXT_PATTERN, $source))->toBe(1)
-        ->and(preg_match_all(REACT_ONLY_LITERAL_PROP_PATTERN, $source))->toBe(2);
+        ->and(preg_match_all(REACT_ONLY_LITERAL_PROP_PATTERN, $source))->toBe(3);
 });
 
 test('react has no hardcoded strings left', function (): void {
     expect(reactOnlyDebtCounts()['hardcoded_strings'])->toBe(0);
-})->skip('Strict in phase Z of 8-react-only-frontend-plan.md');
+});
+
+/**
+ * Dotted key paths of a lang file ("nav.logo_alt").
+ *
+ * @return list<string>
+ */
+function translationSourceLangKeys(string $file): array
+{
+    $lines = require $file;
+
+    return is_array($lines) ? array_keys(Arr::dot($lines)) : [];
+}
+
+/*
+| Z.2: Arabic mirrors English until it is translated, so both locales always carry the same
+| files and the same keys. A key added to one locale only fails here.
+*/
+test('lang/en and lang/ar have the same files and keys', function (): void {
+    $root = reactOnlyDebtRoot();
+    $names = static fn (string $locale): array => array_map('basename', glob("{$root}/lang/{$locale}/*.php") ?: []);
+
+    expect($names('ar'))->toEqualCanonicalizing($names('en'));
+
+    $drift = [];
+    foreach ($names('en') as $name) {
+        $en = translationSourceLangKeys("{$root}/lang/en/{$name}");
+        $ar = translationSourceLangKeys("{$root}/lang/ar/{$name}");
+
+        foreach (array_diff($en, $ar) as $key) {
+            $drift[] = "ar is missing {$name}: {$key}";
+        }
+        foreach (array_diff($ar, $en) as $key) {
+            $drift[] = "en is missing {$name}: {$key}";
+        }
+    }
+
+    expect($drift)->toBe([]);
+});

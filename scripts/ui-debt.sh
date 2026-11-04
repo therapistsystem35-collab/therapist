@@ -99,7 +99,7 @@ count_matches_z() {
 # Same patterns as tests/Support/ReactOnlyDebt.php.
 view_call_re='(?<!function )(?<![\w$>:|])view\(|response\(\)\s*->view\(|View::(?:make|composer|share|first)\(|Route::view\(|loadView\('
 dompdf_re='(?i:dompdf)|\bPdf::'
-jsx_text_re='(?<![=\-])>([^<>{}();=]*[A-Za-z][^<>{}();=]*)</?[A-Za-z]'
+jsx_text_re='(?<![=\-])>(?!\s*(?:[|:?,]|&(?!#?\w+;)|extends\b))([^<>{}();=]*[A-Za-z][^<>{}();=]*)</?[A-Za-z]'
 literal_prop_re='\b(?:placeholder|title|aria-label|alt|label|description)="[^"]*[A-Za-z][^"]*"'
 
 blade_views=0
@@ -126,7 +126,7 @@ mapfile -d '' dompdf_files < <(
 )
 dompdf_refs=$(count_matches_z "$dompdf_re" "${dompdf_files[@]}")
 
-mapfile -d '' tsx_files < <(find resources/js -type f -name '*.tsx' -print0 2>/dev/null)
+mapfile -d '' tsx_files < <(find resources/js -type f -name '*.tsx' -not -name '*.test.tsx' -print0 2>/dev/null)
 hardcoded_strings=$(( $(count_matches_z "$jsx_text_re" "${tsx_files[@]}") + $(count_matches_z "$literal_prop_re" "${tsx_files[@]}") ))
 
 printf 'css_lines %s\n' "$css_lines"

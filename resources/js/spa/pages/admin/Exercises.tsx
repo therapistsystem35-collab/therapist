@@ -20,6 +20,7 @@ import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { ExerciseForm, blankExerciseFields, type ExerciseFields, type ExerciseOptions } from './ExerciseForm';
+import { t } from '@/lib/i18n/t';
 
 type Card = {
   id: string;
@@ -91,28 +92,28 @@ export function ExercisesPage() {
   return (
     <Page>
       <PageHeader
-        title="Exercises"
+        title={t('admin.exercises.exercises')}
         subtitle="Platform-wide exercise library. Filters and load-more fetch pages from the server."
-        actions={<Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={() => setCreateOpen(true)}>Add exercise</Button>}
+        actions={<Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={() => setCreateOpen(true)}>{t('admin.exercises.add_exercise')}</Button>}
       />
 
       <StatGrid>
-        <StatCard label="Total exercises" value={(stats?.total ?? 0).toLocaleString()} delta="All records in the library" />
-        <StatCard label="Active" value={(stats?.active ?? 0).toLocaleString()} delta="Available for assignment" tone="success" />
-        <StatCard label="Inactive" value={(stats?.inactive ?? 0).toLocaleString()} delta="Hidden from active use" />
-        <StatCard label="Default library" value={(stats?.default_library ?? 0).toLocaleString()} delta="Marked as default stock" />
-        <StatCard label="With images" value={(stats?.with_images ?? 0).toLocaleString()} delta="At least one image attachment" />
-        <StatCard label="Without images" value={(stats?.without_images ?? 0).toLocaleString()} delta="No cover image yet" />
+        <StatCard label={t('admin.exercises.total_exercises')} value={(stats?.total ?? 0).toLocaleString()} delta="All records in the library" />
+        <StatCard label={t('admin.exercises.active')} value={(stats?.active ?? 0).toLocaleString()} delta="Available for assignment" tone="success" />
+        <StatCard label={t('admin.exercises.inactive')} value={(stats?.inactive ?? 0).toLocaleString()} delta="Hidden from active use" />
+        <StatCard label={t('admin.exercises.default_library')} value={(stats?.default_library ?? 0).toLocaleString()} delta="Marked as default stock" />
+        <StatCard label={t('admin.exercises.with_images')} value={(stats?.with_images ?? 0).toLocaleString()} delta="At least one image attachment" />
+        <StatCard label={t('admin.exercises.without_images')} value={(stats?.without_images ?? 0).toLocaleString()} delta="No cover image yet" />
       </StatGrid>
 
       <Toolbar
-        search={<SearchInput value={search} placeholder="Search name, area, muscle, equipment…" onChange={setSearch} />}
+        search={<SearchInput value={search} placeholder={t('admin.exercises.search_name_area_muscle_equipment')} onChange={setSearch} />}
         filters={
           <>
-            <FilterSelect label="Body area" value={bodyArea} options={[{ value: '', label: 'All areas' }, ...(filterOptions?.body_areas ?? []).map((value) => ({ value, label: value }))]} onChange={setBodyArea} />
-            <FilterSelect label="Difficulty" value={difficulty} options={[{ value: '', label: 'All levels' }, ...(filterOptions?.difficulties ?? []).map((value) => ({ value, label: value }))]} onChange={setDifficulty} />
+            <FilterSelect label={t('admin.exercises.body_area')} value={bodyArea} options={[{ value: '', label: 'All areas' }, ...(filterOptions?.body_areas ?? []).map((value) => ({ value, label: value }))]} onChange={setBodyArea} />
+            <FilterSelect label={t('admin.exercises.difficulty')} value={difficulty} options={[{ value: '', label: 'All levels' }, ...(filterOptions?.difficulties ?? []).map((value) => ({ value, label: value }))]} onChange={setDifficulty} />
             <FilterSelect
-              label="Status"
+              label={t('admin.exercises.status')}
               value={activeStatus}
               options={[
                 { value: 'all', label: 'Active + inactive' },
@@ -122,7 +123,7 @@ export function ExercisesPage() {
               onChange={setActiveStatus}
             />
             <FilterSelect
-              label="Library type"
+              label={t('admin.exercises.library_type')}
               value={defaultFilter}
               options={[
                 { value: 'all', label: 'All types' },
@@ -132,15 +133,13 @@ export function ExercisesPage() {
               onChange={setDefaultFilter}
             />
             {filtered ? (
-              <Button variant="secondary" type="button" onClick={() => { setSearch(''); setBodyArea(''); setDifficulty(''); setActiveStatus('all'); setDefaultFilter('all'); }}>Clear filters</Button>
+              <Button variant="secondary" type="button" onClick={() => { setSearch(''); setBodyArea(''); setDifficulty(''); setActiveStatus('all'); setDefaultFilter('all'); }}>{t('admin.exercises.clear_filters')}</Button>
             ) : null}
           </>
         }
       />
 
-      <p>
-        Showing <strong>{rows.length}</strong> displayed · <strong>{(list.data?.meta.total ?? 0).toLocaleString()}</strong> match filters · <strong>{(stats?.total ?? 0).toLocaleString()}</strong> total in library
-      </p>
+      <p>{t('admin.exercises.showing')}<strong>{rows.length}</strong>{t('admin.exercises.displayed')}<strong>{(list.data?.meta.total ?? 0).toLocaleString()}</strong>{t('admin.exercises.match_filters')}<strong>{(stats?.total ?? 0).toLocaleString()}</strong>{t('admin.exercises.total_in_library')}</p>
 
       {rows.length > 0 ? (
         <div className="flex flex-col gap-4">
@@ -159,20 +158,20 @@ export function ExercisesPage() {
                   meta={(
                     <span className="flex flex-col gap-1">
                       <span>{[row.body_area, row.difficulety_klevel, row.target_munscle].filter(Boolean).join(' · ')}</span>
-                      {row.equipment_needed ? <span>Equipment: {row.equipment_needed}</span> : null}
-                      <span>Images: {row.images_count}</span>
+                      {row.equipment_needed ? <span>{t('admin.exercises.equipment')}{row.equipment_needed}</span> : null}
+                      <span>{t('admin.exercises.images')}{row.images_count}</span>
                     </span>
                   )}
                 />
                 <span className="flex items-center gap-2">
-                  <PanelLink to={`/admin-dashboard/exercise-details?exercise=${encodeURIComponent(row.id)}`}>View</PanelLink>
-                  <Button variant="secondary" type="button" size="sm" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditId(row.id)}>Edit</Button>
+                  <PanelLink to={`/admin-dashboard/exercise-details?exercise=${encodeURIComponent(row.id)}`}>{t('admin.exercises.view')}</PanelLink>
+                  <Button variant="secondary" type="button" size="sm" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditId(row.id)}>{t('admin.exercises.edit')}</Button>
                 </span>
               </div>
             ))}
           </div>
           {list.data?.meta.has_more ? (
-            <Button variant="secondary" type="button" disabled={list.isFetching} onClick={() => setPage((current) => current + 1)}>Load more</Button>
+            <Button variant="secondary" type="button" disabled={list.isFetching} onClick={() => setPage((current) => current + 1)}>{t('admin.exercises.load_more')}</Button>
           ) : null}
         </div>
       ) : null}
@@ -181,8 +180,8 @@ export function ExercisesPage() {
         <EmptyState icon={ListIcon} title={filtered || (stats?.total ?? 0) > 0 ? 'No exercises match' : 'No exercises yet'} description={filtered || (stats?.total ?? 0) > 0 ? 'Try clearing filters or changing your search.' : 'There are no exercises in the database yet.'} />
       ) : null}
 
-      <ExerciseModal open={createOpen} title="Add exercise" options={options.data ?? EMPTY_OPTIONS} onClose={() => setCreateOpen(false)} onSaved={refresh} />
-      <ExerciseModal open={editId !== null} title="Edit exercise" exerciseId={editId} options={options.data ?? EMPTY_OPTIONS} onClose={() => setEditId(null)} onSaved={refresh} />
+      <ExerciseModal open={createOpen} title={t('admin.exercises.add_exercise')} options={options.data ?? EMPTY_OPTIONS} onClose={() => setCreateOpen(false)} onSaved={refresh} />
+      <ExerciseModal open={editId !== null} title={t('admin.exercises.edit_exercise')} exerciseId={editId} options={options.data ?? EMPTY_OPTIONS} onClose={() => setEditId(null)} onSaved={refresh} />
     </Page>
   );
 }

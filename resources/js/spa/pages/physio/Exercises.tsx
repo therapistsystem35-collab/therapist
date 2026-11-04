@@ -22,6 +22,7 @@ import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { ExerciseFormModal, blankExerciseFields, type ExerciseFields, type ExerciseOption } from './ExerciseForm';
+import { t } from '@/lib/i18n/t';
 
 type CardRow = {
   id: string;
@@ -204,9 +205,7 @@ export function ExercisesPage() {
     return (
       <div className="flex flex-wrap items-center gap-2">
         {exercise.can_edit ? (
-          <Button variant="secondary" size="sm" type="button" onClick={() => { setErrors({}); setEditId(exercise.id); }}>
-            Edit
-          </Button>
+          <Button variant="secondary" size="sm" type="button" onClick={() => { setErrors({}); setEditId(exercise.id); }}>{t('physio.exercises.edit')}</Button>
         ) : null}
         {!exercise.can_edit && exercise.is_default && exercise.can_toggle_active ? (
           <Button
@@ -221,14 +220,12 @@ export function ExercisesPage() {
             {exercise.is_active ? 'Deactivate' : 'Activate'}
           </Button>
         ) : null}
-        <PanelLink to={`/physio-dashboard/exercises/details?exercise=${encodeURIComponent(exercise.id)}`}>View</PanelLink>
+        <PanelLink to={`/physio-dashboard/exercises/details?exercise=${encodeURIComponent(exercise.id)}`}>{t('physio.exercises.view')}</PanelLink>
         {(exercise.can_pin || (exercise.can_edit && exercise.can_toggle_active)) ? (
           <DropdownMenu
             align="end"
             trigger={(
-              <Button variant="secondary" size="sm" iconOnly type="button" aria-label="Exercise actions" icon={<EllipsisVerticalIcon aria-hidden="true" />}>
-                Exercise actions
-              </Button>
+              <Button variant="secondary" size="sm" iconOnly type="button" aria-label={t('physio.exercises.exercise_actions')} icon={<EllipsisVerticalIcon aria-hidden="true" />}>{t('physio.exercises.exercise_actions')}</Button>
             )}
           >
             {exercise.can_pin ? (
@@ -258,7 +255,7 @@ export function ExercisesPage() {
   const columns: DataTableColumn<CardRow>[] = [
     {
       key: 'select',
-      header: <span className="sr-only">Select</span>,
+      header: <span className="sr-only">{t('physio.exercises.select')}</span>,
       render: (exercise) => (
         exercise.can_toggle_active && selectMode ? (
           <Checkbox checked={selected.includes(exercise.id)} aria-label={`Select ${exercise.name}`} onCheckedChange={() => toggle(exercise.id)} />
@@ -295,7 +292,7 @@ export function ExercisesPage() {
   return (
     <Page>
       <PageHeader
-        title="Exercises"
+        title={t('physio.exercises.exercises')}
         subtitle="Manage your exercise library and assign to patients."
         actions={(
           <div className="flex flex-wrap items-center gap-2">
@@ -308,21 +305,15 @@ export function ExercisesPage() {
                 setCreateFields(blankExerciseFields());
                 setCreateOpen(true);
               }}
-            >
-              New exercise
-            </Button>
+            >{t('physio.exercises.new_exercise')}</Button>
             <DropdownMenu
               align="end"
               trigger={(
-                <Button variant="secondary" size="sm" iconOnly type="button" aria-label="Exercise actions" icon={<EllipsisVerticalIcon aria-hidden="true" />}>
-                  Exercise actions
-                </Button>
+                <Button variant="secondary" size="sm" iconOnly type="button" aria-label={t('physio.exercises.exercise_actions')} icon={<EllipsisVerticalIcon aria-hidden="true" />}>{t('physio.exercises.exercise_actions')}</Button>
               )}
             >
               <DropdownMenuLinkItem>
-                <PanelLink to="/physio-dashboard/settings?section=exercises">
-                  Manage library
-                </PanelLink>
+                <PanelLink to="/physio-dashboard/settings?section=exercises">{t('physio.exercises.manage_library')}</PanelLink>
               </DropdownMenuLinkItem>
             </DropdownMenu>
           </div>
@@ -330,11 +321,11 @@ export function ExercisesPage() {
       />
 
       <Toolbar
-        search={<SearchInput value={search} placeholder="Search exercises" onChange={setSearch} />}
+        search={<SearchInput value={search} placeholder={t('physio.exercises.search_exercises')} onChange={setSearch} />}
         filters={(
           <>
             <SegmentedControl
-              label="Library source"
+              label={t('physio.exercises.library_source')}
               value={source}
               onChange={setSource}
               options={[
@@ -344,25 +335,25 @@ export function ExercisesPage() {
               ]}
             />
             <FilterSelect
-              label="Body area"
+              label={t('physio.exercises.body_area')}
               value={bodyArea}
               onChange={(value) => { setBodyArea(value); setMuscle(''); }}
               options={[{ value: '', label: 'Body area' }, ...catalog.body_areas]}
             />
             <FilterSelect
-              label="Target muscle"
+              label={t('physio.exercises.target_muscle')}
               value={muscle}
               onChange={setMuscle}
               options={[{ value: '', label: 'Target muscle' }, ...muscles]}
             />
             <FilterSelect
-              label="Difficulty"
+              label={t('physio.exercises.difficulty')}
               value={difficulty}
               onChange={setDifficulty}
               options={[{ value: '', label: 'Difficulty' }, ...catalog.difficulties]}
             />
             <FilterSelect
-              label="Status"
+              label={t('physio.exercises.status')}
               value={status}
               onChange={setStatus}
               options={[
@@ -372,7 +363,7 @@ export function ExercisesPage() {
               ]}
             />
             <FilterSelect
-              label="Sort"
+              label={t('physio.exercises.sort')}
               value={sort}
               onChange={setSort}
               options={[
@@ -386,7 +377,7 @@ export function ExercisesPage() {
         actions={(
           <>
             <SegmentedControl
-              label="Exercise layout"
+              label={t('physio.exercises.exercise_layout')}
               value={view}
               onChange={(value) => setView(value as 'grid' | 'table')}
               options={[
@@ -406,7 +397,7 @@ export function ExercisesPage() {
               {selectMode ? 'Done selecting' : 'Select'}
             </Button>
             {advanced ? (
-              <Button variant="secondary" type="button" onClick={clearFilters}>Clear filters</Button>
+              <Button variant="secondary" type="button" onClick={clearFilters}>{t('physio.exercises.clear_filters')}</Button>
             ) : null}
           </>
         )}
@@ -437,12 +428,12 @@ export function ExercisesPage() {
                       />
                     ) : null}
                     <Badge tone={exercise.is_default ? 'neutral' : 'success'}>{exercise.is_default ? 'Library' : 'Mine'}</Badge>
-                    {!exercise.is_active ? <Badge tone="warning">Inactive</Badge> : null}
+                    {!exercise.is_active ? <Badge tone="warning">{t('physio.exercises.inactive')}</Badge> : null}
                   </div>
                   {exercise.cover_url ? (
                     <img src={exercise.cover_url} alt={exercise.name} />
                   ) : (
-                    <p>No cover image</p>
+                    <p>{t('physio.exercises.no_cover_image')}</p>
                   )}
                 </div>
               </Card>
@@ -464,28 +455,24 @@ export function ExercisesPage() {
 
         {!list.isLoading && rows.length === 0 && (stats?.total ?? 0) > 0 ? (
           <EmptyState
-            title="No exercises found"
-            description="Try changing your search or filters to see more exercises."
+            title={t('physio.exercises.no_exercises_found')}
+            description={t('physio.exercises.try_changing_your_search_or_filters_to_see')}
             icon={ListIcon}
-            actions={advanced ? <Button variant="secondary" type="button" onClick={clearFilters}>Reset filters</Button> : undefined}
+            actions={advanced ? <Button variant="secondary" type="button" onClick={clearFilters}>{t('physio.exercises.reset_filters')}</Button> : undefined}
           />
         ) : null}
         {!list.isLoading && rows.length === 0 && (stats?.total ?? 0) === 0 ? (
-          <EmptyState title="No exercises found" description="Create your first exercise using the New Exercise button." icon={ListIcon} />
+          <EmptyState title={t('physio.exercises.no_exercises_found')} description={t('physio.exercises.create_your_first_exercise_using_the_new')} icon={ListIcon} />
         ) : null}
       </div>
 
       {selected.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Selected exercises">
+        <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label={t('physio.exercises.selected_exercises')}>
           {selectedRows.some((row) => !row.is_active) ? (
-            <Button variant="secondary" type="button" disabled={active.isPending} onClick={() => active.mutate({ ids: selected, isActive: true })}>
-              Activate
-            </Button>
+            <Button variant="secondary" type="button" disabled={active.isPending} onClick={() => active.mutate({ ids: selected, isActive: true })}>{t('physio.exercises.activate')}</Button>
           ) : null}
           {selectedRows.some((row) => row.is_active) ? (
-            <Button variant="secondary" type="button" disabled={active.isPending} onClick={() => active.mutate({ ids: selected, isActive: false })}>
-              Deactivate
-            </Button>
+            <Button variant="secondary" type="button" disabled={active.isPending} onClick={() => active.mutate({ ids: selected, isActive: false })}>{t('physio.exercises.deactivate')}</Button>
           ) : null}
         </div>
       ) : null}
@@ -497,7 +484,7 @@ export function ExercisesPage() {
         options={catalog}
         errors={errors}
         busy={save.isPending}
-        title="Create exercise"
+        title={t('physio.exercises.create_exercise')}
         subtitle="Create and organize exercises for your therapist library."
         dialogId="create-library-form"
         open={createOpen}
@@ -515,7 +502,7 @@ export function ExercisesPage() {
         legacy={editor.data?.legacy}
         errors={errors}
         busy={save.isPending}
-        title="Edit exercise"
+        title={t('physio.exercises.edit_exercise')}
         subtitle="Update this exercise in your library."
         dialogId="edit-library-settings"
         open={editId !== null}

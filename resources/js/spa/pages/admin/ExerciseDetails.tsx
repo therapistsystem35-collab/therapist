@@ -26,6 +26,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { ExerciseForm, type ExerciseFields, type ExerciseOptions } from './ExerciseForm';
+import { t } from '@/lib/i18n/t';
 
 type DocumentRow = { id: string; url: string | null; file_name: string; file_size: string; category: string; is_image: boolean };
 type Detail = {
@@ -96,7 +97,7 @@ export function ExerciseDetailsPage() {
     onError: (error) => toast({ title: axiosMessage(error) || 'Could not delete the attachment', status: 'danger' }),
   });
 
-  if (id === '') return <Page><p>Exercise not found.</p></Page>;
+  if (id === '') return <Page><p>{t('admin.exercise_details.exercise_not_found')}</p></Page>;
   const filteredUsage = search !== '' || therapist !== '';
 
   const usageColumns: DataTableColumn<UsageRow>[] = [
@@ -117,8 +118,8 @@ export function ExerciseDetailsPage() {
         ) : null}
         actions={row ? (
           <span className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditing(true)}>Edit</Button>
-            <Button type="button" variant="danger" icon={<Icon icon={Trash2Icon} />} disabled={!row.can_delete} title={row.can_delete ? 'Delete this exercise' : 'Cannot delete: this exercise is used in one or more workout sessions'} onClick={() => row.can_delete && setDeleting(true)}>Delete</Button>
+            <Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditing(true)}>{t('admin.exercise_details.edit')}</Button>
+            <Button type="button" variant="danger" icon={<Icon icon={Trash2Icon} />} disabled={!row.can_delete} title={row.can_delete ? 'Delete this exercise' : 'Cannot delete: this exercise is used in one or more workout sessions'} onClick={() => row.can_delete && setDeleting(true)}>{t('admin.exercise_details.delete')}</Button>
           </span>
         ) : null}
       />
@@ -126,7 +127,7 @@ export function ExerciseDetailsPage() {
       {row ? (
         <div className="flex flex-col gap-4">
           <div className="grid gap-4 md:grid-cols-2">
-            <Card title="Classification">
+            <Card title={t('admin.exercise_details.classification')}>
               <DescriptionList
                 items={[
                   { label: 'Body area', value: row.body_area || '—' },
@@ -136,7 +137,7 @@ export function ExerciseDetailsPage() {
                 ]}
               />
             </Card>
-            <Card title="Library status">
+            <Card title={t('admin.exercise_details.library_status')}>
               <DescriptionList
                 items={[
                   { label: 'Status', value: row.is_active ? 'Active — available for assignment' : 'Inactive — hidden from active use' },
@@ -147,12 +148,12 @@ export function ExerciseDetailsPage() {
             </Card>
           </div>
 
-          <Card title="Description"><p>{row.desc || '—'}</p></Card>
-          <Card title="Instructions"><pre>{row.instructions || '—'}</pre></Card>
-          <Card title="Video">
+          <Card title={t('admin.exercise_details.description')}><p>{row.desc || '—'}</p></Card>
+          <Card title={t('admin.exercise_details.instructions')}><pre>{row.instructions || '—'}</pre></Card>
+          <Card title={t('admin.exercise_details.video')}>
             {row.video_url ? <a href={row.video_url} target="_blank" rel="noopener noreferrer">{row.video_url}</a> : <p>—</p>}
           </Card>
-          <Card title="Audit">
+          <Card title={t('admin.exercise_details.audit')}>
             <DescriptionList
               columns={2}
               items={[
@@ -163,12 +164,12 @@ export function ExerciseDetailsPage() {
           </Card>
 
           <Card
-            title="Attachments"
+            title={t('admin.exercise_details.attachments')}
             subtitle="Images, PDFs, and documents. Maximum 5 per exercise."
-            actions={row.documents.length < 5 ? <Button type="button" variant="secondary" onClick={() => setUploading(true)}>Upload attachment</Button> : undefined}
+            actions={row.documents.length < 5 ? <Button type="button" variant="secondary" onClick={() => setUploading(true)}>{t('admin.exercise_details.upload_attachment')}</Button> : undefined}
           >
             {row.documents.length === 0 ? (
-              <p>No attachments yet.</p>
+              <p>{t('admin.exercise_details.no_attachments_yet')}</p>
             ) : (
               <FileList
                 files={row.documents.map((document) => ({
@@ -184,17 +185,17 @@ export function ExerciseDetailsPage() {
             )}
           </Card>
 
-          <Card title="Session usage" subtitle="Workout sessions where this exercise is assigned. Results load in pages of up to 50 rows.">
+          <Card title={t('admin.exercise_details.session_usage')} subtitle="Workout sessions where this exercise is assigned. Results load in pages of up to 50 rows.">
             <div className="flex flex-col gap-3">
               <StatGrid>
-                <StatCard label="Matching records" value={usage.data?.stats.total ?? 0} />
-                <StatCard label="Unique sessions" value={usage.data?.stats.unique_sessions ?? 0} delta={`Across ${usage.data?.stats.unique_patients ?? 0} patient accounts`} />
+                <StatCard label={t('admin.exercise_details.matching_records')} value={usage.data?.stats.total ?? 0} />
+                <StatCard label={t('admin.exercise_details.unique_sessions')} value={usage.data?.stats.unique_sessions ?? 0} delta={`Across ${usage.data?.stats.unique_patients ?? 0} patient accounts`} />
               </StatGrid>
               <Toolbar
-                search={<SearchInput value={search} placeholder="Search patient or therapist name…" onChange={(value) => { setSearch(value); setPage(1); }} />}
+                search={<SearchInput value={search} placeholder={t('admin.exercise_details.search_patient_or_therapist_name')} onChange={(value) => { setSearch(value); setPage(1); }} />}
                 filters={
                   <FilterSelect
-                    label="Therapist"
+                    label={t('admin.exercise_details.therapist')}
                     value={therapist}
                     options={[{ value: '', label: 'All therapists' }, ...(usage.data?.therapist_filter_options ?? []).map((option) => ({ value: option.id, label: option.label }))]}
                     onChange={(value) => { setTherapist(value); setPage(1); }}
@@ -215,10 +216,10 @@ export function ExerciseDetailsPage() {
                 />
                 {(usage.data?.pagination.last_page ?? 1) > 1 ? (
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p>Showing {usage.data?.pagination.from}–{usage.data?.pagination.to} of {usage.data?.pagination.total}</p>
+                    <p>{t('admin.exercise_details.showing')}{usage.data?.pagination.from}–{usage.data?.pagination.to}{t('admin.exercise_details.of')}{usage.data?.pagination.total}</p>
                     <span className="flex items-center gap-2">
-                      <Button type="button" variant="secondary" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</Button>
-                      <Button type="button" variant="secondary" disabled={page >= (usage.data?.pagination.last_page ?? 1)} onClick={() => setPage((current) => current + 1)}>Next</Button>
+                      <Button type="button" variant="secondary" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>{t('admin.exercise_details.previous')}</Button>
+                      <Button type="button" variant="secondary" disabled={page >= (usage.data?.pagination.last_page ?? 1)} onClick={() => setPage((current) => current + 1)}>{t('admin.exercise_details.next')}</Button>
                     </span>
                   </div>
                 ) : null}
@@ -231,8 +232,8 @@ export function ExerciseDetailsPage() {
         </div>
       ) : null}
 
-      <ConfirmModal title="Delete exercise?" dialogId="delete-movement" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)} onConfirm={() => remove.mutate()} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="alert">
-        <p>Delete <strong>{row?.name}</strong> and its attachments?</p>
+      <ConfirmModal title={t('admin.exercise_details.delete_exercise')} dialogId="delete-movement" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)} onConfirm={() => remove.mutate()} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="alert">
+        <p>{t('admin.exercise_details.delete_2')}<strong>{row?.name}</strong>{t('admin.exercise_details.and_its_attachments')}</p>
       </ConfirmModal>
     </Page>
   );
@@ -247,7 +248,7 @@ function EditModal({ row, onClose, onSaved }: { row: Detail; onClose: () => void
     onError: (error) => setErrors(axiosFieldErrors(error)),
   });
   return (
-    <FormModal title="Edit exercise" dialogId="edit-movement-details" open locked={save.isPending} busy={save.isPending} submitLabel="Save changes" onClose={onClose} onSubmit={() => save.mutate()}>
+    <FormModal title={t('admin.exercise_details.edit_exercise')} dialogId="edit-movement-details" open locked={save.isPending} busy={save.isPending} submitLabel="Save changes" onClose={onClose} onSubmit={() => save.mutate()}>
       <ExerciseForm idPrefix="details-edit" fields={fields} options={row.options} errors={errors} mode="edit" onChange={setFields} />
     </FormModal>
   );
@@ -265,8 +266,8 @@ function UploadModal({ open, exerciseId, onClose, onSaved }: { open: boolean; ex
     onError: (error) => toast({ title: 'Upload failed', body: axiosMessage(error), status: 'danger' }),
   });
   return (
-    <FormModal title="Upload attachment" subtitle="Add a PDF, JPEG, PNG, or WebP file." dialogId="upload-movement-document" open={open} locked={upload.isPending} busy={upload.isPending} busyLabel="Uploading…" submitLabel="Upload" onClose={onClose} onSubmit={() => { if (file) upload.mutate(); }}>
-      <Field id="movement-document-file" label="File" required hint="PDF, JPEG, PNG, or WebP. Maximum 20 MB.">
+    <FormModal title={t('admin.exercise_details.upload_attachment')} subtitle="Add a PDF, JPEG, PNG, or WebP file." dialogId="upload-movement-document" open={open} locked={upload.isPending} busy={upload.isPending} busyLabel="Uploading…" submitLabel="Upload" onClose={onClose} onSubmit={() => { if (file) upload.mutate(); }}>
+      <Field id="movement-document-file" label={t('admin.exercise_details.file')} required hint="PDF, JPEG, PNG, or WebP. Maximum 20 MB.">
         <Input id="movement-document-file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
       </Field>
     </FormModal>

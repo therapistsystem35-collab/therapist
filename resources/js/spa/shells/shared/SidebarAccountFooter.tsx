@@ -5,6 +5,7 @@ import { useSidebarCollapsed } from '@/components/common/layout/Sidebar';
 import type { ShellData } from '../../lib/shell/types';
 import { LogoutForm } from './LogoutForm';
 import { ShellLink } from './ShellLink';
+import { t } from '@/lib/i18n/t';
 
 /** Name, email, and sign out at the bottom of the sidebar. The copy hides when the sidebar is collapsed. */
 export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
@@ -36,13 +37,9 @@ export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
 
         <LogoutForm action={urls.logout}>
           {collapsed ? (
-            <Button variant="ghost" size="sm" iconOnly type="submit" aria-label="Sign out" icon={<Icon icon={LogOutIcon} />}>
-              Sign out
-            </Button>
+            <Button variant="ghost" size="sm" iconOnly type="submit" aria-label={t('portal.shells_shared_sidebar_account_footer.sign_out')} icon={<Icon icon={LogOutIcon} />}>{t('portal.shells_shared_sidebar_account_footer.sign_out')}</Button>
           ) : (
-            <Button variant="ghost" size="sm" type="submit" aria-label="Sign out" icon={<Icon icon={LogOutIcon} />}>
-              Sign out
-            </Button>
+            <Button variant="ghost" size="sm" type="submit" aria-label={t('portal.shells_shared_sidebar_account_footer.sign_out')} icon={<Icon icon={LogOutIcon} />}>{t('portal.shells_shared_sidebar_account_footer.sign_out')}</Button>
           )}
         </LogoutForm>
       </div>

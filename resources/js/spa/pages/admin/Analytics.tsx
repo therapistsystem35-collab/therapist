@@ -44,6 +44,7 @@ import { formatCount, formatMoney, formatPrevious, formatRevenueCard, people } f
 import { installAdminAnalytics } from './adminAnalyticsRuntime';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Combobox } from '@/components/common/Combobox';
+import { t } from '@/lib/i18n/t';
 
 declare global {
   interface Window {
@@ -282,17 +283,15 @@ export function AnalyticsPage() {
   return (
     <Page>
       <PageHeader
-        title="Analytics"
+        title={t('admin.analytics.analytics')}
         subtitle="How therapists use TheraLink, and how the business is doing."
         actions={
-          <Button type="button" variant="secondary" disabled={exporting} busy={exporting} busyLabel="Exporting…" onClick={exportCsv}>
-            Export
-          </Button>
+          <Button type="button" variant="secondary" disabled={exporting} busy={exporting} busyLabel="Exporting…" onClick={exportCsv}>{t('admin.analytics.export')}</Button>
         }
       />
 
       <div className="flex flex-col gap-6" data-spa-metrics="">
-        <Card title="Filters" subtitle={meta ? `${meta.summary} · ${meta.cache.label}` : undefined}>
+        <Card title={t('admin.analytics.filters')} subtitle={meta ? `${meta.summary} · ${meta.cache.label}` : undefined}>
           <div className="flex flex-col gap-4">
             <PeriodPicker
               value={draft.period}
@@ -300,13 +299,13 @@ export function AnalyticsPage() {
               options={PRESETS.map(([value, label]) => ({ value, label }))}
               custom={(
                 <div className="flex flex-wrap items-end gap-3">
-                  <Field id="spa-metrics-from" label="From">
+                  <Field id="spa-metrics-from" label={t('admin.analytics.from')}>
                     <DatePicker id="spa-metrics-from" value={draft.dateFrom} onChange={(value) => setDraft({ ...draft, dateFrom: value })} />
                   </Field>
-                  <Field id="spa-metrics-to" label="To">
+                  <Field id="spa-metrics-to" label={t('admin.analytics.to')}>
                     <DatePicker id="spa-metrics-to" value={draft.dateTo} onChange={(value) => setDraft({ ...draft, dateTo: value })} />
                   </Field>
-                  <Button type="button" variant="secondary" onClick={() => choosePeriod('30_days')}>Clear dates</Button>
+                  <Button type="button" variant="secondary" onClick={() => choosePeriod('30_days')}>{t('admin.analytics.clear_dates')}</Button>
                 </div>
               )}
             />
@@ -330,21 +329,17 @@ export function AnalyticsPage() {
                       onQueryChange={setQuery}
                       renderValue={(row) => row.name}
                       renderOption={(row) => row.name}
-                      placeholder="All therapists"
+                      placeholder={t('admin.analytics.all_therapists')}
                       searchPlaceholder="Search therapists…"
                       emptyText={query.trim() === '' ? 'Type a name to search.' : 'No therapists match.'}
-                      aria-label="Filter by therapist"
+                      aria-label={t('admin.analytics.filter_by_therapist')}
                     />
                     {draft.therapist !== '' && (
-                      <Button type="button" variant="secondary" size="sm" onClick={() => { setDraft({ ...draft, therapist: '' }); setTherapistName(''); setQuery(''); setSuggestions([]); }}>
-                        Clear therapist
-                      </Button>
+                      <Button type="button" variant="secondary" size="sm" onClick={() => { setDraft({ ...draft, therapist: '' }); setTherapistName(''); setQuery(''); setSuggestions([]); }}>{t('admin.analytics.clear_therapist')}</Button>
                     )}
                   </div>
-                  <Checkbox checked={draft.compare} label="Compare with previous" onCheckedChange={(checked) => setDraft({ ...draft, compare: checked })} />
-                  <Button type="button" variant="primary" icon={<Icon icon={CheckIcon} />} onClick={() => setApplied(draft)}>
-                    Apply
-                  </Button>
+                  <Checkbox checked={draft.compare} label={t('admin.analytics.compare_with_previous')} onCheckedChange={(checked) => setDraft({ ...draft, compare: checked })} />
+                  <Button type="button" variant="primary" icon={<Icon icon={CheckIcon} />} onClick={() => setApplied(draft)}>{t('admin.analytics.apply')}</Button>
                 </>
               }
             />
@@ -352,7 +347,7 @@ export function AnalyticsPage() {
           </div>
         </Card>
 
-        <nav className="flex flex-wrap gap-2" aria-label="Analytics sections" data-aa-nav="">
+        <nav className="flex flex-wrap gap-2" aria-label={t('admin.analytics.analytics_sections')} data-aa-nav="">
           {NAV.map(([anchor, text]) => (
             <a key={anchor} href={`#${anchor}`} data-aa-nav={anchor} data-aa-nav-link="">{text}</a>
           ))}
@@ -360,11 +355,11 @@ export function AnalyticsPage() {
 
         <section className="flex flex-col gap-4" id="aa-overview" data-aa-section="" aria-labelledby="aa-overview-title">
           <div>
-            <h2 id="aa-overview-title">Overview</h2>
-            <p>The platform at a glance for the selected period.</p>
+            <h2 id="aa-overview-title">{t('admin.analytics.overview')}</h2>
+            <p>{t('admin.analytics.the_platform_at_a_glance_for_the_selected')}</p>
           </div>
-          <KpiRow section="kpi_primary" label="Key metrics" data={sections.kpi_primary} chartsReady={chartsReady} />
-          <KpiRow section="kpi_secondary" label="More key metrics" data={sections.kpi_secondary} chartsReady={chartsReady} compact />
+          <KpiRow section="kpi_primary" label={t('admin.analytics.key_metrics')} data={sections.kpi_primary} chartsReady={chartsReady} />
+          <KpiRow section="kpi_secondary" label={t('admin.analytics.more_key_metrics')} data={sections.kpi_secondary} chartsReady={chartsReady} compact />
         </section>
 
         <RevenueSection data={sections.revenue} chartsReady={chartsReady} />
@@ -417,7 +412,7 @@ const KpiRow = memo(function KpiRow({ section, label, data, chartsReady, compact
                 </div>
               );
             })
-          : Array.from({ length: 6 }, (_, index) => <StatCard key={index} label="Loading" value="—" loading />)}
+          : Array.from({ length: 6 }, (_, index) => <StatCard key={index} label={t('admin.analytics.loading')} value="—" loading />)}
       </StatGrid>
     </section>
   );
@@ -430,15 +425,15 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
       <SectionData name="revenue" data={data} chartsReady={chartsReady} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 id="aa-revenue-title">Revenue & retention</h2>
-          <p>Recurring revenue from paying therapists. Demo payments are excluded, so trials and complimentary accounts are not revenue.</p>
+          <h2 id="aa-revenue-title">{t('admin.analytics.revenue_retention')}</h2>
+          <p>{t('admin.analytics.recurring_revenue_from_paying_therapists')}</p>
         </div>
-        {data && data.other_currencies?.length > 0 ? <Badge tone="neutral">Shown in {currency} · also billed in {data.other_currencies.join(', ')}</Badge> : null}
+        {data && data.other_currencies?.length > 0 ? <Badge tone="neutral">{t('admin.analytics.shown_in')}{currency}{t('admin.analytics.also_billed_in')}{data.other_currencies.join(', ')}</Badge> : null}
       </div>
       {!data ? (
-        <StatGrid>{Array.from({ length: 8 }, (_, index) => <StatCard key={index} label="Loading" value="—" loading />)}</StatGrid>
+        <StatGrid>{Array.from({ length: 8 }, (_, index) => <StatCard key={index} label={t('admin.analytics.loading')} value="—" loading />)}</StatGrid>
       ) : data.empty ? (
-        <EmptyState title="No recurring revenue yet" description="No therapist has a real paid subscription for these filters. Demo payments do not count, so a test setup that only uses the demo provider shows nothing here." icon={BanknoteIcon} size="compact" />
+        <EmptyState title={t('admin.analytics.no_recurring_revenue_yet')} description={t('admin.analytics.no_therapist_has_a_real_paid_subscription')} icon={BanknoteIcon} size="compact" />
       ) : (
         <>
           <StatGrid>
@@ -465,35 +460,35 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
           </StatGrid>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="flex flex-col gap-4">
-              <PanelChart title="MRR movements" description="What changed recurring revenue in each bucket. Gains above the line, losses below, MRR at the end of each bucket as the line." ready empty={data.movements.empty} emptyTitle="No MRR movement" emptyText="No paid subscription started, changed or ended in this period." icon={ArrowUpDownIcon}>
-                <ChartBody height={320}><canvas data-aa-chart="mrr" data-section="revenue" role="img" aria-label="MRR movements and MRR over time" /></ChartBody>
+              <PanelChart title={t('admin.analytics.mrr_movements')} description={t('admin.analytics.what_changed_recurring_revenue_in_each')} ready empty={data.movements.empty} emptyTitle="No MRR movement" emptyText="No paid subscription started, changed or ended in this period." icon={ArrowUpDownIcon}>
+                <ChartBody height={320}><canvas data-aa-chart="mrr" data-section="revenue" role="img" aria-label={t('admin.analytics.mrr_movements_and_mrr_over_time')} /></ChartBody>
               </PanelChart>
             </div>
-            <Card title="MRR bridge" subtitle="From MRR at the start of the period to MRR now.">
+            <Card title={t('admin.analytics.mrr_bridge')} subtitle="From MRR at the start of the period to MRR now.">
               <dl className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2"><dt>Starting MRR</dt><dd>{formatMoney(data.retention.opening_mrr, currency)}</dd></div>
-                <div className="flex items-center justify-between gap-2"><dt>New ({people(data.movements.counts.new, 'therapist', 'therapists')})</dt><dd>{formatMoney(data.movements.totals.new, currency, true)}</dd></div>
-                <div className="flex items-center justify-between gap-2"><dt>Expansion</dt><dd>{formatMoney(data.movements.totals.expansion, currency, true)}</dd></div>
-                <div className="flex items-center justify-between gap-2"><dt>Reactivation ({people(data.movements.counts.reactivation, 'therapist', 'therapists')})</dt><dd>{formatMoney(data.movements.totals.reactivation, currency, true)}</dd></div>
-                <div className="flex items-center justify-between gap-2"><dt>Contraction</dt><dd>{formatMoney(-data.movements.totals.contraction, currency)}</dd></div>
-                <div className="flex items-center justify-between gap-2"><dt>Churn ({people(data.movements.counts.churn, 'therapist', 'therapists')})</dt><dd>{formatMoney(-data.movements.totals.churn, currency)}</dd></div>
-                <div className="flex items-center justify-between gap-2"><dt>MRR now</dt><dd>{formatMoney(data.cards[0].value, currency)}</dd></div>
+                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.starting_mrr')}</dt><dd>{formatMoney(data.retention.opening_mrr, currency)}</dd></div>
+                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.new')}{people(data.movements.counts.new, 'therapist', 'therapists')})</dt><dd>{formatMoney(data.movements.totals.new, currency, true)}</dd></div>
+                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.expansion')}</dt><dd>{formatMoney(data.movements.totals.expansion, currency, true)}</dd></div>
+                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.reactivation')}{people(data.movements.counts.reactivation, 'therapist', 'therapists')})</dt><dd>{formatMoney(data.movements.totals.reactivation, currency, true)}</dd></div>
+                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.contraction')}</dt><dd>{formatMoney(-data.movements.totals.contraction, currency)}</dd></div>
+                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.churn')}{people(data.movements.counts.churn, 'therapist', 'therapists')})</dt><dd>{formatMoney(-data.movements.totals.churn, currency)}</dd></div>
+                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.mrr_now')}</dt><dd>{formatMoney(data.cards[0].value, currency)}</dd></div>
               </dl>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <p>Cash collected</p>
+                  <p>{t('admin.analytics.cash_collected')}</p>
                   <strong>{formatMoney(data.cash.amount, currency)}</strong>
-                  {data.cash.change ? <p>{data.cash.change.label} vs {formatMoney(data.cash.previous, currency)}</p> : null}
+                  {data.cash.change ? <p>{data.cash.change.label}{t('admin.analytics.vs')}{formatMoney(data.cash.previous, currency)}</p> : null}
                 </div>
                 <div>
-                  <p>Refunded</p>
+                  <p>{t('admin.analytics.refunded')}</p>
                   <strong>{formatMoney(data.cash.refunded, currency)}</strong>
                 </div>
               </div>
             </Card>
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
-            <PanelChart title="Plan mix" description="Paying therapists and MRR by plan and billing period, as of now." ready empty={data.plan_mix.rows.length === 0} emptyTitle="No paying therapists" emptyText="Nobody is on a paid plan right now." icon={LayersIcon}>
+            <PanelChart title={t('admin.analytics.plan_mix')} description={t('admin.analytics.paying_therapists_and_mrr_by_plan_and')} ready empty={data.plan_mix.rows.length === 0} emptyTitle="No paying therapists" emptyText="Nobody is on a paid plan right now." icon={LayersIcon}>
               <div className="flex flex-col gap-2">
                 {data.plan_mix.rows.map((row: any) => (
                   <div key={`${row.plan}-${row.billing}`} className="flex flex-col gap-1">
@@ -504,28 +499,28 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
                     <div className="w-full" style={{ height: 8, background: 'var(--chart-track)', borderRadius: 999 }}>
                       <div style={{ width: `${Math.max(2, row.share)}%`, height: '100%', background: 'var(--chart-teal)', borderRadius: 999 }} />
                     </div>
-                    <span>{formatCount(row.share, 1)}% of MRR</span>
+                    <span>{formatCount(row.share, 1)}{t('admin.analytics.of_mrr')}</span>
                   </div>
                 ))}
               </div>
             </PanelChart>
-            <PanelChart title="Retention and conversion" description="How the therapists paying at the start of the period did, and how this period's trials converted." ready empty={false} emptyTitle="" emptyText="" icon={ChartColumnIcon}>
+            <PanelChart title={t('admin.analytics.retention_and_conversion')} description={t('admin.analytics.how_the_therapists_paying_at_the_start_of')} ready empty={false} emptyTitle="" emptyText="" icon={ChartColumnIcon}>
               <StatGrid>
-                <StatCard label="Net revenue retention" value={data.retention.nrr === null ? '—' : `${formatCount(data.retention.nrr, 1)}%`} delta="Includes upgrades and downgrades" />
-                <StatCard label="Gross revenue retention" value={data.retention.grr === null ? '—' : `${formatCount(data.retention.grr, 1)}%`} delta="Upgrades left out; 100% means nothing lost" />
-                <StatCard label="Therapist churn" value={data.retention.logo_churn === null ? '—' : `${formatCount(data.retention.logo_churn, 1)}%`} delta={data.retention.paying_open > 0 ? `${data.retention.churned} of ${data.retention.paying_open} who were paying at the start` : 'Nobody was paying at the start'} />
-                <StatCard label="Trial to paid" value={data.trial.rate === null ? '—' : `${formatCount(data.trial.rate, 1)}%`} delta={data.trial.started > 0 ? `${data.trial.converted} of ${data.trial.started} trials started in this period${data.trial.median_days !== null ? ` · median ${people(data.trial.median_days, 'day', 'days')} to pay` : ''}` : 'No trial started in this period'} />
+                <StatCard label={t('admin.analytics.net_revenue_retention')} value={data.retention.nrr === null ? '—' : `${formatCount(data.retention.nrr, 1)}%`} delta="Includes upgrades and downgrades" />
+                <StatCard label={t('admin.analytics.gross_revenue_retention')} value={data.retention.grr === null ? '—' : `${formatCount(data.retention.grr, 1)}%`} delta="Upgrades left out; 100% means nothing lost" />
+                <StatCard label={t('admin.analytics.therapist_churn')} value={data.retention.logo_churn === null ? '—' : `${formatCount(data.retention.logo_churn, 1)}%`} delta={data.retention.paying_open > 0 ? `${data.retention.churned} of ${data.retention.paying_open} who were paying at the start` : 'Nobody was paying at the start'} />
+                <StatCard label={t('admin.analytics.trial_to_paid')} value={data.trial.rate === null ? '—' : `${formatCount(data.trial.rate, 1)}%`} delta={data.trial.started > 0 ? `${data.trial.converted} of ${data.trial.started} trials started in this period${data.trial.median_days !== null ? ` · median ${people(data.trial.median_days, 'day', 'days')} to pay` : ''}` : 'No trial started in this period'} />
               </StatGrid>
             </PanelChart>
           </div>
-          <PanelChart title="Paid cohorts" description="Therapists grouped by the month of their first payment, and the share still paying at the end of each later month. Last 12 months; the date range does not apply." ready empty={data.cohorts.rows.length === 0} emptyTitle="No paid cohorts" emptyText="No therapist made a first payment in the last 12 months." icon={TableIcon}>
-            <div className="w-full min-w-0" role="region" aria-label="Paid cohort retention" tabIndex={0}>
+          <PanelChart title={t('admin.analytics.paid_cohorts')} description={t('admin.analytics.therapists_grouped_by_the_month_of_their')} ready empty={data.cohorts.rows.length === 0} emptyTitle="No paid cohorts" emptyText="No therapist made a first payment in the last 12 months." icon={TableIcon}>
+            <div className="w-full min-w-0" role="region" aria-label={t('admin.analytics.paid_cohort_retention')} tabIndex={0}>
               <table className="w-full">
                 <thead>
                   <tr>
-                    <th scope="col">First paid</th>
-                    <th scope="col">Therapists</th>
-                    {Array.from({ length: data.cohorts.columns }, (_, index) => <th key={index} scope="col">Month {index}</th>)}
+                    <th scope="col">{t('admin.analytics.first_paid')}</th>
+                    <th scope="col">{t('admin.analytics.therapists')}</th>
+                    {Array.from({ length: data.cohorts.columns }, (_, index) => <th key={index} scope="col">{t('admin.analytics.month')}{index}</th>)}
                   </tr>
                 </thead>
                 <tbody>
@@ -535,7 +530,7 @@ const RevenueSection = memo(function RevenueSection({ data, chartsReady }: { dat
                       <td>{formatCount(row.size)}</td>
                       {Array.from({ length: data.cohorts.columns }, (_, index) => {
                         const cell = row.cells[index] ?? null;
-                        if (cell === null) return <td key={index} aria-label="Not reached yet" />;
+                        if (cell === null) return <td key={index} aria-label={t('admin.analytics.not_reached_yet')} />;
                         const level = Math.min(5, Math.ceil(cell.percent / 20));
                         return <td key={index} title={`${cell.count} of ${row.size} still paying`} style={{ background: `var(--chart-cohort-${level})` }}>{formatCount(cell.percent, 0)}%</td>;
                       })}
@@ -556,20 +551,20 @@ const GrowthSection = memo(function GrowthSection({ data, chartsReady }: { data:
     <section className="flex flex-col gap-4" id="aa-growth" data-aa-section="" aria-labelledby="aa-growth-title">
       <SectionData name="growth" data={data} chartsReady={chartsReady} />
       <div>
-        <h2 id="aa-growth-title">Growth & subscriptions</h2>
-        <p>How the therapist and patient base is growing, and where every subscribed therapist stands.</p>
+        <h2 id="aa-growth-title">{t('admin.analytics.growth_subscriptions')}</h2>
+        <p>{t('admin.analytics.how_the_therapist_and_patient_base_is')}</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
-          <PanelChart title="Platform growth" description="Cumulative therapists and patients (lines) and new patients per bucket (bars)." ready={data != null} empty={data?.growth?.empty} emptyTitle="No growth data" emptyText="Nothing was recorded in this period." icon={ChartColumnIcon}>
-            <ChartBody height={320}><canvas data-aa-chart="growth" data-section="growth" role="img" aria-label="Platform growth: cumulative therapists, cumulative patients and new patients per bucket" /></ChartBody>
+          <PanelChart title={t('admin.analytics.platform_growth')} description={t('admin.analytics.cumulative_therapists_and_patients_lines_and')} ready={data != null} empty={data?.growth?.empty} emptyTitle="No growth data" emptyText="Nothing was recorded in this period." icon={ChartColumnIcon}>
+            <ChartBody height={320}><canvas data-aa-chart="growth" data-section="growth" role="img" aria-label={t('admin.analytics.platform_growth_cumulative_therapists')} /></ChartBody>
           </PanelChart>
         </div>
-        <PanelChart title="Subscription status" description="Therapists by subscription state. Expiring takes precedence over trial, paying and complimentary." ready={data != null} empty={data?.status?.empty} emptyTitle="No subscriptions" emptyText="No therapist matches these filters." icon={ChartPieIcon}>
+        <PanelChart title={t('admin.analytics.subscription_status')} description={t('admin.analytics.therapists_by_subscription_state_expiring')} ready={data != null} empty={data?.status?.empty} emptyTitle="No subscriptions" emptyText="No therapist matches these filters." icon={ChartPieIcon}>
           {data && (
             <div className="flex flex-col gap-3">
-              <ChartBody height={200}><canvas data-aa-chart="status" data-section="growth" role="img" aria-label="Subscription status donut" /></ChartBody>
-              <ul className="flex flex-col gap-1" aria-label="Subscription status legend">
+              <ChartBody height={200}><canvas data-aa-chart="status" data-section="growth" role="img" aria-label={t('admin.analytics.subscription_status_donut')} /></ChartBody>
+              <ul className="flex flex-col gap-1" aria-label={t('admin.analytics.subscription_status_legend')}>
                 {data.status.slices.map((slice: any) => (
                   <li key={slice.key}>
                     <span data-aa-slice={slice.key} data-filters={(slice.filters ?? []).join(',')}>
@@ -584,7 +579,7 @@ const GrowthSection = memo(function GrowthSection({ data, chartsReady }: { data:
                   </li>
                 ))}
               </ul>
-              <p>{formatCount(data.status.cancelled)} cancelled in this period</p>
+              <p>{formatCount(data.status.cancelled)}{t('admin.analytics.cancelled_in_this_period')}</p>
             </div>
           )}
         </PanelChart>
@@ -600,20 +595,20 @@ const EngagementSection = memo(function EngagementSection({ data, usage, distrib
       <SectionData name="therapist_usage" data={usage} chartsReady={chartsReady} />
       <SectionData name="distributions" data={distributions} chartsReady={chartsReady} />
       <div>
-        <h2 id="aa-engagement-title">Activation & engagement</h2>
-        <p>Whether new therapists get started, how often they come back, and how much they use TheraLink.</p>
+        <h2 id="aa-engagement-title">{t('admin.analytics.activation_engagement')}</h2>
+        <p>{t('admin.analytics.whether_new_therapists_get_started_how_often')}</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <PanelChart title="Therapist funnel" description="Leads and therapists created in this period, followed to first patient plus first appointment, then to a real payment." ready={data != null} empty={data?.funnel?.empty} emptyTitle="No funnel data" emptyText="No leads or sign-ups were created in this period." icon={FunnelIcon}>
-          <ChartBody><canvas data-aa-chart="funnel" data-section="engagement" role="img" aria-label="Funnel from leads to paying therapists" /></ChartBody>
+        <PanelChart title={t('admin.analytics.therapist_funnel')} description={t('admin.analytics.leads_and_therapists_created_in_this_period')} ready={data != null} empty={data?.funnel?.empty} emptyTitle="No funnel data" emptyText="No leads or sign-ups were created in this period." icon={FunnelIcon}>
+          <ChartBody><canvas data-aa-chart="funnel" data-section="engagement" role="img" aria-label={t('admin.analytics.funnel_from_leads_to_paying_therapists')} /></ChartBody>
           {data?.funnel?.note ? <p>{data.funnel.note}</p> : null}
         </PanelChart>
-        <PanelChart title="Engagement" description="Subscribed therapists by how recently they were seen, and distinct therapists active each week." ready={data != null} empty={data != null && data.segments.empty && data.weekly.empty} emptyTitle="No engagement data" emptyText="No subscribed therapist matches these filters." icon={UsersIcon}>
+        <PanelChart title={t('admin.analytics.engagement')} description={t('admin.analytics.subscribed_therapists_by_how_recently_they')} ready={data != null} empty={data != null && data.segments.empty && data.weekly.empty} emptyTitle="No engagement data" emptyText="No subscribed therapist matches these filters." icon={UsersIcon}>
           {data && (
             <div className="flex flex-col gap-3">
               <div className="grid gap-3 lg:grid-cols-2">
-                <ChartBody height={200}><canvas data-aa-chart="segments" data-section="engagement" role="img" aria-label="Engagement segments donut" /></ChartBody>
-                <ul className="flex flex-col gap-1" aria-label="Engagement segments legend">
+                <ChartBody height={200}><canvas data-aa-chart="segments" data-section="engagement" role="img" aria-label={t('admin.analytics.engagement_segments_donut')} /></ChartBody>
+                <ul className="flex flex-col gap-1" aria-label={t('admin.analytics.engagement_segments_legend')}>
                   {data.segments.slices.map((slice: any) => (
                     <li key={slice.key} className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-2">
@@ -626,9 +621,9 @@ const EngagementSection = memo(function EngagementSection({ data, usage, distrib
                 </ul>
               </div>
               {!data.weekly.empty ? (
-                <ChartBody height={150}><canvas data-aa-chart="weekly" data-section="engagement" role="img" aria-label="Weekly active therapists" /></ChartBody>
-              ) : <p>Weekly activity will appear once therapists have been tracked.</p>}
-              {data.weekly.tracking_started_on ? <p>Tracking started on {data.weekly.tracking_started_on}.</p> : null}
+                <ChartBody height={150}><canvas data-aa-chart="weekly" data-section="engagement" role="img" aria-label={t('admin.analytics.weekly_active_therapists')} /></ChartBody>
+              ) : <p>{t('admin.analytics.weekly_activity_will_appear_once_therapists')}</p>}
+              {data.weekly.tracking_started_on ? <p>{t('admin.analytics.tracking_started_on')}{data.weekly.tracking_started_on}.</p> : null}
             </div>
           )}
         </PanelChart>
@@ -636,21 +631,21 @@ const EngagementSection = memo(function EngagementSection({ data, usage, distrib
       <div className="grid gap-4 lg:grid-cols-2">
         {usage?.empty ? (
           <div className="flex flex-col gap-4">
-            <PanelChart title={usage.title ?? 'When therapists use TheraLink'} description="Therapist activity by weekday and hour, in each therapist's practice time." ready empty emptyTitle="No activity recorded in this period" emptyText="Activity is recorded from the first visit after usage tracking was deployed." icon={ClockIcon} />
+            <PanelChart title={usage.title ?? 'When therapists use TheraLink'} description={t('admin.analytics.therapist_activity_by_weekday_and_hour_in')} ready empty emptyTitle="No activity recorded in this period" emptyText="Activity is recorded from the first visit after usage tracking was deployed." icon={ClockIcon} />
           </div>
         ) : (
           <>
             <div className="flex flex-col gap-4">
-              <PanelChart title={usage?.title ?? 'When therapists use TheraLink'} description="Distinct therapists active in each weekday and hour, summed over the period's dates, in each therapist's practice time." ready={usage != null} empty={false} emptyTitle="No activity recorded yet" emptyText="Usage tracking starts when this release is deployed." icon={ClockIcon}>
+              <PanelChart title={usage?.title ?? 'When therapists use TheraLink'} description={t('admin.analytics.distinct_therapists_active_in_each_weekday')} ready={usage != null} empty={false} emptyTitle="No activity recorded yet" emptyText="Usage tracking starts when this release is deployed." icon={ClockIcon}>
                 {usage && <Heatmap rows={usage.rows} hours={usage.hours} caption="Therapist activity by weekday and hour" noun={usage.single ? 'days active' : 'therapists active'} singular={usage.single ? 'day active' : 'therapist active'} />}
               </PanelChart>
             </div>
             <div className="flex flex-col gap-4">
-              <PanelChart title="By hour" description="Therapist-hours per hour of the day." ready={usage != null} empty={false} emptyTitle="No activity" emptyText="Nothing recorded in this period." icon={ClockIcon}>
-                <ChartBody height={150}><canvas data-aa-chart="usage-hours" data-section="therapist_usage" role="img" aria-label="Therapist activity by hour of day" /></ChartBody>
+              <PanelChart title={t('admin.analytics.by_hour')} description={t('admin.analytics.therapist_hours_per_hour_of_the_day')} ready={usage != null} empty={false} emptyTitle="No activity" emptyText="Nothing recorded in this period." icon={ClockIcon}>
+                <ChartBody height={150}><canvas data-aa-chart="usage-hours" data-section="therapist_usage" role="img" aria-label={t('admin.analytics.therapist_activity_by_hour_of_day')} /></ChartBody>
               </PanelChart>
-              <PanelChart title="By weekday" description="Distinct therapists active, summed over each weekday's dates." ready={usage != null} empty={false} emptyTitle="No activity" emptyText="Nothing recorded in this period." icon={CalendarDaysIcon}>
-                <ChartBody height={150}><canvas data-aa-chart="usage-days" data-section="therapist_usage" role="img" aria-label="Therapist activity by weekday" /></ChartBody>
+              <PanelChart title={t('admin.analytics.by_weekday')} description={t('admin.analytics.distinct_therapists_active_summed_over_each')} ready={usage != null} empty={false} emptyTitle="No activity" emptyText="Nothing recorded in this period." icon={CalendarDaysIcon}>
+                <ChartBody height={150}><canvas data-aa-chart="usage-days" data-section="therapist_usage" role="img" aria-label={t('admin.analytics.therapist_activity_by_weekday')} /></ChartBody>
               </PanelChart>
             </div>
           </>
@@ -658,11 +653,11 @@ const EngagementSection = memo(function EngagementSection({ data, usage, distrib
       </div>
       {usage && !usage.empty ? <p>{usage.summary}{usage.tracking_started_on ? ` Tracking started on ${usage.tracking_started_on}.` : ''}</p> : null}
       <div className="grid gap-4 lg:grid-cols-2">
-        <PanelChart title="Patients per therapist" description="Subscribed therapists grouped by how many patients they currently have." ready={distributions != null} empty={distributions?.patients?.total === 0} emptyTitle="No subscribed therapists" emptyText="No subscribed therapist matches these filters." icon={UsersIcon}>
-          <ChartBody><canvas data-aa-chart="hist-patients" data-section="distributions" role="img" aria-label="Histogram of patients per therapist" /></ChartBody>
+        <PanelChart title={t('admin.analytics.patients_per_therapist')} description={t('admin.analytics.subscribed_therapists_grouped_by_how_many')} ready={distributions != null} empty={distributions?.patients?.total === 0} emptyTitle="No subscribed therapists" emptyText="No subscribed therapist matches these filters." icon={UsersIcon}>
+          <ChartBody><canvas data-aa-chart="hist-patients" data-section="distributions" role="img" aria-label={t('admin.analytics.histogram_of_patients_per_therapist')} /></ChartBody>
         </PanelChart>
-        <PanelChart title="Sessions per therapist" description="Subscribed therapists grouped by completed sessions in this period." ready={distributions != null} empty={distributions?.sessions?.total === 0} emptyTitle="No subscribed therapists" emptyText="No subscribed therapist matches these filters." icon={CalendarDaysIcon}>
-          <ChartBody><canvas data-aa-chart="hist-sessions" data-section="distributions" role="img" aria-label="Histogram of sessions per therapist" /></ChartBody>
+        <PanelChart title={t('admin.analytics.sessions_per_therapist')} description={t('admin.analytics.subscribed_therapists_grouped_by_completed')} ready={distributions != null} empty={distributions?.sessions?.total === 0} emptyTitle="No subscribed therapists" emptyText="No subscribed therapist matches these filters." icon={CalendarDaysIcon}>
+          <ChartBody><canvas data-aa-chart="hist-sessions" data-section="distributions" role="img" aria-label={t('admin.analytics.histogram_of_sessions_per_therapist')} /></ChartBody>
         </PanelChart>
       </div>
     </section>
@@ -675,14 +670,14 @@ const SessionsSection = memo(function SessionsSection({ sessions, heat, chartsRe
       <SectionData name="sessions" data={sessions} chartsReady={chartsReady} />
       <SectionData name="sessions_heatmap" data={heat} chartsReady={chartsReady} />
       <div>
-        <h2 id="aa-sessions-title">Sessions</h2>
-        <p>Appointments run through TheraLink and when they happen.</p>
+        <h2 id="aa-sessions-title">{t('admin.analytics.sessions')}</h2>
+        <p>{t('admin.analytics.appointments_run_through_theralink_and_when')}</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <PanelChart title="Sessions" description="Appointments by date: confirmed by the therapist, auto-completed at end time, missed and cancelled." ready={sessions != null} empty={sessions?.series?.empty} emptyTitle="No sessions" emptyText="No appointments fall in this period." icon={CalendarDaysIcon}>
-          <ChartBody><canvas data-aa-chart="sessions" data-section="sessions" role="img" aria-label="Sessions per bucket, stacked by outcome" /></ChartBody>
+        <PanelChart title={t('admin.analytics.sessions')} description={t('admin.analytics.appointments_by_date_confirmed_by_the')} ready={sessions != null} empty={sessions?.series?.empty} emptyTitle="No sessions" emptyText="No appointments fall in this period." icon={CalendarDaysIcon}>
+          <ChartBody><canvas data-aa-chart="sessions" data-section="sessions" role="img" aria-label={t('admin.analytics.sessions_per_bucket_stacked_by_outcome')} /></ChartBody>
         </PanelChart>
-        <PanelChart title="When sessions happen" description="Sessions by weekday and hour in practice local time, cancelled excluded." ready={heat != null} empty={heat?.heatmap?.empty} emptyTitle="No sessions" emptyText="No appointments fall in this period." icon={ClockIcon}>
+        <PanelChart title={t('admin.analytics.when_sessions_happen')} description={t('admin.analytics.sessions_by_weekday_and_hour_in_practice')} ready={heat != null} empty={heat?.heatmap?.empty} emptyTitle="No sessions" emptyText="No appointments fall in this period." icon={ClockIcon}>
           {heat && (
             <>
               <Heatmap rows={heat.heatmap.rows} hours={heat.heatmap.hours} caption="Sessions by weekday and hour" hasOther />
@@ -701,24 +696,24 @@ const ChannelsSection = memo(function ChannelsSection({ data, chartsReady }: { d
     <section className="flex flex-col gap-4" id="aa-channels" data-aa-section="" aria-labelledby="aa-channels-title">
       <SectionData name="usage" data={data} chartsReady={chartsReady} />
       <div>
-        <h2 id="aa-channels-title">Messaging & AI</h2>
-        <p>WhatsApp messages and AI requests, which are also the main running costs.</p>
+        <h2 id="aa-channels-title">{t('admin.analytics.messaging_ai')}</h2>
+        <p>{t('admin.analytics.whatsapp_messages_and_ai_requests_which_are')}</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <PanelChart title="WhatsApp messages" description="Messages handed to WhatsApp, delivered and failed, by template." ready={data != null} empty={data?.whatsapp?.empty} emptyTitle="No messages" emptyText="No WhatsApp message was sent in this period." icon={MessagesSquareIcon} actions={<Switcher name="whatsapp" label="Template group" options={WHATSAPP_OPTIONS} />}>
+        <PanelChart title={t('admin.analytics.whatsapp_messages')} description={t('admin.analytics.messages_handed_to_whatsapp_delivered_and')} ready={data != null} empty={data?.whatsapp?.empty} emptyTitle="No messages" emptyText="No WhatsApp message was sent in this period." icon={MessagesSquareIcon} actions={<Switcher name="whatsapp" label={t('admin.analytics.template_group')} options={WHATSAPP_OPTIONS} />}>
           {data && (
             <>
-              <ChartBody><canvas data-aa-chart="whatsapp" data-section="usage" role="img" aria-label="WhatsApp messages sent, delivered and failed over time" /></ChartBody>
-              {data.whatsapp.delivery_started_on ? <p>Delivery tracking started on {data.whatsapp.delivery_started_on}.</p> : !data.whatsapp.delivery_tracked ? <p>Delivery receipts are not tracked yet. Only sent and failed are shown.</p> : null}
+              <ChartBody><canvas data-aa-chart="whatsapp" data-section="usage" role="img" aria-label={t('admin.analytics.whatsapp_messages_sent_delivered_and_failed')} /></ChartBody>
+              {data.whatsapp.delivery_started_on ? <p>{t('admin.analytics.delivery_tracking_started_on')}{data.whatsapp.delivery_started_on}.</p> : !data.whatsapp.delivery_tracked ? <p>{t('admin.analytics.delivery_receipts_are_not_tracked_yet_only')}</p> : null}
               <StatGrid>
-                <StatCard label="Success rate" value={stats.success_rate === null ? '—' : `${formatCount(stats.success_rate, 1)}%`} delta={`${formatCount(stats.total - stats.failed)} of ${formatCount(stats.total)}`} />
-                <StatCard label="Failed" value={formatCount(stats.failed)} tone={stats.failed > 0 ? 'danger' : 'neutral'} />
+                <StatCard label={t('admin.analytics.success_rate')} value={stats.success_rate === null ? '—' : `${formatCount(stats.success_rate, 1)}%`} delta={`${formatCount(stats.total - stats.failed)} of ${formatCount(stats.total)}`} />
+                <StatCard label={t('admin.analytics.failed')} value={formatCount(stats.failed)} tone={stats.failed > 0 ? 'danger' : 'neutral'} />
               </StatGrid>
             </>
           )}
         </PanelChart>
-        <PanelChart title="AI usage" description="Case-brief requests per bucket (bars, failed in red) and total tokens (line)." ready={data != null} empty={data?.ai?.empty} emptyTitle="No AI requests" emptyText="No AI request was made in this period." icon={CpuIcon}>
-          <ChartBody><canvas data-aa-chart="ai" data-section="usage" role="img" aria-label="AI requests and tokens over time" /></ChartBody>
+        <PanelChart title={t('admin.analytics.ai_usage')} description={t('admin.analytics.case_brief_requests_per_bucket_bars_failed')} ready={data != null} empty={data?.ai?.empty} emptyTitle="No AI requests" emptyText="No AI request was made in this period." icon={CpuIcon}>
+          <ChartBody><canvas data-aa-chart="ai" data-section="usage" role="img" aria-label={t('admin.analytics.ai_requests_and_tokens_over_time')} /></ChartBody>
         </PanelChart>
       </div>
     </section>
@@ -733,16 +728,16 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
       <SectionData name="top" data={top} chartsReady={chartsReady} />
       <SectionData name="attention" data={attention} chartsReady={chartsReady} />
       <div>
-        <h2 id="aa-therapists-title">Therapists</h2>
-        <p>Who drives usage, and who needs a follow-up.</p>
+        <h2 id="aa-therapists-title">{t('admin.analytics.therapists')}</h2>
+        <p>{t('admin.analytics.who_drives_usage_and_who_needs_a_follow_up')}</p>
       </div>
       {!hidden && (
-        <PanelChart title="Top therapists" description="The ten therapists with the highest value for the chosen measure. Open a name to see the therapist." ready={top != null} empty={emptyTop} emptyTitle="No activity" emptyText="No therapist has activity in this period." icon={TrophyIcon} actions={<Switcher name="top" label="Measure" options={TOP_OPTIONS} />}>
+        <PanelChart title={t('admin.analytics.top_therapists')} description={t('admin.analytics.the_ten_therapists_with_the_highest_value')} ready={top != null} empty={emptyTop} emptyTitle="No activity" emptyText="No therapist has activity in this period." icon={TrophyIcon} actions={<Switcher name="top" label={t('admin.analytics.measure')} options={TOP_OPTIONS} />}>
           {top && Object.entries(top.metrics).map(([metricKey, metric]: [string, any]) => {
             const max = Math.max(1, ...metric.rows.map((row: any) => Number(row.value)));
             return (
               <div key={metricKey} data-aa-top-metric={metricKey} hidden={metricKey !== 'sessions'}>
-                {metric.rows.length === 0 ? <p>No therapist has {String(metric.label).toLowerCase()} in this period.</p> : (
+                {metric.rows.length === 0 ? <p>{t('admin.analytics.no_therapist_has')}{String(metric.label).toLowerCase()}{t('admin.analytics.in_this_period')}</p> : (
                   <div className="flex flex-col gap-2">
                     {metric.rows.map((row: any, index: number) => (
                       <div key={row.therapist_id ?? index} className="flex flex-col gap-1">
@@ -766,18 +761,18 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
           })}
         </PanelChart>
       )}
-      <PanelChart title="Needs attention" description="Therapists who need a follow-up, with the highest-priority reason first." ready={attention != null} empty={attention?.rows?.length === 0} emptyTitle="Nothing needs attention" emptyText="No therapist matches an attention rule right now." icon={CircleCheckIcon}>
+      <PanelChart title={t('admin.analytics.needs_attention')} description={t('admin.analytics.therapists_who_need_a_follow_up_with_the')} ready={attention != null} empty={attention?.rows?.length === 0} emptyTitle="Nothing needs attention" emptyText="No therapist matches an attention rule right now." icon={CircleCheckIcon}>
         {attention && (
           <div className="flex flex-col gap-3">
-            <div className="w-full min-w-0" role="region" aria-label="Therapists needing attention" tabIndex={0} data-aa-attention="">
+            <div className="w-full min-w-0" role="region" aria-label={t('admin.analytics.therapists_needing_attention')} tabIndex={0} data-aa-attention="">
               <table className="w-full">
                 <thead>
                   <tr>
-                    <th scope="col">Therapist</th>
-                    <th scope="col">Plan</th>
-                    <th scope="col">Reason</th>
-                    <th scope="col">Last seen</th>
-                    <th scope="col">Subscription ends</th>
+                    <th scope="col">{t('admin.analytics.therapist')}</th>
+                    <th scope="col">{t('admin.analytics.plan')}</th>
+                    <th scope="col">{t('admin.analytics.reason')}</th>
+                    <th scope="col">{t('admin.analytics.last_seen')}</th>
+                    <th scope="col">{t('admin.analytics.subscription_ends')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -797,9 +792,9 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
               </table>
             </div>
             <footer className="flex flex-wrap items-center gap-2">
-              <span data-aa-attention-count="" data-total={attention.total}>Showing {Math.min(8, attention.rows.length)} of {formatCount(attention.total)}</span>
-              {attention.rows.length > 8 ? <span data-aa-attention-toggle=""><Button type="button" variant="secondary">View all</Button></span> : null}
-              <span data-aa-attention-clear="" hidden><Button type="button" variant="secondary">Clear filter</Button></span>
+              <span data-aa-attention-count="" data-total={attention.total}>{t('admin.analytics.showing')}{Math.min(8, attention.rows.length)}{t('admin.analytics.of')}{formatCount(attention.total)}</span>
+              {attention.rows.length > 8 ? <span data-aa-attention-toggle=""><Button type="button" variant="secondary">{t('admin.analytics.view_all')}</Button></span> : null}
+              <span data-aa-attention-clear="" hidden><Button type="button" variant="secondary">{t('admin.analytics.clear_filter')}</Button></span>
             </footer>
           </div>
         )}
@@ -814,7 +809,7 @@ function Heatmap({ rows, hours, caption, noun = 'sessions', singular = 'session'
       <div className="w-full min-w-0" tabIndex={0} role="region" aria-label={`${caption}, scrolls sideways on small screens`}>
         <div className="flex flex-col gap-1" aria-hidden="true">
           <div className="flex gap-1">
-            <span className="sr-only">Day</span>
+            <span className="sr-only">{t('admin.analytics.day')}</span>
             <span style={{ width: 40 }} />
             {hours.map((hour) => <span key={hour} style={{ width: 18, fontSize: 10 }}>{String(hour).padStart(2, '0')}</span>)}
             {hasOther ? <span style={{ width: 18, fontSize: 10 }}>+</span> : null}
@@ -843,9 +838,9 @@ function Heatmap({ rows, hours, caption, noun = 'sessions', singular = 'session'
         <caption>{caption}</caption>
         <thead>
           <tr>
-            <th scope="col">Day</th>
+            <th scope="col">{t('admin.analytics.day')}</th>
             {hours.map((hour) => <th key={hour} scope="col">{String(hour).padStart(2, '0')}:00</th>)}
-            {hasOther ? <th scope="col">Other hours</th> : null}
+            {hasOther ? <th scope="col">{t('admin.analytics.other_hours')}</th> : null}
           </tr>
         </thead>
         <tbody>

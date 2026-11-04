@@ -29,6 +29,7 @@ import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { toast } from '../../../lib/toast/toast';
 import { Meter } from '@/components/common/Meter';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 type Point = PainMapPoint;
 type SessionCard = { id: string; date: string | null; date_label: string; duration: number | null; pain_before: number | null; pain_after: number | null };
@@ -221,7 +222,7 @@ export function CaseDetailPage() {
       <Stack gap="6">
 
         <TabLinks
-          label="Patient record"
+          label={t('physio.patients_case_detail_page.patient_record')}
           current="case"
           tabs={[
             { id: 'overview', label: 'Overview', to: data.links.profile },
@@ -250,23 +251,17 @@ export function CaseDetailPage() {
                   setSessionForm({ date: new Date().toISOString().slice(0, 10), duration: '45', pain_before: '0', pain_after: '0', notes: '' });
                   setModal('session');
                 }}
-              >
-                Add session
-              </Button>
-              <ButtonLink to={`${data.links.documents}${data.closed ? '' : '&action=upload'}`} variant="secondary">
-                Upload doc
-              </ButtonLink>
+              >{t('physio.patients_case_detail_page.add_session')}</Button>
+              <ButtonLink to={`${data.links.documents}${data.closed ? '' : '&action=upload'}`} variant="secondary">{t('physio.patients_case_detail_page.upload_doc')}</ButtonLink>
               {data.brief_enabled ? (
-                <Button variant="secondary" type="button" onClick={() => setBriefOpen(true)}>
-                  Case brief
-                </Button>
+                <Button variant="secondary" type="button" onClick={() => setBriefOpen(true)}>{t('physio.patients_case_detail_page.case_brief')}</Button>
               ) : null}
             </Cluster>
           )}
         />
 
         <Tabs
-          label="Case detail sections"
+          label={t('physio.patients_case_detail_page.case_detail_sections')}
           value={tab}
           onChange={(id) => setTab(id as 'main' | 'sessions' | 'assessments')}
           tabs={[
@@ -278,7 +273,7 @@ export function CaseDetailPage() {
         {tab === 'main' ? (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <Stack gap="4">
-              <Card title="Case info">
+              <Card title={t('physio.patients_case_detail_page.case_info')}>
                 <Stack gap="3">
                 <DescriptionList
                   columns={2}
@@ -297,23 +292,21 @@ export function CaseDetailPage() {
                       value: (
                         <span>
                           {data.injury_date_label ?? '—'}
-                          {data.end_date_label ? <> → {data.end_date_label}</> : <> · Ongoing</>}
+                          {data.end_date_label ? <> → {data.end_date_label}</> : <>{t('physio.patients_case_detail_page.ongoing')}</>}
                         </span>
                       ),
                     },
                   ]}
                 />
                 {!data.assessment_completed && !data.diagnose ? (
-                  <Alert tone="neutral">
-                    Assign and fill a physical examination template first, then write the diagnosis here.
-                  </Alert>
+                  <Alert tone="neutral">{t('physio.patients_case_detail_page.assign_and_fill_a_physical_examination')}</Alert>
                 ) : null}
                 </Stack>
               </Card>
 
-              <Card title="Pain map">
+              <Card title={t('physio.patients_case_detail_page.pain_map')}>
                 <RowButton
-                  leading={<PainMapImage variant="thumb" points={data.pain_points} alt="Pain map thumbnail" />}
+                  leading={<PainMapImage variant="thumb" points={data.pain_points} alt={t('physio.patients_case_detail_page.pain_map_thumbnail')} />}
                   title={`${data.pain_points.length} point${data.pain_points.length === 1 ? '' : 's'}`}
                   onClick={() => {
                     setPoints(data.pain_points);
@@ -338,9 +331,7 @@ export function CaseDetailPage() {
                       });
                       setModal('info');
                     }}
-                  >
-                    Edit case
-                  </Button>
+                  >{t('physio.patients_case_detail_page.edit_case')}</Button>
                 ) : null}
                 {!data.closed ? (
                   <Button
@@ -350,13 +341,9 @@ export function CaseDetailPage() {
                       setEndDate(new Date().toISOString().slice(0, 10));
                       setModal('close');
                     }}
-                  >
-                    Close case
-                  </Button>
+                  >{t('physio.patients_case_detail_page.close_case')}</Button>
                 ) : (
-                  <Button variant="secondary" type="button" onClick={() => mutate.mutate({ method: 'post', path: `${base()}/reopen` })}>
-                    Reopen case
-                  </Button>
+                  <Button variant="secondary" type="button" onClick={() => mutate.mutate({ method: 'post', path: `${base()}/reopen` })}>{t('physio.patients_case_detail_page.reopen_case')}</Button>
                 )}
                 {!data.closed ? (
                   <Button
@@ -366,22 +353,20 @@ export function CaseDetailPage() {
                       setDeleteText('');
                       setModal('delete');
                     }}
-                  >
-                    Delete case
-                  </Button>
+                  >{t('physio.patients_case_detail_page.delete_case')}</Button>
                 ) : null}
               </Cluster>
             </Stack>
 
             <Stack gap="4">
               <BlockCard
-                title="Notes"
+                title={t('physio.patients_case_detail_page.notes')}
                 text={data.notes}
                 empty="No notes yet"
                 onEdit={data.closed ? undefined : () => { setNotes(data.notes ?? ''); setModal('notes'); }}
               />
               <BlockCard
-                title="Referral"
+                title={t('physio.patients_case_detail_page.referral')}
                 text={data.referral.map((field) => `${field.label}: ${field.value}`).join('\n') || null}
                 empty="No referral details"
                 onEdit={
@@ -403,7 +388,7 @@ export function CaseDetailPage() {
                 }
               />
               <BlockCard
-                title="Activities"
+                title={t('physio.patients_case_detail_page.activities')}
                 text={filledActivities.map((field) => `${field.label}:\n${field.value}`).join('\n\n') || null}
                 empty="No activities recorded"
                 onEdit={
@@ -421,7 +406,7 @@ export function CaseDetailPage() {
                 }
               />
               <BlockCard
-                title="Discharge summary"
+                title={t('physio.patients_case_detail_page.discharge_summary')}
                 text={data.discharge_summary}
                 empty="No discharge summary"
                 onEdit={data.closed ? undefined : () => { setDischarge(data.discharge_summary ?? ''); setModal('discharge'); }}
@@ -432,9 +417,9 @@ export function CaseDetailPage() {
 
         {tab === 'sessions' ? (
           <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
-            <Card title="Sessions">
+            <Card title={t('physio.patients_case_detail_page.sessions')}>
               {data.sessions.length === 0 ? (
-                <EmptyState title="No sessions yet" description="Add a session to record treatment, exercises, and payment." size="compact" />
+                <EmptyState title={t('physio.patients_case_detail_page.no_sessions_yet')} description={t('physio.patients_case_detail_page.add_a_session_to_record_treatment_exercises')} size="compact" />
               ) : (
                 <Stack gap="2">
                   {data.sessions.map((card) => {
@@ -460,11 +445,9 @@ export function CaseDetailPage() {
                 <Card title={session.data.date_label}>
                   <Stack gap="4">
                     <Subsection
-                      title="Treatment"
+                      title={t('physio.patients_case_detail_page.treatment')}
                       actions={!data.closed ? (
-                        <Button variant="secondary" size="sm" type="button" onClick={() => { setTreatment(session.data?.treatment ?? ''); setModal('treatment'); }}>
-                          Edit
-                        </Button>
+                        <Button variant="secondary" size="sm" type="button" onClick={() => { setTreatment(session.data?.treatment ?? ''); setModal('treatment'); }}>{t('physio.patients_case_detail_page.edit')}</Button>
                       ) : undefined}
                     >
                       <Text preWrap>
@@ -473,15 +456,13 @@ export function CaseDetailPage() {
                     </Subsection>
 
                     <Subsection
-                      title="Exercises"
+                      title={t('physio.patients_case_detail_page.exercises')}
                       actions={!data.closed ? (
-                        <Button variant="secondary" size="sm" type="button" onClick={() => setModal('exercise')}>
-                          Add
-                        </Button>
+                        <Button variant="secondary" size="sm" type="button" onClick={() => setModal('exercise')}>{t('physio.patients_case_detail_page.add')}</Button>
                       ) : undefined}
                     >
                       {session.data.exercises.length === 0 ? (
-                        <EmptyState size="compact" title="No exercises logged" description="Add an exercise to this session." />
+                        <EmptyState size="compact" title={t('physio.patients_case_detail_page.no_exercises_logged')} description={t('physio.patients_case_detail_page.add_an_exercise_to_this_session')} />
                       ) : (
                         <BoxList>
                           {session.data.exercises.map((row) => (
@@ -496,15 +477,13 @@ export function CaseDetailPage() {
                     </Subsection>
 
                     <Subsection
-                      title="Templates"
+                      title={t('physio.patients_case_detail_page.templates')}
                       actions={!data.closed ? (
-                        <Button variant="secondary" size="sm" type="button" onClick={() => setModal('template')}>
-                          Assign
-                        </Button>
+                        <Button variant="secondary" size="sm" type="button" onClick={() => setModal('template')}>{t('physio.patients_case_detail_page.assign')}</Button>
                       ) : undefined}
                     >
                       {session.data.templates.length === 0 ? (
-                        <Text tone="muted">No templates assigned</Text>
+                        <Text tone="muted">{t('physio.patients_case_detail_page.no_templates_assigned')}</Text>
                       ) : (
                         <BoxList>
                           {session.data.templates.map((row) => (
@@ -517,7 +496,7 @@ export function CaseDetailPage() {
                     </Subsection>
 
                     <Subsection
-                      title="Payment"
+                      title={t('physio.patients_case_detail_page.payment')}
                       actions={!data.closed ? (
                         <Button
                           variant="secondary"
@@ -528,14 +507,11 @@ export function CaseDetailPage() {
                             setPayDate(session.data?.date ?? '');
                             setModal('payment');
                           }}
-                        >
-                          Record
-                        </Button>
+                        >{t('physio.patients_case_detail_page.record')}</Button>
                       ) : undefined}
                     >
                       <Text>
-                        {session.data.payment.total} · {session.data.payment.count} payment
-                        {session.data.payment.count === 1 ? '' : 's'}
+                        {session.data.payment.total} · {session.data.payment.count}{t('physio.patients_case_detail_page.payment_2')}{session.data.payment.count === 1 ? '' : 's'}
                       </Text>
                     </Subsection>
 
@@ -547,16 +523,14 @@ export function CaseDetailPage() {
                           setDeleteText('');
                           setModal('delete-session');
                         }}
-                      >
-                        Delete session
-                      </Button>
+                      >{t('physio.patients_case_detail_page.delete_session')}</Button>
                     ) : null}
                   </Stack>
                 </Card>
               </Stack>
             ) : data.sessions.length > 0 ? (
               <Card>
-                <Text tone="muted">Select a session to view treatment, exercises, templates, and payment.</Text>
+                <Text tone="muted">{t('physio.patients_case_detail_page.select_a_session_to_view_treatment_exercises')}</Text>
               </Card>
             ) : null}
           </div>
@@ -565,17 +539,15 @@ export function CaseDetailPage() {
         {tab === 'assessments' ? (
           <div>
             <Card
-              title="Assessments"
+              title={t('physio.patients_case_detail_page.assessments')}
               actions={
                 !data.closed ? (
-                  <Button variant="secondary" type="button" onClick={() => setModal('case-template')}>
-                    Assign template
-                  </Button>
+                  <Button variant="secondary" type="button" onClick={() => setModal('case-template')}>{t('physio.patients_case_detail_page.assign_template')}</Button>
                 ) : undefined
               }
             >
               {data.assessments.length === 0 ? (
-                <EmptyState title="No assessments yet" description="Assign a case template to start an assessment." size="compact" />
+                <EmptyState title={t('physio.patients_case_detail_page.no_assessments_yet')} description={t('physio.patients_case_detail_page.assign_a_case_template_to_start_an')} size="compact" />
               ) : (
                 <BoxList>
                   {data.assessments.map((row) => (
@@ -591,104 +563,104 @@ export function CaseDetailPage() {
         </Tabs>
       </Stack>
 
-      <FormModal title="Add session" open={modal === 'session'} dialogId="add-session" locked={mutate.isPending} onClose={() => setModal(null)}>
+      <FormModal title={t('physio.patients_case_detail_page.add_session')} open={modal === 'session'} dialogId="add-session" locked={mutate.isPending} onClose={() => setModal(null)}>
         <Stack gap="4">
           <Grid>
-            <Field id="session-date" label="Date" error={errors.sessionForm_date}>
+            <Field id="session-date" label={t('physio.patients_case_detail_page.date')} error={errors.sessionForm_date}>
               <DatePicker id="session-date" value={sessionForm.date} onChange={(value) => setSessionForm({ ...sessionForm, date: value })} />
             </Field>
-            <Field id="session-duration" label="Duration (minutes)">
+            <Field id="session-duration" label={t('physio.patients_case_detail_page.duration_minutes')}>
               <Input id="session-duration" value={sessionForm.duration} onChange={(event) => setSessionForm({ ...sessionForm, duration: event.target.value })} />
             </Field>
           </Grid>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions`, body: { sessionForm_date: sessionForm.date, sessionForm_duration: sessionForm.duration === '' ? null : Number(sessionForm.duration), sessionForm_pain_before: Number(sessionForm.pain_before), sessionForm_pain_after: Number(sessionForm.pain_after), sessionForm_notes: sessionForm.notes } })} busy={mutate.isPending} busyLabel="Saving…">Save session</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions`, body: { sessionForm_date: sessionForm.date, sessionForm_duration: sessionForm.duration === '' ? null : Number(sessionForm.duration), sessionForm_pain_before: Number(sessionForm.pain_before), sessionForm_pain_after: Number(sessionForm.pain_after), sessionForm_notes: sessionForm.notes } })} busy={mutate.isPending} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_session')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
 
-      <FormModal title="Case info" open={modal === 'info'} dialogId="edit-case" locked={mutate.isPending} onClose={() => setModal(null)} size="wide">
+      <FormModal title={t('physio.patients_case_detail_page.case_info')} open={modal === 'info'} dialogId="edit-case" locked={mutate.isPending} onClose={() => setModal(null)} size="wide">
         <Stack gap="4">
           <Grid>
-            <Field id="case-diagnose" label="Diagnosis" full>
+            <Field id="case-diagnose" label={t('physio.patients_case_detail_page.diagnosis')} full>
               <Input id="case-diagnose" value={info.diagnose} onChange={(event) => setInfo({ ...info, diagnose: event.target.value })} />
             </Field>
-            <Field id="case-type" label="Case type">
+            <Field id="case-type" label={t('physio.patients_case_detail_page.case_type')}>
               <Input id="case-type" value={info.injury_type} onChange={(event) => setInfo({ ...info, injury_type: event.target.value })} />
             </Field>
-            <Field id="case-cause" label="Cause">
+            <Field id="case-cause" label={t('physio.patients_case_detail_page.cause')}>
               <Input id="case-cause" value={info.cause} onChange={(event) => setInfo({ ...info, cause: event.target.value })} />
             </Field>
-            <Field id="case-status" label="Status">
+            <Field id="case-status" label={t('physio.patients_case_detail_page.status')}>
               <Select id="case-status" value={info.status} onChange={(event) => setInfo({ ...info, status: event.target.value })}>
-                <option value="active">Active</option>
-                <option value="on_hold">On hold</option>
+                <option value="active">{t('physio.patients_case_detail_page.active')}</option>
+                <option value="on_hold">{t('physio.patients_case_detail_page.on_hold')}</option>
               </Select>
             </Field>
-            <Field id="case-severity" label="Severity">
+            <Field id="case-severity" label={t('physio.patients_case_detail_page.severity')}>
               <Select id="case-severity" value={info.severity} onChange={(event) => setInfo({ ...info, severity: event.target.value })}>
                 <option value="">—</option>
-                <option value="mild">Mild</option>
-                <option value="moderate">Moderate</option>
-                <option value="severe">Severe</option>
+                <option value="mild">{t('physio.patients_case_detail_page.mild')}</option>
+                <option value="moderate">{t('physio.patients_case_detail_page.moderate')}</option>
+                <option value="severe">{t('physio.patients_case_detail_page.severe')}</option>
               </Select>
             </Field>
-            <Field id="case-body-area" label="Body area" error={errors.caseEdit_body_area} full>
+            <Field id="case-body-area" label={t('physio.patients_case_detail_page.body_area')} error={errors.caseEdit_body_area} full>
               <Select id="case-body-area" value={info.body_area} onChange={(event) => setInfo({ ...info, body_area: event.target.value })}>
                 {data.body_areas.map((area) => <option key={area} value={area}>{area}</option>)}
               </Select>
             </Field>
           </Grid>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/info`, body: { caseEdit_diagnose: info.diagnose, caseEdit_injury_type: info.injury_type, caseEdit_cause: info.cause, caseEdit_status: info.status, caseEdit_severity: info.severity || null, caseEdit_body_area: info.body_area, caseEdit_notes: data.notes, caseEdit_discharge_summary: data.discharge_summary } })} busy={mutate.isPending} busyLabel="Saving…">Save changes</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/info`, body: { caseEdit_diagnose: info.diagnose, caseEdit_injury_type: info.injury_type, caseEdit_cause: info.cause, caseEdit_status: info.status, caseEdit_severity: info.severity || null, caseEdit_body_area: info.body_area, caseEdit_notes: data.notes, caseEdit_discharge_summary: data.discharge_summary } })} busy={mutate.isPending} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_changes')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
 
-      <TextModal title="Notes" open={modal === 'notes'} value={notes} error={errors.caseFieldEdit_notes} busy={mutate.isPending} onChange={setNotes} onClose={() => setModal(null)} onSave={() => mutate.mutate({ method: 'put', path: `${base()}/notes`, body: { caseFieldEdit_notes: notes } })} />
-      <FormModal title="Referral" open={modal === 'referral'} dialogId="referral" locked={mutate.isPending} onClose={() => setModal(null)} size="wide">
+      <TextModal title={t('physio.patients_case_detail_page.notes')} open={modal === 'notes'} value={notes} error={errors.caseFieldEdit_notes} busy={mutate.isPending} onChange={setNotes} onClose={() => setModal(null)} onSave={() => mutate.mutate({ method: 'put', path: `${base()}/notes`, body: { caseFieldEdit_notes: notes } })} />
+      <FormModal title={t('physio.patients_case_detail_page.referral')} open={modal === 'referral'} dialogId="referral" locked={mutate.isPending} onClose={() => setModal(null)} size="wide">
         <Stack gap="4">
           <Grid>
-            <Field id="referral-by" label="Referred by">
+            <Field id="referral-by" label={t('physio.patients_case_detail_page.referred_by')}>
               <Input id="referral-by" value={referral.reffered_by} onChange={(event) => setReferral({ ...referral, reffered_by: event.target.value })} />
             </Field>
-            <Field id="referral-date" label="Date of referral">
+            <Field id="referral-date" label={t('physio.patients_case_detail_page.date_of_referral')}>
               <DatePicker id="referral-date" value={referral.referred_date} onChange={(value) => setReferral({ ...referral, referred_date: value })} />
             </Field>
-            <Field id="referral-note" label="Chief complaint" full>
+            <Field id="referral-note" label={t('physio.patients_case_detail_page.chief_complaint')} full>
               <Textarea id="referral-note" value={referral.note} onChange={(event) => setReferral({ ...referral, note: event.target.value })} />
             </Field>
           </Grid>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/referral`, body: { caseReferralEdit_reffered_by: referral.reffered_by, caseReferralEdit_referred_date: referral.referred_date, caseReferralEdit_note: referral.note, caseReferralEdit_pmh: referral.pmh, caseReferralEdit_family_history: referral.family_history, caseReferralEdit_general_health_status: referral.general_health_status, caseReferralEdit_referral_medication: referral.referral_medication, caseReferralEdit_diagnosis: referral.diagnosis } })} busy={mutate.isPending} busyLabel="Saving…">Save changes</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/referral`, body: { caseReferralEdit_reffered_by: referral.reffered_by, caseReferralEdit_referred_date: referral.referred_date, caseReferralEdit_note: referral.note, caseReferralEdit_pmh: referral.pmh, caseReferralEdit_family_history: referral.family_history, caseReferralEdit_general_health_status: referral.general_health_status, caseReferralEdit_referral_medication: referral.referral_medication, caseReferralEdit_diagnosis: referral.diagnosis } })} busy={mutate.isPending} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_changes')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
-      <FormModal title="Activities" open={modal === 'activities'} dialogId="activities" locked={mutate.isPending} onClose={() => setModal(null)} size="wide">
+      <FormModal title={t('physio.patients_case_detail_page.activities')} open={modal === 'activities'} dialogId="activities" locked={mutate.isPending} onClose={() => setModal(null)} size="wide">
         <Stack gap="4">
           <Grid>
-            <Field id="act-personal" label="Personal activities" full>
+            <Field id="act-personal" label={t('physio.patients_case_detail_page.personal_activities')} full>
               <Textarea id="act-personal" value={activities.personal} onChange={(event) => setActivities({ ...activities, personal: event.target.value })} />
             </Field>
-            <Field id="act-work" label="Work activities" full>
+            <Field id="act-work" label={t('physio.patients_case_detail_page.work_activities')} full>
               <Textarea id="act-work" value={activities.work} onChange={(event) => setActivities({ ...activities, work: event.target.value })} />
             </Field>
-            <Field id="act-leisure" label="Leisure activities" full>
+            <Field id="act-leisure" label={t('physio.patients_case_detail_page.leisure_activities')} full>
               <Textarea id="act-leisure" value={activities.leisure} onChange={(event) => setActivities({ ...activities, leisure: event.target.value })} />
             </Field>
-            <Field id="act-devices" label="Devices" full>
+            <Field id="act-devices" label={t('physio.patients_case_detail_page.devices')} full>
               <Textarea id="act-devices" value={activities.devices} onChange={(event) => setActivities({ ...activities, devices: event.target.value })} />
             </Field>
           </Grid>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/activities`, body: { caseActivitiesEdit_activities_personal: activities.personal, caseActivitiesEdit_activities_work: activities.work, caseActivitiesEdit_activities_leisure: activities.leisure, caseActivitiesEdit_activities_devices: activities.devices } })} busy={mutate.isPending} busyLabel="Saving…">Save changes</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/activities`, body: { caseActivitiesEdit_activities_personal: activities.personal, caseActivitiesEdit_activities_work: activities.work, caseActivitiesEdit_activities_leisure: activities.leisure, caseActivitiesEdit_activities_devices: activities.devices } })} busy={mutate.isPending} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_changes')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
-      <TextModal title="Discharge summary" open={modal === 'discharge'} value={discharge} error={errors.caseFieldEdit_discharge_summary} busy={mutate.isPending} onChange={setDischarge} onClose={() => setModal(null)} onSave={() => mutate.mutate({ method: 'put', path: `${base()}/discharge`, body: { caseFieldEdit_discharge_summary: discharge } })} />
+      <TextModal title={t('physio.patients_case_detail_page.discharge_summary')} open={modal === 'discharge'} value={discharge} error={errors.caseFieldEdit_discharge_summary} busy={mutate.isPending} onChange={setDischarge} onClose={() => setModal(null)} onSave={() => mutate.mutate({ method: 'put', path: `${base()}/discharge`, body: { caseFieldEdit_discharge_summary: discharge } })} />
 
-      <FormModal title="Pain Map" subtitle="Case Info" open={modal === 'pain'} dialogId="pain-map" size="wide" locked={mutate.isPending} onClose={() => setModal(null)}>
-        {data.closed ? <p>This case is closed — the pain map is read-only.</p> : (
+      <FormModal title={t('physio.patients_case_detail_page.pain_map_2')} subtitle="Case Info" open={modal === 'pain'} dialogId="pain-map" size="wide" locked={mutate.isPending} onClose={() => setModal(null)}>
+        {data.closed ? <p>{t('physio.patients_case_detail_page.this_case_is_closed_the_pain_map_is_read')}</p> : (
           <div>
             {['mild', 'moderate', 'severe'].map((level) => (
               <Button variant="secondary" key={level} type="button" onClick={() => setSeverity(level)}>{level}</Button>
@@ -701,100 +673,100 @@ export function CaseDetailPage() {
             const rect = event.currentTarget.getBoundingClientRect();
             setPoints((current) => [...current, { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height, severity }]);
           }}>
-            <PainMapImage variant="full" points={points} alt="Pain map body chart" />
+            <PainMapImage variant="full" points={points} alt={t('physio.patients_case_detail_page.pain_map_body_chart')} />
           </div>
           <div>
-            <span>{points.length} points</span>
+            <span>{points.length}{t('physio.patients_case_detail_page.points')}</span>
             {!data.closed ? (
               <span>
-                <Button variant="secondary" type="button" onClick={() => setPoints((current) => current.slice(0, -1))}>Undo</Button>
-                <Button variant="secondary" type="button" onClick={() => setPoints([])}>Clear</Button>
-                <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/pain-map`, body: { points } })} busy={mutate.isPending} busyLabel="Saving…">Save pain map</Button>
+                <Button variant="secondary" type="button" onClick={() => setPoints((current) => current.slice(0, -1))}>{t('physio.patients_case_detail_page.undo')}</Button>
+                <Button variant="secondary" type="button" onClick={() => setPoints([])}>{t('physio.patients_case_detail_page.clear')}</Button>
+                <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/pain-map`, body: { points } })} busy={mutate.isPending} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_pain_map')}</Button>
               </span>
             ) : null}
           </div>
         </div>
       </FormModal>
 
-      <FormModal title="Treatment" open={modal === 'treatment'} dialogId="treatment" locked={mutate.isPending} onClose={() => setModal(null)}>
+      <FormModal title={t('physio.patients_case_detail_page.treatment')} open={modal === 'treatment'} dialogId="treatment" locked={mutate.isPending} onClose={() => setModal(null)}>
         <Stack gap="4">
-          <Field id="session-treatment" label="Treatment notes" error={errors.sessionTreatmentDraft}>
+          <Field id="session-treatment" label={t('physio.patients_case_detail_page.treatment_notes')} error={errors.sessionTreatmentDraft}>
             <Textarea id="session-treatment" value={treatment} onChange={(event) => setTreatment(event.target.value)} />
           </Field>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending || sessionId === ''} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/treatment`, body: { sessionTreatmentDraft: treatment } })} busy={mutate.isPending} busyLabel="Saving…">Save treatment</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending || sessionId === ''} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/treatment`, body: { sessionTreatmentDraft: treatment } })} busy={mutate.isPending} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_treatment')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
 
-      <FormModal title="Add exercise" open={modal === 'exercise'} dialogId="add-exercise" locked={mutate.isPending} onClose={() => setModal(null)}>
+      <FormModal title={t('physio.patients_case_detail_page.add_exercise')} open={modal === 'exercise'} dialogId="add-exercise" locked={mutate.isPending} onClose={() => setModal(null)}>
         <Stack gap="4">
           {exercises.data?.data.length ? (
-            <Field id="select-exercise" label="Exercise" error={errors.exerciseForm_exercise_id}>
+            <Field id="select-exercise" label={t('physio.patients_case_detail_page.exercise')} error={errors.exerciseForm_exercise_id}>
               <Select id="select-exercise" value={exerciseId} onChange={(event) => setExerciseId(event.target.value)}>
-                <option value="">Select an exercise</option>
+                <option value="">{t('physio.patients_case_detail_page.select_an_exercise')}</option>
                 {exercises.data.data.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
               </Select>
             </Field>
-          ) : <Text tone="muted">No active exercises.</Text>}
+          ) : <Text tone="muted">{t('physio.patients_case_detail_page.no_active_exercises')}</Text>}
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending || exerciseId === ''} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/exercises`, body: { exerciseForm_exercise_id: exerciseId } })} busy={mutate.isPending} busyLabel="Adding…">Add exercise</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending || exerciseId === ''} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/exercises`, body: { exerciseForm_exercise_id: exerciseId } })} busy={mutate.isPending} busyLabel="Adding…">{t('physio.patients_case_detail_page.add_exercise')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
 
-      <FormModal title="Record payment" open={modal === 'payment'} dialogId="session-payment" locked={mutate.isPending} onClose={() => setModal(null)}>
+      <FormModal title={t('physio.patients_case_detail_page.record_payment')} open={modal === 'payment'} dialogId="session-payment" locked={mutate.isPending} onClose={() => setModal(null)}>
         <Stack gap="4">
           <Grid>
-            <Field id="payment-amount" label="Amount" error={errors['paymentForm.amount']}>
+            <Field id="payment-amount" label={t('physio.patients_case_detail_page.amount')} error={errors['paymentForm.amount']}>
               <Input id="payment-amount" value={amount} onChange={(event) => setAmount(event.target.value)} />
             </Field>
-            <Field id="payment-date" label="Payment date">
+            <Field id="payment-date" label={t('physio.patients_case_detail_page.payment_date')}>
               <DatePicker id="payment-date" value={payDate} onChange={(value) => setPayDate(value)} />
             </Field>
           </Grid>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/payment`, body: { paymentForm: { amount, transactionDate: payDate } } })} busy={mutate.isPending} busyLabel="Recording…">Record payment</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/payment`, body: { paymentForm: { amount, transactionDate: payDate } } })} busy={mutate.isPending} busyLabel="Recording…">{t('physio.patients_case_detail_page.record_payment')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
 
-      <FormModal title="Assign template" open={modal === 'template' || modal === 'case-template'} dialogId="assign-template" locked={mutate.isPending} onClose={() => setModal(null)}>
+      <FormModal title={t('physio.patients_case_detail_page.assign_template')} open={modal === 'template' || modal === 'case-template'} dialogId="assign-template" locked={mutate.isPending} onClose={() => setModal(null)}>
         <Stack gap="4">
-          <Field id="select-template" label="Template">
+          <Field id="select-template" label={t('physio.patients_case_detail_page.template')}>
             <Select id="select-template" value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
-              <option value="">Select a template</option>
+              <option value="">{t('physio.patients_case_detail_page.select_a_template')}</option>
               {data.assignable_templates.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
             </Select>
           </Field>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending || templateId === ''} onClick={() => mutate.mutate({ method: 'post', path: modal === 'template' ? `${base()}/sessions/${encodeURIComponent(sessionId)}/templates` : `${base()}/templates`, body: { template_id: templateId } })} busy={mutate.isPending} busyLabel="Assigning…">Assign</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending || templateId === ''} onClick={() => mutate.mutate({ method: 'post', path: modal === 'template' ? `${base()}/sessions/${encodeURIComponent(sessionId)}/templates` : `${base()}/templates`, body: { template_id: templateId } })} busy={mutate.isPending} busyLabel="Assigning…">{t('physio.patients_case_detail_page.assign')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
 
-      <FormModal title="Close case" open={modal === 'close'} dialogId="close-case" locked={mutate.isPending} onClose={() => setModal(null)}>
+      <FormModal title={t('physio.patients_case_detail_page.close_case')} open={modal === 'close'} dialogId="close-case" locked={mutate.isPending} onClose={() => setModal(null)}>
         <Stack gap="4">
-          <Field id="close-end-date" label="End date" error={errors.closeCaseForm_end_date}>
+          <Field id="close-end-date" label={t('physio.patients_case_detail_page.end_date')} error={errors.closeCaseForm_end_date}>
             <DatePicker id="close-end-date" value={endDate} onChange={(value) => setEndDate(value)} />
           </Field>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/close`, body: { closeCaseForm_end_date: endDate } })} busy={mutate.isPending} busyLabel="Closing…">Close case</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/close`, body: { closeCaseForm_end_date: endDate } })} busy={mutate.isPending} busyLabel="Closing…">{t('physio.patients_case_detail_page.close_case')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
 
-      <ConfirmModal title="Delete case?" open={modal === 'delete'} dialogId="delete-case" locked={mutate.isPending} onClose={() => setModal(null)}  onConfirm={() => mutate.mutate({ method: 'delete', path: base(), body: { confirm: deleteText } })} confirmDisabled={deleteText !== 'DELETE' || mutate.isPending} variant="danger">
-        <p>Type DELETE to remove this case.</p>
-        <Input aria-label="Type DELETE" value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
+      <ConfirmModal title={t('physio.patients_case_detail_page.delete_case_2')} open={modal === 'delete'} dialogId="delete-case" locked={mutate.isPending} onClose={() => setModal(null)}  onConfirm={() => mutate.mutate({ method: 'delete', path: base(), body: { confirm: deleteText } })} confirmDisabled={deleteText !== 'DELETE' || mutate.isPending} variant="danger">
+        <p>{t('physio.patients_case_detail_page.type_delete_to_remove_this_case')}</p>
+        <Input aria-label={t('physio.patients_case_detail_page.type_delete')} value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
       </ConfirmModal>
-      <ConfirmModal title="Delete session?" open={modal === 'delete-session'} dialogId="delete-session" locked={mutate.isPending} onClose={() => setModal(null)}  onConfirm={() => mutate.mutate({ method: 'delete', path: `${base()}/sessions/${encodeURIComponent(sessionId)}`, body: { confirm: deleteText } })} confirmDisabled={deleteText !== 'DELETE' || mutate.isPending} variant="danger">
-        <p>Type DELETE to remove this session.</p>
-        <Input aria-label="Type DELETE" value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
+      <ConfirmModal title={t('physio.patients_case_detail_page.delete_session_2')} open={modal === 'delete-session'} dialogId="delete-session" locked={mutate.isPending} onClose={() => setModal(null)}  onConfirm={() => mutate.mutate({ method: 'delete', path: `${base()}/sessions/${encodeURIComponent(sessionId)}`, body: { confirm: deleteText } })} confirmDisabled={deleteText !== 'DELETE' || mutate.isPending} variant="danger">
+        <p>{t('physio.patients_case_detail_page.type_delete_to_remove_this_session')}</p>
+        <Input aria-label={t('physio.patients_case_detail_page.type_delete')} value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
       </ConfirmModal>
 
-      <FormModal title="Case brief" subtitle={data.usage.enabled ? `${data.usage.used} of ${data.usage.limit}` : 'Not enabled'} open={briefOpen} dialogId="case-brief" size="wide" locked={mutate.isPending} onClose={() => setBriefOpen(false)}>
-        <Meter value={data.usage.percent} label="Case brief usage" valueText={`${data.usage.used} of ${data.usage.limit}`} />
+      <FormModal title={t('physio.patients_case_detail_page.case_brief')} subtitle={data.usage.enabled ? `${data.usage.used} of ${data.usage.limit}` : 'Not enabled'} open={briefOpen} dialogId="case-brief" size="wide" locked={mutate.isPending} onClose={() => setBriefOpen(false)}>
+        <Meter value={data.usage.percent} label={t('physio.patients_case_detail_page.case_brief_usage')} valueText={`${data.usage.used} of ${data.usage.limit}`} />
         {brief.data?.failed_message ? <p role="alert">{brief.data.failed_message}</p> : null}
         {(brief.data?.sections_en ?? []).map((section, index) => (
           <article key={`${section.heading ?? 'section'}-${index}`}>
@@ -817,7 +789,7 @@ function BlockCard({ title, text, empty, onEdit }: { title: string; text: string
   return (
     <Card
       title={title}
-      actions={onEdit ? <Button variant="secondary" size="sm" type="button" onClick={onEdit}>Edit</Button> : undefined}
+      actions={onEdit ? <Button variant="secondary" size="sm" type="button" onClick={onEdit}>{t('physio.patients_case_detail_page.edit')}</Button> : undefined}
     >
       {text ? <Text preWrap>{text}</Text> : <Text tone="muted">{empty}</Text>}
     </Card>
@@ -848,9 +820,7 @@ function TextModal({
       <Stack gap="3">
         <Textarea value={value} onChange={(event) => onChange(event.target.value)} />
         {error ? <Text role="alert" tone="danger">{error}</Text> : null}
-        <Button variant="primary" type="button" disabled={busy} onClick={onSave} busy={busy} busyLabel="Saving…">
-          Save changes
-        </Button>
+        <Button variant="primary" type="button" disabled={busy} onClick={onSave} busy={busy} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_changes')}</Button>
       </Stack>
     </FormModal>
   );

@@ -19,7 +19,6 @@ $projectRoot = dirname(__DIR__, 3);
 test('viewers do not call activeFields to render a fill', function () use ($projectRoot): void {
     $roots = [
         $projectRoot.'/app',
-        $projectRoot.'/resources/views',
     ];
 
     $violations = [];

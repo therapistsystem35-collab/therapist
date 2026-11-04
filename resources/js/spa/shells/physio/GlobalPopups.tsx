@@ -12,6 +12,7 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { isMigrated } from '../../lib/shell/paths';
 import { ShellLink } from '../shared/ShellLink';
+import { t } from '@/lib/i18n/t';
 
 /**
  * Physio BODY_END popups (referral gift, expiry notice, daily briefing).
@@ -82,7 +83,7 @@ export function GlobalPopups() {
   return (
     <>
       <ConfirmModal
-        title="You got a free month!"
+        title={t('physio.shell_global_popups.you_got_a_free_month')}
         subtitle="A gift from the TheraLink team"
         open={giftOpen}
         onClose={closeGift}
@@ -90,11 +91,11 @@ export function GlobalPopups() {
         variant="celebration"
         onConfirm={closeGift}
       >
-        <p>1 month extended — free, from the TheraLink team!</p>
+        <p>{t('physio.shell_global_popups.n1_month_extended_free_from_the_theralink')}</p>
       </ConfirmModal>
 
       <ConfirmModal
-        title="Plan expired"
+        title={t('physio.shell_global_popups.plan_expired')}
         subtitle="Action required on your account"
         open={expiryOpen}
         onClose={closeExpiry}
@@ -103,9 +104,7 @@ export function GlobalPopups() {
         onConfirm={goToSubscription}
       >
         {data?.expiry_notice?.show_plan_grace ? (
-          <p>
-            Your plan has expired. Resubscribe within <strong>{days === 1 ? '1 day' : `${days} days`}</strong> to avoid losing access to the physio panel.
-          </p>
+          <p>{t('physio.shell_global_popups.your_plan_has_expired_resubscribe_within')}<strong>{days === 1 ? '1 day' : `${days} days`}</strong>{t('physio.shell_global_popups.to_avoid_losing_access_to_the_physio_panel')}</p>
         ) : null}
       </ConfirmModal>
 
@@ -171,23 +170,23 @@ function DailyBriefing({ autoOpen }: { autoOpen: boolean }) {
   return (
     <Drawer open={open} title={title} onClose={closeSheet}>
       <div className="flex flex-col gap-6">
-        <p>Daily briefing</p>
+        <p>{t('physio.shell_global_popups.daily_briefing')}</p>
 
-        {loadingBrief ? <p>Preparing your briefing…</p> : null}
+        {loadingBrief ? <p>{t('physio.shell_global_popups.preparing_your_briefing')}</p> : null}
 
         {!loadingBrief && b ? (
           <>
             <p>{b.greeting}</p>
 
-            <Card title="Today" actions={<ShellLink href={b.urls.appointments}>Appointments</ShellLink>}>
+            <Card title={t('physio.shell_global_popups.today')} actions={<ShellLink href={b.urls.appointments}>{t('physio.shell_global_popups.appointments')}</ShellLink>}>
               <p>
                 {b.today_appointment_count} {b.today_appointment_count === 1 ? 'appointment' : 'appointments'}
               </p>
               {b.today_appointments.length === 0 ? (
-                <EmptyState title="No appointments today" description="Your schedule is clear for today." icon={CalendarIcon} size="compact" />
+                <EmptyState title={t('physio.shell_global_popups.no_appointments_today')} description={t('physio.shell_global_popups.your_schedule_is_clear_for_today')} icon={CalendarIcon} size="compact" />
               ) : (
                 <div className="flex flex-col gap-2">
-                  <List label="Today’s appointments">
+                  <List label={t('physio.shell_global_popups.today_s_appointments')}>
                     {b.today_appointments.map((appointment, index) => (
                       <ListRow
                         key={`briefing-appt-${index}`}
@@ -198,18 +197,18 @@ function DailyBriefing({ autoOpen }: { autoOpen: boolean }) {
                     ))}
                   </List>
                   {b.today_appointment_count > b.today_appointments.length ? (
-                    <p>+{b.today_appointment_count - b.today_appointments.length} more on the schedule</p>
+                    <p>+{b.today_appointment_count - b.today_appointments.length}{t('physio.shell_global_popups.more_on_the_schedule')}</p>
                   ) : null}
                 </div>
               )}
             </Card>
 
-            <Card title="Needs attention" actions={<ShellLink href={b.urls.patients}>Patients</ShellLink>}>
+            <Card title={t('physio.shell_global_popups.needs_attention')} actions={<ShellLink href={b.urls.patients}>{t('physio.shell_global_popups.patients')}</ShellLink>}>
               {b.follow_ups.length === 0 ? (
-                <EmptyState title="No follow-ups due" description="Nothing needs attention right now." icon={CircleCheckIcon} size="compact" />
+                <EmptyState title={t('physio.shell_global_popups.no_follow_ups_due')} description={t('physio.shell_global_popups.nothing_needs_attention_right_now')} icon={CircleCheckIcon} size="compact" />
               ) : (
                 <div className="flex flex-col gap-2">
-                  <List label="Follow-ups">
+                  <List label={t('physio.shell_global_popups.follow_ups')}>
                     {b.follow_ups.map((followUp, index) => (
                       <ListRow
                         key={`briefing-fu-${index}`}
@@ -223,46 +222,46 @@ function DailyBriefing({ autoOpen }: { autoOpen: boolean }) {
                         meta={
                           <>
                             {followUp.case_title}
-                            {followUp.days_since_last_session !== null ? <> · {followUp.days_since_last_session}d since last visit</> : null}
+                            {followUp.days_since_last_session !== null ? <> · {followUp.days_since_last_session}{t('physio.shell_global_popups.d_since_last_visit')}</> : null}
                           </>
                         }
                       />
                     ))}
                   </List>
                   {b.follow_up_total > b.follow_ups.length ? (
-                    <p>+{b.follow_up_total - b.follow_ups.length} more follow-ups</p>
+                    <p>+{b.follow_up_total - b.follow_ups.length}{t('physio.shell_global_popups.more_follow_ups')}</p>
                   ) : null}
                 </div>
               )}
             </Card>
 
-            <Card title="Snapshot">
+            <Card title={t('physio.shell_global_popups.snapshot')}>
               <div className="grid grid-cols-2 gap-2">
-                <SnapshotChip href={b.urls.patients} value={b.open_case_count} label="Open cases" />
-                <SnapshotChip href={b.urls.notifications} value={b.unread_notification_count} label="Unread" />
-                <SnapshotChip href={b.urls.appointments} value={b.upcoming_week_count} label="Upcoming this week" />
-                <SnapshotChip href={b.urls.appointments} value={b.missed_week_count} label="Missed this week" />
+                <SnapshotChip href={b.urls.patients} value={b.open_case_count} label={t('physio.shell_global_popups.open_cases')} />
+                <SnapshotChip href={b.urls.notifications} value={b.unread_notification_count} label={t('physio.shell_global_popups.unread')} />
+                <SnapshotChip href={b.urls.appointments} value={b.upcoming_week_count} label={t('physio.shell_global_popups.upcoming_this_week')} />
+                <SnapshotChip href={b.urls.appointments} value={b.missed_week_count} label={t('physio.shell_global_popups.missed_this_week')} />
               </div>
             </Card>
 
             {b.insight_message.trim() !== '' ? (
-              <Card title="Insight" actions={<ShellLink href={b.urls.analysis}>Analysis</ShellLink>}>
+              <Card title={t('physio.shell_global_popups.insight')} actions={<ShellLink href={b.urls.analysis}>{t('physio.shell_global_popups.analysis')}</ShellLink>}>
                 <p>{b.insight_message}</p>
               </Card>
             ) : null}
 
-            <Card title="This month" actions={<ShellLink href={b.urls.income_statement}>Income statement</ShellLink>}>
+            <Card title={t('physio.shell_global_popups.this_month')} actions={<ShellLink href={b.urls.income_statement}>{t('physio.shell_global_popups.income_statement')}</ShellLink>}>
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span>Revenue</span>
+                  <span>{t('physio.shell_global_popups.revenue')}</span>
                   <strong>{b.month_revenue_formatted}</strong>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span>Expenses</span>
+                  <span>{t('physio.shell_global_popups.expenses')}</span>
                   <strong>{b.month_expenses_formatted}</strong>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span>Net</span>
+                  <span>{t('physio.shell_global_popups.net')}</span>
                   <strong>{b.month_net_formatted}</strong>
                 </div>
               </div>
@@ -271,13 +270,11 @@ function DailyBriefing({ autoOpen }: { autoOpen: boolean }) {
         ) : null}
 
         {!loadingBrief && !b ? (
-          <EmptyState title="Your daily briefing" description="Open to see today’s schedule, follow-ups, and month snapshot." icon={CalendarIcon} size="compact" />
+          <EmptyState title={t('physio.shell_global_popups.your_daily_briefing')} description={t('physio.shell_global_popups.open_to_see_today_s_schedule_follow_ups_and')} icon={CalendarIcon} size="compact" />
         ) : null}
 
         <div>
-          <Button variant="secondary" type="button" onClick={closeSheet}>
-            Got it
-          </Button>
+          <Button variant="secondary" type="button" onClick={closeSheet}>{t('physio.shell_global_popups.got_it')}</Button>
         </div>
       </div>
     </Drawer>

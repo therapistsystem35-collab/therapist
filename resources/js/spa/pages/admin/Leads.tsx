@@ -26,6 +26,7 @@ import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 type Option = { value: string; label: string };
 type Row = {
@@ -250,34 +251,32 @@ export function LeadsPage() {
   return (
     <Page>
       <PageHeader
-        title="Leads"
+        title={t('admin.leads.leads')}
         subtitle="Track therapists to follow up about subscribing."
         actions={
-          <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>
-            Add lead
-          </Button>
+          <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.leads.add_lead')}</Button>
         }
       />
 
       <Toolbar
-        search={<SearchInput value={draftSearch} placeholder="Name or phone…" onChange={setDraftSearch} onSubmit={apply} />}
+        search={<SearchInput value={draftSearch} placeholder={t('admin.leads.name_or_phone')} onChange={setDraftSearch} onSubmit={apply} />}
         filters={
           <>
             <FilterSelect
-              label="Status"
+              label={t('admin.leads.status')}
               value={draftStatus}
               options={[{ value: 'all', label: 'All statuses' }, ...statusOptions]}
               onChange={setDraftStatus}
             />
             <FilterSelect
-              label="Source"
+              label={t('admin.leads.source')}
               value={draftSource}
               options={[{ value: 'all', label: 'All sources' }, ...sourceOptions]}
               onChange={setDraftSource}
             />
-            <Checkbox id="leads-overdue" checked={draftOverdue} onCheckedChange={(checked) => setDraftOverdue(checked)} label="Overdue only" />
-            <Button variant="secondary" type="button" disabled={query.isFetching} onClick={apply}>Apply</Button>
-            <Button variant="secondary" type="button" disabled={query.isFetching} onClick={clear}>Clear</Button>
+            <Checkbox id="leads-overdue" checked={draftOverdue} onCheckedChange={(checked) => setDraftOverdue(checked)} label={t('admin.leads.overdue_only')} />
+            <Button variant="secondary" type="button" disabled={query.isFetching} onClick={apply}>{t('admin.leads.apply')}</Button>
+            <Button variant="secondary" type="button" disabled={query.isFetching} onClick={clear}>{t('admin.leads.clear')}</Button>
           </>
         }
       />
@@ -297,7 +296,7 @@ export function LeadsPage() {
               ? 'Try adjusting your filters or clear them to see all leads.'
               : 'Add therapists you have talked to or have phone numbers for, then follow up about subscribing.'}
             actions={filtered ? undefined : (
-              <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>Add your first lead</Button>
+              <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.leads.add_your_first_lead')}</Button>
             )}
           />
         }
@@ -313,13 +312,13 @@ export function LeadsPage() {
           hasMore={meta.current_page < meta.last_page}
           onPrev={() => setPage((current) => Math.max(1, current - 1))}
           onNext={() => setPage((current) => current + 1)}
-          label="leads"
+          label={t('admin.leads.leads_2')}
           busy={query.isFetching}
         />
       ) : null}
 
       <FormModal
-        title="Add lead"
+        title={t('admin.leads.add_lead')}
         subtitle="Track a therapist you have spoken to or have a phone number for."
         dialogId="create-lead-modal"
         open={createOpen}
@@ -334,7 +333,7 @@ export function LeadsPage() {
       </FormModal>
 
       <FormModal
-        title="Edit lead"
+        title={t('admin.leads.edit_lead')}
         subtitle="Update contact details, status, and follow-up information."
         dialogId="edit-lead-modal"
         open={editing !== null}
@@ -349,7 +348,7 @@ export function LeadsPage() {
       </FormModal>
 
       <ConfirmModal
-        title="Delete lead?"
+        title={t('admin.leads.delete_lead')}
         subtitle="Remove this outreach record permanently."
         dialogId="delete-lead-modal"
         open={deleting !== null}
@@ -362,8 +361,8 @@ export function LeadsPage() {
         confirmDisabled={remove.isPending}
         variant="danger"
       >
-        <p>Are you sure you want to delete <strong>{deleting?.name || 'this lead'}</strong>?</p>
-        <p>This only removes the lead record. It does not affect any therapist account.</p>
+        <p>{t('admin.leads.are_you_sure_you_want_to_delete')}<strong>{deleting?.name || 'this lead'}</strong>?</p>
+        <p>{t('admin.leads.this_only_removes_the_lead_record_it_does')}</p>
       </ConfirmModal>
     </Page>
   );
@@ -390,32 +389,32 @@ function LeadForm({
 }) {
   return (
     <div className="grid gap-3 md:grid-cols-2">
-      <Field id={`${idPrefix}-name`} label="Name" required error={firstError(error, 'name')}>
-        <Input id={`${idPrefix}-name`} name="name" type="text" invalid={firstError(error, 'name') !== ''} placeholder="Dr. Jane Smith" required minLength={1} maxLength={255} autoComplete="name" value={fields.name} onChange={(event) => setFields({ ...fields, name: event.target.value })} />
+      <Field id={`${idPrefix}-name`} label={t('admin.leads.name')} required error={firstError(error, 'name')}>
+        <Input id={`${idPrefix}-name`} name="name" type="text" invalid={firstError(error, 'name') !== ''} placeholder={t('admin.leads.dr_jane_smith')} required minLength={1} maxLength={255} autoComplete="name" value={fields.name} onChange={(event) => setFields({ ...fields, name: event.target.value })} />
       </Field>
-      <Field id={`${idPrefix}-phone`} label="Phone" required hint="E.164, e.g. +96170123456" error={firstError(error, 'phone')}>
+      <Field id={`${idPrefix}-phone`} label={t('admin.leads.phone')} required hint="E.164, e.g. +96170123456" error={firstError(error, 'phone')}>
         {phoneAsInput ? (
           <Input id={`${idPrefix}-phone`} name="phone" type="tel" invalid={firstError(error, 'phone') !== ''} required pattern="\+[1-9]\d{6,14}" value={fields.phone} onChange={(event) => setFields({ ...fields, phone: event.target.value })} />
         ) : (
           <PhoneCountryInput id={`${idPrefix}-phone`} name="phone" options={countries} value={fields.phone} blurSync errorKey="phone" error={firstError(error, 'phone')} onChange={(phone) => setFields({ ...fields, phone })} />
         )}
       </Field>
-      <Field id={`${idPrefix}-status`} label="Status" required error={firstError(error, 'status')}>
+      <Field id={`${idPrefix}-status`} label={t('admin.leads.status')} required error={firstError(error, 'status')}>
         <Select id={`${idPrefix}-status`} name="status" required value={fields.status} onChange={(event) => setFields({ ...fields, status: event.target.value })}>
           {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </Select>
       </Field>
-      <Field id={`${idPrefix}-source`} label="Source" hint="Optional" error={firstError(error, 'source')}>
+      <Field id={`${idPrefix}-source`} label={t('admin.leads.source')} hint="Optional" error={firstError(error, 'source')}>
         <Select id={`${idPrefix}-source`} name="source" value={fields.source} onChange={(event) => setFields({ ...fields, source: event.target.value })}>
-          <option value="">Not specified</option>
+          <option value="">{t('admin.leads.not_specified')}</option>
           {sourceOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </Select>
       </Field>
-      <Field id={`${idPrefix}-follow-up`} label="Follow-up date" hint="Optional" error={firstError(error, 'follow_up_date')}>
+      <Field id={`${idPrefix}-follow-up`} label={t('admin.leads.follow_up_date')} hint="Optional" error={firstError(error, 'follow_up_date')}>
         <DatePicker id={`${idPrefix}-follow-up`} name="follow_up_date" invalid={firstError(error, 'follow_up_date') !== ''} value={fields.follow_up_date} onChange={(value) => setFields({ ...fields, follow_up_date: value })} />
       </Field>
-      <Field id={`${idPrefix}-notes`} label="Notes" hint="Optional" error={firstError(error, 'notes')}>
-        <Textarea id={`${idPrefix}-notes`} name="notes" rows={3} maxLength={5000} placeholder="Conversation summary, next steps…" value={fields.notes} onChange={(event) => setFields({ ...fields, notes: event.target.value })} />
+      <Field id={`${idPrefix}-notes`} label={t('admin.leads.notes')} hint="Optional" error={firstError(error, 'notes')}>
+        <Textarea id={`${idPrefix}-notes`} name="notes" rows={3} maxLength={5000} placeholder={t('admin.leads.conversation_summary_next_steps')} value={fields.notes} onChange={(event) => setFields({ ...fields, notes: event.target.value })} />
       </Field>
     </div>
   );

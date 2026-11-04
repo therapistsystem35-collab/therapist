@@ -21,7 +21,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 | HTML error pages (Track D of 8-react-only-frontend-plan.md)
 |--------------------------------------------------------------------------
 |
-| App\Http\Errors\ErrorPageResponder: 401/402/403/404/419/429 are the React page errors.{code}
+| App\Http\Errors\ErrorPageResponder: 400/401/402/403/404/405/410/413/419/429 are the React page errors.{code}
 | (SitePage); other 5xx are public/build/errors/{500|503}.html; JSON, redirects and the debug
 | page are untouched.
 |
@@ -86,7 +86,7 @@ it('renders each client error status as its own page with that status', function
     $this->get("/_test/abort/{$status}")->assertStatus($status);
 
     errorPagesRenderer()->assertRendered("errors.{$status}", fn (array $props): bool => $props['code'] === (string) $status, 'page');
-})->with([401, 402, 403, 404, 419, 429]);
+})->with([400, 401, 402, 403, 404, 405, 410, 413, 419, 429]);
 
 it('keeps the headers of the original error response', function (): void {
     $this->get('/_test/abort/429')->assertStatus(429)->assertHeader('Retry-After', '30');

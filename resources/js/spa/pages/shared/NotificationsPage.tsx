@@ -25,6 +25,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { spaConfig } from '../../lib/spaConfig';
 import { BroadcastModal } from '../admin/BroadcastModal';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 /**
  * Shared notifications inbox. One page for Patient, Physio and Admin. Admin broadcast stays BroadcastModal.
@@ -263,14 +264,12 @@ export function NotificationsPage() {
   return (
     <Page>
       <PageHeader
-        title="Notifications"
+        title={t('portal.pages_shared_notifications_page.notifications')}
         subtitle={SUBTITLES[panel]}
         actions={
           panel === 'admin' ? (
             <Button variant="secondary" type="button" data-panel-broadcast onClick={() => setBroadcastOpen(true)}>
-              <Icon icon={MegaphoneIcon} />
-              Broadcast
-            </Button>
+              <Icon icon={MegaphoneIcon} />{t('portal.pages_shared_notifications_page.broadcast')}</Button>
           ) : undefined
         }
       />
@@ -278,7 +277,7 @@ export function NotificationsPage() {
 
       <Card>
         <Toolbar
-          search={<SearchInput value={searchInput} placeholder="Search notifications…" onChange={setSearchInput} />}
+          search={<SearchInput value={searchInput} placeholder={t('portal.pages_shared_notifications_page.search_notifications')} onChange={setSearchInput} />}
           filters={
             <div className="flex flex-wrap items-center gap-2" ref={filterRef}>
               <Button
@@ -288,15 +287,13 @@ export function NotificationsPage() {
                 icon={<SlidersHorizontalIcon aria-hidden="true" />}
                 aria-expanded={filtersOpen}
                 aria-controls="notifications-filters-panel"
-                aria-label="Open notification filters"
+                aria-label={t('portal.pages_shared_notifications_page.open_notification_filters')}
                 onClick={() => setFiltersOpen((open) => !open)}
-              >
-                Filters
-              </Button>
+              >{t('portal.pages_shared_notifications_page.filters')}</Button>
               {filtersOpen ? (
-                <div id="notifications-filters-panel" className="flex w-full flex-col gap-4" role="region" aria-label="Notification filters">
+                <div id="notifications-filters-panel" className="flex w-full flex-col gap-4" role="region" aria-label={t('portal.pages_shared_notifications_page.notification_filters')}>
                   <Tabs
-                    label="Type"
+                    label={t('portal.pages_shared_notifications_page.type')}
                     value={filters.tab}
                     onChange={(id) => changeFilters({ tab: id as Tab })}
                     tabs={TABS.map((tab) => ({
@@ -318,58 +315,44 @@ export function NotificationsPage() {
                     custom={
                       <div className="flex flex-wrap items-end gap-3">
                         <label className="flex flex-col gap-1">
-                          <span className="sr-only">From</span>
-                          From
-                          <DatePicker id="notifications-custom-from" aria-label="From date" value={filters.from} onChange={(value) => changeFilters({ range: 'custom', from: value })} />
+                          <span className="sr-only">{t('portal.pages_shared_notifications_page.from')}</span>{t('portal.pages_shared_notifications_page.from')}<DatePicker id="notifications-custom-from" aria-label={t('portal.pages_shared_notifications_page.from_date')} value={filters.from} onChange={(value) => changeFilters({ range: 'custom', from: value })} />
                         </label>
                         <label className="flex flex-col gap-1">
-                          <span className="sr-only">To</span>
-                          To
-                          <DatePicker id="notifications-custom-to" aria-label="To date" value={filters.to} onChange={(value) => changeFilters({ range: 'custom', to: value })} />
+                          <span className="sr-only">{t('portal.pages_shared_notifications_page.to')}</span>{t('portal.pages_shared_notifications_page.to')}<DatePicker id="notifications-custom-to" aria-label={t('portal.pages_shared_notifications_page.to_date')} value={filters.to} onChange={(value) => changeFilters({ range: 'custom', to: value })} />
                         </label>
-                        <Button variant="secondary" type="button" onClick={() => changeFilters({ range: 'all_time', from: '', to: '' })}>
-                          Clear range
-                        </Button>
+                        <Button variant="secondary" type="button" onClick={() => changeFilters({ range: 'all_time', from: '', to: '' })}>{t('portal.pages_shared_notifications_page.clear_range')}</Button>
                       </div>
                     }
                   />
-                  {filters.range !== 'all_time' && (inbox?.counts.total ?? 0) === 0 ? <Alert tone="neutral">No notifications in this period.</Alert> : null}
+                  {filters.range !== 'all_time' && (inbox?.counts.total ?? 0) === 0 ? <Alert tone="neutral">{t('portal.pages_shared_notifications_page.no_notifications_in_this_period')}</Alert> : null}
                 </div>
               ) : null}
             </div>
           }
           actions={
             <>
-              <Button variant="secondary" type="button" disabled={!hasSelection || markRead.isPending} onClick={() => markRead.mutate()}>
-                Mark read
-              </Button>
+              <Button variant="secondary" type="button" disabled={!hasSelection || markRead.isPending} onClick={() => markRead.mutate()}>{t('portal.pages_shared_notifications_page.mark_read')}</Button>
               {hasSelection ? (
                 <>
                   <Badge tone="neutral">{selectAll ? `All ${inbox?.total ?? 0} selected` : `${selected.length} selected`}</Badge>
-                  <Button variant="danger" type="button" onClick={() => setDeleteOpen(true)}>
-                    Delete
-                  </Button>
-                  <Button variant="ghost" type="button" onClick={clearSelection}>
-                    Cancel
-                  </Button>
+                  <Button variant="danger" type="button" onClick={() => setDeleteOpen(true)}>{t('portal.pages_shared_notifications_page.delete')}</Button>
+                  <Button variant="ghost" type="button" onClick={clearSelection}>{t('portal.pages_shared_notifications_page.cancel')}</Button>
                 </>
               ) : null}
               {(inbox?.globalUnread ?? 0) > 0 ? (
-                <Button variant="secondary" type="button" data-notifications-mark-all-read onClick={() => setMarkAllOpen(true)}>
-                  Mark all as read
-                </Button>
+                <Button variant="secondary" type="button" data-notifications-mark-all-read onClick={() => setMarkAllOpen(true)}>{t('portal.pages_shared_notifications_page.mark_all_as_read')}</Button>
               ) : null}
             </>
           }
         />
-        {searchInput.trim().length === 1 ? <p>Type at least 2 characters to search</p> : null}
+        {searchInput.trim().length === 1 ? <p>{t('portal.pages_shared_notifications_page.type_at_least_2_characters_to_search')}</p> : null}
       </Card>
 
       <div className="flex flex-col gap-4">
         {pinned.length > 0 ? (
           <div className="flex flex-col gap-2">
-            <h2>Security alerts</h2>
-            <List label="Security alerts">
+            <h2>{t('portal.pages_shared_notifications_page.security_alerts')}</h2>
+            <List label={t('portal.pages_shared_notifications_page.security_alerts')}>
               {pinned.map((row) => (
                 <NotificationRow key={row.id} row={row} picked={selected.includes(row.id)} viewing={viewingId === row.id} onToggle={() => toggleRow(row.id)} onOpen={() => void openRow(row)} />
               ))}
@@ -382,7 +365,7 @@ export function NotificationsPage() {
             <h2>{group.label}</h2>
             {index === 0 && rows.length > 0 ? (
               <label className="flex items-center gap-2">
-                <Checkbox id="notifications-select-all" aria-label="Select all notifications" checked={selectAll} onCheckedChange={toggleSelectAll} />
+                <Checkbox id="notifications-select-all" aria-label={t('portal.pages_shared_notifications_page.select_all_notifications')} checked={selectAll} onCheckedChange={toggleSelectAll} />
                 {selectAll ? `All ${inbox?.total ?? 0} selected` : `Select all ${inbox?.total ?? 0} notifications`}
               </label>
             ) : null}
@@ -395,7 +378,7 @@ export function NotificationsPage() {
         ))}
 
         {showEmpty ? (
-          <EmptyState title="No notifications yet" description="Notifications will appear here when there is activity on your account." iconSlot={<Icon icon={BellIcon} size="md" />} />
+          <EmptyState title={t('portal.pages_shared_notifications_page.no_notifications_yet')} description={t('portal.pages_shared_notifications_page.notifications_will_appear_here_when_there_is')} iconSlot={<Icon icon={BellIcon} size="md" />} />
         ) : null}
       </div>
 
@@ -407,14 +390,14 @@ export function NotificationsPage() {
           currentPage={inbox?.page ?? filters.page}
           hasMore={(inbox?.page ?? 1) < (inbox?.lastPage ?? 1)}
           hasPrev={(inbox?.page ?? 1) > 1}
-          label="notifications"
+          label={t('portal.pages_shared_notifications_page.notifications_2')}
           onPrev={() => changeFilters({ page: Math.max(1, filters.page - 1) })}
           onNext={() => changeFilters({ page: filters.page + 1 })}
         />
       ) : null}
 
       <ConfirmModal
-        title="Mark all as read?"
+        title={t('portal.pages_shared_notifications_page.mark_all_as_read_2')}
         subtitle={`All ${inbox?.globalUnread ?? 0} unread notifications will be marked as read.`}
         dialogId="notifications-mark-all-read"
         open={markAllOpen}
@@ -426,13 +409,11 @@ export function NotificationsPage() {
         busyLabel="Marking…"
         confirmDisabled={markAll.isPending}
       >
-        <p>
-          This will mark all <strong>{inbox?.globalUnread ?? 0}</strong> unread notification(s) as read. This cannot be undone.
-        </p>
+        <p>{t('portal.pages_shared_notifications_page.this_will_mark_all')}<strong>{inbox?.globalUnread ?? 0}</strong>{t('portal.pages_shared_notifications_page.unread_notification_s_as_read_this_cannot_be')}</p>
       </ConfirmModal>
 
       <ConfirmModal
-        title="Delete notifications?"
+        title={t('portal.pages_shared_notifications_page.delete_notifications')}
         subtitle="This action cannot be undone."
         dialogId="notifications-bulk-delete"
         open={deleteOpen}
@@ -445,10 +426,8 @@ export function NotificationsPage() {
         confirmDisabled={remove.isPending}
         variant="danger"
       >
-        <p>
-          Are you sure you want to permanently delete {selectAll ? 'all ' : ''}
-          <strong>{selectedCount}</strong> notification(s)?
-        </p>
+        <p>{t('portal.pages_shared_notifications_page.are_you_sure_you_want_to_permanently_delete')}{selectAll ? 'all ' : ''}
+          <strong>{selectedCount}</strong>{t('portal.pages_shared_notifications_page.notification_s')}</p>
       </ConfirmModal>
 
       <FormModal
@@ -465,9 +444,9 @@ export function NotificationsPage() {
         {detail ? (
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <h3>Message</h3>
+              <h3>{t('portal.pages_shared_notifications_page.message')}</h3>
               <p>{detail.body !== '' ? detail.body : 'No additional message provided.'}</p>
-              {detail.exportReady && detail.actionExpired ? <Alert tone="warning">This download link has expired. Please request a new export.</Alert> : null}
+              {detail.exportReady && detail.actionExpired ? <Alert tone="warning">{t('portal.pages_shared_notifications_page.this_download_link_has_expired_please')}</Alert> : null}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -477,13 +456,9 @@ export function NotificationsPage() {
                   setDetail(null);
                   setViewingId(null);
                 }}
-              >
-                Close
-              </Button>
+              >{t('portal.pages_shared_notifications_page.close')}</Button>
               {detail.actionUrl && !detail.actionExpired ? (
-                <a href={detail.actionUrl} target="_blank" rel="noopener">
-                  Download
-                </a>
+                <a href={detail.actionUrl} target="_blank" rel="noopener">{t('portal.pages_shared_notifications_page.download')}</a>
               ) : null}
             </div>
           </div>
@@ -511,8 +486,8 @@ function NotificationRow({
       unread={row.unread}
       leading={
         <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-          <Checkbox aria-label="Select notification" checked={picked} onClick={(event) => event.stopPropagation()} onCheckedChange={onToggle} />
-          {viewing ? <span className="sr-only">Currently viewing. </span> : null}
+          <Checkbox aria-label={t('portal.pages_shared_notifications_page.select_notification')} checked={picked} onClick={(event) => event.stopPropagation()} onCheckedChange={onToggle} />
+          {viewing ? <span className="sr-only">{t('portal.pages_shared_notifications_page.currently_viewing')}</span> : null}
         </span>
       }
       title={

@@ -16,6 +16,7 @@ import { ProfileForm } from './settings/ProfileTab';
 import { RemindersForm } from './settings/RemindersTab';
 import { DevicesPanel, PasswordForm } from './settings/SecurityTab';
 import { resolveTab, type SettingsPayload } from './settings/types';
+import { t } from '@/lib/i18n/t';
 
 export function SettingsPage() {
   const settings = useQuery({
@@ -27,14 +28,14 @@ export function SettingsPage() {
   if (!settings.data) {
     return (
       <Page>
-        <PageHeader title="Settings" subtitle="Manage your profile, appointments, exercise library, categories and security." />
+        <PageHeader title={t('physio.settings.settings')} subtitle="Manage your profile, appointments, exercise library, categories and security." />
       </Page>
     );
   }
 
   return (
     <Page>
-      <PageHeader title="Settings" subtitle="Manage your profile, appointments, exercise library, categories and security." />
+      <PageHeader title={t('physio.settings.settings')} subtitle="Manage your profile, appointments, exercise library, categories and security." />
       <SettingsBody payload={settings.data} />
     </Page>
   );
@@ -57,7 +58,7 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
   return (
     <div className="flex flex-col gap-6">
       <Tabs
-        label="Settings sections"
+        label={t('physio.settings.settings_sections')}
         value={active}
         onChange={setTab}
         tabs={payload.tabs.map((tab) => ({ id: tab.key, label: tab.label, hint: tab.hint }))}

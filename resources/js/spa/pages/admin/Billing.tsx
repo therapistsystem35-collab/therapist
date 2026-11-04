@@ -24,6 +24,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { t } from '@/lib/i18n/t';
 
 type Payment = {
   id: string;
@@ -126,14 +127,12 @@ export function BillingPage() {
       header: 'Actions',
       render: (row) => (
         <span className="flex flex-col gap-1">
-          <span title={row.invoice_number_title || undefined}>Invoice: {row.invoice_number}</span>
-          <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(row)}>
-            Edit amount
-          </Button>
+          <span title={row.invoice_number_title || undefined}>{t('admin.billing.invoice')}{row.invoice_number}</span>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(row)}>{t('admin.billing.edit_amount')}</Button>
           {row.therapist_id ? (
-            <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist_id)}`}>View therapist</PanelLink>
+            <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist_id)}`}>{t('admin.billing.view_therapist')}</PanelLink>
           ) : (
-            <span>View therapist</span>
+            <span>{t('admin.billing.view_therapist')}</span>
           )}
         </span>
       ),
@@ -142,20 +141,20 @@ export function BillingPage() {
 
   return (
     <Page>
-      <PageHeader title="Billing" subtitle="Track therapist payments and subscription charges across the platform." />
+      <PageHeader title={t('admin.billing.billing')} subtitle="Track therapist payments and subscription charges across the platform." />
       <StatGrid>
-        <StatCard label="Total paid" value={stats?.total_paid_formatted ?? '—'} icon={<Icon icon={BanknoteIcon} size="md" />} />
-        <StatCard label="Paid payments" value={stats ? stats.paid_count.toLocaleString() : '—'} tone="success" />
-        <StatCard label="Failed payments" value={stats ? stats.failed_count.toLocaleString() : '—'} tone="danger" />
-        <StatCard label="Outstanding" value={stats ? stats.outstanding_count.toLocaleString() : '—'} tone="warning" />
+        <StatCard label={t('admin.billing.total_paid')} value={stats?.total_paid_formatted ?? '—'} icon={<Icon icon={BanknoteIcon} size="md" />} />
+        <StatCard label={t('admin.billing.paid_payments')} value={stats ? stats.paid_count.toLocaleString() : '—'} tone="success" />
+        <StatCard label={t('admin.billing.failed_payments')} value={stats ? stats.failed_count.toLocaleString() : '—'} tone="danger" />
+        <StatCard label={t('admin.billing.outstanding')} value={stats ? stats.outstanding_count.toLocaleString() : '—'} tone="warning" />
       </StatGrid>
 
       <Toolbar
-        search={<SearchInput value={search} placeholder="Search payments…" onChange={setSearch} />}
+        search={<SearchInput value={search} placeholder={t('admin.billing.search_payments')} onChange={setSearch} />}
         filters={
           <>
             <FilterSelect
-              label="Payment status"
+              label={t('admin.billing.payment_status')}
               value={status}
               options={[
                 { value: 'all', label: 'All statuses' },
@@ -168,13 +167,13 @@ export function BillingPage() {
               onChange={setStatus}
             />
             <FilterSelect
-              label="Plan"
+              label={t('admin.billing.plan')}
               value={plan}
               options={[{ value: 'all', label: 'All plans' }, ...(list.data?.plans ?? []).map((item) => ({ value: item.id, label: item.name }))]}
               onChange={setPlan}
             />
             <FilterSelect
-              label="Order"
+              label={t('admin.billing.order')}
               value={order}
               options={[
                 { value: 'newest', label: 'Newest' },
@@ -191,9 +190,7 @@ export function BillingPage() {
                 setPlan('all');
                 setOrder('newest');
               }}
-            >
-              Clear filters
-            </Button>
+            >{t('admin.billing.clear_filters')}</Button>
           </>
         }
       />
@@ -230,7 +227,7 @@ export function BillingPage() {
           hasPrev={meta.current_page > 1}
           onNext={() => setPage((current) => current + 1)}
           onPrev={() => setPage((current) => Math.max(1, current - 1))}
-          label="payments"
+          label={t('admin.billing.payments')}
           busy={list.isFetching}
         />
       ) : null}
@@ -270,7 +267,7 @@ function AmountModal({ payment, onClose, onSaved }: { payment: Payment | null; o
   });
   return (
     <FormModal
-      title="Edit amount"
+      title={t('admin.billing.edit_amount')}
       dialogId="edit-payment-amount"
       open={payment !== null}
       locked={save.isPending}
@@ -289,7 +286,7 @@ function AmountModal({ payment, onClose, onSaved }: { payment: Payment | null; o
             { label: 'Invoice', value: payment?.invoice_number || '—' },
           ]}
         />
-        <Field id="payment-edit-amount" label="Amount" required error={error || null}>
+        <Field id="payment-edit-amount" label={t('admin.billing.amount')} required error={error || null}>
           <span className="flex items-center gap-2">
             <span aria-hidden="true">$</span>
             <Input required inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
@@ -297,7 +294,7 @@ function AmountModal({ payment, onClose, onSaved }: { payment: Payment | null; o
           </span>
         </Field>
         <FormFieldError field="payment-edit-amount" error={error} />
-        <p>Updates the recorded payment only — not the therapist’s plan or access.</p>
+        <p>{t('admin.billing.updates_the_recorded_payment_only_not_the')}</p>
       </div>
     </FormModal>
   );

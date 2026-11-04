@@ -20,6 +20,7 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { t } from '@/lib/i18n/t';
 
 type StorageRow = {
   id: string;
@@ -123,7 +124,7 @@ export function StoragePage() {
       header: 'Actions',
       render: (row) => (
         <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}`}>
-          <Button type="button" variant="secondary" size="sm">View</Button>
+          <Button type="button" variant="secondary" size="sm">{t('admin.storage.view')}</Button>
         </PanelLink>
       ),
     },
@@ -131,17 +132,17 @@ export function StoragePage() {
 
   return (
     <Page>
-      <PageHeader title="Storage" subtitle="Monitor file storage usage across all therapists." />
+      <PageHeader title={t('admin.storage.storage')} subtitle="Monitor file storage usage across all therapists." />
 
       <StatGrid>
-        <StatCard label="Total used" value={data?.total_used_label ?? '0 B'} delta={`Across ${data?.total_therapists ?? 0} therapists`} icon={<Icon icon={ServerIcon} size="md" />} />
-        <StatCard label="Near limit" value={String(data?.near_limit_count ?? 0)} delta="Utilization above 80%" tone="warning" />
-        <StatCard label="At limit" value={String(data?.at_limit_count ?? 0)} delta="Utilization above 95%" tone="danger" />
+        <StatCard label={t('admin.storage.total_used')} value={data?.total_used_label ?? '0 B'} delta={`Across ${data?.total_therapists ?? 0} therapists`} icon={<Icon icon={ServerIcon} size="md" />} />
+        <StatCard label={t('admin.storage.near_limit')} value={String(data?.near_limit_count ?? 0)} delta="Utilization above 80%" tone="warning" />
+        <StatCard label={t('admin.storage.at_limit')} value={String(data?.at_limit_count ?? 0)} delta="Utilization above 95%" tone="danger" />
       </StatGrid>
 
       <Toolbar
-        search={<SearchInput value={search} placeholder="Search by name, email, phone..." onChange={setSearch} />}
-        filters={<Button variant="secondary" type="button" onClick={() => { setSearch(''); setDebounced(''); setPage(1); }}>Clear filters</Button>}
+        search={<SearchInput value={search} placeholder={t('admin.storage.search_by_name_email_phone')} onChange={setSearch} />}
+        filters={<Button variant="secondary" type="button" onClick={() => { setSearch(''); setDebounced(''); setPage(1); }}>{t('admin.storage.clear_filters')}</Button>}
       />
 
       <DataTable
@@ -149,7 +150,7 @@ export function StoragePage() {
         rows={rows}
         rowKey={(row) => row.id}
         loading={list.isPending || list.isFetching}
-        empty={<EmptyState icon={ServerIcon} title="No therapists found." description="Try adjusting your search." />}
+        empty={<EmptyState icon={ServerIcon} title={t('admin.storage.no_therapists_found')} description={t('admin.storage.try_adjusting_your_search')} />}
       />
 
       {list.data?.meta ? (
@@ -162,28 +163,28 @@ export function StoragePage() {
           hasPrev={list.data.meta.current_page > 1}
           onNext={() => setPage((current) => current + 1)}
           onPrev={() => setPage((current) => Math.max(1, current - 1))}
-          label="therapists"
+          label={t('admin.storage.therapists')}
           busy={list.isFetching}
         />
       ) : null}
 
-      <FormModal title="Adjust storage quota" subtitle="Therapist: " dialogId="adjust-storage-quota" open={false} onClose={() => undefined} size="narrow">
+      <FormModal title={t('admin.storage.adjust_storage_quota')} subtitle="Therapist: " dialogId="adjust-storage-quota" open={false} onClose={() => undefined} size="narrow">
         <fieldset className="flex flex-col gap-4" disabled>
-          <p>Current quota: <strong>0 MB</strong></p>
-          <SettingsSection title="Set to">
+          <p>{t('admin.storage.current_quota')}<strong>{t('admin.storage.n0_mb')}</strong></p>
+          <SettingsSection title={t('admin.storage.set_to')}>
             <span className="flex flex-wrap gap-2">
               {QUOTA_PRESETS.map(([mb, label]) => <Button key={mb} variant="secondary" type="button">{label}</Button>)}
             </span>
           </SettingsSection>
-          <SettingsSection title="Add to current">
+          <SettingsSection title={t('admin.storage.add_to_current')}>
             <span className="flex flex-wrap gap-2">
-              <Button variant="secondary" type="button">+1 GB</Button>
-              <Button variant="secondary" type="button">+2 GB</Button>
-              <Button variant="secondary" type="button">+5 GB</Button>
+              <Button variant="secondary" type="button">{t('admin.storage.n1_gb')}</Button>
+              <Button variant="secondary" type="button">{t('admin.storage.n2_gb')}</Button>
+              <Button variant="secondary" type="button">{t('admin.storage.n5_gb')}</Button>
             </span>
           </SettingsSection>
-          <Field id="adjust-storage-quota-mb" label="Custom value (MB)">
-            <Input id="adjust-storage-quota-mb" type="number" defaultValue="" min={1024} max={102400} step={1024} placeholder="e.g. 5120" readOnly />
+          <Field id="adjust-storage-quota-mb" label={t('admin.storage.custom_value_mb')}>
+            <Input id="adjust-storage-quota-mb" type="number" defaultValue="" min={1024} max={102400} step={1024} placeholder={t('admin.storage.e_g_5120')} readOnly />
           </Field>
         </fieldset>
       </FormModal>

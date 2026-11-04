@@ -18,6 +18,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import type { PhoneCountryOption } from '../../lib/phone';
+import { t } from '@/lib/i18n/t';
 
 type GeneralForm = {
   maintenance_mode: boolean;
@@ -193,77 +194,77 @@ export function SystemSettingsPage() {
 
   return (
     <Page>
-      <PageHeader title="Settings" subtitle="System-level configuration, notifications, and account security for your admin profile." />
+      <PageHeader title={t('admin.system_settings.settings')} subtitle="System-level configuration, notifications, and account security for your admin profile." />
 
       {loading ? (
         <SectionOverlay show message="Loading settings…" />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="flex flex-col gap-4">
-            <SettingsSection title="General Settings">
+            <SettingsSection title={t('admin.system_settings.general_settings')}>
               <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'general')}>
                 <div className="grid gap-3">
-                  <Toggle id="maintenance-mode" label="Maintenance mode" text={general.maintenance_mode ? 'On' : 'Off'} checked={general.maintenance_mode} onChange={(checked) => setGeneral({ ...general, maintenance_mode: checked })} />
-                  <Toggle id="tier-purchase-enabled" label="Plans purchasing" text={general.plans_purchase_enabled ? 'On' : 'Off'} checked={general.plans_purchase_enabled} onChange={(checked) => setGeneral({ ...general, plans_purchase_enabled: checked })} />
-                  <Toggle id="waiting-list-enabled" label="Show waiting list on homepage" text={general.waiting_list_enabled ? 'On' : 'Off'} checked={general.waiting_list_enabled} onChange={(checked) => setGeneral({ ...general, waiting_list_enabled: checked })} />
-                  <Toggle id="whatsapp-reminders-enabled" label="WhatsApp Reminders & Activation Messages" text={general.whatsapp_reminders_enabled ? 'On' : 'Off'} checked={general.whatsapp_reminders_enabled} onChange={(checked) => setGeneral({ ...general, whatsapp_reminders_enabled: checked })} />
+                  <Toggle id="maintenance-mode" label={t('admin.system_settings.maintenance_mode')} text={general.maintenance_mode ? 'On' : 'Off'} checked={general.maintenance_mode} onChange={(checked) => setGeneral({ ...general, maintenance_mode: checked })} />
+                  <Toggle id="tier-purchase-enabled" label={t('admin.system_settings.plans_purchasing')} text={general.plans_purchase_enabled ? 'On' : 'Off'} checked={general.plans_purchase_enabled} onChange={(checked) => setGeneral({ ...general, plans_purchase_enabled: checked })} />
+                  <Toggle id="waiting-list-enabled" label={t('admin.system_settings.show_waiting_list_on_homepage')} text={general.waiting_list_enabled ? 'On' : 'Off'} checked={general.waiting_list_enabled} onChange={(checked) => setGeneral({ ...general, waiting_list_enabled: checked })} />
+                  <Toggle id="whatsapp-reminders-enabled" label={t('admin.system_settings.whatsapp_reminders_activation_messages')} text={general.whatsapp_reminders_enabled ? 'On' : 'Off'} checked={general.whatsapp_reminders_enabled} onChange={(checked) => setGeneral({ ...general, whatsapp_reminders_enabled: checked })} />
                 </div>
-                <Button type="submit" variant="primary">Save</Button>
+                <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
               </form>
             </SettingsSection>
 
-            <SettingsSection title="Profile">
+            <SettingsSection title={t('admin.system_settings.profile')}>
               <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'profile')}>
                 <div className="grid gap-3 md:grid-cols-2">
-                  <Field id="ops-profile-email" label="Email" required error={errors['formProfile.email']}>
+                  <Field id="ops-profile-email" label={t('admin.system_settings.email')} required error={errors['formProfile.email']}>
                     <Input id="ops-profile-email" type="email" required maxLength={255} autoComplete="email" invalid={Boolean(errors['formProfile.email'])} value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
                   </Field>
-                  <Field id="ops-profile-phone" label="Phone Number" required error={errors['formProfile.phone']}>
+                  <Field id="ops-profile-phone" label={t('admin.system_settings.phone_number')} required error={errors['formProfile.phone']}>
                     <PhoneCountryInput id="ops-profile-phone" name="phone" options={countries} value={profile.phone} blurSync errorKey="formProfile.phone" error={errors['formProfile.phone']} onChange={(phone) => setProfile((current) => ({ ...current, phone }))} />
                   </Field>
                 </div>
-                <Button type="submit" variant="primary">Save</Button>
+                <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
               </form>
 
               <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) setPasswordOpen(true); }}>
                 <div className="grid gap-3 md:grid-cols-2">
-                  <PasswordField id="ops-new-password" label="New password" value={password} shown={showPassword} error={errors['formPassword.password']} onChange={setPassword} onToggle={() => setShowPassword((current) => !current)} />
-                  <PasswordField id="ops-confirm-password" label="Confirm password" value={confirmPassword} shown={showConfirm} error={errors['formPassword.confirm_password']} onChange={setConfirmPassword} onToggle={() => setShowConfirm((current) => !current)} />
+                  <PasswordField id="ops-new-password" label={t('admin.system_settings.new_password')} value={password} shown={showPassword} error={errors['formPassword.password']} onChange={setPassword} onToggle={() => setShowPassword((current) => !current)} />
+                  <PasswordField id="ops-confirm-password" label={t('admin.system_settings.confirm_password')} value={confirmPassword} shown={showConfirm} error={errors['formPassword.confirm_password']} onChange={setConfirmPassword} onToggle={() => setShowConfirm((current) => !current)} />
                 </div>
-                <Button type="submit" variant="primary">Change password</Button>
+                <Button type="submit" variant="primary">{t('admin.system_settings.change_password')}</Button>
               </form>
             </SettingsSection>
 
-            <SettingsSection title="Data export" description="Download an encrypted PostgreSQL backup to your computer. The file is generated on demand and is not stored on the server or uploaded to R2. You will need the backup encryption passphrase to decrypt it.">
-              <Button type="button" variant="primary" disabled={backup.isPending} onClick={() => setBackupOpen(true)}>Download database backup</Button>
+            <SettingsSection title={t('admin.system_settings.data_export')} description={t('admin.system_settings.download_an_encrypted_postgresql_backup_to')}>
+              <Button type="button" variant="primary" disabled={backup.isPending} onClick={() => setBackupOpen(true)}>{t('admin.system_settings.download_database_backup')}</Button>
             </SettingsSection>
           </div>
 
           <div className="flex flex-col gap-4">
-            <SettingsSection title="Notifications">
+            <SettingsSection title={t('admin.system_settings.notifications')}>
               <form className="flex flex-col gap-4" onSubmit={(event) => event.preventDefault()}>
                 <div className="grid gap-3">
-                  <Toggle id="notice-payment" label="Payment reminders" text="Coming soon" checked={notifications?.payment_reminder ?? true} disabled onChange={() => undefined} />
-                  <Toggle id="notice-expiry" label="Expiry reminders" text="Coming soon" checked={notifications?.expiry_reminders ?? true} disabled onChange={() => undefined} />
-                  <Field id="notice-verification" label="Verification updates">
-                    <Switch id="notice-verification" checked={false} disabled label="Coming soon" onChange={() => undefined} />
+                  <Toggle id="notice-payment" label={t('admin.system_settings.payment_reminders')} text="Coming soon" checked={notifications?.payment_reminder ?? true} disabled onChange={() => undefined} />
+                  <Toggle id="notice-expiry" label={t('admin.system_settings.expiry_reminders')} text="Coming soon" checked={notifications?.expiry_reminders ?? true} disabled onChange={() => undefined} />
+                  <Field id="notice-verification" label={t('admin.system_settings.verification_updates')}>
+                    <Switch id="notice-verification" checked={false} disabled label={t('admin.system_settings.coming_soon')} onChange={() => undefined} />
                   </Field>
                 </div>
-                <Button type="button" variant="primary" disabled>Save</Button>
+                <Button type="button" variant="primary" disabled>{t('admin.system_settings.save')}</Button>
               </form>
             </SettingsSection>
 
-            <SettingsSection title="Activation limits">
+            <SettingsSection title={t('admin.system_settings.activation_limits')}>
               <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'activation')}>
                 <div className="grid gap-3 md:grid-cols-2">
-                  <Field id="activation-sender-limit" label="Per therapist per hour" required error={errors['formActivationLimits.activation_sends_per_therapist_per_hour']}>
+                  <Field id="activation-sender-limit" label={t('admin.system_settings.per_therapist_per_hour')} required error={errors['formActivationLimits.activation_sends_per_therapist_per_hour']}>
                     <Input id="activation-sender-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_therapist_per_hour'])} value={limits.activation_sends_per_therapist_per_hour} onChange={(event) => setLimits({ ...limits, activation_sends_per_therapist_per_hour: Number(event.target.value) })} />
                   </Field>
-                  <Field id="activation-patient-limit" label="Per patient per 15 minutes" required error={errors['formActivationLimits.activation_sends_per_patient_per_15min']}>
+                  <Field id="activation-patient-limit" label={t('admin.system_settings.per_patient_per_15_minutes')} required error={errors['formActivationLimits.activation_sends_per_patient_per_15min']}>
                     <Input id="activation-patient-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_patient_per_15min'])} value={limits.activation_sends_per_patient_per_15min} onChange={(event) => setLimits({ ...limits, activation_sends_per_patient_per_15min: Number(event.target.value) })} />
                   </Field>
                 </div>
-                <Button type="submit" variant="primary">Save</Button>
+                <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
               </form>
             </SettingsSection>
           </div>
@@ -281,7 +282,7 @@ export function SystemSettingsPage() {
       />
 
       <ConfirmModal
-        title="Change password?"
+        title={t('admin.system_settings.change_password_2')}
         subtitle="Confirm before updating your account password."
         dialogId="ops-settings-password-confirm"
         open={passwordOpen}
@@ -293,12 +294,12 @@ export function SystemSettingsPage() {
         busyLabel="Changing…"
         confirmDisabled={savePassword.isPending}
       >
-        <p>Your new password will replace the current one for this account.</p>
-        <p>You will need to use the new password the next time you sign in.</p>
+        <p>{t('admin.system_settings.your_new_password_will_replace_the_current')}</p>
+        <p>{t('admin.system_settings.you_will_need_to_use_the_new_password_the')}</p>
       </ConfirmModal>
 
       <ConfirmModal
-        title="Download database backup?"
+        title={t('admin.system_settings.download_database_backup_2')}
         dialogId="ops-settings-backup-confirm"
         open={backupOpen}
         locked={backup.isPending}
@@ -309,8 +310,8 @@ export function SystemSettingsPage() {
         busyLabel="Preparing…"
         confirmDisabled={backup.isPending}
       >
-        <p>Generate an encrypted database backup and download it to your computer?</p>
-        <p>The file is not stored on the server or uploaded to R2. You will need the backup encryption passphrase to open it.</p>
+        <p>{t('admin.system_settings.generate_an_encrypted_database_backup_and')}</p>
+        <p>{t('admin.system_settings.the_file_is_not_stored_on_the_server_or')}</p>
       </ConfirmModal>
     </Page>
   );

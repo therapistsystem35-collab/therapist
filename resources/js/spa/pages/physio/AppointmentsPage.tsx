@@ -22,6 +22,7 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
+import { t } from '@/lib/i18n/t';
 
 type Detail = {
   id: string;
@@ -290,15 +291,15 @@ export function AppointmentsPage(): ReactNode {
 
   return (
     <Page>
-      <PageHeader title="Appointments" subtitle="Calendar and booking requests." />
+      <PageHeader title={t('physio.appointments_page.appointments')} subtitle="Calendar and booking requests." />
 
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Appointment summary">
-          <span><span>Today</span><span>{meta?.stats.today ?? '—'}</span></span>
+      <div className="flex flex-wrap items-center gap-3" role="group" aria-label={t('physio.appointments_page.appointment_summary')}>
+          <span><span>{t('physio.appointments_page.today')}</span><span>{meta?.stats.today ?? '—'}</span></span>
           <span aria-hidden="true">·</span>
-          <span><span>Remaining<span> this week</span></span><span>{meta?.stats.remaining_week ?? '—'}</span></span>
+          <span><span>{t('physio.appointments_page.remaining')}<span>{t('physio.appointments_page.this_week')}</span></span><span>{meta?.stats.remaining_week ?? '—'}</span></span>
           <span aria-hidden="true">·</span>
-          <span><span>Missed<span> this week</span></span><span>{meta?.stats.missed_week ?? '—'}</span></span>
+          <span><span>{t('physio.appointments_page.missed')}<span>{t('physio.appointments_page.this_week')}</span></span><span>{meta?.stats.missed_week ?? '—'}</span></span>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -307,7 +308,7 @@ export function AppointmentsPage(): ReactNode {
             const month = String(today.getMonth() + 1).padStart(2, '0');
             const day = String(today.getDate()).padStart(2, '0');
             openBooking(`${today.getFullYear()}-${month}-${day}`);
-          }}>New appointment</Button>
+          }}>{t('physio.appointments_page.new_appointment')}</Button>
           <div className="flex items-center gap-2">
             <Combobox
                 width="md"
@@ -324,38 +325,38 @@ export function AppointmentsPage(): ReactNode {
                 loading={search.isFetching}
                 renderValue={(hit) => hit.name}
                 renderOption={(hit) => <ComboboxOption title={hit.name} meta={hit.kind === 'guest' ? 'Walk-in' : hit.phone} />}
-                placeholder="Search patients"
+                placeholder={t('physio.appointments_page.search_patients')}
                 searchPlaceholder="Name or phone…"
                 emptyText={term.trim().length < 2 ? 'Type at least 2 characters.' : 'No patients found.'}
-                aria-label="Search patients"
+                aria-label={t('physio.appointments_page.search_patients')}
               />
             {picked !== '' ? (
-              <Button variant="secondary" type="button" onClick={() => { setPicked(''); setTerm(''); setFilter({ ...filter, patient: '', guest: '' }); }}>Clear</Button>
+              <Button variant="secondary" type="button" onClick={() => { setPicked(''); setTerm(''); setFilter({ ...filter, patient: '', guest: '' }); }}>{t('physio.appointments_page.clear')}</Button>
             ) : null}
           </div>
-          <Button variant={filtersActive ? 'primary' : 'secondary'} type="button" aria-pressed={filtersActive} aria-label="Filters" onClick={() => setFiltersOpen((open) => !open)}>
+          <Button variant={filtersActive ? 'primary' : 'secondary'} type="button" aria-pressed={filtersActive} aria-label={t('physio.appointments_page.filters')} onClick={() => setFiltersOpen((open) => !open)}>
             <FunnelIcon aria-hidden="true" />
           </Button>
           {meta?.booking_enabled ? (
-            <Button variant="secondary" type="button" aria-label="Booking requests" onClick={() => setSheetOpen(true)}>
+            <Button variant="secondary" type="button" aria-label={t('physio.appointments_page.booking_requests')} onClick={() => setSheetOpen(true)}>
               <InboxIcon aria-hidden="true" />
-              <span>Requests</span>
+              <span>{t('physio.appointments_page.requests')}</span>
               {(requests.data?.rows.length ?? 0) > 0 ? <span>{requests.data?.rows.length}</span> : null}
             </Button>
           ) : null}
-          <Button variant="secondary" type="button" aria-label="View legends" title="View legends">
+          <Button variant="secondary" type="button" aria-label={t('physio.appointments_page.view_legends')} title={t('physio.appointments_page.view_legends')}>
             <InfoIcon aria-hidden="true" />
           </Button>
         </div>
         <div>
-          <div role="group" aria-label="Calendar navigation">
-            <Button variant="secondary" type="button" aria-label="Previous" onClick={() => calendarRef.current?.getApi().prev()}><ChevronLeftIcon aria-hidden="true" /></Button>
-            <Button variant="secondary" type="button" aria-label="Next" onClick={() => calendarRef.current?.getApi().next()}><ChevronRightIcon aria-hidden="true" /></Button>
-            <Button variant="secondary" type="button" onClick={() => calendarRef.current?.getApi().today()}>Today</Button>
+          <div role="group" aria-label={t('physio.appointments_page.calendar_navigation')}>
+            <Button variant="secondary" type="button" aria-label={t('physio.appointments_page.previous')} onClick={() => calendarRef.current?.getApi().prev()}><ChevronLeftIcon aria-hidden="true" /></Button>
+            <Button variant="secondary" type="button" aria-label={t('physio.appointments_page.next')} onClick={() => calendarRef.current?.getApi().next()}><ChevronRightIcon aria-hidden="true" /></Button>
+            <Button variant="secondary" type="button" onClick={() => calendarRef.current?.getApi().today()}>{t('physio.appointments_page.today')}</Button>
             <span>{title}</span>
           </div>
           <div>
-            <div role="tablist" aria-label="Calendar view">
+            <div role="tablist" aria-label={t('physio.appointments_page.calendar_view')}>
               {(['month', 'week', 'day'] as const).map((item) => (
                 <Button variant="secondary" key={item} type="button" role="tab" aria-selected={view === item} onClick={() => changeView(item)}>
                   {item[0].toUpperCase() + item.slice(1)}
@@ -368,26 +369,26 @@ export function AppointmentsPage(): ReactNode {
 
       {filtersOpen ? (
         <div>
-          <label htmlFor="appointment-status-filter">Status</label>
-          <Select id="appointment-status-filter" aria-label="Filter by status" value={filter.status} onChange={(event) => setFilter({ ...filter, status: event.target.value })}>
-            <option value="all">All Statuses</option>
-            <option value="scheduled">Scheduled</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
-            <option value="missed">Missed</option>
+          <label htmlFor="appointment-status-filter">{t('physio.appointments_page.status')}</label>
+          <Select id="appointment-status-filter" aria-label={t('physio.appointments_page.filter_by_status')} value={filter.status} onChange={(event) => setFilter({ ...filter, status: event.target.value })}>
+            <option value="all">{t('physio.appointments_page.all_statuses')}</option>
+            <option value="scheduled">{t('physio.appointments_page.scheduled')}</option>
+            <option value="completed">{t('physio.appointments_page.completed')}</option>
+            <option value="cancelled">{t('physio.appointments_page.cancelled')}</option>
+            <option value="missed">{t('physio.appointments_page.missed')}</option>
           </Select>
-          <label htmlFor="appointment-location-filter">Location</label>
-          <Select id="appointment-location-filter" aria-label="Filter by location" value={filter.location} onChange={(event) => setFilter({ ...filter, location: event.target.value })}>
-            <option value="all">All Locations</option>
-            <option value="clinic">Clinic</option>
-            <option value="private">Private</option>
+          <label htmlFor="appointment-location-filter">{t('physio.appointments_page.location')}</label>
+          <Select id="appointment-location-filter" aria-label={t('physio.appointments_page.filter_by_location')} value={filter.location} onChange={(event) => setFilter({ ...filter, location: event.target.value })}>
+            <option value="all">{t('physio.appointments_page.all_locations')}</option>
+            <option value="clinic">{t('physio.appointments_page.clinic')}</option>
+            <option value="private">{t('physio.appointments_page.private')}</option>
           </Select>
           {meta?.booking_enabled ? (
             <>
-              <label htmlFor="appointment-source-filter">Source</label>
+              <label htmlFor="appointment-source-filter">{t('physio.appointments_page.source')}</label>
               <Select id="appointment-source-filter" value={filter.source} onChange={(event) => setFilter({ ...filter, source: event.target.value })}>
-                <option value="all">All sources</option>
-                <option value="online">Online booked</option>
+                <option value="all">{t('physio.appointments_page.all_sources')}</option>
+                <option value="online">{t('physio.appointments_page.online_booked')}</option>
               </Select>
             </>
           ) : null}
@@ -440,56 +441,56 @@ export function AppointmentsPage(): ReactNode {
         />
       </div>
 
-      <FormModal title="New appointment" subtitle="Schedule a session." dialogId="appointment-booking" open={bookingOpen} locked={save.isPending} onClose={() => setBookingOpen(false)}>
+      <FormModal title={t('physio.appointments_page.new_appointment')} subtitle="Schedule a session." dialogId="appointment-booking" open={bookingOpen} locked={save.isPending} onClose={() => setBookingOpen(false)}>
         {form ? (
           <form onSubmit={(event: FormEvent) => { event.preventDefault(); save.mutate(form); }}>
             <fieldset disabled={save.isPending}>
               <div>
-                <label htmlFor="new-patient">Patient <span>*</span></label>
-                <Input id="new-patient" value={form.newPatient} placeholder="Walk-in name, or pick a patient below" onChange={(event) => setBooking({ ...form, newPatient: event.target.value, selectedPatientId: '' })} />
+                <label htmlFor="new-patient">{t('physio.appointments_page.patient')}<span>*</span></label>
+                <Input id="new-patient" value={form.newPatient} placeholder={t('physio.appointments_page.walk_in_name_or_pick_a_patient_below')} onChange={(event) => setBooking({ ...form, newPatient: event.target.value, selectedPatientId: '' })} />
               </div>
               <div>
                 <div>
-                  <label htmlFor="new-date">Date <span>*</span></label>
+                  <label htmlFor="new-date">{t('physio.appointments_page.date')}<span>*</span></label>
                   <DatePicker id="new-date" required value={form.newDate} onChange={(value) => setBooking({ ...form, newDate: value })} />
                 </div>
                 <div>
-                  <span>Time <span>*</span></span>
+                  <span>{t('physio.appointments_page.time')}<span>*</span></span>
                   <div>
-                    <Input aria-label="Hour" value={form.newTimeHour} onChange={(event) => setBooking({ ...form, newTimeHour: event.target.value })} />
+                    <Input aria-label={t('physio.appointments_page.hour')} value={form.newTimeHour} onChange={(event) => setBooking({ ...form, newTimeHour: event.target.value })} />
                     <span>:</span>
-                    <Input aria-label="Minute" value={form.newTimeMinute} onChange={(event) => setBooking({ ...form, newTimeMinute: event.target.value })} />
+                    <Input aria-label={t('physio.appointments_page.minute')} value={form.newTimeMinute} onChange={(event) => setBooking({ ...form, newTimeMinute: event.target.value })} />
                     {(['AM', 'PM'] as const).map((period) => (
                       <Button variant="secondary" key={period} type="button" onClick={() => setBooking({ ...form, newTimePeriod: period })}>{period}</Button>
                     ))}
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="new-dur">Duration</label>
+                  <label htmlFor="new-dur">{t('physio.appointments_page.duration')}</label>
                   <Select id="new-dur" value={form.newDuration} onChange={(event) => setBooking({ ...form, newDuration: event.target.value })}>
                     {Object.entries(meta?.durations ?? {}).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </Select>
                 </div>
                 <div>
-                  <div role="radiogroup" aria-label="Appointment type">
+                  <div role="radiogroup" aria-label={t('physio.appointments_page.appointment_type')}>
                     {Object.entries(meta?.types ?? {}).map(([value, label]) => (
                       <Button variant="secondary" key={value} type="button" role="radio" aria-checked={form.newType === value} onClick={() => setBooking({ ...form, newType: value })}>{label}</Button>
                     ))}
                   </div>
-                  <div role="group" aria-label="Location">
-                    <Button variant="secondary" type="button" onClick={() => setBooking({ ...form, newLocationType: 'clinic' })}>Clinic</Button>
-                    <Button variant="secondary" type="button" onClick={() => setBooking({ ...form, newLocationType: 'private', newTherapistLocationId: '' })}>Private</Button>
+                  <div role="group" aria-label={t('physio.appointments_page.location')}>
+                    <Button variant="secondary" type="button" onClick={() => setBooking({ ...form, newLocationType: 'clinic' })}>{t('physio.appointments_page.clinic')}</Button>
+                    <Button variant="secondary" type="button" onClick={() => setBooking({ ...form, newLocationType: 'private', newTherapistLocationId: '' })}>{t('physio.appointments_page.private')}</Button>
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="new-notes">Notes</label>
+                  <label htmlFor="new-notes">{t('physio.appointments_page.notes')}</label>
                   <Textarea id="new-notes" rows={3} value={form.newNotes} onChange={(event) => setBooking({ ...form, newNotes: event.target.value })} />
                 </div>
               </div>
             </fieldset>
             <div>
-              <Button variant="secondary" type="button" onClick={() => setBookingOpen(false)}>Cancel</Button>
-              <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save appointment</Button>
+              <Button variant="secondary" type="button" onClick={() => setBookingOpen(false)}>{t('physio.appointments_page.cancel')}</Button>
+              <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.appointments_page.save_appointment')}</Button>
             </div>
           </form>
         ) : null}
@@ -515,16 +516,16 @@ export function AppointmentsPage(): ReactNode {
               ]}
             />
             {detail.timezoneMismatchNote ? <Alert tone="warning">{detail.timezoneMismatchNote}</Alert> : null}
-            <Button variant="danger" type="button" onClick={() => setPendingDelete(detail)}>Delete</Button>
+            <Button variant="danger" type="button" onClick={() => setPendingDelete(detail)}>{t('physio.appointments_page.delete')}</Button>
           </Stack>
         ) : null}
       </FormModal>
 
       {sheetOpen ? (
-        <Drawer title="Booking requests" open={sheetOpen} onClose={() => setSheetOpen(false)}>
+        <Drawer title={t('physio.appointments_page.booking_requests')} open={sheetOpen} onClose={() => setSheetOpen(false)}>
           <Stack gap="3">
             {(requests.data?.rows.length ?? 0) === 0 ? (
-              <EmptyState size="compact" title="No requests waiting" description="New online booking requests show up here." icon={InboxIcon} />
+              <EmptyState size="compact" title={t('physio.appointments_page.no_requests_waiting')} description={t('physio.appointments_page.new_online_booking_requests_show_up_here')} icon={InboxIcon} />
             ) : requests.data?.rows.map((row) => (
               <div key={row.id} className="flex flex-col gap-2">
                 <p>{row.name}</p>
@@ -533,8 +534,8 @@ export function AppointmentsPage(): ReactNode {
                 {row.conflictText ? <p>{row.conflictText}</p> : null}
                 <p>{row.timeLeft}</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  {row.canAccept ? <Button variant="primary" type="button" onClick={() => (row.needsChoice ? setAccepting(row) : accept.mutate(row))}>Accept</Button> : null}
-                  <Button variant="danger" type="button" onClick={() => setRejecting([row.id])}>Reject</Button>
+                  {row.canAccept ? <Button variant="primary" type="button" onClick={() => (row.needsChoice ? setAccepting(row) : accept.mutate(row))}>{t('physio.appointments_page.accept')}</Button> : null}
+                  <Button variant="danger" type="button" onClick={() => setRejecting([row.id])}>{t('physio.appointments_page.reject')}</Button>
                 </div>
               </div>
             ))}
@@ -542,31 +543,31 @@ export function AppointmentsPage(): ReactNode {
         </Drawer>
       ) : null}
 
-      <FormModal title="Accept request" subtitle={accepting?.accept.lead} dialogId="brs-accept" open={accepting !== null} onClose={() => setAccepting(null)}>
+      <FormModal title={t('physio.appointments_page.accept_request')} subtitle={accepting?.accept.lead} dialogId="brs-accept" open={accepting !== null} onClose={() => setAccepting(null)}>
         {accepting ? (
           <div>
             {accepting.accept.choices.map((item) => (
               <Button variant="secondary" key={item.value} type="button" onClick={() => setChoice(item.value)}>{item.label}</Button>
             ))}
             <div>
-              <Button variant="primary" type="button" disabled={choice === '' || accept.isPending} onClick={() => accept.mutate(accepting)} busy={accept.isPending} busyLabel="Accepting…">Accept</Button>
+              <Button variant="primary" type="button" disabled={choice === '' || accept.isPending} onClick={() => accept.mutate(accepting)} busy={accept.isPending} busyLabel="Accepting…">{t('physio.appointments_page.accept')}</Button>
             </div>
           </div>
         ) : null}
       </FormModal>
 
-      <ConfirmModal title="Reject request" subtitle="The patient is not notified from this step." dialogId="brs-reject" open={rejecting.length > 0} locked={reject.isPending} onClose={() => setRejecting([])}  onConfirm={() => reject.mutate()} confirmLabel="Reject" busy={reject.isPending} busyLabel="Rejecting…" confirmDisabled={reject.isPending} variant="danger">
-        <label htmlFor="reject-reason">Reason</label>
+      <ConfirmModal title={t('physio.appointments_page.reject_request')} subtitle="The patient is not notified from this step." dialogId="brs-reject" open={rejecting.length > 0} locked={reject.isPending} onClose={() => setRejecting([])}  onConfirm={() => reject.mutate()} confirmLabel="Reject" busy={reject.isPending} busyLabel="Rejecting…" confirmDisabled={reject.isPending} variant="danger">
+        <label htmlFor="reject-reason">{t('physio.appointments_page.reason')}</label>
         <Select id="reject-reason" value={reason} onChange={(event) => setReason(event.target.value)}>
           {(requests.data?.reasons ?? [{ value: 'time_unavailable', label: 'Time no longer available' }]).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </Select>
         {reason === 'other' ? <Textarea maxLength={200} value={reasonText} onChange={(event) => setReasonText(event.target.value)} /> : null}
       </ConfirmModal>
 
-      <ConfirmModal title="Save this time?" subtitle={capacity?.message} dialogId="appointment-capacity" open={capacity !== null} onClose={() => setCapacity(null)}  onConfirm={() => { void capacity?.retry(); }} />
+      <ConfirmModal title={t('physio.appointments_page.save_this_time')} subtitle={capacity?.message} dialogId="appointment-capacity" open={capacity !== null} onClose={() => setCapacity(null)}  onConfirm={() => { void capacity?.retry(); }} />
 
-      <ConfirmModal title="Delete appointment" subtitle="This action cannot be undone." dialogId="appointment-delete" open={pendingDelete !== null} locked={remove.isPending} onClose={() => setPendingDelete(null)}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null} variant="danger">
-        <p>Delete the appointment for <strong>{pendingDelete?.patientName || 'this patient'}</strong>?</p>
+      <ConfirmModal title={t('physio.appointments_page.delete_appointment')} subtitle="This action cannot be undone." dialogId="appointment-delete" open={pendingDelete !== null} locked={remove.isPending} onClose={() => setPendingDelete(null)}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null} variant="danger">
+        <p>{t('physio.appointments_page.delete_the_appointment_for')}<strong>{pendingDelete?.patientName || 'this patient'}</strong>?</p>
       </ConfirmModal>
     </Page>
   );

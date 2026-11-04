@@ -21,6 +21,7 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { t } from '@/lib/i18n/t';
 
 /**
  * Patient case detail. Kit components own the look; the pain chart is a Chart.js canvas.
@@ -359,8 +360,7 @@ export function CaseDetailPage() {
       header: 'Date',
       render: (session) => (
         <span>
-          <span className="sr-only">Pain: {session.painDot}. </span>
-          Session {session.ordinal} · {session.date}
+          <span className="sr-only">{t('patient.case_detail_page.pain')}{session.painDot}. </span>{t('patient.case_detail_page.session')}{session.ordinal} · {session.date}
         </span>
       ),
     },
@@ -388,9 +388,7 @@ export function CaseDetailPage() {
 
   return (
     <Page>
-      <Button variant="ghost" type="button" onClick={() => navigate(therapistHref)}>
-        ← Back to treatment cases
-      </Button>
+      <Button variant="ghost" type="button" onClick={() => navigate(therapistHref)}>{t('patient.case_detail_page.back_to_treatment_cases')}</Button>
       <Breadcrumb
         truncate
         items={[
@@ -408,16 +406,14 @@ export function CaseDetailPage() {
             badges={<Badge tone={active ? 'success' : 'neutral'}>{active ? 'Active' : 'Closed'}</Badge>}
             actions={
               !active ? (
-                <Button variant="secondary" type="button" title="Download full case report PDF" onClick={() => void queueExport(`/patient/exports/case/${encodeURIComponent(encryptedInjuryId)}`)}>
-                  Download case report
-                </Button>
+                <Button variant="secondary" type="button" title={t('patient.case_detail_page.download_full_case_report_pdf')} onClick={() => void queueExport(`/patient/exports/case/${encodeURIComponent(encryptedInjuryId)}`)}>{t('patient.case_detail_page.download_case_report')}</Button>
               ) : undefined
             }
           />
 
           <StatGrid>
             <StatCard label={`${plural(detail.totalSessions, 'Session')} recorded`} value={detail.totalSessions} />
-            <StatCard label="Latest session" value={detail.latestSession} />
+            <StatCard label={t('patient.case_detail_page.latest_session')} value={detail.latestSession} />
             {detail.pain.sessionsWithPainData > 0 ? (
               <StatCard label={`${plural(detail.pain.sessionsWithPainData, 'Session')} with pain data`} value={detail.pain.sessionsWithPainData} />
             ) : null}
@@ -425,19 +421,19 @@ export function CaseDetailPage() {
 
           {detail.pain.hasChart ? (
             <div ref={chartCardRef}>
-              <ChartCard title="Pain progression">
-                <p>Before and after pain levels across sessions</p>
-                <ChartJs lazy config={chartConfig} role="img" aria-label="Pain levels before and after across your treatment sessions" />
+              <ChartCard title={t('patient.case_detail_page.pain_progression')}>
+                <p>{t('patient.case_detail_page.before_and_after_pain_levels_across_sessions')}</p>
+                <ChartJs lazy config={chartConfig} role="img" aria-label={t('patient.case_detail_page.pain_levels_before_and_after_across_your')} />
               </ChartCard>
             </div>
           ) : null}
 
           <div className="flex flex-col gap-3">
-            <h2>Session history</h2>
+            <h2>{t('patient.case_detail_page.session_history')}</h2>
             <p>{detail.capped ? `Newest ${detail.shownSessions} of ${detail.totalSessions}` : 'Newest first'}</p>
 
             {detail.sessions.length === 0 ? (
-              <EmptyState title="No sessions yet" description="Sessions for this case will appear here once your therapist logs them." icon={CalendarDaysIcon} />
+              <EmptyState title={t('patient.case_detail_page.no_sessions_yet')} description={t('patient.case_detail_page.sessions_for_this_case_will_appear_here_once')} icon={CalendarDaysIcon} />
             ) : (
               <>
                 <div className="hidden md:block">
@@ -470,7 +466,7 @@ export function CaseDetailPage() {
       ) : null}
 
       <FormModal
-        title="Session exercises"
+        title={t('patient.case_detail_page.session_exercises')}
         subtitle="Sets, reps, and attachments for this session."
         dialogId="patient-session-exercises"
         size="wide"
@@ -481,7 +477,7 @@ export function CaseDetailPage() {
         }}
       >
         {exercises === undefined ? (
-          <EmptyState title="Select a session" description="Choose Exercises on a session row to load details." icon={CalendarDaysIcon} size="compact" />
+          <EmptyState title={t('patient.case_detail_page.select_a_session')} description={t('patient.case_detail_page.choose_exercises_on_a_session_row_to_load')} icon={CalendarDaysIcon} size="compact" />
         ) : (
           <div className="flex flex-col gap-4">
             <p>{exercises.date || 'Session'}</p>
@@ -495,7 +491,7 @@ export function CaseDetailPage() {
               />
             )}
             {exercises.exercises.length === 0 ? (
-              <EmptyState title="No exercises yet" description="No exercises recorded for this session." icon={HeartIcon} size="compact" />
+              <EmptyState title={t('patient.case_detail_page.no_exercises_yet')} description={t('patient.case_detail_page.no_exercises_recorded_for_this_session')} icon={HeartIcon} size="compact" />
             ) : (
               exercises.exercises.map((exercise, index) => (
                 <Card key={`${exercise.name}-${index}`} title={exercise.name}>
@@ -514,9 +510,7 @@ export function CaseDetailPage() {
                     {(exercise.videoUrl || exercise.documents.length > 0) && (
                       <div className="flex flex-wrap gap-2">
                         {exercise.videoUrl ? (
-                          <a href={exercise.videoUrl} target="_blank" rel="noopener noreferrer">
-                            Watch video
-                          </a>
+                          <a href={exercise.videoUrl} target="_blank" rel="noopener noreferrer">{t('patient.case_detail_page.watch_video')}</a>
                         ) : null}
                         {exercise.documents.map((document) => (
                           <Button key={document.id} variant="secondary" type="button" onClick={() => void openDocument(document.id, !document.isImage)}>
@@ -539,9 +533,7 @@ export function CaseDetailPage() {
               setExercisesOpen(false);
               setViewingSession(null);
             }}
-          >
-            Close
-          </Button>
+          >{t('patient.case_detail_page.close')}</Button>
         </div>
       </FormModal>
     </Page>
@@ -550,16 +542,10 @@ export function CaseDetailPage() {
 
 function SessionActions({ session, onExercises }: { session: SessionRow; onExercises: () => void }) {
   return (
-    <div className="flex flex-wrap gap-2" aria-label="Session actions">
-      <Button variant="secondary" type="button" onClick={() => window.open(session.viewPath, '_blank', 'noopener,noreferrer')}>
-        View report
-      </Button>
-      <Button variant="secondary" type="button" onClick={() => void queueExport(`/patient/exports/session/${encodeURIComponent(session.encryptedId)}`)}>
-        Download PDF
-      </Button>
-      <Button variant="secondary" type="button" onClick={onExercises}>
-        Exercises
-      </Button>
+    <div className="flex flex-wrap gap-2" aria-label={t('patient.case_detail_page.session_actions')}>
+      <Button variant="secondary" type="button" onClick={() => window.open(session.viewPath, '_blank', 'noopener,noreferrer')}>{t('patient.case_detail_page.view_report')}</Button>
+      <Button variant="secondary" type="button" onClick={() => void queueExport(`/patient/exports/session/${encodeURIComponent(session.encryptedId)}`)}>{t('patient.case_detail_page.download_pdf')}</Button>
+      <Button variant="secondary" type="button" onClick={onExercises}>{t('patient.case_detail_page.exercises')}</Button>
     </div>
   );
 }

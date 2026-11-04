@@ -17,6 +17,7 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { t } from '@/lib/i18n/t';
 
 /**
  * Patient book appointment. Kit components own the look. Labels come from the API (booking_portal lang).
@@ -214,7 +215,7 @@ export function BookAppointmentPage() {
       <Button variant="ghost" type="button" onClick={() => navigate('/patient-dashboard')}>
         ← {copy?.back ?? 'Back to your treatment'}
       </Button>
-      <PageHeader title="Book an appointment" subtitle={copy?.back ?? 'Choose a time with your therapist.'} />
+      <PageHeader title={t('patient.book_appointment_page.book_an_appointment')} subtitle={copy?.back ?? 'Choose a time with your therapist.'} />
 
       {options && options.therapists.length === 0 ? (
         <Card title={copy?.noneTitle}>
@@ -307,7 +308,7 @@ export function BookAppointmentPage() {
               <div className="flex flex-col gap-2">
                 <p>{fill(copy.lengthZone, { minutes: slots.duration, zone: slots.zone })}</p>
                 <SegmentedControl
-                  label="Available times"
+                  label={t('patient.book_appointment_page.available_times')}
                   value={time ?? ''}
                   options={slots.slots.map((slot) => ({ value: slot.start, label: slot.label }))}
                   onChange={(value) => {

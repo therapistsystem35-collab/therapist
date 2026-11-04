@@ -1,4 +1,5 @@
 import { ConfirmModal } from './ConfirmModal';
+import { t } from '@/lib/i18n/t';
 
 /**
  * DevicesRevokeConfirmModal — confirms logging out one of the user's other devices.
@@ -22,7 +23,7 @@ export function DevicesRevokeConfirmModal({
 }: DevicesRevokeConfirmModalProps) {
   return (
     <ConfirmModal
-      title="Log out this device?"
+      title={t('kit.app.common_modal_devices_revoke_confirm_modal.log_out_this_device')}
       open={open}
       onClose={onCancel}
       busy={submitting}
@@ -31,13 +32,9 @@ export function DevicesRevokeConfirmModal({
       busyLabel="Logging out…"
       onConfirm={onConfirm}
     >
-      <p className="text-control text-foreground">
-        Log out <strong className="font-semibold">{pendingRevokeLabel || 'this device'}</strong>?
+      <p className="text-control text-foreground">{t('kit.app.common_modal_devices_revoke_confirm_modal.log_out')}<strong className="font-semibold">{pendingRevokeLabel || 'this device'}</strong>?
       </p>
-      <p className="mt-2 text-label text-muted-foreground">
-        This immediately ends that device&apos;s session. It stays logged out until it signs in again, and this does
-        not affect your current session.
-      </p>
+      <p className="mt-2 text-label text-muted-foreground">{t('kit.app.common_modal_devices_revoke_confirm_modal.this_immediately_ends_that_device_s_session')}</p>
     </ConfirmModal>
   );
 }

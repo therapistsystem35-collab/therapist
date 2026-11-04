@@ -38,7 +38,7 @@ final class MarketingSeo
             ],
             'fonts' => [
                 asset('fonts/manrope/manrope-latin-wght-normal.woff2'),
-                asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2'),
+                asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-400-normal.woff2'),
             ],
         ];
     }

@@ -1,7 +1,6 @@
 /**
- * Phone helpers — exact port of public/js/shared/flag-searchable-select.js (formatting / Lebanon rules)
- * and App\Domains\Patients\Support\PhoneCountryHelper::split() (E.164 → country + local).
- * Keep in sync with both until the Blade versions are deleted.
+ * Phone helpers: national-number formatting (Lebanon rules) and the E.164 split of
+ * App\Domains\Patients\Support\PhoneCountryHelper::split() (E.164 → country + local).
  */
 
 export interface PhoneCountryOption {

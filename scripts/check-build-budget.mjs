@@ -26,7 +26,9 @@ const BUDGETS = {
   // (~85 KB, shared by every later site page) enters the build, plus the en/ar `marketing` copy chunks (~62 KB).
   // Track B Home (5,272 KB; HEAD before it was already 5,178 KB): the home chunk (~59 KB: hero, feature
   // wheel, plans, waiting list, clinical record drawings) and its site.css utilities (~35 KB).
-  viteTotalBytes: 5_420_000,
+  // React-only plan Z (5,480 KB measured): the portal copy moved to lang/ (~2,150 strings), built as the
+  // en/ar `portal`, `account`, `admin`, `physio`, `patient` and `dev` JSON chunks. A document loads only its own.
+  viteTotalBytes: 5_540_000,
   viteSingleFileBytes: 1_750_000,
   // Every page is a lazy route (shadcn plan Phase 1: main was 635 KB). The shell's Radix overlays
   // (tooltip, menu, sheet, dialog), sonner (Phase 5) and the sidebar (Phase 8) took it to 777.5 KB.

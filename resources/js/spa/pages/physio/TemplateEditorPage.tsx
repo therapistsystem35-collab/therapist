@@ -15,6 +15,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
+import { t } from '@/lib/i18n/t';
 
 type FieldRow = {
   id: number | null;
@@ -117,7 +118,7 @@ export function TemplateEditorPage() {
   usePageMeta({ title: source?.id ? 'Edit template' : 'Create template' });
 
   if (editor.isLoading || !source) {
-    return <p>Loading template…</p>;
+    return <p>{t('physio.template_editor_page.loading_template')}</p>;
   }
 
   function updateField(uid: string, patch: Partial<FieldRow>) {
@@ -126,67 +127,67 @@ export function TemplateEditorPage() {
 
   return (
     <Page>
-      <PageHeader title="Template" />
+      <PageHeader title={t('physio.template_editor_page.template')} />
 
     <div>
       <header>
         <h1>{source.id ? 'Edit template' : 'Create template'}</h1>
         <div>
-          <PanelLink to={source.links.library}>Back to templates</PanelLink>
+          <PanelLink to={source.links.library}>{t('physio.template_editor_page.back_to_templates')}</PanelLink>
         </div>
       </header>
       <p>{source.status_label}{source.read_only ? ' · Read only' : ''}</p>
       {errors.newTemplate_name ? <p role="alert">{errors.newTemplate_name}</p> : null}
       <div>
-        <label htmlFor="tpl-name">Name</label>
+        <label htmlFor="tpl-name">{t('physio.template_editor_page.name')}</label>
         <Input id="tpl-name" value={name} disabled={source.read_only} onChange={(event) => setName(event.target.value)} />
-        <label htmlFor="tpl-desc">Description</label>
+        <label htmlFor="tpl-desc">{t('physio.template_editor_page.description')}</label>
         <Textarea id="tpl-desc" value={description} disabled={source.read_only} onChange={(event) => setDescription(event.target.value)} />
-        <label><Checkbox checked={appliesCase} disabled={source.read_only} onCheckedChange={(checked) => setAppliesCase(checked)} /> Case</label>
-        <label><Checkbox checked={appliesSession} disabled={source.read_only} onCheckedChange={(checked) => setAppliesSession(checked)} /> Session</label>
-        <label><Checkbox checked={allowsRepeat} disabled={source.read_only} onCheckedChange={(checked) => setAllowsRepeat(checked)} /> Allow repeat</label>
+        <label><Checkbox checked={appliesCase} disabled={source.read_only} onCheckedChange={(checked) => setAppliesCase(checked)} />{t('physio.template_editor_page.case')}</label>
+        <label><Checkbox checked={appliesSession} disabled={source.read_only} onCheckedChange={(checked) => setAppliesSession(checked)} />{t('physio.template_editor_page.session')}</label>
+        <label><Checkbox checked={allowsRepeat} disabled={source.read_only} onCheckedChange={(checked) => setAllowsRepeat(checked)} />{t('physio.template_editor_page.allow_repeat')}</label>
         {errors.newTemplate_appliesToCase ? <p role="alert">{errors.newTemplate_appliesToCase}</p> : null}
       </div>
-      <section aria-label="Questions">
+      <section aria-label={t('physio.template_editor_page.questions')}>
         {fields.map((field) => {
           const frozen = field.id !== null && locked.has(field.id);
           return (
             <div key={field.uid}>
-              <Input value={field.label} disabled={source.read_only} aria-label="Question" onChange={(event) => updateField(field.uid, { label: event.target.value })} />
-              <Select value={field.type} disabled={source.read_only || frozen} aria-label="Type" onChange={(event) => updateField(field.uid, { type: event.target.value })}>
+              <Input value={field.label} disabled={source.read_only} aria-label={t('physio.template_editor_page.question')} onChange={(event) => updateField(field.uid, { label: event.target.value })} />
+              <Select value={field.type} disabled={source.read_only || frozen} aria-label={t('physio.template_editor_page.type')} onChange={(event) => updateField(field.uid, { type: event.target.value })}>
                 {source.type_options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
               </Select>
-              <label><Checkbox checked={field.required} disabled={source.read_only} onCheckedChange={(checked) => updateField(field.uid, { required: checked })} /> Required</label>
+              <label><Checkbox checked={field.required} disabled={source.read_only} onCheckedChange={(checked) => updateField(field.uid, { required: checked })} />{t('physio.template_editor_page.required')}</label>
               {source.option_types.includes(field.type) ? (
-                <Input value={field.options.join(', ')} disabled={source.read_only || frozen} aria-label="Options" onChange={(event) => updateField(field.uid, { options: event.target.value.split(',').map((item) => item.trim()).filter((item) => item !== '') })} />
+                <Input value={field.options.join(', ')} disabled={source.read_only || frozen} aria-label={t('physio.template_editor_page.options')} onChange={(event) => updateField(field.uid, { options: event.target.value.split(',').map((item) => item.trim()).filter((item) => item !== '') })} />
               ) : null}
               {field.type === source.scale_type ? (
                 <div>
-                  <Input type="number" value={field.scale_min} disabled={source.read_only || frozen} aria-label="Scale minimum" onChange={(event) => updateField(field.uid, { scale_min: Number(event.target.value) })} />
-                  <Input type="number" value={field.scale_max} disabled={source.read_only || frozen} aria-label="Scale maximum" onChange={(event) => updateField(field.uid, { scale_max: Number(event.target.value) })} />
-                  <Input type="number" value={field.scale_step} disabled={source.read_only || frozen} aria-label="Scale step" onChange={(event) => updateField(field.uid, { scale_step: Number(event.target.value) })} />
+                  <Input type="number" value={field.scale_min} disabled={source.read_only || frozen} aria-label={t('physio.template_editor_page.scale_minimum')} onChange={(event) => updateField(field.uid, { scale_min: Number(event.target.value) })} />
+                  <Input type="number" value={field.scale_max} disabled={source.read_only || frozen} aria-label={t('physio.template_editor_page.scale_maximum')} onChange={(event) => updateField(field.uid, { scale_max: Number(event.target.value) })} />
+                  <Input type="number" value={field.scale_step} disabled={source.read_only || frozen} aria-label={t('physio.template_editor_page.scale_step')} onChange={(event) => updateField(field.uid, { scale_step: Number(event.target.value) })} />
                 </div>
               ) : null}
               {!source.read_only && !frozen ? (
-                <Button variant="secondary" type="button" onClick={() => setFields((current) => current.filter((item) => item.uid !== field.uid))}>Remove</Button>
+                <Button variant="secondary" type="button" onClick={() => setFields((current) => current.filter((item) => item.uid !== field.uid))}>{t('physio.template_editor_page.remove')}</Button>
               ) : null}
             </div>
           );
         })}
         {errors.newTemplate_fields ? <p role="alert">{errors.newTemplate_fields}</p> : null}
         {!source.read_only ? (
-          <Button variant="secondary" type="button" onClick={() => setFields((current) => [...current, { ...source.empty_field, uid: `${source.empty_field.uid}-${current.length}` }])}>Add question</Button>
+          <Button variant="secondary" type="button" onClick={() => setFields((current) => [...current, { ...source.empty_field, uid: `${source.empty_field.uid}-${current.length}` }])}>{t('physio.template_editor_page.add_question')}</Button>
         ) : null}
       </section>
       <div>
         {source.can_save_draft ? (
-          <Button variant="secondary" type="button" disabled={save.isPending} onClick={() => save.mutate('draft')} busy={save.isPending && save.variables === 'draft'} busyLabel="Saving…">Save draft</Button>
+          <Button variant="secondary" type="button" disabled={save.isPending} onClick={() => save.mutate('draft')} busy={save.isPending && save.variables === 'draft'} busyLabel="Saving…">{t('physio.template_editor_page.save_draft')}</Button>
         ) : null}
         {!source.read_only ? (
-          <Button variant="primary" type="button" disabled={save.isPending} onClick={() => save.mutate('published')} busy={save.isPending && save.variables === 'published'} busyLabel="Publishing…">Publish</Button>
+          <Button variant="primary" type="button" disabled={save.isPending} onClick={() => save.mutate('published')} busy={save.isPending && save.variables === 'published'} busyLabel="Publishing…">{t('physio.template_editor_page.publish')}</Button>
         ) : null}
       </div>
-      <section aria-label="Preview">
+      <section aria-label={t('physio.template_editor_page.preview')}>
         <SurveyForm schema={source.preview} readOnly />
       </section>
     </div>

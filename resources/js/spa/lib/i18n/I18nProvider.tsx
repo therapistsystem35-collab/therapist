@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { kitCatalog, loadGroups } from './messages';
+import { setActiveTranslator } from './t';
 import { createTranslator, directionOf, normalizeLocale, type Catalog, type Direction, type Locale, type Translator } from './translator';
 
 interface I18nContextValue {
@@ -64,6 +65,7 @@ export function I18nProvider({
     }),
     [dir, groups, load, locale],
   );
+  setActiveTranslator(value.translator);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

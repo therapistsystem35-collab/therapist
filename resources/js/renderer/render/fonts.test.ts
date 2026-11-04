@@ -17,7 +17,7 @@ describe('loadFontCss', () => {
         mkdirSync(join(dir, 'manrope'));
         mkdirSync(join(dir, 'ibm-plex-sans-arabic'));
         writeFileSync(join(dir, 'manrope/manrope-latin-wght-normal.woff2'), Buffer.from('wOF2fake-font-bytes'));
-        writeFileSync(join(dir, 'ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2'), '<!DOCTYPE html>');
+        writeFileSync(join(dir, 'ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-400-normal.woff2'), '<!DOCTYPE html>');
         const log = recordingLogger();
 
         const css = loadFontCss(dir, log);
@@ -25,7 +25,7 @@ describe('loadFontCss', () => {
         expect(css).toContain("font-family:'Manrope'");
         expect(css).toContain(`base64,${Buffer.from('wOF2fake-font-bytes').toString('base64')}`);
         expect(css).not.toContain("@font-face{font-family:'IBM Plex Sans Arabic'");
-        expect(log.events).toEqual(['font_invalid']);
+        expect(log.events).toEqual(['font_invalid', 'font_missing']);
     });
 
     it('logs a missing file and still sets the base font stack', () => {
@@ -33,7 +33,7 @@ describe('loadFontCss', () => {
 
         const css = loadFontCss(join(tmpdir(), 'no-such-fonts-dir'), log);
 
-        expect(log.events).toEqual(['font_missing', 'font_missing']);
+        expect(log.events).toEqual(['font_missing', 'font_missing', 'font_missing']);
         expect(css).toBe("html{font-family:'Manrope','IBM Plex Sans Arabic','Noto Sans Arabic',sans-serif;}");
     });
 });

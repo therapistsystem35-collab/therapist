@@ -9,7 +9,7 @@ type MarketingPage = MarketingPageProps['chrome']['current'];
 
 const BASE = 'https://theralink.test';
 
-/** Props shaped like App\Http\Resources\Site\Marketing\{MarketingChrome,MarketingSeo} produce. */
+/** Props shaped like App\Http\Resources\Site\SiteChromeResource and Site\Marketing\MarketingSeo produce. */
 export function marketingFixture(page: MarketingPage): MarketingPageProps {
     return {
         chrome: {

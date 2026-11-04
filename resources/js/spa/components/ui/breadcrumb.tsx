@@ -1,10 +1,12 @@
+// app: copy through t() from lang/*/kit.php (React-only plan Z.2).
 import * as React from "react"
 import { cn } from "@/lib/cn"
 import { ChevronRight, MoreHorizontal } from "lucide-react"
 import { Slot } from "radix-ui"
+import { t } from '@/lib/i18n/t';
 
 function Breadcrumb({ ...props }: React.ComponentProps<"nav">) {
-  return <nav aria-label="breadcrumb" data-slot="breadcrumb" {...props} />
+  return <nav aria-label={t('kit.app.ui_breadcrumb.breadcrumb')} data-slot="breadcrumb" {...props} />
 }
 
 function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol">) {
@@ -92,7 +94,7 @@ function BreadcrumbEllipsis({
       {...props}
     >
       <MoreHorizontal className="size-4" />
-      <span className="sr-only">More</span>
+      <span className="sr-only">{t('kit.app.ui_breadcrumb.more')}</span>
     </span>
   )
 }

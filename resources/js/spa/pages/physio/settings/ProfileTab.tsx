@@ -11,6 +11,7 @@ import { queryKeys } from '../../../lib/api/queryKeys';
 import { toast } from '../../../lib/toast/toast';
 import { Field } from './fields';
 import { fieldError, type SettingsPayload } from './types';
+import { t } from '@/lib/i18n/t';
 
 export function ProfileForm({ payload }: { payload: SettingsPayload }) {
   const client = useQueryClient();
@@ -52,10 +53,10 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
   }
 
   return (
-    <SettingsSection title="Profile" description="Name and contact details used on patient records and reminders.">
+    <SettingsSection title={t('physio.settings_profile_tab.profile')} description={t('physio.settings_profile_tab.name_and_contact_details_used_on_patient')}>
       <div>
         <div>
-          <span><span>Photo</span></span>
+          <span><span>{t('physio.settings_profile_tab.photo')}</span></span>
           <div>
             {payload.photo_url ? (
               <span><img src={payload.photo_url} alt="" width={80} height={80} /></span>
@@ -69,49 +70,49 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
                   <Input id="pph-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) photo.mutate(file); event.target.value = ''; }} />
                 </label>
                 {payload.photo_url && (
-                  <Button variant="secondary" type="button" onClick={() => removePhoto.mutate()} disabled={removePhoto.isPending}>Remove</Button>
+                  <Button variant="secondary" type="button" onClick={() => removePhoto.mutate()} disabled={removePhoto.isPending}>{t('physio.settings_profile_tab.remove')}</Button>
                 )}
               </div>
-              <span>JPEG, PNG or WebP, up to 10 MB. Saved automatically.</span>
+              <span>{t('physio.settings_profile_tab.jpeg_png_or_webp_up_to_10_mb_saved')}</span>
             </div>
           </div>
         </div>
       </div>
       <form onSubmit={submit}>
         <div>
-          <p>Personal details</p>
+          <p>{t('physio.settings_profile_tab.personal_details')}</p>
           <div>
-            <Field id="profile-first-name" label="First name" required error={fieldError(errors, 'first_name')}>
+            <Field id="profile-first-name" label={t('physio.settings_profile_tab.first_name')} required error={fieldError(errors, 'first_name')}>
               <Input id="profile-first-name" required maxLength={100} autoComplete="given-name" value={profile.first_name} onChange={(event) => setProfile({ ...profile, first_name: event.target.value })} />
             </Field>
-            <Field id="profile-middle-name" label="Middle name" error={fieldError(errors, 'middle_name')}>
+            <Field id="profile-middle-name" label={t('physio.settings_profile_tab.middle_name')} error={fieldError(errors, 'middle_name')}>
               <Input id="profile-middle-name" maxLength={100} autoComplete="additional-name" value={profile.middle_name} onChange={(event) => setProfile({ ...profile, middle_name: event.target.value })} />
             </Field>
-            <Field id="profile-last-name" label="Last name" required error={fieldError(errors, 'last_name')}>
+            <Field id="profile-last-name" label={t('physio.settings_profile_tab.last_name')} required error={fieldError(errors, 'last_name')}>
               <Input id="profile-last-name" required maxLength={100} autoComplete="family-name" value={profile.last_name} onChange={(event) => setProfile({ ...profile, last_name: event.target.value })} />
             </Field>
-            <Field id="profile-gender" label="Gender" required error={fieldError(errors, 'gender')}>
+            <Field id="profile-gender" label={t('physio.settings_profile_tab.gender')} required error={fieldError(errors, 'gender')}>
               <Select id="profile-gender" required value={profile.gender} onChange={(event) => setProfile({ ...profile, gender: event.target.value })}>
-                <option value="">Select gender</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
+                <option value="">{t('physio.settings_profile_tab.select_gender')}</option>
+                <option value="male">{t('physio.settings_profile_tab.male')}</option>
+                <option value="female">{t('physio.settings_profile_tab.female')}</option>
               </Select>
             </Field>
           </div>
         </div>
         <div>
-          <p>Contact information</p>
+          <p>{t('physio.settings_profile_tab.contact_information')}</p>
           <div>
-            <Field id="profile-email" label="Email" required error={fieldError(errors, 'email')}>
+            <Field id="profile-email" label={t('physio.settings_profile_tab.email')} required error={fieldError(errors, 'email')}>
               <Input id="profile-email" type="email" required maxLength={255} autoComplete="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
             </Field>
-            <Field id="profile-phone" label="Phone" required error={fieldError(errors, 'phone')}>
+            <Field id="profile-phone" label={t('physio.settings_profile_tab.phone')} required error={fieldError(errors, 'phone')}>
               <PhoneCountryInput id="profile-phone" name="phone" options={payload.phone_countries} value={profile.phone} blurSync errorKey="phone" error={fieldError(errors, 'phone')} onChange={(phone) => setProfile({ ...profile, phone })} />
             </Field>
           </div>
         </div>
         <div>
-          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
+          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_profile_tab.save_changes')}</Button>
         </div>
       </form>
     </SettingsSection>

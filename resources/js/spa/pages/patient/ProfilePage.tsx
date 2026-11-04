@@ -24,6 +24,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { ThemeSelector } from '../../shells/shared/ThemeSelector';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 /**
  * Patient profile, including the theme selector. Kit components own the look.
@@ -137,7 +138,7 @@ function PasswordField({
           autoComplete={autoComplete}
           placeholder={placeholder}
         />
-        <Button variant="secondary" type="button" onClick={() => setShow((current) => !current)} aria-label="Toggle visibility">
+        <Button variant="secondary" type="button" onClick={() => setShow((current) => !current)} aria-label={t('patient.profile_page.toggle_visibility')}>
           {show ? 'Hide' : 'Show'}
         </Button>
       </div>
@@ -321,15 +322,14 @@ export function ProfilePage() {
   return (
     <Page>
       {profile?.isGuardian && profile.guardedName ? (
-        <Alert tone="neutral" title="Editing:">
-          {profile.guardedName}&rsquo;s profile
-        </Alert>
+        <Alert tone="neutral" title={t('patient.profile_page.editing')}>
+          {profile.guardedName}{t('patient.profile_page.s_profile')}</Alert>
       ) : null}
 
-      <PageHeader title="Profile" subtitle="Manage your identity, contact details, and account password." />
+      <PageHeader title={t('patient.profile_page.profile')} subtitle="Manage your identity, contact details, and account password." />
 
       {profile && profile.identities.length > 1 ? (
-        <SettingsSection title="Whose profile are you editing?">
+        <SettingsSection title={t('patient.profile_page.whose_profile_are_you_editing')}>
           <div className="grid gap-3 md:grid-cols-2">
             {profile.identities.map((identity) => {
               const active = identity.patientId === profile.selectedPatientId || identity.userId === profile.selectedUserId;
@@ -352,7 +352,7 @@ export function ProfilePage() {
       {form && profile ? (
         <>
           <Card
-            title="Identity & Contact"
+            title={t('patient.profile_page.identity_contact')}
             subtitle={identityOpen ? 'Update your name, contact details, nationality, and address' : 'Tap to expand'}
             actions={
               <Button variant="ghost" type="button" aria-expanded={identityOpen} aria-controls="profile-identity-body" onClick={() => setIdentityOpen((open) => !open)}>
@@ -363,7 +363,7 @@ export function ProfilePage() {
             <div id="profile-identity-body" hidden={!identityOpen}>
               <form onSubmit={onSaveProfile}>
                 <div className="grid gap-4 md:grid-cols-2">
-                  <Field id="profile-first-name" label="First name" error={errors.firstName}>
+                  <Field id="profile-first-name" label={t('patient.profile_page.first_name')} error={errors.firstName}>
                     <Input
                       id="profile-first-name"
                       type="text"
@@ -373,7 +373,7 @@ export function ProfilePage() {
                       onBlur={(event) => patch({ firstName: capitalizeName(event.target.value) })}
                     />
                   </Field>
-                  <Field id="profile-last-name" label="Last name" error={errors.lastName}>
+                  <Field id="profile-last-name" label={t('patient.profile_page.last_name')} error={errors.lastName}>
                     <Input
                       id="profile-last-name"
                       type="text"
@@ -383,7 +383,7 @@ export function ProfilePage() {
                       onBlur={(event) => patch({ lastName: capitalizeName(event.target.value) })}
                     />
                   </Field>
-                  <Field id="profile-middle-name" label="Middle name" error={errors.middleName}>
+                  <Field id="profile-middle-name" label={t('patient.profile_page.middle_name')} error={errors.middleName}>
                     <Input
                       id="profile-middle-name"
                       type="text"
@@ -393,14 +393,14 @@ export function ProfilePage() {
                       onBlur={(event) => patch({ middleName: capitalizeName(event.target.value) })}
                     />
                   </Field>
-                  <Field id="profile-dob" label="Date of birth" error={errors.dateOfBirth}>
+                  <Field id="profile-dob" label={t('patient.profile_page.date_of_birth')} error={errors.dateOfBirth}>
                     <DatePicker id="profile-dob" value={form.dateOfBirth} onChange={(value) => patch({ dateOfBirth: value })} />
                   </Field>
-                  <Field id="profile-gender" label="Gender" error={errors.gender}>
+                  <Field id="profile-gender" label={t('patient.profile_page.gender')} error={errors.gender}>
                     <Select id="profile-gender" value={form.gender} onChange={(event) => patch({ gender: event.target.value })}>
-                      <option value="">— Select —</option>
-                      <option value="male">Male</option>
-                      <option value="female">Female</option>
+                      <option value="">{t('patient.profile_page.select')}</option>
+                      <option value="male">{t('patient.profile_page.male')}</option>
+                      <option value="female">{t('patient.profile_page.female')}</option>
                     </Select>
                   </Field>
                   <Field id="profile-phone" label={profile.isGuardian ? 'Phone (optional)' : 'Phone'} error={errors.phone}>
@@ -414,15 +414,15 @@ export function ProfilePage() {
                       error={errors.phone}
                     />
                   </Field>
-                  <Field id="profile-email" label="Email" error={errors.email}>
-                    <Input id="profile-email" type="email" value={form.email} autoComplete="email" placeholder="you@example.com" onChange={(event) => patch({ email: event.target.value })} />
+                  <Field id="profile-email" label={t('patient.profile_page.email')} error={errors.email}>
+                    <Input id="profile-email" type="email" value={form.email} autoComplete="email" placeholder={t('patient.profile_page.you_example_com')} onChange={(event) => patch({ email: event.target.value })} />
                   </Field>
-                  <Field id="profile-nationality" label="Nationality" error={errors.nationality}>
+                  <Field id="profile-nationality" label={t('patient.profile_page.nationality')} error={errors.nationality}>
                     <NationalitySelect id="profile-nationality" options={nationalities} value={form.nationality} onChange={(nationality) => patch({ nationality })} />
                   </Field>
-                  <Field id="profile-blood-type" label="Blood type" error={errors.bloodType}>
+                  <Field id="profile-blood-type" label={t('patient.profile_page.blood_type')} error={errors.bloodType}>
                     <Select id="profile-blood-type" value={form.bloodType} onChange={(event) => patch({ bloodType: event.target.value })}>
-                      <option value="">— Select —</option>
+                      <option value="">{t('patient.profile_page.select')}</option>
                       {profile.bloodTypes.map((type) => (
                         <option key={type} value={type}>
                           {type}
@@ -430,14 +430,12 @@ export function ProfilePage() {
                       ))}
                     </Select>
                   </Field>
-                  <Field id="profile-address" label="Address" hint="Town · District / Caza · Street · Building · Floor" error={errors.address} full>
-                    <Textarea id="profile-address" rows={3} value={form.address} placeholder="e.g. Tripoli, Mina District, Corniche St, Building Nour, Floor 2" onChange={(event) => patch({ address: event.target.value })} />
+                  <Field id="profile-address" label={t('patient.profile_page.address')} hint="Town · District / Caza · Street · Building · Floor" error={errors.address} full>
+                    <Textarea id="profile-address" rows={3} value={form.address} placeholder={t('patient.profile_page.e_g_tripoli_mina_district_corniche_st')} onChange={(event) => patch({ address: event.target.value })} />
                   </Field>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="primary" type="submit" busy={saveProfile.isPending} busyLabel="Saving…">
-                    Save changes
-                  </Button>
+                  <Button variant="primary" type="submit" busy={saveProfile.isPending} busyLabel="Saving…">{t('patient.profile_page.save_changes')}</Button>
                 </div>
               </form>
             </div>
@@ -445,7 +443,7 @@ export function ProfilePage() {
 
           {profile.showPassword ? (
             <Card
-              title="Change Password"
+              title={t('patient.profile_page.change_password')}
               subtitle={passwordOpen ? 'Update your account password' : 'Tap to expand'}
               actions={
                 <Button variant="ghost" type="button" aria-expanded={passwordOpen} aria-controls="profile-password-body" onClick={() => setPasswordOpen((open) => !open)}>
@@ -456,14 +454,12 @@ export function ProfilePage() {
               <div id="profile-password-body" hidden={!passwordOpen}>
                 <form onSubmit={onSavePassword}>
                   <div className="grid gap-4 md:grid-cols-2">
-                    <PasswordField id="current_password" label="Current password" value={currentPassword} onChange={setCurrentPassword} error={passwordErrors.current_password} placeholder="Enter current password" autoComplete="current-password" />
-                    <PasswordField id="new_password" label="New password" value={newPassword} onChange={setNewPassword} error={passwordErrors.password} placeholder="Enter new password" autoComplete="new-password" />
-                    <PasswordField id="new_password_confirmation" label="Confirm new password" value={confirmPassword} onChange={setConfirmPassword} error={passwordErrors.password_confirmation} placeholder="Repeat new password" autoComplete="new-password" />
+                    <PasswordField id="current_password" label={t('patient.profile_page.current_password')} value={currentPassword} onChange={setCurrentPassword} error={passwordErrors.current_password} placeholder={t('patient.profile_page.enter_current_password')} autoComplete="current-password" />
+                    <PasswordField id="new_password" label={t('patient.profile_page.new_password')} value={newPassword} onChange={setNewPassword} error={passwordErrors.password} placeholder={t('patient.profile_page.enter_new_password')} autoComplete="new-password" />
+                    <PasswordField id="new_password_confirmation" label={t('patient.profile_page.confirm_new_password')} value={confirmPassword} onChange={setConfirmPassword} error={passwordErrors.password_confirmation} placeholder={t('patient.profile_page.repeat_new_password')} autoComplete="new-password" />
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button variant="primary" type="submit" busy={savePassword.isPending} busyLabel="Updating…">
-                      Update password
-                    </Button>
+                    <Button variant="primary" type="submit" busy={savePassword.isPending} busyLabel="Updating…">{t('patient.profile_page.update_password')}</Button>
                   </div>
                 </form>
               </div>
@@ -472,23 +468,23 @@ export function ProfilePage() {
         </>
       ) : null}
 
-      <SettingsSection title="Appointment reminders" description="Get a WhatsApp message before each appointment.">
+      <SettingsSection title={t('patient.profile_page.appointment_reminders')} description={t('patient.profile_page.get_a_whatsapp_message_before_each')}>
         <Switch
           id="profile-reminders"
           checked={profile?.remindersEnabled ?? true}
           disabled={saveReminders.isPending || !profile?.selectedPatientId}
           onChange={(enabled) => saveReminders.mutate(enabled)}
-          label="Reminders"
+          label={t('patient.profile_page.reminders')}
         />
       </SettingsSection>
 
-      <SettingsSection title="Appearance" description="Choose a comfortable theme for your account.">
+      <SettingsSection title={t('patient.profile_page.appearance')} description={t('patient.profile_page.choose_a_comfortable_theme_for_your_account')}>
         <ThemeSelector panel="patient" />
       </SettingsSection>
 
       {profile?.isGuardian && profile.guardianLink ? (
         <Card
-          title="Guardian access"
+          title={t('patient.profile_page.guardian_access')}
           subtitle={`To end your access to ${profile.guardedName ?? 'this profile'}'s account, first enter their phone number in the form above. Portal login will move to that number and they will receive a WhatsApp activation link.`}
           actions={
             <Button
@@ -501,17 +497,15 @@ export function ProfilePage() {
                 }
                 setTransfer({ old: profile.actorPhone, new: form.phone.trim() });
               }}
-            >
-              End my access to this profile
-            </Button>
+            >{t('patient.profile_page.end_my_access_to_this_profile')}</Button>
           }
         >
-          {!endAccess ? <Badge tone="warning">Add a complete patient phone number (e.g. +96170123456) above to enable this action.</Badge> : null}
+          {!endAccess ? <Badge tone="warning">{t('patient.profile_page.add_a_complete_patient_phone_number_e_g')}</Badge> : null}
         </Card>
       ) : null}
 
       <ConfirmModal
-        title="Transfer portal login?"
+        title={t('patient.profile_page.transfer_portal_login')}
         dialogId="phone-transfer-modal"
         open={transfer !== null}
         locked={confirmTransfer.isPending}
@@ -527,8 +521,7 @@ export function ProfilePage() {
         confirmDisabled={confirmTransfer.isPending}
         variant="danger"
       >
-        <p>
-          Are you sure you want to add this phone number? This will move portal login to <strong>{transfer?.new}</strong> and you will no longer be able to log in with{' '}
+        <p>{t('patient.profile_page.are_you_sure_you_want_to_add_this_phone')}<strong>{transfer?.new}</strong>{t('patient.profile_page.and_you_will_no_longer_be_able_to_log_in')}{' '}
           <strong>{transfer?.old}</strong>.
         </p>
       </ConfirmModal>

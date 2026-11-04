@@ -12,8 +12,8 @@ use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionService;
 use App\Domains\PublicIntake\Submissions\Support\ContactFormProtection;
 use App\Http\Requests\PublicSite\ContactSubmissionRequest;
 use App\Http\Resources\Site\Marketing\ContactPageProps;
-use App\Http\Resources\Site\Marketing\MarketingChrome;
 use App\Http\Resources\Site\Marketing\MarketingSeo;
+use App\Http\Resources\Site\SiteChromeResource;
 use App\Support\Localization\PublicLocale;
 use App\Support\Localization\PublicTranslator;
 use Carbon\CarbonImmutable;
@@ -55,7 +55,7 @@ final class ContactController extends Controller
         $locale = PublicLocale::normalize((string) $request->route('locale'));
 
         return SitePage::make('marketing.contact', [
-            'chrome' => MarketingChrome::for($request, $locale, 'contact'),
+            'chrome' => SiteChromeResource::forRequest($request, $locale, 'contact'),
             'seo' => MarketingSeo::for($locale, 'contact'),
             'form' => ContactPageProps::make($request, $locale, $formValues, $contactError),
         ], $status, cache: false);

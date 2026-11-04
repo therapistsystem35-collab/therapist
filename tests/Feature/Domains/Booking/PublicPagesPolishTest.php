@@ -61,8 +61,8 @@ it('still posts without JavaScript, and a failed server check says what to do ne
         ->and(BookingRequest::query()->count())->toBe(0);
 });
 
-it('keeps the bot check timeout as a plain config default, not an env key', function (): void {
-    expect((string) file_get_contents(config_path('booking.php')))->toContain("'turnstile_timeout_seconds' => 20,")
+it('leaves the bot check timeout to Cloudflare, with no config or env key', function (): void {
+    expect(config('booking.turnstile_timeout_seconds'))->toBeNull()
         ->and((string) file_get_contents(base_path('.env.example')))->not->toContain('TURNSTILE_TIMEOUT');
 });
 

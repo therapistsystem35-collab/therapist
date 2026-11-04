@@ -9,9 +9,9 @@ use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\PublicIntake\Submissions\Support\WaitingListVisibility;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use App\Http\Resources\Site\Marketing\HomePageProps;
-use App\Http\Resources\Site\Marketing\MarketingChrome;
 use App\Http\Resources\Site\Marketing\MarketingHomeCache;
 use App\Http\Resources\Site\Marketing\MarketingSeo;
+use App\Http\Resources\Site\SiteChromeResource;
 use App\Support\Localization\PublicLocale;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,7 +32,7 @@ final class HomeController extends Controller
         $homeCache->sync($page);
 
         return SitePage::make(MarketingHomeCache::PAGE, [
-            'chrome' => MarketingChrome::for($request, $locale, 'home'),
+            'chrome' => SiteChromeResource::forRequest($request, $locale, 'home'),
             'seo' => MarketingSeo::for($locale, 'home'),
             ...$page,
         ]);

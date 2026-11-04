@@ -27,6 +27,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { ExerciseFormModal, type ExerciseFields } from './ExerciseForm';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 type DocumentRow = { id: string; url: string; file_name: string; file_size: string; category: string; is_image: boolean; is_pdf: boolean };
 type Details = {
@@ -171,8 +172,8 @@ export function ExerciseDetailsPage() {
   if (!id || detail.isError) {
     return (
       <Page>
-        <PageHeader title="Exercise" />
-        <EmptyState title="Exercise not found." />
+        <PageHeader title={t('physio.exercise_details.exercise')} />
+        <EmptyState title={t('physio.exercise_details.exercise_not_found')} />
       </Page>
     );
   }
@@ -188,8 +189,8 @@ export function ExerciseDetailsPage() {
           meta="Exercise library"
           badges={(
             <>
-              {data.is_default ? <Badge>Default library</Badge> : null}
-              {!data.is_default && !data.is_active ? <Badge tone="warning">Inactive</Badge> : null}
+              {data.is_default ? <Badge>{t('physio.exercise_details.default_library')}</Badge> : null}
+              {!data.is_default && !data.is_active ? <Badge tone="warning">{t('physio.exercise_details.inactive')}</Badge> : null}
             </>
           )}
           actions={(
@@ -203,18 +204,16 @@ export function ExerciseDetailsPage() {
                     setFields(data.edit);
                     setEditing(true);
                   }}
-                >
-                  Edit
-                </Button>
+                >{t('physio.exercise_details.edit')}</Button>
               ) : null}
               {data.can_delete ? (
-                <Button variant="danger" type="button" onClick={() => setDeleting(true)}>Delete</Button>
+                <Button variant="danger" type="button" onClick={() => setDeleting(true)}>{t('physio.exercise_details.delete')}</Button>
               ) : null}
             </div>
           )}
         />
 
-        <Card title="Exercise overview" subtitle="Key attributes, purpose, and how to perform this movement.">
+        <Card title={t('physio.exercise_details.exercise_overview')} subtitle="Key attributes, purpose, and how to perform this movement.">
           <Stack gap="4">
             <DescriptionList
               columns={2}
@@ -227,15 +226,15 @@ export function ExerciseDetailsPage() {
             />
             {data.video_url ? (
               <p>
-                <a href={data.video_url} target="_blank" rel="noopener noreferrer">Watch exercise video</a>
+                <a href={data.video_url} target="_blank" rel="noopener noreferrer">{t('physio.exercise_details.watch_exercise_video')}</a>
               </p>
             ) : null}
             <div>
-              <p>Description</p>
-              {data.desc.trim() ? <p>{data.desc}</p> : <p>No description provided.</p>}
+              <p>{t('physio.exercise_details.description')}</p>
+              {data.desc.trim() ? <p>{data.desc}</p> : <p>{t('physio.exercise_details.no_description_provided')}</p>}
             </div>
             <div>
-              <p>Exercise flow</p>
+              <p>{t('physio.exercise_details.exercise_flow')}</p>
               {data.instruction_steps.length > 1 ? (
                 <ol>
                   {data.instruction_steps.map((step, index) => (
@@ -245,21 +244,21 @@ export function ExerciseDetailsPage() {
               ) : data.instruction_steps.length === 1 ? (
                 <p>{data.instruction_steps[0]}</p>
               ) : (
-                <p>No instructions provided.</p>
+                <p>{t('physio.exercise_details.no_instructions_provided')}</p>
               )}
             </div>
           </Stack>
         </Card>
 
         <Card
-          title="Attachments"
+          title={t('physio.exercise_details.attachments')}
           subtitle="Images, PDFs, and supporting documents (up to 5)."
           actions={data.can_edit ? (
-            <Button variant="secondary" type="button" onClick={() => setUploadOpen(true)}>Upload attachment</Button>
+            <Button variant="secondary" type="button" onClick={() => setUploadOpen(true)}>{t('physio.exercise_details.upload_attachment')}</Button>
           ) : undefined}
         >
           {data.documents.length === 0 ? (
-            <EmptyState title="No attachments yet." size="compact" />
+            <EmptyState title={t('physio.exercise_details.no_attachments_yet')} size="compact" />
           ) : (
             <FileList
               files={data.documents.map((document) => ({
@@ -273,13 +272,13 @@ export function ExerciseDetailsPage() {
           )}
         </Card>
 
-        <Card title="Session usage" subtitle="Workout session records for this exercise across your patients.">
+        <Card title={t('physio.exercise_details.session_usage')} subtitle="Workout session records for this exercise across your patients.">
           <Stack gap="4">
             <Toolbar
               search={(
                 <SearchInput
                   value={search}
-                  placeholder="Search patient or case name…"
+                  placeholder={t('physio.exercise_details.search_patient_or_case_name')}
                   onChange={(value) => {
                     setSearch(value);
                     setPage(1);
@@ -289,7 +288,7 @@ export function ExerciseDetailsPage() {
               filters={(
                 <>
                   <FilterSelect
-                    label="Patient"
+                    label={t('physio.exercise_details.patient')}
                     value={patientId}
                     onChange={(value) => { setPatientId(value); setPage(1); }}
                     options={[
@@ -298,7 +297,7 @@ export function ExerciseDetailsPage() {
                     ]}
                   />
                   <FilterSelect
-                    label="Case"
+                    label={t('physio.exercise_details.case')}
                     value={injuryId}
                     onChange={(value) => { setInjuryId(value); setPage(1); }}
                     options={[
@@ -307,7 +306,7 @@ export function ExerciseDetailsPage() {
                     ]}
                   />
                   <FilterSelect
-                    label="Date"
+                    label={t('physio.exercise_details.date')}
                     value={preset}
                     onChange={(value) => { setPreset(value); setPage(1); }}
                     options={[
@@ -333,17 +332,15 @@ export function ExerciseDetailsPage() {
                     setTo('');
                     setPage(1);
                   }}
-                >
-                  Reset filters
-                </Button>
+                >{t('physio.exercise_details.reset_filters')}</Button>
               ) : undefined}
             />
             {preset === 'custom' ? (
               <div className="flex flex-wrap items-center gap-3">
-                <Field id="usage-from" label="From">
+                <Field id="usage-from" label={t('physio.exercise_details.from')}>
                   <DatePicker id="usage-from" value={from} onChange={(value) => { setFrom(value); setPage(1); }} />
                 </Field>
-                <Field id="usage-to" label="To">
+                <Field id="usage-to" label={t('physio.exercise_details.to')}>
                   <DatePicker id="usage-to" value={to} onChange={(value) => { setTo(value); setPage(1); }} />
                 </Field>
               </div>
@@ -383,7 +380,7 @@ export function ExerciseDetailsPage() {
                 onPage={setPage}
                 total={usage.data?.pagination.total}
                 perPage={Math.max(1, (usage.data?.pagination.to ?? 1) - (usage.data?.pagination.from ?? 1) + 1)}
-                label="sessions"
+                label={t('physio.exercise_details.sessions')}
                 showSummary
               />
             ) : null}
@@ -399,7 +396,7 @@ export function ExerciseDetailsPage() {
         legacy={data.legacy}
         errors={errors}
         busy={save.isPending}
-        title="Edit exercise"
+        title={t('physio.exercise_details.edit_exercise')}
         subtitle="Update this exercise."
         dialogId="library-details-edit-dialog"
         open={editing}
@@ -409,7 +406,7 @@ export function ExerciseDetailsPage() {
         onSubmit={() => save.mutate()}
       />
       <ConfirmModal
-        title="Delete exercise?"
+        title={t('physio.exercise_details.delete_exercise')}
         subtitle={`Remove ${data.name} from your library.`}
         dialogId="delete-exercise"
         open={deleting}
@@ -422,10 +419,10 @@ export function ExerciseDetailsPage() {
         confirmDisabled={remove.isPending}
         variant="danger"
       >
-        <p>This cannot be undone. Exercises already used in a session stay on those sessions and cannot be deleted.</p>
+        <p>{t('physio.exercise_details.this_cannot_be_undone_exercises_already_used')}</p>
       </ConfirmModal>
       <FormModal
-        title="Upload attachment"
+        title={t('physio.exercise_details.upload_attachment')}
         subtitle="PDF, JPEG, PNG, or WebP up to 20 MB."
         dialogId="upload-library-document"
         open={uploadOpen}
@@ -440,7 +437,7 @@ export function ExerciseDetailsPage() {
           if (!upload.isPending && file) upload.mutate();
         }}
       >
-        <Field id="upload-file" label="File" required>
+        <Field id="upload-file" label={t('physio.exercise_details.file')} required>
           <Input
             id="upload-file"
             type="file"
@@ -451,7 +448,7 @@ export function ExerciseDetailsPage() {
         </Field>
       </FormModal>
       <ConfirmModal
-        title="Remove attachment?"
+        title={t('physio.exercise_details.remove_attachment')}
         subtitle={removeDoc?.file_name ?? ''}
         dialogId="delete-library-document"
         open={removeDoc !== null}

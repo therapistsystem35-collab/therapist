@@ -19,7 +19,8 @@ declare(strict_types=1);
 | dompdf_refs        dompdf (any case) and Pdf:: in app/, config/, routes/ and tests/
 |                    (*.php, except tests/Unit/Architecture and this file) plus composer.json
 | hardcoded_strings  JSX text with a letter, and literal placeholder|title|aria-label|
-|                    alt|label|description="…" props, in resources/js/**\/*.tsx
+|                    alt|label|description="…" props, in resources/js/**\/*.tsx (not *.test.tsx;
+|                    TypeScript `> & T<`, `> | T<`, ternaries and `> extends` are not text)
 |
 */
 
@@ -29,7 +30,7 @@ const REACT_ONLY_VIEW_CALL_PATTERN = '/(?<!function )(?<![\w$>:|])view\(|respons
 
 const REACT_ONLY_DOMPDF_PATTERN = '/(?i:dompdf)|\bPdf::/';
 
-const REACT_ONLY_JSX_TEXT_PATTERN = '/(?<![=\-])>([^<>{}();=]*[A-Za-z][^<>{}();=]*)<\/?[A-Za-z]/';
+const REACT_ONLY_JSX_TEXT_PATTERN = '/(?<![=\-])>(?!\s*(?:[|:?,]|&(?!#?\w+;)|extends\b))([^<>{}();=]*[A-Za-z][^<>{}();=]*)<\/?[A-Za-z]/';
 
 const REACT_ONLY_LITERAL_PROP_PATTERN = '/\b(?:placeholder|title|aria-label|alt|label|description)="[^"]*[A-Za-z][^"]*"/';
 
@@ -132,7 +133,10 @@ function reactOnlySiteCssLines(): int
 
 function reactOnlyHardcodedStrings(): int
 {
-    $files = reactOnlyDebtFiles(reactOnlyDebtRoot().'/resources/js', '.tsx');
+    $files = array_values(array_filter(
+        reactOnlyDebtFiles(reactOnlyDebtRoot().'/resources/js', '.tsx'),
+        static fn (string $file): bool => ! str_ends_with($file, '.test.tsx'),
+    ));
 
     return reactOnlyDebtCount($files, REACT_ONLY_JSX_TEXT_PATTERN)
         + reactOnlyDebtCount($files, REACT_ONLY_LITERAL_PROP_PATTERN);

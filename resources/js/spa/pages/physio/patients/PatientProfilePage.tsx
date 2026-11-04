@@ -36,6 +36,7 @@ import { toast } from '../../../lib/toast/toast';
 import { Page } from '@/components/common/layout/Page';
 import { PatientRecordNav } from './PatientRecordNav';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 type CaseRow = {
   id: string;
@@ -94,9 +95,9 @@ type BookingOptions = {
 const SEVERITY: Record<string, string> = { mild: 'Mild', moderate: 'Moderate', severe: 'Severe' };
 
 function CaseStatus({ status }: { status: string }) {
-  if (status === 'active') return <Badge tone="success">Active</Badge>;
-  if (status === 'on_hold') return <Badge tone="warning">On Hold</Badge>;
-  return <Badge>Closed</Badge>;
+  if (status === 'active') return <Badge tone="success">{t('physio.patients_patient_profile_page.active')}</Badge>;
+  if (status === 'on_hold') return <Badge tone="warning">{t('physio.patients_patient_profile_page.on_hold')}</Badge>;
+  return <Badge>{t('physio.patients_patient_profile_page.closed')}</Badge>;
 }
 
 function blankCase(today: string): Record<string, string> {
@@ -227,7 +228,7 @@ export function PatientProfilePage() {
 
 
   if (patientId === '') {
-    return <p>Choose a patient.</p>;
+    return <p>{t('physio.patients_patient_profile_page.choose_a_patient')}</p>;
   }
   if (!data) {
     return profile.isError ? <p>{axiosMessage(profile.error) || 'This patient could not be opened.'}</p> : null;
@@ -272,25 +273,21 @@ export function PatientProfilePage() {
               size="sm"
               iconOnly
               type="button"
-              aria-label="Edit case"
-              title="Edit case"
+              aria-label={t('physio.patients_patient_profile_page.edit_case')}
+              title={t('physio.patients_patient_profile_page.edit_case')}
               onClick={() => beginEdit(row)}
               icon={<Icon icon={PencilIcon} />}
-            >
-              Edit case
-            </Button>
+            >{t('physio.patients_patient_profile_page.edit_case')}</Button>
           ) : null}
           <ButtonLink
             to={row.href}
             variant="secondary"
             size="sm"
             iconOnly
-            aria-label="View case details"
-            title="View case details"
+            aria-label={t('physio.patients_patient_profile_page.view_case_details')}
+            title={t('physio.patients_patient_profile_page.view_case_details')}
             icon={<Icon icon={EyeIcon} />}
-          >
-            View case details
-          </ButtonLink>
+          >{t('physio.patients_patient_profile_page.view_case_details')}</ButtonLink>
         </Cluster>
       ),
     },
@@ -308,13 +305,13 @@ export function PatientProfilePage() {
           meta={
             data.file_no ? (
               <Cluster>
-                <span>File</span>
+                <span>{t('physio.patients_patient_profile_page.file')}</span>
                 <span dir="ltr">{data.file_no}</span>
                 <Button
                   variant="secondary"
                   size="sm"
                   type="button"
-                  aria-label="Copy file number"
+                  aria-label={t('physio.patients_patient_profile_page.copy_file_number')}
                   onClick={() => {
                     void navigator.clipboard?.writeText(data.file_no ?? '').then(() => {
                       setCopied(true);
@@ -331,46 +328,31 @@ export function PatientProfilePage() {
           badges={(
             <Cluster>
               <Badge tone={active ? 'success' : 'neutral'}>{active ? 'Active' : 'Inactive'}</Badge>
-              {!data.reminders_enabled ? <Badge tone="warning">Reminders off</Badge> : null}
+              {!data.reminders_enabled ? <Badge tone="warning">{t('physio.patients_patient_profile_page.reminders_off')}</Badge> : null}
             </Cluster>
           )}
           actions={(
             <Cluster>
-              <Button variant="secondary" type="button" onClick={() => setBookingOpen(true)} icon={<Icon icon={CalendarDaysIcon} />}>
-                Schedule
-              </Button>
+              <Button variant="secondary" type="button" onClick={() => setBookingOpen(true)} icon={<Icon icon={CalendarDaysIcon} />}>{t('physio.patients_patient_profile_page.schedule')}</Button>
               <DropdownMenu
                 align="end"
                 trigger={(
-                  <Button variant="secondary" size="sm" iconOnly type="button" aria-label="More actions" icon={<Icon icon={EllipsisVerticalIcon} />}>
-                    More actions
-                  </Button>
+                  <Button variant="secondary" size="sm" iconOnly type="button" aria-label={t('physio.patients_patient_profile_page.more_actions')} icon={<Icon icon={EllipsisVerticalIcon} />}>{t('physio.patients_patient_profile_page.more_actions')}</Button>
                 )}
               >
                 <DropdownMenuLinkItem>
                   <PanelLink to={data.links.appointments}>
-                    <Icon icon={CalendarDaysIcon} />
-                    Appointment chain
-                  </PanelLink>
+                    <Icon icon={CalendarDaysIcon} />{t('physio.patients_patient_profile_page.appointment_chain')}</PanelLink>
                 </DropdownMenuLinkItem>
-                <DropdownMenuItem onSelect={() => setDocsOpen(true)} icon={<Icon icon={FolderIcon} />}>
-                  Global documents
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setExportOpen(true)} icon={<Icon icon={DownloadIcon} />}>
-                  Export record
-                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setDocsOpen(true)} icon={<Icon icon={FolderIcon} />}>{t('physio.patients_patient_profile_page.global_documents')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setExportOpen(true)} icon={<Icon icon={DownloadIcon} />}>{t('physio.patients_patient_profile_page.export_record')}</DropdownMenuItem>
                 {data.reminders_enabled ? (
-                  <DropdownMenuItem onSelect={() => { setRemindersNext(false); setRemindersOpen(true); }} icon={<Icon icon={BellOffIcon} />}>
-                    Turn off appointment reminders
-                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => { setRemindersNext(false); setRemindersOpen(true); }} icon={<Icon icon={BellOffIcon} />}>{t('physio.patients_patient_profile_page.turn_off_appointment_reminders')}</DropdownMenuItem>
                 ) : data.reminders_locked_by ? (
-                  <DropdownMenuItem disabled icon={<Icon icon={BellOffIcon} />}>
-                    Turned off by {data.reminders_locked_by}
+                  <DropdownMenuItem disabled icon={<Icon icon={BellOffIcon} />}>{t('physio.patients_patient_profile_page.turned_off_by')}{data.reminders_locked_by}
                   </DropdownMenuItem>
                 ) : (
-                  <DropdownMenuItem onSelect={() => { setRemindersNext(true); setRemindersOpen(true); }} icon={<Icon icon={BellIcon} />}>
-                    Turn on appointment reminders
-                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => { setRemindersNext(true); setRemindersOpen(true); }} icon={<Icon icon={BellIcon} />}>{t('physio.patients_patient_profile_page.turn_on_appointment_reminders')}</DropdownMenuItem>
                 )}
                 {data.activation.can_send || data.activation.can_resend ? (
                   <DropdownMenuItem onSelect={() => setActivationOpen(true)} icon={<Icon icon={SendIcon} />}>
@@ -378,16 +360,14 @@ export function PatientProfilePage() {
                   </DropdownMenuItem>
                 ) : null}
                 {data.can_remove ? (
-                  <DropdownMenuItem tone="danger" onSelect={() => { setDeleteText(''); setDeleteOpen(true); }} icon={<Icon icon={UnlinkIcon} />}>
-                    Remove from list
-                  </DropdownMenuItem>
+                  <DropdownMenuItem tone="danger" onSelect={() => { setDeleteText(''); setDeleteOpen(true); }} icon={<Icon icon={UnlinkIcon} />}>{t('physio.patients_patient_profile_page.remove_from_list')}</DropdownMenuItem>
                 ) : null}
               </DropdownMenu>
             </Cluster>
           )}
         />
 
-        <Card title="Patient information" subtitle="Demographics and contact">
+        <Card title={t('physio.patients_patient_profile_page.patient_information')} subtitle="Demographics and contact">
           <Stack gap="4">
             <DescriptionList
               columns={2}
@@ -415,13 +395,13 @@ export function PatientProfilePage() {
         </Card>
 
         <div id="section-cases">
-          <Card title="Cases">
+          <Card title={t('physio.patients_patient_profile_page.cases')}>
             <Stack gap="4">
               <Toolbar
                 search={(
                   <SearchInput
                     value={caseSearch}
-                    placeholder="Search by case title…"
+                    placeholder={t('physio.patients_patient_profile_page.search_by_case_title')}
                     onChange={(value) => { setCaseSearch(value); setCasePage(1); }}
                   />
                 )}
@@ -431,9 +411,7 @@ export function PatientProfilePage() {
                     type="button"
                     onClick={() => { setCaseForm(blankCase(new Date().toISOString().slice(0, 10))); setCaseErrors({}); setCreateOpen(true); }}
                     icon={<Icon icon={PlusIcon} />}
-                  >
-                    New case
-                  </Button>
+                  >{t('physio.patients_patient_profile_page.new_case')}</Button>
                 )}
               />
               <DataTable
@@ -444,15 +422,15 @@ export function PatientProfilePage() {
                 empty={
                   data.cases.length === 0 ? (
                     <EmptyState
-                      title="No cases yet"
-                      description="Open a new case to start tracking this patient's injury or rehabilitation episode."
+                      title={t('physio.patients_patient_profile_page.no_cases_yet')}
+                      description={t('physio.patients_patient_profile_page.open_a_new_case_to_start_tracking_this')}
                       icon={FolderIcon}
                       size="compact"
                     />
                   ) : (
                     <EmptyState
-                      title="No cases match your search"
-                      description="Try a different title or clear the search field."
+                      title={t('physio.patients_patient_profile_page.no_cases_match_your_search')}
+                      description={t('physio.patients_patient_profile_page.try_a_different_title_or_clear_the_search')}
                       icon={SearchIcon}
                       size="compact"
                     />
@@ -466,24 +444,24 @@ export function PatientProfilePage() {
         </div>
       </Stack>
 
-      <CaseFormModal title="New case" open={createOpen} busy={saveCase.isPending} form={caseForm} errors={caseErrors} areas={data.body_areas} editing={false} onChange={setCaseForm} onClose={() => setCreateOpen(false)} onSubmit={() => saveCase.mutate('create')} />
-      <CaseFormModal title="Edit case" open={editOpen} busy={saveCase.isPending} form={caseForm} errors={caseErrors} areas={data.body_areas} editing onChange={setCaseForm} onClose={() => setEditOpen(false)} onSubmit={() => saveCase.mutate('edit')} />
+      <CaseFormModal title={t('physio.patients_patient_profile_page.new_case')} open={createOpen} busy={saveCase.isPending} form={caseForm} errors={caseErrors} areas={data.body_areas} editing={false} onChange={setCaseForm} onClose={() => setCreateOpen(false)} onSubmit={() => saveCase.mutate('create')} />
+      <CaseFormModal title={t('physio.patients_patient_profile_page.edit_case')} open={editOpen} busy={saveCase.isPending} form={caseForm} errors={caseErrors} areas={data.body_areas} editing onChange={setCaseForm} onClose={() => setEditOpen(false)} onSubmit={() => saveCase.mutate('edit')} />
 
       <ConfirmModal title={remindersNext ? 'Turn reminders on?' : 'Turn reminders off?'} dialogId="reminders" open={remindersOpen} locked={reminders.isPending} onClose={() => setRemindersOpen(false)} onConfirm={() => reminders.mutate(remindersNext)} confirmLabel="Confirm" busy={reminders.isPending} busyLabel="Saving…" confirmDisabled={reminders.isPending}>
         <p>{remindersNext ? 'Upcoming appointments can send reminders again.' : 'Scheduled reminders for upcoming appointments will be cancelled.'}</p>
       </ConfirmModal>
 
-      <ConfirmModal title="Remove from your list?" dialogId="delete-patient" variant="alert" open={deleteOpen} locked={unlink.isPending} onClose={() => setDeleteOpen(false)} onConfirm={() => unlink.mutate()} confirmLabel="Remove" busy={unlink.isPending} busyLabel="Removing…" confirmDisabled={deleteText.trim().toUpperCase() !== 'DELETE' || unlink.isPending}>
-        <p>Type DELETE to remove {data.name} from your list.</p>
-        <Input aria-label="Type DELETE" value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
+      <ConfirmModal title={t('physio.patients_patient_profile_page.remove_from_your_list')} dialogId="delete-patient" variant="alert" open={deleteOpen} locked={unlink.isPending} onClose={() => setDeleteOpen(false)} onConfirm={() => unlink.mutate()} confirmLabel="Remove" busy={unlink.isPending} busyLabel="Removing…" confirmDisabled={deleteText.trim().toUpperCase() !== 'DELETE' || unlink.isPending}>
+        <p>{t('physio.patients_patient_profile_page.type_delete_to_remove')}{data.name}{t('physio.patients_patient_profile_page.from_your_list')}</p>
+        <Input aria-label={t('physio.patients_patient_profile_page.type_delete')} value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
       </ConfirmModal>
 
-      <ConfirmModal title="Cannot remove this patient" dialogId="unlink-blocked" variant="alert" open={blocked.length > 0} onClose={() => setBlocked([])}>
+      <ConfirmModal title={t('physio.patients_patient_profile_page.cannot_remove_this_patient')} dialogId="unlink-blocked" variant="alert" open={blocked.length > 0} onClose={() => setBlocked([])}>
         <BulletList items={blocked} />
       </ConfirmModal>
 
       <ConfirmModal title={data.activation.can_resend ? 'Resend activation link?' : 'Send activation link?'} dialogId="activation" open={activationOpen} locked={activation.isPending} onClose={() => setActivationOpen(false)} onConfirm={() => activation.mutate()} confirmLabel="Send" busy={activation.isPending} busyLabel="Sending…" confirmDisabled={activation.isPending}>
-        <p>A WhatsApp message goes to {data.activation.phone || 'the phone on file'}.</p>
+        <p>{t('physio.patients_patient_profile_page.a_whatsapp_message_goes_to')}{data.activation.phone || 'the phone on file'}.</p>
       </ConfirmModal>
 
       <DocumentsModal patientId={patientId} open={docsOpen} onClose={() => setDocsOpen(false)} />
@@ -512,49 +490,49 @@ function CaseFormModal({ title, open, busy, form, errors, areas, editing, onChan
         <Fieldset disabled={busy}>
           <Stack gap="4">
             <Grid>
-              <Field id="case-title" label="Title" error={field('title')} full>
+              <Field id="case-title" label={t('physio.patients_patient_profile_page.title')} error={field('title')} full>
                 <Input id="case-title" value={form.title} onChange={(event) => onChange({ ...form, title: event.target.value })} />
               </Field>
-              <Field id="case-area" label="Body area" error={field('body_area')}>
+              <Field id="case-area" label={t('physio.patients_patient_profile_page.body_area')} error={field('body_area')}>
                 <Select id="case-area" value={form.body_area} onChange={(event) => onChange({ ...form, body_area: event.target.value })}>
-                  <option value="">Select</option>
+                  <option value="">{t('physio.patients_patient_profile_page.select')}</option>
                   {areas.map((area) => <option key={area} value={area}>{area}</option>)}
                 </Select>
               </Field>
-              <Field id="case-severity" label="Severity">
+              <Field id="case-severity" label={t('physio.patients_patient_profile_page.severity')}>
                 <Select id="case-severity" value={form.severity} onChange={(event) => onChange({ ...form, severity: event.target.value })}>
-                  <option value="">Select</option>
-                  <option value="mild">Mild</option>
-                  <option value="moderate">Moderate</option>
-                  <option value="severe">Severe</option>
+                  <option value="">{t('physio.patients_patient_profile_page.select')}</option>
+                  <option value="mild">{t('physio.patients_patient_profile_page.mild')}</option>
+                  <option value="moderate">{t('physio.patients_patient_profile_page.moderate')}</option>
+                  <option value="severe">{t('physio.patients_patient_profile_page.severe')}</option>
                 </Select>
               </Field>
-              <Field id="case-date" label="Start date" error={field('injury_date')}>
+              <Field id="case-date" label={t('physio.patients_patient_profile_page.start_date')} error={field('injury_date')}>
                 <DatePicker id="case-date" value={form.injury_date} onChange={(value) => onChange({ ...form, injury_date: value })} />
               </Field>
-              <Field id="case-type" label="Injury type">
+              <Field id="case-type" label={t('physio.patients_patient_profile_page.injury_type')}>
                 <Input id="case-type" value={form.injury_type} onChange={(event) => onChange({ ...form, injury_type: event.target.value })} />
               </Field>
-              <Field id="case-cause" label="Cause">
+              <Field id="case-cause" label={t('physio.patients_patient_profile_page.cause')}>
                 <Input id="case-cause" value={form.cause} onChange={(event) => onChange({ ...form, cause: event.target.value })} />
               </Field>
-              <Field id="case-diagnose" label="Diagnosis" full>
+              <Field id="case-diagnose" label={t('physio.patients_patient_profile_page.diagnosis')} full>
                 <Textarea id="case-diagnose" value={form.diagnose} onChange={(event) => onChange({ ...form, diagnose: event.target.value })} />
               </Field>
-              <Field id="case-notes" label="Notes" full>
+              <Field id="case-notes" label={t('physio.patients_patient_profile_page.notes')} full>
                 <Textarea id="case-notes" value={form.notes} onChange={(event) => onChange({ ...form, notes: event.target.value })} />
               </Field>
               {editing ? (
                 <>
-                  <Field id="case-status" label="Status">
+                  <Field id="case-status" label={t('physio.patients_patient_profile_page.status')}>
                     <Select id="case-status" value={form.status} onChange={(event) => onChange({ ...form, status: event.target.value })}>
-                      <option value="active">Active</option>
-                      <option value="on_hold">On hold</option>
-                      <option value="closed">Closed</option>
+                      <option value="active">{t('physio.patients_patient_profile_page.active')}</option>
+                      <option value="on_hold">{t('physio.patients_patient_profile_page.on_hold_2')}</option>
+                      <option value="closed">{t('physio.patients_patient_profile_page.closed')}</option>
                     </Select>
                   </Field>
                   {form.status === 'closed' ? (
-                    <Field id="case-end" label="End date">
+                    <Field id="case-end" label={t('physio.patients_patient_profile_page.end_date')}>
                       <DatePicker id="case-end" value={form.end_date} onChange={(value) => onChange({ ...form, end_date: value })} />
                     </Field>
                   ) : null}
@@ -562,7 +540,7 @@ function CaseFormModal({ title, open, busy, form, errors, areas, editing, onChan
               ) : null}
             </Grid>
             <Cluster>
-              <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel="Saving…">Save changes</Button>
+              <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel="Saving…">{t('physio.patients_patient_profile_page.save_changes')}</Button>
             </Cluster>
           </Stack>
         </Fieldset>
@@ -599,17 +577,17 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
   });
 
   return (
-    <FormModal title="Global documents" dialogId="global-documents" open={open} locked={upload.isPending} onClose={onClose} size="wide">
+    <FormModal title={t('physio.patients_patient_profile_page.global_documents')} dialogId="global-documents" open={open} locked={upload.isPending} onClose={onClose} size="wide">
       <Stack gap="4">
         <Grid>
-          <Field id="doc-group" label="Upload group">
+          <Field id="doc-group" label={t('physio.patients_patient_profile_page.upload_group')}>
             <Select id="doc-group" value={group} onChange={(event) => setGroup(event.target.value)}>
               {(docs.data ?? [{ key: 'general', title: 'General', open: true, files: [] }]).map((item) => (
                 <option key={item.key} value={item.key} disabled={!item.open && item.key !== 'general'}>{item.title}</option>
               ))}
             </Select>
           </Field>
-          <Field id="doc-upload" label="Add file" hint="PDF or image, up to 20 MB">
+          <Field id="doc-upload" label={t('physio.patients_patient_profile_page.add_file')} hint="PDF or image, up to 20 MB">
             <Input
               id="doc-upload"
               type="file"
@@ -624,8 +602,8 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
           </Field>
         </Grid>
 
-        {docs.isPending ? <Text tone="muted">Loading documents…</Text> : null}
-        {docs.isError ? <Alert tone="danger">Could not load documents.</Alert> : null}
+        {docs.isPending ? <Text tone="muted">{t('physio.patients_patient_profile_page.loading_documents')}</Text> : null}
+        {docs.isError ? <Alert tone="danger">{t('physio.patients_patient_profile_page.could_not_load_documents')}</Alert> : null}
 
         <Stack gap="4">
           {(docs.data ?? []).map((item) => (
@@ -635,7 +613,7 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
                 <Text as="span" tone="muted">{item.files.length} {item.files.length === 1 ? 'file' : 'files'}</Text>
               </Cluster>
               {item.files.length === 0 ? (
-                <Text tone="muted">No files in this group.</Text>
+                <Text tone="muted">{t('physio.patients_patient_profile_page.no_files_in_this_group')}</Text>
               ) : (
                 <List>
                   {item.files.map((file) => (
@@ -653,9 +631,7 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
                       )}
                       meta={file.size}
                       trailing={file.can_delete ? (
-                        <Button variant="secondary" type="button" disabled={remove.isPending} onClick={() => remove.mutate(file)}>
-                          Delete
-                        </Button>
+                        <Button variant="secondary" type="button" disabled={remove.isPending} onClick={() => remove.mutate(file)}>{t('physio.patients_patient_profile_page.delete')}</Button>
                       ) : undefined}
                     />
                   ))}
@@ -684,7 +660,7 @@ function ExportModal({ patientId, name, fileNo, open, scope, onScope, onClose }:
     : ['cases', 'notes'];
 
   return (
-    <FormModal title="Export patient record" subtitle={`${name}${fileNo ? ` · File No ${fileNo}` : ''}`} dialogId="export-record-modal" open={open} locked={busy} onClose={onClose}>
+    <FormModal title={t('physio.patients_patient_profile_page.export_patient_record')} subtitle={`${name}${fileNo ? ` · File No ${fileNo}` : ''}`} dialogId="export-record-modal" open={open} locked={busy} onClose={onClose}>
       <form onSubmit={async (event) => {
         event.preventDefault();
         setBusy(true);
@@ -699,14 +675,14 @@ function ExportModal({ patientId, name, fileNo, open, scope, onScope, onClose }:
         }
       }}>
         <Stack gap="4">
-          <Field id="export-scope" label="Scope" hint={scope === 'full' ? 'Includes personal info, history, cases, and notes.' : 'Includes cases and notes only.'}>
-            <div id="export-scope" role="group" aria-label="Export scope" className="flex flex-wrap gap-2">
-              <Button variant={scope === 'full' ? 'primary' : 'secondary'} type="button" onClick={() => onScope('full')}>Full record</Button>
-              <Button variant={scope === 'cases' ? 'primary' : 'secondary'} type="button" onClick={() => onScope('cases')}>Cases only</Button>
+          <Field id="export-scope" label={t('physio.patients_patient_profile_page.scope')} hint={scope === 'full' ? 'Includes personal info, history, cases, and notes.' : 'Includes cases and notes only.'}>
+            <div id="export-scope" role="group" aria-label={t('physio.patients_patient_profile_page.export_scope')} className="flex flex-wrap gap-2">
+              <Button variant={scope === 'full' ? 'primary' : 'secondary'} type="button" onClick={() => onScope('full')}>{t('physio.patients_patient_profile_page.full_record')}</Button>
+              <Button variant={scope === 'cases' ? 'primary' : 'secondary'} type="button" onClick={() => onScope('cases')}>{t('physio.patients_patient_profile_page.cases_only')}</Button>
             </div>
           </Field>
           <Cluster>
-            <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel="Generating…">Generate PDF</Button>
+            <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel="Generating…">{t('physio.patients_patient_profile_page.generate_pdf')}</Button>
           </Cluster>
         </Stack>
       </form>
@@ -734,56 +710,56 @@ function BookingModal({ patientId, open, onClose, onBooked }: { patientId: strin
   const data = options.data;
 
   return (
-    <FormModal title="Schedule" dialogId="booking" open={open} locked={save.isPending} onClose={onClose} size="wide">
+    <FormModal title={t('physio.patients_patient_profile_page.schedule')} dialogId="booking" open={open} locked={save.isPending} onClose={onClose} size="wide">
       <form onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
         <Fieldset disabled={save.isPending}>
           <Stack gap="4">
             <Grid>
-              <Field id="booking-date" label="Date" required>
+              <Field id="booking-date" label={t('physio.patients_patient_profile_page.date')} required>
                 <DatePicker id="booking-date" required value={form.bookingDate} onChange={(value) => setForm({ ...form, bookingDate: value })} />
               </Field>
-              <Field id="booking-hour" label="Hour">
+              <Field id="booking-hour" label={t('physio.patients_patient_profile_page.hour')}>
                 <Input id="booking-hour" value={form.bookingTimeHour} onChange={(event) => setForm({ ...form, bookingTimeHour: event.target.value })} />
               </Field>
-              <Field id="booking-minute" label="Minute">
+              <Field id="booking-minute" label={t('physio.patients_patient_profile_page.minute')}>
                 <Input id="booking-minute" value={form.bookingTimeMinute} onChange={(event) => setForm({ ...form, bookingTimeMinute: event.target.value })} />
               </Field>
-              <Field id="booking-period" label="AM or PM">
+              <Field id="booking-period" label={t('physio.patients_patient_profile_page.am_or_pm')}>
                 <Select id="booking-period" value={form.bookingTimePeriod} onChange={(event) => setForm({ ...form, bookingTimePeriod: event.target.value })}>
-                  <option value="AM">AM</option>
-                  <option value="PM">PM</option>
+                  <option value="AM">{t('physio.patients_patient_profile_page.am')}</option>
+                  <option value="PM">{t('physio.patients_patient_profile_page.pm')}</option>
                 </Select>
               </Field>
-              <Field id="booking-duration" label="Duration">
+              <Field id="booking-duration" label={t('physio.patients_patient_profile_page.duration')}>
                 <Select id="booking-duration" value={form.bookingDuration} onChange={(event) => setForm({ ...form, bookingDuration: event.target.value })}>
                   {Object.entries(data?.durations ?? { '45': '45 min' }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </Select>
               </Field>
-              <Field id="booking-type" label="Type">
+              <Field id="booking-type" label={t('physio.patients_patient_profile_page.type')}>
                 <Select id="booking-type" value={form.bookingType} onChange={(event) => setForm({ ...form, bookingType: event.target.value })}>
                   {Object.entries(data?.types ?? { followup: 'Follow-up' }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </Select>
               </Field>
-              <Field id="booking-location" label="Location">
+              <Field id="booking-location" label={t('physio.patients_patient_profile_page.location')}>
                 <Select id="booking-location" value={form.bookingLocationType} onChange={(event) => setForm({ ...form, bookingLocationType: event.target.value })}>
-                  <option value="clinic">Clinic</option>
-                  <option value="private">Private</option>
+                  <option value="clinic">{t('physio.patients_patient_profile_page.clinic')}</option>
+                  <option value="private">{t('physio.patients_patient_profile_page.private')}</option>
                 </Select>
               </Field>
               {form.bookingLocationType === 'clinic' ? (
-                <Field id="booking-clinic" label="Clinic location">
+                <Field id="booking-clinic" label={t('physio.patients_patient_profile_page.clinic_location')}>
                   <Select id="booking-clinic" value={form.bookingTherapistLocationId || data?.default_location_id || ''} onChange={(event) => setForm({ ...form, bookingTherapistLocationId: event.target.value })}>
                     {(data?.locations ?? []).map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
                   </Select>
                 </Field>
               ) : null}
-              <Field id="booking-notes" label="Notes" full>
+              <Field id="booking-notes" label={t('physio.patients_patient_profile_page.notes')} full>
                 <Textarea id="booking-notes" value={form.bookingNotes} onChange={(event) => setForm({ ...form, bookingNotes: event.target.value })} />
               </Field>
             </Grid>
-            {!data?.reminders_enabled && data ? <Alert tone="warning">Reminders are off for this patient.</Alert> : null}
+            {!data?.reminders_enabled && data ? <Alert tone="warning">{t('physio.patients_patient_profile_page.reminders_are_off_for_this_patient')}</Alert> : null}
             <Cluster>
-              <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Booking…">Book appointment</Button>
+              <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Booking…">{t('physio.patients_patient_profile_page.book_appointment')}</Button>
             </Cluster>
           </Stack>
         </Fieldset>

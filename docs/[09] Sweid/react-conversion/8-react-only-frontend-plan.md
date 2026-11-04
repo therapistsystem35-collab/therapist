@@ -1,7 +1,7 @@
 # React-only frontend — the full plan
 
 **Date:** 2026-11-02 (restructured 2026-11-03 for parallel agents)
-**Status:** In progress: S0–S4 done; Tracks A, B, C, D and E done (2026-11-03); Track F open, then Z. Its prerequisites are done: plan 7 (the React portals on the Tailwind kit) and the shadcn/ui + lucide-react migration. Their rules now live in `.cursor/rules/theralink.mdc` (**SPA UI rules**).
+**Status:** Done (2026-11-03): S0–S4, Tracks A–F and phase Z. The frontend is React-only; the guards are strict. Its prerequisites are done: plan 7 (the React portals on the Tailwind kit) and the shadcn/ui + lucide-react migration. Their rules now live in `.cursor/rules/theralink.mdc` (**SPA UI rules**).
 **Goal:** Every pixel a person sees is React: the three portals, auth, booking, the marketing site, the blog, error pages, emails, and PDFs. Laravel is only the backend: API, auth sessions, jobs, webhooks, files, and the data for each page. React stays in this repo, built by Vite. It is **not** split into a separate app.
 **Verification:** automated only. No browser, no screenshots, no manual walkthroughs. Every step ends with the standard check (section 3.1).
 
@@ -258,22 +258,22 @@ Templates live in `resources/js/mail/`, registered in `registry/mail.ts`. Each h
 
 Templates live in `resources/js/print/`, registered in `registry/print.ts`, on `PrintLayout`. Chromium shapes Arabic natively, so `exports/partials/arabic-text` and its PHP helper go away.
 
-- [ ] **F.1** Every export action builds props and calls `PdfRenderer` instead of passing models to a view. Convert one per commit, checked against its S0 fixture (page count within ±1, key strings, Arabic strings). There are 8 call sites (`grep -rn "Pdf::\|loadView" app`), one per row below; `PdfRenderContractTest` fails if one is added without a fixture case.
+- [x] **F.1** Every export action builds props and calls `PdfRenderer` instead of passing models to a view. Convert one per commit, checked against its S0 fixture (page count within ±1, key strings, Arabic strings). There are 8 call sites (`grep -rn "Pdf::\|loadView" app`), one per row below; `PdfRenderContractTest` fails if one is added without a fixture case.
 
 | ✓ | Export | Blade today |
 |---|---|---|
-| [ ] | Physio analytics report (`ExportPhysioAnalyticsPdfAction`) | `exports/analytics-report` |
-| [ ] | Income statement report | `exports/income-statement-report` |
-| [ ] | Case report | `exports/case-report` |
-| [ ] | Patient case report (also attached by `PatientCaseReportMail`) | `exports/patient-case-report` |
-| [ ] | Therapist export case report | `exports/therapist-export-case-report` |
-| [ ] | Patient record | `exports/patient-record` |
-| [ ] | Patient session report | `exports/patient-session-report` |
-| [ ] | Exercise program (with exercise images) | `exports/exercise-program` |
+| [x] | Physio analytics report (`ExportPhysioAnalyticsPdfAction`) | `exports/analytics-report` |
+| [x] | Income statement report | `exports/income-statement-report` |
+| [x] | Case report | `exports/case-report` |
+| [x] | Patient case report (also attached by `PatientCaseReportMail`) | `exports/patient-case-report` |
+| [x] | Therapist export case report | `exports/therapist-export-case-report` |
+| [x] | Patient record | `exports/patient-record` |
+| [x] | Patient session report | `exports/patient-session-report` |
+| [x] | Exercise program (with exercise images) | `exports/exercise-program` |
 
-- [ ] **F.2** Large exports (patient record, analytics) stay queued, as today (`tests/Feature/Exports`, `ExportDownloadUrlController`). Only the render call changes.
-- [ ] **F.3** `composer remove barryvdh/laravel-dompdf` (the only composer change any track makes). Delete `config/dompdf.php`, `resources/views/exports/**`, and the dompdf font cache. `PdfRenderContractTest` strict.
-- [ ] **F.4** Standard check.
+- [x] **F.2** Large exports (patient record, analytics) stay queued, as today (`tests/Feature/Exports`, `ExportDownloadUrlController`). Only the render call changes.
+- [x] **F.3** `composer remove barryvdh/laravel-dompdf` (the only composer change any track makes). Delete `config/dompdf.php`, `resources/views/exports/**`, and the dompdf font cache. `PdfRenderContractTest` strict.
+- [x] **F.4** Standard check.
 
 ---
 
@@ -303,15 +303,15 @@ A track edits only the files in its row. If it needs something from a shared fil
 
 ## 7. Final phase Z (one agent, after every track is ✅)
 
-- [ ] **Z.1** Delete what is left:
+- [x] **Z.1** Delete what is left:
   - the Blade components several tracks used (`turnstile-*`, `phone-country-input-static`, and the loaders if still there), then `resources/views` (should now be empty) and `public/css/`
   - `resources/css/booking-public.css` and `public-exercise-share.css`, and their Vite inputs
-- [ ] **Z.2** Make strict: `BladeFreeGuardTest`, `TranslationSourceGuardTest` (all of `resources/js`), and every count in `scripts/ui-debt.sh` at 0.
-- [ ] **Z.3** Check that `config/view.php` and the `view:cache` step in the Docker build still work with no views. Remove `view:cache` if it fails on an empty folder.
-- [ ] **Z.4** Apply what the tracks wrote down for shared files (section 8 rows), then update the docs:
+- [x] **Z.2** Make strict: `BladeFreeGuardTest`, `TranslationSourceGuardTest` (all of `resources/js`), and every count in `scripts/ui-debt.sh` at 0.
+- [x] **Z.3** Check that `config/view.php` and the `view:cache` step in the Docker build still work with no views. Remove `view:cache` if it fails on an empty folder.
+- [x] **Z.4** Apply what the tracks wrote down for shared files (section 8 rows), then update the docs:
   - `2-repo-structure-backend-frontend.md`: "Laravel = API, sessions, jobs, webhooks, files, page data. React = every UI, including site, mail, and print."
   - `4-docker-build-deploy.md`: the renderer service, Chromium, fonts, the prerendered error pages, and Track D's maintenance-mode note.
-- [ ] **Z.5** Standard check passes in CI. Mark this file **Done**.
+- [x] **Z.5** Standard check passes in CI. Mark this file **Done**.
 
 ---
 
@@ -331,5 +331,5 @@ Each agent updates only its own row. Counts are the output of `scripts/ui-debt.s
 | C Blog | ✅ | agent / 2026-11-03 | 40 | 11 | 3245 | 108 | 2182 | Counts are HEAD `f3ce6206` and include A and B so far. Track C alone: −11 Blade views, −3 view calls, −1111 site CSS lines (`blog.css`). Blog page chunk 25 KB; budget OK. **Shared for B and D:** `App\Http\Resources\Site\SiteChromeResource::for($locale, $current, $locales)` gives the `SiteLayout` chrome plus `siteName` and `organization`; B built its own `MarketingChrome` first, so Z can fold one into the other. **Requests for Z:** add `app/Http/Resources/Site/SiteChromeResource.php`, `app/Http/Resources/Blog/**`, `resources/js/site/blog/**`, `tests/Support/BlogPages.php`, `tests/Feature/Site/Blog*` and `tests/Feature/Public/Blog*Test.php` to C's row in section 6 (C edited the blog parts of the last three; the `/ar/home`/`/en/home` checks in `BlogArabicToggleTest` stay B's). **Notes:** a post whose `published_at` passes without a save appears on the cached index only after `renderer.site_cache_ttl` (1 h), same as the sitemap today. React's server HTML keeps camelCase attribute names (`srcSet`, `fetchPriority`); markup tests must query the DOM, not grep. Locally the `renderer` group needs `RENDERER_URL`/`RENDERER_TOKEN` for a renderer whose bundle has the blog registry. |
 | D Error pages | ✅ | agent / 2026-11-03 | 31 | 11 | 3069 | 108 | 2182 | Counts are HEAD `8e47a3e5` + D.5, so they include A, B, C and E.1 so far. Track D alone: −9 Blade views, −176 site CSS lines (`errors.css`); `hardcoded_strings` lower by the SPA ErrorPage copy now in `lang/*/errors.php`. **Shared prep (approved):** `ButtonAnchor` in `components/common/Button.tsx` (a router-free `<a>` with the Button look, for SSR and no-JS pages) and `site/components/layout/StatusLayout.tsx` (h1 card). **For Z:** (1) **deploy:** use `php artisan down` without `--render`; the 503 page is `public/build/errors/503.html` from the build. (2) `docker-compose.prod.yml` / `.staging.yml` nginx mounts only its config, not `public/`, so it cannot read `/build/errors/*` (nor `/build/assets/*`): mount the app's `public` (or serve the files another way) for the `error_page` lines to work in production. (3) Delete `heartbeat-loader.css` and the `heartbeat-loader` / `logo-loader` Blade components (unused); move `logo-loader.css` into the kit before `public/css/` goes. (4) 400/405/410/413 still use Laravel's vendor error page. **For E:** `LanguageParityTest` ("uses only translation keys that exist for the mail views") still reads `resources/views/mail/booking-therapist*.blade.php`, deleted in E.1, and fails on HEAD. |
 | E Emails | ✅ | agent / 2026-11-03 | 27 | 11 | 3069 | 108 | 2182 | Counts are HEAD `318c8228`, so they include A–D. Track E alone: −9 Blade views (all of `views/mail`); view calls, CSS and strings unchanged (`mail/` is strict). Every Mailable extends `ReactMailable`; templates in `resources/js/mail/` (`parts.tsx` body pieces, `translate.ts` for registry subjects), copy in `lang/*/mail.php` and `booking_mail.php`. **Decisions:** the mails that were English-only (contact x2, case report, neglected report, reset code, account locked) stay English (`$this->locale('en')`), with the Arabic keys written and ready; the text part is generated from the HTML (React Email `plainText`) instead of a handwritten text template. **Tests:** `tests/Feature/Mail/Support/MailContractCases.php` holds the cases; Pest checks envelope facts + the props in `tests/Fixtures/mail/props/*` with the FakeRenderer; `MailRendererContractTest` (`renderer` group) checks every fact, inlined styles and `dir` against the real renderer; `MailRenderContractTest` is strict (no `MailMessage`, `->markdown(`, `new Content(`, mail views, or markdown paths). `config/mail.php` `markdown.paths` is `[]`. **Outside E's paths:** `BookingNotificationsTest` and `LanguageParityTest` (Track A's files; A was done) assert the template, locale and props instead of rendered HTML — this also fixes D's note about `LanguageParityTest` reading the deleted mail views. New Mailables `app/Notifications/Auth/Mail/{ResetPasswordCodeMail,AccountLockedMail}.php`. The booking length label is formatted in PHP (React's `t()` turns Arabic numerals into Arabic-Indic digits; the date labels keep Western ones). **For Z:** `tests/Contact/ContactSubmissionTest.php` is outside every phpunit suite and fails on its own (routes without `{locale}`): delete it or move it. `MailLayout` has no per-portal footer; the account mails pass the app link and copyright line through `footer`. |
-| F PDFs | | | | | | | | |
-| Z Final | | | | | | | | |
+| F PDFs | ✅ | agent / 2026-11-03 | 0 | 3 | 0 | 0 | 2183 | Filled in by Z from the commits (`a371c944` F.0 scaffolding, `51d71769`…`e1615a9c` one F.1 commit per export, `fde2fbf5` F.3): every export renders a React print template through `PdfRenderer`; dompdf, `config/dompdf.php`, `resources/views/exports/**` and the Arabic shaper are gone. Counts are the tree when Z started. F.4: Z's standard check covers it. |
+| Z Final | ✅ | agent / 2026-11-03 | 0 | 0 | 0 | 0 | 0 | **Z.1:** the last three view calls (`AssignCspNonce`, `SetPublicLocale`, the `View::composer` in `AppServiceProvider`) and `resources/views` removed; `tests/Contact` deleted; `lib/phone.test.ts` covers `lib/phone.ts` (the Blade parity tests went in `c3c0ffd5`). **Z.2:** ~2,150 portal strings moved to `lang/{en,ar}/{portal,account,admin,physio,patient,dev}.php` and `kit.php` `app.*` (Arabic mirrors English). Pages read them with `t()` from `@/lib/i18n/t` (the provider's translator, usable outside hooks); `main.tsx` preloads `portal`, `account` and the panel's group before the first render (`documentGroups`); Vitest installs the full English catalog (`spa/test/setup.ts`). Ceilings all 0; `BladeFreeGuardTest` and `TranslationSourceGuardTest` strict, plus an en/ar key-parity test. The JSX-text pattern no longer counts TypeScript (`> & T<`, ternaries, `extends`) or `*.test.tsx`; `data-label` captions count as copy. Blade-only guard parts dropped (`EmptyStateComponentGuardTest` Blade scan, `TemplateFillVisibilityGuardTest` views root). **Z.3:** `config/view.php` `paths` is `[]`; `view:clear` and `view:cache` pass; the deploys only run `view:clear`. **Z.4:** nginx in prod/staging mounts `./nginx-public` (D); real IBM Plex Sans Arabic files (static 400–700 from `@fontsource/ibm-plex-sans-arabic`; app CSS, renderer and head preloads updated) (S1/S3); 400/405/410/413 are React error pages (D); `MarketingChrome` folded into `SiteChromeResource::forRequest` (C); locale links keep the `#hash` and the mobile menu closes on Escape, an outside click and a desktop resize (B); `booking.turnstile_timeout_seconds` removed (A); Lighthouse route renamed `marketing-home` (B). Kept on purpose: marketing's own `MarketingHead` (its robots and `og:locale` output differs from S3 `Seo` and is pinned by `MarketingSeoHtmlTest`). The renderer deploy steps came with the CI/deploy changes of the same day. `2-repo-structure-backend-frontend.md` no longer exists; its one-line summary is in `4-docker-build-deploy.md` (**No Blade**), with fonts, error pages, maintenance (`php artisan down` without `--render`) and the nginx mount. **Budget:** `viteTotalBytes` 5,540,000 (measured 5,480 KB; the lang JSON chunks). **Check:** `tsc`, build, budget, Vitest (36 files), Architecture guards, full Pest (4958 passed), `renderer` group (77 passed). |

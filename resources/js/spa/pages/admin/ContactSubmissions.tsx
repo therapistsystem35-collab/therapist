@@ -22,6 +22,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { clientToast, toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 type EnquiryOption = { value: string; label: string };
 
@@ -263,9 +264,7 @@ export function ContactSubmissionsPage() {
       key: 'actions',
       header: 'Actions',
       render: (row) => (
-        <Button type="button" variant="secondary" size="sm" aria-label={`View details for ${row.name}`} onClick={() => view.mutate(row.id)}>
-          View Details
-        </Button>
+        <Button type="button" variant="secondary" size="sm" aria-label={`View details for ${row.name}`} onClick={() => view.mutate(row.id)}>{t('admin.contact_submissions.view_details')}</Button>
       ),
     },
   ];
@@ -273,21 +272,19 @@ export function ContactSubmissionsPage() {
   return (
     <Page>
       <PageHeader
-        title="Contact Submissions"
+        title={t('admin.contact_submissions.contact_submissions')}
         subtitle="Review enquiries received through the public contact form."
         actions={
-          <Button type="button" variant="secondary" disabled={exporting} busy={exporting} busyLabel="Queuing…" icon={<Icon icon={DownloadIcon} />} onClick={() => void exportCsv()}>
-            Export CSV
-          </Button>
+          <Button type="button" variant="secondary" disabled={exporting} busy={exporting} busyLabel="Queuing…" icon={<Icon icon={DownloadIcon} />} onClick={() => void exportCsv()}>{t('admin.contact_submissions.export_csv')}</Button>
         }
       />
 
       <Toolbar
-        search={<SearchInput value={search} placeholder="Name or email..." onChange={setSearch} />}
+        search={<SearchInput value={search} placeholder={t('admin.contact_submissions.name_or_email')} onChange={setSearch} />}
         filters={
           <>
             <FilterSelect
-              label="Enquiry type"
+              label={t('admin.contact_submissions.enquiry_type')}
               value={enquiry}
               options={[{ value: 'all', label: 'All enquiry types' }, ...enquiryTypes]}
               onChange={(value) => { setEnquiry(value); setPage(1); }}
@@ -304,22 +301,22 @@ export function ContactSubmissionsPage() {
               onChange={selectPreset}
               custom={(
                 <div className="flex flex-wrap items-center gap-2">
-                  <DatePicker value={dateFrom} aria-label="From date" onChange={(value) => setDateFrom(value)} />
-                  <span>to</span>
-                  <DatePicker value={dateTo} aria-label="To date" onChange={(value) => setDateTo(value)} />
-                  <Button type="button" variant="secondary" disabled={dateFrom === '' || dateTo === ''} onClick={applyRange}>Apply</Button>
-                  <Button type="button" variant="secondary" onClick={() => selectPreset('all')}>Clear dates</Button>
+                  <DatePicker value={dateFrom} aria-label={t('admin.contact_submissions.from_date')} onChange={(value) => setDateFrom(value)} />
+                  <span>{t('admin.contact_submissions.to')}</span>
+                  <DatePicker value={dateTo} aria-label={t('admin.contact_submissions.to_date')} onChange={(value) => setDateTo(value)} />
+                  <Button type="button" variant="secondary" disabled={dateFrom === '' || dateTo === ''} onClick={applyRange}>{t('admin.contact_submissions.apply')}</Button>
+                  <Button type="button" variant="secondary" onClick={() => selectPreset('all')}>{t('admin.contact_submissions.clear_dates')}</Button>
                 </div>
               )}
             />
-            {filtered ? <Button type="button" variant="secondary" onClick={clearFilters}>Clear filters</Button> : null}
+            {filtered ? <Button type="button" variant="secondary" onClick={clearFilters}>{t('admin.contact_submissions.clear_filters')}</Button> : null}
           </>
         }
       />
 
       <p aria-live="polite">
         {total.toLocaleString('en-US')} {total === 1 ? 'submission' : 'submissions'}
-        {debounced !== '' ? <> matching “{debounced}”</> : null}
+        {debounced !== '' ? <>{t('admin.contact_submissions.matching')}{debounced}”</> : null}
         {(enquiry !== 'all' || dateActive) ? ' with active filters' : null}
       </p>
 
@@ -347,13 +344,13 @@ export function ContactSubmissionsPage() {
           hasPrev={meta.current_page > 1}
           onNext={() => setPage(meta.current_page + 1)}
           onPrev={() => setPage(Math.max(1, meta.current_page - 1))}
-          label="submissions"
+          label={t('admin.contact_submissions.submissions')}
           busy={list.isFetching}
         />
       ) : null}
 
       <FormModal
-        title="Contact submission details"
+        title={t('admin.contact_submissions.contact_submission_details')}
         subtitle="Full information received through the public contact form."
         dialogId="contact-submission-details"
         open={open}
@@ -369,9 +366,9 @@ export function ContactSubmissionsPage() {
                 <strong>{viewing.name}</strong>
                 <Badge tone={badgeTone(viewing.enquiry_type_badge_variant)}>{viewing.enquiry_type}</Badge>
               </span>
-              <time dateTime={viewing.submitted_at}>Submitted {viewing.submitted_at}</time>
+              <time dateTime={viewing.submitted_at}>{t('admin.contact_submissions.submitted')}{viewing.submitted_at}</time>
             </div>
-            <SettingsSection title="Contact">
+            <SettingsSection title={t('admin.contact_submissions.contact')}>
               <DescriptionList
                 columns={2}
                 items={[
@@ -380,7 +377,7 @@ export function ContactSubmissionsPage() {
                 ]}
               />
             </SettingsSection>
-            <SettingsSection title="Enquiry">
+            <SettingsSection title={t('admin.contact_submissions.enquiry')}>
               <DescriptionList
                 items={[
                   { label: 'Subject', value: viewing.subject },
@@ -388,7 +385,7 @@ export function ContactSubmissionsPage() {
                 ]}
               />
             </SettingsSection>
-            <SettingsSection title="Technical details">
+            <SettingsSection title={t('admin.contact_submissions.technical_details')}>
               <DescriptionList
                 columns={2}
                 items={[
@@ -409,9 +406,7 @@ export function ContactSubmissionsPage() {
                   if (!window.confirm('Delete this contact submission permanently?')) return;
                   remove.mutate(viewing.id);
                 }}
-              >
-                Delete submission
-              </Button>
+              >{t('admin.contact_submissions.delete_submission')}</Button>
             </div>
           </div>
         ) : null}

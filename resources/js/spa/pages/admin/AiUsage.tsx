@@ -24,6 +24,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { cssVar, withHexAlpha } from '../../lib/theme/cssVar';
 import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 type Summary = {
   request_count: number;
@@ -219,28 +220,28 @@ export function AiUsagePage() {
 
   return (
     <Page>
-      <PageHeader title="AI Usage" subtitle="OpenAI case-brief requests across all therapists — tokens, status, and spend over time." />
+      <PageHeader title={t('admin.ai_usage.ai_usage')} subtitle="OpenAI case-brief requests across all therapists — tokens, status, and spend over time." />
 
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {summary ? `AI usage updated for ${query.data?.data.period_label} period.` : ''}
       </p>
 
-      <Card title="Filters" subtitle={query.data?.data.cache.label}>
+      <Card title={t('admin.ai_usage.filters')} subtitle={query.data?.data.cache.label}>
         <div className="flex flex-col gap-4">
           <PeriodPicker
             value={periodValue}
             onChange={choosePeriod}
             custom={(
               <div className="flex flex-wrap items-end gap-3">
-                <Field id="aiu-from" label="From">
-                  <DatePicker id="aiu-from" aria-label="From date" value={draftFrom} onChange={(value) => setDraftFrom(value)} />
+                <Field id="aiu-from" label={t('admin.ai_usage.from')}>
+                  <DatePicker id="aiu-from" aria-label={t('admin.ai_usage.from_date')} value={draftFrom} onChange={(value) => setDraftFrom(value)} />
                 </Field>
-                <Field id="aiu-to" label="To">
-                  <DatePicker id="aiu-to" aria-label="To date" value={draftTo} onChange={(value) => setDraftTo(value)} />
+                <Field id="aiu-to" label={t('admin.ai_usage.to')}>
+                  <DatePicker id="aiu-to" aria-label={t('admin.ai_usage.to_date')} value={draftTo} onChange={(value) => setDraftTo(value)} />
                 </Field>
-                <Button type="button" variant="secondary" disabled={draftFrom === '' || draftTo === ''} onClick={applyDates}>Apply</Button>
+                <Button type="button" variant="secondary" disabled={draftFrom === '' || draftTo === ''} onClick={applyDates}>{t('admin.ai_usage.apply')}</Button>
                 {dateFrom !== '' && dateTo !== '' ? (
-                  <Button type="button" variant="secondary" aria-label="Clear date range" onClick={() => { setDraftFrom(''); setDraftTo(''); setDateFrom(''); setDateTo(''); setPage(1); choosePeriod('monthly'); }}>Clear</Button>
+                  <Button type="button" variant="secondary" aria-label={t('admin.ai_usage.clear_date_range')} onClick={() => { setDraftFrom(''); setDraftTo(''); setDateFrom(''); setDateTo(''); setPage(1); choosePeriod('monthly'); }}>{t('admin.ai_usage.clear')}</Button>
                 ) : null}
               </div>
             )}
@@ -249,7 +250,7 @@ export function AiUsagePage() {
             filters={
               <>
                 <FilterSelect
-                  label="Request"
+                  label={t('admin.ai_usage.request')}
                   value={label}
                   options={[
                     { value: 'all', label: 'All' },
@@ -259,7 +260,7 @@ export function AiUsagePage() {
                   onChange={(value) => { setLabel(value); setPage(1); }}
                 />
                 <FilterSelect
-                  label="Status"
+                  label={t('admin.ai_usage.status')}
                   value={status}
                   options={[
                     { value: 'all', label: 'All' },
@@ -275,32 +276,32 @@ export function AiUsagePage() {
       </Card>
 
       <div className="flex flex-col gap-2">
-        <h2>Usage summary</h2>
+        <h2>{t('admin.ai_usage.usage_summary')}</h2>
         <StatGrid>
-          <StatCard label="Requests" value={count(summary?.request_count ?? 0)} delta={summary?.request_trend ?? ''} tone={trendTone(Boolean(summary?.request_trend_up), summary?.request_trend ?? '')} loading={query.isFetching && !summary} />
-          <StatCard label="Total tokens" value={count(summary?.total_tokens ?? 0)} delta={summary?.token_trend ?? ''} tone={trendTone(Boolean(summary?.token_trend_up), summary?.token_trend ?? '')} loading={query.isFetching && !summary} />
-          <StatCard label="Input tokens" value={count(summary?.prompt_tokens ?? 0)} delta="Prompt / input" loading={query.isFetching && !summary} />
-          <StatCard label="Output tokens" value={count(summary?.completion_tokens ?? 0)} delta="Completion / output" loading={query.isFetching && !summary} />
-          <StatCard label="Successful" value={count(summary?.success_count ?? 0)} delta={`${count(summary?.failed_count ?? 0)} failed`} loading={query.isFetching && !summary} />
-          <StatCard label="Therapists" value={count(summary?.therapist_count ?? 0)} delta="With at least one request" loading={query.isFetching && !summary} />
+          <StatCard label={t('admin.ai_usage.requests')} value={count(summary?.request_count ?? 0)} delta={summary?.request_trend ?? ''} tone={trendTone(Boolean(summary?.request_trend_up), summary?.request_trend ?? '')} loading={query.isFetching && !summary} />
+          <StatCard label={t('admin.ai_usage.total_tokens')} value={count(summary?.total_tokens ?? 0)} delta={summary?.token_trend ?? ''} tone={trendTone(Boolean(summary?.token_trend_up), summary?.token_trend ?? '')} loading={query.isFetching && !summary} />
+          <StatCard label={t('admin.ai_usage.input_tokens')} value={count(summary?.prompt_tokens ?? 0)} delta="Prompt / input" loading={query.isFetching && !summary} />
+          <StatCard label={t('admin.ai_usage.output_tokens')} value={count(summary?.completion_tokens ?? 0)} delta="Completion / output" loading={query.isFetching && !summary} />
+          <StatCard label={t('admin.ai_usage.successful')} value={count(summary?.success_count ?? 0)} delta={`${count(summary?.failed_count ?? 0)} failed`} loading={query.isFetching && !summary} />
+          <StatCard label={t('admin.ai_usage.therapists')} value={count(summary?.therapist_count ?? 0)} delta="With at least one request" loading={query.isFetching && !summary} />
         </StatGrid>
       </div>
 
       <div className="flex flex-col gap-3">
-        <h2>Token trends</h2>
+        <h2>{t('admin.ai_usage.token_trends')}</h2>
         <div className="grid gap-4 lg:grid-cols-3">
-          <ChartCard title="Tokens over time">
-            {!query.isSuccess ? <p>Loading chart…</p> : tokenChart ? <ChartJs id="aiu-daily-tokens" config={tokenChart} role="img" aria-label="Line chart of input and output tokens" /> : (
+          <ChartCard title={t('admin.ai_usage.tokens_over_time')}>
+            {!query.isSuccess ? <p>{t('admin.ai_usage.loading_chart')}</p> : tokenChart ? <ChartJs id="aiu-daily-tokens" config={tokenChart} role="img" aria-label={t('admin.ai_usage.line_chart_of_input_and_output_tokens')} /> : (
               <EmptyState title={filtered ? 'No tokens in this period' : 'No token history yet'} description={filtered ? 'Try a wider date range or clear the request filters.' : 'Charts appear after the first case brief generate.'} icon={ChartColumnIcon} />
             )}
           </ChartCard>
-          <ChartCard title="By request">
-            {!query.isSuccess ? <p>Loading chart…</p> : donutChart ? <ChartJs id="aiu-label-split" config={donutChart} role="img" aria-label="Donut chart of tokens by request type" /> : (
+          <ChartCard title={t('admin.ai_usage.by_request')}>
+            {!query.isSuccess ? <p>{t('admin.ai_usage.loading_chart')}</p> : donutChart ? <ChartJs id="aiu-label-split" config={donutChart} role="img" aria-label={t('admin.ai_usage.donut_chart_of_tokens_by_request_type')} /> : (
               <EmptyState title={filtered ? 'No requests in this period' : 'No request split yet'} description={filtered ? 'Clear filters to see the clinical tools vs clinic card split.' : 'Each generate stores two OpenAI requests.'} icon={ChartPieIcon} />
             )}
           </ChartCard>
-          <ChartCard title="Requests over time">
-            {!query.isSuccess ? <p>Loading chart…</p> : requestChart ? <ChartJs id="aiu-daily-requests" config={requestChart} role="img" aria-label="Bar chart of request counts" /> : (
+          <ChartCard title={t('admin.ai_usage.requests_over_time')}>
+            {!query.isSuccess ? <p>{t('admin.ai_usage.loading_chart')}</p> : requestChart ? <ChartJs id="aiu-daily-requests" config={requestChart} role="img" aria-label={t('admin.ai_usage.bar_chart_of_request_counts')} /> : (
               <EmptyState title={filtered ? 'No requests in this period' : 'No request history yet'} description={filtered ? 'Try a wider date range or clear the request filters.' : 'Bars appear after the first case brief generate.'} icon={ChartColumnIcon} />
             )}
           </ChartCard>
@@ -309,7 +310,7 @@ export function AiUsagePage() {
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2>Requests</h2>
+          <h2>{t('admin.ai_usage.requests')}</h2>
           <p>{meta ? `${count(meta.total)} ${meta.total === 1 ? 'request' : 'requests'}` : ''}</p>
         </div>
         <DataTable
@@ -335,7 +336,7 @@ export function AiUsagePage() {
             hasMore={meta.current_page < meta.last_page}
             onPrev={() => setPage((current) => Math.max(1, current - 1))}
             onNext={() => setPage((current) => current + 1)}
-            label="requests"
+            label={t('admin.ai_usage.requests_2')}
             busy={query.isFetching}
           />
         ) : null}

@@ -18,6 +18,7 @@ import { api } from '../../../lib/api/client';
 import { queryKeys } from '../../../lib/api/queryKeys';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { PatientRecordNav } from './PatientRecordNav';
+import { t } from '@/lib/i18n/t';
 
 type CaseDocument = {
   id: string;
@@ -134,11 +135,11 @@ export function CaseDocumentsPage(): ReactNode {
   });
 
   if (patientId === '' || caseId === '') {
-    return <Page><EmptyState title="Documents" description="Open documents from a case." icon={PaperclipIcon} /></Page>;
+    return <Page><EmptyState title={t('physio.patients_case_documents_page.documents')} description={t('physio.patients_case_documents_page.open_documents_from_a_case')} icon={PaperclipIcon} /></Page>;
   }
 
   if (query.isPending || !query.data) {
-    return <Page><Text tone="muted">Loading documents…</Text></Page>;
+    return <Page><Text tone="muted">{t('physio.patients_case_documents_page.loading_documents')}</Text></Page>;
   }
 
   const data = query.data;
@@ -175,12 +176,8 @@ export function CaseDocumentsPage(): ReactNode {
       render: (document) => (
         deletingId === document.id ? (
           <Cluster>
-            <Button variant="danger" size="sm" type="button" disabled={remove.isPending} onClick={() => remove.mutate(document.id)} busy={remove.isPending} busyLabel="Deleting…">
-              Delete
-            </Button>
-            <Button variant="ghost" size="sm" type="button" onClick={() => setDeletingId(null)}>
-              Cancel
-            </Button>
+            <Button variant="danger" size="sm" type="button" disabled={remove.isPending} onClick={() => remove.mutate(document.id)} busy={remove.isPending} busyLabel="Deleting…">{t('physio.patients_case_documents_page.delete')}</Button>
+            <Button variant="ghost" size="sm" type="button" onClick={() => setDeletingId(null)}>{t('physio.patients_case_documents_page.cancel')}</Button>
           </Cluster>
         ) : (
           <Cluster>
@@ -190,12 +187,10 @@ export function CaseDocumentsPage(): ReactNode {
               iconOnly
               type="button"
               aria-label={`Download ${document.file_name}`}
-              title="Download"
+              title={t('physio.patients_case_documents_page.download')}
               onClick={() => download.mutate(document.id)}
               icon={<Icon icon={DownloadIcon} />}
-            >
-              Download
-            </Button>
+            >{t('physio.patients_case_documents_page.download')}</Button>
             {!data.closed ? (
               <Button
                 variant="danger"
@@ -203,12 +198,10 @@ export function CaseDocumentsPage(): ReactNode {
                 iconOnly
                 type="button"
                 aria-label={`Delete ${document.file_name}`}
-                title="Delete"
+                title={t('physio.patients_case_documents_page.delete')}
                 onClick={() => setDeletingId(document.id)}
                 icon={<Icon icon={Trash2Icon} />}
-              >
-                Delete
-              </Button>
+              >{t('physio.patients_case_documents_page.delete')}</Button>
             ) : null}
           </Cluster>
         )
@@ -222,30 +215,26 @@ export function CaseDocumentsPage(): ReactNode {
         <PatientRecordNav patientId={patientId} current="files" caseUrl={caseUrl} documentsUrl={documentsUrl} />
 
         <PageHeader
-          title="Documents"
+          title={t('physio.patients_case_documents_page.documents')}
           subtitle={`Files attached to ${data.title || 'this case'}`}
           actions={
             !data.closed && !uploadOpen ? (
-              <Button variant="secondary" type="button" onClick={() => { setError(''); setUploadOpen(true); }} icon={<Icon icon={UploadIcon} />}>
-                Upload doc
-              </Button>
+              <Button variant="secondary" type="button" onClick={() => { setError(''); setUploadOpen(true); }} icon={<Icon icon={UploadIcon} />}>{t('physio.patients_case_documents_page.upload_doc')}</Button>
             ) : undefined
           }
         />
 
         {data.closed ? (
-          <Alert tone="warning" title="Case closed">
-            Data is read-only. Use Reopen Case to make changes.
-          </Alert>
+          <Alert tone="warning" title={t('physio.patients_case_documents_page.case_closed')}>{t('physio.patients_case_documents_page.data_is_read_only_use_reopen_case_to_make')}</Alert>
         ) : null}
 
         {error !== '' ? <Alert tone="danger">{error}</Alert> : null}
 
         {uploadOpen ? (
-          <Card title="Upload document">
+          <Card title={t('physio.patients_case_documents_page.upload_document')}>
             <Stack gap="4">
               <Grid>
-                <Field id="case-upload-file" label="File" required hint="PDF, JPG, PNG — max 20MB">
+                <Field id="case-upload-file" label={t('physio.patients_case_documents_page.file')} required hint="PDF, JPG, PNG — max 20MB">
                   <Input
                     id="case-upload-file"
                     type="file"
@@ -253,16 +242,16 @@ export function CaseDocumentsPage(): ReactNode {
                     onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                   />
                 </Field>
-                <Field id="case-upload-category" label="Category">
+                <Field id="case-upload-category" label={t('physio.patients_case_documents_page.category')}>
                   <Select id="case-upload-category" value={category} onChange={(event) => setCategory(event.target.value)}>
-                    <option value="">— Select —</option>
+                    <option value="">{t('physio.patients_case_documents_page.select')}</option>
                     {CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
                   </Select>
                 </Field>
               </Grid>
               <Cluster>
-                <Button variant="ghost" type="button" onClick={() => { setUploadOpen(false); setError(''); }}>Cancel</Button>
-                <Button variant="primary" type="button" disabled={upload.isPending} onClick={() => upload.mutate()} busy={upload.isPending} busyLabel="Uploading…">Upload</Button>
+                <Button variant="ghost" type="button" onClick={() => { setUploadOpen(false); setError(''); }}>{t('physio.patients_case_documents_page.cancel')}</Button>
+                <Button variant="primary" type="button" disabled={upload.isPending} onClick={() => upload.mutate()} busy={upload.isPending} busyLabel="Uploading…">{t('physio.patients_case_documents_page.upload')}</Button>
               </Cluster>
             </Stack>
           </Card>
@@ -272,7 +261,7 @@ export function CaseDocumentsPage(): ReactNode {
           columns={columns}
           rows={data.documents}
           rowKey={(row) => row.id}
-          empty={<EmptyState title="No documents yet" description="Upload X-rays, referrals, or other case files." icon={PaperclipIcon} size="compact" />}
+          empty={<EmptyState title={t('physio.patients_case_documents_page.no_documents_yet')} description={t('physio.patients_case_documents_page.upload_x_rays_referrals_or_other_case_files')} icon={PaperclipIcon} size="compact" />}
         />
       </Stack>
     </Page>

@@ -14,6 +14,7 @@ import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { ContactSubmissionBadge, NotificationBadge } from './NavBadges';
 import { NavIcon } from './NavIcon';
 import { ShellLink } from './ShellLink';
+import { t } from '@/lib/i18n/t';
 
 /**
  * Sidebar groups. A collapsible group stays open while one of its items is the current page.
@@ -70,7 +71,7 @@ function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell
           <span aria-disabled="true" data-nav-ghost="upgrading">
             <NavIcon name={item.icon} size="sm" />
             {collapsed ? null : <span className="truncate">{item.label}</span>}
-            {collapsed ? null : <Badge>Upgrading</Badge>}
+            {collapsed ? null : <Badge>{t('portal.shells_shared_sidebar_nav_groups.upgrading')}</Badge>}
           </span>
         </SidebarMenuButton>
       </SidebarMenuItem>

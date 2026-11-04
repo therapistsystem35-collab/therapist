@@ -4,16 +4,47 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Site;
 
+use App\Support\Localization\PublicLocale;
+use Illuminate\Http\Request;
+
 /**
  * The `chrome` props every site page passes to SiteLayout (resources/js/site/components/types.ts
  * SiteChrome): nav and footer links, the current page in each locale, the footer contact facts and
  * the favicon version, plus the site name and the Organization facts the head needs.
  *
- * Shared by the site tracks of 8-react-only-frontend-plan.md (created in Track C): a track reuses it
- * and never edits it; a change is a request for phase Z.
+ * Every site page uses it: the blog and error pages pass their locale URLs, the marketing pages
+ * take them from the request (forRequest).
  */
 final class SiteChromeResource
 {
+    /** Named marketing routes whose URL keeps its parameters and query when the locale switches. */
+    private const array LOCALIZED_ROUTES = ['public.home', 'about', 'policies', 'contact.show'];
+
+    /**
+     * The chrome of the page the request is on: its locale URLs keep the route parameters and the
+     * query string; any other route switches to the home page.
+     *
+     * @param  'home'|'about'|'blog'|'policies'|'contact'|null  $current
+     * @return array<string, mixed>
+     */
+    public static function forRequest(Request $request, string $locale, ?string $current): array
+    {
+        $route = $request->route();
+        $name = $route?->getName();
+        $query = $request->getQueryString();
+        $urls = [];
+
+        foreach (PublicLocale::SUPPORTED as $code) {
+            $url = $name !== null && in_array($name, self::LOCALIZED_ROUTES, true)
+                ? route($name, [...$route->parameters(), 'locale' => $code])
+                : route('public.home', ['locale' => $code]);
+
+            $urls[$code] = $query ? $url.'?'.$query : $url;
+        }
+
+        return self::for($locale, $current, ['en' => $urls['en'], 'ar' => $urls['ar']]);
+    }
+
     /**
      * @param  'home'|'about'|'blog'|'policies'|'contact'|null  $current
      * @param  array{en: string, ar: string}  $locales  The current page's URL in each locale

@@ -15,6 +15,7 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { t } from '@/lib/i18n/t';
 
 type PostRow = {
   id: string;
@@ -97,9 +98,9 @@ export function BlogPostsPage() {
       header: 'Actions',
       render: (row) => (
         <span className="flex flex-wrap items-center gap-2">
-          <PanelLink to={`/admin-dashboard/blog-posts/${encodeURIComponent(row.id)}/edit`}>Edit</PanelLink>
-          {row.view_url ? <a href={row.view_url} target="_blank" rel="noreferrer">View on site</a> : null}
-          <a href={row.preview_url} target="_blank" rel="noreferrer">Preview</a>
+          <PanelLink to={`/admin-dashboard/blog-posts/${encodeURIComponent(row.id)}/edit`}>{t('admin.blog_posts.edit')}</PanelLink>
+          {row.view_url ? <a href={row.view_url} target="_blank" rel="noreferrer">{t('admin.blog_posts.view_on_site')}</a> : null}
+          <a href={row.preview_url} target="_blank" rel="noreferrer">{t('admin.blog_posts.preview')}</a>
         </span>
       ),
     },
@@ -108,22 +109,22 @@ export function BlogPostsPage() {
   return (
     <Page>
       <PageHeader
-        title="Blog Posts"
+        title={t('admin.blog_posts.blog_posts')}
         subtitle="Posts appear on the public blog at /en/blog once they are published."
         actions={
           <span className="flex flex-wrap items-center gap-2">
-            {meta?.blog_url ? <a href={meta.blog_url} target="_blank" rel="noreferrer"><Button type="button" variant="secondary">View blog</Button></a> : null}
-            <PanelLink to="/admin-dashboard/blog-posts/create"><Button type="button" variant="primary">Write a post</Button></PanelLink>
+            {meta?.blog_url ? <a href={meta.blog_url} target="_blank" rel="noreferrer"><Button type="button" variant="secondary">{t('admin.blog_posts.view_blog')}</Button></a> : null}
+            <PanelLink to="/admin-dashboard/blog-posts/create"><Button type="button" variant="primary">{t('admin.blog_posts.write_a_post')}</Button></PanelLink>
           </span>
         }
       />
 
       <Toolbar
-        search={<SearchInput value={search} placeholder="Search by title" onChange={setSearch} />}
+        search={<SearchInput value={search} placeholder={t('admin.blog_posts.search_by_title')} onChange={setSearch} />}
         filters={
           <>
             <FilterSelect
-              label="Status"
+              label={t('admin.blog_posts.status')}
               value={status}
               options={[
                 { value: '', label: 'Status' },
@@ -134,7 +135,7 @@ export function BlogPostsPage() {
             />
             {options?.arabic_enabled ? (
               <FilterSelect
-                label="Language"
+                label={t('admin.blog_posts.language')}
                 value={locale}
                 options={[
                   { value: '', label: 'Language' },
@@ -145,7 +146,7 @@ export function BlogPostsPage() {
               />
             ) : null}
             <FilterSelect
-              label="Category"
+              label={t('admin.blog_posts.category')}
               value={category}
               options={[{ value: '', label: 'Category' }, ...(options?.categories ?? []).map((item) => ({ value: item.id, label: item.name }))]}
               onChange={(value) => { setCategory(value); setPage(1); }}
@@ -164,7 +165,7 @@ export function BlogPostsPage() {
             icon={NewspaperIcon}
             title={filtered ? 'No matching blog posts' : 'No blog posts yet'}
             description={filtered ? 'Try a different search or filter.' : 'Posts appear on the public blog at /en/blog once they are published.'}
-            actions={filtered ? undefined : <PanelLink to="/admin-dashboard/blog-posts/create"><Button type="button" variant="primary">Write your first post</Button></PanelLink>}
+            actions={filtered ? undefined : <PanelLink to="/admin-dashboard/blog-posts/create"><Button type="button" variant="primary">{t('admin.blog_posts.write_your_first_post')}</Button></PanelLink>}
           />
         }
       />
@@ -179,7 +180,7 @@ export function BlogPostsPage() {
           hasPrev={meta.current_page > 1}
           onNext={() => setPage(page + 1)}
           onPrev={() => setPage(Math.max(1, page - 1))}
-          label="posts"
+          label={t('admin.blog_posts.posts')}
           busy={list.isFetching}
         />
       ) : null}

@@ -22,6 +22,7 @@ import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { t } from '@/lib/i18n/t';
 
 type Edit = {
   owner_type: string;
@@ -57,25 +58,25 @@ export function TemplatesPage() {
   return (
     <Page>
       <PageHeader
-        title="Templates"
+        title={t('admin.templates.templates')}
         subtitle="Manage form templates for admin and therapist workflows."
-        actions={<Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => setOpen(true)}>Create template</Button>}
+        actions={<Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => setOpen(true)}>{t('admin.templates.create_template')}</Button>}
       />
       {rows.length === 0 && !list.isLoading ? (
-        <EmptyState icon={FileTextIcon} title="No templates yet" description="Click Create template to add the first form template." />
+        <EmptyState icon={FileTextIcon} title={t('admin.templates.no_templates_yet')} description={t('admin.templates.click_create_template_to_add_the_first_form')} />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label="Template library">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label={t('admin.templates.template_library')}>
           {rows.map((row) => (
             <Card
               key={row.id}
               title={(
                 <span className="flex flex-wrap items-center gap-2">
                   <span>{row.name}</span>
-                  {row.is_default ? <Badge tone="neutral">Default</Badge> : null}
+                  {row.is_default ? <Badge tone="neutral">{t('admin.templates.default')}</Badge> : null}
                 </span>
               )}
               subtitle={row.desc}
-              actions={<Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditing(row)}>Edit template</Button>}
+              actions={<Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditing(row)}>{t('admin.templates.edit_template')}</Button>}
             >
               <DescriptionList
                 columns={2}
@@ -90,8 +91,8 @@ export function TemplatesPage() {
           ))}
         </div>
       )}
-      <TemplateModal open={open} title="Create template" subtitle="Define ownership, type, and where this form template applies." options={options.data} initial={blank()} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); refresh(); }} />
-      <TemplateModal open={editing !== null} title="Edit template" subtitle="Update ownership, type, and where this form template applies." options={options.data} formId={editing?.id} initial={editing?.edit ?? blank()} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); }} />
+      <TemplateModal open={open} title={t('admin.templates.create_template')} subtitle="Define ownership, type, and where this form template applies." options={options.data} initial={blank()} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); refresh(); }} />
+      <TemplateModal open={editing !== null} title={t('admin.templates.edit_template')} subtitle="Update ownership, type, and where this form template applies." options={options.data} formId={editing?.id} initial={editing?.edit ?? blank()} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); }} />
     </Page>
   );
 }
@@ -128,36 +129,36 @@ function TemplateModal({ open, title, subtitle, options, formId, initial, onClos
       onSubmit={() => save.mutate()}
     >
       <div className="flex flex-col gap-4">
-        <SettingsSection title="Ownership">
+        <SettingsSection title={t('admin.templates.ownership')}>
           <div className="flex flex-col gap-3">
             <RadioGroup name={`${prefix}-owner`} value={fields.owner_type} options={[{ value: 'admin', label: 'Me (administrator)' }, { value: 'therapist', label: 'Therapist' }]} onChange={(value) => set(value === 'admin' ? { owner_type: value, therapist_id: '' } : { owner_type: value })} />
             {fields.owner_type === 'therapist' ? (
-              <Field id={`${prefix}-clinician`} label="Therapist" required error={errors.therapist_id}>
+              <Field id={`${prefix}-clinician`} label={t('admin.templates.therapist')} required error={errors.therapist_id}>
                 <Select id={`${prefix}-clinician`} required value={fields.therapist_id} onChange={(event) => set({ therapist_id: event.target.value })}>
-                  <option value="">Select an active therapist</option>
+                  <option value="">{t('admin.templates.select_an_active_therapist')}</option>
                   {(options?.therapists ?? []).map((therapist) => <option key={therapist.id} value={therapist.id}>{therapist.label}</option>)}
                 </Select>
               </Field>
             ) : null}
-            <p>Platform default: {fields.owner_type === 'admin' ? 'Yes (platform default)' : 'No (owned by clinician)'}</p>
+            <p>{t('admin.templates.platform_default')}{fields.owner_type === 'admin' ? 'Yes (platform default)' : 'No (owned by clinician)'}</p>
           </div>
         </SettingsSection>
-        <SettingsSection title="Details">
+        <SettingsSection title={t('admin.templates.details')}>
           <div className="flex flex-col gap-3">
-            <Field id={`${prefix}-name`} label="Name" required error={errors.name}>
+            <Field id={`${prefix}-name`} label={t('admin.templates.name')} required error={errors.name}>
               <Input id={`${prefix}-name`} required minLength={1} maxLength={255} value={fields.name} onChange={(event) => set({ name: event.target.value })} />
             </Field>
-            <Field id={`${prefix}-desc`} label="Description" required error={errors.desc}>
+            <Field id={`${prefix}-desc`} label={t('admin.templates.description')} required error={errors.desc}>
               <Textarea id={`${prefix}-desc`} required minLength={1} maxLength={5000} rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
             </Field>
-            <Field id={`${prefix}-type`} label="Type" required error={errors.type}>
+            <Field id={`${prefix}-type`} label={t('admin.templates.type')} required error={errors.type}>
               <Select id={`${prefix}-type`} required value={fields.type} onChange={(event) => set({ type: event.target.value })}>
-                <option value="">Select a type</option>
+                <option value="">{t('admin.templates.select_a_type')}</option>
                 {(options?.types ?? []).map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
               </Select>
             </Field>
-            <Checkbox checked={fields.applies_to_case} label="Case" onCheckedChange={(checked) => set({ applies_to_case: checked })} />
-            <Checkbox checked={fields.applies_to_session} label="Session" onCheckedChange={(checked) => set({ applies_to_session: checked })} />
+            <Checkbox checked={fields.applies_to_case} label={t('admin.templates.case')} onCheckedChange={(checked) => set({ applies_to_case: checked })} />
+            <Checkbox checked={fields.applies_to_session} label={t('admin.templates.session')} onCheckedChange={(checked) => set({ applies_to_session: checked })} />
             {errors.applies_to_case ? <p>{errors.applies_to_case}</p> : null}
           </div>
         </SettingsSection>

@@ -23,6 +23,7 @@ import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 type Guardian = { id: string; name: string; phone_display: string; relationship: string; edit: { first_name: string; last_name: string; phone: string; relationship: string } };
 type Detail = {
@@ -87,7 +88,7 @@ export function PatientDetailPage() {
     onError: (error) => toast({ title: 'Could not remove the guardian', body: axiosMessage(error), status: 'danger' }),
   });
 
-  if (id === '') return <Page><p>Patient not found.</p></Page>;
+  if (id === '') return <Page><p>{t('admin.patient_detail.patient_not_found')}</p></Page>;
 
   return (
     <Page>
@@ -100,9 +101,7 @@ export function PatientDetailPage() {
           <span className="flex flex-wrap items-center gap-3">
             <Switch checked={row.is_active} disabled={toggle.isPending} onChange={(checked) => toggle.mutate(checked)} label={row.is_active ? 'Account active' : 'Account disabled'} />
             {row.portal.can_send ? (
-              <Button variant="secondary" type="button" disabled={send.isPending} onClick={() => send.mutate()} busy={send.isPending} busyLabel="Sending…">
-                Send activation link
-              </Button>
+              <Button variant="secondary" type="button" disabled={send.isPending} onClick={() => send.mutate()} busy={send.isPending} busyLabel="Sending…">{t('admin.patient_detail.send_activation_link')}</Button>
             ) : null}
           </span>
         ) : null}
@@ -111,9 +110,9 @@ export function PatientDetailPage() {
       {row ? (
         <div className="grid gap-4 lg:grid-cols-2">
           <Card
-            title="Identity & contact"
+            title={t('admin.patient_detail.identity_contact')}
             subtitle="Admins can update all portal identity fields. Clinical data belongs to the therapist record."
-            actions={!editing ? <Button variant="secondary" type="button" onClick={() => setEditing(true)}>Edit</Button> : undefined}
+            actions={!editing ? <Button variant="secondary" type="button" onClick={() => setEditing(true)}>{t('admin.patient_detail.edit')}</Button> : undefined}
           >
             {editing ? (
               <IdentityForm row={row} onDone={() => { setEditing(false); refresh(); }} onCancel={() => setEditing(false)} />
@@ -138,7 +137,7 @@ export function PatientDetailPage() {
           </Card>
 
           <div className="flex flex-col gap-4">
-            <Card title="Assigned therapist">
+            <Card title={t('admin.patient_detail.assigned_therapist')}>
               <div className="flex flex-col gap-2" id="linked-clinicians">
                 {row.therapist ? (
                   row.therapist.id
@@ -146,11 +145,11 @@ export function PatientDetailPage() {
                     : <p>{row.therapist.name}</p>
                 ) : <p>—</p>}
                 {row.discipline ? <p>{row.discipline}</p> : null}
-                <p>Created {row.created_on ?? '—'}</p>
+                <p>{t('admin.patient_detail.created')}{row.created_on ?? '—'}</p>
               </div>
             </Card>
 
-            <Card title="Guardians">
+            <Card title={t('admin.patient_detail.guardians')}>
               {row.guardians.length === 0 ? <p>—</p> : null}
               <div className="flex flex-col gap-3">
                 {row.guardians.map((link) => (
@@ -158,8 +157,8 @@ export function PatientDetailPage() {
                     <p>{link.name} · {link.relationship}</p>
                     <p>{link.phone_display}</p>
                     <span className="flex flex-wrap items-center gap-2">
-                      <Button variant="secondary" type="button" onClick={() => setGuardian(link)}>Edit</Button>
-                      <Button variant="secondary" type="button" onClick={() => setRemoveId(link.id)}>Remove</Button>
+                      <Button variant="secondary" type="button" onClick={() => setGuardian(link)}>{t('admin.patient_detail.edit')}</Button>
+                      <Button variant="secondary" type="button" onClick={() => setRemoveId(link.id)}>{t('admin.patient_detail.remove')}</Button>
                     </span>
                   </div>
                 ))}
@@ -173,7 +172,7 @@ export function PatientDetailPage() {
         <GuardianModal patientId={id} guardian={guardian} countries={row.phone_countries} onClose={() => setGuardian(null)} onDone={refresh} />
       ) : null}
       <ConfirmModal
-        title="Remove guardian?"
+        title={t('admin.patient_detail.remove_guardian')}
         dialogId="remove-guardian"
         open={removeId !== null}
         locked={remove.isPending}
@@ -185,7 +184,7 @@ export function PatientDetailPage() {
         confirmDisabled={remove.isPending}
         variant="danger"
       >
-        <p>Remove this guardian relationship?</p>
+        <p>{t('admin.patient_detail.remove_this_guardian_relationship')}</p>
       </ConfirmModal>
     </Page>
   );
@@ -209,33 +208,33 @@ function IdentityForm({ row, onDone, onCancel }: { row: Detail; onDone: () => vo
   return (
     <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
       <div className="grid gap-3 md:grid-cols-2">
-        <Field id="edit-first-name" label="First name" error={errors.first_name}><Input id="edit-first-name" value={fields.first_name} onChange={(event) => set('first_name', event.target.value)} /></Field>
-        <Field id="edit-last-name" label="Last name" error={errors.last_name}><Input id="edit-last-name" value={fields.last_name} onChange={(event) => set('last_name', event.target.value)} /></Field>
-        <Field id="edit-middle-name" label="Middle name" error={errors.middle_name}><Input id="edit-middle-name" value={fields.middle_name} onChange={(event) => set('middle_name', event.target.value)} /></Field>
-        <Field id="edit-dob" label="Date of birth" error={errors.date_of_birth}><DatePicker id="edit-dob" value={fields.date_of_birth} onChange={(value) => set('date_of_birth', value)} /></Field>
-        <Field id="edit-gender" label="Gender" error={errors.gender}>
+        <Field id="edit-first-name" label={t('admin.patient_detail.first_name')} error={errors.first_name}><Input id="edit-first-name" value={fields.first_name} onChange={(event) => set('first_name', event.target.value)} /></Field>
+        <Field id="edit-last-name" label={t('admin.patient_detail.last_name')} error={errors.last_name}><Input id="edit-last-name" value={fields.last_name} onChange={(event) => set('last_name', event.target.value)} /></Field>
+        <Field id="edit-middle-name" label={t('admin.patient_detail.middle_name')} error={errors.middle_name}><Input id="edit-middle-name" value={fields.middle_name} onChange={(event) => set('middle_name', event.target.value)} /></Field>
+        <Field id="edit-dob" label={t('admin.patient_detail.date_of_birth')} error={errors.date_of_birth}><DatePicker id="edit-dob" value={fields.date_of_birth} onChange={(value) => set('date_of_birth', value)} /></Field>
+        <Field id="edit-gender" label={t('admin.patient_detail.gender')} error={errors.gender}>
           <Select id="edit-gender" value={fields.gender} onChange={(event) => set('gender', event.target.value)}>
             <option value="">—</option>
-            <option value="male">Male</option>
-            <option value="female">Female</option>
+            <option value="male">{t('admin.patient_detail.male')}</option>
+            <option value="female">{t('admin.patient_detail.female')}</option>
           </Select>
         </Field>
-        <Field id="edit-email" label="Email" error={errors.email}><Input id="edit-email" type="email" value={fields.email} onChange={(event) => set('email', event.target.value)} /></Field>
-        <Field id="edit-phone" label="Phone" error={errors.phone}><PhoneCountryInput id="edit-phone" options={row.phone_countries} value={fields.phone} onChange={(phone) => set('phone', phone)} error={errors.phone} /></Field>
-        <Field id="edit-nationality" label="Nationality" error={errors.nationality}><Input id="edit-nationality" value={fields.nationality} onChange={(event) => set('nationality', event.target.value)} /></Field>
-        <Field id="edit-blood-type" label="Blood type" error={errors.blood_type}>
+        <Field id="edit-email" label={t('admin.patient_detail.email')} error={errors.email}><Input id="edit-email" type="email" value={fields.email} onChange={(event) => set('email', event.target.value)} /></Field>
+        <Field id="edit-phone" label={t('admin.patient_detail.phone')} error={errors.phone}><PhoneCountryInput id="edit-phone" options={row.phone_countries} value={fields.phone} onChange={(phone) => set('phone', phone)} error={errors.phone} /></Field>
+        <Field id="edit-nationality" label={t('admin.patient_detail.nationality')} error={errors.nationality}><Input id="edit-nationality" value={fields.nationality} onChange={(event) => set('nationality', event.target.value)} /></Field>
+        <Field id="edit-blood-type" label={t('admin.patient_detail.blood_type')} error={errors.blood_type}>
           <Select id="edit-blood-type" value={fields.blood_type} onChange={(event) => set('blood_type', event.target.value)}>
             <option value="">—</option>
             {row.blood_types.map((type) => <option key={type} value={type}>{type}</option>)}
           </Select>
         </Field>
-        <Field id="edit-address" label="Address" error={errors.address}><Input id="edit-address" value={fields.address} onChange={(event) => set('address', event.target.value)} /></Field>
-        <Field id="edit-password" label="New password" error={errors.password}><Input id="edit-password" type="password" value={fields.password} onChange={(event) => set('password', event.target.value)} /></Field>
-        <Field id="edit-password-confirmation" label="Confirm password" error={errors.password_confirmation}><Input id="edit-password-confirmation" type="password" value={fields.password_confirmation} onChange={(event) => set('password_confirmation', event.target.value)} /></Field>
+        <Field id="edit-address" label={t('admin.patient_detail.address')} error={errors.address}><Input id="edit-address" value={fields.address} onChange={(event) => set('address', event.target.value)} /></Field>
+        <Field id="edit-password" label={t('admin.patient_detail.new_password')} error={errors.password}><Input id="edit-password" type="password" value={fields.password} onChange={(event) => set('password', event.target.value)} /></Field>
+        <Field id="edit-password-confirmation" label={t('admin.patient_detail.confirm_password')} error={errors.password_confirmation}><Input id="edit-password-confirmation" type="password" value={fields.password_confirmation} onChange={(event) => set('password_confirmation', event.target.value)} /></Field>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" type="button" onClick={onCancel}>Cancel</Button>
-        <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save changes</Button>
+        <Button variant="secondary" type="button" onClick={onCancel}>{t('admin.patient_detail.cancel')}</Button>
+        <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('admin.patient_detail.save_changes')}</Button>
       </div>
     </form>
   );
@@ -250,7 +249,7 @@ function GuardianModal({ patientId, guardian, countries, onClose, onDone }: { pa
   });
   return (
     <FormModal
-      title="Edit guardian"
+      title={t('admin.patient_detail.edit_guardian')}
       dialogId="edit-guardian"
       open
       locked={save.isPending}
@@ -261,10 +260,10 @@ function GuardianModal({ patientId, guardian, countries, onClose, onDone }: { pa
       onSubmit={() => save.mutate()}
     >
       <div className="flex flex-col gap-3">
-        <Field id="g-first" label="First name"><Input id="g-first" value={fields.first_name} onChange={(event) => setFields({ ...fields, first_name: event.target.value })} /></Field>
-        <Field id="g-last" label="Last name"><Input id="g-last" value={fields.last_name} onChange={(event) => setFields({ ...fields, last_name: event.target.value })} /></Field>
-        <Field id="g-phone" label="Phone"><PhoneCountryInput id="g-phone" options={countries} value={fields.phone} onChange={(phone) => setFields({ ...fields, phone })} /></Field>
-        <Field id="g-rel" label="Relationship"><Input id="g-rel" value={fields.relationship} onChange={(event) => setFields({ ...fields, relationship: event.target.value })} /></Field>
+        <Field id="g-first" label={t('admin.patient_detail.first_name')}><Input id="g-first" value={fields.first_name} onChange={(event) => setFields({ ...fields, first_name: event.target.value })} /></Field>
+        <Field id="g-last" label={t('admin.patient_detail.last_name')}><Input id="g-last" value={fields.last_name} onChange={(event) => setFields({ ...fields, last_name: event.target.value })} /></Field>
+        <Field id="g-phone" label={t('admin.patient_detail.phone')}><PhoneCountryInput id="g-phone" options={countries} value={fields.phone} onChange={(phone) => setFields({ ...fields, phone })} /></Field>
+        <Field id="g-rel" label={t('admin.patient_detail.relationship')}><Input id="g-rel" value={fields.relationship} onChange={(event) => setFields({ ...fields, relationship: event.target.value })} /></Field>
       </div>
     </FormModal>
   );

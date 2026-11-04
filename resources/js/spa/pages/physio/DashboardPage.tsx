@@ -20,6 +20,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
+import { t } from '@/lib/i18n/t';
 
 type ScheduleRow = {
   id: string;
@@ -64,40 +65,40 @@ export function PhysioDashboardPage() {
     <Page>
       <PageHeader title={data?.greeting ?? 'Welcome back'} subtitle="Ready to help your patients today?" />
       <StatGrid>
-        <StatCard label="Today's appointments" value={(data?.stats.today ?? 0).toLocaleString()} delta="All statuses" icon={<CalendarDaysIcon />} />
-        <StatCard label="Upcoming sessions" value={(data?.stats.remaining_week ?? 0).toLocaleString()} delta="This week" tone="success" icon={<ClockIcon />} />
-        <StatCard label="Open cases" value={(data?.stats.open_cases ?? 0).toLocaleString()} delta="Under your care" icon={<UsersIcon />} />
+        <StatCard label={t('physio.dashboard_page.today_s_appointments')} value={(data?.stats.today ?? 0).toLocaleString()} delta="All statuses" icon={<CalendarDaysIcon />} />
+        <StatCard label={t('physio.dashboard_page.upcoming_sessions')} value={(data?.stats.remaining_week ?? 0).toLocaleString()} delta="This week" tone="success" icon={<ClockIcon />} />
+        <StatCard label={t('physio.dashboard_page.open_cases')} value={(data?.stats.open_cases ?? 0).toLocaleString()} delta="Under your care" icon={<UsersIcon />} />
       </StatGrid>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card
-          title="Today's schedule"
+          title={t('physio.dashboard_page.today_s_schedule')}
           subtitle="Appointments for today."
-          actions={data?.schedule.has_more ? <PanelLink to="/physio-dashboard/appointments">View all</PanelLink> : undefined}
+          actions={data?.schedule.has_more ? <PanelLink to="/physio-dashboard/appointments">{t('physio.dashboard_page.view_all')}</PanelLink> : undefined}
         >
-          {data?.schedule.next ? <p>Next: <strong>{data.schedule.next.time} · {data.schedule.next.name}</strong></p> : null}
-          {data?.schedule.done_for_today ? <p>No upcoming appointments left today.</p> : null}
+          {data?.schedule.next ? <p>{t('physio.dashboard_page.next')}<strong>{data.schedule.next.time} · {data.schedule.next.name}</strong></p> : null}
+          {data?.schedule.done_for_today ? <p>{t('physio.dashboard_page.no_upcoming_appointments_left_today')}</p> : null}
           {data && data.schedule.rows.length === 0 ? (
-            <EmptyState title="No appointments today" description="Your schedule is clear for today." size="compact" icon={CalendarDaysIcon} />
+            <EmptyState title={t('physio.dashboard_page.no_appointments_today')} description={t('physio.dashboard_page.your_schedule_is_clear_for_today')} size="compact" icon={CalendarDaysIcon} />
           ) : (
-            <List label="Today's appointments">
+            <List label={t('physio.dashboard_page.today_s_appointments')}>
               {data?.schedule.rows.map((row) => (
                 <ListRow key={row.id} title={row.name} meta={`${row.time} · ${row.type_label}`} trailing={<Badge>{row.status_label}</Badge>} />
               ))}
             </List>
           )}
         </Card>
-        <Card title="Pending follow-ups" subtitle="Open cases without a session in more than 30 days.">
+        <Card title={t('physio.dashboard_page.pending_follow_ups')} subtitle="Open cases without a session in more than 30 days.">
           {data && data.follow_ups.length === 0 ? (
-            <EmptyState title="No pending follow-ups" description="Every open case has a recent session." size="compact" icon={CircleCheckIcon} />
+            <EmptyState title={t('physio.dashboard_page.no_pending_follow_ups')} description={t('physio.dashboard_page.every_open_case_has_a_recent_session')} size="compact" icon={CircleCheckIcon} />
           ) : (
-            <List label="Pending follow-ups">
+            <List label={t('physio.dashboard_page.pending_follow_ups')}>
               {data?.follow_ups.map((followUp) => (
                 <ListRow
                   key={followUp.case_id}
                   leading={<Avatar fallback={followUp.initials.toUpperCase()} />}
                   title={<PanelLink to={`/physio-dashboard/patients/case?patient_id=${encodeURIComponent(followUp.patient_id)}&case_id=${encodeURIComponent(followUp.case_id)}`}>{followUp.patient_name}</PanelLink>}
                   meta={`${followUp.case_title} · ${followUp.last_session_date ? `Last session ${followUp.last_session_date}` : 'No sessions recorded'}`}
-                  trailing={<Badge tone={followUp.last_session_date === null ? 'danger' : 'warning'}>{followUp.last_session_date === null ? <><CircleAlertIcon /> Never</> : `${followUp.days_since_last_session} days ago`}</Badge>}
+                  trailing={<Badge tone={followUp.last_session_date === null ? 'danger' : 'warning'}>{followUp.last_session_date === null ? <><CircleAlertIcon />{t('physio.dashboard_page.never')}</> : `${followUp.days_since_last_session} days ago`}</Badge>}
                 />
               ))}
             </List>
@@ -105,28 +106,28 @@ export function PhysioDashboardPage() {
         </Card>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Quick actions" subtitle="Jump to common tasks.">
-          <List label="Quick actions">
-            <ListRow leading={<UserPlusIcon />} title={<PanelLink to="/physio-dashboard/patients">Add patient</PanelLink>} />
-            <ListRow leading={<CalendarIcon />} title={<PanelLink to="/physio-dashboard/appointments">Schedule appointment</PanelLink>} />
-            <ListRow leading={<BellIcon />} title={<PanelLink to="/physio-dashboard/notifications">Notifications</PanelLink>} />
+        <Card title={t('physio.dashboard_page.quick_actions')} subtitle="Jump to common tasks.">
+          <List label={t('physio.dashboard_page.quick_actions')}>
+            <ListRow leading={<UserPlusIcon />} title={<PanelLink to="/physio-dashboard/patients">{t('physio.dashboard_page.add_patient')}</PanelLink>} />
+            <ListRow leading={<CalendarIcon />} title={<PanelLink to="/physio-dashboard/appointments">{t('physio.dashboard_page.schedule_appointment')}</PanelLink>} />
+            <ListRow leading={<BellIcon />} title={<PanelLink to="/physio-dashboard/notifications">{t('physio.dashboard_page.notifications')}</PanelLink>} />
           </List>
         </Card>
         <Card
-          title="Recent patients"
+          title={t('physio.dashboard_page.recent_patients')}
           subtitle="Patients you've seen recently."
-          actions={data?.recent_patients.has_more ? <PanelLink to="/physio-dashboard/patients">View all</PanelLink> : undefined}
+          actions={data?.recent_patients.has_more ? <PanelLink to="/physio-dashboard/patients">{t('physio.dashboard_page.view_all')}</PanelLink> : undefined}
         >
           {data && data.recent_patients.rows.length === 0 ? (
-            <EmptyState title="No patients yet" description="Add your first patient to get started." size="compact" icon={UsersIcon} actions={<PanelLink to="/physio-dashboard/patients">Add your first patient</PanelLink>} />
+            <EmptyState title={t('physio.dashboard_page.no_patients_yet')} description={t('physio.dashboard_page.add_your_first_patient_to_get_started')} size="compact" icon={UsersIcon} actions={<PanelLink to="/physio-dashboard/patients">{t('physio.dashboard_page.add_your_first_patient')}</PanelLink>} />
           ) : (
-            <List label="Recent patients">
+            <List label={t('physio.dashboard_page.recent_patients')}>
               {data?.recent_patients.rows.map((patient) => (
                 <ListRow
                   key={patient.id}
                   leading={<Avatar fallback={patient.initials} />}
                   title={patient.name}
-                  trailing={<PanelLink to={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patient.id)}`}>View</PanelLink>}
+                  trailing={<PanelLink to={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patient.id)}`}>{t('physio.dashboard_page.view')}</PanelLink>}
                 />
               ))}
             </List>

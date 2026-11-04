@@ -16,6 +16,7 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Stack } from '@/components/common/layout/layout';
 import { PatientRecordNav } from './PatientRecordNav';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 type Named = { id: string; name: string; since: string | null; since_label: string | null; notes: string | null };
 type Rehab = { id: string; condition: string; treatment_type: string | null; duration: string | null; clinic: string | null; notes: string | null };
@@ -81,16 +82,16 @@ export function MedicalHistoryPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.physio.medicalHistory(patientId) });
 
   if (patientId === '') {
-    return <p>Choose a patient.</p>;
+    return <p>{t('physio.patients_medical_history_page.choose_a_patient')}</p>;
   }
 
   return (
     <Page>
       <Stack gap="6">
         <PatientRecordNav patientId={patientId} current="history" />
-        <PageHeader title="Health Profile" subtitle={data?.name || 'Medical history'} />
+        <PageHeader title={t('physio.patients_medical_history_page.health_profile')} subtitle={data?.name || 'Medical history'} />
         <div className="flex flex-col gap-4">
-      <nav role="tablist" aria-label="Medical history sections">
+      <nav role="tablist" aria-label={t('physio.patients_medical_history_page.medical_history_sections')}>
         {TABS.map((item) => (
           <Button variant="secondary"
             key={item.id}
@@ -206,8 +207,8 @@ function NamedSection({
               <tr>
                 <th>#</th>
                 <th>{nameLabel}</th>
-                <th>Since</th>
-                <th>Notes</th>
+                <th>{t('physio.patients_medical_history_page.since')}</th>
+                <th>{t('physio.patients_medical_history_page.notes')}</th>
                 <th />
               </tr>
             </thead>
@@ -219,11 +220,11 @@ function NamedSection({
                 <EditNamedRow key={row.id} index={index + 1} form={form} setForm={setForm} errors={errors} names={editFields} busy={save.isPending} onSave={() => save.mutate()} onCancel={() => { setEditing(null); setErrors({}); }} />
               ) : deleting === row.id ? (
                 <tr key={row.id}>
-                  <td colSpan={4}>Delete this record? This cannot be undone.</td>
+                  <td colSpan={4}>{t('physio.patients_medical_history_page.delete_this_record_this_cannot_be_undone')}</td>
                   <td>
                     <div>
-                      <Button variant="danger" type="button" onClick={() => remove.mutate(row.id)} busy={remove.isPending} busyLabel="Deleting…">Delete</Button>
-                      <Button variant="ghost" type="button" onClick={() => setDeleting(null)}>Cancel</Button>
+                      <Button variant="danger" type="button" onClick={() => remove.mutate(row.id)} busy={remove.isPending} busyLabel="Deleting…">{t('physio.patients_medical_history_page.delete')}</Button>
+                      <Button variant="ghost" type="button" onClick={() => setDeleting(null)}>{t('physio.patients_medical_history_page.cancel')}</Button>
                     </div>
                   </td>
                 </tr>
@@ -231,9 +232,9 @@ function NamedSection({
                 <tr key={row.id}>
                   <td data-label="#">{index + 1}</td>
                   <td data-label={nameLabel}>{row.name}</td>
-                  <td data-label="Since">{row.since_label ?? '—'}</td>
-                  <td data-label="Notes">{row.notes ? <span title={row.notes}>{row.notes}</span> : <span>—</span>}</td>
-                  <td data-label="Actions">
+                  <td data-label={t('physio.patients_medical_history_page.since')}>{row.since_label ?? '—'}</td>
+                  <td data-label={t('physio.patients_medical_history_page.notes')}>{row.notes ? <span title={row.notes}>{row.notes}</span> : <span>—</span>}</td>
+                  <td data-label={t('physio.patients_medical_history_page.actions')}>
                     <div>
                       <Button variant="secondary" type="button" aria-label={`Edit ${row.name}`} onClick={() => { setEditing(row.id); setAdding(false); setForm({ name: row.name, since: row.since ?? '', notes: row.notes ?? '' }); }}><PencilIcon /></Button>
                       <Button variant="danger" type="button" aria-label={`Delete ${row.name}`} onClick={() => setDeleting(row.id)}><Trash2Icon /></Button>
@@ -268,7 +269,7 @@ function EditNamedRow({ index, form, setForm, errors, names, busy, onSave, onCan
       <td>{index}</td>
       <td>
         <div>
-          <Input type="text" value={form.name} placeholder="Name" onChange={(event) => setForm({ ...form, name: event.target.value })} />
+          <Input type="text" value={form.name} placeholder={t('physio.patients_medical_history_page.name')} onChange={(event) => setForm({ ...form, name: event.target.value })} />
           <FieldError errors={errors} name={names[0]} />
         </div>
       </td>
@@ -277,13 +278,13 @@ function EditNamedRow({ index, form, setForm, errors, names, busy, onSave, onCan
         <FieldError errors={errors} name={names[1]} />
       </td>
       <td>
-        <Textarea rows={3} value={form.notes} placeholder="Notes" onChange={(event) => setForm({ ...form, notes: event.target.value })} />
+        <Textarea rows={3} value={form.notes} placeholder={t('physio.patients_medical_history_page.notes')} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
         <FieldError errors={errors} name={names[2]} />
       </td>
       <td>
         <div>
-          <Button variant="primary" type="button" onClick={onSave} busy={busy} busyLabel="Saving…">Save</Button>
-          <Button variant="ghost" type="button" onClick={onCancel}>Cancel</Button>
+          <Button variant="primary" type="button" onClick={onSave} busy={busy} busyLabel="Saving…">{t('physio.patients_medical_history_page.save')}</Button>
+          <Button variant="ghost" type="button" onClick={onCancel}>{t('physio.patients_medical_history_page.cancel')}</Button>
         </div>
       </td>
     </tr>
@@ -316,31 +317,31 @@ function RehabSection({ rows, patientId, onSaved }: { rows: Rehab[]; patientId: 
   return (
     <SectionShell id="rehab" heading="Previous Rehabilitation" addLabel="+ Add record" onAdd={() => { setAdding(true); setEditing(null); setForm({ condition: '', treatment: '', duration: '', clinic: '', notes: '' }); }}>
       <table>
-        <thead><tr><th>#</th><th>Condition</th><th>Treatment type</th><th>Duration</th><th>Clinic / facility</th><th>Notes</th><th /></tr></thead>
+        <thead><tr><th>#</th><th>{t('physio.patients_medical_history_page.condition')}</th><th>{t('physio.patients_medical_history_page.treatment_type')}</th><th>{t('physio.patients_medical_history_page.duration')}</th><th>{t('physio.patients_medical_history_page.clinic_facility')}</th><th>{t('physio.patients_medical_history_page.notes')}</th><th /></tr></thead>
         <tbody>
           {(adding || editing) && (
             <tr>
               <td />
-              <td><Input value={form.condition} placeholder="Condition *" onChange={(event) => setForm({ ...form, condition: event.target.value })} /><FieldError errors={errors} name={editing ? 'editForm_condition' : 'form_condition'} /></td>
-              <td><Input value={form.treatment} placeholder="Treatment type" onChange={(event) => setForm({ ...form, treatment: event.target.value })} /></td>
-              <td><Input value={form.duration} placeholder="Duration" onChange={(event) => setForm({ ...form, duration: event.target.value })} /></td>
-              <td><Input value={form.clinic} placeholder="Clinic / facility" onChange={(event) => setForm({ ...form, clinic: event.target.value })} /></td>
-              <td><Textarea rows={3} value={form.notes} placeholder="Notes" onChange={(event) => setForm({ ...form, notes: event.target.value })} /></td>
+              <td><Input value={form.condition} placeholder={t('physio.patients_medical_history_page.condition_2')} onChange={(event) => setForm({ ...form, condition: event.target.value })} /><FieldError errors={errors} name={editing ? 'editForm_condition' : 'form_condition'} /></td>
+              <td><Input value={form.treatment} placeholder={t('physio.patients_medical_history_page.treatment_type')} onChange={(event) => setForm({ ...form, treatment: event.target.value })} /></td>
+              <td><Input value={form.duration} placeholder={t('physio.patients_medical_history_page.duration')} onChange={(event) => setForm({ ...form, duration: event.target.value })} /></td>
+              <td><Input value={form.clinic} placeholder={t('physio.patients_medical_history_page.clinic_facility')} onChange={(event) => setForm({ ...form, clinic: event.target.value })} /></td>
+              <td><Textarea rows={3} value={form.notes} placeholder={t('physio.patients_medical_history_page.notes')} onChange={(event) => setForm({ ...form, notes: event.target.value })} /></td>
               <td><RowSave busy={save.isPending} onSave={() => save.mutate()} onCancel={() => { setAdding(false); setEditing(null); }} /></td>
             </tr>
           )}
           {rows.map((row, index) => (
             <tr key={row.id}>
               <td data-label="#">{index + 1}</td>
-              <td data-label="Condition">{row.condition}</td>
-              <td data-label="Treatment type">{row.treatment_type ?? '—'}</td>
-              <td data-label="Duration">{row.duration ?? '—'}</td>
-              <td data-label="Clinic / facility">{row.clinic ?? '—'}</td>
-              <td data-label="Notes">{row.notes ?? '—'}</td>
+              <td data-label={t('physio.patients_medical_history_page.condition')}>{row.condition}</td>
+              <td data-label={t('physio.patients_medical_history_page.treatment_type')}>{row.treatment_type ?? '—'}</td>
+              <td data-label={t('physio.patients_medical_history_page.duration')}>{row.duration ?? '—'}</td>
+              <td data-label={t('physio.patients_medical_history_page.clinic_facility')}>{row.clinic ?? '—'}</td>
+              <td data-label={t('physio.patients_medical_history_page.notes')}>{row.notes ?? '—'}</td>
               <td><RowActions label={row.condition} onEdit={() => { setEditing(row.id); setAdding(false); setForm({ condition: row.condition, treatment: row.treatment_type ?? '', duration: row.duration ?? '', clinic: row.clinic ?? '', notes: row.notes ?? '' }); }} onDelete={() => remove.mutate(row.id)} /></td>
             </tr>
           ))}
-          {rows.length === 0 && !adding && <tr><td colSpan={7}><EmptyState title="No rehab records yet" size="compact" /></td></tr>}
+          {rows.length === 0 && !adding && <tr><td colSpan={7}><EmptyState title={t('physio.patients_medical_history_page.no_rehab_records_yet')} size="compact" /></td></tr>}
         </tbody>
       </table>
     </SectionShell>
@@ -373,15 +374,15 @@ function SurgicalSection({ rows, patientId, onSaved }: { rows: Surgery[]; patien
   return (
     <SectionShell id="surgical" heading="Surgical History" addLabel="+ Add record" onAdd={() => { setAdding(true); setEditing(null); setForm({ name: '', date: '', hospital: '', surgeon: '', notes: '' }); }}>
       <table>
-        <thead><tr><th>#</th><th>Surgery</th><th>Date</th><th>Hospital</th><th>Surgeon</th><th>Notes</th><th /></tr></thead>
+        <thead><tr><th>#</th><th>{t('physio.patients_medical_history_page.surgery')}</th><th>{t('physio.patients_medical_history_page.date')}</th><th>{t('physio.patients_medical_history_page.hospital')}</th><th>{t('physio.patients_medical_history_page.surgeon')}</th><th>{t('physio.patients_medical_history_page.notes')}</th><th /></tr></thead>
         <tbody>
           {(adding || editing) && (
             <tr>
               <td />
-              <td><Input value={form.name} placeholder="Surgery name *" onChange={(event) => setForm({ ...form, name: event.target.value })} /><FieldError errors={errors} name={editing ? 'editForm_surgery_name' : 'form_surgery_name'} /></td>
+              <td><Input value={form.name} placeholder={t('physio.patients_medical_history_page.surgery_name')} onChange={(event) => setForm({ ...form, name: event.target.value })} /><FieldError errors={errors} name={editing ? 'editForm_surgery_name' : 'form_surgery_name'} /></td>
               <td><DatePicker value={form.date} onChange={(value) => setForm({ ...form, date: value })} /></td>
-              <td><Input value={form.hospital} placeholder="Hospital" onChange={(event) => setForm({ ...form, hospital: event.target.value })} /></td>
-              <td><Input value={form.surgeon} placeholder="Surgeon" onChange={(event) => setForm({ ...form, surgeon: event.target.value })} /></td>
+              <td><Input value={form.hospital} placeholder={t('physio.patients_medical_history_page.hospital')} onChange={(event) => setForm({ ...form, hospital: event.target.value })} /></td>
+              <td><Input value={form.surgeon} placeholder={t('physio.patients_medical_history_page.surgeon')} onChange={(event) => setForm({ ...form, surgeon: event.target.value })} /></td>
               <td><Textarea rows={3} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} /></td>
               <td><RowSave busy={save.isPending} onSave={() => save.mutate()} onCancel={() => { setAdding(false); setEditing(null); }} /></td>
             </tr>
@@ -397,7 +398,7 @@ function SurgicalSection({ rows, patientId, onSaved }: { rows: Surgery[]; patien
               <td><RowActions label={row.name} onEdit={() => { setEditing(row.id); setAdding(false); setForm({ name: row.name, date: row.date ?? '', hospital: row.hospital ?? '', surgeon: row.surgeon ?? '', notes: row.notes ?? '' }); }} onDelete={() => remove.mutate(row.id)} /></td>
             </tr>
           ))}
-          {rows.length === 0 && !adding && <tr><td colSpan={7}><EmptyState title="No surgical records yet" size="compact" /></td></tr>}
+          {rows.length === 0 && !adding && <tr><td colSpan={7}><EmptyState title={t('physio.patients_medical_history_page.no_surgical_records_yet')} size="compact" /></td></tr>}
         </tbody>
       </table>
     </SectionShell>
@@ -430,14 +431,14 @@ function MedicationSection({ rows, patientId, onSaved }: { rows: Medication[]; p
   return (
     <SectionShell id="medications" heading="Chronic medication" addLabel="+ Add medication" onAdd={() => { setAdding(true); setEditing(null); setForm({ name: '', dosage: '', frequency: '', start: '', end: '' }); }}>
       <table>
-        <thead><tr><th>#</th><th>Chronic medication</th><th>Dosage</th><th>Frequency</th><th>Start</th><th>End</th><th /></tr></thead>
+        <thead><tr><th>#</th><th>{t('physio.patients_medical_history_page.chronic_medication')}</th><th>{t('physio.patients_medical_history_page.dosage')}</th><th>{t('physio.patients_medical_history_page.frequency')}</th><th>{t('physio.patients_medical_history_page.start')}</th><th>{t('physio.patients_medical_history_page.end')}</th><th /></tr></thead>
         <tbody>
           {(adding || editing) && (
             <tr>
               <td />
-              <td><Input value={form.name} placeholder="Chronic medication name *" onChange={(event) => setForm({ ...form, name: event.target.value })} /><FieldError errors={errors} name={editing ? 'medEditForm_name' : 'medForm_name'} /></td>
-              <td><Input value={form.dosage} placeholder="Dosage" onChange={(event) => setForm({ ...form, dosage: event.target.value })} /></td>
-              <td><Input value={form.frequency} placeholder="Frequency" onChange={(event) => setForm({ ...form, frequency: event.target.value })} /></td>
+              <td><Input value={form.name} placeholder={t('physio.patients_medical_history_page.chronic_medication_name')} onChange={(event) => setForm({ ...form, name: event.target.value })} /><FieldError errors={errors} name={editing ? 'medEditForm_name' : 'medForm_name'} /></td>
+              <td><Input value={form.dosage} placeholder={t('physio.patients_medical_history_page.dosage')} onChange={(event) => setForm({ ...form, dosage: event.target.value })} /></td>
+              <td><Input value={form.frequency} placeholder={t('physio.patients_medical_history_page.frequency')} onChange={(event) => setForm({ ...form, frequency: event.target.value })} /></td>
               <td><DatePicker value={form.start} onChange={(value) => setForm({ ...form, start: value })} /></td>
               <td><DatePicker value={form.end} onChange={(value) => setForm({ ...form, end: value })} /><FieldError errors={errors} name={editing ? 'medEditForm_end_date' : 'medForm_end_date'} /></td>
               <td><RowSave busy={save.isPending} onSave={() => save.mutate()} onCancel={() => { setAdding(false); setEditing(null); }} /></td>
@@ -454,7 +455,7 @@ function MedicationSection({ rows, patientId, onSaved }: { rows: Medication[]; p
               <td><RowActions label={row.name} onEdit={() => { setEditing(row.id); setAdding(false); setForm({ name: row.name, dosage: row.dosage ?? '', frequency: row.frequency ?? '', start: row.start_date ?? '', end: row.end_date ?? '' }); }} onDelete={() => remove.mutate(row.id)} /></td>
             </tr>
           ))}
-          {rows.length === 0 && !adding && <tr><td colSpan={7}><EmptyState title="No medications yet" description="Chronic medication records will appear here." size="compact" /></td></tr>}
+          {rows.length === 0 && !adding && <tr><td colSpan={7}><EmptyState title={t('physio.patients_medical_history_page.no_medications_yet')} description={t('physio.patients_medical_history_page.chronic_medication_records_will_appear_here')} size="compact" /></td></tr>}
         </tbody>
       </table>
     </SectionShell>
@@ -504,35 +505,35 @@ function DocumentsSection({ rows, categories, patientId, onSaved }: { rows: Docu
     <div id="history-panel-documents" role="tabpanel">
       <div>
         <div>
-          <p>Documents</p>
-          <Button variant="primary" type="button" onClick={() => setOpen(true)}>+ Upload</Button>
+          <p>{t('physio.patients_medical_history_page.documents')}</p>
+          <Button variant="primary" type="button" onClick={() => setOpen(true)}>{t('physio.patients_medical_history_page.upload')}</Button>
         </div>
         {open && (
           <form onSubmit={(event) => upload.mutate(event)}>
             <Input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
             <FieldError errors={errors} name="uploadFile" />
             <Select value={category} onChange={(event) => setCategory(event.target.value)}>
-              <option value="">Category</option>
+              <option value="">{t('physio.patients_medical_history_page.category')}</option>
               {categories.map((item) => <option key={item} value={item}>{item}</option>)}
             </Select>
             <FieldError errors={errors} name="uploadCategory" />
             <div>
-              <Button variant="primary" type="submit" busy={upload.isPending} busyLabel="Uploading…">Upload</Button>
-              <Button variant="ghost" type="button" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button variant="primary" type="submit" busy={upload.isPending} busyLabel="Uploading…">{t('physio.patients_medical_history_page.upload_2')}</Button>
+              <Button variant="ghost" type="button" onClick={() => setOpen(false)}>{t('physio.patients_medical_history_page.cancel')}</Button>
             </div>
           </form>
         )}
-        {rows.length === 0 ? <EmptyState title="No documents uploaded yet." /> : (
+        {rows.length === 0 ? <EmptyState title={t('physio.patients_medical_history_page.no_documents_uploaded_yet')} /> : (
           <div>
             <table>
-              <thead><tr><th>File</th><th>Category</th><th>Type</th><th>Size</th><th>Date</th><th /></tr></thead>
+              <thead><tr><th>{t('physio.patients_medical_history_page.file')}</th><th>{t('physio.patients_medical_history_page.category')}</th><th>{t('physio.patients_medical_history_page.type')}</th><th>{t('physio.patients_medical_history_page.size')}</th><th>{t('physio.patients_medical_history_page.date')}</th><th /></tr></thead>
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
                     <td>{editing?.id === row.id ? <Input value={stem} onChange={(event) => setStem(event.target.value)} /> : row.file_name}</td>
                     <td>{editing?.id === row.id ? (
                       <Select value={editCategory} onChange={(event) => setEditCategory(event.target.value)}>
-                        <option value="">Category</option>
+                        <option value="">{t('physio.patients_medical_history_page.category')}</option>
                         {categories.map((item) => <option key={item} value={item}>{item}</option>)}
                       </Select>
                     ) : (row.category ?? '—')}</td>
@@ -578,8 +579,8 @@ function SectionShell({ id, heading, addLabel, onAdd, children }: { id: string; 
 function RowSave({ busy, onSave, onCancel }: { busy: boolean; onSave: () => void; onCancel: () => void }) {
   return (
     <div>
-      <Button variant="primary" type="button" onClick={onSave} busy={busy} busyLabel="Saving…">Save</Button>
-      <Button variant="ghost" type="button" onClick={onCancel}>Cancel</Button>
+      <Button variant="primary" type="button" onClick={onSave} busy={busy} busyLabel="Saving…">{t('physio.patients_medical_history_page.save')}</Button>
+      <Button variant="ghost" type="button" onClick={onCancel}>{t('physio.patients_medical_history_page.cancel')}</Button>
     </div>
   
   );

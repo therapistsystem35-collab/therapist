@@ -12,6 +12,7 @@ import { Page } from '@/components/common/layout/Page';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { t } from '@/lib/i18n/t';
 
 /**
  * Patient therapist detail. Kit components own the look.
@@ -85,9 +86,7 @@ export function TherapistDetailPage() {
 
   return (
     <Page>
-      <Button variant="ghost" type="button" onClick={() => navigate('/patient-dashboard')}>
-        ← Back to your treatment
-      </Button>
+      <Button variant="ghost" type="button" onClick={() => navigate('/patient-dashboard')}>{t('patient.therapist_detail_page.back_to_your_treatment')}</Button>
       <Breadcrumb
         truncate
         items={[
@@ -104,10 +103,9 @@ export function TherapistDetailPage() {
             badges={
               <>
                 <Badge tone={detail.isActive ? 'success' : 'neutral'}>{detail.isActive ? 'Active' : 'Inactive'}</Badge>
-                <Badge tone="neutral">Access approved</Badge>
+                <Badge tone="neutral">{t('patient.therapist_detail_page.access_approved')}</Badge>
                 {detail.fileNo ? (
-                  <Badge tone="neutral">
-                    File number <span dir="ltr">{detail.fileNo}</span>
+                  <Badge tone="neutral">{t('patient.therapist_detail_page.file_number')}<span dir="ltr">{detail.fileNo}</span>
                   </Badge>
                 ) : null}
               </>
@@ -115,16 +113,16 @@ export function TherapistDetailPage() {
           />
 
           {contactItems.length > 0 ? (
-            <Card title="Contact therapist">
+            <Card title={t('patient.therapist_detail_page.contact_therapist')}>
               <DescriptionList items={contactItems} columns={2} />
             </Card>
           ) : null}
 
           <div className="flex flex-col gap-4">
-            <h2>Treatment cases</h2>
+            <h2>{t('patient.therapist_detail_page.treatment_cases')}</h2>
 
             {detail.cases.length === 0 ? (
-              <EmptyState title="No cases yet" description="Cases opened by your therapist will appear here." icon={FolderIcon} />
+              <EmptyState title={t('patient.therapist_detail_page.no_cases_yet')} description={t('patient.therapist_detail_page.cases_opened_by_your_therapist_will_appear')} icon={FolderIcon} />
             ) : (
               groups.map((group) => {
                 const cards = detail.cases.filter((item) => item.status === group.key);
@@ -146,9 +144,7 @@ export function TherapistDetailPage() {
                               variant="secondary"
                               type="button"
                               onClick={() => navigate(`/patient-dashboard/case/${encodeURIComponent(item.encryptedId)}`)}
-                            >
-                              View sessions &amp; progress
-                            </Button>
+                            >{t('patient.therapist_detail_page.view_sessions_progress')}</Button>
                           }
                         >
                           <div className="flex flex-col gap-2">
@@ -156,7 +152,7 @@ export function TherapistDetailPage() {
                             <p>
                               {item.status === 'active' ? `Since ${item.injuryDate ?? '—'}` : `Closed ${item.endDate ?? '—'}`} · {sessionLabel(item.sessionCount)}
                             </p>
-                            {item.latestSessionDate ? <p>Latest session: {item.latestSessionDate}</p> : null}
+                            {item.latestSessionDate ? <p>{t('patient.therapist_detail_page.latest_session')}{item.latestSessionDate}</p> : null}
                           </div>
                         </Card>
                       ))}

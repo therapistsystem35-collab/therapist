@@ -39,7 +39,6 @@ const DEMO = {
   feature: { title: 'Patient records', copy: 'Cases, sessions and progress in one place.' },
   stage: { title: 'Scattered notes', copy: 'Paper, chats and spreadsheets.' },
   post: { title: 'Managing a physiotherapy practice', excerpt: 'What to track, and why.', category: 'Practice' },
-  prose: '<h2 id="one">First heading</h2><p>Body text with <a href="#one">a link</a>.</p><ul><li>One</li><li>Two</li></ul>',
   toc: [
     { id: 'one', title: 'First heading' },
     { id: 'two', title: 'Second heading' },
@@ -100,7 +99,7 @@ export function SiteKit() {
         <Section id="kit-blog" width="prose" heading={t('blog.blog')}>
           <ArticleMeta author={DEMO.plan.name} published={{ iso: '2026-11-03', label: 'Nov 3, 2026' }} minutes={4} />
           <BlogToc items={DEMO.toc} variant="mobile" />
-          <Prose html={DEMO.prose} />
+          <Prose html={t('dev.site_kit.sample_prose_html')} />
           <BlogCard post={{ url: '#', published: { iso: '2026-11-03', label: 'Nov 3, 2026' }, minutes: 4, ...DEMO.post }} />
           <BlogPagination currentPage={2} lastPage={5} pageUrl={(page) => `?page=${page}`} />
         </Section>

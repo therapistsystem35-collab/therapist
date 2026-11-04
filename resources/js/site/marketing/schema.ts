@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** `chrome` props (App\Http\Resources\Site\Marketing\MarketingChrome): the S3 SiteLayout links. */
+/** `chrome` props (App\Http\Resources\Site\SiteChromeResource::forRequest): the S3 SiteLayout links. */
 export const chromeSchema = z.object({
   links: z.object({
     home: z.string(),

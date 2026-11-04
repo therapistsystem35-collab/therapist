@@ -6,7 +6,7 @@ Lab scores for TheraLink’s five hot routes. Re-run with `scripts/run-lighthous
 
 | Key | Path | Auth |
 |-----|------|------|
-| `public-home` | `/en/home` | none |
+| `marketing-home` | `/en/home` | none |
 | `login` | `/login` | guest |
 | `physio-patients` | `/physio-dashboard/patients` | physio session cookie |
 | `physio-case-detail` | `/physio-dashboard/patients/case/{encryptedId}` | physio + `CASE_DETAIL_PATH` |
@@ -48,7 +48,7 @@ Panel routes will score lower than marketing pages (Filament + Livewire). Track 
 
 | Route | Perf | A11y | BP | SEO | LCP | CLS | TBT |
 |-------|-----:|-----:|---:|----:|----:|----:|----:|
-| public-home | | | | | | | |
+| marketing-home | | | | | | | |
 | login | | | | | | | |
 | physio-patients | | | | | | | |
 | physio-case-detail | | | | | | | |

@@ -27,6 +27,7 @@ import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 type Row = {
   id: string | null;
@@ -136,7 +137,7 @@ export function PatientsPage() {
             )}
             {row.therapist?.type ? <span>{row.therapist.type}</span> : null}
             {row.relationship_count > 1 && href ? (
-              <PanelLink to={`${href}#linked-clinicians`}>+{row.relationship_count - 1} more</PanelLink>
+              <PanelLink to={`${href}#linked-clinicians`}>+{row.relationship_count - 1}{t('admin.patients.more')}</PanelLink>
             ) : null}
           </span>
         );
@@ -170,10 +171,10 @@ export function PatientsPage() {
         if (!href) return null;
         return (
           <span className="flex items-center gap-2">
-            <PanelLink to={href} aria-label="View details"><Icon icon={EyeIcon} size="md" /></PanelLink>
-            <PanelLink to={`${href}&edit=identity`} aria-label="Edit"><Icon icon={SquarePenIcon} size="md" /></PanelLink>
-            <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={Trash2Icon} size="md" />} aria-label="Unlink from therapist" onClick={() => { setUnlink(row); setUnlinkText(''); }} />
-            <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={CircleXIcon} />} aria-label="Permanently delete patient account" title="Permanently delete patient account" onClick={() => { setHard(row); setHardText(''); setGuardianAck(false); }} />
+            <PanelLink to={href} aria-label={t('admin.patients.view_details')}><Icon icon={EyeIcon} size="md" /></PanelLink>
+            <PanelLink to={`${href}&edit=identity`} aria-label={t('admin.patients.edit')}><Icon icon={SquarePenIcon} size="md" /></PanelLink>
+            <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={Trash2Icon} size="md" />} aria-label={t('admin.patients.unlink_from_therapist')} onClick={() => { setUnlink(row); setUnlinkText(''); }} />
+            <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={CircleXIcon} />} aria-label={t('admin.patients.permanently_delete_patient_account')} title={t('admin.patients.permanently_delete_patient_account')} onClick={() => { setHard(row); setHardText(''); setGuardianAck(false); }} />
           </span>
         );
       },
@@ -183,7 +184,7 @@ export function PatientsPage() {
   return (
     <Page>
       <PageHeader
-        title="Patients"
+        title={t('admin.patients.patients')}
         subtitle="Manage patient accounts across the platform."
         actions={
           <span className="flex flex-wrap items-center gap-2">
@@ -193,26 +194,26 @@ export function PatientsPage() {
               {applied.therapist !== '' && <Input type="hidden" name="therapist_search" value={applied.therapist} />}
               {applied.caseStatus !== 'all' && <Input type="hidden" name="case_status" value={applied.caseStatus} />}
               {applied.accountStatus !== 'all' && <Input type="hidden" name="account_status" value={applied.accountStatus} />}
-              <Button variant="secondary" type="submit">Export Excel</Button>
-              {filtered ? <span>Exporting filtered results</span> : null}
+              <Button variant="secondary" type="submit">{t('admin.patients.export_excel')}</Button>
+              {filtered ? <span>{t('admin.patients.exporting_filtered_results')}</span> : null}
             </form>
-            <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={() => setAddOpen(true)}>Add patient</Button>
+            <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={() => setAddOpen(true)}>{t('admin.patients.add_patient')}</Button>
           </span>
         }
       />
 
       <StatGrid>
-        <StatCard label="Total patients" value={(stats?.total ?? 0).toLocaleString()} delta="All patients on the platform" icon={<Icon icon={UsersIcon} size="md" />} />
-        <StatCard label="Active accounts" value={(stats?.active ?? 0).toLocaleString()} delta="Can log in to the portal" tone="success" icon={<Icon icon={UsersIcon} size="md" />} />
-        <StatCard label="Open cases" value={(stats?.open ?? 0).toLocaleString()} delta="At least one active injury" tone="primary" icon={<Icon icon={UsersIcon} size="md" />} />
-        <StatCard label="Closed cases" value={(stats?.closed ?? 0).toLocaleString()} delta="No active injuries" icon={<Icon icon={UsersIcon} size="md" />} />
+        <StatCard label={t('admin.patients.total_patients')} value={(stats?.total ?? 0).toLocaleString()} delta="All patients on the platform" icon={<Icon icon={UsersIcon} size="md" />} />
+        <StatCard label={t('admin.patients.active_accounts')} value={(stats?.active ?? 0).toLocaleString()} delta="Can log in to the portal" tone="success" icon={<Icon icon={UsersIcon} size="md" />} />
+        <StatCard label={t('admin.patients.open_cases')} value={(stats?.open ?? 0).toLocaleString()} delta="At least one active injury" tone="primary" icon={<Icon icon={UsersIcon} size="md" />} />
+        <StatCard label={t('admin.patients.closed_cases')} value={(stats?.closed ?? 0).toLocaleString()} delta="No active injuries" icon={<Icon icon={UsersIcon} size="md" />} />
       </StatGrid>
 
       <Toolbar
         search={
           <SearchInput
             value={draft.search}
-            placeholder="Name, email, or phone..."
+            placeholder={t('admin.patients.name_email_or_phone')}
             onChange={(value) => setDraft({ ...draft, search: value })}
             onSubmit={() => setApplied({ ...draft, page: 1 })}
           />
@@ -221,12 +222,12 @@ export function PatientsPage() {
           <>
             <SearchInput
               value={draft.therapist}
-              placeholder="Therapist name, phone, or email..."
+              placeholder={t('admin.patients.therapist_name_phone_or_email')}
               onChange={(value) => setDraft({ ...draft, therapist: value })}
               onSubmit={() => setApplied({ ...draft, page: 1 })}
             />
             <FilterSelect
-              label="Case status"
+              label={t('admin.patients.case_status')}
               value={draft.caseStatus}
               options={[
                 { value: 'all', label: 'All cases' },
@@ -236,7 +237,7 @@ export function PatientsPage() {
               onChange={(value) => setDraft({ ...draft, caseStatus: value })}
             />
             <FilterSelect
-              label="Account status"
+              label={t('admin.patients.account_status')}
               value={draft.accountStatus}
               options={[
                 { value: 'all', label: 'All accounts' },
@@ -245,8 +246,8 @@ export function PatientsPage() {
               ]}
               onChange={(value) => setDraft({ ...draft, accountStatus: value })}
             />
-            <Button variant="secondary" type="button" onClick={() => setApplied({ ...draft, page: 1 })}>Apply</Button>
-            <Button variant="secondary" type="button" onClick={() => { setDraft(EMPTY); setApplied(EMPTY); }}>Clear</Button>
+            <Button variant="secondary" type="button" onClick={() => setApplied({ ...draft, page: 1 })}>{t('admin.patients.apply')}</Button>
+            <Button variant="secondary" type="button" onClick={() => { setDraft(EMPTY); setApplied(EMPTY); }}>{t('admin.patients.clear')}</Button>
           </>
         }
       />
@@ -260,7 +261,7 @@ export function PatientsPage() {
           <EmptyState
             size="compact"
             icon={UsersIcon}
-            title="No patients found"
+            title={t('admin.patients.no_patients_found')}
             description={filtered ? 'Try adjusting your filters.' : 'Add a patient to get started.'}
           />
         }
@@ -274,7 +275,7 @@ export function PatientsPage() {
           currentPage={meta.current_page}
           hasMore={meta.current_page < meta.last_page}
           hasPrev={meta.current_page > 1}
-          label="patients"
+          label={t('admin.patients.patients_2')}
           onNext={() => setApplied({ ...applied, page: applied.page + 1 })}
           onPrev={() => setApplied({ ...applied, page: Math.max(1, applied.page - 1) })}
         />
@@ -283,7 +284,7 @@ export function PatientsPage() {
       <AddPatientModal open={addOpen} onClose={() => setAddOpen(false)} onCreated={refresh} />
 
       <ConfirmModal
-        title="Unlink patient?"
+        title={t('admin.patients.unlink_patient')}
         subtitle="Type DELETE to confirm."
         dialogId="unlink-patient"
         open={unlink !== null}
@@ -296,12 +297,12 @@ export function PatientsPage() {
         confirmDisabled={unlinkText !== 'DELETE' || unlinkMutation.isPending}
         variant="danger"
       >
-        <p>Remove <strong>{unlink?.name}</strong> from {unlink?.therapist?.name || 'this therapist'}?</p>
-        <Input value={unlinkText} onChange={(event) => setUnlinkText(event.target.value)} placeholder="DELETE" aria-label="Type DELETE to confirm" />
+        <p>{t('admin.patients.remove')}<strong>{unlink?.name}</strong>{t('admin.patients.from')}{unlink?.therapist?.name || 'this therapist'}?</p>
+        <Input value={unlinkText} onChange={(event) => setUnlinkText(event.target.value)} placeholder={t('admin.patients.delete')} aria-label={t('admin.patients.type_delete_to_confirm')} />
       </ConfirmModal>
 
       <ConfirmModal
-        title="Permanently delete patient?"
+        title={t('admin.patients.permanently_delete_patient')}
         subtitle="Type DELETE to confirm."
         dialogId="hard-delete-patient"
         open={hard !== null}
@@ -314,12 +315,12 @@ export function PatientsPage() {
         confirmDisabled={hardText !== 'DELETE' || (deletion.data?.requires_guardian_ack && !guardianAck) || hardMutation.isPending}
         variant="danger"
       >
-        <p>Delete <strong>{hard?.name}</strong> and the records listed below.</p>
+        <p>{t('admin.patients.delete_2')}<strong>{hard?.name}</strong>{t('admin.patients.and_the_records_listed_below')}</p>
         <ul>{(deletion.data?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
         {deletion.data?.requires_guardian_ack ? (
-          <Checkbox checked={guardianAck} onCheckedChange={(checked) => setGuardianAck(checked)} label="This person is a guardian of other patients." />
+          <Checkbox checked={guardianAck} onCheckedChange={(checked) => setGuardianAck(checked)} label={t('admin.patients.this_person_is_a_guardian_of_other_patients')} />
         ) : null}
-        <Input value={hardText} onChange={(event) => setHardText(event.target.value)} placeholder="DELETE" aria-label="Type DELETE to confirm" />
+        <Input value={hardText} onChange={(event) => setHardText(event.target.value)} placeholder={t('admin.patients.delete')} aria-label={t('admin.patients.type_delete_to_confirm')} />
       </ConfirmModal>
     </Page>
   );
@@ -365,7 +366,7 @@ function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose:
 
   return (
     <FormModal
-      title="Add patient"
+      title={t('admin.patients.add_patient')}
       subtitle="Search first, then link an existing person or create a new account."
       dialogId="add-patient"
       open={open}
@@ -381,19 +382,19 @@ function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose:
       }}
     >
       <div className="flex flex-col gap-3">
-        <Field id="add-phone" label="Phone"><Input id="add-phone" value={phone} onChange={(event) => setPhone(event.target.value)} /></Field>
-        <Field id="add-first" label="First name"><Input id="add-first" value={first} onChange={(event) => setFirst(event.target.value)} /></Field>
-        <Field id="add-last" label="Last name"><Input id="add-last" value={last} onChange={(event) => setLast(event.target.value)} /></Field>
-        <Field id="add-dob" label="Date of birth"><DatePicker id="add-dob" value={dob} onChange={(value) => setDob(value)} /></Field>
-        <Field id="add-email" label="Email"><Input id="add-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></Field>
-        <Field id="add-gender" label="Gender">
+        <Field id="add-phone" label={t('admin.patients.phone')}><Input id="add-phone" value={phone} onChange={(event) => setPhone(event.target.value)} /></Field>
+        <Field id="add-first" label={t('admin.patients.first_name')}><Input id="add-first" value={first} onChange={(event) => setFirst(event.target.value)} /></Field>
+        <Field id="add-last" label={t('admin.patients.last_name')}><Input id="add-last" value={last} onChange={(event) => setLast(event.target.value)} /></Field>
+        <Field id="add-dob" label={t('admin.patients.date_of_birth')}><DatePicker id="add-dob" value={dob} onChange={(value) => setDob(value)} /></Field>
+        <Field id="add-email" label={t('admin.patients.email')}><Input id="add-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></Field>
+        <Field id="add-gender" label={t('admin.patients.gender')}>
           <Select id="add-gender" value={gender} onChange={(event) => setGender(event.target.value)}>
-            <option value="male">Male</option>
-            <option value="female">Female</option>
+            <option value="male">{t('admin.patients.male')}</option>
+            <option value="female">{t('admin.patients.female')}</option>
           </Select>
         </Field>
-        <Field id="add-therapist" label="Therapist">
-          <Input id="add-therapist" value={therapistQuery} onChange={(event) => { setTherapistQuery(event.target.value); setTherapistId(''); }} placeholder="Search by name" />
+        <Field id="add-therapist" label={t('admin.patients.therapist')}>
+          <Input id="add-therapist" value={therapistQuery} onChange={(event) => { setTherapistQuery(event.target.value); setTherapistId(''); }} placeholder={t('admin.patients.search_by_name')} />
         </Field>
         {(suggestions.data ?? []).length > 0 && therapistId === '' ? (
           <ul className="flex flex-col gap-1">
@@ -417,7 +418,7 @@ function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose:
             onChange={setExistingId}
           />
         ) : null}
-        {state === 'notfound' ? <p>No matching person. Creating a new patient.</p> : null}
+        {state === 'notfound' ? <p>{t('admin.patients.no_matching_person_creating_a_new_patient')}</p> : null}
       </div>
     </FormModal>
   );

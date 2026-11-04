@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuRadioGroup } from '@/components/common/Dropdo
 import { api } from '../../lib/api/client';
 import { PANEL_THEMES, useTheme, type PanelTheme } from '../../lib/theme/useTheme';
 import { toast } from '../../lib/toast/toast';
+import { t } from '@/lib/i18n/t';
 
 /**
  * One theme control for Physio (Colored / White / Dark, its own header menu) and Patient
@@ -92,7 +93,7 @@ function PhysioThemeSelector() {
   return (
     <DropdownMenu
       align="end"
-      label="Panel theme"
+      label={t('portal.shells_shared_theme_selector.panel_theme')}
       trigger={(
         <Button variant="secondary" size="sm" type="button">
           {PHYSIO_LABELS[theme] ?? 'Colored'}
@@ -152,5 +153,5 @@ function PatientThemeSelector() {
     });
   };
 
-  return <DropdownMenuRadioGroup label="Theme" value={preference} onChange={apply} options={PATIENT_OPTIONS} />;
+  return <DropdownMenuRadioGroup label={t('portal.shells_shared_theme_selector.theme')} value={preference} onChange={apply} options={PATIENT_OPTIONS} />;
 }

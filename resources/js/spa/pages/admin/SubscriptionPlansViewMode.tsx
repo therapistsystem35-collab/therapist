@@ -10,6 +10,7 @@ import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { t } from '@/lib/i18n/t';
 
 type Period = { available: boolean; has_discount: boolean; base_total_label: string; discounted_total_label: string; discount?: { label: string; expiry_label: string } | null };
 type Plan = { id: string; name: string; desc: string; monthly_price_label: string; max_patients: number; max_storage_label: string; periods: Record<string, Period> };
@@ -30,15 +31,15 @@ export function SubscriptionPlansViewModePage() {
 
   return (
     <Page>
-      <PageHeader title="View mode" subtitle="How active plans look for a selected billing period." />
+      <PageHeader title={t('admin.subscription_plans_view_mode.view_mode')} subtitle="How active plans look for a selected billing period." />
       <SegmentedControl
-        label="Billing period"
+        label={t('admin.subscription_plans_view_mode.billing_period')}
         value={String(months)}
         options={periods.map((value) => ({ value: String(value), label: value === 1 ? '1 mo' : `${value} mo` }))}
         onChange={(value) => setMonths(Number(value))}
       />
       {plans.length === 0 && !preview.isLoading ? (
-        <EmptyState icon={LayersIcon} title="No active plans to preview" description="Activate a subscription plan in management mode to see it here." />
+        <EmptyState icon={LayersIcon} title={t('admin.subscription_plans_view_mode.no_active_plans_to_preview')} description={t('admin.subscription_plans_view_mode.activate_a_subscription_plan_in_management')} />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-live="polite">
           {plans.map((plan) => {
@@ -54,7 +55,7 @@ export function SubscriptionPlansViewModePage() {
                 name={(
                   <span className="flex flex-wrap items-center gap-2">
                     <span>{plan.name}</span>
-                    <Badge tone="success">Active</Badge>
+                    <Badge tone="success">{t('admin.subscription_plans_view_mode.active')}</Badge>
                   </span>
                 )}
                 price={(
@@ -63,11 +64,11 @@ export function SubscriptionPlansViewModePage() {
                     <span>{price}</span>
                     {period?.available ? (
                       <>
-                        <span>for {periodLabel}</span>
-                        <span>{plan.monthly_price_label} / month</span>
+                        <span>{t('admin.subscription_plans_view_mode.for')}{periodLabel}</span>
+                        <span>{plan.monthly_price_label}{t('admin.subscription_plans_view_mode.month')}</span>
                       </>
                     ) : (
-                      <span>This plan is not available for {periodLabel}.</span>
+                      <span>{t('admin.subscription_plans_view_mode.this_plan_is_not_available_for')}{periodLabel}.</span>
                     )}
                   </span>
                 )}

@@ -33,6 +33,7 @@ import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 type Detail = {
   id: string;
@@ -164,7 +165,7 @@ export function TherapistDetailsPage() {
   });
 
   if (id === '') {
-    return <Page><p>Therapist not found.</p></Page>;
+    return <Page><p>{t('admin.therapist_details.therapist_not_found')}</p></Page>;
   }
 
   const exportStatus = row?.export.status ?? null;
@@ -186,11 +187,9 @@ export function TherapistDetailsPage() {
         ) : null}
         actions={row ? (
           <span className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditOpen(true)}>Edit therapist</Button>
+            <Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditOpen(true)}>{t('admin.therapist_details.edit_therapist')}</Button>
             {row.can_resend_activation ? (
-              <Button variant="secondary" disabled={resend.isPending} busy={resend.isPending} busyLabel="Sending…" onClick={() => resend.mutate()}>
-                Resend activation link
-              </Button>
+              <Button variant="secondary" disabled={resend.isPending} busy={resend.isPending} busyLabel="Sending…" onClick={() => resend.mutate()}>{t('admin.therapist_details.resend_activation_link')}</Button>
             ) : null}
             <Button type="button" variant="secondary" disabled={exportBusy} icon={<Icon icon={DownloadIcon} />} onClick={() => setExportOpen(true)}>
               {exportBusy ? 'Export in progress…' : 'Export data'}
@@ -201,7 +200,7 @@ export function TherapistDetailsPage() {
       />
 
       {row && exportStatus === 'generating' ? (
-        <Card title="Export progress">
+        <Card title={t('admin.therapist_details.export_progress')}>
           <p>
             <strong>{row.export.progress_percent ?? 0}%</strong>
             {row.export.current_step ? ` — ${row.export.current_step}` : ''}
@@ -210,12 +209,12 @@ export function TherapistDetailsPage() {
       ) : null}
 
       <StatGrid>
-        <StatCard label="Total patients" value={row?.total_patients ?? '—'} />
-        <StatCard label="Current plan" value={row?.subscription_plan || '—'} />
+        <StatCard label={t('admin.therapist_details.total_patients')} value={row?.total_patients ?? '—'} />
+        <StatCard label={t('admin.therapist_details.current_plan')} value={row?.subscription_plan || '—'} />
       </StatGrid>
 
       <Tabs
-        label="Therapist detail sections"
+        label={t('admin.therapist_details.therapist_detail_sections')}
         value={tab}
         onChange={(next) => setTab(next as Tab)}
         tabs={[
@@ -234,7 +233,7 @@ export function TherapistDetailsPage() {
       {row ? <EditModal id={id} row={row} open={editOpen} onClose={() => setEditOpen(false)} /> : null}
 
       <ConfirmModal
-        title="Export therapist data?"
+        title={t('admin.therapist_details.export_therapist_data')}
         subtitle="We'll email you when the file is ready."
         dialogId="export-clinician-data"
         open={exportOpen}
@@ -246,7 +245,7 @@ export function TherapistDetailsPage() {
         busyLabel="Starting…"
         confirmDisabled={startExport.isPending}
       >
-        <p>Export this therapist&apos;s data. You&apos;ll get a notification when the file is ready.</p>
+        <p>{t('admin.therapist_details.export_this_therapist_s_data_you_ll_get_a')}</p>
       </ConfirmModal>
     </Page>
   );
@@ -254,7 +253,7 @@ export function TherapistDetailsPage() {
 
 function ProfilePanel({ row }: { row: Detail }) {
   return (
-    <Card title="Information">
+    <Card title={t('admin.therapist_details.information')}>
       <DescriptionList
         items={[
           {
@@ -262,7 +261,7 @@ function ProfilePanel({ row }: { row: Detail }) {
             value: (
               <span className="flex flex-col gap-1">
                 <span>{row.email}</span>
-                <span>Official email for account and verification communication.</span>
+                <span>{t('admin.therapist_details.official_email_for_account_and_verification')}</span>
               </span>
             ),
           },
@@ -314,7 +313,7 @@ function SubscriptionPanel({ id, row }: { id: string; row: Detail }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title="Subscription">
+      <Card title={t('admin.therapist_details.subscription')}>
         <DescriptionList
           items={[
             { label: 'Current plan', value: row.subscription_plan || '—' },
@@ -329,18 +328,18 @@ function SubscriptionPanel({ id, row }: { id: string; row: Detail }) {
       </Card>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="primary" onClick={() => setPlanOpen(true)}>Assign plan</Button>
-        <Button type="button" variant="secondary" onClick={() => setDaysOpen(true)}>Add days</Button>
-        <Button type="button" variant="secondary" onClick={() => setGiftOpen(true)}>Referral gift</Button>
+        <Button type="button" variant="primary" onClick={() => setPlanOpen(true)}>{t('admin.therapist_details.assign_plan')}</Button>
+        <Button type="button" variant="secondary" onClick={() => setDaysOpen(true)}>{t('admin.therapist_details.add_days')}</Button>
+        <Button type="button" variant="secondary" onClick={() => setGiftOpen(true)}>{t('admin.therapist_details.referral_gift')}</Button>
       </div>
 
-      <Card title="History">
+      <Card title={t('admin.therapist_details.history')}>
         <div className="flex flex-col gap-3">
           <Toolbar
-            search={<SearchInput value={search} placeholder="Search" onChange={(value) => { setSearch(value); setPage(1); }} />}
+            search={<SearchInput value={search} placeholder={t('admin.therapist_details.search')} onChange={(value) => { setSearch(value); setPage(1); }} />}
             filters={
               <FilterSelect
-                label="Status"
+                label={t('admin.therapist_details.status')}
                 value={status}
                 options={[
                   { value: 'all', label: 'All statuses' },
@@ -361,7 +360,7 @@ function SubscriptionPanel({ id, row }: { id: string; row: Detail }) {
               currentPage={history.meta.current_page}
               hasMore={history.meta.current_page < history.meta.last_page}
               hasPrev={history.meta.current_page > 1}
-              label="subscriptions"
+              label={t('admin.therapist_details.subscriptions')}
               onNext={() => setPage((current) => current + 1)}
               onPrev={() => setPage((current) => Math.max(1, current - 1))}
             />
@@ -405,25 +404,25 @@ function QuotaPanel({ id, row }: { id: string; row: Detail }) {
       key: 'actions',
       header: 'Actions',
       render: (limit) => (
-        <Button type="button" variant="danger" size="sm" aria-label="Remove" icon={<Icon icon={Trash2Icon} size="md" />} onClick={() => setPending({ id: limit.id, label: limit.amount })} />
+        <Button type="button" variant="danger" size="sm" aria-label={t('admin.therapist_details.remove')} icon={<Icon icon={Trash2Icon} size="md" />} onClick={() => setPending({ id: limit.id, label: limit.amount })} />
       ),
     },
   ];
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title="Storage">
+      <Card title={t('admin.therapist_details.storage')}>
         <p>{row.storage.used_label}</p>
-        <p>{row.storage.file_count} files · {row.storage.remaining_label} remaining</p>
+        <p>{row.storage.file_count}{t('admin.therapist_details.files')}{row.storage.remaining_label}{t('admin.therapist_details.remaining')}</p>
       </Card>
 
       <Card
-        title="Patient quota"
+        title={t('admin.therapist_details.patient_quota')}
         subtitle="Manually increase the therapist's patient limit. Each addition is recorded in the quota history below."
-        actions={<Button type="button" variant="secondary" onClick={() => setOpen(true)}>Add patients</Button>}
+        actions={<Button type="button" variant="secondary" onClick={() => setOpen(true)}>{t('admin.therapist_details.add_patients')}</Button>}
       >
         <div className="flex flex-col gap-3">
-          <StatCard label="Patient limit" value={row.patient_limit_breakdown} />
+          <StatCard label={t('admin.therapist_details.patient_limit')} value={row.patient_limit_breakdown} />
           <DataTable columns={columns} rows={rows} rowKey={(limit) => limit.id} loading={query.isFetching} />
           {query.data ? (
             <Pagination
@@ -433,7 +432,7 @@ function QuotaPanel({ id, row }: { id: string; row: Detail }) {
               currentPage={query.data.limits.meta.current_page}
               hasMore={query.data.limits.meta.current_page < query.data.limits.meta.last_page}
               hasPrev={query.data.limits.meta.current_page > 1}
-              label="quota increases"
+              label={t('admin.therapist_details.quota_increases')}
               onNext={() => setPage((current) => current + 1)}
               onPrev={() => setPage((current) => Math.max(1, current - 1))}
             />
@@ -443,7 +442,7 @@ function QuotaPanel({ id, row }: { id: string; row: Detail }) {
 
       <QuotaModal id={id} open={open} onClose={() => setOpen(false)} onDone={() => void queryClient.invalidateQueries({ queryKey: queryKeys.admin.therapist(id) })} />
       <ConfirmModal
-        title="Remove quota increase?"
+        title={t('admin.therapist_details.remove_quota_increase')}
         dialogId="remove-quota-increase"
         open={pending !== null}
         locked={remove.isPending}
@@ -455,7 +454,7 @@ function QuotaPanel({ id, row }: { id: string; row: Detail }) {
         confirmDisabled={remove.isPending}
         variant="alert"
       >
-        <p>Remove the <strong>{pending?.label}</strong> increase?</p>
+        <p>{t('admin.therapist_details.remove_the')}<strong>{pending?.label}</strong>{t('admin.therapist_details.increase')}</p>
       </ConfirmModal>
     </div>
   );
@@ -477,7 +476,7 @@ function ActivityPanel({ id, row }: { id: string; row: Detail }) {
   const periodValue = applied.from !== '' && applied.to !== '' ? 'custom' : period;
 
   return (
-    <Card title="WhatsApp usage" subtitle="Patient-facing activation links and appointment reminders sent on behalf of this therapist.">
+    <Card title={t('admin.therapist_details.whatsapp_usage')} subtitle="Patient-facing activation links and appointment reminders sent on behalf of this therapist.">
       <div className="flex flex-col gap-4">
         <p>{query.data?.period_label ?? 'This month'}</p>
         <DescriptionList
@@ -506,20 +505,20 @@ function ActivityPanel({ id, row }: { id: string; row: Detail }) {
           ]}
           custom={(
             <div className="flex flex-wrap items-end gap-3">
-              <Field id="clinician-activity-from" label="From">
+              <Field id="clinician-activity-from" label={t('admin.therapist_details.from')}>
                 <DatePicker id="clinician-activity-from" value={from} onChange={(value) => setFrom(value)} />
               </Field>
-              <Field id="clinician-activity-to" label="To">
+              <Field id="clinician-activity-to" label={t('admin.therapist_details.to')}>
                 <DatePicker id="clinician-activity-to" value={to} onChange={(value) => setTo(value)} />
               </Field>
-              <Button type="button" variant="secondary" onClick={() => setApplied({ from, to })}>Apply</Button>
+              <Button type="button" variant="secondary" onClick={() => setApplied({ from, to })}>{t('admin.therapist_details.apply')}</Button>
             </div>
           )}
         />
         <StatGrid>
-          <StatCard label="Activation" value={query.data?.activation ?? 0} />
-          <StatCard label="Reminders" value={query.data?.reminders ?? 0} />
-          <StatCard label="Total" value={query.data?.total ?? 0} />
+          <StatCard label={t('admin.therapist_details.activation')} value={query.data?.activation ?? 0} />
+          <StatCard label={t('admin.therapist_details.reminders')} value={query.data?.reminders ?? 0} />
+          <StatCard label={t('admin.therapist_details.total')} value={query.data?.total ?? 0} />
         </StatGrid>
       </div>
     </Card>
@@ -551,7 +550,7 @@ function EditModal({ id, row, open, onClose }: { id: string; row: Detail; open: 
 
   return (
     <FormModal
-      title="Edit therapist"
+      title={t('admin.therapist_details.edit_therapist')}
       dialogId="edit-clinician-modal"
       open={open}
       locked={save.isPending}
@@ -562,28 +561,28 @@ function EditModal({ id, row, open, onClose }: { id: string; row: Detail; open: 
       onSubmit={() => save.mutate()}
     >
       <div className="grid gap-3 md:grid-cols-2">
-        <Field id="et-first-name" label="First name" required error={errors.first_name}>
+        <Field id="et-first-name" label={t('admin.therapist_details.first_name')} required error={errors.first_name}>
           <Input id="et-first-name" required value={fields.first_name} onChange={(event) => setFields({ ...fields, first_name: event.target.value })} />
         </Field>
-        <Field id="et-last-name" label="Last name" required>
+        <Field id="et-last-name" label={t('admin.therapist_details.last_name')} required>
           <Input id="et-last-name" required value={fields.last_name} onChange={(event) => setFields({ ...fields, last_name: event.target.value })} />
         </Field>
-        <Field id="et-email" label="Email" error={errors.email}>
+        <Field id="et-email" label={t('admin.therapist_details.email')} error={errors.email}>
           <Input id="et-email" type="email" value={fields.email} onChange={(event) => setFields({ ...fields, email: event.target.value })} />
         </Field>
-        <Field id="et-phone" label="Phone" required error={errors.phone}>
+        <Field id="et-phone" label={t('admin.therapist_details.phone')} required error={errors.phone}>
           <PhoneCountryInput id="et-phone" options={countries.data ?? []} value={fields.phone} onChange={(phone) => setFields({ ...fields, phone })} blurSync error={errors.phone} />
         </Field>
-        <Field id="et-license" label="License number">
+        <Field id="et-license" label={t('admin.therapist_details.license_number')}>
           <Input id="et-license" value={fields.license_nb} onChange={(event) => setFields({ ...fields, license_nb: event.target.value })} />
         </Field>
-        <Field id="et-clinic" label="Clinic address">
+        <Field id="et-clinic" label={t('admin.therapist_details.clinic_address')}>
           <Input id="et-clinic" value={fields.clinic_address} onChange={(event) => setFields({ ...fields, clinic_address: event.target.value })} />
         </Field>
-        <Field id="et-password" label="New password" error={errors.password}>
+        <Field id="et-password" label={t('admin.therapist_details.new_password')} error={errors.password}>
           <Input id="et-password" type="password" value={fields.password} onChange={(event) => setFields({ ...fields, password: event.target.value })} />
         </Field>
-        <Field id="et-password-confirmation" label="Confirm password">
+        <Field id="et-password-confirmation" label={t('admin.therapist_details.confirm_password')}>
           <Input id="et-password-confirmation" type="password" value={fields.password_confirmation} onChange={(event) => setFields({ ...fields, password_confirmation: event.target.value })} />
         </Field>
       </div>
@@ -614,7 +613,7 @@ function PlanModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
 
   return (
     <FormModal
-      title="Assign plan"
+      title={t('admin.therapist_details.assign_plan')}
       dialogId="assign-tier-modal"
       open={open}
       locked={save.isPending}
@@ -624,20 +623,20 @@ function PlanModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
       onSubmit={() => save.mutate()}
     >
       <div className="flex flex-col gap-3">
-        <Field id="assign-tier-id" label="Plan" required>
+        <Field id="assign-tier-id" label={t('admin.therapist_details.plan')} required>
           <Select id="assign-tier-id" required value={tierId} onChange={(event) => setTierId(event.target.value)}>
-            <option value="">Select a plan</option>
+            <option value="">{t('admin.therapist_details.select_a_plan')}</option>
             {(options.data ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </Select>
         </Field>
-        <Field id="assign-duration" label="Duration" required>
+        <Field id="assign-duration" label={t('admin.therapist_details.duration')} required>
           <Select id="assign-duration" required value={duration} onChange={(event) => setDuration(event.target.value)}>
-            <option value="">Select a duration</option>
-            {(tier?.durations ?? []).map((months) => <option key={months} value={String(months)}>{months} months</option>)}
-            {tier?.duration_days ? <option value={`d:${tier.duration_days}`}>{tier.duration_days} days</option> : null}
+            <option value="">{t('admin.therapist_details.select_a_duration')}</option>
+            {(tier?.durations ?? []).map((months) => <option key={months} value={String(months)}>{months}{t('admin.therapist_details.months')}</option>)}
+            {tier?.duration_days ? <option value={`d:${tier.duration_days}`}>{tier.duration_days}{t('admin.therapist_details.days')}</option> : null}
           </Select>
         </Field>
-        <Field id="assign-extra" label="Extra days">
+        <Field id="assign-extra" label={t('admin.therapist_details.extra_days')}>
           <Input id="assign-extra" inputMode="numeric" value={extra} onChange={(event) => setExtra(event.target.value)} />
         </Field>
       </div>
@@ -654,12 +653,12 @@ function DaysModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
     onError: (error) => toast({ title: 'Could not add subscription days', body: axiosMessage(error), status: 'danger' }),
   });
   return (
-    <FormModal title="Add days" dialogId="add-sub-days" open={open} locked={save.isPending} busy={save.isPending} submitLabel="Add days" onClose={onClose} onSubmit={() => save.mutate()}>
+    <FormModal title={t('admin.therapist_details.add_days')} dialogId="add-sub-days" open={open} locked={save.isPending} busy={save.isPending} submitLabel="Add days" onClose={onClose} onSubmit={() => save.mutate()}>
       <div className="flex flex-col gap-3">
-        <Field id="manual-days" label="Days" required>
+        <Field id="manual-days" label={t('admin.therapist_details.days_2')} required>
           <Input id="manual-days" required value={days} onChange={(event) => setDays(event.target.value)} />
         </Field>
-        <Field id="manual-notes" label="Notes">
+        <Field id="manual-notes" label={t('admin.therapist_details.notes')}>
           <Textarea id="manual-notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </Field>
       </div>
@@ -675,8 +674,8 @@ function GiftModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
     onError: (error) => toast({ title: 'Could not send the referral gift', body: axiosMessage(error), status: 'danger' }),
   });
   return (
-    <FormModal title="Referral gift" dialogId="referral-gift" open={open} locked={save.isPending} busy={save.isPending} submitLabel="Send gift" onClose={onClose} onSubmit={() => save.mutate()}>
-      <Field id="gift-notes" label="Notes">
+    <FormModal title={t('admin.therapist_details.referral_gift')} dialogId="referral-gift" open={open} locked={save.isPending} busy={save.isPending} submitLabel="Send gift" onClose={onClose} onSubmit={() => save.mutate()}>
+      <Field id="gift-notes" label={t('admin.therapist_details.notes')}>
         <Textarea id="gift-notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
       </Field>
     </FormModal>
@@ -692,12 +691,12 @@ function QuotaModal({ id, open, onClose, onDone }: { id: string; open: boolean; 
     onError: (error) => toast({ title: 'Could not add the quota increase', body: axiosMessage(error), status: 'danger' }),
   });
   return (
-    <FormModal title="Add patients" dialogId="add-quota" open={open} locked={save.isPending} busy={save.isPending} submitLabel="Add patients" onClose={onClose} onSubmit={() => save.mutate()}>
+    <FormModal title={t('admin.therapist_details.add_patients')} dialogId="add-quota" open={open} locked={save.isPending} busy={save.isPending} submitLabel="Add patients" onClose={onClose} onSubmit={() => save.mutate()}>
       <div className="flex flex-col gap-3">
-        <Field id="quota-nb" label="Patients" required>
+        <Field id="quota-nb" label={t('admin.therapist_details.patients')} required>
           <Input id="quota-nb" required value={nb} onChange={(event) => setNb(event.target.value)} />
         </Field>
-        <Field id="quota-note" label="Note">
+        <Field id="quota-note" label={t('admin.therapist_details.note')}>
           <Textarea id="quota-note" rows={3} value={note} onChange={(event) => setNote(event.target.value)} />
         </Field>
       </div>

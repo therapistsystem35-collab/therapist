@@ -1,4 +1,5 @@
 import { TabLinks, type TabLinkItem } from '@/components/common/Tabs';
+import { t } from '@/lib/i18n/t';
 
 type Section = 'overview' | 'history' | 'intake' | 'visits' | 'case' | 'files';
 
@@ -34,5 +35,5 @@ export function PatientRecordNav({
     tabs.push({ id: 'files', label: 'Files', to: documentsUrl });
   }
 
-  return <TabLinks tabs={tabs} current={current} label="Patient record sections" />;
+  return <TabLinks tabs={tabs} current={current} label={t('physio.patients_patient_record_nav.patient_record_sections')} />;
 }

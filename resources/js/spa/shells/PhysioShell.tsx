@@ -11,6 +11,7 @@ import { ShellFrame } from './shared/ShellFrame';
 import { ThemeSelector } from './shared/ThemeSelector';
 import { BriefUsageMeter } from './physio/BriefUsageMeter';
 import { GlobalPopups, openDailyBriefing } from './physio/GlobalPopups';
+import { t } from '@/lib/i18n/t';
 
 /** Physio chrome. Brief usage, the daily briefing, the theme control, and the global popups are the extras. */
 export function PhysioShell() {
@@ -43,9 +44,7 @@ function PhysioChrome({ shell }: { shell: ShellData }) {
         mobilePrimary={['/physio-dashboard', '/physio-dashboard/patients', '/physio-dashboard/appointments']}
         headerEnd={
           <>
-            <Button variant="ghost" size="sm" iconOnly aria-label="Daily briefing" title="Daily briefing" onClick={openDailyBriefing} icon={<Icon icon={SparklesIcon} />}>
-              Daily briefing
-            </Button>
+            <Button variant="ghost" size="sm" iconOnly aria-label={t('physio.shell_physio_shell.daily_briefing')} title={t('physio.shell_physio_shell.daily_briefing')} onClick={openDailyBriefing} icon={<Icon icon={SparklesIcon} />}>{t('physio.shell_physio_shell.daily_briefing')}</Button>
             <ThemeSelector panel="physio" />
           </>
         }

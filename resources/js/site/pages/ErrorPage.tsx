@@ -17,10 +17,14 @@ import { StatusLayout, type StatusTone } from '@site/components/layout/StatusLay
 import type { ErrorCode, ErrorPageProps } from '@site/errors/schema';
 
 const PAGES: Record<ErrorCode, { key: string; icon: IconComponent; tone: StatusTone }> = {
+  '400': { key: 'bad_request', icon: TriangleAlertIcon, tone: 'warning' },
   '401': { key: 'unauthorized', icon: LockIcon, tone: 'danger' },
   '402': { key: 'payment_required', icon: BanknoteIcon, tone: 'warning' },
   '403': { key: 'forbidden', icon: BanIcon, tone: 'danger' },
   '404': { key: 'not_found', icon: CircleHelpIcon, tone: 'info' },
+  '405': { key: 'method_not_allowed', icon: BanIcon, tone: 'warning' },
+  '410': { key: 'gone', icon: CircleHelpIcon, tone: 'info' },
+  '413': { key: 'payload_too_large', icon: TriangleAlertIcon, tone: 'warning' },
   '419': { key: 'page_expired', icon: ClockIcon, tone: 'warning' },
   '429': { key: 'too_many_requests', icon: TriangleAlertIcon, tone: 'warning' },
   '500': { key: 'server_error', icon: ServerIcon, tone: 'danger' },
@@ -56,6 +60,11 @@ export function ErrorPage(props: ErrorPageProps) {
 
 function ErrorActions(props: ErrorPageProps): ReactNode {
   switch (props.code) {
+    case '400':
+    case '405':
+    case '410':
+    case '413':
+      return <RequestErrorActions {...props} />;
     case '403':
       return <ForbiddenActions {...props} />;
     case '419':
@@ -77,6 +86,15 @@ function ClientErrorActions({ loginUrl }: ErrorPageProps) {
   const { t } = useT();
 
   return <ButtonAnchor href={loginUrl}>{t('errors.actions.go_to_login')}</ButtonAnchor>;
+}
+
+/** 400, 405, 410, 413: a request the app turned down; a signed-in user goes back to their dashboard. */
+function RequestErrorActions({ signedIn, homePath, loginUrl }: ErrorPageProps) {
+  const { t } = useT();
+
+  return signedIn && homePath !== null
+    ? <ButtonAnchor href={homePath}>{t('errors.actions.go_to_dashboard')}</ButtonAnchor>
+    : <ButtonAnchor href={loginUrl}>{t('errors.actions.go_to_login')}</ButtonAnchor>;
 }
 
 function ForbiddenActions({ signedIn, homePath, loginUrl, logoutUrl, csrfToken }: ErrorPageProps) {

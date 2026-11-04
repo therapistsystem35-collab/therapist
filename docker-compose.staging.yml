@@ -71,6 +71,8 @@ services:
 
     volumes:
       - ./docker/nginx/staging.conf:/etc/nginx/conf.d/default.conf:ro
+      # Filled by the deploy (rsync of public/ + public/build from the app image): assets and build/errors/*.html.
+      - ./nginx-public:/var/www/html/public:ro
 
     networks:
       - therapist-staging

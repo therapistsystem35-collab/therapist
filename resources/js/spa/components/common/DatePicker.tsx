@@ -120,9 +120,7 @@ export function DatePicker({
                   commit('');
                   setOpen(false);
                 }}
-              >
-                Clear
-              </Button>
+              >{t('kit.app.common_date_picker.clear')}</Button>
             </div>
           ) : null}
         </PopoverContent>

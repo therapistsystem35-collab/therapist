@@ -22,6 +22,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { t } from '@/lib/i18n/t';
 
 type Category = {
   id: string;
@@ -114,8 +115,8 @@ export function BlogCategoriesPage() {
             <span>{row.sort_order}</span>
             {!filtered ? (
               <>
-                <Button type="button" variant="secondary" size="sm" disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)}>Up</Button>
-                <Button type="button" variant="secondary" size="sm" disabled={index === rows.length - 1 || reorder.isPending} onClick={() => move(index, 1)}>Down</Button>
+                <Button type="button" variant="secondary" size="sm" disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)}>{t('admin.blog_categories.up')}</Button>
+                <Button type="button" variant="secondary" size="sm" disabled={index === rows.length - 1 || reorder.isPending} onClick={() => move(index, 1)}>{t('admin.blog_categories.down')}</Button>
               </>
             ) : null}
           </span>
@@ -127,8 +128,8 @@ export function BlogCategoriesPage() {
       header: 'Actions',
       render: (row) => (
         <span className="flex items-center gap-2">
-          <PanelLink to={`/admin-dashboard/blog-categories/${encodeURIComponent(row.id)}/edit`}>Edit</PanelLink>
-          <Button type="button" variant="danger" size="sm" onClick={() => setPendingDelete(row)}>Delete</Button>
+          <PanelLink to={`/admin-dashboard/blog-categories/${encodeURIComponent(row.id)}/edit`}>{t('admin.blog_categories.edit')}</PanelLink>
+          <Button type="button" variant="danger" size="sm" onClick={() => setPendingDelete(row)}>{t('admin.blog_categories.delete')}</Button>
         </span>
       ),
     },
@@ -137,11 +138,11 @@ export function BlogCategoriesPage() {
   return (
     <Page>
       <PageHeader
-        title="Blog Categories"
+        title={t('admin.blog_categories.blog_categories')}
         subtitle="Categories group posts on the blog and appear as filters at the top of it."
-        actions={<PanelLink to="/admin-dashboard/blog-categories/create"><Button type="button" variant="primary">Create category</Button></PanelLink>}
+        actions={<PanelLink to="/admin-dashboard/blog-categories/create"><Button type="button" variant="primary">{t('admin.blog_categories.create_category')}</Button></PanelLink>}
       />
-      <Toolbar search={<SearchInput value={search} placeholder="Search" onChange={setSearch} />} />
+      <Toolbar search={<SearchInput value={search} placeholder={t('admin.blog_categories.search')} onChange={setSearch} />} />
       <DataTable
         columns={columns}
         rows={rows}
@@ -152,11 +153,11 @@ export function BlogCategoriesPage() {
             icon={TagIcon}
             title={filtered ? 'No matching categories' : 'No categories yet'}
             description={filtered ? 'Try a different search.' : 'Categories group your posts on the blog, so readers can find related articles.'}
-            actions={filtered ? undefined : <PanelLink to="/admin-dashboard/blog-categories/create"><Button type="button" variant="primary">Create category</Button></PanelLink>}
+            actions={filtered ? undefined : <PanelLink to="/admin-dashboard/blog-categories/create"><Button type="button" variant="primary">{t('admin.blog_categories.create_category')}</Button></PanelLink>}
           />
         }
       />
-      <ConfirmModal title="Permanently delete category?" dialogId="category-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null}>
+      <ConfirmModal title={t('admin.blog_categories.permanently_delete_category')} dialogId="category-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null}>
         <p>{pendingDelete ? (pendingDelete.posts_count > 0 ? `This category is used by ${pendingDelete.posts_count} ${pendingDelete.posts_count === 1 ? 'post' : 'posts'}, so it cannot be deleted.` : 'This cannot be undone.') : ''}</p>
       </ConfirmModal>
     </Page>
@@ -248,33 +249,33 @@ export function BlogCategoryFormPage() {
       <PageHeader title={editing ? 'Edit category' : 'Create category'} subtitle="Categories group posts on the blog and appear as filters at the top of it." />
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <div className="grid gap-3 md:grid-cols-2">
-          <Field id="category-name-en" label="Name (English)" required error={errors.name_en}>
+          <Field id="category-name-en" label={t('admin.blog_categories.name_english')} required error={errors.name_en}>
             <Input id="category-name-en" invalid={Boolean(errors.name_en)} required maxLength={120} value={nameEn} onChange={(event) => setNameEn(event.target.value)} />
           </Field>
-          <Field id="category-name-ar" label="Name (Arabic)" required={arabic} error={errors.name_ar}>
+          <Field id="category-name-ar" label={t('admin.blog_categories.name_arabic')} required={arabic} error={errors.name_ar}>
             <Input id="category-name-ar" dir="rtl" required={arabic} maxLength={120} value={nameAr} onChange={(event) => setNameAr(event.target.value)} />
           </Field>
-          <Field id="category-active" label="Active" hint="Inactive categories are hidden from the blog.">
+          <Field id="category-active" label={t('admin.blog_categories.active')} hint="Inactive categories are hidden from the blog.">
             <Switch id="category-active" checked={active} label={active ? 'On' : 'Off'} onChange={setActive} />
           </Field>
         </div>
         <details>
-          <summary>More options</summary>
+          <summary>{t('admin.blog_categories.more_options')}</summary>
           <div className="grid gap-3 md:grid-cols-2">
-            <Field id="category-description-en" label="Description (English)" hint="Shown under the category title on the blog.">
+            <Field id="category-description-en" label={t('admin.blog_categories.description_english')} hint="Shown under the category title on the blog.">
               <Textarea id="category-description-en" rows={3} value={descriptionEn} onChange={(event) => setDescriptionEn(event.target.value)} />
             </Field>
-            <Field id="category-description-ar" label="Description (Arabic)">
+            <Field id="category-description-ar" label={t('admin.blog_categories.description_arabic')}>
               <Textarea id="category-description-ar" dir="rtl" rows={3} value={descriptionAr} onChange={(event) => setDescriptionAr(event.target.value)} />
             </Field>
-            <Field id="category-order" label="Order" hint="Lower numbers come first. You can also move rows in the list.">
+            <Field id="category-order" label={t('admin.blog_categories.order')} hint="Lower numbers come first. You can also move rows in the list.">
               <Input id="category-order" type="number" min={0} value={order} onChange={(event) => setOrder(Number(event.target.value))} />
             </Field>
           </div>
         </details>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{editing ? 'Save changes' : 'Create'}</Button>
-          <PanelLink to="/admin-dashboard/blog-categories"><Button type="button" variant="secondary">Cancel</Button></PanelLink>
+          <PanelLink to="/admin-dashboard/blog-categories"><Button type="button" variant="secondary">{t('admin.blog_categories.cancel')}</Button></PanelLink>
         </div>
       </form>
     </Page>

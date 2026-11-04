@@ -23,11 +23,6 @@ final class SetPublicLocale
 
         App::setLocale($locale);
 
-        view()->share([
-            'locale' => $locale,
-            'direction' => $locale === 'ar' ? 'rtl' : 'ltr',
-        ]);
-
         $response = $next($request);
 
         $cookie = PublicLocale::cookieAttributes($locale);

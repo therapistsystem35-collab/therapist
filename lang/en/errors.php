@@ -8,6 +8,22 @@ return [
     'page_title' => ':code - :heading | :app',
 
     'pages' => [
+        'bad_request' => [
+            'heading' => 'Bad Request',
+            'message' => 'The request couldn\'t be understood. Check the address or the form and try again.',
+        ],
+        'method_not_allowed' => [
+            'heading' => 'Method Not Allowed',
+            'message' => 'This page can\'t be opened that way. Go back and use the app\'s links and buttons.',
+        ],
+        'gone' => [
+            'heading' => 'Page Gone',
+            'message' => 'This page has been removed and is no longer available.',
+        ],
+        'payload_too_large' => [
+            'heading' => 'Upload Too Large',
+            'message' => 'The file or form you sent is too large. Files can be up to 20 MB.',
+        ],
         'unauthorized' => [
             'heading' => 'Unauthorized',
             'message' => 'You need to be authenticated to access this resource.',

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\PublicSite;
 
 use App\Core\Render\SitePage;
-use App\Http\Resources\Site\Marketing\MarketingChrome;
 use App\Http\Resources\Site\Marketing\MarketingSeo;
+use App\Http\Resources\Site\SiteChromeResource;
 use App\Support\Localization\PublicLocale;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -33,7 +33,7 @@ final class MarketingPageController extends Controller
         $locale = PublicLocale::normalize((string) $request->route('locale'));
 
         return SitePage::make("marketing.{$page}", [
-            'chrome' => MarketingChrome::for($request, $locale, $page),
+            'chrome' => SiteChromeResource::forRequest($request, $locale, $page),
             'seo' => MarketingSeo::for($locale, $page),
         ]);
     }

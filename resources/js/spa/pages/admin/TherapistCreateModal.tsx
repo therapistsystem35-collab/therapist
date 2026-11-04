@@ -14,6 +14,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 type Plan = {
   id: string;
@@ -115,7 +116,7 @@ export function TherapistCreateModal({
 
   return (
     <FormModal
-      title="Add therapist"
+      title={t('admin.therapist_create_modal.add_therapist')}
       subtitle="Create a therapist account and starting subscription."
       dialogId="at"
       open={open}
@@ -133,40 +134,40 @@ export function TherapistCreateModal({
     >
       <Stack gap="3">
         <Grid>
-          <Field id="at-first-name" label="First name" required error={errors.first_name}>
+          <Field id="at-first-name" label={t('admin.therapist_create_modal.first_name')} required error={errors.first_name}>
             <Input invalid={errors.first_name !== undefined} required value={fields.first_name} onChange={(event) => set('first_name', event.target.value)} />
           </Field>
-          <Field id="at-middle-name" label="Middle name" error={errors.middle_name}>
+          <Field id="at-middle-name" label={t('admin.therapist_create_modal.middle_name')} error={errors.middle_name}>
             <Input invalid={errors.middle_name !== undefined} value={fields.middle_name} onChange={(event) => set('middle_name', event.target.value)} />
           </Field>
-          <Field id="at-last-name" label="Last name" required error={errors.last_name}>
+          <Field id="at-last-name" label={t('admin.therapist_create_modal.last_name')} required error={errors.last_name}>
             <Input invalid={errors.last_name !== undefined} required value={fields.last_name} onChange={(event) => set('last_name', event.target.value)} />
           </Field>
-          <Field id="at-phone" label="Phone number" required error={errors.phone}>
+          <Field id="at-phone" label={t('admin.therapist_create_modal.phone_number')} required error={errors.phone}>
             <PhoneCountryInput id="at-phone" options={phoneCountries} value={fields.phone} onChange={(value) => set('phone', value)} error={errors.phone} />
           </Field>
         </Grid>
-        <Field id="at-date-of-birth" label="Date of birth" error={errors.date_of_birth}>
+        <Field id="at-date-of-birth" label={t('admin.therapist_create_modal.date_of_birth')} error={errors.date_of_birth}>
           <DatePicker invalid={errors.date_of_birth !== undefined} value={fields.date_of_birth} onChange={(value) => set('date_of_birth', value)} />
         </Field>
-        <Field id="at-type" label="Type" error={errors.type}>
+        <Field id="at-type" label={t('admin.therapist_create_modal.type')} error={errors.type}>
           <Select invalid={errors.type !== undefined} value={fields.type} onChange={(event) => set('type', event.target.value)}>
-            <option value="Physical Therapist">Physical Therapist</option>
+            <option value="Physical Therapist">{t('admin.therapist_create_modal.physical_therapist')}</option>
           </Select>
         </Field>
-        <Field id="at-license-nb" label="License number" error={errors.license_nb}>
+        <Field id="at-license-nb" label={t('admin.therapist_create_modal.license_number')} error={errors.license_nb}>
           <Input invalid={errors.license_nb !== undefined} value={fields.license_nb} onChange={(event) => set('license_nb', event.target.value)} />
         </Field>
-        <Field id="at-email" label="Email" error={errors.email}>
+        <Field id="at-email" label={t('admin.therapist_create_modal.email')} error={errors.email}>
           <Input type="email" invalid={errors.email !== undefined} value={fields.email} onChange={(event) => set('email', event.target.value)} />
         </Field>
-        <Field id="at-clinic-address" label="Clinic address" error={errors.clinic_address}>
+        <Field id="at-clinic-address" label={t('admin.therapist_create_modal.clinic_address')} error={errors.clinic_address}>
           <Input invalid={errors.clinic_address !== undefined} value={fields.clinic_address} onChange={(event) => set('clinic_address', event.target.value)} />
         </Field>
-        <Field id="at-password" label="Password" error={errors.password}>
+        <Field id="at-password" label={t('admin.therapist_create_modal.password')} error={errors.password}>
           <Input type="text" autoComplete="new-password" invalid={errors.password !== undefined} value={fields.password} onChange={(event) => set('password', event.target.value)} />
         </Field>
-        <Field id="at-password-confirmation" label="Confirm password" error={errors.password_confirmation}>
+        <Field id="at-password-confirmation" label={t('admin.therapist_create_modal.confirm_password')} error={errors.password_confirmation}>
           <Input
             type="text"
             autoComplete="new-password"
@@ -175,14 +176,14 @@ export function TherapistCreateModal({
             onChange={(event) => set('password_confirmation', event.target.value)}
           />
         </Field>
-        <Field id="at-plan" label="Subscription plan" required error={errors.plan_id}>
+        <Field id="at-plan" label={t('admin.therapist_create_modal.subscription_plan')} required error={errors.plan_id}>
           <Select
             required
             invalid={errors.plan_id !== undefined}
             value={fields.plan_id}
             onChange={(event) => setFields((current) => ({ ...current, plan_id: event.target.value, duration_months: '' }))}
           >
-            <option value="">Select a plan</option>
+            <option value="">{t('admin.therapist_create_modal.select_a_plan')}</option>
             {plans.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
@@ -190,29 +191,29 @@ export function TherapistCreateModal({
             ))}
           </Select>
         </Field>
-        <Field id="at-duration" label="Duration" required error={errors.duration_months}>
+        <Field id="at-duration" label={t('admin.therapist_create_modal.duration')} required error={errors.duration_months}>
           <Select
             required
             invalid={errors.duration_months !== undefined}
             value={fields.duration_months.startsWith('c:') ? 'c:custom' : fields.duration_months}
             onChange={(event) => set('duration_months', event.target.value === 'c:custom' ? 'c:1' : event.target.value)}
           >
-            <option value="">Select a duration</option>
+            <option value="">{t('admin.therapist_create_modal.select_a_duration')}</option>
             {(plan?.durations ?? []).map((months) => (
               <option key={months} value={String(months)}>
                 {months === 1 ? '1 month' : `${months} months`}
               </option>
             ))}
-            {plan?.duration_days !== null && plan?.duration_days !== undefined ? <option value={`d:${plan.duration_days}`}>{plan.duration_days} days</option> : null}
-            {plan?.allows_custom ? <option value="c:custom">Custom</option> : null}
+            {plan?.duration_days !== null && plan?.duration_days !== undefined ? <option value={`d:${plan.duration_days}`}>{plan.duration_days}{t('admin.therapist_create_modal.days')}</option> : null}
+            {plan?.allows_custom ? <option value="c:custom">{t('admin.therapist_create_modal.custom')}</option> : null}
           </Select>
         </Field>
         {fields.duration_months.startsWith('c:') ? (
           <Grid>
-            <Field id="at-custom-months" label="Custom months">
+            <Field id="at-custom-months" label={t('admin.therapist_create_modal.custom_months')}>
               <Input type="number" min={1} max={12} value={fields.duration_months.slice(2)} onChange={(event) => set('duration_months', `c:${event.target.value}`)} />
             </Field>
-            <Field id="at-custom-percent" label="Custom discount" error={errors.custom_discount_percent}>
+            <Field id="at-custom-percent" label={t('admin.therapist_create_modal.custom_discount')} error={errors.custom_discount_percent}>
               <Input
                 type="number"
                 min={0}

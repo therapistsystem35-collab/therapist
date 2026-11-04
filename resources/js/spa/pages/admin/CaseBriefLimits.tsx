@@ -21,6 +21,7 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { t } from '@/lib/i18n/t';
 
 type Row = {
   id: string;
@@ -149,7 +150,7 @@ export function CaseBriefLimitsPage() {
       header: 'Actions',
       render: (row) => (
         <span className="flex items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={() => { setEditing(row); setEditLimit(String(row.request_limit)); }}>Edit</Button>
+          <Button type="button" variant="secondary" size="sm" onClick={() => { setEditing(row); setEditLimit(String(row.request_limit)); }}>{t('admin.case_brief_limits.edit')}</Button>
           <Button type="button" variant="secondary" size="sm" onClick={() => setToggling(row)}>{row.status === 'active' ? 'Deactivate' : 'Activate'}</Button>
         </span>
       ),
@@ -159,21 +160,19 @@ export function CaseBriefLimitsPage() {
   return (
     <Page>
       <PageHeader
-        title="AI Brief Limits"
+        title={t('admin.case_brief_limits.ai_brief_limits')}
         subtitle="Grant case brief access, set a request limit, and turn it on or off per therapist."
         actions={
-          <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>
-            Add access
-          </Button>
+          <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.case_brief_limits.add_access')}</Button>
         }
       />
 
       <Toolbar
-        search={<SearchInput value={draftSearch} placeholder="Therapist name or email…" onChange={setDraftSearch} onSubmit={apply} />}
+        search={<SearchInput value={draftSearch} placeholder={t('admin.case_brief_limits.therapist_name_or_email')} onChange={setDraftSearch} onSubmit={apply} />}
         filters={
           <>
             <FilterSelect
-              label="Status"
+              label={t('admin.case_brief_limits.status')}
               value={draftStatus}
               options={[
                 { value: 'all', label: 'All statuses' },
@@ -182,9 +181,9 @@ export function CaseBriefLimitsPage() {
               ]}
               onChange={setDraftStatus}
             />
-            <Button type="button" variant="primary" onClick={apply}>Apply</Button>
+            <Button type="button" variant="primary" onClick={apply}>{t('admin.case_brief_limits.apply')}</Button>
             {(search !== '' || status !== 'all') ? (
-              <Button type="button" variant="secondary" onClick={() => { setDraftSearch(''); setDraftStatus('all'); setSearch(''); setStatus('all'); setPage(1); }}>Clear</Button>
+              <Button type="button" variant="secondary" onClick={() => { setDraftSearch(''); setDraftStatus('all'); setSearch(''); setStatus('all'); setPage(1); }}>{t('admin.case_brief_limits.clear')}</Button>
             ) : null}
           </>
         }
@@ -205,9 +204,7 @@ export function CaseBriefLimitsPage() {
             description={filtered ? 'Try a different name or clear the status filter.' : 'Add a therapist to give them the sidebar meter and case brief button.'}
             icon={SparklesIcon}
             actions={filtered ? undefined : (
-              <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>
-                Add access
-              </Button>
+              <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.case_brief_limits.add_access')}</Button>
             )}
           />
         }
@@ -223,13 +220,13 @@ export function CaseBriefLimitsPage() {
           hasMore={meta.current_page < meta.last_page}
           onPrev={() => setPage((current) => Math.max(1, current - 1))}
           onNext={() => setPage((current) => current + 1)}
-          label="therapists"
+          label={t('admin.case_brief_limits.therapists')}
           busy={query.isFetching}
         />
       ) : null}
 
       <FormModal
-        title="Add case brief access"
+        title={t('admin.case_brief_limits.add_case_brief_access')}
         subtitle="Choose a therapist and how many case brief requests they can use."
         dialogId="create-brief-limit-modal"
         open={createOpen}
@@ -241,20 +238,20 @@ export function CaseBriefLimitsPage() {
         onSubmit={() => create.mutate()}
       >
         <div className="grid gap-3 md:grid-cols-2">
-          <Field id="cbl-clinician" label="Therapist" required error={firstError(create.error, 'therapist_id')}>
+          <Field id="cbl-clinician" label={t('admin.case_brief_limits.therapist')} required error={firstError(create.error, 'therapist_id')}>
             <Select id="cbl-clinician" invalid={firstError(create.error, 'therapist_id') !== ''} required value={therapistId} onChange={(event) => setTherapistId(event.target.value)}>
-              <option value="">Select a therapist</option>
+              <option value="">{t('admin.case_brief_limits.select_a_therapist')}</option>
               {(query.data?.data.eligible_therapists ?? []).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
             </Select>
           </Field>
-          <Field id="cbl-limit" label="Request limit" required error={firstError(create.error, 'request_limit')}>
+          <Field id="cbl-limit" label={t('admin.case_brief_limits.request_limit')} required error={firstError(create.error, 'request_limit')}>
             <Input id="cbl-limit" type="number" inputMode="numeric" min={1} max={maxLimit} step={1} required invalid={firstError(create.error, 'request_limit') !== ''} value={requestLimit} onChange={(event) => setRequestLimit(event.target.value)} />
           </Field>
         </div>
       </FormModal>
 
       <FormModal
-        title="Update request limit"
+        title={t('admin.case_brief_limits.update_request_limit')}
         subtitle="The new limit cannot be below requests already used."
         dialogId="edit-brief-limit-modal"
         open={editing !== null}
@@ -267,14 +264,14 @@ export function CaseBriefLimitsPage() {
       >
         <div className="flex flex-col gap-3">
           <p>{editing?.therapist_name}</p>
-          <Field id="ebl-limit" label="Request limit" required hint={`Cannot be below the ${editing?.min_limit ?? 1} requests already used.`} error={firstError(update.error, 'request_limit')}>
+          <Field id="ebl-limit" label={t('admin.case_brief_limits.request_limit')} required hint={`Cannot be below the ${editing?.min_limit ?? 1} requests already used.`} error={firstError(update.error, 'request_limit')}>
             <Input id="ebl-limit" type="number" inputMode="numeric" min={editing?.min_limit ?? 1} max={maxLimit} step={1} required invalid={firstError(update.error, 'request_limit') !== ''} value={editLimit} onChange={(event) => setEditLimit(event.target.value)} />
           </Field>
         </div>
       </FormModal>
 
       <ConfirmModal
-        title="Change access"
+        title={t('admin.case_brief_limits.change_access')}
         dialogId="toggle-brief-limit-modal"
         open={toggling !== null}
         locked={toggle.isPending}

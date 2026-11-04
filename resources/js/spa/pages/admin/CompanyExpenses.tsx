@@ -25,6 +25,7 @@ import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/custo
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 type Category = { id: string; name: string; is_active: boolean };
 type Expense = {
@@ -235,16 +236,12 @@ export function CompanyExpensesPage() {
   return (
     <Page>
       <PageHeader
-        title="Company Expenses"
+        title={t('admin.company_expenses.company_expenses')}
         subtitle="Track TheraLink operating costs — hosting, subscriptions, contractors, and more."
         actions={(
           <>
-            <Button type="button" variant="ghost" icon={<Icon icon={TagIcon} />} onClick={() => setCategoriesOpen(true)}>
-              Categories
-            </Button>
-            <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>
-              Record expense
-            </Button>
+            <Button type="button" variant="ghost" icon={<Icon icon={TagIcon} />} onClick={() => setCategoriesOpen(true)}>{t('admin.company_expenses.categories')}</Button>
+            <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>{t('admin.company_expenses.record_expense')}</Button>
           </>
         )}
       />
@@ -253,13 +250,13 @@ export function CompanyExpensesPage() {
         filters={
           <>
             <FilterSelect
-              label="Category"
+              label={t('admin.company_expenses.category')}
               value={draft.category}
               options={[{ value: 'all', label: 'All categories' }, ...activeCategories.map((category) => ({ value: category.id, label: category.name }))]}
               onChange={(value) => setDraft({ ...draft, category: value })}
             />
             <FilterSelect
-              label="Paid date"
+              label={t('admin.company_expenses.paid_date')}
               value={draft.preset}
               options={[
                 { value: 'all', label: 'All time' },
@@ -272,17 +269,17 @@ export function CompanyExpensesPage() {
             />
             {draft.preset === 'custom' ? (
               <>
-                <Field id="cexp-from" label="From">
+                <Field id="cexp-from" label={t('admin.company_expenses.from')}>
                   <DatePicker id="cexp-from" value={draft.dateFrom} onChange={(value) => setDraft({ ...draft, dateFrom: value })} />
                 </Field>
-                <Field id="cexp-to" label="To">
+                <Field id="cexp-to" label={t('admin.company_expenses.to')}>
                   <DatePicker id="cexp-to" value={draft.dateTo} onChange={(value) => setDraft({ ...draft, dateTo: value })} />
                 </Field>
               </>
             ) : null}
-            <Button type="button" variant="primary" onClick={apply}>Apply</Button>
+            <Button type="button" variant="primary" onClick={apply}>{t('admin.company_expenses.apply')}</Button>
             {(applied.category !== 'all' || applied.preset !== 'all') ? (
-              <Button type="button" variant="secondary" onClick={() => { setDraft(blankFilters); setApplied(blankFilters); setPage(1); }}>Clear</Button>
+              <Button type="button" variant="secondary" onClick={() => { setDraft(blankFilters); setApplied(blankFilters); setPage(1); }}>{t('admin.company_expenses.clear')}</Button>
             ) : null}
           </>
         }
@@ -299,9 +296,7 @@ export function CompanyExpensesPage() {
             description={filtered ? 'Try a different category or date range.' : 'Record your first operating expense to start tracking company costs.'}
             icon={ReceiptTextIcon}
             actions={filtered ? undefined : (
-              <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>
-                Record expense
-              </Button>
+              <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>{t('admin.company_expenses.record_expense')}</Button>
             )}
           />
         }
@@ -317,13 +312,13 @@ export function CompanyExpensesPage() {
           hasMore={meta.current_page < meta.last_page}
           onPrev={() => setPage((current) => Math.max(1, current - 1))}
           onNext={() => setPage((current) => current + 1)}
-          label="expenses"
+          label={t('admin.company_expenses.expenses')}
           busy={query.isFetching}
         />
       ) : null}
 
       <FormModal
-        title="Record expense"
+        title={t('admin.company_expenses.record_expense')}
         subtitle="Log a company operating expense."
         dialogId="create-company-expense-modal"
         open={createOpen}
@@ -338,7 +333,7 @@ export function CompanyExpensesPage() {
       </FormModal>
 
       <FormModal
-        title="Edit expense"
+        title={t('admin.company_expenses.edit_expense')}
         subtitle="Update this operating expense."
         dialogId="edit-company-expense-modal"
         open={editing !== null}
@@ -353,7 +348,7 @@ export function CompanyExpensesPage() {
       </FormModal>
 
       <ConfirmModal
-        title="Delete expense?"
+        title={t('admin.company_expenses.delete_expense')}
         dialogId="delete-company-expense-modal"
         open={deleting !== null}
         locked={removeExpense.isPending}
@@ -365,13 +360,11 @@ export function CompanyExpensesPage() {
         confirmDisabled={removeExpense.isPending}
         variant="alert"
       >
-        <p>
-          Delete expense for <strong>{deleting?.payee}</strong>? This cannot be undone.
-        </p>
+        <p>{t('admin.company_expenses.delete_expense_for')}<strong>{deleting?.payee}</strong>{t('admin.company_expenses.this_cannot_be_undone')}</p>
       </ConfirmModal>
 
       <FormModal
-        title="Manage categories"
+        title={t('admin.company_expenses.manage_categories')}
         subtitle="Add or deactivate expense categories used in the ledger."
         dialogId="manage-expense-categories-modal"
         open={categoriesOpen}
@@ -381,22 +374,22 @@ export function CompanyExpensesPage() {
       >
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <h3>Add category</h3>
+            <h3>{t('admin.company_expenses.add_category')}</h3>
             <div className="flex flex-wrap items-center gap-2">
-              <Input type="text" value={categoryName} maxLength={255} placeholder="New category name" onChange={(event) => setCategoryName(event.target.value)} />
-              <Button variant="primary" type="button" disabled={createCategory.isPending} onClick={() => createCategory.mutate()} busy={createCategory.isPending} busyLabel="Adding…">Add</Button>
+              <Input type="text" value={categoryName} maxLength={255} placeholder={t('admin.company_expenses.new_category_name')} onChange={(event) => setCategoryName(event.target.value)} />
+              <Button variant="primary" type="button" disabled={createCategory.isPending} onClick={() => createCategory.mutate()} busy={createCategory.isPending} busyLabel="Adding…">{t('admin.company_expenses.add')}</Button>
             </div>
             {firstError(createCategory.error, 'name') ? <p>{firstError(createCategory.error, 'name')}</p> : null}
           </div>
 
           <div className="flex flex-col gap-2">
-            <h3>Existing categories</h3>
+            <h3>{t('admin.company_expenses.existing_categories')}</h3>
             <List>
               {categories.map((category) => (
                 <ListRow
                   key={category.id}
                   title={category.name}
-                  meta={!category.is_active ? <Badge tone="neutral">Inactive</Badge> : undefined}
+                  meta={!category.is_active ? <Badge tone="neutral">{t('admin.company_expenses.inactive')}</Badge> : undefined}
                   trailing={
                     category.is_active ? (
                       <span className="flex items-center gap-2">
@@ -404,7 +397,7 @@ export function CompanyExpensesPage() {
                         <Button type="button" variant="danger" size="sm" aria-label={`Deactivate ${category.name}`} icon={<Icon icon={EyeOffIcon} />} onClick={() => deactivateCategory.mutate(category.id)} />
                       </span>
                     ) : (
-                      <Button type="button" variant="ghost" size="sm" onClick={() => updateCategory.mutate({ id: category.id, name: category.name, is_active: true })}>Reactivate</Button>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => updateCategory.mutate({ id: category.id, name: category.name, is_active: true })}>{t('admin.company_expenses.reactivate')}</Button>
                     )
                   }
                 />
@@ -414,11 +407,11 @@ export function CompanyExpensesPage() {
 
           {categoryEdit ? (
             <div className="flex flex-col gap-2">
-              <h4>Edit category</h4>
+              <h4>{t('admin.company_expenses.edit_category')}</h4>
               <div className="flex flex-wrap items-center gap-2">
                 <Input type="text" maxLength={255} value={categoryEdit.name} onChange={(event) => setCategoryEdit({ ...categoryEdit, name: event.target.value })} />
-                <Checkbox label="Active" checked={categoryEdit.is_active} onCheckedChange={(checked) => setCategoryEdit({ ...categoryEdit, is_active: checked })} />
-                <Button type="button" variant="primary" disabled={updateCategory.isPending} onClick={() => updateCategory.mutate(categoryEdit)}>Save</Button>
+                <Checkbox label={t('admin.company_expenses.active')} checked={categoryEdit.is_active} onCheckedChange={(checked) => setCategoryEdit({ ...categoryEdit, is_active: checked })} />
+                <Button type="button" variant="primary" disabled={updateCategory.isPending} onClick={() => updateCategory.mutate(categoryEdit)}>{t('admin.company_expenses.save')}</Button>
               </div>
               {firstError(updateCategory.error, 'name') ? <p>{firstError(updateCategory.error, 'name')}</p> : null}
             </div>
@@ -439,24 +432,24 @@ function ExpenseFields({ idPrefix, form, categories, error, onChange }: {
   return (
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 md:grid-cols-2">
-        <Field id={`${idPrefix}-cexp-category`} label="Category" required error={firstError(error, 'expense_category_id')}>
+        <Field id={`${idPrefix}-cexp-category`} label={t('admin.company_expenses.category')} required error={firstError(error, 'expense_category_id')}>
           <Select id={`${idPrefix}-cexp-category`} invalid={firstError(error, 'expense_category_id') !== ''} required value={form.expense_category_id} onChange={(event) => onChange({ ...form, expense_category_id: event.target.value })}>
-            <option value="">— Select —</option>
+            <option value="">{t('admin.company_expenses.select')}</option>
             {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
           </Select>
         </Field>
-        <Field id={`${idPrefix}-cexp-payee`} label="Payee" required error={firstError(error, 'payee')}>
-          <Input id={`${idPrefix}-cexp-payee`} type="text" required maxLength={255} invalid={firstError(error, 'payee') !== ''} placeholder="Cloudflare, Twilio, freelancer…" value={form.payee} onChange={(event) => onChange({ ...form, payee: event.target.value })} />
+        <Field id={`${idPrefix}-cexp-payee`} label={t('admin.company_expenses.payee')} required error={firstError(error, 'payee')}>
+          <Input id={`${idPrefix}-cexp-payee`} type="text" required maxLength={255} invalid={firstError(error, 'payee') !== ''} placeholder={t('admin.company_expenses.cloudflare_twilio_freelancer')} value={form.payee} onChange={(event) => onChange({ ...form, payee: event.target.value })} />
         </Field>
-        <Field id={`${idPrefix}-cexp-amount`} label="Amount (USD)" required error={firstError(error, 'amount')}>
+        <Field id={`${idPrefix}-cexp-amount`} label={t('admin.company_expenses.amount_usd')} required error={firstError(error, 'amount')}>
           <Input id={`${idPrefix}-cexp-amount`} type="number" required step="0.01" min="0.01" invalid={firstError(error, 'amount') !== ''} value={form.amount} onChange={(event) => onChange({ ...form, amount: event.target.value })} />
         </Field>
-        <Field id={`${idPrefix}-cexp-paid`} label="Paid date" required error={firstError(error, 'paid_at')}>
+        <Field id={`${idPrefix}-cexp-paid`} label={t('admin.company_expenses.paid_date')} required error={firstError(error, 'paid_at')}>
           <DatePicker id={`${idPrefix}-cexp-paid`} required invalid={firstError(error, 'paid_at') !== ''} value={form.paid_at} onChange={(value) => onChange({ ...form, paid_at: value })} />
         </Field>
       </div>
-      <Field id={`${idPrefix}-cexp-description`} label="Description" hint="Optional" error={firstError(error, 'description')}>
-        <Textarea id={`${idPrefix}-cexp-description`} rows={3} maxLength={5000} invalid={firstError(error, 'description') !== ''} placeholder="Invoice notes, plan tier, billing period…" value={form.description} onChange={(event) => onChange({ ...form, description: event.target.value })} />
+      <Field id={`${idPrefix}-cexp-description`} label={t('admin.company_expenses.description')} hint="Optional" error={firstError(error, 'description')}>
+        <Textarea id={`${idPrefix}-cexp-description`} rows={3} maxLength={5000} invalid={firstError(error, 'description') !== ''} placeholder={t('admin.company_expenses.invoice_notes_plan_tier_billing_period')} value={form.description} onChange={(event) => onChange({ ...form, description: event.target.value })} />
       </Field>
     </div>
   );

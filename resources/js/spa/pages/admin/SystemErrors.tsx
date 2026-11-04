@@ -16,6 +16,7 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { t } from '@/lib/i18n/t';
 
 type ErrorRow = {
   id: string;
@@ -105,8 +106,8 @@ export function SystemErrorsPage() {
       header: 'Actions',
       render: (row) => (
         <span className="flex items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" aria-label={`View error ${row.datetime_full}`} onClick={() => setViewing(row)}>View</Button>
-          <Button type="button" variant="danger" size="sm" aria-label={`Delete error ${row.datetime_full}`} onClick={() => setPendingDelete(row)}>Delete</Button>
+          <Button type="button" variant="secondary" size="sm" aria-label={`View error ${row.datetime_full}`} onClick={() => setViewing(row)}>{t('admin.system_errors.view')}</Button>
+          <Button type="button" variant="danger" size="sm" aria-label={`Delete error ${row.datetime_full}`} onClick={() => setPendingDelete(row)}>{t('admin.system_errors.delete')}</Button>
         </span>
       ),
     },
@@ -115,16 +116,14 @@ export function SystemErrorsPage() {
   return (
     <Page>
       <PageHeader
-        title="System Errors"
+        title={t('admin.system_errors.system_errors')}
         subtitle="Operational exceptions and failure events persisted in the application database."
         actions={
-          <Button type="button" variant="danger" disabled={(meta?.total ?? 0) === 0} onClick={() => setClearOpen(true)}>
-            Clear all
-          </Button>
+          <Button type="button" variant="danger" disabled={(meta?.total ?? 0) === 0} onClick={() => setClearOpen(true)}>{t('admin.system_errors.clear_all')}</Button>
         }
       />
 
-      <Toolbar search={<SearchInput value={search} placeholder="Search message or URL…" onChange={setSearch} />} />
+      <Toolbar search={<SearchInput value={search} placeholder={t('admin.system_errors.search_message_or_url')} onChange={setSearch} />} />
 
       <DataTable
         columns={columns}
@@ -150,13 +149,13 @@ export function SystemErrorsPage() {
           hasPrev={meta.current_page > 1}
           onNext={() => setPage(meta.current_page + 1)}
           onPrev={() => setPage(Math.max(1, meta.current_page - 1))}
-          label="errors"
+          label={t('admin.system_errors.errors')}
           busy={list.isFetching}
         />
       ) : null}
 
       <FormModal
-        title="Error details"
+        title={t('admin.system_errors.error_details')}
         subtitle="Full exception message and stack trace for this record."
         dialogId="ops-fault-view"
         open={viewing !== null}
@@ -173,20 +172,20 @@ export function SystemErrorsPage() {
               ]}
             />
             <div className="flex flex-col gap-1">
-              <span>Message & stack trace</span>
+              <span>{t('admin.system_errors.message_stack_trace')}</span>
               <pre>{viewing.message_stack_trace}</pre>
             </div>
-            <Button type="button" variant="danger" onClick={() => setPendingDelete(viewing)}>Delete</Button>
+            <Button type="button" variant="danger" onClick={() => setPendingDelete(viewing)}>{t('admin.system_errors.delete')}</Button>
           </div>
         ) : null}
       </FormModal>
 
-      <ConfirmModal title="Delete this error?" dialogId="ops-fault-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null}>
-        <p>Remove this system error record? This cannot be undone.</p>
+      <ConfirmModal title={t('admin.system_errors.delete_this_error')} dialogId="ops-fault-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null}>
+        <p>{t('admin.system_errors.remove_this_system_error_record_this_cannot')}</p>
       </ConfirmModal>
 
-      <ConfirmModal title="Clear all errors?" dialogId="ops-fault-clear-all" variant="alert" open={clearOpen} locked={clearAll.isPending} onClose={() => { if (!clearAll.isPending) setClearOpen(false); }} onConfirm={() => clearAll.mutate()} confirmLabel="Clear all" busy={clearAll.isPending} busyLabel="Clearing…" confirmDisabled={clearAll.isPending}>
-        <p>Delete every system error record? Scheduled prune also removes rows older than the retention window.</p>
+      <ConfirmModal title={t('admin.system_errors.clear_all_errors')} dialogId="ops-fault-clear-all" variant="alert" open={clearOpen} locked={clearAll.isPending} onClose={() => { if (!clearAll.isPending) setClearOpen(false); }} onConfirm={() => clearAll.mutate()} confirmLabel="Clear all" busy={clearAll.isPending} busyLabel="Clearing…" confirmDisabled={clearAll.isPending}>
+        <p>{t('admin.system_errors.delete_every_system_error_record_scheduled')}</p>
       </ConfirmModal>
     </Page>
   );

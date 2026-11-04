@@ -9,9 +9,8 @@ declare(strict_types=1);
 |
 | Source: docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md (S0.2, Z.2).
 |
-| Report mode until phase Z: blade_views, view_calls, site_css_lines and
-| dompdf_refs may only go down (ceilings in react-only-ceilings.php).
-| Strict in Z: no resources/views, no view call, every count 0.
+| Strict since phase Z: no resources/views, no public/css, no view call, every
+| count 0 (the ceilings in react-only-ceilings.php are all 0).
 |
 */
 
@@ -60,4 +59,4 @@ test('no blade view, view call, site css or dompdf reference is left', function 
     expect(is_dir($root.'/resources/views'))->toBeFalse()
         ->and(is_dir($root.'/public/css'))->toBeFalse()
         ->and(array_filter(reactOnlyDebtCounts()))->toBe([]);
-})->skip('Strict in phase Z of 8-react-only-frontend-plan.md');
+});

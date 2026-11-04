@@ -24,7 +24,7 @@ if ! command -v npx >/dev/null 2>&1; then
 fi
 
 declare -a ROUTES=(
-  "public-home|/en/home|"
+  "marketing-home|/en/home|"
   "login|/login|"
   "physio-patients|/physio-dashboard/patients|${AUTH_COOKIE:-}"
   "physio-analysis|/physio-dashboard/analysis|${AUTH_COOKIE:-}"

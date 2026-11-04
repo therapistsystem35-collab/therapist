@@ -10,6 +10,7 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { t } from '@/lib/i18n/t';
 
 type SeedItem = {
   key: string;
@@ -49,11 +50,11 @@ export function SeedsPage() {
 
   return (
     <Page>
-      <PageHeader title="Seeds" subtitle="Run catalog seeders for staging and production. Each action is idempotent and requires confirmation." />
+      <PageHeader title={t('admin.seeds.seeds')} subtitle="Run catalog seeders for staging and production. Each action is idempotent and requires confirmation." />
       {loading ? (
         <SectionOverlay show message="Loading seeds…" />
       ) : (
-        <div className="flex flex-col gap-3" aria-label="Catalog seeders">
+        <div className="flex flex-col gap-3" aria-label={t('admin.seeds.catalog_seeders')}>
           {(catalog.data ?? []).map((item) => (
             <Card
               key={item.key}
@@ -69,7 +70,7 @@ export function SeedsPage() {
         </div>
       )}
       <ConfirmModal
-        title="Run catalog seeder?"
+        title={t('admin.seeds.run_catalog_seeder')}
         dialogId="seeds-confirm"
         open={pending !== null}
         locked={run.isPending}

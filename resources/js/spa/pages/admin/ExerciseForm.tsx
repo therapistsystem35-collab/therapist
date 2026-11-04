@@ -4,6 +4,7 @@ import { Input } from '@/components/common/Input';
 import { RadioGroup } from '@/components/common/RadioGroup';
 import { Select } from '@/components/common/Select';
 import { Textarea } from '@/components/common/Textarea';
+import { t } from '@/lib/i18n/t';
 
 export type ExerciseOptions = {
   therapists: Array<{ id: string; label: string }>;
@@ -63,7 +64,7 @@ export function ExerciseForm({
   const set = (patch: Partial<ExerciseFields>) => onChange({ ...fields, ...patch });
   const choice = (key: 'target_munscle' | 'body_area' | 'difficulety_klevel', values: string[]) => (
     <Select id={`${idPrefix}-${key}`} invalid={errors[key] !== undefined} value={fields[key]} onChange={(event) => set({ [key]: event.target.value })}>
-      <option value={options.not_specified}>Not specified</option>
+      <option value={options.not_specified}>{t('admin.exercise_form.not_specified')}</option>
       {values.map((value) => <option key={value} value={value}>{value}</option>)}
     </Select>
   );
@@ -71,37 +72,37 @@ export function ExerciseForm({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
-        <h3>Exercise details</h3>
-        <Field id={`${idPrefix}-name`} label="Name" required error={errors.name}>
+        <h3>{t('admin.exercise_form.exercise_details')}</h3>
+        <Field id={`${idPrefix}-name`} label={t('admin.exercise_form.name')} required error={errors.name}>
           <Input id={`${idPrefix}-name`} invalid={errors.name !== undefined} value={fields.name} required maxLength={255} onChange={(event) => set({ name: event.target.value })} />
         </Field>
-        <Field id={`${idPrefix}-desc`} label="Description" error={errors.desc}>
+        <Field id={`${idPrefix}-desc`} label={t('admin.exercise_form.description')} error={errors.desc}>
           <Textarea id={`${idPrefix}-desc`} rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
         </Field>
-        <Field id={`${idPrefix}-instructions`} label="Instructions">
+        <Field id={`${idPrefix}-instructions`} label={t('admin.exercise_form.instructions')}>
           <Textarea id={`${idPrefix}-instructions`} rows={3} value={fields.instructions} onChange={(event) => set({ instructions: event.target.value })} />
         </Field>
-        <Field id={`${idPrefix}-video`} label="Video URL" error={errors.video_url}>
-          <Input id={`${idPrefix}-video`} type="url" placeholder="https://…" value={fields.video_url} onChange={(event) => set({ video_url: event.target.value })} />
+        <Field id={`${idPrefix}-video`} label={t('admin.exercise_form.video_url')} error={errors.video_url}>
+          <Input id={`${idPrefix}-video`} type="url" placeholder={t('admin.exercise_form.https')} value={fields.video_url} onChange={(event) => set({ video_url: event.target.value })} />
         </Field>
         <div className="grid gap-3 md:grid-cols-2">
-          <Field id={`${idPrefix}-target_munscle`} label="Target muscle">
+          <Field id={`${idPrefix}-target_munscle`} label={t('admin.exercise_form.target_muscle')}>
             {choice('target_munscle', options.target_muscles)}
           </Field>
-          <Field id={`${idPrefix}-body_area`} label="Body area">
+          <Field id={`${idPrefix}-body_area`} label={t('admin.exercise_form.body_area')}>
             {choice('body_area', options.body_areas)}
           </Field>
-          <Field id={`${idPrefix}-difficulety_klevel`} label="Difficulty level">
+          <Field id={`${idPrefix}-difficulety_klevel`} label={t('admin.exercise_form.difficulty_level')}>
             {choice('difficulety_klevel', options.difficulties)}
           </Field>
-          <Field id={`${idPrefix}-equipment`} label="Equipment">
+          <Field id={`${idPrefix}-equipment`} label={t('admin.exercise_form.equipment')}>
             <Input id={`${idPrefix}-equipment`} value={fields.equipment_needed} onChange={(event) => set({ equipment_needed: event.target.value })} />
           </Field>
         </div>
       </div>
 
       <div className="flex flex-col gap-3">
-        <h3>Creater / owner</h3>
+        <h3>{t('admin.exercise_form.creater_owner')}</h3>
         <RadioGroup
           name={`${idPrefix}-creater`}
           value={fields.creater_type}
@@ -120,9 +121,9 @@ export function ExerciseForm({
         />
         {errors.creater_type ? <p>{errors.creater_type}</p> : null}
         {fields.creater_type === 'therapist' ? (
-          <Field id={`${idPrefix}-clinician`} label="Therapist" error={errors.creater_therapist_user_id} hint={options.therapists.length === 0 ? 'No therapist accounts found. Add a therapist user first.' : undefined}>
+          <Field id={`${idPrefix}-clinician`} label={t('admin.exercise_form.therapist')} error={errors.creater_therapist_user_id} hint={options.therapists.length === 0 ? 'No therapist accounts found. Add a therapist user first.' : undefined}>
             <Select id={`${idPrefix}-clinician`} required value={fields.creater_therapist_id} onChange={(event) => set({ creater_therapist_id: event.target.value })}>
-              <option value="">Select a therapist…</option>
+              <option value="">{t('admin.exercise_form.select_a_therapist')}</option>
               {options.therapists.map((therapist) => <option key={therapist.id} value={therapist.id}>{therapist.label}</option>)}
             </Select>
           </Field>
@@ -130,9 +131,9 @@ export function ExerciseForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <h3>Visibility and library</h3>
-        <Checkbox label="Active" checked={fields.is_active} onCheckedChange={(checked) => set({ is_active: checked })} />
-        <p>Default library: {fields.is_default ? 'Yes' : 'No'}. Auto: on for you, off for therapist.</p>
+        <h3>{t('admin.exercise_form.visibility_and_library')}</h3>
+        <Checkbox label={t('admin.exercise_form.active')} checked={fields.is_active} onCheckedChange={(checked) => set({ is_active: checked })} />
+        <p>{t('admin.exercise_form.default_library')}{fields.is_default ? 'Yes' : 'No'}{t('admin.exercise_form.auto_on_for_you_off_for_therapist')}</p>
       </div>
     </div>
   );

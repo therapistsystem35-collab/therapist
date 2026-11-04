@@ -18,12 +18,13 @@ const FACES: readonly FontFace[] = [
         unicodeRange:
             'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
     },
-    {
+    // Static font, one file per weight; print uses regular and bold.
+    ...(['400', '700'] as const).map((weight) => ({
         family: 'IBM Plex Sans Arabic',
-        file: 'ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2',
-        weight: '100 700',
+        file: `ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-${weight}-normal.woff2`,
+        weight,
         unicodeRange: 'U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF',
-    },
+    })),
 ];
 
 /** Installed in the renderer image (fonts-noto-core): used when a face file is missing or broken. */
@@ -58,7 +59,7 @@ export function loadFontCss(fontsDir: string, log: Logger): string {
         }
     }
 
-    const stack = [...FACES.map((face) => `'${face.family}'`), ...SYSTEM_FALLBACKS].join(',');
+    const stack = [...new Set(FACES.map((face) => `'${face.family}'`)), ...SYSTEM_FALLBACKS].join(',');
     rules.push(`html{font-family:${stack};}`);
 
     return rules.join('');

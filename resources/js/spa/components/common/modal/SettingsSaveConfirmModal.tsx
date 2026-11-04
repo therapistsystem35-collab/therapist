@@ -1,4 +1,5 @@
 import { ConfirmModal } from './ConfirmModal';
+import { t } from '@/lib/i18n/t';
 
 /**
  * SettingsSaveConfirmModal — "Save changes?" / "Apply changes to {section}?" used by Physio Settings tabs.
@@ -35,7 +36,7 @@ export function SettingsSaveConfirmModal({
 
   return (
     <ConfirmModal
-      title="Save changes?"
+      title={t('kit.app.common_modal_settings_save_confirm_modal.save_changes')}
       open={open}
       onClose={onCancel}
       busy={submitting}
@@ -44,23 +45,16 @@ export function SettingsSaveConfirmModal({
       busyLabel="Saving…"
       onConfirm={onConfirm}
     >
-      <p className="text-control text-foreground">
-        Apply changes to <strong className="font-semibold">{pendingSectionLabel || 'this section'}</strong>?
+      <p className="text-control text-foreground">{t('kit.app.common_modal_settings_save_confirm_modal.apply_changes_to')}<strong className="font-semibold">{pendingSectionLabel || 'this section'}</strong>?
       </p>
       <p className="mt-2 text-label text-muted-foreground">{hint}</p>
       {timezoneHint && isTimezoneSave && upcomingScheduledCount > 0 && (
-        <p className="mt-2 text-label text-muted-foreground">
-          You have <span>{upcomingScheduledCount}</span> upcoming appointment
-          <span>{upcomingScheduledCount === 1 ? '' : 's'}</span>. Their times will not change. Reminders not yet sent
-          will follow the new time zone.
-        </p>
+        <p className="mt-2 text-label text-muted-foreground">{t('kit.app.common_modal_settings_save_confirm_modal.you_have')}<span>{upcomingScheduledCount}</span>{t('kit.app.common_modal_settings_save_confirm_modal.upcoming_appointment')}<span>{upcomingScheduledCount === 1 ? '' : 's'}</span>{t('kit.app.common_modal_settings_save_confirm_modal.their_times_will_not_change_reminders_not')}</p>
       )}
       {timezoneHint && isTimezoneSave && completedOnZoneChangeCount > 0 && (
         <p className="mt-2 text-label text-muted-foreground">
-          <span>{completedOnZoneChangeCount}</span> appointment
-          <span>{completedOnZoneChangeCount === 1 ? '' : 's'}</span> will be marked completed, because{' '}
-          <span>{completedOnZoneChangeCount === 1 ? 'it has' : 'they have'}</span> already ended in the new time zone.
-        </p>
+          <span>{completedOnZoneChangeCount}</span>{t('kit.app.common_modal_settings_save_confirm_modal.appointment')}<span>{completedOnZoneChangeCount === 1 ? '' : 's'}</span>{t('kit.app.common_modal_settings_save_confirm_modal.will_be_marked_completed_because')}{' '}
+          <span>{completedOnZoneChangeCount === 1 ? 'it has' : 'they have'}</span>{t('kit.app.common_modal_settings_save_confirm_modal.already_ended_in_the_new_time_zone')}</p>
       )}
     </ConfirmModal>
   );

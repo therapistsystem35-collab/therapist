@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Every status with its own error page (renderer/registry/errors.ts registers `errors.{code}`). */
-export const ERROR_CODES = ['401', '402', '403', '404', '419', '429', '500', '502', '503'] as const;
+export const ERROR_CODES = ['400', '401', '402', '403', '404', '405', '410', '413', '419', '429', '500', '502', '503'] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
 

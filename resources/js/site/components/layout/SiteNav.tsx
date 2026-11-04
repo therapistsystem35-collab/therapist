@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, ButtonLink } from '@/components/common/Button';
 import { Icon, MenuIcon, XIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
@@ -38,6 +38,42 @@ function NavLinks({ links, current, onNavigate }: Pick<SiteChrome, 'links' | 'cu
 export function SiteNav({ links, current }: Pick<SiteChrome, 'links' | 'current'>) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+
+  // The mobile menu closes on Escape, a click outside the header, or growing to the desktop nav.
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+    const close = () => setOpen(false);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        close();
+      }
+    };
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target as Element;
+      // The language menu is portaled out of the header.
+      if (!headerRef.current?.contains(target) && target.closest?.('[role="menu"]') == null) {
+        close();
+      }
+    };
+    const desktop = window.matchMedia('(min-width: 64rem)');
+    const onResize = () => {
+      if (desktop.matches) {
+        close();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    desktop.addEventListener('change', onResize);
+
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+      desktop.removeEventListener('change', onResize);
+    };
+  }, [open]);
 
   return (
     <>
@@ -48,7 +84,7 @@ export function SiteNav({ links, current }: Pick<SiteChrome, 'links' | 'current'
         {t('site.nav.skip_to_content')}
       </a>
 
-      <header className="sticky top-3 z-40 mx-auto mt-3 flex w-[min(100%_-_1.5rem,72rem)] items-center gap-3 rounded-xl border border-border bg-background/95 px-4 py-2 shadow-elevated-soft backdrop-blur" data-public-nav>
+      <header ref={headerRef} className="sticky top-3 z-40 mx-auto mt-3 flex w-[min(100%_-_1.5rem,72rem)] items-center gap-3 rounded-xl border border-border bg-background/95 px-4 py-2 shadow-elevated-soft backdrop-blur" data-public-nav>
         <a href={links.home} className="flex h-9 w-36 items-center overflow-hidden">
           <img className="block h-8 w-auto max-w-none origin-left scale-[2.1] rtl:origin-right" src="/Images/Logo-dashboards.webp" alt={t('site.nav.logo_alt')} decoding="async" />
         </a>

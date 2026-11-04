@@ -31,6 +31,7 @@ import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
 import { PatientRecordNav } from './PatientRecordNav';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 type AppointmentDetail = {
   patient_name: string;
@@ -198,19 +199,19 @@ export function AppointmentsChainPage(): ReactNode {
   if (patientId === '') {
     return (
       <Page>
-        <EmptyState title="Choose a patient" description="Open visits from a patient profile." size="compact" icon={CalendarDaysIcon} />
+        <EmptyState title={t('physio.patients_appointments_chain_page.choose_a_patient')} description={t('physio.patients_appointments_chain_page.open_visits_from_a_patient_profile')} size="compact" icon={CalendarDaysIcon} />
       </Page>
     );
   }
 
   if (query.isPending) {
-    return <Page><Text tone="muted">Loading appointments…</Text></Page>;
+    return <Page><Text tone="muted">{t('physio.patients_appointments_chain_page.loading_appointments')}</Text></Page>;
   }
 
   if (!query.data) {
     return (
       <Page>
-        <EmptyState title="No record" description="This patient is not on your list." size="compact" icon={CalendarDaysIcon} />
+        <EmptyState title={t('physio.patients_appointments_chain_page.no_record')} description={t('physio.patients_appointments_chain_page.this_patient_is_not_on_your_list')} size="compact" icon={CalendarDaysIcon} />
       </Page>
     );
   }
@@ -254,7 +255,7 @@ export function AppointmentsChainPage(): ReactNode {
       <Stack gap="6">
         <PatientRecordNav patientId={patientId} current="visits" />
         <PageHeader
-          title="Appointments"
+          title={t('physio.patients_appointments_chain_page.appointments')}
           subtitle={data.name}
           meta={(
             <Text as="span" tone="muted">
@@ -272,7 +273,7 @@ export function AppointmentsChainPage(): ReactNode {
                     onOpenChange={setFilterOpen}
                     align="end"
                     width="md"
-                    label="Filter appointments by date"
+                    label={t('physio.patients_appointments_chain_page.filter_appointments_by_date')}
                     trigger={(
                       <Button variant="secondary" type="button">
                         <Icon icon={CalendarDaysIcon} />
@@ -292,7 +293,7 @@ export function AppointmentsChainPage(): ReactNode {
                     />
                   </Popover>
                   {filterDate ? (
-                    <Button variant="secondary" type="button" onClick={() => setFilterDate(null)}>Clear</Button>
+                    <Button variant="secondary" type="button" onClick={() => setFilterDate(null)}>{t('physio.patients_appointments_chain_page.clear')}</Button>
                   ) : null}
                 </Cluster>
               ) : null}
@@ -301,36 +302,34 @@ export function AppointmentsChainPage(): ReactNode {
                 id="chain-legend-panel"
                 align="end"
                 width="sm"
-                label="Appointment legends"
+                label={t('physio.patients_appointments_chain_page.appointment_legends')}
                 trigger={(
-                  <Button variant="secondary" type="button" aria-label="Appointment legends">
+                  <Button variant="secondary" type="button" aria-label={t('physio.patients_appointments_chain_page.appointment_legends')}>
                     <Icon icon={InfoIcon} />
                   </Button>
                 )}
               >
                 <Stack gap="3">
                   <LegendGroup
-                    title="Status"
+                    title={t('physio.patients_appointments_chain_page.status')}
                     items={['Scheduled', 'Completed', 'Missed', 'Cancelled'].map((label) => ({ key: label, label }))}
                   />
                   <LegendGroup
-                    title="Type"
+                    title={t('physio.patients_appointments_chain_page.type')}
                     items={['Initial', 'Follow-up', 'Re-assessment', 'Discharge'].map((label) => ({ key: label, label }))}
                   />
                   <LegendGroup
-                    title="Location"
+                    title={t('physio.patients_appointments_chain_page.location')}
                     items={[
-                      { key: 'clinic', label: <><Icon icon={Building2Icon} /> Clinic</> },
-                      { key: 'private', label: <><Icon icon={HouseIcon} /> Private</> },
+                      { key: 'clinic', label: <><Icon icon={Building2Icon} />{t('physio.patients_appointments_chain_page.clinic')}</> },
+                      { key: 'private', label: <><Icon icon={HouseIcon} />{t('physio.patients_appointments_chain_page.private')}</> },
                     ]}
                   />
                 </Stack>
               </Popover>
 
               <Button variant="primary" type="button" onClick={openBooking}>
-                <Icon icon={CalendarDaysIcon} />
-                Schedule
-              </Button>
+                <Icon icon={CalendarDaysIcon} />{t('physio.patients_appointments_chain_page.schedule')}</Button>
             </Cluster>
           )}
         />
@@ -339,20 +338,18 @@ export function AppointmentsChainPage(): ReactNode {
 
         {data.appointments.length === 0 ? (
           <EmptyState
-            title="No appointments yet"
-            description="Scheduled visits for this patient will appear here as a timeline."
+            title={t('physio.patients_appointments_chain_page.no_appointments_yet')}
+            description={t('physio.patients_appointments_chain_page.scheduled_visits_for_this_patient_will')}
             icon={CalendarDaysIcon}
             actions={(
               <Button variant="primary" type="button" onClick={openBooking}>
-                <Icon icon={CalendarDaysIcon} />
-                Schedule first visit
-              </Button>
+                <Icon icon={CalendarDaysIcon} />{t('physio.patients_appointments_chain_page.schedule_first_visit')}</Button>
             )}
           />
         ) : null}
 
         {filterDate && visible.length === 0 ? (
-          <EmptyState title="No visits on this day" description="Try another date, or clear the filter to see the full chain." icon={CalendarDaysIcon} />
+          <EmptyState title={t('physio.patients_appointments_chain_page.no_visits_on_this_day')} description={t('physio.patients_appointments_chain_page.try_another_date_or_clear_the_filter_to_see')} icon={CalendarDaysIcon} />
         ) : null}
 
         {visible.length > 0 ? (
@@ -364,8 +361,8 @@ export function AppointmentsChainPage(): ReactNode {
                   <Cluster>
                     <time dateTime={appointment.date}>{appointment.date_label}</time>
                     {appointment.time_label ? <Text as="span" tone="muted" weight="regular">{appointment.time_label}</Text> : null}
-                    {appointment.is_today ? <Badge>Today</Badge> : null}
-                    {appointment.is_upcoming && !appointment.is_today ? <Badge tone="success">Upcoming</Badge> : null}
+                    {appointment.is_today ? <Badge>{t('physio.patients_appointments_chain_page.today')}</Badge> : null}
+                    {appointment.is_upcoming && !appointment.is_today ? <Badge tone="success">{t('physio.patients_appointments_chain_page.upcoming')}</Badge> : null}
                   </Cluster>
                 )}
                 subtitle={(
@@ -375,12 +372,12 @@ export function AppointmentsChainPage(): ReactNode {
                   </Cluster>
                 )}
                 actions={(
-                  <Button variant="secondary" type="button" onClick={() => setDetail(appointment)}>Manage</Button>
+                  <Button variant="secondary" type="button" onClick={() => setDetail(appointment)}>{t('physio.patients_appointments_chain_page.manage')}</Button>
                 )}
               >
                 <Stack gap="2">
                   <Cluster>
-                    {appointment.duration ? <MetaItem icon={ClockIcon}>{appointment.duration} min</MetaItem> : null}
+                    {appointment.duration ? <MetaItem icon={ClockIcon}>{appointment.duration}{t('physio.patients_appointments_chain_page.min')}</MetaItem> : null}
                     <MetaItem icon={appointment.is_private ? HouseIcon : Building2Icon}>{appointment.location_label}</MetaItem>
                     {appointment.injury_title ? <MetaItem icon={FileTextIcon}>{appointment.injury_title}</MetaItem> : null}
                   </Cluster>
@@ -392,7 +389,7 @@ export function AppointmentsChainPage(): ReactNode {
         ) : null}
 
         <FormModal
-          title="New appointment"
+          title={t('physio.patients_appointments_chain_page.new_appointment')}
           subtitle="Schedule a session for this patient."
           dialogId="patient-booking-appointment"
           open={bookingOpen}
@@ -403,7 +400,7 @@ export function AppointmentsChainPage(): ReactNode {
           <form onSubmit={submitBooking}>
             <Fieldset disabled={save.isPending}>
               <Stack gap="4">
-                <Card title="Patient" subtitle="Patient is pre-filled for this visit.">
+                <Card title={t('physio.patients_appointments_chain_page.patient')} subtitle="Patient is pre-filled for this visit.">
                   <Stack gap="3">
                     <Cluster>
                       <Avatar size="md" tone="primary" fallback={data.initials} />
@@ -412,20 +409,20 @@ export function AppointmentsChainPage(): ReactNode {
                         {data.file_no ? <Text tone="muted">{data.file_no}</Text> : null}
                       </div>
                     </Cluster>
-                    {!data.reminders_enabled ? <Alert tone="warning">Reminders are off for this patient.</Alert> : null}
+                    {!data.reminders_enabled ? <Alert tone="warning">{t('physio.patients_appointments_chain_page.reminders_are_off_for_this_patient')}</Alert> : null}
                   </Stack>
                 </Card>
 
                 <Grid>
-                  <Field id="booking-date" label="Date" required>
+                  <Field id="booking-date" label={t('physio.patients_appointments_chain_page.date')} required>
                     <DatePicker id="booking-date" required value={form.bookingDate} onChange={(value) => setBooking({ ...form, bookingDate: value })} />
                   </Field>
-                  <Field id="booking-time" label="Time" required>
+                  <Field id="booking-time" label={t('physio.patients_appointments_chain_page.time')} required>
                     <Cluster>
-                      <Input id="booking-time-hour" type="text" inputMode="numeric" maxLength={2} placeholder="9" required aria-label="Hour" value={form.bookingTimeHour} onChange={(event) => setBooking({ ...form, bookingTimeHour: event.target.value })} />
+                      <Input id="booking-time-hour" type="text" inputMode="numeric" maxLength={2} placeholder="9" required aria-label={t('physio.patients_appointments_chain_page.hour')} value={form.bookingTimeHour} onChange={(event) => setBooking({ ...form, bookingTimeHour: event.target.value })} />
                       <span aria-hidden="true">:</span>
-                      <Input id="booking-time-minute" type="text" inputMode="numeric" maxLength={2} placeholder="00" required aria-label="Minute" value={form.bookingTimeMinute} onChange={(event) => setBooking({ ...form, bookingTimeMinute: event.target.value })} />
-                      <div role="group" aria-label="AM or PM" className="flex gap-1">
+                      <Input id="booking-time-minute" type="text" inputMode="numeric" maxLength={2} placeholder="00" required aria-label={t('physio.patients_appointments_chain_page.minute')} value={form.bookingTimeMinute} onChange={(event) => setBooking({ ...form, bookingTimeMinute: event.target.value })} />
+                      <div role="group" aria-label={t('physio.patients_appointments_chain_page.am_or_pm')} className="flex gap-1">
                         {(['AM', 'PM'] as const).map((period) => (
                           <Button
                             key={period}
@@ -439,27 +436,27 @@ export function AppointmentsChainPage(): ReactNode {
                       </div>
                     </Cluster>
                   </Field>
-                  <Field id="booking-dur" label="Duration" required>
+                  <Field id="booking-dur" label={t('physio.patients_appointments_chain_page.duration')} required>
                     <Select id="booking-dur" required value={form.bookingDuration} onChange={(event) => setBooking({ ...form, bookingDuration: event.target.value })}>
                       {Object.entries(data.durations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                     </Select>
                   </Field>
-                  <Field id="booking-location" label="Location" required>
+                  <Field id="booking-location" label={t('physio.patients_appointments_chain_page.location')} required>
                     <Stack gap="2">
-                      <div role="group" aria-label="Location" className="flex flex-wrap gap-2">
-                        <Button variant={form.bookingLocationType === 'clinic' ? 'primary' : 'secondary'} type="button" onClick={() => setBooking({ ...form, bookingLocationType: 'clinic' })}>Clinic</Button>
-                        <Button variant={form.bookingLocationType === 'private' ? 'primary' : 'secondary'} type="button" onClick={() => setBooking({ ...form, bookingLocationType: 'private', bookingTherapistLocationId: '' })}>Private</Button>
+                      <div role="group" aria-label={t('physio.patients_appointments_chain_page.location')} className="flex flex-wrap gap-2">
+                        <Button variant={form.bookingLocationType === 'clinic' ? 'primary' : 'secondary'} type="button" onClick={() => setBooking({ ...form, bookingLocationType: 'clinic' })}>{t('physio.patients_appointments_chain_page.clinic_2')}</Button>
+                        <Button variant={form.bookingLocationType === 'private' ? 'primary' : 'secondary'} type="button" onClick={() => setBooking({ ...form, bookingLocationType: 'private', bookingTherapistLocationId: '' })}>{t('physio.patients_appointments_chain_page.private_2')}</Button>
                       </div>
                       {form.bookingLocationType === 'clinic' && (data.locations.length > 1 || data.requires_clinic_location) ? (
-                        <Select id="booking-location-id" aria-label="Clinic location" value={form.bookingTherapistLocationId} onChange={(event) => setBooking({ ...form, bookingTherapistLocationId: event.target.value })}>
-                          <option value="">— Select —</option>
+                        <Select id="booking-location-id" aria-label={t('physio.patients_appointments_chain_page.clinic_location')} value={form.bookingTherapistLocationId} onChange={(event) => setBooking({ ...form, bookingTherapistLocationId: event.target.value })}>
+                          <option value="">{t('physio.patients_appointments_chain_page.select')}</option>
                           {data.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
                         </Select>
                       ) : null}
                     </Stack>
                   </Field>
-                  <Field id="booking-type" label="Appointment type" full>
-                    <div role="radiogroup" aria-label="Appointment type" className="flex flex-wrap gap-2">
+                  <Field id="booking-type" label={t('physio.patients_appointments_chain_page.appointment_type')} full>
+                    <div role="radiogroup" aria-label={t('physio.patients_appointments_chain_page.appointment_type')} className="flex flex-wrap gap-2">
                       {Object.entries(data.types).map(([value, label]) => (
                         <Button
                           key={value}
@@ -474,16 +471,16 @@ export function AppointmentsChainPage(): ReactNode {
                       ))}
                     </div>
                   </Field>
-                  <Field id="booking-notes" label="Pre-session notes" full>
-                    <Textarea id="booking-notes" rows={3} maxLength={5000} placeholder="Pre-session notes or reminders…" value={form.bookingNotes} onChange={(event) => setBooking({ ...form, bookingNotes: event.target.value })} />
+                  <Field id="booking-notes" label={t('physio.patients_appointments_chain_page.pre_session_notes')} full>
+                    <Textarea id="booking-notes" rows={3} maxLength={5000} placeholder={t('physio.patients_appointments_chain_page.pre_session_notes_or_reminders')} value={form.bookingNotes} onChange={(event) => setBooking({ ...form, bookingNotes: event.target.value })} />
                   </Field>
                 </Grid>
 
                 {error !== '' ? <Alert tone="danger">{error}</Alert> : null}
 
                 <Cluster>
-                  <Button variant="secondary" type="button" disabled={save.isPending} onClick={() => setBookingOpen(false)}>Cancel</Button>
-                  <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save appointment</Button>
+                  <Button variant="secondary" type="button" disabled={save.isPending} onClick={() => setBookingOpen(false)}>{t('physio.patients_appointments_chain_page.cancel')}</Button>
+                  <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.patients_appointments_chain_page.save_appointment')}</Button>
                 </Cluster>
               </Stack>
             </Fieldset>
@@ -522,16 +519,16 @@ export function AppointmentsChainPage(): ReactNode {
                   ...(detail.detail.notes ? [{ label: 'Notes', value: detail.detail.notes }] : []),
                 ]}
               />
-              {!detail.detail.reminders_enabled ? <Alert tone="warning">Reminders are off for this patient</Alert> : null}
+              {!detail.detail.reminders_enabled ? <Alert tone="warning">{t('physio.patients_appointments_chain_page.reminders_are_off_for_this_patient_2')}</Alert> : null}
               <Cluster>
-                <Button variant="danger" type="button" onClick={() => setPendingDelete(detail)}>Delete</Button>
+                <Button variant="danger" type="button" onClick={() => setPendingDelete(detail)}>{t('physio.patients_appointments_chain_page.delete')}</Button>
               </Cluster>
             </Stack>
           ) : null}
         </FormModal>
 
         <ConfirmModal
-          title="Delete appointment"
+          title={t('physio.patients_appointments_chain_page.delete_appointment')}
           subtitle="This action cannot be undone."
           dialogId="patient-chain-appointment-delete"
           open={pendingDelete !== null}
@@ -544,8 +541,7 @@ export function AppointmentsChainPage(): ReactNode {
           confirmDisabled={remove.isPending || pendingDelete === null}
           variant="danger"
         >
-          <Text>
-            Are you sure you want to delete the appointment for <strong>{pendingDelete?.detail.patient_name || 'this patient'}</strong>?
+          <Text>{t('physio.patients_appointments_chain_page.are_you_sure_you_want_to_delete_the')}<strong>{pendingDelete?.detail.patient_name || 'this patient'}</strong>?
           </Text>
         </ConfirmModal>
       </Stack>

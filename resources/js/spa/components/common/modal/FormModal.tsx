@@ -131,9 +131,7 @@ export function FormModal({
                   aria-expanded={helpOpen ? 'true' : 'false'}
                   aria-controls={helpId}
                   icon={<Icon icon={CircleHelpIcon} size="sm" />}
-                >
-                  About this form
-                </Button>
+                >{t('kit.app.common_modal_form_modal.about_this_form')}</Button>
               )}
             </div>
             {hasHelp ? (

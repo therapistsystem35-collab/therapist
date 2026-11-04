@@ -10,7 +10,17 @@ type JsonModule = { default: Messages };
  */
 const kitModules = import.meta.glob<JsonModule>('../../../generated/i18n/*/kit.json', { eager: true });
 
-const lazyModules = import.meta.glob<JsonModule>('../../../generated/i18n/*/{site,marketing,blog,errors}.json');
+const lazyModules = import.meta.glob<JsonModule>('../../../generated/i18n/*/{site,marketing,blog,errors,portal,admin,physio,patient,account,dev}.json');
+
+/** The groups a document's pages read, loaded before the SPA first renders (main.tsx). */
+export function documentGroups(panel: string | null, pathname: string): string[] {
+  const groups = ['portal', 'account'];
+  if (panel === 'admin' || panel === 'physio' || panel === 'patient') {
+    groups.push(panel);
+  }
+
+  return pathname.startsWith('/_components') ? [...groups, 'dev'] : groups;
+}
 
 function modulePath(locale: Locale, group: string): string {
   return `../../../generated/i18n/${locale}/${group}.json`;

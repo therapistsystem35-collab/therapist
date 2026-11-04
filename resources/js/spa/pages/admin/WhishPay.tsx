@@ -14,6 +14,7 @@ import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { t } from '@/lib/i18n/t';
 
 type Intent = { external_id: string; summary: string; last_error: string };
 type EventRow = { at: string; type: string; payload_json: string };
@@ -94,12 +95,12 @@ export function WhishPayPage() {
 
   return (
     <Page>
-      <PageHeader title="Whish Pay" subtitle="Live $1 test checkout and failure follow-up for Whish integration." />
+      <PageHeader title={t('admin.whish_pay.whish_pay')} subtitle="Live $1 test checkout and failure follow-up for Whish integration." />
       {flash ? <Alert tone={flash.type === 'error' ? 'danger' : 'neutral'}>{flash.message}</Alert> : null}
       {pay.isError ? <Alert tone="danger">{messageOf(pay.error)}</Alert> : null}
       {refresh.isError ? <Alert tone="danger">{messageOf(refresh.error)}</Alert> : null}
 
-      <Card title="Configuration">
+      <Card title={t('admin.whish_pay.configuration')}>
         <DescriptionList
           items={[
             { label: 'Enabled', value: data ? (data.config.enabled ? 'yes' : 'no') : '—' },
@@ -111,26 +112,20 @@ export function WhishPayPage() {
             { label: 'Example success callback', value: <code>{data?.config.success_callback_example}</code> },
           ]}
         />
-        <p>
-          Secret is never shown here. For local tests, set <code>WHISH_PUBLIC_BASE_URL</code> to a public HTTPS tunnel — Whish rejects localhost callbacks.
-        </p>
+        <p>{t('admin.whish_pay.secret_is_never_shown_here_for_local_tests')}<code>{t('admin.whish_pay.whish_public_base_url')}</code>{t('admin.whish_pay.to_a_public_https_tunnel_whish_rejects')}</p>
       </Card>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary" type="button" disabled={pay.isPending} onClick={() => pay.mutate()} busy={pay.isPending} busyLabel="Starting Whish…">
-          Pay $1 (test)
-        </Button>
-        <Button variant="secondary" type="button" disabled={selected === null || refresh.isPending} onClick={() => refresh.mutate()} busy={refresh.isPending} busyLabel="Checking…">
-          Check status
-        </Button>
+        <Button variant="primary" type="button" disabled={pay.isPending} onClick={() => pay.mutate()} busy={pay.isPending} busyLabel="Starting Whish…">{t('admin.whish_pay.pay_1_test')}</Button>
+        <Button variant="secondary" type="button" disabled={selected === null || refresh.isPending} onClick={() => refresh.mutate()} busy={refresh.isPending} busyLabel="Checking…">{t('admin.whish_pay.check_status')}</Button>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Recent intents">
+        <Card title={t('admin.whish_pay.recent_intents')}>
           {(data?.intents.length ?? 0) === 0 && !page.isLoading ? (
-            <EmptyState icon={BanknoteIcon} size="compact" title="No Whish intents yet" description="Start with Pay $1 to create the first intent." />
+            <EmptyState icon={BanknoteIcon} size="compact" title={t('admin.whish_pay.no_whish_intents_yet')} description={t('admin.whish_pay.start_with_pay_1_to_create_the_first_intent')} />
           ) : (
-            <List label="Recent Whish intents">
+            <List label={t('admin.whish_pay.recent_whish_intents')}>
               {(data?.intents ?? []).map((intent) => (
                 <ListRow
                   key={intent.external_id}
@@ -144,9 +139,9 @@ export function WhishPayPage() {
           )}
         </Card>
 
-        <Card title="Follow-up detail">
+        <Card title={t('admin.whish_pay.follow_up_detail')}>
           {selected === null && !page.isLoading ? (
-            <EmptyState icon={InboxIcon} size="compact" title="Select an intent" description="Choose an intent to inspect errors and the event log." />
+            <EmptyState icon={InboxIcon} size="compact" title={t('admin.whish_pay.select_an_intent')} description={t('admin.whish_pay.choose_an_intent_to_inspect_errors_and_the')} />
           ) : selected ? (
             <div className="flex flex-col gap-4">
               <DescriptionList
@@ -159,9 +154,7 @@ export function WhishPayPage() {
                     label: 'Collect URL',
                     value:
                       selected.collect_url !== '' ? (
-                        <a href={selected.collect_url} target="_blank" rel="noopener noreferrer">
-                          Open payment link
-                        </a>
+                        <a href={selected.collect_url} target="_blank" rel="noopener noreferrer">{t('admin.whish_pay.open_payment_link')}</a>
                       ) : (
                         '—'
                       ),
@@ -171,11 +164,11 @@ export function WhishPayPage() {
                   { label: 'Payment / Subscription', value: selected.linked_records },
                 ]}
               />
-              <h3>Event log</h3>
+              <h3>{t('admin.whish_pay.event_log')}</h3>
               {selected.events.length === 0 ? (
-                <p>No events recorded.</p>
+                <p>{t('admin.whish_pay.no_events_recorded')}</p>
               ) : (
-                <List label="Event log">
+                <List label={t('admin.whish_pay.event_log')}>
                   {selected.events.map((event, index) => (
                     <ListRow
                       key={`${event.at}-${event.type}-${index}`}
@@ -186,7 +179,7 @@ export function WhishPayPage() {
                   ))}
                 </List>
               )}
-              <h3>Last provider response</h3>
+              <h3>{t('admin.whish_pay.last_provider_response')}</h3>
               <pre>{selected.provider_response_json}</pre>
             </div>
           ) : null}

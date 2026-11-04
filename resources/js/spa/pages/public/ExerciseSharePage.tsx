@@ -7,6 +7,7 @@ import { MediaCard } from '@/components/common/MediaCard';
 import { spaConfig } from '../../lib/spaConfig';
 import { PublicShell } from '../../shells/PublicLayout';
 import { ErrorPage } from './ErrorPage';
+import { t } from '@/lib/i18n/t';
 
 type Payload = {
   found?: boolean;
@@ -68,9 +69,7 @@ export function ExerciseSharePage(): ReactNode {
           image={`/e/${token}/media`}
           title={payload.name ?? ''}
           meta={
-            <Button variant="primary" type="button" onClick={() => { window.location.assign(`/e/${token}/download`); }}>
-              Save to phone
-            </Button>
+            <Button variant="primary" type="button" onClick={() => { window.location.assign(`/e/${token}/download`); }}>{t('portal.pages_public_exercise_share_page.save_to_phone')}</Button>
           }
         />
       ) : (
@@ -87,12 +86,12 @@ export function ExerciseSharePage(): ReactNode {
               ))}
             </ol>
           ) : (
-            <p>Your therapist will show you how to do this one.</p>
+            <p>{t('portal.pages_public_exercise_share_page.your_therapist_will_show_you_how_to_do_this')}</p>
           )}
         </Card>
       )}
       {hasMedia && steps.length > 0 ? (
-        <Card title="How to do it">
+        <Card title={t('portal.pages_public_exercise_share_page.how_to_do_it')}>
           <ol className="flex flex-col gap-3">
             {steps.map((step, index) => (
               <li key={`${index}-${step}`} className="flex gap-3">
@@ -105,7 +104,7 @@ export function ExerciseSharePage(): ReactNode {
           </ol>
         </Card>
       ) : null}
-      <p>If pain gets worse, stop and call your therapist.</p>
+      <p>{t('portal.pages_public_exercise_share_page.if_pain_gets_worse_stop_and_call_your')}</p>
     </PublicShell>
   );
 }

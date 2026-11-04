@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { I18nProvider } from './lib/i18n/I18nProvider';
+import { documentGroups, loadGroups } from './lib/i18n/messages';
+import { normalizeLocale } from './lib/i18n/translator';
 import { reloadIfDocumentHostChanged } from './lib/navigation/documentHost';
 import { spaConfig } from './lib/spaConfig';
 import { router } from './router';
@@ -23,14 +25,20 @@ const root = document.getElementById('root');
 
 if (root) {
   const config = spaConfig();
+  const locale = normalizeLocale(config.locale ?? document.documentElement.lang);
 
-  createRoot(root).render(
-    <StrictMode>
-      <I18nProvider locale={config.locale ?? document.documentElement.lang} dir={config.dir}>
-        <QueryClientProvider client={queryClient}>
-          <RouterProvider router={router} />
-        </QueryClientProvider>
-      </I18nProvider>
-    </StrictMode>,
-  );
+  // Pages read their copy through t() on first render, so their groups load first.
+  void loadGroups(locale, documentGroups(config.panel, window.location.pathname))
+    .catch(() => ({}))
+    .then((catalog) => {
+      createRoot(root).render(
+        <StrictMode>
+          <I18nProvider locale={locale} dir={config.dir} catalog={catalog}>
+            <QueryClientProvider client={queryClient}>
+              <RouterProvider router={router} />
+            </QueryClientProvider>
+          </I18nProvider>
+        </StrictMode>,
+      );
+    });
 }

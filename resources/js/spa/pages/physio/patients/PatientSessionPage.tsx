@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
+import { t } from '@/lib/i18n/t';
 
 /** F19 bookmark. The old panel page redirected into case detail with the session selected. */
 export function PatientSessionPage() {
@@ -27,7 +28,7 @@ export function PatientSessionPage() {
 
   return (
     <Page>
-      <PageHeader title="Session" subtitle="Opening the session…" />
+      <PageHeader title={t('physio.patients_patient_session_page.session')} subtitle="Opening the session…" />
     </Page>
   );
 }

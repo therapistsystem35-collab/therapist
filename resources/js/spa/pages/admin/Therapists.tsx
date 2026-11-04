@@ -23,6 +23,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { TherapistCreateModal } from './TherapistCreateModal';
+import { t } from '@/lib/i18n/t';
 
 type PlanOption = { id: string; name: string };
 type Row = {
@@ -166,10 +167,10 @@ export function TherapistsPage() {
         const href = `/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}`;
         return (
           <span className="flex items-center gap-2">
-            <PanelLink to={href} aria-label="View">
+            <PanelLink to={href} aria-label={t('admin.therapists.view')}>
               <Icon icon={EyeIcon} size="md" />
             </PanelLink>
-            <Button type="button" variant="danger" size="sm" iconOnly aria-label="Delete" icon={<Icon icon={Trash2Icon} size="md" />} onClick={() => setPendingDelete({ id: row.id, name: row.name })} />
+            <Button type="button" variant="danger" size="sm" iconOnly aria-label={t('admin.therapists.delete')} icon={<Icon icon={Trash2Icon} size="md" />} onClick={() => setPendingDelete({ id: row.id, name: row.name })} />
           </span>
         );
       },
@@ -178,19 +179,19 @@ export function TherapistsPage() {
 
   return (
     <Page>
-      <PageHeader title="Therapists" subtitle="Manage therapist accounts, subscriptions, and platform access." />
+      <PageHeader title={t('admin.therapists.therapists')} subtitle="Manage therapist accounts, subscriptions, and platform access." />
 
       <StatGrid>
-        <StatCard label="Total Therapists" value={(stats?.total ?? 0).toLocaleString()} delta="All therapists on the platform" icon={<Icon icon={UsersIcon} size="md" />} />
-        <StatCard label="Active Therapists" value={(stats?.active ?? 0).toLocaleString()} delta="Accounts currently active" tone="success" icon={<Icon icon={CircleCheckIcon} size="md" />} />
-        <StatCard label="Expiring Soon" value={(stats?.expiring_soon ?? 0).toLocaleString()} delta="Subscriptions expiring within 30 days" tone="warning" icon={<Icon icon={ClockIcon} size="md" />} />
+        <StatCard label={t('admin.therapists.total_therapists')} value={(stats?.total ?? 0).toLocaleString()} delta="All therapists on the platform" icon={<Icon icon={UsersIcon} size="md" />} />
+        <StatCard label={t('admin.therapists.active_therapists')} value={(stats?.active ?? 0).toLocaleString()} delta="Accounts currently active" tone="success" icon={<Icon icon={CircleCheckIcon} size="md" />} />
+        <StatCard label={t('admin.therapists.expiring_soon')} value={(stats?.expiring_soon ?? 0).toLocaleString()} delta="Subscriptions expiring within 30 days" tone="warning" icon={<Icon icon={ClockIcon} size="md" />} />
       </StatGrid>
 
       <Toolbar
         search={
           <SearchInput
             value={draft.search}
-            placeholder="Search by name or email..."
+            placeholder={t('admin.therapists.search_by_name_or_email')}
             onChange={(value) => setDraft((current) => ({ ...current, search: value }))}
             onSubmit={() => setApplied({ ...draft, page: 1 })}
           />
@@ -221,9 +222,7 @@ export function TherapistsPage() {
               ]}
               onChange={(value) => setDraft((current) => ({ ...current, ending: value }))}
             />
-            <Button type="button" variant="secondary" onClick={() => setApplied({ ...draft, page: 1 })}>
-              Apply
-            </Button>
+            <Button type="button" variant="secondary" onClick={() => setApplied({ ...draft, page: 1 })}>{t('admin.therapists.apply')}</Button>
             <Button
               type="button"
               variant="secondary"
@@ -231,15 +230,11 @@ export function TherapistsPage() {
                 setDraft(EMPTY);
                 setApplied(EMPTY);
               }}
-            >
-              Clear
-            </Button>
+            >{t('admin.therapists.clear')}</Button>
           </>
         }
         actions={
-          <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => setCreateOpen(true)}>
-            Add therapist
-          </Button>
+          <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => setCreateOpen(true)}>{t('admin.therapists.add_therapist')}</Button>
         }
       />
 
@@ -247,7 +242,7 @@ export function TherapistsPage() {
         columns={columns}
         rows={rows}
         loading={list.isFetching || toggle.isPending}
-        empty={<EmptyState size="compact" icon={UsersIcon} title="No therapists found" description="Try adjusting your filters or add a new therapist." />}
+        empty={<EmptyState size="compact" icon={UsersIcon} title={t('admin.therapists.no_therapists_found')} description={t('admin.therapists.try_adjusting_your_filters_or_add_a_new')} />}
         rowKey={(row) => row.id}
       />
 
@@ -259,7 +254,7 @@ export function TherapistsPage() {
           currentPage={meta.current_page}
           hasMore={meta.current_page < meta.last_page}
           hasPrev={meta.current_page > 1}
-          label="therapists"
+          label={t('admin.therapists.therapists_2')}
           onNext={() => setApplied((current) => ({ ...current, page: current.page + 1 }))}
           onPrev={() => setApplied((current) => ({ ...current, page: Math.max(1, current.page - 1) }))}
         />
@@ -277,7 +272,7 @@ export function TherapistsPage() {
       />
 
       <ConfirmModal
-        title="Delete therapist?"
+        title={t('admin.therapists.delete_therapist')}
         subtitle="This cannot be undone."
         dialogId="delete-therapist"
         open={pendingDelete !== null}
@@ -292,9 +287,7 @@ export function TherapistsPage() {
         confirmDisabled={remove.isPending}
         variant="danger"
         body={
-          <p>
-            Delete <strong>{pendingDelete?.name}</strong>? Their account and related records that are safe to remove will be deleted.
-          </p>
+          <p>{t('admin.therapists.delete_2')}<strong>{pendingDelete?.name}</strong>{t('admin.therapists.their_account_and_related_records_that_are')}</p>
         }
       />
     </Page>

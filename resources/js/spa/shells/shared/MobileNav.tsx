@@ -9,6 +9,7 @@ import { LogoutForm } from './LogoutForm';
 import { NotificationBadge } from './NavBadges';
 import { NavIcon } from './NavIcon';
 import { ShellLink } from './ShellLink';
+import { t } from '@/lib/i18n/t';
 
 type Item = ShellNavItem & { url: string };
 
@@ -56,7 +57,7 @@ export function MobileNav({
 
   return (
     <>
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-background md:hidden" aria-label="Mobile navigation">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-background md:hidden" aria-label={t('portal.shells_shared_mobile_nav.mobile_navigation')}>
         {pinned.map((item) => (
           <ShellLink key={item.url} href={item.url} className={linkClass(isActive(item))} aria-current={isActive(item) ? 'page' : undefined}>
             <span className="relative">
@@ -74,14 +75,14 @@ export function MobileNav({
           <span className="flex min-w-0 flex-1 items-center justify-center">
             <Button variant={moreActive ? 'primary' : 'ghost'} size="sm" aria-expanded={moreOpen} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
               <Icon icon={EllipsisIcon} size="md" />
-              <span>More</span>
+              <span>{t('portal.shells_shared_mobile_nav.more')}</span>
             </Button>
           </span>
         )}
       </nav>
 
       {mode === 'more' && (
-        <Drawer side="bottom" open={moreOpen} title="More" onClose={() => setMoreOpen(false)}>
+        <Drawer side="bottom" open={moreOpen} title={t('portal.shells_shared_mobile_nav.more')} onClose={() => setMoreOpen(false)}>
           <div className="flex flex-col gap-1">
             {rest.map((item) => (
               <ShellLink
@@ -99,9 +100,7 @@ export function MobileNav({
           </div>
           <div className="mt-3 border-t border-border pt-3">
             <LogoutForm action={shell.urls.logout}>
-              <Button variant="secondary" size="sm" type="submit" icon={<Icon icon={LogOutIcon} />}>
-                Sign out
-              </Button>
+              <Button variant="secondary" size="sm" type="submit" icon={<Icon icon={LogOutIcon} />}>{t('portal.shells_shared_mobile_nav.sign_out')}</Button>
             </LogoutForm>
           </div>
         </Drawer>

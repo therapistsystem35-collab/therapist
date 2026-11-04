@@ -20,6 +20,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { formatTelInputDisplay, type PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { t } from '@/lib/i18n/t';
 
 type AdminRow = {
   id: string;
@@ -241,7 +242,7 @@ export function AdminsPage() {
       render: (row) => (
         <span className="flex items-center gap-2" role="group" aria-label={`Actions for ${row.name}`}>
           <Button type="button" variant="ghost" size="sm" iconOnly icon={<Icon icon={PencilIcon} />} onClick={() => openEdit(row)} aria-label={`Edit ${row.name}`} />
-          <Button type="button" variant="danger" size="sm" iconOnly icon={<Icon icon={Trash2Icon} />} disabled title="Delete is not available yet" aria-label={`Delete ${row.name} (not available yet)`} />
+          <Button type="button" variant="danger" size="sm" iconOnly icon={<Icon icon={Trash2Icon} />} disabled title={t('admin.admins.delete_is_not_available_yet')} aria-label={`Delete ${row.name} (not available yet)`} />
         </span>
       ),
     },
@@ -250,12 +251,10 @@ export function AdminsPage() {
   return (
     <Page>
       <PageHeader
-        title="Admins"
+        title={t('admin.admins.admins')}
         subtitle="Create and manage administrator accounts."
         actions={
-          <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => setCreateOpen(true)}>
-            Create admin
-          </Button>
+          <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => setCreateOpen(true)}>{t('admin.admins.create_admin')}</Button>
         }
       />
 
@@ -264,7 +263,7 @@ export function AdminsPage() {
         rows={rows}
         rowKey={(row) => row.id}
         loading={list.isPending || list.isFetching}
-        empty={<EmptyState title="No admin accounts yet" description="Admin accounts will appear here once created." icon={UsersIcon} size="compact" />}
+        empty={<EmptyState title={t('admin.admins.no_admin_accounts_yet')} description={t('admin.admins.admin_accounts_will_appear_here_once_created')} icon={UsersIcon} size="compact" />}
       />
 
       {meta ? (
@@ -277,13 +276,13 @@ export function AdminsPage() {
           hasPrev={meta.current_page > 1}
           onNext={() => goToPage(meta.current_page + 1)}
           onPrev={() => goToPage(meta.current_page - 1)}
-          label="admins"
+          label={t('admin.admins.admins_2')}
           busy={list.isFetching}
         />
       ) : null}
 
       <FormModal
-        title="Create admin"
+        title={t('admin.admins.create_admin')}
         subtitle="Add a new administrator account. They can sign in immediately with this password."
         dialogId="create-staff-modal"
         open={createOpen}
@@ -296,12 +295,12 @@ export function AdminsPage() {
       >
         <fieldset className="flex flex-col gap-4" disabled={createAdmin.isPending}>
           <NameFields idPrefix="ca" fields={createFields} errors={createErrors} onChange={(patch) => setCreateFields((current) => ({ ...current, ...patch }))} />
-          <SettingsSection title="Account credentials">
+          <SettingsSection title={t('admin.admins.account_credentials')}>
             <div className="grid gap-3 md:grid-cols-2">
-              <Field id="ca-email" label="Email" required error={createErrors.email}>
-                <Input id="ca-email" name="email" type="email" placeholder="admin@clinic.com" required maxLength={255} autoComplete="off" value={createFields.email} invalid={Boolean(createErrors.email)} onChange={(event) => setCreateFields((current) => ({ ...current, email: event.target.value }))} />
+              <Field id="ca-email" label={t('admin.admins.email')} required error={createErrors.email}>
+                <Input id="ca-email" name="email" type="email" placeholder={t('admin.admins.admin_clinic_com')} required maxLength={255} autoComplete="off" value={createFields.email} invalid={Boolean(createErrors.email)} onChange={(event) => setCreateFields((current) => ({ ...current, email: event.target.value }))} />
               </Field>
-              <Field id="ca-phone" label="Phone" required hint="E.164, e.g. +96170123456" error={createErrors.phone}>
+              <Field id="ca-phone" label={t('admin.admins.phone')} required hint="E.164, e.g. +96170123456" error={createErrors.phone}>
                 <PhoneCountryInput id="ca-phone" name="phone" options={countries} value={createFields.phone} blurSync errorKey="phone" error={createErrors.phone} onChange={(phone) => setCreateFields((current) => ({ ...current, phone }))} />
               </Field>
               <PasswordFields idPrefix="ca" fields={createFields} errors={createErrors} required onChange={(patch) => setCreateFields((current) => ({ ...current, ...patch }))} />
@@ -311,7 +310,7 @@ export function AdminsPage() {
       </FormModal>
 
       <FormModal
-        title="Edit admin"
+        title={t('admin.admins.edit_admin')}
         subtitle="Update this administrator’s name and contact details."
         dialogId="edit-staff-modal"
         open={editOpen}
@@ -324,12 +323,12 @@ export function AdminsPage() {
       >
         <fieldset className="flex flex-col gap-4" disabled={updateAdmin.isPending}>
           <NameFields idPrefix="ea" fields={editFields} errors={editErrors} onChange={(patch) => setEditFields((current) => ({ ...current, ...patch }))} />
-          <SettingsSection title="Account credentials">
+          <SettingsSection title={t('admin.admins.account_credentials')}>
             <div className="grid gap-3 md:grid-cols-2">
-              <Field id="ea-email" label="Email" required error={editErrors.email}>
+              <Field id="ea-email" label={t('admin.admins.email')} required error={editErrors.email}>
                 <Input id="ea-email" name="email" type="email" required maxLength={255} autoComplete="off" value={editFields.email} invalid={Boolean(editErrors.email)} onChange={(event) => setEditFields((current) => ({ ...current, email: event.target.value }))} />
               </Field>
-              <Field id="ea-phone" label="Phone" required hint="E.164, e.g. +96170123456" error={editErrors.phone}>
+              <Field id="ea-phone" label={t('admin.admins.phone')} required hint="E.164, e.g. +96170123456" error={editErrors.phone}>
                 <Input
                   id="ea-phone"
                   name="phone"
@@ -374,14 +373,14 @@ function NameFields({
   };
 
   return (
-    <SettingsSection title="Personal information">
+    <SettingsSection title={t('admin.admins.personal_information')}>
       <div className="grid gap-3 md:grid-cols-2">
-        <Field id={`${idPrefix}-first-name`} label="First name" required error={errors.first_name}>
+        <Field id={`${idPrefix}-first-name`} label={t('admin.admins.first_name')} required error={errors.first_name}>
           <Input
             id={`${idPrefix}-first-name`}
             name="first_name"
             type="text"
-            placeholder="Jane"
+            placeholder={t('admin.admins.jane')}
             required
             minLength={1}
             maxLength={100}
@@ -392,12 +391,12 @@ function NameFields({
             onBlur={(event) => blurName('first_name', event.target.value)}
           />
         </Field>
-        <Field id={`${idPrefix}-last-name`} label="Last name" required error={errors.last_name}>
+        <Field id={`${idPrefix}-last-name`} label={t('admin.admins.last_name')} required error={errors.last_name}>
           <Input
             id={`${idPrefix}-last-name`}
             name="last_name"
             type="text"
-            placeholder="Doe"
+            placeholder={t('admin.admins.doe')}
             required
             minLength={1}
             maxLength={100}
@@ -408,7 +407,7 @@ function NameFields({
             onBlur={(event) => blurName('last_name', event.target.value)}
           />
         </Field>
-        <Field id={`${idPrefix}-middle-name`} label="Middle name" hint="Optional" error={errors.middle_name}>
+        <Field id={`${idPrefix}-middle-name`} label={t('admin.admins.middle_name')} hint="Optional" error={errors.middle_name}>
           <Input
             id={`${idPrefix}-middle-name`}
             name="middle_name"

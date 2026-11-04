@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Alert } from '@/components/common/Alert';
 import { Card } from '@/components/common/Card';
+import { t } from '@/lib/i18n/t';
 
 /**
  * Auth host shell. Outer page chrome for /login and the Fortify auth screens.
@@ -20,7 +21,7 @@ function AuthLogo(): ReactNode {
     <span className="flex h-11 w-48 items-center justify-center overflow-hidden">
       <img
         src="/Images/Logo-dashboards.webp"
-        alt="TheraLink Logo"
+        alt={t('account.shell_auth_layout.theralink_logo')}
         className="block h-10 w-auto max-w-none origin-center scale-[2.2]"
         width={703}
         height={497}

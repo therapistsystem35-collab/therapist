@@ -33,6 +33,7 @@ import { PanelLink } from '../../lib/navigation/PanelLink';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { t } from '@/lib/i18n/t';
 
 type Stats = { total: number; active: number; expiring_soon: number };
 type PatientStats = { total: number; active: number; disabled: number };
@@ -138,7 +139,7 @@ export function AdminDashboard() {
   return (
     <Page>
       <PageHeader
-        title="Admin Dashboard"
+        title={t('admin.dashboard.admin_dashboard')}
         subtitle="Central control center for therapists, patients, billing, storage, and platform health."
       />
 
@@ -153,12 +154,12 @@ export function AdminDashboard() {
         ) : null}
       </div>
 
-      <Drawer open={sheetOpen} title="Online accounts" onClose={() => setSheetOpen(false)}>
+      <Drawer open={sheetOpen} title={t('admin.dashboard.online_accounts')} onClose={() => setSheetOpen(false)}>
         <div className="flex flex-col gap-3">
-          <p>Admins and therapists connected now</p>
-          {accounts.isFetching ? <p>Loading…</p> : null}
+          <p>{t('admin.dashboard.admins_and_therapists_connected_now')}</p>
+          {accounts.isFetching ? <p>{t('admin.dashboard.loading')}</p> : null}
           {!accounts.isFetching && accountRows.length === 0 ? (
-            <EmptyState title="No admins or therapists connected" icon={UsersIcon} size="compact" />
+            <EmptyState title={t('admin.dashboard.no_admins_or_therapists_connected')} icon={UsersIcon} size="compact" />
           ) : null}
           {!accounts.isFetching && accountRows.length > 0 ? (
             <DataTable
@@ -170,7 +171,7 @@ export function AdminDashboard() {
                   render: (row) => (
                     <span className="flex flex-wrap items-center gap-2">
                       <span>{row.name}</span>
-                      {row.is_you ? <Badge tone="success">You</Badge> : null}
+                      {row.is_you ? <Badge tone="success">{t('admin.dashboard.you')}</Badge> : null}
                     </span>
                   ),
                 },
@@ -203,48 +204,45 @@ function Metrics({
 }) {
   return (
     <section className="flex flex-col gap-3" aria-labelledby="ops-dash-stats-heading">
-      <h2 id="ops-dash-stats-heading">Key metrics</h2>
+      <h2 id="ops-dash-stats-heading">{t('admin.dashboard.key_metrics')}</h2>
       <StatGrid>
         <StatCard
-          label="Total therapists"
+          label={t('admin.dashboard.total_therapists')}
           value={formatNumber(data.therapist_stats.total)}
           delta="Across all clinics"
           icon={<Icon icon={UsersIcon} size="md" />}
         />
         <StatCard
-          label="Total patients"
+          label={t('admin.dashboard.total_patients')}
           value={formatNumber(data.patient_stats.total)}
           delta={`${formatNumber(data.patient_stats.active)} active · ${formatNumber(data.patient_stats.disabled)} disabled`}
           icon={<Icon icon={HeartIcon} size="md" />}
         />
         <StatCard
-          label="Users online"
+          label={t('admin.dashboard.users_online')}
           value={formatNumber(online.total)}
           delta={
             <span className="flex flex-col gap-2">
               <span>
-                {connected ? 'Live' : 'Connecting…'} · {formatNumber(online.therapists)} therapists ·{' '}
-                {formatNumber(online.patients)} patients · {formatNumber(online.admins)} admins
-              </span>
-              <Button type="button" variant="secondary" size="sm" onClick={onViewOnline} aria-label="View online accounts">
-                View
-              </Button>
+                {connected ? 'Live' : 'Connecting…'} · {formatNumber(online.therapists)}{t('admin.dashboard.therapists')}{' '}
+                {formatNumber(online.patients)}{t('admin.dashboard.patients')}{formatNumber(online.admins)}{t('admin.dashboard.admins')}</span>
+              <Button type="button" variant="secondary" size="sm" onClick={onViewOnline} aria-label={t('admin.dashboard.view_online_accounts')}>{t('admin.dashboard.view')}</Button>
             </span>
           }
           icon={<Icon icon={SignalIcon} size="md" />}
         />
         <StatCard
-          label="Active subscriptions"
+          label={t('admin.dashboard.active_subscriptions')}
           value={formatNumber(data.subscription_stats.active_count)}
           icon={<Icon icon={CircleCheckIcon} size="md" />}
         />
         <StatCard
-          label="Monthly revenue"
+          label={t('admin.dashboard.monthly_revenue')}
           value={data.monthly_revenue.current_label}
           delta={
             data.monthly_revenue.has_prior_data ? (
               <span className="flex flex-wrap items-center gap-2">
-                <span>vs. {data.monthly_revenue.prior_label} prior month</span>
+                <span>{t('admin.dashboard.vs')}{data.monthly_revenue.prior_label}{t('admin.dashboard.prior_month')}</span>
                 <Badge tone={data.monthly_revenue.change_positive ? 'success' : 'danger'}>{data.monthly_revenue.change_label}</Badge>
               </span>
             ) : (
@@ -254,36 +252,36 @@ function Metrics({
           icon={<Icon icon={BanknoteIcon} size="md" />}
         />
         <StatCard
-          label="Total storage used"
+          label={t('admin.dashboard.total_storage_used')}
           value={data.storage_labels.total}
           delta={`${data.storage_labels.average} avg · Across ${formatNumber(data.storage_therapist_count)} therapists`}
           icon={<Icon icon={ServerIcon} size="md" />}
         />
         <StatCard
-          label="Subscriptions expiring in 7 days"
+          label={t('admin.dashboard.subscriptions_expiring_in_7_days')}
           value={formatNumber(data.subscription_stats.expiring_seven_days)}
           delta={
             <span className="flex flex-wrap items-center gap-2">
-              <span>Expires in 2–7 days</span>
-              <Badge tone="warning">Action</Badge>
+              <span>{t('admin.dashboard.expires_in_2_7_days')}</span>
+              <Badge tone="warning">{t('admin.dashboard.action')}</Badge>
             </span>
           }
           icon={<Icon icon={ClockIcon} size="md" />}
         />
         <StatCard
-          label="WhatsApp messages (24h)"
+          label={t('admin.dashboard.whatsapp_messages_24h')}
           value={formatNumber(data.whatsapp_stats.total)}
           delta={`${formatNumber(data.whatsapp_stats.activation)} activation · ${formatNumber(data.whatsapp_stats.reminders)} reminders`}
           icon={<Icon icon={MessagesSquareIcon} size="md" />}
         />
       </StatGrid>
       {data.therapist_stats.total === 0 ? (
-        <EmptyState title="No therapists yet" description="Add your first from Therapist Management." icon={UsersIcon} size="compact" />
+        <EmptyState title={t('admin.dashboard.no_therapists_yet')} description={t('admin.dashboard.add_your_first_from_therapist_management')} icon={UsersIcon} size="compact" />
       ) : null}
       {data.patient_stats.total === 0 ? (
-        <EmptyState title="No patients yet" description="They will appear here once therapists add them." icon={HeartIcon} size="compact" />
+        <EmptyState title={t('admin.dashboard.no_patients_yet')} description={t('admin.dashboard.they_will_appear_here_once_therapists_add')} icon={HeartIcon} size="compact" />
       ) : null}
-      {connected && online.total === 0 ? <EmptyState title="No one connected" icon={SignalIcon} size="compact" /> : null}
+      {connected && online.total === 0 ? <EmptyState title={t('admin.dashboard.no_one_connected')} icon={SignalIcon} size="compact" /> : null}
     </section>
   );
 }
@@ -298,7 +296,7 @@ function AttentionBlock({ stats }: { stats: Attention }) {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="ops-dash-insights-heading">
-      <h2 id="ops-dash-insights-heading">Needs attention</h2>
+      <h2 id="ops-dash-insights-heading">{t('admin.dashboard.needs_attention')}</h2>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {cards.map(([title, tone, badge, value, hint]) => (
           <Card
@@ -330,16 +328,16 @@ const QUICK: Array<{ to: string; label: string; icon: IconComponent }> = [
 function Lower({ activity }: { activity: Activity[] }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Card title="Recent activity">
+      <Card title={t('admin.dashboard.recent_activity')}>
         {activity.length === 0 ? (
           <EmptyState
-            title="No activity yet"
-            description="Audit events will appear here as admins and therapists use the platform."
+            title={t('admin.dashboard.no_activity_yet')}
+            description={t('admin.dashboard.audit_events_will_appear_here_as_admins_and')}
             icon={ClipboardListIcon}
             size="compact"
           />
         ) : (
-          <List label="Recent activity">
+          <List label={t('admin.dashboard.recent_activity')}>
             {activity.map((item, index) => (
               <ListRow
                 key={`${item.time}-${index}`}
@@ -357,7 +355,7 @@ function Lower({ activity }: { activity: Activity[] }) {
         )}
       </Card>
 
-      <Card title="Quick actions">
+      <Card title={t('admin.dashboard.quick_actions')}>
         <div className="flex flex-col gap-2">
           {QUICK.map((link) => (
             <PanelLink key={link.to} to={link.to}>

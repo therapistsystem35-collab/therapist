@@ -35,6 +35,7 @@ import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/custo
 import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Combobox } from '@/components/common/Combobox';
+import { t } from '@/lib/i18n/t';
 
 type Option = { value: string; label: string };
 type DetailField = { label: string; value: string };
@@ -264,7 +265,7 @@ export function SystemActivityPage() {
               <span>{row.time_exact}</span>
             </>
           ) : (
-            <span>Time not recorded</span>
+            <span>{t('admin.system_activity.time_not_recorded')}</span>
           )}
         </span>
       ),
@@ -296,7 +297,7 @@ export function SystemActivityPage() {
       key: 'actions',
       header: 'Actions',
       render: (row) => (
-        <Button type="button" variant="secondary" size="sm" aria-label="View activity details" onClick={() => setViewing(row)}>View details</Button>
+        <Button type="button" variant="secondary" size="sm" aria-label={t('admin.system_activity.view_activity_details')} onClick={() => setViewing(row)}>{t('admin.system_activity.view_details')}</Button>
       ),
     },
   ];
@@ -304,25 +305,25 @@ export function SystemActivityPage() {
   return (
     <Page>
       <div data-ops-activity="" className="flex flex-col gap-4">
-        <PageHeader title="System Activity" subtitle="Readable business and security events, with technical audit details one click away." />
+        <PageHeader title={t('admin.system_activity.system_activity')} subtitle="Readable business and security events, with technical audit details one click away." />
 
         {loading ? (
           <SectionOverlay show message="Loading activity…" />
         ) : (
           <div className="flex flex-col gap-4" ref={feedRef}>
             <Toolbar
-              search={<SearchInput value={search} placeholder="Search action, actor, entity, or email..." onChange={setSearch} />}
+              search={<SearchInput value={search} placeholder={t('admin.system_activity.search_action_actor_entity_or_email')} onChange={setSearch} />}
               filters={
                 <>
                   <FilterSelect
-                    label="Panel"
+                    label={t('admin.system_activity.panel')}
                     value={panel}
                     options={panels.map((option) => ({ value: option.value, label: option.label }))}
                     onChange={choosePanel}
                   />
                   <ActorFilter actors={actors} value={actor} onChange={(value) => { setActor(value); resetCursor(); }} />
-                  <OptionFilter label="Action type" allLabel="All action types" options={actions} value={action} searchPlaceholder="Find an action type…" emptyText="No action types match." onChange={(value) => { setAction(value); resetCursor(); }} />
-                  <OptionFilter label="Entity" allLabel="All entities" options={entities} value={entity} searchPlaceholder="Find an entity…" emptyText="No entities match." onChange={(value) => { setEntity(value); resetCursor(); }} />
+                  <OptionFilter label={t('admin.system_activity.action_type')} allLabel="All action types" options={actions} value={action} searchPlaceholder="Find an action type…" emptyText="No action types match." onChange={(value) => { setAction(value); resetCursor(); }} />
+                  <OptionFilter label={t('admin.system_activity.entity')} allLabel="All entities" options={entities} value={entity} searchPlaceholder="Find an entity…" emptyText="No entities match." onChange={(value) => { setEntity(value); resetCursor(); }} />
                   <PeriodPicker
                     value={datePreset}
                     onChange={(value) => {
@@ -335,20 +336,20 @@ export function SystemActivityPage() {
                     options={DATE_PRESETS.map((option) => ({ value: option.value, label: option.label }))}
                     custom={(
                       <div className="flex flex-wrap items-end gap-3">
-                        <Field id="ops-activity-date-from" label="From">
-                          <DatePicker id="ops-activity-date-from" aria-label="From date" value={dateFrom} onChange={(value) => setDateFrom(value)} />
+                        <Field id="ops-activity-date-from" label={t('admin.system_activity.from')}>
+                          <DatePicker id="ops-activity-date-from" aria-label={t('admin.system_activity.from_date')} value={dateFrom} onChange={(value) => setDateFrom(value)} />
                         </Field>
-                        <Field id="ops-activity-date-to" label="To">
-                          <DatePicker id="ops-activity-date-to" aria-label="To date" value={dateTo} onChange={(value) => setDateTo(value)} />
+                        <Field id="ops-activity-date-to" label={t('admin.system_activity.to')}>
+                          <DatePicker id="ops-activity-date-to" aria-label={t('admin.system_activity.to_date')} value={dateTo} onChange={(value) => setDateTo(value)} />
                         </Field>
-                        <Button type="button" variant="secondary" disabled={dateFrom === '' || dateTo === ''} onClick={applyDates}>Apply</Button>
-                        <Button type="button" variant="secondary" onClick={() => choosePreset('all')}>Clear dates</Button>
+                        <Button type="button" variant="secondary" disabled={dateFrom === '' || dateTo === ''} onClick={applyDates}>{t('admin.system_activity.apply')}</Button>
+                        <Button type="button" variant="secondary" onClick={() => choosePreset('all')}>{t('admin.system_activity.clear_dates')}</Button>
                       </div>
                     )}
                   />
-                  {active ? <Button type="button" variant="secondary" onClick={clearFilters}>Clear filters</Button> : null}
+                  {active ? <Button type="button" variant="secondary" onClick={clearFilters}>{t('admin.system_activity.clear_filters')}</Button> : null}
                   <FilterSelect
-                    label="Per page"
+                    label={t('admin.system_activity.per_page')}
                     value={String(perPage)}
                     options={PER_PAGE_OPTIONS.map((option) => ({ value: String(option), label: String(option) }))}
                     onChange={(value) => { setPerPage(Number(value)); resetCursor(); scrollFeed(); }}
@@ -358,10 +359,10 @@ export function SystemActivityPage() {
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2>Activity feed</h2>
-              <span>Newest first</span>
+              <h2>{t('admin.system_activity.activity_feed')}</h2>
+              <span>{t('admin.system_activity.newest_first')}</span>
             </div>
-            {list.isFetching && !list.isPending ? <p role="status">Updating activity…</p> : null}
+            {list.isFetching && !list.isPending ? <p role="status">{t('admin.system_activity.updating_activity')}</p> : null}
 
             <DataTable
               columns={columns}
@@ -370,33 +371,31 @@ export function SystemActivityPage() {
               loading={list.isFetching}
               empty={
                 active ? (
-                  <EmptyState title="No activity matches your filters" description="Try another search or clear your filters to see more events." icon={ClipboardListIcon} actions={<Button type="button" variant="secondary" onClick={clearFilters}>Clear filters</Button>} />
+                  <EmptyState title={t('admin.system_activity.no_activity_matches_your_filters')} description={t('admin.system_activity.try_another_search_or_clear_your_filters_to')} icon={ClipboardListIcon} actions={<Button type="button" variant="secondary" onClick={clearFilters}>{t('admin.system_activity.clear_filters')}</Button>} />
                 ) : (
-                  <EmptyState title="No activity recorded yet" description="Events will appear here as people use the app and scheduled tasks run." icon={ClipboardListIcon} />
+                  <EmptyState title={t('admin.system_activity.no_activity_recorded_yet')} description={t('admin.system_activity.events_will_appear_here_as_people_use_the')} icon={ClipboardListIcon} />
                 )
               }
             />
 
-            <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="Activity pagination">
+            <nav className="flex flex-wrap items-center justify-between gap-3" aria-label={t('admin.system_activity.activity_pagination')}>
               <p aria-live="polite">
                 {(meta?.count ?? 0) > 0 ? (
-                  <>
-                    Showing {formatCount(rowOffset + 1)} to {formatCount(rowOffset + (meta?.count ?? 0))} events
-                    {meta?.has_more ? ' · more available' : ''}
+                  <>{t('admin.system_activity.showing')}{formatCount(rowOffset + 1)}{t('admin.system_activity.to_2')}{formatCount(rowOffset + (meta?.count ?? 0))}{t('admin.system_activity.events')}{meta?.has_more ? ' · more available' : ''}
                   </>
                 ) : 'Showing 0 events'}
               </p>
               {(meta?.prev_cursor || meta?.has_more) ? (
                 <span className="flex items-center gap-2">
-                  <Button type="button" variant="secondary" aria-label="Previous page" disabled={!meta?.prev_cursor} onClick={() => { if (meta?.prev_cursor) { setCursor(meta.prev_cursor); setOffset(Math.max(0, offset - perPage)); } }}>Previous</Button>
-                  <Button type="button" variant="secondary" aria-label="Next page" disabled={!meta?.next_cursor} onClick={() => { if (meta?.next_cursor) { setCursor(meta.next_cursor); setOffset(offset + perPage); } }}>Next</Button>
+                  <Button type="button" variant="secondary" aria-label={t('admin.system_activity.previous_page')} disabled={!meta?.prev_cursor} onClick={() => { if (meta?.prev_cursor) { setCursor(meta.prev_cursor); setOffset(Math.max(0, offset - perPage)); } }}>{t('admin.system_activity.previous')}</Button>
+                  <Button type="button" variant="secondary" aria-label={t('admin.system_activity.next_page')} disabled={!meta?.next_cursor} onClick={() => { if (meta?.next_cursor) { setCursor(meta.next_cursor); setOffset(offset + perPage); } }}>{t('admin.system_activity.next')}</Button>
                 </span>
               ) : null}
             </nav>
           </div>
         )}
 
-        <FormModal title="Activity details" subtitle="A plain-language summary of this event." dialogId="ops-activity-details" open={viewing !== null} cancelLabel="Close" onClose={() => setViewing(null)}>
+        <FormModal title={t('admin.system_activity.activity_details')} subtitle="A plain-language summary of this event." dialogId="ops-activity-details" open={viewing !== null} cancelLabel="Close" onClose={() => setViewing(null)}>
           {viewing ? (
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-3">
@@ -416,9 +415,9 @@ export function SystemActivityPage() {
               />
               {viewing.changes.length > 0 ? (
                 <div className="flex flex-col gap-2">
-                  <h3>Changes</h3>
+                  <h3>{t('admin.system_activity.changes')}</h3>
                   <table>
-                    <thead><tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+                    <thead><tr><th scope="col">{t('admin.system_activity.field')}</th><th scope="col">{t('admin.system_activity.before')}</th><th scope="col">{t('admin.system_activity.after')}</th></tr></thead>
                     <tbody>
                       {viewing.changes.map((change) => (
                         <tr key={change.label}><th scope="row">{change.label}</th><td>{change.before}</td><td>{change.after}</td></tr>
@@ -428,7 +427,7 @@ export function SystemActivityPage() {
                 </div>
               ) : null}
               <details>
-                <summary>Developer details</summary>
+                <summary>{t('admin.system_activity.developer_details')}</summary>
                 <DescriptionList
                   items={[
                     { label: 'Raw action', value: <code>{viewing.action}</code> },
@@ -503,7 +502,7 @@ function OptionFilter({ label, allLabel, options, value, searchPlaceholder, empt
 function ActorFilter({ actors, value, onChange }: { actors: Option[]; value: string; onChange: (value: string) => void }) {
   return (
     <OptionFilter
-      label="Actor"
+      label={t('admin.system_activity.actor')}
       allLabel="All actors"
       options={[{ value: 'system', label: 'System' }, { value: 'patient', label: 'Patient' }, ...actors]}
       value={value}

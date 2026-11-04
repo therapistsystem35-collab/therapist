@@ -16,6 +16,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { toast } from '../../lib/toast/toast';
 import { incomeBreakdownChart, incomeSeriesChart } from './analysisCharts';
 import { DatePicker } from '@/components/common/DatePicker';
+import { t } from '@/lib/i18n/t';
 
 type Statement = {
   totalRevenue: number;
@@ -105,12 +106,12 @@ export function IncomeStatementPage() {
   return (
     <Page>
       <PageHeader
-        title="Income statement"
+        title={t('physio.income_statement_page.income_statement')}
         subtitle="Track income, expenses, and profitability over time."
-        actions={<Button variant="secondary" onClick={() => void exportPdf()} busy={exporting} busyLabel="Queuing…">Export PDF</Button>}
+        actions={<Button variant="secondary" onClick={() => void exportPdf()} busy={exporting} busyLabel="Queuing…">{t('physio.income_statement_page.export_pdf')}</Button>}
       />
       <SegmentedControl
-        label="Income statement sections"
+        label={t('physio.income_statement_page.income_statement_sections')}
         value={view}
         options={[{ value: 'sessions', label: 'Sessions' }, { value: 'accounting', label: 'Accounting' }, { value: 'analytics', label: 'Analytics' }]}
         onChange={setView}
@@ -120,30 +121,30 @@ export function IncomeStatementPage() {
         onChange={(next) => next === 'custom' ? setPeriod('custom') : choosePeriod(next)}
         custom={(
           <div className="flex flex-wrap items-center gap-2">
-            <DatePicker aria-label="From date" value={dateFrom} onChange={(value) => setDateFrom(value)} />
-            <DatePicker aria-label="To date" value={dateTo} onChange={(value) => setDateTo(value)} />
-            <Button disabled={!dateFrom || !dateTo} busy={income.isFetching} onClick={() => { setAppliedFrom(dateFrom); setAppliedTo(dateTo); setCursor(null); }}>Apply</Button>
+            <DatePicker aria-label={t('physio.income_statement_page.from_date')} value={dateFrom} onChange={(value) => setDateFrom(value)} />
+            <DatePicker aria-label={t('physio.income_statement_page.to_date')} value={dateTo} onChange={(value) => setDateTo(value)} />
+            <Button disabled={!dateFrom || !dateTo} busy={income.isFetching} onClick={() => { setAppliedFrom(dateFrom); setAppliedTo(dateTo); setCursor(null); }}>{t('physio.income_statement_page.apply')}</Button>
           </div>
         )}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <span>Currency:</span>
-        <Button variant="secondary" onClick={() => saveCurrency.mutate('USD')}>USD ($)</Button>
-        <Button variant="secondary" onClick={() => saveCurrency.mutate('LBP')}>LBP (L.L.)</Button>
+        <span>{t('physio.income_statement_page.currency')}</span>
+        <Button variant="secondary" onClick={() => saveCurrency.mutate('USD')}>{t('physio.income_statement_page.usd')}</Button>
+        <Button variant="secondary" onClick={() => saveCurrency.mutate('LBP')}>{t('physio.income_statement_page.lbp_l_l')}</Button>
       </div>
       {view === 'analytics' ? (
         <>
           <StatGrid>
-            <StatCard label="Total revenue" value={data?.statement.revenue ?? '—'} tone="success" />
-            <StatCard label="Total expenses" value={data?.statement.expenses ?? '—'} tone="warning" />
-            <StatCard label="Net profit" value={data?.statement.profit ?? '—'} delta={`${data?.statement.marginPercent ?? 0}% margin`} tone={(data?.statement.netProfit ?? 0) >= 0 ? 'success' : 'danger'} />
+            <StatCard label={t('physio.income_statement_page.total_revenue')} value={data?.statement.revenue ?? '—'} tone="success" />
+            <StatCard label={t('physio.income_statement_page.total_expenses')} value={data?.statement.expenses ?? '—'} tone="warning" />
+            <StatCard label={t('physio.income_statement_page.net_profit')} value={data?.statement.profit ?? '—'} delta={`${data?.statement.marginPercent ?? 0}% margin`} tone={(data?.statement.netProfit ?? 0) >= 0 ? 'success' : 'danger'} />
           </StatGrid>
           <div className="grid gap-4 lg:grid-cols-2">
-            <ChartCard title="Revenue vs expenses">
-              {seriesConfig ? <ChartJs config={seriesConfig} /> : <EmptyState title="No transactions in this period" description="Add income or expense entries to see the trend." size="compact" />}
+            <ChartCard title={t('physio.income_statement_page.revenue_vs_expenses')}>
+              {seriesConfig ? <ChartJs config={seriesConfig} /> : <EmptyState title={t('physio.income_statement_page.no_transactions_in_this_period')} description={t('physio.income_statement_page.add_income_or_expense_entries_to_see_the')} size="compact" />}
             </ChartCard>
-            <ChartCard title="Expense breakdown">
-              {breakdownConfig ? <ChartJs config={breakdownConfig} /> : <EmptyState title="No expenses in this period" description="Expense categories appear here." size="compact" />}
+            <ChartCard title={t('physio.income_statement_page.expense_breakdown')}>
+              {breakdownConfig ? <ChartJs config={breakdownConfig} /> : <EmptyState title={t('physio.income_statement_page.no_expenses_in_this_period')} description={t('physio.income_statement_page.expense_categories_appear_here')} size="compact" />}
             </ChartCard>
           </div>
         </>
@@ -159,7 +160,7 @@ export function IncomeStatementPage() {
           rows={data?.transactions.rows ?? []}
           rowKey={(row) => row.id}
           loading={income.isLoading}
-          empty={<EmptyState title="No transactions in this period" description="Change the period filter or add a transaction." />}
+          empty={<EmptyState title={t('physio.income_statement_page.no_transactions_in_this_period')} description={t('physio.income_statement_page.change_the_period_filter_or_add_a')} />}
           pagination={data ? {
             page: data.transactions.prev_cursor ? 2 : 1,
             lastPage: data.transactions.next_cursor ? (data.transactions.prev_cursor ? 3 : 2) : (data.transactions.prev_cursor ? 2 : 1),
@@ -170,7 +171,7 @@ export function IncomeStatementPage() {
           } : undefined}
         />
       ) : null}
-      {view === 'accounting' ? <EmptyState title="Transaction entry is not available yet" description="Adding, editing, and deleting transactions will come to this tab." /> : null}
+      {view === 'accounting' ? <EmptyState title={t('physio.income_statement_page.transaction_entry_is_not_available_yet')} description={t('physio.income_statement_page.adding_editing_and_deleting_transactions')} /> : null}
     </Page>
   );
 }

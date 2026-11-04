@@ -60,6 +60,7 @@ import { Calendar } from '@/components/common/canvas/calendar/Calendar';
 import { SurveyForm, type SurveySchema } from '@/components/common/canvas/survey/SurveyForm';
 import type { PhoneCountryOption } from '../../lib/phone';
 import type { TimezoneOption } from '@/components/common/TimezoneSelect';
+import { t } from '@/lib/i18n/t';
 
 /* Kit showcase uses the panel Vite stylesheet from the SPA host. */
 
@@ -116,7 +117,7 @@ class ShowcaseBoundary extends Component<{ children: ReactNode }, { message: str
 
   render() {
     if (this.state.message) {
-      return <p>This demo failed to render: {this.state.message}</p>;
+      return <p>{t('dev.components_showcase.this_demo_failed_to_render')}{this.state.message}</p>;
     }
     return this.props.children;
   }
@@ -140,8 +141,8 @@ function ContractRow({ name, allowed, live, children }: { name: string; allowed:
   return (
     <div style={{ width: '100%', maxWidth: 720 }}>
       <h3 style={{ font: '600 0.95rem/1.3 Manrope, sans-serif', margin: '0 0 0.15rem' }}>{name}</h3>
-      <p style={{ margin: '0 0 0.35rem', fontSize: 13, color: 'var(--chart-ink)' }}>Allowed: {allowed}</p>
-      {live !== undefined && <p style={{ margin: '0 0 0.5rem', fontSize: 12, color: 'var(--chart-slate)' }}>Live today: {live}</p>}
+      <p style={{ margin: '0 0 0.35rem', fontSize: 13, color: 'var(--chart-ink)' }}>{t('dev.components_showcase.allowed')}{allowed}</p>
+      {live !== undefined && <p style={{ margin: '0 0 0.5rem', fontSize: 12, color: 'var(--chart-slate)' }}>{t('dev.components_showcase.live_today')}{live}</p>}
       {children}
     </div>
   );
@@ -162,23 +163,21 @@ function DesignContract() {
 
   return (
     <section style={{ margin: '0 0 2.5rem' }}>
-      <h2 style={{ font: '600 1rem/1.4 Manrope, sans-serif', margin: '0 0 0.35rem' }}>Contract</h2>
-      <p style={{ margin: '0 0 1rem', maxWidth: 720, color: 'var(--chart-ink)' }}>
-        These names and allowed props are the design-system plan. The control under each list is the live component. A page passes only the allowed props.
-      </p>
+      <h2 style={{ font: '600 1rem/1.4 Manrope, sans-serif', margin: '0 0 0.35rem' }}>{t('dev.components_showcase.contract')}</h2>
+      <p style={{ margin: '0 0 1rem', maxWidth: 720, color: 'var(--chart-ink)' }}>{t('dev.components_showcase.these_names_and_allowed_props_are_the_design')}</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         <ContractRow name="Button" allowed="variant (primary | secondary | danger | ghost), type, disabled, busy, busyLabel, icon">
           <Cluster>
-            <Button type="button">Save changes</Button>
-            <Button type="button" variant="secondary">Secondary</Button>
-            <Button type="button" variant="danger">Danger</Button>
-            <Button type="button" variant="ghost">Ghost</Button>
-            <Button type="button" busy busyLabel="Saving…">Saving</Button>
+            <Button type="button">{t('dev.components_showcase.save_changes')}</Button>
+            <Button type="button" variant="secondary">{t('dev.components_showcase.secondary')}</Button>
+            <Button type="button" variant="danger">{t('dev.components_showcase.danger')}</Button>
+            <Button type="button" variant="ghost">{t('dev.components_showcase.ghost')}</Button>
+            <Button type="button" busy busyLabel="Saving…">{t('dev.components_showcase.saving')}</Button>
           </Cluster>
         </ContractRow>
 
         <ContractRow name="Input" allowed="id, type, value, defaultValue, placeholder, disabled, readOnly, invalid, autoComplete, inputMode, maxLength, onChange, onBlur">
-          <Input id="contract-name" value={name} placeholder="Full name" onChange={(event) => setName(event.target.value)} />
+          <Input id="contract-name" value={name} placeholder={t('dev.components_showcase.full_name')} onChange={(event) => setName(event.target.value)} />
         </ContractRow>
 
         <ContractRow name="Textarea" allowed="same as Input, plus rows (3 | 6)">
@@ -187,8 +186,8 @@ function DesignContract() {
 
         <ContractRow name="Select" allowed="id, value, disabled, invalid, placeholder, onChange, children Option">
           <Select id="contract-site" defaultValue="clinic">
-            <option value="clinic">Clinic</option>
-            <option value="home">Home visit</option>
+            <option value="clinic">{t('dev.components_showcase.clinic')}</option>
+            <option value="home">{t('dev.components_showcase.home_visit')}</option>
           </Select>
         </ContractRow>
 
@@ -199,13 +198,13 @@ function DesignContract() {
             valueKey="name"
             value={country}
             onChange={(option) => setCountry(option.name)}
-            placeholder="Country"
+            placeholder={t('dev.components_showcase.country')}
             searchPlaceholder="Search"
           />
         </ContractRow>
 
         <ContractRow name="Checkbox" allowed="id, checked, disabled, invalid, label, onCheckedChange">
-          <Checkbox id="contract-consent" label="Consent to contact" defaultChecked />
+          <Checkbox id="contract-consent" label={t('dev.components_showcase.consent_to_contact')} defaultChecked />
         </ContractRow>
 
         <ContractRow name="Switch" allowed="id, checked, disabled, onChange">
@@ -237,35 +236,33 @@ function DesignContract() {
         </ContractRow>
 
         <ContractRow name="Field" allowed="id, label, required, hint, error, full">
-          <Field id="contract-given" label="Full name" required hint="As it appears on the file" error={name === '' ? 'The full name field is required.' : null}>
+          <Field id="contract-given" label={t('dev.components_showcase.full_name')} required hint="As it appears on the file" error={name === '' ? 'The full name field is required.' : null}>
             <Input id="contract-given" value={name} invalid={name === ''} onChange={(event) => setName(event.target.value)} />
           </Field>
         </ContractRow>
 
         <ContractRow name="FormModal" allowed="open, title, subtitle, busy, onClose, children">
-          <Button type="button" onClick={() => setOpen(true)}>Open form</Button>
-          <FormModal title="Add patient" subtitle="Fill the required fields." open={open} busy={false} onClose={() => setOpen(false)} submitLabel="Save changes" onSubmit={() => setOpen(false)}>
-            <Field id="contract-modal-name" label="Full name" error={name ? null : undefined}>
+          <Button type="button" onClick={() => setOpen(true)}>{t('dev.components_showcase.open_form')}</Button>
+          <FormModal title={t('dev.components_showcase.add_patient')} subtitle="Fill the required fields." open={open} busy={false} onClose={() => setOpen(false)} submitLabel="Save changes" onSubmit={() => setOpen(false)}>
+            <Field id="contract-modal-name" label={t('dev.components_showcase.full_name')} error={name ? null : undefined}>
               <Input id="contract-modal-name" value={name} onChange={(event) => setName(event.target.value)} />
             </Field>
           </FormModal>
         </ContractRow>
 
         <ContractRow name="ConfirmModal" allowed="open, title, body, variant (confirm | danger), busy, onConfirm, onClose">
-          <Button type="button" variant="danger" onClick={() => setConfirmOpen(true)}>Delete</Button>
-          <ConfirmModal title="Delete patient?" body="This cannot be undone." variant="danger" open={confirmOpen} onClose={() => setConfirmOpen(false)} onConfirm={() => setConfirmOpen(false)} confirmLabel="Delete">
-            <p>Remove this patient from the list.</p>
+          <Button type="button" variant="danger" onClick={() => setConfirmOpen(true)}>{t('dev.components_showcase.delete')}</Button>
+          <ConfirmModal title={t('dev.components_showcase.delete_patient')} body="This cannot be undone." variant="danger" open={confirmOpen} onClose={() => setConfirmOpen(false)} onConfirm={() => setConfirmOpen(false)} confirmLabel="Delete">
+            <p>{t('dev.components_showcase.remove_this_patient_from_the_list')}</p>
           </ConfirmModal>
         </ContractRow>
 
         <ContractRow name="PageHeader" allowed="title, subtitle, actions" live="PageHeader">
-          <PageHeader title="Patients" subtitle="Active cases" actions={<Button type="button">Add patient</Button>} />
+          <PageHeader title={t('dev.components_showcase.patients')} subtitle="Active cases" actions={<Button type="button">{t('dev.components_showcase.add_patient')}</Button>} />
         </ContractRow>
 
         <ContractRow name="Card" allowed="title, actions, children">
-          <Card title="Patient" actions={<Button type="button" variant="ghost">Edit</Button>}>
-            Elias Saad
-          </Card>
+          <Card title={t('dev.components_showcase.patient')} actions={<Button type="button" variant="ghost">{t('dev.components_showcase.edit')}</Button>}>{t('dev.components_showcase.elias_saad')}</Card>
         </ContractRow>
 
         <ContractRow name="Table" allowed="columns, rows, empty">
@@ -288,7 +285,7 @@ function DesignContract() {
         </ContractRow>
 
         <ContractRow name="EmptyState" allowed="title, description, icon, action">
-          <EmptyState title="No patients yet" description="Add your first patient to get started." icon={InboxIcon} action={<Button type="button">Add patient</Button>} />
+          <EmptyState title={t('dev.components_showcase.no_patients_yet')} description={t('dev.components_showcase.add_your_first_patient_to_get_started')} icon={InboxIcon} action={<Button type="button">{t('dev.components_showcase.add_patient')}</Button>} />
         </ContractRow>
 
         <ContractRow name="Pagination" allowed="page, lastPage, onPage">
@@ -296,45 +293,43 @@ function DesignContract() {
         </ContractRow>
 
         <ContractRow name="Badge" allowed="tone (neutral | success | warning | danger), children" live="pcd status tones">
-          <Badge tone="success">Active</Badge>
+          <Badge tone="success">{t('dev.components_showcase.active')}</Badge>
         </ContractRow>
 
         <ContractRow name="Alert" allowed="tone, title, children">
-          <Alert tone="warning">This case is read only.</Alert>
+          <Alert tone="warning">{t('dev.components_showcase.this_case_is_read_only')}</Alert>
         </ContractRow>
 
         <ContractRow name="toast()" allowed="tone, title, description" live="toast({ title, body, status })">
-          <Button type="button" onClick={() => toast({ tone: 'success', title: 'Saved', description: 'The patient was added.' })}>
-            Show toast
-          </Button>
+          <Button type="button" onClick={() => toast({ tone: 'success', title: 'Saved', description: 'The patient was added.' })}>{t('dev.components_showcase.show_toast')}</Button>
           <Toaster />
         </ContractRow>
 
         <ContractRow name="Stack" allowed="gap (2 | 3 | 4 | 6)">
           <Stack gap="4">
-            <Input id="contract-stack-a" placeholder="First" />
-            <Input id="contract-stack-b" placeholder="Second" />
+            <Input id="contract-stack-a" placeholder={t('dev.components_showcase.first')} />
+            <Input id="contract-stack-b" placeholder={t('dev.components_showcase.second')} />
           </Stack>
         </ContractRow>
 
         <ContractRow name="Grid" allowed="full on a child via Field full">
           <Grid>
-            <Field id="contract-grid-a" label="Given name">
-              <Input id="contract-grid-a" placeholder="Given name" />
+            <Field id="contract-grid-a" label={t('dev.components_showcase.given_name')}>
+              <Input id="contract-grid-a" placeholder={t('dev.components_showcase.given_name')} />
             </Field>
-            <Field id="contract-grid-b" label="Family name">
-              <Input id="contract-grid-b" placeholder="Family name" />
+            <Field id="contract-grid-b" label={t('dev.components_showcase.family_name')}>
+              <Input id="contract-grid-b" placeholder={t('dev.components_showcase.family_name')} />
             </Field>
-            <Field id="contract-grid-c" label="Notes" full>
-              <Input id="contract-grid-c" placeholder="Notes" />
+            <Field id="contract-grid-c" label={t('dev.components_showcase.notes')} full>
+              <Input id="contract-grid-c" placeholder={t('dev.components_showcase.notes')} />
             </Field>
           </Grid>
         </ContractRow>
 
         <ContractRow name="Cluster" allowed="children only">
           <Cluster>
-            <Button type="button" variant="ghost">Cancel</Button>
-            <Button type="button">Save changes</Button>
+            <Button type="button" variant="ghost">{t('dev.components_showcase.cancel')}</Button>
+            <Button type="button">{t('dev.components_showcase.save_changes')}</Button>
           </Cluster>
         </ContractRow>
 
@@ -396,39 +391,30 @@ export function ComponentsShowcase() {
     <div className="flex w-full flex-col gap-3">
       <Page>
       <PageHeader
-        title="Shared components"
+        title={t('dev.components_showcase.shared_components')}
         subtitle="Phase 0 contract, then every React port with its states. Dev only."
         breadcrumb={<Breadcrumb items={[{ label: 'Dev' }, { label: 'Components' }]} />}
-        meta={<Badge tone="success">Dev</Badge>}
-        actions={<Button size="sm">Refresh</Button>}
+        meta={<Badge tone="success">{t('dev.components_showcase.dev')}</Badge>}
+        actions={<Button size="sm">{t('dev.components_showcase.refresh')}</Button>}
       />
 
       <DesignContract />
       <StageTwoKit />
       <SiteKit />
 
-      <Section title="Modals (Pattern A)">
-        <Button type="button" variant="primary" onClick={() => setFormOpen(true)}>
-          FormModal
-        </Button>
+      <Section title={t('dev.components_showcase.modals_pattern_a')}>
+        <Button type="button" variant="primary" onClick={() => setFormOpen(true)}>{t('dev.components_showcase.formmodal')}</Button>
         {(['confirm', 'alert', 'celebration'] as const).map((variant) => (
-          <Button key={variant} type="button" variant="secondary" onClick={() => setConfirmVariant(variant)}>
-            ConfirmModal · {variant}
+          <Button key={variant} type="button" variant="secondary" onClick={() => setConfirmVariant(variant)}>{t('dev.components_showcase.confirmmodal')}{variant}
           </Button>
         ))}
-        <Button type="button" variant="secondary" onClick={() => setSettingsOpen(true)}>
-          SettingsSaveConfirm
-        </Button>
-        <Button type="button" variant="secondary" onClick={() => setPasswordOpen(true)}>
-          SettingsPasswordConfirm
-        </Button>
-        <Button type="button" variant="secondary" onClick={() => setDeviceOpen(true)}>
-          DevicesRevokeConfirm
-        </Button>
+        <Button type="button" variant="secondary" onClick={() => setSettingsOpen(true)}>{t('dev.components_showcase.settingssaveconfirm')}</Button>
+        <Button type="button" variant="secondary" onClick={() => setPasswordOpen(true)}>{t('dev.components_showcase.settingspasswordconfirm')}</Button>
+        <Button type="button" variant="secondary" onClick={() => setDeviceOpen(true)}>{t('dev.components_showcase.devicesrevokeconfirm')}</Button>
       </Section>
 
       <FormModal
-        title="Add patient"
+        title={t('dev.components_showcase.add_patient')}
         subtitle="Fill the required fields."
         titleHelp="Fields marked * are required. Validation errors keep this modal open."
         dialogId="demo-form"
@@ -446,13 +432,13 @@ export function ComponentsShowcase() {
         }}
       >
         <DraftRestoredNote restored note={null} />
-        <Field id="demo-first-name" label="First name" required error={nameError}>
+        <Field id="demo-first-name" label={t('dev.components_showcase.first_name')} required error={nameError}>
           <Input id="demo-first-name" invalid={Boolean(nameError)} onChange={() => setNameError(null)} />
         </Field>
       </FormModal>
 
       <ConfirmModal
-        title="Delete notifications?"
+        title={t('dev.components_showcase.delete_notifications')}
         subtitle="This action cannot be undone."
         variant={confirmVariant === 'alert' ? 'danger' : 'confirm'}
         open={confirmVariant !== null}
@@ -460,9 +446,7 @@ export function ComponentsShowcase() {
         onConfirm={() => setConfirmVariant(null)}
         confirmLabel="Delete"
       >
-        <p>
-          Are you sure you want to permanently delete <strong>3</strong> notification(s)?
-        </p>
+        <p>{t('dev.components_showcase.are_you_sure_you_want_to_permanently_delete')}<strong>3</strong>{t('dev.components_showcase.notification_s')}</p>
       </ConfirmModal>
       <SettingsSaveConfirmModal
         open={settingsOpen}
@@ -484,7 +468,7 @@ export function ComponentsShowcase() {
         onConfirm={() => setDeviceOpen(false)}
       />
 
-      <Section title="Loading">
+      <Section title={t('dev.components_showcase.loading')}>
         <Button
           type="button"
           busy={busy}
@@ -493,15 +477,9 @@ export function ComponentsShowcase() {
             setBusy(true);
             window.setTimeout(() => setBusy(false), 1500);
           }}
-        >
-          Save changes
-        </Button>
-        <Button type="button" variant="secondary" onClick={() => setSection((v) => !v)}>
-          Toggle section overlay
-        </Button>
-        <Button type="button" variant="secondary" onClick={() => setTableBusy((v) => !v)}>
-          Toggle table overlay
-        </Button>
+        >{t('dev.components_showcase.save_changes')}</Button>
+        <Button type="button" variant="secondary" onClick={() => setSection((v) => !v)}>{t('dev.components_showcase.toggle_section_overlay')}</Button>
+        <Button type="button" variant="secondary" onClick={() => setTableBusy((v) => !v)}>{t('dev.components_showcase.toggle_table_overlay')}</Button>
         <div style={{ position: 'relative', width: 280, height: 120, border: '1px solid var(--chart-border)', borderRadius: 12 }}>
           <SectionOverlay show={section} message="Loading section…" />
           <TableOverlay show={tableBusy} />
@@ -510,9 +488,7 @@ export function ComponentsShowcase() {
           <SectionOverlay show variant="skeleton" message="Loading…" />
         </div>
         <UploadProgress uploading={upload.uploading} progress={upload.progress}>
-          <Button type="button" variant="secondary" onClick={fakeUpload}>
-            Simulate upload
-          </Button>
+          <Button type="button" variant="secondary" onClick={fakeUpload}>{t('dev.components_showcase.simulate_upload')}</Button>
         </UploadProgress>
         <BrandMark />
         <HeartbeatLoader />
@@ -522,30 +498,28 @@ export function ComponentsShowcase() {
         </div>
       </Section>
 
-      <Section title="Empty state">
-        <EmptyState title="No notifications yet" description="Notifications will appear here when there is activity on your account." icon={InboxIcon} />
+      <Section title={t('dev.components_showcase.empty_state')}>
+        <EmptyState title={t('dev.components_showcase.no_notifications_yet')} description={t('dev.components_showcase.notifications_will_appear_here_when_there_is')} icon={InboxIcon} />
         <EmptyState
-          title="No patients match your filters"
-          description="Try a different search or clear the filters."
+          title={t('dev.components_showcase.no_patients_match_your_filters')}
+          description={t('dev.components_showcase.try_a_different_search_or_clear_the_filters')}
           icon={SearchIcon}
           size="compact"
         />
         <EmptyState
-          title="No patients yet"
-          description="Add your first patient to get started."
+          title={t('dev.components_showcase.no_patients_yet')}
+          description={t('dev.components_showcase.add_your_first_patient_to_get_started')}
           actions={
-            <Button type="button" variant="primary">
-              Add first
-            </Button>
+            <Button type="button" variant="primary">{t('dev.components_showcase.add_first')}</Button>
           }
         />
       </Section>
 
-      <Section title="Navigation, hints, icons">
+      <Section title={t('dev.components_showcase.navigation_hints_icons')}>
         <Breadcrumb items={[{ label: 'Home', url: '/patient-dashboard' }, { label: 'Dr. Demo', url: '/patient-dashboard/therapist/x' }, { label: 'Shoulder rehabilitation' }]} truncate />
-        <Pagination variant="numbered" total={240} perPage={25} currentPage={page} lastPage={10} onPage={setPage} label="patients" />
-        <Pagination variant="footer" total={240} perPage={50} currentPage={2} hasMore hasPrev onNext={() => undefined} onPrev={() => undefined} label="notifications" />
-        <InfoTip label="About reminders">WhatsApp reminders are sent 24 hours before the appointment.</InfoTip>
+        <Pagination variant="numbered" total={240} perPage={25} currentPage={page} lastPage={10} onPage={setPage} label={t('dev.components_showcase.patients_2')} />
+        <Pagination variant="footer" total={240} perPage={50} currentPage={2} hasMore hasPrev onNext={() => undefined} onPrev={() => undefined} label={t('dev.components_showcase.notifications')} />
+        <InfoTip label={t('dev.components_showcase.about_reminders')}>{t('dev.components_showcase.whatsapp_reminders_are_sent_24_hours_before')}</InfoTip>
         <div style={{ width: 320 }}>
           <Textarea value={notes} maxLength={40} onChange={(e) => setNotes(e.target.value)} />
           <CharLimitHint value={notes} max={40} />
@@ -562,30 +536,30 @@ export function ComponentsShowcase() {
         </div>
       </Section>
 
-      <Section title="Form controls">
-        <Card title="Patient" subtitle="Shared field chrome">
+      <Section title={t('dev.components_showcase.form_controls')}>
+        <Card title={t('dev.components_showcase.patient')} subtitle="Shared field chrome">
           <Stack>
             <Grid>
-              <Field id="demo-given" label="Given name" required error={nameError}>
+              <Field id="demo-given" label={t('dev.components_showcase.given_name')} required error={nameError}>
                 <Input id="demo-given" invalid={Boolean(nameError)} {...fieldA11y('demo-given', nameError)} onChange={() => setNameError(null)} />
               </Field>
-              <Field id="demo-family" label="Family name">
-                <Input id="demo-family" placeholder="Family name" />
+              <Field id="demo-family" label={t('dev.components_showcase.family_name')}>
+                <Input id="demo-family" placeholder={t('dev.components_showcase.family_name')} />
               </Field>
-              <Field id="demo-notes" label="Notes" full>
+              <Field id="demo-notes" label={t('dev.components_showcase.notes')} full>
                 <Textarea id="demo-notes" defaultValue="Morning stiffness." />
               </Field>
-              <Field id="demo-site" label="Location">
+              <Field id="demo-site" label={t('dev.components_showcase.location')}>
                 <Select id="demo-site" defaultValue="clinic">
-                  <option value="clinic">Clinic</option>
-                  <option value="home">Home visit</option>
+                  <option value="clinic">{t('dev.components_showcase.clinic')}</option>
+                  <option value="home">{t('dev.components_showcase.home_visit')}</option>
                 </Select>
               </Field>
-              <Field id="demo-when" label="Date">
+              <Field id="demo-when" label={t('dev.components_showcase.date')}>
                 <DatePicker id="demo-when" defaultValue="2026-11-02" />
               </Field>
             </Grid>
-            <Checkbox label="Consent to contact" defaultChecked />
+            <Checkbox label={t('dev.components_showcase.consent_to_contact')} defaultChecked />
             <RadioGroup
               name="demo-visit"
               value={visit}
@@ -596,21 +570,21 @@ export function ComponentsShowcase() {
               ]}
             />
             <Switch id="demo-reminders" checked={reminders} onChange={setReminders} label={reminders ? 'On' : 'Off'} />
-            <Label>Plain label</Label>
+            <Label>{t('dev.components_showcase.plain_label')}</Label>
           </Stack>
         </Card>
       </Section>
 
-      <Section title="Surface">
+      <Section title={t('dev.components_showcase.surface')}>
         <Cluster>
-          <Badge tone="success">Active</Badge>
-          <Badge tone="warning">On hold</Badge>
-          <Badge tone="danger">Closed</Badge>
-          <Badge tone="danger">Severe</Badge>
-          <Badge tone="success">Approved</Badge>
+          <Badge tone="success">{t('dev.components_showcase.active')}</Badge>
+          <Badge tone="warning">{t('dev.components_showcase.on_hold')}</Badge>
+          <Badge tone="danger">{t('dev.components_showcase.closed')}</Badge>
+          <Badge tone="danger">{t('dev.components_showcase.severe')}</Badge>
+          <Badge tone="success">{t('dev.components_showcase.approved')}</Badge>
         </Cluster>
-        <Alert tone="warning">This case is read only.</Alert>
-        <Alert tone="danger">The first name field is required.</Alert>
+        <Alert tone="warning">{t('dev.components_showcase.this_case_is_read_only')}</Alert>
+        <Alert tone="danger">{t('dev.components_showcase.the_first_name_field_is_required')}</Alert>
         <Tabs
           value={tab}
           onChange={setTab}
@@ -619,11 +593,11 @@ export function ComponentsShowcase() {
             { id: 'security', label: 'Security' },
           ]}
         />
-        <Popover trigger={<Button variant="secondary">Open popover</Button>}>
-          <p>Same panel as the account menu.</p>
+        <Popover trigger={<Button variant="secondary">{t('dev.components_showcase.open_popover')}</Button>}>
+          <p>{t('dev.components_showcase.same_panel_as_the_account_menu')}</p>
         </Popover>
-        <Tooltip label="Save changes">
-          <Button>Hover</Button>
+        <Tooltip label={t('dev.components_showcase.save_changes')}>
+          <Button>{t('dev.components_showcase.hover')}</Button>
         </Tooltip>
         <div style={{ width: '100%' }}>
           <Table
@@ -634,39 +608,39 @@ export function ComponentsShowcase() {
         </div>
       </Section>
 
-      <Section title="Form inputs">
+      <Section title={t('dev.components_showcase.form_inputs')}>
         <div style={{ width: 320 }}>
           <PhoneCountryInput id="demo-phone" options={PHONE_OPTIONS} value={phone} onChange={setPhone} />
-          <p>E.164: {phone || '—'}</p>
+          <p>{t('dev.components_showcase.e_164')}{phone || '—'}</p>
         </div>
         <div style={{ width: 280 }}>
           <NationalitySelect id="demo-nationality" options={NATIONALITY_OPTIONS} value={nationality} onChange={setNationality} />
-          <p>Value: {nationality}</p>
+          <p>{t('dev.components_showcase.value')}{nationality}</p>
         </div>
         <div style={{ width: 320 }}>
           <PracticeTimezoneInput id="demo-timezone" options={TIMEZONE_OPTIONS} value={timezone} onChange={setTimezone} />
-          <p>Value: {timezone}</p>
+          <p>{t('dev.components_showcase.value')}{timezone}</p>
         </div>
       </Section>
 
-      <Section title="laralcn primitives">
+      <Section title={t('dev.components_showcase.laralcn_primitives')}>
         <Avatar fallback="P" />
-        <Avatar src="/Images/icon.png" alt="TheraLink" />
+        <Avatar src="/Images/icon.png" alt={t('dev.components_showcase.theralink')} />
         {(['primary', 'secondary', 'danger', 'ghost'] as const).map((variant) => (
           <Button key={variant} variant={variant}>
             {variant}
           </Button>
         ))}
-        <Button size="sm" variant="secondary">Small</Button>
-        <Button size="sm" iconOnly variant="secondary" aria-label="Toolbar icon" icon={<span aria-hidden="true">+</span>}>Add</Button>
-        <DropdownMenu align="end" trigger={<Button variant="secondary">Account ▾</Button>}>
-          <DropdownMenuItem>Sign out</DropdownMenuItem>
+        <Button size="sm" variant="secondary">{t('dev.components_showcase.small')}</Button>
+        <Button size="sm" iconOnly variant="secondary" aria-label={t('dev.components_showcase.toolbar_icon')} icon={<span aria-hidden="true">+</span>}>{t('dev.components_showcase.add')}</Button>
+        <DropdownMenu align="end" trigger={<Button variant="secondary">{t('dev.components_showcase.account')}</Button>}>
+          <DropdownMenuItem>{t('dev.components_showcase.sign_out')}</DropdownMenuItem>
         </DropdownMenu>
         <div style={{ width: 240 }}>
           <Collapsible defaultOpen persistKey="laralcn.demo.collapsible">
-            <Collapsible.Trigger>Clinical</Collapsible.Trigger>
+            <Collapsible.Trigger>{t('dev.components_showcase.clinical')}</Collapsible.Trigger>
             <Collapsible.Content>
-              <p>Dashboard · Patients · Appointments</p>
+              <p>{t('dev.components_showcase.dashboard_patients_appointments')}</p>
             </Collapsible.Content>
           </Collapsible>
         </div>
@@ -674,9 +648,9 @@ export function ComponentsShowcase() {
         <Skeleton width="md" />
       </Section>
 
-      <Section title="Wrappers">
+      <Section title={t('dev.components_showcase.wrappers')}>
         <div style={{ width: 420, height: 220 }}>
-          <ChartJs config={chartConfig} lazy role="img" aria-label="Pain levels" />
+          <ChartJs config={chartConfig} lazy role="img" aria-label={t('dev.components_showcase.pain_levels')} />
         </div>
         <div style={{ width: 520, height: 420 }}>
           <Calendar initialView="timeGridWeek" events={[{ title: 'Elias Saad', start: '2026-11-02T10:00:00', end: '2026-11-02T10:45:00' }]} />

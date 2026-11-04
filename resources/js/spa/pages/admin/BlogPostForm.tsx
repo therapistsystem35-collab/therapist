@@ -21,6 +21,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import { t } from '@/lib/i18n/t';
 
 type ChecklistItem = { key: string; label: string };
 type CategoryOption = { id: string; name: string };
@@ -267,18 +268,18 @@ export function BlogPostFormPage() {
         subtitle="Write in Markdown. Add pictures from the Inline images card."
         actions={(
           <span className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="secondary" onClick={() => setImportOpen(true)}>Import article</Button>
-            <PanelLink to="/admin-dashboard/blog-posts"><Button type="button" variant="secondary">Back to posts</Button></PanelLink>
+            <Button type="button" variant="secondary" onClick={() => setImportOpen(true)}>{t('admin.blog_post_form.import_article')}</Button>
+            <PanelLink to="/admin-dashboard/blog-posts"><Button type="button" variant="secondary">{t('admin.blog_post_form.back_to_posts')}</Button></PanelLink>
           </span>
         )}
       />
       <form className="flex flex-col gap-4" onSubmit={(event: FormEvent) => { event.preventDefault(); save.mutate(published ? 'save' : 'draft'); }}>
         <div className="flex flex-col gap-4">
-          <Card title="Publish">
+          <Card title={t('admin.blog_post_form.publish')}>
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={published ? 'success' : 'neutral'}>{published ? 'Published' : 'Draft'}</Badge>
-                <span>{readingTime} min read</span>
+                <span>{readingTime}{t('admin.blog_post_form.min_read')}</span>
               </div>
               <DescriptionList
                 items={[
@@ -288,7 +289,7 @@ export function BlogPostFormPage() {
               />
               {!published ? (
                 <div className="flex flex-col gap-2">
-                  <p id="post-checklist-title">Before you publish</p>
+                  <p id="post-checklist-title">{t('admin.blog_post_form.before_you_publish')}</p>
                   <ul aria-labelledby="post-checklist-title">
                     {(options?.checklist ?? []).map((item) => {
                       const done = !missing.some((missingItem) => missingItem.key === item.key);
@@ -300,145 +301,145 @@ export function BlogPostFormPage() {
               <div className="flex flex-col gap-2">
                 {published ? (
                   <>
-                    <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Update</Button>
-                    <Button type="button" variant="secondary" onClick={() => setConfirm('unpublish')}>Unpublish</Button>
+                    <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('admin.blog_post_form.update')}</Button>
+                    <Button type="button" variant="secondary" onClick={() => setConfirm('unpublish')}>{t('admin.blog_post_form.unpublish')}</Button>
                   </>
                 ) : (
                   <>
-                    <Button variant="secondary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">Save draft</Button>
-                    <Button type="button" variant="primary" disabled={missing.length > 0 || save.isPending} aria-describedby={missing.length ? 'post-publish-hint' : undefined} onClick={() => setConfirm('publish')}>Publish</Button>
+                    <Button variant="secondary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('admin.blog_post_form.save_draft')}</Button>
+                    <Button type="button" variant="primary" disabled={missing.length > 0 || save.isPending} aria-describedby={missing.length ? 'post-publish-hint' : undefined} onClick={() => setConfirm('publish')}>{t('admin.blog_post_form.publish')}</Button>
                     {missing.length > 0 ? <p id="post-publish-hint">{hint}</p> : null}
                   </>
                 )}
-                {editing && form.view_url ? <a href={form.view_url} target="_blank" rel="noreferrer">View on site</a> : null}
-                {editing && form.preview_url ? <a href={form.preview_url} target="_blank" rel="noreferrer">Preview</a> : null}
-                {!editing ? <p>Save the draft once to unlock Preview.</p> : null}
+                {editing && form.view_url ? <a href={form.view_url} target="_blank" rel="noreferrer">{t('admin.blog_post_form.view_on_site')}</a> : null}
+                {editing && form.preview_url ? <a href={form.preview_url} target="_blank" rel="noreferrer">{t('admin.blog_post_form.preview')}</a> : null}
+                {!editing ? <p>{t('admin.blog_post_form.save_the_draft_once_to_unlock_preview')}</p> : null}
               </div>
             </div>
           </Card>
         </div>
 
         <div className="flex flex-col gap-4 min-w-0 w-full">
-          <Field id="post-title" label="Title" required error={errors['data.title']}>
+          <Field id="post-title" label={t('admin.blog_post_form.title')} required error={errors['data.title']}>
             <Input id="post-title" invalid={Boolean(errors['data.title'])} required maxLength={255} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.title} onChange={(event) => patch({ title: event.target.value, featured_alt: form.featured_alt || event.target.value })} />
           </Field>
 
-          <Card title="Cover image" subtitle="Shown at the top of the article, on the blog card and when the page is shared.">
+          <Card title={t('admin.blog_post_form.cover_image')} subtitle="Shown at the top of the article, on the blog card and when the page is shared.">
             <div className="flex flex-col gap-3">
               {form.featured_existing && !replacing && form.featured_url ? (
                 <div className="flex flex-col gap-2">
                   <img src={form.featured_url} alt={form.featured_alt} />
                   <span className="flex items-center gap-2">
-                    <Button type="button" variant="secondary" onClick={() => setReplacing(true)}>Replace</Button>
-                    <Button type="button" variant="secondary" onClick={() => patch({ featured_existing: false, featured_alt: '', featured_url: null })}>Remove</Button>
+                    <Button type="button" variant="secondary" onClick={() => setReplacing(true)}>{t('admin.blog_post_form.replace')}</Button>
+                    <Button type="button" variant="secondary" onClick={() => patch({ featured_existing: false, featured_alt: '', featured_url: null })}>{t('admin.blog_post_form.remove')}</Button>
                   </span>
                 </div>
               ) : null}
               {(!form.featured_existing || replacing) ? (
-                <Input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Image" onChange={(event) => setFeaturedFile(event.target.files?.[0] ?? null)} />
+                <Input type="file" accept="image/jpeg,image/png,image/webp" aria-label={t('admin.blog_post_form.image')} onChange={(event) => setFeaturedFile(event.target.files?.[0] ?? null)} />
               ) : null}
-              <p>JPEG, PNG or WebP. Up to 8 MB and 6000 pixels on the longest side. Best at 16:9 (for example 1600 × 900).</p>
-              <Field id="post-alt" label="Alt text" hint="Describe the picture for readers who cannot see it. Required to publish." error={errors['data.featured_alt'] || errors['data.featured_image']}>
+              <p>{t('admin.blog_post_form.jpeg_png_or_webp_up_to_8_mb_and_6000_pixels')}</p>
+              <Field id="post-alt" label={t('admin.blog_post_form.alt_text')} hint="Describe the picture for readers who cannot see it. Required to publish." error={errors['data.featured_alt'] || errors['data.featured_image']}>
                 <Input id="post-alt" invalid={Boolean(errors['data.featured_alt'])} maxLength={125} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.featured_alt} onChange={(event) => patch({ featured_alt: event.target.value })} />
               </Field>
             </div>
           </Card>
 
-          <Card title="Body" subtitle="Write in Markdown. Add pictures from the Inline images card.">
-            <Field id="post-body" label="Body" required error={errors['data.body']} hint="Markdown only. Raw HTML and unsafe links are removed when the post is shown.">
-              <Textarea id="post-body" required rows={6} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} aria-label="Body" value={form.body} onChange={(event) => patch({ body: event.target.value })} />
+          <Card title={t('admin.blog_post_form.body')} subtitle="Write in Markdown. Add pictures from the Inline images card.">
+            <Field id="post-body" label={t('admin.blog_post_form.body')} required error={errors['data.body']} hint="Markdown only. Raw HTML and unsafe links are removed when the post is shown.">
+              <Textarea id="post-body" required rows={6} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} aria-label={t('admin.blog_post_form.body')} value={form.body} onChange={(event) => patch({ body: event.target.value })} />
             </Field>
           </Card>
 
-          <Card title="Category">
+          <Card title={t('admin.blog_post_form.category')}>
             <div className="flex flex-col gap-2">
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Category">
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t('admin.blog_post_form.category')}>
                 {(options?.categories ?? []).map((category) => (
                   <Button key={category.id} type="button" variant={form.blog_category_id === category.id ? 'primary' : 'secondary'} aria-pressed={form.blog_category_id === category.id} onClick={() => patch({ blog_category_id: category.id })}>{category.name}</Button>
                 ))}
               </div>
               {errors['data.blog_category_id'] ? <p>{errors['data.blog_category_id']}</p> : null}
-              <PanelLink to="/admin-dashboard/blog-categories/create">+ New category</PanelLink>
+              <PanelLink to="/admin-dashboard/blog-categories/create">{t('admin.blog_post_form.new_category')}</PanelLink>
             </div>
           </Card>
 
           <details>
-            <summary>More options · {filled} filled</summary>
+            <summary>{t('admin.blog_post_form.more_options')}{filled}{t('admin.blog_post_form.filled')}</summary>
             <div className="flex flex-col gap-3">
-              <p>Optional publishing, translation, search, image and review details.</p>
-              <Field id="post-slug" label="Slug" hint="Permanent after the post has been published.">
+              <p>{t('admin.blog_post_form.optional_publishing_translation_search_image')}</p>
+              <Field id="post-slug" label={t('admin.blog_post_form.slug')} hint="Permanent after the post has been published.">
                 <Input id="post-slug" dir="ltr" maxLength={200} readOnly={form.slug_locked} value={form.slug} onChange={(event) => patch({ slug: event.target.value })} />
               </Field>
               <p dir="ltr">{slugPreview}</p>
               {options?.arabic_enabled ? (
-                <Field id="post-locale" label="Language">
+                <Field id="post-locale" label={t('admin.blog_post_form.language')}>
                   <Select id="post-locale" value={form.locale} onChange={(event) => patch({ locale: event.target.value })}>
-                    <option value="en">English</option>
-                    <option value="ar">Arabic</option>
+                    <option value="en">{t('admin.blog_post_form.english')}</option>
+                    <option value="ar">{t('admin.blog_post_form.arabic')}</option>
                   </Select>
                 </Field>
               ) : null}
-              <Field id="post-excerpt" label="Excerpt" hint="Optional. If empty, the first plain-text sentences of the body are used (up to 160 characters).">
+              <Field id="post-excerpt" label={t('admin.blog_post_form.excerpt')} hint="Optional. If empty, the first plain-text sentences of the body are used (up to 160 characters).">
                 <Textarea id="post-excerpt" rows={3} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.excerpt} onChange={(event) => patch({ excerpt: event.target.value })} />
               </Field>
-              <Field id="post-summary" label="Quick answer" hint="Optional. When used, aim for 40 to 60 words; the counter is a warning only.">
+              <Field id="post-summary" label={t('admin.blog_post_form.quick_answer')} hint="Optional. When used, aim for 40 to 60 words; the counter is a warning only.">
                 <Textarea id="post-summary" rows={3} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.summary} onChange={(event) => patch({ summary: event.target.value })} />
               </Field>
-              <h3>FAQ</h3>
+              <h3>{t('admin.blog_post_form.faq')}</h3>
               {form.faqs.map((faq, index) => (
                 <div className="flex flex-col gap-2" key={`faq-${index}`}>
-                  <Input aria-label="Question" maxLength={255} value={faq.question} onChange={(event) => patch({ faqs: form.faqs.map((item, itemIndex) => itemIndex === index ? { ...item, question: event.target.value } : item) })} />
-                  <Textarea aria-label="Answer" rows={3} value={faq.answer} onChange={(event) => patch({ faqs: form.faqs.map((item, itemIndex) => itemIndex === index ? { ...item, answer: event.target.value } : item) })} />
-                  <Button type="button" variant="secondary" onClick={() => patch({ faqs: form.faqs.filter((_, itemIndex) => itemIndex !== index) })}>Remove question</Button>
+                  <Input aria-label={t('admin.blog_post_form.question')} maxLength={255} value={faq.question} onChange={(event) => patch({ faqs: form.faqs.map((item, itemIndex) => itemIndex === index ? { ...item, question: event.target.value } : item) })} />
+                  <Textarea aria-label={t('admin.blog_post_form.answer')} rows={3} value={faq.answer} onChange={(event) => patch({ faqs: form.faqs.map((item, itemIndex) => itemIndex === index ? { ...item, answer: event.target.value } : item) })} />
+                  <Button type="button" variant="secondary" onClick={() => patch({ faqs: form.faqs.filter((_, itemIndex) => itemIndex !== index) })}>{t('admin.blog_post_form.remove_question')}</Button>
                 </div>
               ))}
-              <Button type="button" variant="secondary" onClick={() => patch({ faqs: [...form.faqs, { question: '', answer: '' }] })}>Add a question</Button>
-              <h3>Inline images</h3>
-              <p>Pictures used inside the article. Copy the Markdown and paste it into the body.</p>
+              <Button type="button" variant="secondary" onClick={() => patch({ faqs: [...form.faqs, { question: '', answer: '' }] })}>{t('admin.blog_post_form.add_a_question')}</Button>
+              <h3>{t('admin.blog_post_form.inline_images')}</h3>
+              <p>{t('admin.blog_post_form.pictures_used_inside_the_article_copy_the')}</p>
               {form.inline_images.map((image, index) => (
                 <div className="flex flex-col gap-2" key={image.uuid}>
                   {image.preview ? <img src={image.preview} alt={image.alt} /> : null}
-                  {!image.id ? <Input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Image" onChange={(event) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, file: event.target.files?.[0] ?? null } : item) })} /> : null}
-                  <Input aria-label="Alt text" required maxLength={125} value={image.alt} onChange={(event) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, alt: event.target.value } : item) })} />
+                  {!image.id ? <Input type="file" accept="image/jpeg,image/png,image/webp" aria-label={t('admin.blog_post_form.image')} onChange={(event) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, file: event.target.files?.[0] ?? null } : item) })} /> : null}
+                  <Input aria-label={t('admin.blog_post_form.alt_text')} required maxLength={125} value={image.alt} onChange={(event) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, alt: event.target.value } : item) })} />
                   <span className="flex items-center gap-2">
                     <Button type="button" variant="secondary" onClick={async () => {
                       const markdownImage = `![${image.alt.replace(/[\]\r\n]/g, '')}](${(options?.media_template ?? '').replace('POST_UUID', form.uuid).replace('IMAGE_UUID', image.uuid)})`;
                       await navigator.clipboard.writeText(markdownImage);
                       toast({ title: 'Markdown copied', status: 'success' });
-                    }}>Copy Markdown</Button>
-                    <Button type="button" variant="danger" onClick={() => patch({ inline_images: form.inline_images.filter((_, itemIndex) => itemIndex !== index) })}>Delete image</Button>
+                    }}>{t('admin.blog_post_form.copy_markdown')}</Button>
+                    <Button type="button" variant="danger" onClick={() => patch({ inline_images: form.inline_images.filter((_, itemIndex) => itemIndex !== index) })}>{t('admin.blog_post_form.delete_image')}</Button>
                   </span>
                 </div>
               ))}
-              <Button type="button" variant="secondary" onClick={() => patch({ inline_images: [...form.inline_images, { uuid: crypto.randomUUID(), alt: '' }] })}>Add an inline image</Button>
-              <h3>SEO</h3>
-              <Field id="post-meta-title" label="Meta title">
+              <Button type="button" variant="secondary" onClick={() => patch({ inline_images: [...form.inline_images, { uuid: crypto.randomUUID(), alt: '' }] })}>{t('admin.blog_post_form.add_an_inline_image')}</Button>
+              <h3>{t('admin.blog_post_form.seo')}</h3>
+              <Field id="post-meta-title" label={t('admin.blog_post_form.meta_title')}>
                 <Input id="post-meta-title" maxLength={60} placeholder={form.title || 'Uses the post title'} value={form.meta_title} onChange={(event) => patch({ meta_title: event.target.value })} />
               </Field>
-              <Field id="post-meta-description" label="Meta description">
+              <Field id="post-meta-description" label={t('admin.blog_post_form.meta_description')}>
                 <Textarea id="post-meta-description" maxLength={320} rows={3} placeholder={form.excerpt || 'Uses the post excerpt'} value={form.meta_description} onChange={(event) => patch({ meta_description: event.target.value })} />
               </Field>
               <div className="flex flex-col gap-1">
-                <p>Search preview</p>
+                <p>{t('admin.blog_post_form.search_preview')}</p>
                 <p dir="ltr">{slugPreview}</p>
                 <p>{form.meta_title || form.title || 'Uses the post title'}</p>
                 <p>{form.meta_description || form.excerpt || 'Uses the post excerpt'}</p>
               </div>
-              <Field id="post-noindex" label="Hide from search engines" hint={'Adds a "noindex" tag so search engines will not list this post. Visitors with the link can still read it.'}>
-                <Switch id="post-noindex" checked={form.hide_from_search} label="Hide from search engines" onChange={(checked) => patch({ hide_from_search: checked })} />
+              <Field id="post-noindex" label={t('admin.blog_post_form.hide_from_search_engines')} hint={'Adds a "noindex" tag so search engines will not list this post. Visitors with the link can still read it.'}>
+                <Switch id="post-noindex" checked={form.hide_from_search} label={t('admin.blog_post_form.hide_from_search_engines')} onChange={(checked) => patch({ hide_from_search: checked })} />
               </Field>
-              <Field id="post-reviewer" label="Medical reviewer">
+              <Field id="post-reviewer" label={t('admin.blog_post_form.medical_reviewer')}>
                 <Input id="post-reviewer" maxLength={255} value={form.reviewer_name} onChange={(event) => patch({ reviewer_name: event.target.value })} />
               </Field>
-              <Field id="post-credentials" label="Reviewer credentials">
+              <Field id="post-credentials" label={t('admin.blog_post_form.reviewer_credentials')}>
                 <Input id="post-credentials" maxLength={255} value={form.reviewer_credentials} onChange={(event) => patch({ reviewer_credentials: event.target.value })} />
               </Field>
             </div>
           </details>
 
           {editing ? (
-            <Card title="Danger zone">
-              <Button type="button" variant="secondary" onClick={() => setConfirm('delete')}>Delete this post</Button>
+            <Card title={t('admin.blog_post_form.danger_zone')}>
+              <Button type="button" variant="secondary" onClick={() => setConfirm('delete')}>{t('admin.blog_post_form.delete_this_post')}</Button>
             </Card>
           ) : null}
         </div>
@@ -454,8 +455,8 @@ export function BlogPostFormPage() {
           {confirm === 'publish' && 'It becomes visible on the blog.'}
         </p>
       </ConfirmModal>
-      <FormModal title="Import article" subtitle="Paste Markdown with YAML front matter. This fills the form only; review it before saving." dialogId="post-import" open={importOpen} locked={importer.isPending} busy={importer.isPending} busyLabel="Reading…" submitLabel="Fill form" onClose={() => { if (!importer.isPending) setImportOpen(false); }} onSubmit={() => importer.mutate()}>
-        <Field id="post-import" label="Markdown with YAML front matter" required hint="Maximum 200 KB. Images are not imported." error={errors.markdown}>
+      <FormModal title={t('admin.blog_post_form.import_article')} subtitle="Paste Markdown with YAML front matter. This fills the form only; review it before saving." dialogId="post-import" open={importOpen} locked={importer.isPending} busy={importer.isPending} busyLabel="Reading…" submitLabel="Fill form" onClose={() => { if (!importer.isPending) setImportOpen(false); }} onSubmit={() => importer.mutate()}>
+        <Field id="post-import" label={t('admin.blog_post_form.markdown_with_yaml_front_matter')} required hint="Maximum 200 KB. Images are not imported." error={errors.markdown}>
           <Textarea id="post-import" rows={6} dir="ltr" required value={markdown} onChange={(event) => setMarkdown(event.target.value)} />
         </Field>
       </FormModal>

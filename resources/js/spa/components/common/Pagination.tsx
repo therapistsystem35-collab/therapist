@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { formatNumber } from '@/lib/format';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { t } from '@/lib/i18n/t';
 
 export function visiblePageWindow(currentPage: number, lastPage: number, maxVisible: number): number[] {
   if (lastPage <= 1) {
@@ -83,8 +84,7 @@ function StepButton({ direction, disabled, onClick }: { direction: 'previous' | 
 
 function Summary({ from, to, total, label }: { from: number; to: number; total: number; label: string }) {
   return (
-    <>
-      Showing <strong className="text-foreground">{`${formatNumber(from)}–${formatNumber(to)}`}</strong> of{' '}
+    <>{t('kit.app.common_pagination.showing')}<strong className="text-foreground">{`${formatNumber(from)}–${formatNumber(to)}`}</strong>{t('kit.app.common_pagination.of')}{' '}
       <strong className="text-foreground">{formatNumber(total)}</strong> {label}
     </>
   );
@@ -174,8 +174,7 @@ function FooterPager({ total, perPage, currentPage, hasMore, hasPrev, onNext, on
         <PaginationItem>
           <p className="text-sm text-muted-foreground">
             <Summary from={from} to={to} total={total} label={label} />
-            <span aria-hidden="true"> · </span>
-            Page <strong className="text-foreground">{currentPage}</strong> of <strong className="text-foreground">{pages}</strong>
+            <span aria-hidden="true"> · </span>{t('kit.app.common_pagination.page')}<strong className="text-foreground">{currentPage}</strong>{t('kit.app.common_pagination.of_2')}<strong className="text-foreground">{pages}</strong>
           </p>
         </PaginationItem>
         <PaginationItem>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { SegmentedControl } from './SegmentedControl';
+import { t } from '@/lib/i18n/t';
 
 /**
  * Analytics period switch. Props: value, onChange, custom.
@@ -41,7 +42,7 @@ export function PeriodPicker({
 }) {
   return (
     <div className="grid gap-3">
-      <SegmentedControl label="Period" value={value} options={withCustom(options, custom)} onChange={onChange} />
+      <SegmentedControl label={t('kit.app.common_period_picker.period')} value={value} options={withCustom(options, custom)} onChange={onChange} />
       {value === 'custom' && custom !== undefined && custom !== null ? custom : null}
     </div>
   );

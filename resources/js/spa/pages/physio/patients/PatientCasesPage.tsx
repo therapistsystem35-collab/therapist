@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
+import { t } from '@/lib/i18n/t';
 
 /**
  * F11. The old panel page did not list cases. It sends the bookmark
@@ -26,7 +27,7 @@ export function PatientCasesPage(): ReactNode {
 
   return (
     <Page>
-      <PageHeader title="Cases" />
+      <PageHeader title={t('physio.patients_patient_cases_page.cases')} />
       <p>{patientId === '' ? 'Choose a patient.' : 'Opening cases…'}</p>
     </Page>
   );
