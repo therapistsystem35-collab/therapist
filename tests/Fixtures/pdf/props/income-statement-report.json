@@ -1,0 +1,46 @@
+{
+    "template": "income-statement-report",
+    "locale": "en",
+    "props": {
+        "logo": "data:sha1:15c76fff9ecf9032f90780a809022456b4a270e6",
+        "therapistName": "Maya Haddad",
+        "period": "Jul 01, 2026 – Jul 31, 2026",
+        "generatedAt": "Oct 15, 2026",
+        "footer": "TheraLink — Income Statement — Generated Oct 15, 2026 — Confidential",
+        "summary": {
+            "revenue": "$4,200.00",
+            "expenses": "$1,500.00",
+            "net": {
+                "value": "$2,700.00",
+                "positive": true
+            },
+            "margin": {
+                "value": "64.3%",
+                "positive": true
+            }
+        },
+        "expenses": [
+            {
+                "category": "Clinic rent",
+                "amount": "$1,000.00",
+                "share": "66.7%"
+            },
+            {
+                "category": "إيجار المعدات",
+                "amount": "$500.00",
+                "share": "33.3%"
+            }
+        ],
+        "periods": [
+            {
+                "label": "Jul 2026",
+                "revenue": "$4,200.00",
+                "expenses": "$1,500.00",
+                "net": {
+                    "value": "$2,700.00",
+                    "positive": true
+                }
+            }
+        ]
+    }
+}

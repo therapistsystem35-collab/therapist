@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Core\Render\Interface\IRenderer;
-
 /*
 |--------------------------------------------------------------------------
 | PDF render contract against the real renderer (R5, Track F)
@@ -15,7 +14,7 @@ use App\Core\Render\Interface\IRenderer;
 |
 | Every export on a React print template (it has tests/Fixtures/pdf/props/{export}.json)
 | prints through Chromium with the page count of its S0 fixture within ±1, every key
-| string, and every Arabic string readable (dompdf printed them in visual order or as ??????).
+| string, and every Arabic string readable (the old PHP renderer printed them in visual order or as ??????).
 |
 | PDF_TEXT_DUMP=1 writes each export's text to storage/app/pdf-text/{export}.chromium.txt.
 |
@@ -42,7 +41,7 @@ dataset('react pdf exports', fn (): array => array_combine(
 
 it('prints the export with the page count and strings of its fixture', function (string $name): void {
     if (! pdfContractIsReact($name)) {
-        $this->markTestSkipped("{$name} is still dompdf.");
+        $this->markTestSkipped("{$name} is still on a Blade view.");
     }
 
     $fixture = readJsonFixture("tests/Fixtures/pdf/{$name}.json");

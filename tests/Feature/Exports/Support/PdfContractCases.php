@@ -139,7 +139,7 @@ if (! function_exists('pdfContractSeed')) {
     }
 
     /**
-     * The PDF bytes of a dompdf document or of a React print render.
+     * The PDF bytes of a Blade-rendered PDF document or of a React print render.
      */
     function pdfContractBytes(mixed $result): string
     {
@@ -267,7 +267,7 @@ if (! function_exists('pdfContractSeed')) {
     }
 
     /**
-     * What the case's last render asked the FakeRenderer to print, or null for a dompdf export.
+     * What the case's last render asked the FakeRenderer to print, or null for an export still on a Blade view.
      * data: URIs are kept as a hash, so the fixture stays small and readable.
      *
      * @return array{template: string, locale: string, props: array<string, mixed>}|null

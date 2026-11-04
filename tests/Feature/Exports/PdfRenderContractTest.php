@@ -13,13 +13,13 @@ declare(strict_types=1);
 | keeps the facts of tests/Fixtures/pdf: page count (pdfinfo) and key strings (pdftotext).
 | Needs poppler-utils (in the app image and the CI feature job).
 |
-| A dompdf export is checked here, page count exact; its Arabic strings are recorded but
+| An export still on a Blade view is checked here, page count exact; its Arabic strings are recorded but
 | not checked (ArabicTextShaper writes them in visual order). An export on a React print
 | template renders through the FakeRenderer in Pest, so here it prints in English and sends
 | the props in tests/Fixtures/pdf/props; the real PDF (page count within ±1, key strings,
 | Arabic strings) is checked against the renderer's Chromium in PdfRendererContractTest.
 |
-| PDF_TEXT_DUMP=1 also writes each dompdf export's text to storage/app/pdf-text/.
+| PDF_TEXT_DUMP=1 also writes each Blade export's text to storage/app/pdf-text/.
 |
 */
 
@@ -43,6 +43,7 @@ test('records the pdf fixtures', function (string $name): void {
 
     // A React export's page count and strings stay S0's; its PDF is checked by PdfRendererContractTest.
     if ($call !== null) {
+        expect($call['template'])->toBe($name);
         writeJsonFixture(pdfContractPropsFixture($name), $call);
 
         return;
@@ -110,7 +111,7 @@ test('every pdf export call site has a fixture case', function (): void {
 
 test('export pdf is rendered by chromium from a react print template', function (string $name): void {
     if (! pdfContractIsReact($name)) {
-        $this->markTestSkipped("{$name} is still dompdf (Track F of 8-react-only-frontend-plan.md).");
+        $this->markTestSkipped("{$name} is still on a Blade view (Track F of 8-react-only-frontend-plan.md).");
     }
 
     [$render] = pdfContractExports()[$name];

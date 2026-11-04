@@ -289,10 +289,10 @@ final class GeneratePhysioExportAction
     /**
      * @return array{contents: string, file_name: string, mime_type: string}
      */
-    private function fromPdf(DomPdf $pdf, string $fileName): array
+    private function fromPdf(DomPdf|string $pdf, string $fileName): array
     {
         return [
-            'contents' => $pdf->output(),
+            'contents' => is_string($pdf) ? $pdf : $pdf->output(),
             'file_name' => $fileName,
             'mime_type' => 'application/pdf',
         ];

@@ -1,4 +1,13 @@
-import type { Registry } from './types';
+import { IncomeStatementReport, incomeStatementFixture, incomeStatementSchema } from '@print/IncomeStatementReport';
+import { reportPdf } from '@print/parts';
+import { defineEntry, type Registry } from './types';
 
-/** Track F: PDF templates. */
-export const registry: Registry = {};
+/** Track F: PDF templates. The name is the export's (tests/Fixtures/pdf/{name}.json). */
+export const registry: Registry = {
+    'income-statement-report': defineEntry({
+        component: IncomeStatementReport,
+        schema: incomeStatementSchema,
+        fixture: incomeStatementFixture,
+        pdf: (props) => reportPdf({ footer: props.footer }),
+    }),
+};
