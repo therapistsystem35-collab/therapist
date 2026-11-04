@@ -23,7 +23,6 @@ use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Users\Models\User;
-use Barryvdh\DomPDF\PDF as DomPdf;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -289,10 +288,10 @@ final class GeneratePhysioExportAction
     /**
      * @return array{contents: string, file_name: string, mime_type: string}
      */
-    private function fromPdf(DomPdf|string $pdf, string $fileName): array
+    private function fromPdf(string $pdf, string $fileName): array
     {
         return [
-            'contents' => is_string($pdf) ? $pdf : $pdf->output(),
+            'contents' => $pdf,
             'file_name' => $fileName,
             'mime_type' => 'application/pdf',
         ];

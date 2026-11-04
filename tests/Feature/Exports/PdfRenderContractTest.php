@@ -9,23 +9,18 @@ declare(strict_types=1);
 |
 | Source: docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md (S0.2, F.1, F.3).
 |
-| Each export, run through its action with one fixed seed (Support/PdfContractCases.php),
-| keeps the facts of tests/Fixtures/pdf: page count (pdfinfo) and key strings (pdftotext).
-| Needs poppler-utils (in the app image and the CI feature job).
-|
-| An export still on a Blade view is checked here, page count exact; its Arabic strings are recorded but
-| not checked (ArabicTextShaper writes them in visual order). An export on a React print
-| template renders through the FakeRenderer in Pest, so here it prints in English and sends
-| the props in tests/Fixtures/pdf/props; the real PDF (page count within ±1, key strings,
-| Arabic strings) is checked against the renderer's Chromium in PdfRendererContractTest.
-|
-| PDF_TEXT_DUMP=1 also writes each Blade export's text to storage/app/pdf-text/.
+| Strict since F.3: every export, run through its action with one fixed seed
+| (Support/PdfContractCases.php), prints a React print template through PdfRenderer
+| in English. In Pest the renderer is the FakeRenderer, so here each export sends the
+| props in tests/Fixtures/pdf/props; the real PDF (page count within ±1 of
+| tests/Fixtures/pdf, key strings, Arabic strings) is checked against the renderer's
+| Chromium in PdfRendererContractTest. The PHP PDF package is gone.
 |
 */
 
-use Illuminate\Support\Facades\Storage;
-
 require_once __DIR__.'/Support/PdfContractCases.php';
+require_once dirname(__DIR__, 2).'/Support/ReactOnlyDebt.php';
+require_once dirname(__DIR__, 2).'/Support/ReactOnlyDebt.php';
 
 beforeEach(function (): void {
     pdfContractSetUp();
@@ -36,58 +31,27 @@ dataset('pdf exports', fn (): array => array_combine(
     array_map(static fn (string $name): array => [$name], array_keys(pdfContractExports())),
 ));
 
-test('records the pdf fixtures', function (string $name): void {
-    [$render, $candidates, $arabic] = pdfContractExports()[$name];
-    $bytes = $render(pdfContractSeed());
+test('records the pdf props fixtures', function (string $name): void {
+    [$render] = pdfContractExports()[$name];
+    $render(pdfContractSeed());
     $call = pdfContractRenderCall();
 
-    // A React export's page count and strings stay S0's; its PDF is checked by PdfRendererContractTest.
-    if ($call !== null) {
-        expect($call['template'])->toBe($name);
-        writeJsonFixture(pdfContractPropsFixture($name), $call);
+    expect($call)->not->toBeNull("{$name} rendered no print template")
+        ->and($call['template'])->toBe($name);
 
-        return;
-    }
-
-    $read = pdfContractRead($bytes);
-
-    if (getenv('PDF_TEXT_DUMP') === '1') {
-        Storage::build(['driver' => 'local', 'root' => storage_path('app/pdf-text')])->put("{$name}.txt", $read['text']);
-    }
-
-    $strings = array_values(array_filter($candidates, static fn (string $s): bool => str_contains($read['text'], $s)));
-    expect(count($strings))->toBeGreaterThanOrEqual(3, "{$name}: fewer than 3 key strings found in pdftotext output");
-
-    writeJsonFixture("tests/Fixtures/pdf/{$name}.json", [
-        'export' => $name,
-        'pages' => $read['pages'],
-        'strings' => $strings,
-        'arabic' => $arabic,
-    ]);
+    writeJsonFixture(pdfContractPropsFixture($name), $call);
 })->with('pdf exports')->skip(fn (): bool => ! recordingFixtures(), 'Set RECORD_FIXTURES=1 to record.');
 
-test('export pdf keeps the page count and key strings of its fixture', function (string $name): void {
+test('export pdf sends the props of its fixture', function (string $name): void {
     $fixture = readJsonFixture("tests/Fixtures/pdf/{$name}.json");
     [$render] = pdfContractExports()[$name];
     $bytes = $render(pdfContractSeed());
     $call = pdfContractRenderCall();
 
-    expect(substr($bytes, 0, 5))->toBe('%PDF-');
-
-    if ($call === null) {
-        expect(pdfContractIsReact($name))->toBeFalse("{$name} has a props fixture but rendered no React print template");
-
-        $read = pdfContractRead($bytes);
-        expect($read['pages'])->toBe($fixture['pages']);
-
-        foreach ($fixture['strings'] as $string) {
-            expect($read['text'])->toContain($string);
-        }
-
-        return;
-    }
-
-    expect($call['locale'])->toBe('en')
+    expect($fixture['strings'])->not->toBeEmpty()
+        ->and(substr($bytes, 0, 5))->toBe('%PDF-')
+        ->and($call)->not->toBeNull("{$name} rendered no print template")
+        ->and($call['locale'])->toBe('en')
         ->and($call)->toBe(readJsonFixture(pdfContractPropsFixture($name)));
 })->with('pdf exports');
 
@@ -97,9 +61,8 @@ test('every pdf export call site has a fixture case', function (): void {
 
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/app', FilesystemIterator::SKIP_DOTS)) as $file) {
         $source = (string) file_get_contents($file->getPathname());
-        preg_match_all("/loadView\(\s*'exports\.([\w-]+)'/", $source, $views);
         preg_match_all("/(?:PdfRenderer::class\)|pdfRenderer|pdf)->(?:render|binary)\(\s*'([\w-]+)'/", $source, $renders);
-        array_push($templates, ...$views[1], ...$renders[1]);
+        array_push($templates, ...$renders[1]);
     }
     sort($templates);
 
@@ -110,17 +73,35 @@ test('every pdf export call site has a fixture case', function (): void {
 });
 
 test('export pdf is rendered by chromium from a react print template', function (string $name): void {
-    if (! pdfContractIsReact($name)) {
-        $this->markTestSkipped("{$name} is still on a Blade view (Track F of 8-react-only-frontend-plan.md).");
-    }
-
     [$render] = pdfContractExports()[$name];
     $render(pdfContractSeed());
     $call = pdfContractRenderCall();
     $registry = (string) file_get_contents(resource_path('js/renderer/registry/print.ts'));
 
-    expect($call)->not->toBeNull()
+    expect(pdfContractIsReact($name))->toBeTrue("{$name} has no props fixture")
+        ->and($call)->not->toBeNull()
         ->and($call['template'])->toBe($name)
         ->and($call['locale'])->toBe('en')
         ->and($registry)->toMatch('/[\'"]?'.preg_quote($name, '/').'[\'"]?\s*:\s*defineEntry\(/');
 })->with('pdf exports');
+
+test('no PHP PDF package, export view or Arabic shaper is left', function (): void {
+    $root = dirname(__DIR__, 3);
+    $found = [];
+
+    foreach (['app', 'config', 'routes'] as $folder) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/'.$folder, FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (preg_match('/loadView\(|ArabicTextShaper|ArPHP/', (string) file_get_contents($file->getPathname())) === 1) {
+                $found[] = substr($file->getPathname(), strlen($root) + 1);
+            }
+        }
+    }
+
+    // The PHP PDF package itself (name, facade, config) is the debt counter's fourth count.
+    expect(reactOnlyDebtCounts()[REACT_ONLY_DEBT_NAMES[3]])->toBe(0)
+        ->and($found)->toBe([])
+        ->and((string) file_get_contents($root.'/composer.json'))->not->toContain('khaled.alshamaa/ar-php')
+        ->and(class_exists('ArPHP\\I18N\\Arabic'))->toBeFalse()
+        ->and(is_dir($root.'/resources/views/exports'))->toBeFalse()
+        ->and(is_dir($root.'/storage/fonts'))->toBeFalse();
+});

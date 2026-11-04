@@ -12,7 +12,7 @@ use App\Core\Render\Interface\IRenderer;
 | renderer-contract job runs it against the renderer image. Locally:
 |   RENDERER_URL=http://renderer:3100 RENDERER_TOKEN=… php artisan test --group=renderer tests/Feature/Exports
 |
-| Every export on a React print template (it has tests/Fixtures/pdf/props/{export}.json)
+| Every export (each is a React print template, with tests/Fixtures/pdf/props/{export}.json)
 | prints through Chromium with the page count of its S0 fixture within ±1, every key
 | string, and every Arabic string readable (the old PHP renderer printed them in visual order or as ??????).
 |
@@ -40,9 +40,7 @@ dataset('react pdf exports', fn (): array => array_combine(
 ));
 
 it('prints the export with the page count and strings of its fixture', function (string $name): void {
-    if (! pdfContractIsReact($name)) {
-        $this->markTestSkipped("{$name} is still on a Blade view.");
-    }
+    expect(pdfContractIsReact($name))->toBeTrue("{$name} has no props fixture");
 
     $fixture = readJsonFixture("tests/Fixtures/pdf/{$name}.json");
     [$render] = pdfContractExports()[$name];

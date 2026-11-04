@@ -14,7 +14,7 @@ use Throwable;
  */
 final class PostgresStatementTimeout
 {
-    /** Comfortable ceiling for ZIP / DomPDF worker queries. */
+    /** Comfortable ceiling for ZIP / PDF export worker queries. */
     public const string HEAVY_JOB_TIMEOUT = '120s';
 
     public static function applyDefaults(?Connection $connection = null): void

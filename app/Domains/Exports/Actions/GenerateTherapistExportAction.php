@@ -416,10 +416,9 @@ final class GenerateTherapistExportAction
 
     /**
      * Flattens a case's pain-map points into one CSV/JSON-friendly cell.
-     * The visual body map itself isn't reproduced here — dompdf export has
-     * no compositing step for the marker image, so this favors keeping the
-     * underlying coordinate/severity data present over guessing at a body
-     * region label.
+     * The visual body map itself isn't reproduced here (the case report PDF
+     * lists the points too), so this favors keeping the underlying
+     * coordinate/severity data present over guessing at a body region label.
      *
      * @param  iterable<int, \App\Domains\Injuries\Models\PainPoint>  $painPoints
      */

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
-use App\Core\Export\ArabicTextShaper;
 use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
 use App\Domains\Exercises\DTO\ExerciseProgramDocument;
 use App\Domains\Exercises\Exceptions\ExerciseProgramTooLargeException;
@@ -462,75 +461,6 @@ describe('3/4 Sit-Up with one webp attachment', function (): void {
             ->and(array_column($card['media']['frames'], 'label'))->toBe(['Start', 'Middle', 'End'])
             ->and($card['playUrl'])->not->toBeNull()
             ->and(str_starts_with($document->contents, '%PDF'))->toBeTrue();
-    });
-});
-
-describe('ArabicTextShaper wrapping', function (): void {
-    $sentence = 'استلقِ على ظهرك مع ثني الركبتين وإبقاء القدمين مسطحتين على الأرض بعرض الوركين ثم ارفع الحوض ببطء حتى يصبح الجسم في خط مستقيم من الكتفين إلى الركبتين.';
-
-    /** Greedy wrap at spaces, the way ar-php does it, for the expected logical lines. */
-    $wrap = static function (string $text, int $max): array {
-        $lines = [];
-        $line = '';
-
-        foreach (explode(' ', $text) as $word) {
-            $candidate = $line === '' ? $word : $line.' '.$word;
-
-            if ($line !== '' && mb_strlen($candidate) > $max) {
-                $lines[] = $line;
-                $line = $word;
-            } else {
-                $line = $candidate;
-            }
-        }
-
-        return [...$lines, $line];
-    };
-
-    it('shapes and reorders each wrapped line on its own, in reading order', function () use ($sentence, $wrap): void {
-        $expected = $wrap($sentence, 50);
-
-        $wrapped = explode("\n", ArabicTextShaper::shape($sentence, 50));
-
-        expect($expected)->toHaveCount(4)
-            ->and($wrapped)->toHaveCount(4)
-            ->and($wrapped)->toBe(array_map(static fn (string $line): string => ArabicTextShaper::shape($line), $expected));
-
-        // The first printed line is the sentence start; unwrapped, one long reversed line comes out instead.
-        $first = implode('', array_reverse(mb_str_split((string) Normalizer::normalize($wrapped[0], Normalizer::FORM_KC))));
-        expect(str_starts_with($first, 'استلق'))->toBeTrue()
-            ->and(substr_count(ArabicTextShaper::shape($sentence), "\n"))->toBe(0);
-    });
-
-    it('wraps a long mixed Arabic and English line the same way', function (): void {
-        $mixed = 'قم بأداء 3 sets مع Resistance band لمدة ثلاث دقائق ثم كرر الحركة مع Foam roller لمدة دقيقة واحدة بعد ذلك';
-
-        $lines = explode("\n", ArabicTextShaper::shape($mixed, 40));
-
-        expect(count($lines))->toBeGreaterThan(1)
-            ->and(implode(' ', $lines))->toContain('Resistance band')
-            ->toContain('Foam roller');
-    });
-
-    it('keeps the default path identical to calling ar-php directly', function () use ($sentence): void {
-        $before = html_entity_decode((new ArPHP\I18N\Arabic)->utf8Glyphs($sentence, 200, false, true), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-        expect(ArabicTextShaper::shape($sentence))->toBe($before)
-            ->and(ArabicTextShaper::shape($sentence, null))->toBe($before)
-            ->and(ArabicTextShaper::render($sentence))->toBe('<span class="arabic-text">'.e($before).'</span>');
-    });
-
-    it('leaves Latin text exactly as it was, wrapped directive or not', function (): void {
-        $latin = 'Keep your knee in line with the second toe & breathe <steadily>.';
-
-        expect(ArabicTextShaper::shape($latin, 20))->toBe($latin)
-            ->and(ArabicTextShaper::render($latin, 20))->toBe(ArabicTextShaper::render($latin));
-    });
-
-    it('keeps a word longer than the line limit whole instead of losing text', function (): void {
-        $word = str_repeat('ب', 60);
-
-        expect(ArabicTextShaper::shape($word.' '.$word, 30))->toBe(ArabicTextShaper::shape($word.' '.$word));
     });
 });
 

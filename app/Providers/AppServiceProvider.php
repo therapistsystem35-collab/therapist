@@ -133,15 +133,6 @@ class AppServiceProvider extends ServiceProvider
             return "<?php echo e(app(\\App\\Domains\\Patients\\Support\\PhoneDisplayFormatter::class)->format($expression)); ?>";
         });
 
-        \Illuminate\Support\Facades\Blade::directive('arabicText', function (string $expression) {
-            return "<?php echo \\App\\Core\\Export\\ArabicTextShaper::render($expression); ?>";
-        });
-
-        // Same as @arabicText, plus a column width in characters: @arabicTextWrapped($text, 80).
-        \Illuminate\Support\Facades\Blade::directive('arabicTextWrapped', function (string $expression) {
-            return "<?php echo \\App\\Core\\Export\\ArabicTextShaper::render($expression); ?>";
-        });
-
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Subscriptions\Models\SubscriptionPlan::class,
             \App\Domains\Subscriptions\Policies\SubscriptionPlanPolicy::class,
@@ -385,8 +376,8 @@ class AppServiceProvider extends ServiceProvider
             },
         );
 
-        // Patient portal DomPDF view/download routes (PatientPanelProvider).
-        // 10/min/user — expensive DomPDF renders must not be hammered.
+        // Patient portal PDF view/download routes (routes/panels.php).
+        // 10/min/user — every view or download is a Chromium render in the renderer service.
         \Illuminate\Support\Facades\RateLimiter::for(
             'pdf-exports',
             function (\Illuminate\Http\Request $request): \Illuminate\Cache\RateLimiting\Limit {

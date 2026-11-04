@@ -10,7 +10,7 @@ import { PrintEmpty } from './parts';
 /**
  * The full patient record (App\Domains\Patients\Actions\ExportPatientRecordAction): the sections the
  * therapist picked, each null when not asked for. Values come formatted; empty ones as null. Arabic
- * text prints as typed (Chromium shapes it; the dompdf export printed "??????" for some of it).
+ * text prints as typed (Chromium shapes it; the old PHP export printed "??????" for some of it).
  */
 const text = z.string().nullable();
 const rows = <T extends z.ZodRawShape>(shape: T) => z.array(z.object(shape)).nullable();

@@ -152,14 +152,6 @@ if (! function_exists('pdfContractSeed')) {
     }
 
     /**
-     * The PDF bytes of a Blade-rendered PDF document or of a React print render.
-     */
-    function pdfContractBytes(mixed $result): string
-    {
-        return is_string($result) ? $result : (string) $result->output();
-    }
-
-    /**
      * Export name => [renders the PDF bytes, candidate Latin key strings, Arabic strings].
      *
      * @return array<string, array{Closure(array): string, list<string>, list<string>}>
@@ -179,7 +171,7 @@ if (! function_exists('pdfContractSeed')) {
                 [],
             ],
             'income-statement-report' => [
-                static fn (array $seed): string => pdfContractBytes(app(ExportIncomeStatementAction::class)->execute(
+                static fn (array $seed): string => app(ExportIncomeStatementAction::class)->execute(
                     new IncomeStatementData(
                         totalRevenue: 4200.0,
                         totalExpenses: 1500.0,
@@ -197,40 +189,40 @@ if (! function_exists('pdfContractSeed')) {
                     Carbon::parse('2026-07-31'),
                     'Maya Haddad',
                     'USD',
-                )),
+                ),
                 ['Income Statement', 'Maya Haddad', 'Clinic rent', 'EXPENSE BREAKDOWN', '$4,200.00'],
                 ['إيجار المعدات'],
             ],
             'case-report' => [
-                static fn (array $seed): string => pdfContractBytes(app(ExportCaseReportAction::class)
-                    ->execute($seed['patient']->fresh(), $seed['case']->fresh(), ['cases'])),
+                static fn (array $seed): string => app(ExportCaseReportAction::class)
+                    ->execute($seed['patient']->fresh(), $seed['case']->fresh(), ['cases']),
                 ['Left knee rehabilitation', 'Rana', 'Saleh', 'Football tackle', 'Tolerated the loading well'],
                 ['التواء في الركبة اليسرى', 'علي'],
             ],
             'patient-case-report' => [
-                static fn (array $seed): string => pdfContractBytes(app(RenderPatientCaseReportAction::class)
-                    ->execute($seed['case']->fresh())),
+                static fn (array $seed): string => app(RenderPatientCaseReportAction::class)
+                    ->execute($seed['case']->fresh()),
                 ['Left knee rehabilitation', 'Rana', 'Saleh', 'Maya Haddad'],
                 ['التواء في الركبة اليسرى'],
             ],
             'therapist-export-case-report' => [
-                static fn (array $seed): string => pdfContractBytes(app(RenderTherapistExportCaseReportAction::class)
-                    ->execute($seed['case']->fresh(), 'Maya Haddad')),
+                static fn (array $seed): string => app(RenderTherapistExportCaseReportAction::class)
+                    ->execute($seed['case']->fresh(), 'Maya Haddad'),
                 ['Left knee rehabilitation', 'Rana', 'Saleh', 'Maya Haddad', 'Football tackle'],
                 ['التواء في الركبة اليسرى'],
             ],
             'patient-record' => [
-                static fn (array $seed): string => pdfContractBytes(app(ExportPatientRecordAction::class)->execute(
+                static fn (array $seed): string => app(ExportPatientRecordAction::class)->execute(
                     $seed['patient'],
                     ['personal_info', 'referral', 'medications', 'medical_history', 'surgical_history', 'rehabilitation', 'cases', 'notes'],
                     'Maya Haddad',
-                )),
+                ),
                 ['Rana', 'Saleh', 'Left knee rehabilitation', 'Maya Haddad', 'Wall squat hold'],
                 ['التواء في الركبة اليسرى', 'علي'],
             ],
             'patient-session-report' => [
-                static fn (array $seed): string => pdfContractBytes(app(RenderPatientSessionReportAction::class)
-                    ->execute($seed['session']->fresh())),
+                static fn (array $seed): string => app(RenderPatientSessionReportAction::class)
+                    ->execute($seed['session']->fresh()),
                 ['Left knee rehabilitation', 'Wall squat hold', 'Rana', 'Saleh', 'Maya Haddad'],
                 [],
             ],
