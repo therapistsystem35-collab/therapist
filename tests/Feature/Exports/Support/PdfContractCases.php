@@ -1,0 +1,315 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Render\Interface\IRenderer;
+use App\Core\Render\Testing\FakeRenderer;
+use App\Domains\Analytics\Physio\Actions\ExportPhysioAnalyticsPdfAction;
+use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
+use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
+use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exports\Actions\RenderTherapistExportCaseReportAction;
+use App\Domains\Finance\Actions\ExportIncomeStatementAction;
+use App\Domains\Finance\DTO\IncomeStatementData;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction;
+use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
+use App\Domains\Patients\Actions\ExportCaseReportAction;
+use App\Domains\Patients\Actions\ExportPatientRecordAction;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\Models\SessionExercise;
+use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
+use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Storage;
+
+/*
+|--------------------------------------------------------------------------
+| PDF contract cases (R5, Track F)
+|--------------------------------------------------------------------------
+|
+| One fixed seed and every PDF export run through its action, with the facts
+| kept in tests/Fixtures/pdf (page count, key strings, Arabic strings). Shared
+| by PdfRenderContractTest (FakeRenderer) and PdfRendererContractTest (the real
+| renderer, `renderer` group).
+|
+| An export converted to a React print template also has
+| tests/Fixtures/pdf/props/{export}.json: the template, locale and props it
+| sends to the renderer (data: URIs stored as a hash).
+|
+*/
+
+require_once dirname(__DIR__, 3).'/Support/Fixtures.php';
+
+if (! function_exists('pdfContractSeed')) {
+    /** The same app URL, app name, storage, faker seed and clock for every case. */
+    function pdfContractSetUp(): void
+    {
+        pinFixtureAppUrl();
+        config(['app.name' => 'TheraLink']);
+        Storage::fake('r2');
+        fake()->seed(20261015);
+        test()->travelTo('2026-10-15 09:00:00');
+    }
+
+    /**
+     * @return array{therapist: User, patient: Patient, case: Injury, session: WorkoutSession}
+     */
+    function pdfContractSeed(): array
+    {
+        $therapist = User::factory()->therapist()->create([
+            'first_name' => 'Maya',
+            'middle_name' => null,
+            'last_name' => 'Haddad',
+            'phone' => '+96170123456',
+        ]);
+        $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
+        TherapistLocation::query()->create([
+            'therapist_profile_id' => $profile->id,
+            'name' => 'Haddad Physio Clinic',
+            'address' => 'Hamra Street, Beirut',
+            'phone' => '+96171555555',
+            'is_default' => true,
+        ]);
+        $plan = SubscriptionPlan::factory()->create([
+            'features' => [
+                'automation_enabled' => true,
+                'analytics_exports_enabled' => true,
+                'analytics_metrics' => SubscriptionPlanFeatureCatalog::analyticsMetricKeys(),
+            ],
+        ]);
+        Subscription::factory()->create(['therapist_id' => $therapist->id, 'plan_id' => $plan->id]);
+
+        $patientUser = User::factory()->patient()->create([
+            'first_name' => 'Rana',
+            'middle_name' => 'علي',
+            'last_name' => 'Saleh',
+            'phone' => '+96171123456',
+        ]);
+        $patient = Patient::factory()->create(['user_id' => $patientUser->id, 'therapist_id' => $therapist->id]);
+
+        $case = Injury::factory()->create([
+            'user_id' => $patientUser->id,
+            'therapist_id' => $therapist->id,
+            'title' => 'Left knee rehabilitation',
+            'body_area' => 'Knee',
+            'severity' => 'moderate',
+            'injury_type' => 'Acute',
+            'cause' => 'Football tackle',
+            'diagnose' => 'التواء في الركبة اليسرى',
+            'notes' => 'Quadriceps weakness after the sprain',
+            'discharge_summary' => null,
+            'status' => 'open',
+            'injury_date' => Carbon::parse('2026-07-01'),
+        ]);
+
+        $session = WorkoutSession::factory()->create([
+            'injury_id' => $case->id,
+            'therapist_id' => $therapist->id,
+            'session_date' => Carbon::parse('2026-07-20'),
+            'duration_minutes' => 45,
+            'pain_level_before' => 6,
+            'pain_level_after' => 3,
+            'progression_evaluation' => 'Improving steadily',
+            'notes' => 'Tolerated the loading well',
+            'treatment' => 'Manual therapy and taping',
+            'feedback' => 'Patient feels more stable',
+        ]);
+
+        $exercise = Exercise::query()->create([
+            'user_id' => $therapist->id,
+            'name' => 'Wall squat hold',
+            'desc' => 'Slide down the wall to a comfortable depth and hold.',
+            'instructions' => 'Keep the knees over the toes.',
+            'target_munscle' => null,
+            'body_area' => null,
+            'difficulety_klevel' => null,
+            'equipment_needed' => null,
+            'is_active' => true,
+            'is_default' => false,
+        ]);
+        SessionExercise::query()->create(['session_id' => $session->id, 'exercise_id' => $exercise->id]);
+
+        return compact('therapist', 'patient', 'case', 'session');
+    }
+
+    /**
+     * The PDF bytes of a dompdf document or of a React print render.
+     */
+    function pdfContractBytes(mixed $result): string
+    {
+        return is_string($result) ? $result : (string) $result->output();
+    }
+
+    /**
+     * Export name => [renders the PDF bytes, candidate Latin key strings, Arabic strings].
+     *
+     * @return array<string, array{Closure(array): string, list<string>, list<string>}>
+     */
+    function pdfContractExports(): array
+    {
+        return [
+            'analytics-report' => [
+                static fn (array $seed): string => app(ExportPhysioAnalyticsPdfAction::class)->execute(
+                    new AnalyticsFilterData((int) $seed['therapist']->id, Carbon::parse('2026-07-01')->startOfDay(), Carbon::parse('2026-07-31')->endOfDay()),
+                    'Maya Haddad',
+                    'custom',
+                    '2026-07-01',
+                    '2026-07-31',
+                )->contents,
+                ['Analytics Report', 'Maya Haddad', 'APPOINTMENTS BY STATUS', 'CASES OPENED VS CLOSED', 'CASE COMPLETION RATE'],
+                [],
+            ],
+            'income-statement-report' => [
+                static fn (array $seed): string => pdfContractBytes(app(ExportIncomeStatementAction::class)->execute(
+                    new IncomeStatementData(
+                        totalRevenue: 4200.0,
+                        totalExpenses: 1500.0,
+                        netProfit: 2700.0,
+                        marginPercent: 64.3,
+                        expenseBreakdown: [
+                            ['category' => 'Clinic rent', 'total' => 1000.0],
+                            ['category' => 'إيجار المعدات', 'total' => 500.0],
+                        ],
+                        series: [
+                            ['label' => 'Jul 2026', 'income' => 4200.0, 'expense' => 1500.0],
+                        ],
+                    ),
+                    Carbon::parse('2026-07-01'),
+                    Carbon::parse('2026-07-31'),
+                    'Maya Haddad',
+                    'USD',
+                )),
+                ['Income Statement', 'Maya Haddad', 'Clinic rent', 'EXPENSE BREAKDOWN', '$4,200.00'],
+                ['إيجار المعدات'],
+            ],
+            'case-report' => [
+                static fn (array $seed): string => pdfContractBytes(app(ExportCaseReportAction::class)
+                    ->execute($seed['patient']->fresh(), $seed['case']->fresh(), ['cases'])),
+                ['Left knee rehabilitation', 'Rana', 'Saleh', 'Football tackle', 'Tolerated the loading well'],
+                ['التواء في الركبة اليسرى', 'علي'],
+            ],
+            'patient-case-report' => [
+                static fn (array $seed): string => pdfContractBytes(app(RenderPatientCaseReportAction::class)
+                    ->execute($seed['case']->fresh())),
+                ['Left knee rehabilitation', 'Rana', 'Saleh', 'Maya Haddad'],
+                ['التواء في الركبة اليسرى'],
+            ],
+            'therapist-export-case-report' => [
+                static fn (array $seed): string => pdfContractBytes(app(RenderTherapistExportCaseReportAction::class)
+                    ->execute($seed['case']->fresh(), 'Maya Haddad')),
+                ['Left knee rehabilitation', 'Rana', 'Saleh', 'Maya Haddad', 'Football tackle'],
+                ['التواء في الركبة اليسرى'],
+            ],
+            'patient-record' => [
+                static fn (array $seed): string => pdfContractBytes(app(ExportPatientRecordAction::class)->execute(
+                    $seed['patient'],
+                    ['personal_info', 'referral', 'medications', 'medical_history', 'surgical_history', 'rehabilitation', 'cases', 'notes'],
+                    'Maya Haddad',
+                )),
+                ['Rana', 'Saleh', 'Left knee rehabilitation', 'Maya Haddad', 'Wall squat hold'],
+                ['التواء في الركبة اليسرى', 'علي'],
+            ],
+            'patient-session-report' => [
+                static fn (array $seed): string => pdfContractBytes(app(RenderPatientSessionReportAction::class)
+                    ->execute($seed['session']->fresh())),
+                ['Left knee rehabilitation', 'Wall squat hold', 'Rana', 'Saleh', 'Maya Haddad'],
+                [],
+            ],
+            'exercise-program' => [
+                static function (array $seed): string {
+                    $document = app(ExportExerciseProgramAction::class)->execute(
+                        (int) $seed['therapist']->id,
+                        (int) $seed['patient']->id,
+                        (int) $seed['case']->id,
+                        (int) $seed['session']->id,
+                    );
+
+                    return property_exists($document, 'contents') ? $document->contents : pdfContractBytes($document->pdf);
+                },
+                ['Wall squat hold', 'Keep the knees over the toes.', 'Haddad Physio Clinic', 'Rana', 'Saleh'],
+                [],
+            ],
+        ];
+    }
+
+    /**
+     * @return array{pages: int, text: string}
+     */
+    function pdfContractRead(string $bytes): array
+    {
+        foreach (['pdftotext', 'pdfinfo'] as $binary) {
+            if (trim((string) shell_exec('command -v '.$binary)) === '') {
+                throw new RuntimeException("{$binary} is missing. Install poppler-utils (Dockerfile, CI feature job).");
+            }
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'pdf-contract-');
+        file_put_contents($path, $bytes);
+
+        try {
+            $info = (string) shell_exec('pdfinfo '.escapeshellarg($path).' 2>/dev/null');
+            $text = (string) shell_exec('pdftotext -layout -enc UTF-8 '.escapeshellarg($path).' - 2>/dev/null');
+        } finally {
+            @unlink($path);
+        }
+
+        if (preg_match('/^Pages:\s+(\d+)/m', $info, $match) !== 1) {
+            throw new RuntimeException('pdfinfo could not read the export.');
+        }
+
+        return ['pages' => (int) $match[1], 'text' => collapseWhitespace($text)];
+    }
+
+    /**
+     * What the case's last render asked the FakeRenderer to print, or null for a dompdf export.
+     * data: URIs are kept as a hash, so the fixture stays small and readable.
+     *
+     * @return array{template: string, locale: string, props: array<string, mixed>}|null
+     */
+    function pdfContractRenderCall(): ?array
+    {
+        $renderer = app(IRenderer::class);
+        if (! $renderer instanceof FakeRenderer) {
+            return null;
+        }
+
+        $calls = array_values(array_filter($renderer->rendered(), static fn (array $call): bool => $call['kind'] === 'pdf'));
+        if ($calls === []) {
+            return null;
+        }
+
+        $call = end($calls);
+
+        return ['template' => $call['template'], 'locale' => $call['locale'], 'props' => pdfContractStable($call['props'])];
+    }
+
+    function pdfContractStable(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            return array_map(pdfContractStable(...), $value);
+        }
+
+        if (is_string($value) && str_starts_with($value, 'data:')) {
+            return 'data:sha1:'.sha1($value);
+        }
+
+        return $value;
+    }
+
+    function pdfContractPropsFixture(string $name): string
+    {
+        return "tests/Fixtures/pdf/props/{$name}.json";
+    }
+
+    /** An export is converted once its props fixture exists (recorded with the React template). */
+    function pdfContractIsReact(string $name): bool
+    {
+        return is_file(fixturePath(pdfContractPropsFixture($name)));
+    }
+}
