@@ -1,0 +1,47 @@
+{
+    "template": "patient-case-report",
+    "locale": "en",
+    "props": {
+        "logo": "data:sha1:15c76fff9ecf9032f90780a809022456b4a270e6",
+        "therapist": {
+            "name": "Maya Haddad",
+            "clinicAddress": "3829 Ullrich Shores\nKeithmouth, AL 28207-8392",
+            "license": "LIC-9999",
+            "email": "marjory67@example.com"
+        },
+        "generatedAt": null,
+        "caseTitle": "Left knee rehabilitation",
+        "patientName": "Rana علي Saleh",
+        "dateOfBirth": "Mar 04, 1977",
+        "casePeriod": {
+            "start": "Jul 01, 2026",
+            "end": null
+        },
+        "facts": {
+            "diagnosis": "التواء في الركبة اليسرى",
+            "severity": "moderate",
+            "status": "Open",
+            "referredBy": null
+        },
+        "referral": {
+            "date": null,
+            "complaint": null,
+            "medicalHistory": null,
+            "healthStatus": null,
+            "medication": null,
+            "activities": {
+                "personal": null,
+                "work": null,
+                "devices": null
+            }
+        },
+        "notes": "Quadriceps weakness after the sprain",
+        "sessions": [
+            {
+                "date": "Jul 20, 2026",
+                "durationMinutes": 45,
+                "exercises": "Wall squat hold"
+            }
+        ]
+    }
+}

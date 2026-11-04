@@ -127,9 +127,28 @@ export function PrintStatCards({ cards }: { cards: PrintStatCard[] }) {
   );
 }
 
-/** Free text in a bordered box, line breaks kept (`.note-box`). */
-export function PrintNote({ children }: { children: ReactNode }) {
-  return <div className="whitespace-pre-line rounded-sm border border-border p-3 leading-relaxed text-foreground">{children}</div>;
+/** Free text in a bordered box, line breaks kept, with an optional bold heading (`.note-box` / `.summary-box`). */
+export function PrintNote({ title, children }: { title?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="mb-2.5 whitespace-pre-line rounded-sm border border-border p-3 leading-relaxed text-foreground last:mb-0">
+      {title !== undefined ? <strong className="block font-bold">{title}</strong> : null}
+      {children}
+    </div>
+  );
+}
+
+/** Label-over-value facts in one row of columns (`.info-table`). */
+export function PrintFactGrid({ facts }: { facts: PrintStatCard[] }) {
+  return (
+    <div className="mt-1 grid grid-cols-4 gap-x-3">
+      {facts.map((fact) => (
+        <div key={fact.key} className="py-2">
+          <div className="mb-0.5 text-print-label text-muted-foreground">{fact.label}</div>
+          <div className="font-medium text-foreground">{fact.value}</div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /** The muted italic line for an empty list (`.empty`). */

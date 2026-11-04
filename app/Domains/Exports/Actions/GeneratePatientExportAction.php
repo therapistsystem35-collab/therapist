@@ -61,10 +61,8 @@ final class GeneratePatientExportAction
             throw new RuntimeException('Case report export target is invalid.');
         }
 
-        $pdf = $this->caseReportAction->execute($injury);
-
         return [
-            'contents' => $pdf->output(),
+            'contents' => $this->caseReportAction->execute($injury),
             'file_name' => 'case-report-'.$injuryId.'-'.now()->format('Y-m-d').'.pdf',
             'mime_type' => 'application/pdf',
         ];

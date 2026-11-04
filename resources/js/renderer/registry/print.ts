@@ -1,5 +1,6 @@
 import { IncomeStatementReport, incomeStatementFixture, incomeStatementSchema } from '@print/IncomeStatementReport';
 import { reportPdf } from '@print/parts';
+import { PatientCaseReport, patientCaseReportFixture, patientCaseReportSchema } from '@print/PatientCaseReport';
 import { PatientSessionReport, patientSessionReportFixture, patientSessionReportSchema } from '@print/PatientSessionReport';
 import { defineEntry, type Registry } from './types';
 
@@ -15,6 +16,12 @@ export const registry: Registry = {
         component: PatientSessionReport,
         schema: patientSessionReportSchema,
         fixture: patientSessionReportFixture,
+        pdf: () => reportPdf(),
+    }),
+    'patient-case-report': defineEntry({
+        component: PatientCaseReport,
+        schema: patientCaseReportSchema,
+        fixture: patientCaseReportFixture,
         pdf: () => reportPdf(),
     }),
 };

@@ -112,7 +112,7 @@ $panel('patient', EnsureUserIsPatient::class, function () use ($spa): void {
             $result = app(PatientReportViewService::class)
                 ->getCaseReportForViewing(EncryptedId::decode($injuryId), (int) auth()->id());
 
-            return response($result['pdf']->output(), 200, [
+            return response($result['pdf'], 200, [
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
             ]);
