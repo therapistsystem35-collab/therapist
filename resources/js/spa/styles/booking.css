@@ -11,5 +11,5 @@
 
 :root,
 [data-portal='booking'] {
-    --primary: #1a6b9e;
+    --primary: var(--brand);
 }

@@ -1,6 +1,6 @@
+import { axiosFieldErrors } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
@@ -86,23 +86,6 @@ function capitalizeName(value: string): string {
     return value;
   }
   return value.replace(/(^|[\s-'])([a-z])/g, (_match, boundary: string, letter: string) => boundary + letter.toUpperCase());
-}
-
-function fieldErrors(error: unknown): FieldErrors | null {
-  if (!isAxiosError(error) || error.response?.status !== 422) {
-    return null;
-  }
-  const errors = (error.response.data as { errors?: Record<string, unknown> } | undefined)?.errors;
-  if (!errors) {
-    return null;
-  }
-  const out: FieldErrors = {};
-  for (const [key, messages] of Object.entries(errors)) {
-    if (Array.isArray(messages) && typeof messages[0] === 'string') {
-      out[key] = messages[0];
-    }
-  }
-  return out;
 }
 
 function canEndGuardianAccess(isGuardian: boolean, guardianLink: boolean, phone: string): boolean {
@@ -217,8 +200,8 @@ export function ProfilePage() {
       toast({ title: t('patient.profile_page.profile_updated_successfully'), status: 'success' });
     },
     onError: (error: unknown) => {
-      const fields = fieldErrors(error);
-      if (fields) {
+      const fields = axiosFieldErrors(error);
+      if (Object.keys(fields).length > 0) {
         setErrors(fields);
         return;
       }
@@ -242,8 +225,8 @@ export function ProfilePage() {
       toast({ title: t('patient.profile_page.password_updated_successfully'), status: 'success' });
     },
     onError: (error: unknown) => {
-      const fields = fieldErrors(error);
-      if (fields) {
+      const fields = axiosFieldErrors(error);
+      if (Object.keys(fields).length > 0) {
         setPasswordErrors(fields);
         return;
       }

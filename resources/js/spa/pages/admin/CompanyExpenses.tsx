@@ -1,8 +1,8 @@
+import { axiosFieldError, axiosMessageOr } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
 import { EyeOffIcon, Icon, PlusIcon, ReceiptTextIcon, SquarePenIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -56,19 +56,6 @@ type Payload = {
 const blankFilters: Filters = { category: 'all', preset: 'all', dateFrom: '', dateTo: '' };
 const blankExpense = (): ExpenseForm => ({ expense_category_id: '', payee: '', description: '', amount: '', paid_at: '' });
 
-function firstError(error: unknown, key: string): string {
-  if (!isAxiosError(error)) return '';
-  const value = error.response?.data?.errors?.[key];
-  return Array.isArray(value) ? String(value[0]) : '';
-}
-
-function messageOf(error: unknown, fallback: string): string {
-  if (!isAxiosError(error)) return fallback;
-  const data = error.response?.data;
-  const first = data?.errors ? Object.values(data.errors).flat()[0] : null;
-  return typeof first === 'string' ? first : typeof data?.message === 'string' ? data.message : fallback;
-}
-
 export function CompanyExpensesPage() {
   usePageMeta({ title: t('admin.company_expenses.company_expenses'), breadcrumbs: [{ url: null, label: t('admin.company_expenses.company_expenses') }] });
   const queryClient = useQueryClient();
@@ -113,7 +100,7 @@ export function CompanyExpensesPage() {
       setPage(1);
       refresh();
     },
-    onError: (error) => toast({ title: t('admin.company_expenses.could_not_record_expense'), body: messageOf(error, 'Check the form and try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.company_expenses.could_not_record_expense'), body: axiosMessageOr(error, 'Check the form and try again.'), status: 'danger' }),
   });
 
   const updateExpense = useMutation({
@@ -123,7 +110,7 @@ export function CompanyExpensesPage() {
       setEditing(null);
       refresh();
     },
-    onError: (error) => toast({ title: t('admin.company_expenses.could_not_update_expense'), body: messageOf(error, 'Check the form and try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.company_expenses.could_not_update_expense'), body: axiosMessageOr(error, 'Check the form and try again.'), status: 'danger' }),
   });
 
   const removeExpense = useMutation({
@@ -133,7 +120,7 @@ export function CompanyExpensesPage() {
       setDeleting(null);
       refresh();
     },
-    onError: (error) => toast({ title: t('admin.company_expenses.could_not_delete_expense'), body: messageOf(error, 'An unexpected error occurred. Please try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.company_expenses.could_not_delete_expense'), body: axiosMessageOr(error, 'An unexpected error occurred. Please try again.'), status: 'danger' }),
   });
 
   const createCategory = useMutation({
@@ -143,7 +130,7 @@ export function CompanyExpensesPage() {
       setCategoryName('');
       refresh();
     },
-    onError: (error) => toast({ title: t('admin.company_expenses.could_not_create_category'), body: messageOf(error, 'Category name is required.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.company_expenses.could_not_create_category'), body: axiosMessageOr(error, 'Category name is required.'), status: 'danger' }),
   });
 
   const updateCategory = useMutation({
@@ -155,7 +142,7 @@ export function CompanyExpensesPage() {
       setCategoryEdit(null);
       refresh();
     },
-    onError: (error) => toast({ title: t('admin.company_expenses.could_not_update_category'), body: messageOf(error, 'Category name is required.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.company_expenses.could_not_update_category'), body: axiosMessageOr(error, 'Category name is required.'), status: 'danger' }),
   });
 
   const deactivateCategory = useMutation({
@@ -164,7 +151,7 @@ export function CompanyExpensesPage() {
       toast({ title: body.message ?? t('admin.company_expenses.category_deactivated'), status: 'success' });
       refresh();
     },
-    onError: (error) => toast({ title: t('admin.company_expenses.could_not_update_category'), body: messageOf(error, 'Please try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.company_expenses.could_not_update_category'), body: axiosMessageOr(error, 'Please try again.'), status: 'danger' }),
   });
 
   const apply = () => {
@@ -385,7 +372,7 @@ export function CompanyExpensesPage() {
               <Input type="text" value={categoryName} maxLength={255} placeholder={t('admin.company_expenses.new_category_name')} onChange={(event) => setCategoryName(event.target.value)} />
               <Button variant="primary" type="button" disabled={createCategory.isPending} onClick={() => createCategory.mutate()} busy={createCategory.isPending} busyLabel={t('admin.company_expenses.adding')}>{t('admin.company_expenses.add')}</Button>
             </div>
-            {firstError(createCategory.error, 'name') ? <p>{firstError(createCategory.error, 'name')}</p> : null}
+            {axiosFieldError(createCategory.error, 'name') ? <p>{axiosFieldError(createCategory.error, 'name')}</p> : null}
           </div>
 
           <div className="flex flex-col gap-2">
@@ -419,7 +406,7 @@ export function CompanyExpensesPage() {
                 <Checkbox label={t('admin.company_expenses.active')} checked={categoryEdit.is_active} onCheckedChange={(checked) => setCategoryEdit({ ...categoryEdit, is_active: checked })} />
                 <Button type="button" variant="primary" disabled={updateCategory.isPending} onClick={() => updateCategory.mutate(categoryEdit)}>{t('admin.company_expenses.save')}</Button>
               </div>
-              {firstError(updateCategory.error, 'name') ? <p>{firstError(updateCategory.error, 'name')}</p> : null}
+              {axiosFieldError(updateCategory.error, 'name') ? <p>{axiosFieldError(updateCategory.error, 'name')}</p> : null}
             </div>
           ) : null}
         </div>
@@ -438,24 +425,24 @@ function ExpenseFields({ idPrefix, form, categories, error, onChange }: {
   return (
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 md:grid-cols-2">
-        <Field id={`${idPrefix}-cexp-category`} label={t('admin.company_expenses.category')} required error={firstError(error, 'expense_category_id')}>
-          <Select id={`${idPrefix}-cexp-category`} invalid={firstError(error, 'expense_category_id') !== ''} required value={form.expense_category_id} onChange={(event) => onChange({ ...form, expense_category_id: event.target.value })}>
+        <Field id={`${idPrefix}-cexp-category`} label={t('admin.company_expenses.category')} required error={axiosFieldError(error, 'expense_category_id')}>
+          <Select id={`${idPrefix}-cexp-category`} invalid={axiosFieldError(error, 'expense_category_id') !== ''} required value={form.expense_category_id} onChange={(event) => onChange({ ...form, expense_category_id: event.target.value })}>
             <option value="">{t('admin.company_expenses.select')}</option>
             {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
           </Select>
         </Field>
-        <Field id={`${idPrefix}-cexp-payee`} label={t('admin.company_expenses.payee')} required error={firstError(error, 'payee')}>
-          <Input id={`${idPrefix}-cexp-payee`} type="text" required maxLength={255} invalid={firstError(error, 'payee') !== ''} placeholder={t('admin.company_expenses.cloudflare_twilio_freelancer')} value={form.payee} onChange={(event) => onChange({ ...form, payee: event.target.value })} />
+        <Field id={`${idPrefix}-cexp-payee`} label={t('admin.company_expenses.payee')} required error={axiosFieldError(error, 'payee')}>
+          <Input id={`${idPrefix}-cexp-payee`} type="text" required maxLength={255} invalid={axiosFieldError(error, 'payee') !== ''} placeholder={t('admin.company_expenses.cloudflare_twilio_freelancer')} value={form.payee} onChange={(event) => onChange({ ...form, payee: event.target.value })} />
         </Field>
-        <Field id={`${idPrefix}-cexp-amount`} label={t('admin.company_expenses.amount_usd')} required error={firstError(error, 'amount')}>
-          <Input id={`${idPrefix}-cexp-amount`} type="number" required step="0.01" min="0.01" invalid={firstError(error, 'amount') !== ''} value={form.amount} onChange={(event) => onChange({ ...form, amount: event.target.value })} />
+        <Field id={`${idPrefix}-cexp-amount`} label={t('admin.company_expenses.amount_usd')} required error={axiosFieldError(error, 'amount')}>
+          <Input id={`${idPrefix}-cexp-amount`} type="number" required step="0.01" min="0.01" invalid={axiosFieldError(error, 'amount') !== ''} value={form.amount} onChange={(event) => onChange({ ...form, amount: event.target.value })} />
         </Field>
-        <Field id={`${idPrefix}-cexp-paid`} label={t('admin.company_expenses.paid_date')} required error={firstError(error, 'paid_at')}>
-          <DatePicker id={`${idPrefix}-cexp-paid`} required invalid={firstError(error, 'paid_at') !== ''} value={form.paid_at} onChange={(value) => onChange({ ...form, paid_at: value })} />
+        <Field id={`${idPrefix}-cexp-paid`} label={t('admin.company_expenses.paid_date')} required error={axiosFieldError(error, 'paid_at')}>
+          <DatePicker id={`${idPrefix}-cexp-paid`} required invalid={axiosFieldError(error, 'paid_at') !== ''} value={form.paid_at} onChange={(value) => onChange({ ...form, paid_at: value })} />
         </Field>
       </div>
-      <Field id={`${idPrefix}-cexp-description`} label={t('admin.company_expenses.description')} hint={t('admin.company_expenses.optional')} error={firstError(error, 'description')}>
-        <Textarea id={`${idPrefix}-cexp-description`} rows={3} maxLength={5000} invalid={firstError(error, 'description') !== ''} placeholder={t('admin.company_expenses.invoice_notes_plan_tier_billing_period')} value={form.description} onChange={(event) => onChange({ ...form, description: event.target.value })} />
+      <Field id={`${idPrefix}-cexp-description`} label={t('admin.company_expenses.description')} hint={t('admin.company_expenses.optional')} error={axiosFieldError(error, 'description')}>
+        <Textarea id={`${idPrefix}-cexp-description`} rows={3} maxLength={5000} invalid={axiosFieldError(error, 'description') !== ''} placeholder={t('admin.company_expenses.invoice_notes_plan_tier_billing_period')} value={form.description} onChange={(event) => onChange({ ...form, description: event.target.value })} />
       </Field>
     </div>
   );

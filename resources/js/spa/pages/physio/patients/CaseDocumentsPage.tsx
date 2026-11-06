@@ -1,3 +1,4 @@
+import { axiosMessageOr } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Text } from '@/components/common/Text';
 import { Select } from '@/components/common/Select';
@@ -51,12 +52,6 @@ const CATEGORIES = [
   'Progress report',
   'Other',
 ];
-
-function firstError(error: unknown): string {
-  const body = (error as { response?: { data?: { message?: string; errors?: Record<string, string[]> } } }).response?.data;
-  const first = body?.errors ? Object.values(body.errors)[0]?.[0] : undefined;
-  return first ?? body?.message ?? 'Could not save.';
-}
 
 export function CaseDocumentsPage(): ReactNode {
   const [params] = useSearchParams();
@@ -116,7 +111,7 @@ export function CaseDocumentsPage(): ReactNode {
       setError('');
       await refresh(payload);
     },
-    onError: (reason: unknown) => setError(firstError(reason)),
+    onError: (reason: unknown) => setError(axiosMessageOr(reason, t('kit.request_failed.save'))),
   });
 
   const remove = useMutation({
@@ -126,7 +121,7 @@ export function CaseDocumentsPage(): ReactNode {
       setError('');
       await refresh(payload);
     },
-    onError: (reason: unknown) => setError(firstError(reason)),
+    onError: (reason: unknown) => setError(axiosMessageOr(reason, t('kit.request_failed.save'))),
   });
 
   const download = useMutation({
@@ -134,7 +129,7 @@ export function CaseDocumentsPage(): ReactNode {
     onSuccess: (payload) => {
       window.location.assign(payload.url);
     },
-    onError: (reason: unknown) => setError(firstError(reason)),
+    onError: (reason: unknown) => setError(axiosMessageOr(reason, t('kit.request_failed.save'))),
   });
 
   if (patientId === '' || caseId === '') {

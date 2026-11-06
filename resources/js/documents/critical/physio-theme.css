@@ -1,18 +1,18 @@
     /*
-     * Critical Physio theme tokens before Vite CSS.
-     * Colored: sidebar only uses the brand gradient; header + body stay white.
-     * White / dark: sidebar, header, and body share the surface.
-     * Attribute selectors so runtime theme switches update vars (not PHP-only :root).
+     * Critical Physio theme tokens, ahead of the Vite CSS. boot.ts inlines styles/palette.css first.
+     * Colored: only the sidebar takes the brand gradient; header and body stay white.
+     * White / dark: sidebar, header and body share the surface.
+     * Attribute selectors, so a runtime theme switch updates them.
      */
     :root,
     html[data-theme='colored'] {
-        --tl-panel-frame-gradient: linear-gradient(to bottom left, #4eae92 0%, color-mix(in srgb, #2080be 50%, #4eae92) 52%, #2080be 100%);
-        --tl-panel-sidebar-bg: #2080be;
-        --sidebar: #2080be;
+        --tl-panel-frame-gradient: linear-gradient(to bottom left, var(--brand-rail-accent) 0%, color-mix(in srgb, var(--brand-rail) 50%, var(--brand-rail-accent)) 52%, var(--brand-rail) 100%);
+        --tl-panel-sidebar-bg: var(--brand-rail);
+        --sidebar: var(--brand-rail);
         --sidebar-border: rgba(255, 255, 255, 0.18);
         --sidebar-foreground: #ffffff;
         --sidebar-primary: #ffffff;
-        --sidebar-primary-foreground: #1a6b9e;
+        --sidebar-primary-foreground: var(--brand);
         --sidebar-accent: rgba(255, 255, 255, 0.12);
         --sidebar-accent-foreground: #ffffff;
         --sidebar-ring: #ffffff;
@@ -25,31 +25,31 @@
         --sidebar: #ffffff;
         --sidebar-border: #e5e7eb;
         --sidebar-foreground: #0f172a;
-        --sidebar-primary: color-mix(in srgb, #1a6b9e 12%, #ffffff);
-        --sidebar-primary-foreground: #1a6b9e;
+        --sidebar-primary: color-mix(in srgb, var(--brand) 12%, #ffffff);
+        --sidebar-primary-foreground: var(--brand);
         --sidebar-accent: color-mix(in srgb, #6b7280 12%, transparent);
         --sidebar-accent-foreground: #0f172a;
-        --sidebar-ring: #1a6b9e;
+        --sidebar-ring: var(--brand);
         --background: #ffffff;
     }
 
     html[data-theme='dark'] {
-        --tl-panel-frame-gradient: #111827;
-        --tl-panel-sidebar-bg: #111827;
-        --sidebar: #111827;
-        --sidebar-border: rgba(255, 255, 255, 0.08);
-        --sidebar-foreground: #f8fafc;
-        --sidebar-primary: color-mix(in srgb, #2a7ac0 12%, #0f172a);
-        --sidebar-primary-foreground: #2a7ac0;
-        --sidebar-accent: color-mix(in srgb, #94a3b8 12%, transparent);
-        --sidebar-accent-foreground: #f8fafc;
-        --sidebar-ring: #2a7ac0;
-        --background: #0f172a;
+        --tl-panel-frame-gradient: var(--dark-rail);
+        --tl-panel-sidebar-bg: var(--dark-rail);
+        --sidebar: var(--dark-rail);
+        --sidebar-border: var(--dark-rail-line);
+        --sidebar-foreground: var(--dark-text);
+        --sidebar-primary: color-mix(in srgb, var(--dark-primary-physio) 12%, var(--dark-page));
+        --sidebar-primary-foreground: var(--dark-primary-physio);
+        --sidebar-accent: color-mix(in srgb, var(--dark-muted) 12%, transparent);
+        --sidebar-accent-foreground: var(--dark-text);
+        --sidebar-ring: var(--dark-primary-physio);
+        --background: var(--dark-page);
     }
 
     html[data-portal="physio"],
     body {
-        background-color: var(--background, #ffffff) !important;
+        background-color: var(--background, #ffffff);
         color-scheme: light;
     }
 
@@ -60,23 +60,22 @@
 
     /* Shell canvas = surface (header + main column). Never paint the brand gradient here. */
     [data-shell] {
-        background: var(--background, #ffffff) !important;
+        background: var(--background, #ffffff);
     }
 
-    /* Only the sidebar takes the colored / theme chrome. [data-sidebar="sidebar"] is the painted panel (desktop inner div, mobile sheet). */
+    /* Only the sidebar takes the theme chrome. [data-sidebar="sidebar"] is the painted panel (desktop inner div, mobile sheet). */
     [data-sidebar="sidebar"] {
-        background-color: var(--sidebar) !important;
-        background-image: none !important;
+        background-color: var(--sidebar);
+        background-image: none;
         color: var(--sidebar-foreground);
-        border-color: var(--sidebar-border) !important;
+        border-color: var(--sidebar-border);
     }
 
     html[data-theme='colored'] [data-sidebar="sidebar"] {
-        background-image: var(--tl-panel-frame-gradient) !important;
-        background-color: var(--sidebar) !important;
+        background-image: var(--tl-panel-frame-gradient);
     }
 
     [data-shell-main],
     [data-shell-header] {
-        background: var(--background, #ffffff) !important;
+        background: var(--background, #ffffff);
     }

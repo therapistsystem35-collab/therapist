@@ -12,6 +12,11 @@ export function axiosMessage(error: unknown): string {
   return String(error.response?.data?.message ?? '');
 }
 
+/** axiosMessage, or `fallback` when the response carries no message. */
+export function axiosMessageOr(error: unknown, fallback: string): string {
+  return axiosMessage(error) || fallback;
+}
+
 /** Laravel 422 `errors` bag as field → first message. Empty when the response is not a validation error. */
 export function axiosFieldErrors(error: unknown): Record<string, string> {
   if (!isAxiosError(error) || error.response?.status !== 422) return {};
@@ -23,6 +28,11 @@ export function axiosFieldErrors(error: unknown): Record<string, string> {
     if (typeof message === 'string') out[key] = message;
   }
   return out;
+}
+
+/** The first validation message for one field. Empty when it has none. */
+export function axiosFieldError(error: unknown, field: string): string {
+  return axiosFieldErrors(error)[field] ?? '';
 }
 
 /** The record is gone or not this user's: say so instead of offering a retry. Any other failure can be retried. */

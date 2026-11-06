@@ -1,0 +1,26 @@
+/*
+ * The raw brand and dark-surface colors, and the only place they are spelled out. Everything else
+ * reads these: tokens.css and the portal sheets through var(), the critical physio theme (boot.ts
+ * inlines this file ahead of it, before any stylesheet loads) and, as literals, mail and print
+ * (scripts/tokens-export.mjs).
+ */
+:root {
+    --brand: #1a6b9e;
+    --brand-deep: #155a7f;
+    --brand-admin: #3e6ab3;
+    --brand-patient: #0369a1;
+    /* The colored sidebar's gradient. */
+    --brand-rail: #2080be;
+    --brand-rail-accent: #4eae92;
+
+    --dark-page: #0f172a;
+    --dark-raised: #1e293b;
+    --dark-rail: #111827;
+    --dark-text: #f8fafc;
+    --dark-muted: #94a3b8;
+    --dark-line: rgba(148, 163, 184, 0.15);
+    --dark-rail-line: rgba(255, 255, 255, 0.08);
+    /* White text on these fills passes AA: physio 4.52:1, patient 4.54:1. */
+    --dark-primary-physio: #2a7ac0;
+    --dark-primary-patient: #0a7cbc;
+}

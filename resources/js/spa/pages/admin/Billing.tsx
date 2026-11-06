@@ -1,9 +1,9 @@
+import { axiosMessage } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Button } from '@/components/common/Button';
 import { useEffect, useState } from 'react';
 import { BanknoteIcon, Icon, PencilIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { FormFieldError } from '@/components/common/FormFieldError';
@@ -271,7 +271,7 @@ function AmountModal({ payment, onClose, onSaved }: { payment: Payment | null; o
       onSaved();
     },
     onError: (reason) => {
-      const text = messageOf(reason);
+      const text = axiosMessage(reason);
       setError(text);
       toast({ title: t('admin.billing.please_fix_the_highlighted_fields'), body: text, status: 'danger' });
     },
@@ -311,12 +311,3 @@ function AmountModal({ payment, onClose, onSaved }: { payment: Payment | null; o
   );
 }
 
-function messageOf(error: unknown): string {
-  if (!isAxiosError(error)) return '';
-  const bag = error.response?.data?.errors;
-  if (bag && typeof bag === 'object') {
-    const first = Object.values(bag as Record<string, string[]>)[0]?.[0];
-    if (typeof first === 'string') return first;
-  }
-  return String(error.response?.data?.message ?? '');
-}

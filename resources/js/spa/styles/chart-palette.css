@@ -20,15 +20,22 @@
 
     --chart-teal: #2a9d8f;
     --chart-teal-soft: #8fd3c8;
+    --chart-teal-deep: #1b6f66;
     --chart-slate: #64748b;
     --chart-slate-soft: #cbd5e1;
     --chart-amber: #d99a22;
     --chart-amber-soft: #f1cf8a;
     --chart-track: #e2e8f0;
     --chart-danger: #c0392b;
-    --chart-panel-primary: #3e6ab3;
+    --chart-panel-primary: var(--brand-admin);
     --chart-panel-success: #4caf93;
     --chart-border: #e5e7eb;
+
+    --chart-volume: var(--brand);
+    --chart-closed: #639922;
+    --chart-status-completed: #639922;
+    --chart-status-missed: #e24b4a;
+    --chart-status-cancelled: #cbd5e1;
 
     --chart-pain-before: #d4846a;
     --chart-pain-after: #4cae93;

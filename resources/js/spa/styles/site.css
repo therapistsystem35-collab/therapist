@@ -18,7 +18,7 @@
 
 :root,
 [data-portal='site'] {
-    --primary: #1a6b9e;
+    --primary: var(--brand);
     --site-accent: #4caf93;
     --site-accent-bright: #5fd3ae;
     --site-navy: #0a1f2e;

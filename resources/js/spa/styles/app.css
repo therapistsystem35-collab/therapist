@@ -49,6 +49,7 @@
 @import 'tailwindcss';
 /* Enter/exit animations used by the shadcn overlays (dialog, popover, dropdown, sheet). */
 @import 'tw-animate-css';
+@import './palette.css';
 @import './tokens.css';
 @import './chart-palette.css';
 

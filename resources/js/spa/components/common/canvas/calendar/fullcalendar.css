@@ -2,11 +2,11 @@
  *
  * Status drives fill + text + left border only (no right border on event cards).
  * Status colors match the PDF print status badges. The server sends the appt-fc-event* classes
- * (App\\Domains\\Booking\\Presentation\\AppointmentCalendarFeed); Calendar.tsx renders the two wrappers.
+ * (App\Domains\Booking\Presentation\AppointmentCalendarFeed); Calendar.tsx renders the two wrappers.
  */
 .appointments-page {
-    --appt-fc-brand-blue: #1a6b9e;
-    --appt-fc-brand-teal: #155a7f;
+    --appt-fc-brand-blue: var(--brand);
+    --appt-fc-brand-teal: var(--brand-deep);
     --appt-fc-border: #e5e7eb;
     --appt-fc-border-soft: #f3f4f6;
     --appt-fc-muted: #6b7280;
@@ -14,12 +14,12 @@
     --appt-fc-surface: #ffffff;
     --appt-fc-header-bg: #f9fafb;
     --appt-fc-header-height: 2.75rem;
-    --appt-fc-today: rgba(26, 107, 158, 0.08);
+    --appt-fc-today: color-mix(in srgb, var(--brand) 8%, transparent);
 
     /* ── Status theme (fill / text / accent) ── */
     --appt-status-scheduled-bg: #d6e8f2;
-    --appt-status-scheduled-text: #155a7f;
-    --appt-status-scheduled-accent: #1a6b9e;
+    --appt-status-scheduled-text: var(--brand-deep);
+    --appt-status-scheduled-accent: var(--brand);
 
     --appt-status-completed-bg: #eaf3de;
     --appt-status-completed-text: #3b6d11;
@@ -54,7 +54,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
     --appt-fc-text: #f8fafc;
     --appt-fc-surface: #0f172a;
     --appt-fc-header-bg: rgba(148, 163, 184, 0.06);
-    --appt-fc-today: rgba(26, 107, 158, 0.18);
+    --appt-fc-today: color-mix(in srgb, var(--brand) 18%, transparent);
 
     --appt-status-scheduled-bg: rgba(91, 164, 224, 0.18);
     --appt-status-scheduled-text: #9ec9ea;
@@ -184,8 +184,8 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
 .appointments-page .appt-fc-root .fc-event,
 .appointments-page .appt-fc-root .fc-event.appt-fc-event {
     border-style: solid;
-    border-width: 0 0 0 3px !important;
-    border-right-width: 0 !important;
+    border-width: 0 0 0 3px;
+    border-right-width: 0;
     border-radius: 6px;
     font-size: 12px;
     font-weight: 500;
@@ -193,16 +193,16 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
     cursor: grab;
     box-shadow: none;
     /* Default = scheduled; status classes override */
-    background-color: var(--appt-status-scheduled-bg) !important;
-    border-color: transparent !important;
-    border-left-color: var(--appt-status-scheduled-accent) !important;
-    color: var(--appt-status-scheduled-text) !important;
+    background-color: var(--appt-status-scheduled-bg);
+    border-color: transparent;
+    border-left-color: var(--appt-status-scheduled-accent);
+    color: var(--appt-status-scheduled-text);
 }
 
 .appointments-page .appt-fc-root .fc-event .fc-event-main,
 .appointments-page .appt-fc-root .fc-event .fc-event-title,
 .appointments-page .appt-fc-root .fc-event .fc-event-time {
-    color: inherit !important;
+    color: inherit;
 }
 
 .appointments-page .appt-fc-root .fc-event-title {
@@ -211,27 +211,27 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
 
 /* ── Status themes (primary) ── */
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--scheduled {
-    background-color: var(--appt-status-scheduled-bg) !important;
-    border-left-color: var(--appt-status-scheduled-accent) !important;
-    color: var(--appt-status-scheduled-text) !important;
+    background-color: var(--appt-status-scheduled-bg);
+    border-left-color: var(--appt-status-scheduled-accent);
+    color: var(--appt-status-scheduled-text);
 }
 
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--completed {
-    background-color: var(--appt-status-completed-bg) !important;
-    border-left-color: var(--appt-status-completed-accent) !important;
-    color: var(--appt-status-completed-text) !important;
+    background-color: var(--appt-status-completed-bg);
+    border-left-color: var(--appt-status-completed-accent);
+    color: var(--appt-status-completed-text);
 }
 
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--missed {
-    background-color: var(--appt-status-missed-bg) !important;
-    border-left-color: var(--appt-status-missed-accent) !important;
-    color: var(--appt-status-missed-text) !important;
+    background-color: var(--appt-status-missed-bg);
+    border-left-color: var(--appt-status-missed-accent);
+    color: var(--appt-status-missed-text);
 }
 
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--cancelled {
-    background-color: var(--appt-status-cancelled-bg) !important;
-    border-left-color: var(--appt-status-cancelled-accent) !important;
-    color: var(--appt-status-cancelled-text) !important;
+    background-color: var(--appt-status-cancelled-bg);
+    border-left-color: var(--appt-status-cancelled-accent);
+    color: var(--appt-status-cancelled-text);
     opacity: 0.9;
 }
 
@@ -451,7 +451,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-ro
    always carry the full text (eventDidMount). */
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--online.appt-fc-event--scheduled,
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--online.appt-fc-event--completed {
-    border-left-color: var(--appt-online-accent) !important;
+    border-left-color: var(--appt-online-accent);
 }
 
 .appointments-page .appt-fc-root .fc-event.appt-fc-icon--globe .fc-event-title::before {
@@ -475,11 +475,11 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-ro
 /* Pending booking request placeholder on its slot: faded, dashed, not draggable (spec 10.9). The text stays
    at 4.5:1 or more; the fading is in the fill and the border, not in the words. */
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--pending {
-    background-color: var(--appt-pending-bg) !important;
+    background-color: var(--appt-pending-bg);
     background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(148, 163, 184, 0.12) 6px 12px);
-    border: 1px dashed var(--appt-pending-border) !important;
-    border-left-width: 3px !important;
-    color: var(--appt-pending-text) !important;
+    border: 1px dashed var(--appt-pending-border);
+    border-left-width: 3px;
+    color: var(--appt-pending-text);
     cursor: pointer;
     box-shadow: none;
 }

@@ -1,4 +1,5 @@
 @import './app.css';
+@import './dark-theme.css';
 
 /* The site, mail and print templates build their own sheets (site.css, print.css). */
 @source not '../../site';
@@ -7,7 +8,7 @@
 @source not '../../renderer';
 
 [data-portal="physio"] {
-    --primary: #1a6b9e;
+    --primary: var(--brand);
     --sidebar: #ffffff;
     --sidebar-border: #e5e7eb;
     --sidebar-foreground: #0f172a;
@@ -21,21 +22,21 @@
     --foreground: #0f172a;
     --border: #e5e7eb;
     --muted-foreground: #6b7280;
-    --sidebar: #2080be;
+    --sidebar: var(--brand-rail);
     --sidebar-border: rgba(255, 255, 255, 0.18);
     --sidebar-foreground: #ffffff;
     --sidebar-primary: #ffffff;
-    --sidebar-primary-foreground: #1a6b9e;
+    --sidebar-primary-foreground: var(--brand);
     --sidebar-accent: rgba(255, 255, 255, 0.12);
     --sidebar-accent-foreground: #ffffff;
     --sidebar-ring: #ffffff;
     --tl-panel-frame-gradient: linear-gradient(
         to bottom left,
-        #4eae92 0%,
-        color-mix(in srgb, #2080be 50%, #4eae92) 52%,
-        #2080be 100%
+        var(--brand-rail-accent) 0%,
+        color-mix(in srgb, var(--brand-rail) 50%, var(--brand-rail-accent)) 52%,
+        var(--brand-rail) 100%
     );
-    --tl-panel-sidebar-bg: #2080be;
+    --tl-panel-sidebar-bg: var(--brand-rail);
 }
 
 [data-portal="physio"][data-theme="white"] {
@@ -52,31 +53,9 @@
 
 [data-portal="physio"][data-theme="dark"] {
     /* Q6: white text on it 4.52:1 (#5ba4e0 was 2.7:1); as text on the dark page 3.95:1 (no blue reaches 4.5 on both). */
-    --primary: #2a7ac0;
-    --background: #0f172a;
-    --foreground: #f8fafc;
-    --card: #0f172a;
-    --card-foreground: #f8fafc;
-    --popover: #0f172a;
-    --popover-foreground: #f8fafc;
-    --secondary: #1e293b;
-    --secondary-foreground: #f8fafc;
-    --muted: #1e293b;
-    --accent: #1e293b;
-    --accent-foreground: #f8fafc;
-    --border: rgba(148, 163, 184, 0.15);
-    --input: rgba(148, 163, 184, 0.15);
-    --muted-foreground: #94a3b8;
-    --sidebar: #111827;
-    --sidebar-border: rgba(255, 255, 255, 0.08);
-    --sidebar-foreground: #f8fafc;
-    --sidebar-primary: color-mix(in srgb, var(--primary) 12%, var(--background));
-    --sidebar-primary-foreground: var(--primary);
-    --sidebar-accent: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
-    --sidebar-accent-foreground: var(--foreground);
-    --sidebar-ring: var(--ring);
-    --tl-panel-frame-gradient: #111827;
-    --tl-panel-sidebar-bg: #111827;
+    --primary: var(--dark-primary-physio);
+    --tl-panel-frame-gradient: var(--dark-rail);
+    --tl-panel-sidebar-bg: var(--dark-rail);
 }
 
 /* Shell: surface fills the frame; sidebar uses its own tokens. */
@@ -100,9 +79,9 @@
     /* Remap kit text tokens so kit parts in the header and footer stay readable on the brand fill. */
     --primary: #ffffff;
     /* A primary fill on the rail is white, so its text is the brand blue, not the default white. */
-    --primary-foreground: #1a6b9e;
+    --primary-foreground: var(--brand);
     --foreground: #ffffff;
-    --background: #2080be;
+    --background: var(--brand-rail);
     --muted-foreground: rgba(255, 255, 255, 0.85);
     --border: rgba(255, 255, 255, 0.18);
 }

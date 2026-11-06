@@ -1,3 +1,4 @@
+import { axiosMessage } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Button } from '@/components/common/Button';
 import { BanknoteIcon, InboxIcon } from '@/components/common/icons';
@@ -75,7 +76,7 @@ export function WhishPayPage() {
       toast({ title: t('admin.whish_pay.whish_checkout_failed'), body: t('admin.whish_pay.whish_did_not_return_a_collect_url'), status: 'danger' });
     },
     onError: (error) => {
-      const body = messageOf(error);
+      const body = axiosMessage(error);
       const id = externalIdOf(error);
       if (id) select(id);
       else void queryClient.invalidateQueries({ queryKey: ['admin', 'whish-pay'] });
@@ -89,7 +90,7 @@ export function WhishPayPage() {
       toast({ title: t('admin.whish_pay.status_refreshed'), body: result.toast, status: 'success' });
       void queryClient.invalidateQueries({ queryKey: ['admin', 'whish-pay'] });
     },
-    onError: (error) => toast({ title: t('admin.whish_pay.status_refresh_failed'), body: messageOf(error), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.whish_pay.status_refresh_failed'), body: axiosMessage(error), status: 'danger' }),
   });
 
   const flash = data?.flash && data.flash.message !== '' ? data.flash : null;
@@ -102,8 +103,8 @@ export function WhishPayPage() {
     <Page>
       <PageHeader title={t('admin.whish_pay.whish_pay')} subtitle={t('admin.whish_pay.live_1_test_checkout_and_failure_follow_up')} />
       {flash ? <Alert tone={flash.type === 'error' ? 'danger' : 'neutral'}>{flash.message}</Alert> : null}
-      {pay.isError ? <Alert tone="danger">{messageOf(pay.error)}</Alert> : null}
-      {refresh.isError ? <Alert tone="danger">{messageOf(refresh.error)}</Alert> : null}
+      {pay.isError ? <Alert tone="danger">{axiosMessage(pay.error)}</Alert> : null}
+      {refresh.isError ? <Alert tone="danger">{axiosMessage(refresh.error)}</Alert> : null}
 
       <Card title={t('admin.whish_pay.configuration')}>
         <DescriptionList
@@ -192,11 +193,6 @@ export function WhishPayPage() {
       </div>
     </Page>
   );
-}
-
-function messageOf(error: unknown): string {
-  if (!isAxiosError(error)) return '';
-  return String(error.response?.data?.message ?? '');
 }
 
 function externalIdOf(error: unknown): string {

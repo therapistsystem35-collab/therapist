@@ -166,9 +166,9 @@ export function SidebarCollapsibleGroup({
     <Collapsible open={open} onOpenChange={setOpen} className="group/collapsible">
       <SidebarGroupPrimitive className="py-1">
         <SidebarGroupLabelPrimitive asChild>
-          <CollapsibleTrigger className="w-full text-left hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+          <CollapsibleTrigger className="w-full text-start hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
             <span className="truncate">{label}</span>
-            <ChevronRightIcon aria-hidden="true" className="ml-auto transition-transform group-data-[state=open]/collapsible:rotate-90" />
+            <ChevronRightIcon aria-hidden="true" className="ms-auto transition-transform rtl:-scale-x-100 group-data-[state=open]/collapsible:rotate-90" />
           </CollapsibleTrigger>
         </SidebarGroupLabelPrimitive>
         <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">

@@ -1,6 +1,6 @@
 import { ErrorState } from '@/components/common/ErrorState';
 import { Text } from '@/components/common/Text';
-import { isNotFound } from '@/lib/api/errors';
+import { isNotFound, axiosMessageOr } from '@/lib/api/errors';
 import { Textarea } from '@/components/common/Textarea';
 import { Select } from '@/components/common/Select';
 import { Input } from '@/components/common/Input';
@@ -105,12 +105,6 @@ type BookingForm = {
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-function firstError(error: unknown): string {
-  const body = (error as { response?: { data?: { message?: string; errors?: Record<string, string[]> } } }).response?.data;
-  const first = body?.errors ? Object.values(body.errors)[0]?.[0] : undefined;
-  return first ?? body?.message ?? 'Could not save.';
-}
-
 function dateKey(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
@@ -182,7 +176,7 @@ export function AppointmentsChainPage(): ReactNode {
       setError('');
       queryClient.setQueryData(queryKeys.physio.appointments(patientId), payload);
     },
-    onError: (reason: unknown) => setError(firstError(reason)),
+    onError: (reason: unknown) => setError(axiosMessageOr(reason, t('kit.request_failed.save'))),
   });
 
   const remove = useMutation({
@@ -195,7 +189,7 @@ export function AppointmentsChainPage(): ReactNode {
       setError('');
       queryClient.setQueryData(queryKeys.physio.appointments(patientId), payload);
     },
-    onError: (reason: unknown) => setError(firstError(reason)),
+    onError: (reason: unknown) => setError(axiosMessageOr(reason, t('kit.request_failed.save'))),
   });
 
   if (patientId === '') {

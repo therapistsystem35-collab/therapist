@@ -1,4 +1,5 @@
 @import './app.css';
+@import './dark-theme.css';
 
 /* The site, mail and print templates build their own sheets (site.css, print.css). */
 @source not '../../site';
@@ -8,34 +9,11 @@
 
 [data-portal="patient"] {
     /* Q6: a deeper sky so white text on it passes WCAG AA (5.9:1; #0ea5e9 was 2.8:1). */
-    --primary: #0369a1;
+    --primary: var(--brand-patient);
 }
 
 /* Dark (also "system" on a dark OS): Physio dark's surfaces (Q5), with a sky accent that keeps white text at AA (Q6). */
 [data-portal="patient"][data-theme="dark"] {
-    color-scheme: dark;
     /* White on it 4.54:1; as text on the dark page 3.93:1 (no blue reaches 4.5 on both). */
-    --primary: #0a7cbc;
-    --background: #0f172a;
-    --foreground: #f8fafc;
-    --card: #0f172a;
-    --card-foreground: #f8fafc;
-    --popover: #0f172a;
-    --popover-foreground: #f8fafc;
-    --secondary: #1e293b;
-    --secondary-foreground: #f8fafc;
-    --muted: #1e293b;
-    --accent: #1e293b;
-    --accent-foreground: #f8fafc;
-    --border: rgba(148, 163, 184, 0.15);
-    --input: rgba(148, 163, 184, 0.15);
-    --muted-foreground: #94a3b8;
-    --sidebar: #111827;
-    --sidebar-border: rgba(255, 255, 255, 0.08);
-    --sidebar-foreground: #f8fafc;
-    --sidebar-primary: color-mix(in srgb, var(--primary) 12%, var(--background));
-    --sidebar-primary-foreground: var(--primary);
-    --sidebar-accent: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
-    --sidebar-accent-foreground: var(--foreground);
-    --sidebar-ring: var(--ring);
+    --primary: var(--dark-primary-patient);
 }

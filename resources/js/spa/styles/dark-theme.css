@@ -1,0 +1,27 @@
+/* Physio's and Patient's dark surfaces. Each portal sheet sets its own --primary on top. */
+[data-portal="physio"][data-theme="dark"],
+[data-portal="patient"][data-theme="dark"] {
+    color-scheme: dark;
+    --background: var(--dark-page);
+    --foreground: var(--dark-text);
+    --card: var(--dark-page);
+    --card-foreground: var(--dark-text);
+    --popover: var(--dark-page);
+    --popover-foreground: var(--dark-text);
+    --secondary: var(--dark-raised);
+    --secondary-foreground: var(--dark-text);
+    --muted: var(--dark-raised);
+    --accent: var(--dark-raised);
+    --accent-foreground: var(--dark-text);
+    --border: var(--dark-line);
+    --input: var(--dark-line);
+    --muted-foreground: var(--dark-muted);
+    --sidebar: var(--dark-rail);
+    --sidebar-border: var(--dark-rail-line);
+    --sidebar-foreground: var(--dark-text);
+    --sidebar-primary: color-mix(in srgb, var(--primary) 12%, var(--background));
+    --sidebar-primary-foreground: var(--primary);
+    --sidebar-accent: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-ring: var(--ring);
+}

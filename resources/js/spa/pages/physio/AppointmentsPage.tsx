@@ -1,3 +1,4 @@
+import { axiosMessageOr } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Textarea } from '@/components/common/Textarea';
 import { Select } from '@/components/common/Select';
@@ -117,12 +118,6 @@ type Filters = { status: string; location: string; source: string; patient: stri
 
 const VIEWS = { day: 'timeGridDay', week: 'timeGridWeek', month: 'dayGridMonth' } as const;
 
-function firstError(error: unknown): string {
-  const body = (error as { response?: { data?: { message?: string; errors?: Record<string, string[]> } } }).response?.data;
-  const first = body?.errors ? Object.values(body.errors)[0]?.[0] : undefined;
-  return first ?? body?.message ?? 'Could not save.';
-}
-
 function wall(date: Date): { date: string; time: string } {
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
   const day = String(date.getUTCDate()).padStart(2, '0');
@@ -227,7 +222,7 @@ export function AppointmentsPage(): ReactNode {
       });
     }).catch((reason: unknown) => {
       info.revert();
-      setError(firstError(reason));
+      setError(axiosMessageOr(reason, t('kit.request_failed.save')));
     });
   };
 
@@ -252,7 +247,7 @@ export function AppointmentsPage(): ReactNode {
       setError('');
       refetch();
     },
-    onError: (reason: unknown) => setError(firstError(reason)),
+    onError: (reason: unknown) => setError(axiosMessageOr(reason, t('kit.request_failed.save'))),
   });
 
   const remove = useMutation({
@@ -262,7 +257,7 @@ export function AppointmentsPage(): ReactNode {
       setDetail(null);
       refetch();
     },
-    onError: (reason: unknown) => setError(firstError(reason)),
+    onError: (reason: unknown) => setError(axiosMessageOr(reason, t('kit.request_failed.save'))),
   });
 
   const setStatus = useMutation({
@@ -275,7 +270,7 @@ export function AppointmentsPage(): ReactNode {
       toast({ title: t(`physio.appointment_status.done_${status}`), status: 'success' });
       refetch();
     },
-    onError: (reason: unknown) => toast({ title: firstError(reason), status: 'danger' }),
+    onError: (reason: unknown) => toast({ title: axiosMessageOr(reason, t('kit.request_failed.save')), status: 'danger' }),
   });
 
   const resetStrikes = useMutation({
@@ -284,7 +279,7 @@ export function AppointmentsPage(): ReactNode {
       toast({ title: result.message, status: 'success' });
       await queryClient.invalidateQueries({ queryKey: queryKeys.physio.bookingRequests });
     },
-    onError: (reason: unknown) => toast({ title: firstError(reason), status: 'danger' }),
+    onError: (reason: unknown) => toast({ title: axiosMessageOr(reason, t('kit.request_failed.save')), status: 'danger' }),
   });
 
   const accept = useMutation({
@@ -298,7 +293,7 @@ export function AppointmentsPage(): ReactNode {
       await queryClient.invalidateQueries({ queryKey: queryKeys.physio.bookingRequests });
       refetch();
     },
-    onError: (reason: unknown) => setError(firstError(reason)),
+    onError: (reason: unknown) => setError(axiosMessageOr(reason, t('kit.request_failed.save'))),
   });
 
   const reject = useMutation({
@@ -309,7 +304,7 @@ export function AppointmentsPage(): ReactNode {
       await queryClient.invalidateQueries({ queryKey: queryKeys.physio.bookingRequests });
       refetch();
     },
-    onError: (reason: unknown) => setError(firstError(reason)),
+    onError: (reason: unknown) => setError(axiosMessageOr(reason, t('kit.request_failed.save'))),
   });
 
   const openBooking = (date: string): void => {

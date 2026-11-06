@@ -11,5 +11,5 @@
 
 :root,
 [data-portal='public'] {
-    --primary: #1a6b9e;
+    --primary: var(--brand);
 }

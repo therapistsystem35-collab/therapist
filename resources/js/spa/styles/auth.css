@@ -12,5 +12,5 @@
 
 :root,
 [data-portal='auth'] {
-    --primary: #1a6b9e;
+    --primary: var(--brand);
 }

@@ -7,6 +7,7 @@
  */
 import cssGate from './critical/css-gate.css?raw';
 import physioThemeCss from './critical/physio-theme.css?raw';
+import paletteCss from '../spa/styles/palette.css?raw';
 import type { SpaConfig } from '../spa/lib/spaConfig';
 
 type Favicons = { light: string; dark: string };
@@ -43,7 +44,7 @@ if (data.document?.loopbackRedirect && location.hostname === '127.0.0.1') {
 }
 
 if (portal === 'physio') {
-    appendStyle(physioThemeCss);
+    appendStyle(paletteCss + physioThemeCss);
     bootPhysioTheme();
 } else if (portal === 'patient') {
     bootPatientTheme();

@@ -65,7 +65,7 @@ export function MobileNav({
             <span className="relative">
               <NavIcon name={item.icon} />
               {item.badge === 'notifications' ? (
-                <span className="absolute -right-3 -top-2">
+                <span className="absolute -end-3 -top-2">
                   <NotificationBadge panel={shell.panel} initial={shell.badges.notifications} />
                 </span>
               ) : null}

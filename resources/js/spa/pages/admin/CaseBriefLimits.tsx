@@ -1,8 +1,8 @@
+import { axiosFieldError, axiosMessageOr } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
 import { Icon, PlusIcon, SparklesIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { Input } from '@/components/common/Input';
@@ -47,19 +47,6 @@ type Payload = {
   meta: NumberedPageMeta;
 };
 
-function firstError(error: unknown, key: string): string {
-  if (!isAxiosError(error)) return '';
-  const value = error.response?.data?.errors?.[key];
-  return Array.isArray(value) ? String(value[0]) : '';
-}
-
-function messageOf(error: unknown, fallback: string): string {
-  if (!isAxiosError(error)) return fallback;
-  const data = error.response?.data;
-  const first = data?.errors ? Object.values(data.errors).flat()[0] : null;
-  return typeof first === 'string' ? first : typeof data?.message === 'string' ? data.message : fallback;
-}
-
 export function CaseBriefLimitsPage() {
   usePageMeta({ title: t('admin.case_brief_limits.ai_brief_limits'), breadcrumbs: [{ url: null, label: t('admin.case_brief_limits.ai_brief_limits') }] });
   const queryClient = useQueryClient();
@@ -101,7 +88,7 @@ export function CaseBriefLimitsPage() {
       setPage(1);
       refresh();
     },
-    onError: (error) => toast({ title: t('admin.case_brief_limits.could_not_add_access'), body: messageOf(error, 'Please correct the errors and try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.case_brief_limits.could_not_add_access'), body: axiosMessageOr(error, 'Please correct the errors and try again.'), status: 'danger' }),
   });
 
   const update = useMutation({
@@ -111,7 +98,7 @@ export function CaseBriefLimitsPage() {
       setEditing(null);
       refresh();
     },
-    onError: (error) => toast({ title: t('admin.case_brief_limits.could_not_update_the_limit'), body: messageOf(error, 'Please correct the errors and try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.case_brief_limits.could_not_update_the_limit'), body: axiosMessageOr(error, 'Please correct the errors and try again.'), status: 'danger' }),
   });
 
   const toggle = useMutation({
@@ -121,7 +108,7 @@ export function CaseBriefLimitsPage() {
       setToggling(null);
       refresh();
     },
-    onError: (error) => toast({ title: t('admin.case_brief_limits.could_not_change_access'), body: messageOf(error, 'That limit could not be found.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.case_brief_limits.could_not_change_access'), body: axiosMessageOr(error, 'That limit could not be found.'), status: 'danger' }),
   });
 
   const apply = () => {
@@ -244,14 +231,14 @@ export function CaseBriefLimitsPage() {
         onSubmit={() => create.mutate()}
       >
         <div className="grid gap-3 md:grid-cols-2">
-          <Field id="cbl-clinician" label={t('admin.case_brief_limits.therapist')} required error={firstError(create.error, 'therapist_id')}>
-            <Select id="cbl-clinician" invalid={firstError(create.error, 'therapist_id') !== ''} required value={therapistId} onChange={(event) => setTherapistId(event.target.value)}>
+          <Field id="cbl-clinician" label={t('admin.case_brief_limits.therapist')} required error={axiosFieldError(create.error, 'therapist_id')}>
+            <Select id="cbl-clinician" invalid={axiosFieldError(create.error, 'therapist_id') !== ''} required value={therapistId} onChange={(event) => setTherapistId(event.target.value)}>
               <option value="">{t('admin.case_brief_limits.select_a_therapist')}</option>
               {(query.data?.data.eligible_therapists ?? []).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
             </Select>
           </Field>
-          <Field id="cbl-limit" label={t('admin.case_brief_limits.request_limit')} required error={firstError(create.error, 'request_limit')}>
-            <Input id="cbl-limit" type="number" inputMode="numeric" min={1} max={maxLimit} step={1} required invalid={firstError(create.error, 'request_limit') !== ''} value={requestLimit} onChange={(event) => setRequestLimit(event.target.value)} />
+          <Field id="cbl-limit" label={t('admin.case_brief_limits.request_limit')} required error={axiosFieldError(create.error, 'request_limit')}>
+            <Input id="cbl-limit" type="number" inputMode="numeric" min={1} max={maxLimit} step={1} required invalid={axiosFieldError(create.error, 'request_limit') !== ''} value={requestLimit} onChange={(event) => setRequestLimit(event.target.value)} />
           </Field>
         </div>
       </FormModal>
@@ -270,8 +257,8 @@ export function CaseBriefLimitsPage() {
       >
         <div className="flex flex-col gap-3">
           <p>{editing?.therapist_name}</p>
-          <Field id="ebl-limit" label={t('admin.case_brief_limits.request_limit')} required hint={t('admin.case_brief_limits.cannot_be_below_the_value_requests_already_used', { value: editing?.min_limit ?? 1 })} error={firstError(update.error, 'request_limit')}>
-            <Input id="ebl-limit" type="number" inputMode="numeric" min={editing?.min_limit ?? 1} max={maxLimit} step={1} required invalid={firstError(update.error, 'request_limit') !== ''} value={editLimit} onChange={(event) => setEditLimit(event.target.value)} />
+          <Field id="ebl-limit" label={t('admin.case_brief_limits.request_limit')} required hint={t('admin.case_brief_limits.cannot_be_below_the_value_requests_already_used', { value: editing?.min_limit ?? 1 })} error={axiosFieldError(update.error, 'request_limit')}>
+            <Input id="ebl-limit" type="number" inputMode="numeric" min={editing?.min_limit ?? 1} max={maxLimit} step={1} required invalid={axiosFieldError(update.error, 'request_limit') !== ''} value={editLimit} onChange={(event) => setEditLimit(event.target.value)} />
           </Field>
         </div>
       </FormModal>

@@ -15,7 +15,7 @@
     --card-foreground: #0f172a;
     --popover: #ffffff;
     --popover-foreground: #0f172a;
-    --primary: #3e6ab3;
+    --primary: var(--brand-admin);
     --primary-foreground: #ffffff;
     --secondary: #f3f4f6;
     --secondary-foreground: #0f172a;

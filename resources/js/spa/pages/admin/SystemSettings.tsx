@@ -1,3 +1,4 @@
+import { axiosFieldErrors } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
@@ -94,7 +95,7 @@ export function SystemSettingsPage() {
       toast({ title: payload.title, status: 'success' });
     },
     onError: (error) => {
-      setErrors(fieldErrors(error));
+      setErrors(axiosFieldErrors(error));
       failureToast(error);
       setPending(null);
     },
@@ -109,7 +110,7 @@ export function SystemSettingsPage() {
       toast({ title: payload.title, status: 'success' });
     },
     onError: (error) => {
-      setErrors(fieldErrors(error));
+      setErrors(axiosFieldErrors(error));
       failureToast(error);
       setPending(null);
     },
@@ -124,7 +125,7 @@ export function SystemSettingsPage() {
       toast({ title: payload.title, status: 'success' });
     },
     onError: (error) => {
-      setErrors(fieldErrors(error));
+      setErrors(axiosFieldErrors(error));
       failureToast(error);
       setPending(null);
     },
@@ -139,7 +140,7 @@ export function SystemSettingsPage() {
       toast({ title: payload.title, status: 'success' });
     },
     onError: (error) => {
-      setErrors(fieldErrors(error));
+      setErrors(axiosFieldErrors(error));
       failureToast(error);
       setPending(null);
     },
@@ -155,7 +156,7 @@ export function SystemSettingsPage() {
       toast({ title: payload.title, body: payload.body, status: 'success' });
     },
     onError: (error) => {
-      setErrors(fieldErrors(error));
+      setErrors(axiosFieldErrors(error));
       failureToast(error);
       setPasswordOpen(false);
     },
@@ -370,30 +371,13 @@ function PasswordField({ id, label, value, shown, error, onChange, onToggle }: {
   );
 }
 
-function fieldErrors(error: unknown): Record<string, string> {
-  if (!isAxiosError(error) || error.response?.status !== 422) {
-    return {};
-  }
-  const errors = error.response.data?.errors;
-  if (!errors || typeof errors !== 'object') {
-    return {};
-  }
-  const mapped: Record<string, string> = {};
-  for (const [key, messages] of Object.entries(errors as Record<string, unknown>)) {
-    if (Array.isArray(messages) && typeof messages[0] === 'string') {
-      mapped[key] = messages[0];
-    }
-  }
-  return mapped;
-}
-
 function failureToast(error: unknown): void {
   if (!isAxiosError(error)) {
     toast({ title: t('admin.system_settings.save_failed'), body: t('admin.system_settings.something_went_wrong_while_saving_please_try_again'), status: 'danger' });
     return;
   }
   if (error.response?.status === 422) {
-    const messages = Object.values(fieldErrors(error)).slice(0, 4);
+    const messages = Object.values(axiosFieldErrors(error)).slice(0, 4);
     toast({ title: t('admin.system_settings.please_fix_the_invalid_fields'), body: messages.join('\n') || null, status: 'danger' });
     return;
   }

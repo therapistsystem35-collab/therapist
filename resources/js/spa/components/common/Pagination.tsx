@@ -70,14 +70,14 @@ function StepButton({ direction, disabled, onClick }: { direction: 'previous' | 
     <Button
       variant="ghost"
       type="button"
-      className={previous ? 'gap-1 px-2.5 sm:pl-2.5' : 'gap-1 px-2.5 sm:pr-2.5'}
+      className={previous ? 'gap-1 px-2.5 sm:ps-2.5' : 'gap-1 px-2.5 sm:pe-2.5'}
       aria-label={previous ? t('kit.pagination.go_previous') : t('kit.pagination.go_next')}
       disabled={disabled}
       onClick={onClick}
     >
-      {previous ? <ChevronLeftIcon aria-hidden="true" /> : null}
+      {previous ? <ChevronLeftIcon aria-hidden="true" className="rtl:rotate-180" /> : null}
       <span className="hidden sm:block">{previous ? t('kit.pagination.previous') : t('kit.pagination.next')}</span>
-      {previous ? null : <ChevronRightIcon aria-hidden="true" />}
+      {previous ? null : <ChevronRightIcon aria-hidden="true" className="rtl:rotate-180" />}
     </Button>
   );
 }

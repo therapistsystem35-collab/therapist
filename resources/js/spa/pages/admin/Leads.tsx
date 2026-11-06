@@ -1,8 +1,8 @@
+import { axiosFieldError, axiosMessageOr } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
 import { Icon, PencilIcon, PhoneOutgoingIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -74,19 +74,6 @@ const emptyLead = (): LeadFields => ({
   follow_up_date: '',
   notes: '',
 });
-
-function firstError(error: unknown, key: string): string {
-  if (!isAxiosError(error)) return '';
-  const value = error.response?.data?.errors?.[key];
-  return Array.isArray(value) ? String(value[0]) : '';
-}
-
-function messageOf(error: unknown, fallback: string): string {
-  if (!isAxiosError(error)) return fallback;
-  const data = error.response?.data;
-  const first = data?.errors ? Object.values(data.errors).flat()[0] : null;
-  return typeof first === 'string' ? first : typeof data?.message === 'string' ? data.message : fallback;
-}
 
 function payloadOf(fields: LeadFields) {
   return {
@@ -186,7 +173,7 @@ export function LeadsPage() {
       setPage(1);
       refresh();
     },
-    onError: (error) => toast({ title: t('admin.leads.could_not_create_lead'), body: messageOf(error, 'An unexpected error occurred while creating the lead. Please try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.leads.could_not_create_lead'), body: axiosMessageOr(error, 'An unexpected error occurred while creating the lead. Please try again.'), status: 'danger' }),
   });
 
   const update = useMutation({
@@ -196,7 +183,7 @@ export function LeadsPage() {
       setEditing(null);
       refresh();
     },
-    onError: (error) => toast({ title: t('admin.leads.could_not_update_lead'), body: messageOf(error, 'An unexpected error occurred while updating the lead. Please try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.leads.could_not_update_lead'), body: axiosMessageOr(error, 'An unexpected error occurred while updating the lead. Please try again.'), status: 'danger' }),
   });
 
   const remove = useMutation({
@@ -207,7 +194,7 @@ export function LeadsPage() {
       setPage(1);
       refresh();
     },
-    onError: (error) => toast({ title: t('admin.leads.could_not_delete_lead'), body: messageOf(error, 'That lead is no longer available.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.leads.could_not_delete_lead'), body: axiosMessageOr(error, 'That lead is no longer available.'), status: 'danger' }),
   });
 
   const summary = `${total.toLocaleString('en-US')} ${total === 1 ? 'lead' : 'leads'}${search !== '' ? ` matching “${search}”` : ''}${filtered ? ' with active filters' : ''}`;
@@ -396,31 +383,31 @@ function LeadForm({
 }) {
   return (
     <div className="grid gap-3 md:grid-cols-2">
-      <Field id={`${idPrefix}-name`} label={t('admin.leads.name')} required error={firstError(error, 'name')}>
-        <Input id={`${idPrefix}-name`} name="name" type="text" invalid={firstError(error, 'name') !== ''} placeholder={t('admin.leads.dr_jane_smith')} required minLength={1} maxLength={255} autoComplete="name" value={fields.name} onChange={(event) => setFields({ ...fields, name: event.target.value })} />
+      <Field id={`${idPrefix}-name`} label={t('admin.leads.name')} required error={axiosFieldError(error, 'name')}>
+        <Input id={`${idPrefix}-name`} name="name" type="text" invalid={axiosFieldError(error, 'name') !== ''} placeholder={t('admin.leads.dr_jane_smith')} required minLength={1} maxLength={255} autoComplete="name" value={fields.name} onChange={(event) => setFields({ ...fields, name: event.target.value })} />
       </Field>
-      <Field id={`${idPrefix}-phone`} label={t('admin.leads.phone')} required hint={t('admin.leads.e_164_e_g_96170123456')} error={firstError(error, 'phone')}>
+      <Field id={`${idPrefix}-phone`} label={t('admin.leads.phone')} required hint={t('admin.leads.e_164_e_g_96170123456')} error={axiosFieldError(error, 'phone')}>
         {phoneAsInput ? (
-          <Input id={`${idPrefix}-phone`} name="phone" type="tel" invalid={firstError(error, 'phone') !== ''} required pattern="\+[1-9]\d{6,14}" value={fields.phone} onChange={(event) => setFields({ ...fields, phone: event.target.value })} />
+          <Input id={`${idPrefix}-phone`} name="phone" type="tel" invalid={axiosFieldError(error, 'phone') !== ''} required pattern="\+[1-9]\d{6,14}" value={fields.phone} onChange={(event) => setFields({ ...fields, phone: event.target.value })} />
         ) : (
-          <PhoneCountryInput id={`${idPrefix}-phone`} name="phone" options={countries} value={fields.phone} blurSync errorKey="phone" error={firstError(error, 'phone')} onChange={(phone) => setFields({ ...fields, phone })} />
+          <PhoneCountryInput id={`${idPrefix}-phone`} name="phone" options={countries} value={fields.phone} blurSync errorKey="phone" error={axiosFieldError(error, 'phone')} onChange={(phone) => setFields({ ...fields, phone })} />
         )}
       </Field>
-      <Field id={`${idPrefix}-status`} label={t('admin.leads.status')} required error={firstError(error, 'status')}>
+      <Field id={`${idPrefix}-status`} label={t('admin.leads.status')} required error={axiosFieldError(error, 'status')}>
         <Select id={`${idPrefix}-status`} name="status" required value={fields.status} onChange={(event) => setFields({ ...fields, status: event.target.value })}>
           {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </Select>
       </Field>
-      <Field id={`${idPrefix}-source`} label={t('admin.leads.source')} hint={t('admin.leads.optional')} error={firstError(error, 'source')}>
+      <Field id={`${idPrefix}-source`} label={t('admin.leads.source')} hint={t('admin.leads.optional')} error={axiosFieldError(error, 'source')}>
         <Select id={`${idPrefix}-source`} name="source" value={fields.source} onChange={(event) => setFields({ ...fields, source: event.target.value })}>
           <option value="">{t('admin.leads.not_specified')}</option>
           {sourceOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </Select>
       </Field>
-      <Field id={`${idPrefix}-follow-up`} label={t('admin.leads.follow_up_date')} hint={t('admin.leads.optional')} error={firstError(error, 'follow_up_date')}>
-        <DatePicker id={`${idPrefix}-follow-up`} name="follow_up_date" invalid={firstError(error, 'follow_up_date') !== ''} value={fields.follow_up_date} onChange={(value) => setFields({ ...fields, follow_up_date: value })} />
+      <Field id={`${idPrefix}-follow-up`} label={t('admin.leads.follow_up_date')} hint={t('admin.leads.optional')} error={axiosFieldError(error, 'follow_up_date')}>
+        <DatePicker id={`${idPrefix}-follow-up`} name="follow_up_date" invalid={axiosFieldError(error, 'follow_up_date') !== ''} value={fields.follow_up_date} onChange={(value) => setFields({ ...fields, follow_up_date: value })} />
       </Field>
-      <Field id={`${idPrefix}-notes`} label={t('admin.leads.notes')} hint={t('admin.leads.optional')} error={firstError(error, 'notes')}>
+      <Field id={`${idPrefix}-notes`} label={t('admin.leads.notes')} hint={t('admin.leads.optional')} error={axiosFieldError(error, 'notes')}>
         <Textarea id={`${idPrefix}-notes`} name="notes" rows={3} maxLength={5000} placeholder={t('admin.leads.conversation_summary_next_steps')} value={fields.notes} onChange={(event) => setFields({ ...fields, notes: event.target.value })} />
       </Field>
     </div>

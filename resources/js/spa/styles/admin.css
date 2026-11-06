@@ -7,5 +7,5 @@
 @source not '../../renderer';
 
 [data-portal="admin"] {
-    --primary: #3e6ab3;
+    --primary: var(--brand-admin);
 }

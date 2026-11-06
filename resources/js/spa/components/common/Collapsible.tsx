@@ -29,7 +29,7 @@ export function Collapsible({
 
 function CollapsibleTrigger({ children }: { children?: ReactNode }) {
   return (
-    <CollapsibleButton className="flex h-8 w-full shrink-0 items-center gap-2 rounded-md px-2 text-left text-label font-medium text-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:shadow-focus group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0">
+    <CollapsibleButton className="flex h-8 w-full shrink-0 items-center gap-2 rounded-md px-2 text-start text-label font-medium text-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:shadow-focus group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0">
       {children}
     </CollapsibleButton>
   );

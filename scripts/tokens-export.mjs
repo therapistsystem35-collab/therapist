@@ -70,7 +70,7 @@ function resolveAll(values) {
 }
 
 const tokens = read('tokens');
-const base = declarations(tokens, ':root');
+const base = { ...declarations(read('palette'), ':root'), ...declarations(tokens, ':root') };
 const theme = declarations(tokens, '@theme');
 
 const portals = {

@@ -1,5 +1,6 @@
 import { t } from '@/lib/i18n/t';
 import type { ChartConfiguration, ScriptableContext } from 'chart.js';
+import { cssVar, withHexAlpha } from '../../lib/theme/cssVar';
 
 export type Palette = {
   volume: string;
@@ -67,17 +68,17 @@ function bar(label: string, values: number[] | undefined, color: string, sparse:
 }
 
 export function readPalette(page: Element | null): Palette {
-  const styles = page ? window.getComputedStyle(page) : null;
-  const read = (name: string, fallback: string) => styles?.getPropertyValue(name).trim() || fallback;
+  const read = (name: string) => cssVar(name, page);
+  const volume = read('--chart-volume');
 
   return {
-    volume: read('--chart-volume', '#1a6b9e'),
-    volumeMuted: read('--chart-volume-muted', 'rgba(26, 107, 158, 0.42)'),
-    volumeFill: read('--chart-volume-fill', 'rgba(26, 107, 158, 0.10)'),
-    closed: read('--chart-closed', '#639922'),
-    completed: read('--chart-status-completed', '#639922'),
-    missed: read('--chart-status-missed', '#e24b4a'),
-    cancelled: read('--chart-status-cancelled', '#cbd5e1'),
+    volume,
+    volumeMuted: withHexAlpha(volume, 0.42),
+    volumeFill: withHexAlpha(volume, 0.1),
+    closed: read('--chart-closed'),
+    completed: read('--chart-status-completed'),
+    missed: read('--chart-status-missed'),
+    cancelled: read('--chart-status-cancelled'),
   };
 }
 
@@ -201,7 +202,11 @@ export function remindersChart(series: CountSeries, palette: Palette): ChartConf
   };
 }
 
-const INCOME_PALETTE = ['#1a6b9e', '#155a7f', '#f59e0b', '#e07b54', '#8b5cf6', '#ec4899', '#14b8a6', '#6366f1', '#f97316', '#84cc16'];
+const INCOME_EXTRA_COLORS = ['#f59e0b', '#e07b54', '#8b5cf6', '#ec4899', '#14b8a6', '#6366f1', '#f97316', '#84cc16'];
+
+function incomeColors(): string[] {
+  return [cssVar('--brand'), cssVar('--brand-deep'), ...INCOME_EXTRA_COLORS];
+}
 
 export function incomeSeriesChart(series: { label: string; income: number; expense: number }[]): ChartConfiguration {
   return {
@@ -212,8 +217,8 @@ export function incomeSeriesChart(series: { label: string; income: number; expen
         {
           label: t('physio.analysis_charts.revenue'),
           data: series.map((row) => Number(row.income) || 0),
-          borderColor: '#1a6b9e',
-          backgroundColor: 'rgba(26, 107, 158, 0.10)',
+          borderColor: cssVar('--brand'),
+          backgroundColor: withHexAlpha(cssVar('--brand'), 0.1),
           fill: true,
           tension: 0.35,
           pointRadius: series.length <= 12 ? 4 : 2,
@@ -247,7 +252,7 @@ export function incomeBreakdownChart(rows: { category: string; total: number }[]
       labels: rows.map((row) => row.category),
       datasets: [{
         data: rows.map((row) => Number(row.total) || 0),
-        backgroundColor: rows.map((_, index) => INCOME_PALETTE[index % INCOME_PALETTE.length]),
+        backgroundColor: rows.map((_, index) => incomeColors()[index % (INCOME_EXTRA_COLORS.length + 2)]),
       }],
     },
     options: {
