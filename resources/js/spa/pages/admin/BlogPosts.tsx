@@ -14,6 +14,7 @@ import { Pagination } from '@/components/common/Pagination';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
+import type { RangePageMeta } from '../../lib/api/types';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
@@ -36,12 +37,12 @@ type Option = { id: string; name: string };
 
 type ListPayload = {
   data: PostRow[];
-  meta: { total: number; per_page: number; current_page: number; last_page: number; from: number | null; to: number | null; blog_url: string };
+  meta: RangePageMeta & { blog_url: string };
   options: { arabic_enabled: boolean; categories: Option[] };
 };
 
 export function BlogPostsPage() {
-  usePageMeta({ title: 'Blog Posts', breadcrumbs: [{ url: null, label: 'Blog Posts' }] });
+  usePageMeta({ title: t('admin.blog_posts.blog_posts'), breadcrumbs: [{ url: null, label: t('admin.blog_posts.blog_posts') }] });
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [status, setStatus] = useState('');
@@ -77,12 +78,12 @@ export function BlogPostsPage() {
   const columns: DataTableColumn<PostRow>[] = [
     {
       key: 'image',
-      header: 'Image',
+      header: t('admin.blog_posts.image'),
       render: (row) => (row.thumbnail ? <img src={row.thumbnail} alt="" width={85} height={48} /> : '—'),
     },
     {
       key: 'title',
-      header: 'Title',
+      header: t('admin.blog_posts.title'),
       render: (row) => (
         <span className="flex flex-wrap items-center gap-2">
           <strong>{row.title}</strong>
@@ -90,13 +91,13 @@ export function BlogPostsPage() {
         </span>
       ),
     },
-    { key: 'category', header: 'Category' },
-    { key: 'status', header: 'Status', render: (row) => <Badge tone={row.status === 'published' ? 'success' : 'neutral'}>{row.status}</Badge> },
-    { key: 'published_at', header: 'Published', render: (row) => row.published_at ?? '—' },
-    { key: 'updated_at', header: 'Updated', render: (row) => <span title={row.updated_exact ?? undefined}>{row.updated_at}</span> },
+    { key: 'category', header: t('admin.blog_posts.category') },
+    { key: 'status', header: t('admin.blog_posts.status'), render: (row) => <Badge tone={row.status === 'published' ? 'success' : 'neutral'}>{row.status}</Badge> },
+    { key: 'published_at', header: t('admin.blog_posts.published'), render: (row) => row.published_at ?? '—' },
+    { key: 'updated_at', header: t('admin.blog_posts.updated'), render: (row) => <span title={row.updated_exact ?? undefined}>{row.updated_at}</span> },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('admin.blog_posts.actions'),
       render: (row) => (
         <span className="flex flex-wrap items-center gap-2">
           <PanelLink to={`/admin-dashboard/blog-posts/${encodeURIComponent(row.id)}/edit`}>{t('admin.blog_posts.edit')}</PanelLink>
@@ -111,7 +112,7 @@ export function BlogPostsPage() {
     <Page>
       <PageHeader
         title={t('admin.blog_posts.blog_posts')}
-        subtitle="Posts appear on the public blog at /en/blog once they are published."
+        subtitle={t('admin.blog_posts.posts_appear_on_the_public_blog_at_en')}
         actions={
           <span className="flex flex-wrap items-center gap-2">
             {meta?.blog_url ? <a href={meta.blog_url} target="_blank" rel="noreferrer"><Button type="button" variant="secondary">{t('admin.blog_posts.view_blog')}</Button></a> : null}
@@ -128,9 +129,9 @@ export function BlogPostsPage() {
               label={t('admin.blog_posts.status')}
               value={status}
               options={[
-                { value: '', label: 'Status' },
-                { value: 'draft', label: 'Draft' },
-                { value: 'published', label: 'Published' },
+                { value: '', label: t('admin.blog_posts.status') },
+                { value: 'draft', label: t('admin.blog_posts.draft') },
+                { value: 'published', label: t('admin.blog_posts.published') },
               ]}
               onChange={(value) => { setStatus(value); setPage(1); }}
             />
@@ -139,9 +140,9 @@ export function BlogPostsPage() {
                 label={t('admin.blog_posts.language')}
                 value={locale}
                 options={[
-                  { value: '', label: 'Language' },
-                  { value: 'en', label: 'English' },
-                  { value: 'ar', label: 'Arabic' },
+                  { value: '', label: t('admin.blog_posts.language') },
+                  { value: 'en', label: t('admin.blog_posts.english') },
+                  { value: 'ar', label: t('admin.blog_posts.arabic') },
                 ]}
                 onChange={(value) => { setLocale(value); setPage(1); }}
               />
@@ -149,7 +150,7 @@ export function BlogPostsPage() {
             <FilterSelect
               label={t('admin.blog_posts.category')}
               value={category}
-              options={[{ value: '', label: 'Category' }, ...(options?.categories ?? []).map((item) => ({ value: item.id, label: item.name }))]}
+              options={[{ value: '', label: t('admin.blog_posts.category') }, ...(options?.categories ?? []).map((item) => ({ value: item.id, label: item.name }))]}
               onChange={(value) => { setCategory(value); setPage(1); }}
             />
           </>
@@ -167,8 +168,8 @@ export function BlogPostsPage() {
           empty={
             <EmptyState
               icon={NewspaperIcon}
-              title={filtered ? 'No matching blog posts' : 'No blog posts yet'}
-              description={filtered ? 'Try a different search or filter.' : 'Posts appear on the public blog at /en/blog once they are published.'}
+              title={filtered ? t('admin.blog_posts.no_matching_blog_posts') : t('admin.blog_posts.no_blog_posts_yet')}
+              description={filtered ? t('admin.blog_posts.try_a_different_search_or_filter') : t('admin.blog_posts.posts_appear_on_the_public_blog_at_en')}
               actions={filtered ? undefined : <PanelLink to="/admin-dashboard/blog-posts/create"><Button type="button" variant="primary">{t('admin.blog_posts.write_your_first_post')}</Button></PanelLink>}
             />
           }

@@ -28,7 +28,7 @@ export function PatientSessionPage() {
 
   return (
     <Page>
-      <PageHeader title={t('physio.patients_patient_session_page.session')} subtitle="Opening the session…" />
+      <PageHeader title={t('physio.patients_patient_session_page.session')} subtitle={t('physio.patients_patient_session_page.opening_the_session')} />
     </Page>
   );
 }

@@ -1,3 +1,4 @@
+import { cn } from '@/lib/cn';
 import { Toaster as Sonner } from '@/components/ui/sonner';
 
 /**
@@ -14,8 +15,8 @@ export function Toaster() {
       toastOptions={{
         classNames: {
           toast: 'shadow-overlay!',
-          title: 'text-control font-semibold',
-          description: 'text-label text-muted-foreground!',
+          title: cn('text-control font-semibold'),
+          description: cn('text-label text-muted-foreground!'),
           success: 'border-success!',
           error: 'border-destructive!',
           warning: 'border-warning!',

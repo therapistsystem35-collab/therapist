@@ -6,8 +6,8 @@ export const ERROR_CODES = ['400', '401', '402', '403', '404', '405', '410', '41
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
 /**
- * Props of the error pages, built by App\Http\Errors\ErrorPageResponder (and by the SPA's
- * /errors/{code} route). Every URL comes from Laravel; the prerendered 5xx pages use root-relative ones.
+ * Props of the error pages, built by App\Http\Errors\ErrorPageResponder. Every URL comes from Laravel;
+ * the prerendered 5xx pages use root-relative ones.
  */
 export const errorPageSchema = z.object({
   code: z.enum(ERROR_CODES),

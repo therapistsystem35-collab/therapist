@@ -29,7 +29,7 @@ function PatientChrome({ shell }: { shell: ShellData }) {
       width="default"
       theme={theme}
       mobile="all"
-      homeLabel="Treatment"
+      homeLabel={t('portal.patient_shell.treatment')}
       relabel={relabelPatient}
       headerStart={
         <ShellLink href={shell.urls.dashboard} className="min-w-0 truncate text-control font-medium md:hidden">{t('patient.shell_patient_shell.theralink')}<span className="font-normal text-muted-foreground">{t('patient.shell_patient_shell.your_treatment_portal')}</span>

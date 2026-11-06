@@ -134,7 +134,7 @@ function spaDocumentResponses(): array
     return [
         'auth' => test()->get('/login'),
         'booking' => TestResponse::fromBaseResponse(app(SpaController::class)->booking()),
-        'public' => test()->get('/errors/404'),
+        'public' => TestResponse::fromBaseResponse(app(SpaController::class)->appointmentLink()),
         'admin' => test()->actingAs($admin)->get('/admin-dashboard'),
         'physio' => test()->actingAs($therapist)->get('/physio-dashboard'),
         'patient' => test()->actingAs($patientUser)->get('/patient-dashboard'),

@@ -11,11 +11,11 @@ use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Interface\IStrikeRepository;
-use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingOtpService;
 use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPhoneService;
+use App\Domains\Booking\Services\ReturningPatientMatcher;
 use App\Domains\Booking\Support\BookingFileNumber;
 use App\Domains\Booking\Support\BookingPatientName;
 use App\Domains\Booking\Support\BookingPhone;
@@ -43,7 +43,7 @@ final class SubmitBookingDetailsAction
         private readonly VerifyTurnstileTokenAction $turnstile,
         private readonly BookingOpenGate $gate,
         private readonly BookingPhoneService $phones,
-        private readonly IReturningPatientMatcher $matcher,
+        private readonly ReturningPatientMatcher $matcher,
         private readonly IStrikeRepository $strikes,
         private readonly BookingOtpService $otps,
         private readonly BookingPhoneLimits $limits,

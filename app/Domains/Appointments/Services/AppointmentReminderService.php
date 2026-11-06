@@ -8,7 +8,6 @@ use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Appointments\DTO\AppointmentWhatsAppMessage;
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
@@ -47,7 +46,7 @@ class AppointmentReminderService
         private readonly AdminSettingService $adminSettingService,
         private readonly AppointmentReminderEligibility $reminderEligibility,
         private readonly TherapistLocationService $therapistLocationService,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
         private readonly AppointmentWhatsAppMessageBuilder $messageBuilder,
     ) {}
 

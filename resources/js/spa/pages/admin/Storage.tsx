@@ -19,6 +19,7 @@ import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
+import type { PageMeta } from '../../lib/api/types';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
@@ -44,7 +45,7 @@ type StoragePayload = {
     at_limit_count: number;
     therapists: StorageRow[];
   };
-  meta: { total: number; per_page: number; current_page: number; has_more: boolean };
+  meta: PageMeta;
 };
 
 const QUOTA_PRESETS: Array<[number, string]> = [[1024, '1 GB'], [2048, '2 GB'], [5120, '5 GB'], [10240, '10 GB'], [20480, '20 GB']];
@@ -56,7 +57,7 @@ function statusTone(status: StorageRow['status']): BadgeTone {
 }
 
 export function StoragePage() {
-  usePageMeta({ title: 'Storage', breadcrumbs: [{ url: null, label: 'Storage' }] });
+  usePageMeta({ title: t('admin.storage.storage'), breadcrumbs: [{ url: null, label: t('admin.storage.storage') }] });
 
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -82,7 +83,7 @@ export function StoragePage() {
   const columns: DataTableColumn<StorageRow>[] = [
     {
       key: 'name',
-      header: 'Therapist',
+      header: t('admin.storage.therapist'),
       render: (row) => (
         <span className="flex items-center gap-3">
           <Avatar alt={row.name} fallback={row.initial} />
@@ -93,12 +94,12 @@ export function StoragePage() {
         </span>
       ),
     },
-    { key: 'file_count', header: 'Files', render: (row) => row.file_count.toLocaleString('en-US') },
-    { key: 'used_label', header: 'Used' },
-    { key: 'quota_label', header: 'Quota' },
+    { key: 'file_count', header: t('admin.storage.files'), render: (row) => row.file_count.toLocaleString('en-US') },
+    { key: 'used_label', header: t('admin.storage.used') },
+    { key: 'quota_label', header: t('admin.storage.quota') },
     {
       key: 'usage',
-      header: 'Usage',
+      header: t('admin.storage.usage'),
       render: (row) => (
         <span className="flex flex-col gap-1 min-w-0 w-full">
           <span>{row.used_percent_label}%</span>
@@ -118,12 +119,12 @@ export function StoragePage() {
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('admin.storage.status'),
       render: (row) => <Badge tone={statusTone(row.status)}>{row.status.toUpperCase()}</Badge>,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('admin.storage.actions'),
       render: (row) => (
         <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}`}>
           <Button type="button" variant="secondary" size="sm">{t('admin.storage.view')}</Button>
@@ -134,13 +135,13 @@ export function StoragePage() {
 
   return (
     <Page>
-      <PageHeader title={t('admin.storage.storage')} subtitle="Monitor file storage usage across all therapists." />
+      <PageHeader title={t('admin.storage.storage')} subtitle={t('admin.storage.monitor_file_storage_usage_across_all_therapists')} />
 
       {listFailed ? null : (
         <StatGrid>
-          <StatCard label={t('admin.storage.total_used')} value={data?.total_used_label ?? '0 B'} delta={`Across ${data?.total_therapists ?? 0} therapists`} icon={<Icon icon={ServerIcon} size="md" />} />
-          <StatCard label={t('admin.storage.near_limit')} value={String(data?.near_limit_count ?? 0)} delta="Utilization above 80%" tone="warning" />
-          <StatCard label={t('admin.storage.at_limit')} value={String(data?.at_limit_count ?? 0)} delta="Utilization above 95%" tone="danger" />
+          <StatCard label={t('admin.storage.total_used')} value={data?.total_used_label ?? '0 B'} delta={t('admin.storage.across_value_therapists', { value: data?.total_therapists ?? 0 })} icon={<Icon icon={ServerIcon} size="md" />} />
+          <StatCard label={t('admin.storage.near_limit')} value={String(data?.near_limit_count ?? 0)} delta={t('admin.storage.utilization_above_80')} tone="warning" />
+          <StatCard label={t('admin.storage.at_limit')} value={String(data?.at_limit_count ?? 0)} delta={t('admin.storage.utilization_above_95')} tone="danger" />
         </StatGrid>
       )}
 
@@ -176,7 +177,7 @@ export function StoragePage() {
         />
       ) : null}
 
-      <FormModal title={t('admin.storage.adjust_storage_quota')} subtitle="Therapist: " dialogId="adjust-storage-quota" open={false} onClose={() => undefined} size="narrow">
+      <FormModal title={t('admin.storage.adjust_storage_quota')} subtitle={t('admin.storage.therapist_2')} dialogId="adjust-storage-quota" open={false} onClose={() => undefined} size="narrow">
         <fieldset className="flex flex-col gap-4" disabled>
           <p>{t('admin.storage.current_quota')}<strong>{t('admin.storage.n0_mb')}</strong></p>
           <SettingsSection title={t('admin.storage.set_to')}>

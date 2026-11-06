@@ -270,7 +270,7 @@ it('only appended the booking notification types, no existing value renamed or r
 
 it('keeps calendar pending requests and online-booked flags on the feed the page reads', function (): void {
     $page = (string) file_get_contents(base_path('resources/js/spa/pages/physio/AppointmentsPage.tsx'));
-    $feed = (string) file_get_contents(base_path('app/Core/Spa/AppointmentCalendarFeed.php'));
+    $feed = (string) file_get_contents(base_path('app/Domains/Booking/Presentation/AppointmentCalendarFeed.php'));
     $detail = (string) file_get_contents(base_path('app/Core/Spa/AppointmentDetailPayload.php'));
 
     expect($page)->toContain('pending_request')

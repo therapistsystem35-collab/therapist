@@ -1,7 +1,6 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
 import { CheckIcon, CircleCheckIcon, ClipboardIcon, ClockIcon, EyeIcon, Icon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { SearchInput } from '@/components/common/SearchInput';
@@ -16,86 +15,29 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import { useDeleteTherapist, useSetTherapistActive, useTherapists, type TherapistFilters, type TherapistRow } from '../../lib/api/admin/therapists';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
-import type { PhoneCountryOption } from '../../lib/phone';
 import { TherapistCreateModal } from './TherapistCreateModal';
 import { t } from '@/lib/i18n/t';
 
-type PlanOption = { id: string; name: string };
-type Row = {
-  id: string;
-  name: string;
-  initials: string;
-  type: string;
-  phone_display: string;
-  email: string;
-  subscription: { label: string; variant: 'success' | 'danger' | 'neutral' };
-  is_active: boolean;
-};
-type List = {
-  data: Row[];
-  meta: { total: number; per_page: number; current_page: number; last_page: number };
-  stats: { total: number; active: number; expiring_soon: number };
-  plans: PlanOption[];
-  phone_countries: PhoneCountryOption[];
-};
 
-type Filters = { search: string; status: string; planId: string; ending: string; page: number };
-
-const EMPTY: Filters = { search: '', status: 'all', planId: '', ending: 'all', page: 1 };
+const EMPTY: TherapistFilters = { search: '', status: 'all', planId: '', ending: 'all', page: 1 };
 
 export function TherapistsPage() {
-  usePageMeta({ title: 'Therapists', breadcrumbs: [{ url: null, label: 'Therapists' }] });
+  usePageMeta({ title: t('admin.therapists.therapists'), breadcrumbs: [{ url: null, label: t('admin.therapists.therapists') }] });
 
-  const queryClient = useQueryClient();
   const [draft, setDraft] = useState(EMPTY);
   const [applied, setApplied] = useState(EMPTY);
   const [copied, setCopied] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
 
-  const list = useQuery({
-    queryKey: queryKeys.admin.therapists(applied),
-    queryFn: async () =>
-      (
-        await api.get<List>('/admin/therapists', {
-          params: {
-            page: applied.page,
-            search: applied.search,
-            status: applied.status,
-            plan_id: applied.planId || undefined,
-            ending_within: applied.ending,
-          },
-        })
-      ).data,
-  });
+  const list = useTherapists(applied);
 
-  const toggle = useMutation({
-    mutationFn: async (row: Row) => api.patch(`/admin/therapists/${encodeURIComponent(row.id)}/active`, { is_active: !row.is_active }),
-    onSuccess: (_data, row) => {
-      toast({ title: row.is_active ? 'Therapist deactivated' : 'Therapist activated', status: row.is_active ? 'warning' : 'success' });
-      void queryClient.invalidateQueries({ queryKey: ['admin', 'therapists'] });
-    },
-  });
+  const toggle = useSetTherapistActive();
 
-  const remove = useMutation({
-    mutationFn: async (id: string) => api.delete(`/admin/therapists/${encodeURIComponent(id)}`),
-    onSuccess: () => {
-      toast({ title: 'Therapist deleted', status: 'success' });
-      setPendingDelete(null);
-      setApplied((current) => ({ ...current, page: 1 }));
-      void queryClient.invalidateQueries({ queryKey: ['admin', 'therapists'] });
-    },
-    onError: (error) => {
-      const body = isAxiosError(error) ? firstError(error) : 'This therapist could not be deleted.';
-      toast({ title: 'Cannot delete therapist', body, status: 'danger' });
-      setPendingDelete(null);
-    },
-  });
+  const remove = useDeleteTherapist();
 
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
@@ -111,10 +53,10 @@ export function TherapistsPage() {
     }
   };
 
-  const columns: DataTableColumn<Row>[] = [
+  const columns: DataTableColumn<TherapistRow>[] = [
     {
       key: 'name',
-      header: 'Therapist Name',
+      header: t('admin.therapists.therapist_name'),
       render: (row) => {
         const href = `/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}`;
         return (
@@ -128,10 +70,10 @@ export function TherapistsPage() {
         );
       },
     },
-    { key: 'phone_display', header: 'Phone Number' },
+    { key: 'phone_display', header: t('admin.therapists.phone_number') },
     {
       key: 'email',
-      header: 'Email',
+      header: t('admin.therapists.email'),
       render: (row) => (
         <span className="flex items-center gap-2">
           <span title={row.email}>{row.email}</span>
@@ -140,8 +82,8 @@ export function TherapistsPage() {
             variant="ghost"
             size="sm"
             iconOnly
-            title={copied === row.email ? 'Copied' : 'Copy email'}
-            aria-label={copied === row.email ? `Copied ${row.email}` : `Copy ${row.email}`}
+            title={copied === row.email ? t('admin.therapists.copied') : t('admin.therapists.copy_email')}
+            aria-label={copied === row.email ? t('admin.therapists.copied_email', { email: row.email }) : t('admin.therapists.copy_email_2', { email: row.email })}
             icon={copied === row.email ? <Icon icon={CheckIcon} /> : <Icon icon={ClipboardIcon} />}
             onClick={() => void copyEmail(row.email)}
           />
@@ -150,19 +92,19 @@ export function TherapistsPage() {
     },
     {
       key: 'subscription',
-      header: 'Subscription',
+      header: t('admin.therapists.subscription'),
       render: (row) => <Badge tone={row.subscription.variant}>{row.subscription.label}</Badge>,
     },
     {
       key: 'is_active',
-      header: 'Active',
+      header: t('admin.therapists.active'),
       render: (row) => (
-        <Switch checked={row.is_active} disabled={toggle.isPending} label={row.is_active ? 'On' : 'Off'} onChange={() => toggle.mutate(row)} />
+        <Switch checked={row.is_active} disabled={toggle.isPending} label={row.is_active ? t('admin.therapists.on') : t('admin.therapists.off')} onChange={() => toggle.mutate({ id: row.id, active: !row.is_active })} />
       ),
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('admin.therapists.actions'),
       render: (row) => {
         const href = `/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}`;
         return (
@@ -179,12 +121,12 @@ export function TherapistsPage() {
 
   return (
     <Page>
-      <PageHeader title={t('admin.therapists.therapists')} subtitle="Manage therapist accounts, subscriptions, and platform access." />
+      <PageHeader title={t('admin.therapists.therapists')} subtitle={t('admin.therapists.manage_therapist_accounts_subscriptions_and_platform_access')} />
 
       <StatGrid>
-        <StatCard label={t('admin.therapists.total_therapists')} value={(stats?.total ?? 0).toLocaleString()} delta="All therapists on the platform" icon={<Icon icon={UsersIcon} size="md" />} />
-        <StatCard label={t('admin.therapists.active_therapists')} value={(stats?.active ?? 0).toLocaleString()} delta="Accounts currently active" tone="success" icon={<Icon icon={CircleCheckIcon} size="md" />} />
-        <StatCard label={t('admin.therapists.expiring_soon')} value={(stats?.expiring_soon ?? 0).toLocaleString()} delta="Subscriptions expiring within 30 days" tone="warning" icon={<Icon icon={ClockIcon} size="md" />} />
+        <StatCard label={t('admin.therapists.total_therapists')} value={(stats?.total ?? 0).toLocaleString()} delta={t('admin.therapists.all_therapists_on_the_platform')} icon={<Icon icon={UsersIcon} size="md" />} />
+        <StatCard label={t('admin.therapists.active_therapists')} value={(stats?.active ?? 0).toLocaleString()} delta={t('admin.therapists.accounts_currently_active')} tone="success" icon={<Icon icon={CircleCheckIcon} size="md" />} />
+        <StatCard label={t('admin.therapists.expiring_soon')} value={(stats?.expiring_soon ?? 0).toLocaleString()} delta={t('admin.therapists.subscriptions_expiring_within_30_days')} tone="warning" icon={<Icon icon={ClockIcon} size="md" />} />
       </StatGrid>
 
       <Toolbar
@@ -201,24 +143,24 @@ export function TherapistsPage() {
             <FilterSelect
               value={draft.status}
               options={[
-                { value: 'all', label: 'All account statuses' },
-                { value: 'active', label: 'Active' },
-                { value: 'suspended', label: 'Suspended' },
+                { value: 'all', label: t('admin.therapists.all_account_statuses') },
+                { value: 'active', label: t('admin.therapists.active') },
+                { value: 'suspended', label: t('admin.therapists.suspended') },
               ]}
               onChange={(value) => setDraft((current) => ({ ...current, status: value }))}
             />
             <FilterSelect
               value={draft.planId}
-              options={[{ value: '', label: 'All plans' }, ...(list.data?.plans ?? []).map((plan) => ({ value: plan.id, label: plan.name }))]}
+              options={[{ value: '', label: t('admin.therapists.all_plans') }, ...(list.data?.plans ?? []).map((plan) => ({ value: plan.id, label: plan.name }))]}
               onChange={(value) => setDraft((current) => ({ ...current, planId: value }))}
             />
             <FilterSelect
               value={draft.ending}
               options={[
-                { value: 'all', label: 'Any time' },
-                { value: 'today', label: 'Ends today' },
-                { value: 'week', label: 'Ends this week' },
-                { value: 'month', label: 'Ends this month' },
+                { value: 'all', label: t('admin.therapists.any_time') },
+                { value: 'today', label: t('admin.therapists.ends_today') },
+                { value: 'week', label: t('admin.therapists.ends_this_week') },
+                { value: 'month', label: t('admin.therapists.ends_this_month') },
               ]}
               onChange={(value) => setDraft((current) => ({ ...current, ending: value }))}
             />
@@ -238,13 +180,17 @@ export function TherapistsPage() {
         }
       />
 
-      <DataTable
-        columns={columns}
-        rows={rows}
-        loading={list.isFetching || toggle.isPending}
-        empty={<EmptyState size="compact" icon={UsersIcon} title={t('admin.therapists.no_therapists_found')} description={t('admin.therapists.try_adjusting_your_filters_or_add_a_new')} />}
-        rowKey={(row) => row.id}
-      />
+      {list.isError && list.data === undefined ? (
+        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={rows}
+          loading={list.isFetching || toggle.isPending}
+          empty={<EmptyState size="compact" icon={UsersIcon} title={t('admin.therapists.no_therapists_found')} description={t('admin.therapists.try_adjusting_your_filters_or_add_a_new')} />}
+          rowKey={(row) => row.id}
+        />
+      )}
 
       {meta !== undefined ? (
         <Pagination
@@ -267,23 +213,29 @@ export function TherapistsPage() {
         onCreated={() => {
           setCreateOpen(false);
           setApplied((current) => ({ ...current, page: 1 }));
-          void queryClient.invalidateQueries({ queryKey: ['admin', 'therapists'] });
         }}
       />
 
       <ConfirmModal
         title={t('admin.therapists.delete_therapist')}
-        subtitle="This cannot be undone."
+        subtitle={t('admin.therapists.this_cannot_be_undone')}
         dialogId="delete-therapist"
         open={pendingDelete !== null}
         locked={remove.isPending}
         onClose={() => {
           if (!remove.isPending) setPendingDelete(null);
         }}
-        onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)}
-        confirmLabel="Delete therapist"
+        onConfirm={() => {
+          if (pendingDelete) {
+            remove.mutate(pendingDelete.id, {
+              onSuccess: () => setApplied((current) => ({ ...current, page: 1 })),
+              onSettled: () => setPendingDelete(null),
+            });
+          }
+        }}
+        confirmLabel={t('admin.therapists.delete_therapist_2')}
         busy={remove.isPending}
-        busyLabel="Deleting…"
+        busyLabel={t('admin.therapists.deleting')}
         confirmDisabled={remove.isPending}
         variant="danger"
         body={
@@ -292,14 +244,4 @@ export function TherapistsPage() {
       />
     </Page>
   );
-}
-
-function firstError(error: unknown): string {
-  if (!isAxiosError(error)) return 'This therapist could not be deleted.';
-  const bag = error.response?.data?.errors;
-  if (bag && typeof bag === 'object') {
-    const first = Object.values(bag as Record<string, string[]>)[0]?.[0];
-    if (typeof first === 'string') return first;
-  }
-  return String(error.response?.data?.message ?? 'This therapist could not be deleted.');
 }

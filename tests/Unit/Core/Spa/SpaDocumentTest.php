@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 use App\Core\Spa\DTO\SpaDocumentData;
 use App\Core\Spa\SpaDocument;
+use App\Core\Spa\SpaHost;
 use Illuminate\Foundation\Vite;
 use Illuminate\Support\Facades\File;
 
 /**
- * @param  array<string, string>  $built  template name => html written to the built folder
+ * @param  string|null  $built  html written as the built template
  * @return array{built: string, source: string}
  */
-function spaDocumentUnitDirectories(array $built = []): array
+function spaDocumentUnitDirectories(?string $built = null): array
 {
     $root = sys_get_temp_dir().'/spa-document-'.bin2hex(random_bytes(6));
     $directories = ['built' => $root.'/built', 'source' => $root.'/source'];
@@ -19,10 +20,10 @@ function spaDocumentUnitDirectories(array $built = []): array
     File::ensureDirectoryExists($directories['built']);
     File::ensureDirectoryExists($directories['source']);
 
-    File::put($directories['source'].'/app.html', '<html <!--app-html-attrs-->><head><script id="boot"><!--app-boot--></script><!--app-head--></head><body <!--app-body-attrs-->><script type="application/json" id="app-bootstrap"><!--app-data--></script><div id="root"><!--app-body--></div></body></html>');
+    File::put($directories['source'].'/document.html', '<html <!--app-html-attrs-->><head><script id="boot"><!--app-boot--></script><!--app-head--></head><body <!--app-body-attrs-->><script type="application/json" id="app-bootstrap"><!--app-data--></script><div id="root"><!--app-body--></div></body></html>');
 
-    foreach ($built as $name => $html) {
-        File::put($directories['built'].'/'.$name.'.html', $html);
+    if ($built !== null) {
+        File::put($directories['built'].'/document.html', $built);
     }
 
     test()->spaDocumentRoot = $root;
@@ -56,10 +57,10 @@ afterEach(function (): void {
 });
 
 test('attributes and the title are escaped', function (): void {
-    $directories = spaDocumentUnitDirectories(['app' => '<html <!--app-html-attrs-->><head><!--app-head--></head><body <!--app-body-attrs-->><script type="application/json" id="app-bootstrap"><!--app-data--></script></body></html>']);
+    $directories = spaDocumentUnitDirectories('<html <!--app-html-attrs-->><head><!--app-head--></head><body <!--app-body-attrs-->><script type="application/json" id="app-bootstrap"><!--app-data--></script></body></html>');
     $document = new SpaDocument(app(Vite::class), $directories['built'], $directories['source']);
 
-    $html = (string) $document->render('app', spaDocumentUnitData('A "quoted" <title>', 'x" onload="alert(1)'))->getContent();
+    $html = (string) $document->render(SpaHost::App, spaDocumentUnitData('A "quoted" <title>', 'x" onload="alert(1)'))->getContent();
 
     expect($html)->toContain('<html lang="en" dir="ltr" data-portal="physio" data-theme="colored">')
         ->and($html)->toContain('<title>A &quot;quoted&quot; &lt;title&gt;</title>')
@@ -68,17 +69,17 @@ test('attributes and the title are escaped', function (): void {
 });
 
 test('the built template is used when it exists', function (): void {
-    $directories = spaDocumentUnitDirectories(['app' => '<html <!--app-html-attrs-->><head><script>built()</script><!--app-head--></head><body <!--app-body-attrs-->></body></html>']);
+    $directories = spaDocumentUnitDirectories('<html <!--app-html-attrs-->><head><script>built()</script><!--app-head--></head><body <!--app-body-attrs-->></body></html>');
     $document = new SpaDocument(app(Vite::class), $directories['built'], $directories['source']);
 
-    expect((string) $document->render('app', spaDocumentUnitData())->getContent())->toContain('built()');
+    expect((string) $document->render(SpaHost::App, spaDocumentUnitData())->getContent())->toContain('built()');
 });
 
 test('a missing build falls back to the source template outside production', function (): void {
     $directories = spaDocumentUnitDirectories();
     $document = new SpaDocument(app(Vite::class), $directories['built'], $directories['source']);
 
-    $response = $document->render('app', spaDocumentUnitData(), 404);
+    $response = $document->render(SpaHost::App, spaDocumentUnitData(), 404);
 
     expect($response->getStatusCode())->toBe(404)
         ->and($response->headers->get('Content-Type'))->toBe('text/html; charset=UTF-8')
@@ -92,27 +93,32 @@ test('a missing build throws in production', function (): void {
     app()->detectEnvironment(static fn (): string => 'production');
 
     try {
-        expect(fn () => $document->render('app', spaDocumentUnitData()))
+        expect(fn () => $document->render(SpaHost::App, spaDocumentUnitData()))
             ->toThrow(RuntimeException::class, 'is missing');
     } finally {
         app()->detectEnvironment(static fn (): string => 'testing');
     }
 });
 
-test('an unknown template is refused', function (): void {
-    $directories = spaDocumentUnitDirectories();
+test('every host fills the one template, with its own meta tags first in the head', function (): void {
+    $directories = spaDocumentUnitDirectories('<html <!--app-html-attrs-->><head><!--app-head--></head><body <!--app-body-attrs-->></body></html>');
     $document = new SpaDocument(app(Vite::class), $directories['built'], $directories['source']);
+    $head = static fn (SpaHost $host): string => (string) $document->render($host, spaDocumentUnitData())->getContent();
+    $noindex = '<head><meta name="robots" content="noindex, nofollow">';
 
-    expect(fn () => $document->render('../secrets', spaDocumentUnitData()))
-        ->toThrow(InvalidArgumentException::class);
+    expect($head(SpaHost::App))->toContain('<head><title>')->not->toContain('robots')
+        ->and($head(SpaHost::Site))->not->toContain('robots')
+        ->and($head(SpaHost::Auth))->toContain($noindex)->not->toContain('referrer')
+        ->and($head(SpaHost::Booking))->toContain($noindex)
+        ->and($head(SpaHost::Public))->toContain($noindex."\n    ".'<meta name="referrer" content="no-referrer">');
 });
 
 test('every script without a nonce gets the request nonce, and existing nonces stay', function (): void {
-    $directories = spaDocumentUnitDirectories(['app' => '<html <!--app-html-attrs-->><head><script>a()</script><SCRIPT type="module">b()</SCRIPT><script nonce="kept">c()</script><!--app-head--></head><body <!--app-body-attrs-->><script type="application/json" id="app-bootstrap"><!--app-data--></script></body></html>']);
+    $directories = spaDocumentUnitDirectories('<html <!--app-html-attrs-->><head><script>a()</script><SCRIPT type="module">b()</SCRIPT><script nonce="kept">c()</script><!--app-head--></head><body <!--app-body-attrs-->><script type="application/json" id="app-bootstrap"><!--app-data--></script></body></html>');
     $nonce = app(Vite::class)->useCspNonce();
     $document = new SpaDocument(app(Vite::class), $directories['built'], $directories['source']);
 
-    $html = (string) $document->render('app', spaDocumentUnitData())->getContent();
+    $html = (string) $document->render(SpaHost::App, spaDocumentUnitData())->getContent();
 
     expect($html)->toContain('<script nonce="'.$nonce.'">a()')
         ->and($html)->toContain('<script nonce="'.$nonce.'" type="module">b()')
@@ -121,7 +127,7 @@ test('every script without a nonce gets the request nonce, and existing nonces s
 });
 
 test('the bootstrap json escapes markup and carries portal and theme', function (): void {
-    $directories = spaDocumentUnitDirectories(['app' => '<html <!--app-html-attrs-->><head><!--app-head--></head><body <!--app-body-attrs-->><script type="application/json" id="app-bootstrap"><!--app-data--></script></body></html>']);
+    $directories = spaDocumentUnitDirectories('<html <!--app-html-attrs-->><head><!--app-head--></head><body <!--app-body-attrs-->><script type="application/json" id="app-bootstrap"><!--app-data--></script></body></html>');
     $document = new SpaDocument(app(Vite::class), $directories['built'], $directories['source']);
     $data = new SpaDocumentData(
         lang: 'en',
@@ -136,7 +142,7 @@ test('the bootstrap json escapes markup and carries portal and theme', function 
         document: ['loopbackRedirect' => true],
     );
 
-    $html = (string) $document->render('app', $data)->getContent();
+    $html = (string) $document->render(SpaHost::App, $data)->getContent();
 
     preg_match('#id="app-bootstrap">(.*?)</script>#s', $html, $match);
 

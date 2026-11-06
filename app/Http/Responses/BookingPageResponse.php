@@ -17,11 +17,11 @@ use Illuminate\Http\Response;
 final class BookingPageResponse
 {
     /**
-     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $props  the screen presenter's plain JSON props
      */
-    public static function make(BookingScreen $screen, array $data, int $status = 200): Response|JsonResponse
+    public static function make(BookingScreen $screen, array $props, int $status = 200): Response|JsonResponse
     {
-        $payload = BookingScreenData::payload($screen, $data);
+        $payload = BookingScreenData::payload($screen, $props);
 
         if (request()->expectsJson()) {
             return response()->json($payload, $status);

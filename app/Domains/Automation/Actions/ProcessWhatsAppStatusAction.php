@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Automation\Actions;
 
 use App\Domains\Automation\Events\WhatsAppMessageFailed;
-use App\Domains\Automation\Interface\Repositories\IWhatsAppMessageRepository;
 use App\Domains\Automation\Models\WhatsAppMessage;
+use App\Domains\Automation\Repositories\WhatsAppMessageRepository;
 use Carbon\CarbonImmutable;
 
 /**
@@ -15,7 +15,7 @@ use Carbon\CarbonImmutable;
  */
 final class ProcessWhatsAppStatusAction
 {
-    public function __construct(private readonly IWhatsAppMessageRepository $messages) {}
+    public function __construct(private readonly WhatsAppMessageRepository $messages) {}
 
     public function execute(string $providerMessageId, string $status, int $timestamp, ?string $errorCode, ?string $errorTitle): void
     {

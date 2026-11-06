@@ -33,6 +33,9 @@ return [
         'log_in' => 'Log in',
         'set_up_your_account' => 'Set up your account',
         'activate_account' => 'Activate account',
+        'recovery_code' => 'Recovery code',
+        'use_an_authentication_code' => 'Use an authentication code',
+        'use_a_recovery_code' => 'Use a recovery code',
     ],
     'auth_screen' => [
 
@@ -47,6 +50,11 @@ return [
         'email_or_phone_number_961' => 'Email or phone number (+961...)',
         'password' => 'Password',
         'forgot_password' => 'Forgot password?',
+        'hide_password' => 'Hide password',
+        'show_password' => 'Show password',
+        'hide' => 'Hide',
+        'show' => 'Show',
+        'signing_in' => 'Signing in…',
     ],
     'shell_auth_layout' => [
         'theralink_logo' => 'TheraLink Logo',

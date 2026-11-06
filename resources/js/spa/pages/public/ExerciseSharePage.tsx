@@ -6,7 +6,7 @@ import { Card } from '@/components/common/Card';
 import { MediaCard } from '@/components/common/MediaCard';
 import { spaConfig } from '../../lib/spaConfig';
 import { PublicShell } from '../../shells/PublicLayout';
-import { ErrorPage } from './ErrorPage';
+import { NotFoundPage } from '../shared/RouteErrorPage';
 import { t } from '@/lib/i18n/t';
 
 type Payload = {
@@ -50,8 +50,9 @@ export function ExerciseSharePage(): ReactNode {
     return null;
   }
 
+  // Revoked after this page loaded; an unknown token never gets here (ExerciseShareController answers 404).
   if (payload.found !== true) {
-    return <ErrorPage code="404" />;
+    return <NotFoundPage fullPage />;
   }
 
   const steps = payload.steps ?? [];

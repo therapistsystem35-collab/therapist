@@ -13,7 +13,7 @@ use App\Domains\Booking\DTO\ManageCancelResult;
 use App\Domains\Booking\DTO\ManageLinkView;
 use App\Domains\Booking\Events\AppointmentCancelledByPatient;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
-use App\Domains\Booking\Interface\Services\IBookingLockService;
+use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingManageLinkService;
 use App\Domains\Booking\Services\BookingPortalService;
 use App\Domains\Booking\Support\BookingRateLimits;
@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\DB;
 final class CancelAppointmentByPatientAction
 {
     public function __construct(
-        private readonly IBookingLockService $lock,
+        private readonly BookingLockService $lock,
         private readonly IBookingRequestRepository $requests,
         private readonly BookingManageLinkService $links,
         private readonly BookingPortalService $portal,

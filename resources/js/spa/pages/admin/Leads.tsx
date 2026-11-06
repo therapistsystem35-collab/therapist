@@ -1,3 +1,4 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
 import { Icon, PencilIcon, PhoneOutgoingIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,6 +23,7 @@ import { Pagination } from '@/components/common/Pagination';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
+import type { NumberedPageMeta } from '../../lib/api/types';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
@@ -53,7 +55,7 @@ type Payload = {
     phone_countries: PhoneCountryOption[];
     filters: { has_active_filters: boolean };
   };
-  meta: { current_page: number; last_page: number; per_page: number; total: number };
+  meta: NumberedPageMeta;
 };
 type LeadFields = {
   name: string;
@@ -105,7 +107,7 @@ function badgeTone(badge: string): BadgeTone {
 }
 
 export function LeadsPage() {
-  usePageMeta({ title: 'Leads', breadcrumbs: [{ url: null, label: 'Leads' }] });
+  usePageMeta({ title: t('admin.leads.leads'), breadcrumbs: [{ url: null, label: t('admin.leads.leads') }] });
   const queryClient = useQueryClient();
   const [draftSearch, setDraftSearch] = useState('');
   const [draftStatus, setDraftStatus] = useState('all');
@@ -179,33 +181,33 @@ export function LeadsPage() {
   const create = useMutation({
     mutationFn: async () => (await api.post('/admin/leads', payloadOf(createFields))).data,
     onSuccess: (body) => {
-      toast({ title: body.message ?? 'Lead created', status: 'success' });
+      toast({ title: body.message ?? t('admin.leads.lead_created'), status: 'success' });
       setCreateOpen(false);
       setPage(1);
       refresh();
     },
-    onError: (error) => toast({ title: 'Could not create lead', body: messageOf(error, 'An unexpected error occurred while creating the lead. Please try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.leads.could_not_create_lead'), body: messageOf(error, 'An unexpected error occurred while creating the lead. Please try again.'), status: 'danger' }),
   });
 
   const update = useMutation({
     mutationFn: async () => (await api.put(`/admin/leads/${editing?.id}`, payloadOf(editFields))).data,
     onSuccess: (body) => {
-      toast({ title: body.message ?? 'Lead updated', status: 'success' });
+      toast({ title: body.message ?? t('admin.leads.lead_updated'), status: 'success' });
       setEditing(null);
       refresh();
     },
-    onError: (error) => toast({ title: 'Could not update lead', body: messageOf(error, 'An unexpected error occurred while updating the lead. Please try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.leads.could_not_update_lead'), body: messageOf(error, 'An unexpected error occurred while updating the lead. Please try again.'), status: 'danger' }),
   });
 
   const remove = useMutation({
     mutationFn: async (id: string) => (await api.delete(`/admin/leads/${id}`)).data,
     onSuccess: (body) => {
-      toast({ title: body.message ?? 'Lead deleted', status: 'success' });
+      toast({ title: body.message ?? t('admin.leads.lead_deleted'), status: 'success' });
       setDeleting(null);
       setPage(1);
       refresh();
     },
-    onError: (error) => toast({ title: 'Could not delete lead', body: messageOf(error, 'That lead is no longer available.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.leads.could_not_delete_lead'), body: messageOf(error, 'That lead is no longer available.'), status: 'danger' }),
   });
 
   const summary = `${total.toLocaleString('en-US')} ${total === 1 ? 'lead' : 'leads'}${search !== '' ? ` matching “${search}”` : ''}${filtered ? ' with active filters' : ''}`;
@@ -213,7 +215,7 @@ export function LeadsPage() {
   const columns: DataTableColumn<Row>[] = [
     {
       key: 'name',
-      header: 'Name',
+      header: t('admin.leads.name'),
       render: (row) => (
         <span className="flex min-w-0 flex-col gap-1">
           <strong>{row.name}</strong>
@@ -221,29 +223,29 @@ export function LeadsPage() {
         </span>
       ),
     },
-    { key: 'phone_display', header: 'Phone' },
+    { key: 'phone_display', header: t('admin.leads.phone') },
     {
       key: 'status',
-      header: 'Status',
+      header: t('admin.leads.status'),
       render: (row) => <Badge tone={badgeTone(row.badge)}>{row.status_label}</Badge>,
     },
     {
       key: 'follow_up',
-      header: 'Follow-up',
+      header: t('admin.leads.follow_up'),
       render: (row) => (row.follow_up_label ? <Badge tone={row.overdue ? 'danger' : 'neutral'}>{row.follow_up_label}</Badge> : '—'),
     },
     {
       key: 'notes',
-      header: 'Notes',
+      header: t('admin.leads.notes'),
       render: (row) => (row.notes_preview ? <span title={row.notes}>{row.notes_preview}</span> : '—'),
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('admin.leads.actions'),
       render: (row) => (
-        <span className="flex items-center gap-2" role="group" aria-label={`Actions for ${row.name}`}>
-          <Button variant="ghost" type="button" size="sm" iconOnly icon={<Icon icon={PencilIcon} />} aria-label={`Edit ${row.name}`} onClick={() => setEditing(row)} />
-          <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={Trash2Icon} />} aria-label={`Delete ${row.name}`} onClick={() => setDeleting(row)} />
+        <span className="flex items-center gap-2" role="group" aria-label={t('admin.leads.actions_for_name', { name: row.name })}>
+          <Button variant="ghost" type="button" size="sm" iconOnly icon={<Icon icon={PencilIcon} />} aria-label={t('admin.leads.edit_name', { name: row.name })} onClick={() => setEditing(row)} />
+          <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={Trash2Icon} />} aria-label={t('admin.leads.delete_name', { name: row.name })} onClick={() => setDeleting(row)} />
         </span>
       ),
     },
@@ -253,7 +255,7 @@ export function LeadsPage() {
     <Page>
       <PageHeader
         title={t('admin.leads.leads')}
-        subtitle="Track therapists to follow up about subscribing."
+        subtitle={t('admin.leads.track_therapists_to_follow_up_about_subscribing')}
         actions={
           <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.leads.add_lead')}</Button>
         }
@@ -266,13 +268,13 @@ export function LeadsPage() {
             <FilterSelect
               label={t('admin.leads.status')}
               value={draftStatus}
-              options={[{ value: 'all', label: 'All statuses' }, ...statusOptions]}
+              options={[{ value: 'all', label: t('admin.leads.all_statuses') }, ...statusOptions]}
               onChange={setDraftStatus}
             />
             <FilterSelect
               label={t('admin.leads.source')}
               value={draftSource}
-              options={[{ value: 'all', label: 'All sources' }, ...sourceOptions]}
+              options={[{ value: 'all', label: t('admin.leads.all_sources') }, ...sourceOptions]}
               onChange={setDraftSource}
             />
             <Checkbox id="leads-overdue" checked={draftOverdue} onCheckedChange={(checked) => setDraftOverdue(checked)} label={t('admin.leads.overdue_only')} />
@@ -284,24 +286,28 @@ export function LeadsPage() {
 
       <p aria-live="polite">{summary}</p>
 
-      <DataTable
-        columns={columns}
-        rows={rows}
-        rowKey={(row) => row.id}
-        loading={query.isFetching}
-        empty={
-          <EmptyState
-            icon={PhoneOutgoingIcon}
-            title={filtered ? 'No leads match your filters.' : 'Nothing here yet'}
-            description={filtered
-              ? 'Try adjusting your filters or clear them to see all leads.'
-              : 'Add therapists you have talked to or have phone numbers for, then follow up about subscribing.'}
-            actions={filtered ? undefined : (
-              <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.leads.add_your_first_lead')}</Button>
-            )}
-          />
-        }
-      />
+      {query.isError && query.data === undefined ? (
+        <ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          loading={query.isFetching}
+          empty={
+            <EmptyState
+              icon={PhoneOutgoingIcon}
+              title={filtered ? t('admin.leads.no_leads_match_your_filters') : t('admin.leads.nothing_here_yet')}
+              description={filtered
+                ? t('admin.leads.try_adjusting_your_filters_or_clear_them_to')
+                : t('admin.leads.add_therapists_you_have_talked_to_or_have')}
+              actions={filtered ? undefined : (
+                <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.leads.add_your_first_lead')}</Button>
+              )}
+            />
+          }
+        />
+      )}
 
       {rows.length > 0 && meta ? (
         <Pagination
@@ -320,13 +326,13 @@ export function LeadsPage() {
 
       <FormModal
         title={t('admin.leads.add_lead')}
-        subtitle="Track a therapist you have spoken to or have a phone number for."
+        subtitle={t('admin.leads.track_a_therapist_you_have_spoken_to_or')}
         dialogId="create-lead-modal"
         open={createOpen}
         locked={create.isPending}
         busy={create.isPending}
-        busyLabel="Adding…"
-        submitLabel="Add lead"
+        busyLabel={t('admin.leads.adding')}
+        submitLabel={t('admin.leads.add_lead')}
         onClose={() => { if (!create.isPending) setCreateOpen(false); }}
         onSubmit={() => create.mutate()}
       >
@@ -335,13 +341,13 @@ export function LeadsPage() {
 
       <FormModal
         title={t('admin.leads.edit_lead')}
-        subtitle="Update contact details, status, and follow-up information."
+        subtitle={t('admin.leads.update_contact_details_status_and_follow_up_information')}
         dialogId="edit-lead-modal"
         open={editing !== null}
         locked={update.isPending}
         busy={update.isPending}
-        busyLabel="Saving…"
-        submitLabel="Save changes"
+        busyLabel={t('admin.leads.saving')}
+        submitLabel={t('admin.leads.save_changes')}
         onClose={() => { if (!update.isPending) setEditing(null); }}
         onSubmit={() => update.mutate()}
       >
@@ -350,19 +356,19 @@ export function LeadsPage() {
 
       <ConfirmModal
         title={t('admin.leads.delete_lead')}
-        subtitle="Remove this outreach record permanently."
+        subtitle={t('admin.leads.remove_this_outreach_record_permanently')}
         dialogId="delete-lead-modal"
         open={deleting !== null}
         locked={remove.isPending}
         onClose={() => { if (!remove.isPending) setDeleting(null); }}
         onConfirm={() => deleting && remove.mutate(deleting.id)}
-        confirmLabel="Delete lead"
+        confirmLabel={t('admin.leads.delete_lead_2')}
         busy={remove.isPending}
-        busyLabel="Deleting…"
+        busyLabel={t('admin.leads.deleting')}
         confirmDisabled={remove.isPending}
         variant="danger"
       >
-        <p>{t('admin.leads.are_you_sure_you_want_to_delete')}<strong>{deleting?.name || 'this lead'}</strong>?</p>
+        <p>{t('admin.leads.are_you_sure_you_want_to_delete')}<strong>{deleting?.name || t('admin.leads.this_lead')}</strong>?</p>
         <p>{t('admin.leads.this_only_removes_the_lead_record_it_does')}</p>
       </ConfirmModal>
     </Page>
@@ -393,7 +399,7 @@ function LeadForm({
       <Field id={`${idPrefix}-name`} label={t('admin.leads.name')} required error={firstError(error, 'name')}>
         <Input id={`${idPrefix}-name`} name="name" type="text" invalid={firstError(error, 'name') !== ''} placeholder={t('admin.leads.dr_jane_smith')} required minLength={1} maxLength={255} autoComplete="name" value={fields.name} onChange={(event) => setFields({ ...fields, name: event.target.value })} />
       </Field>
-      <Field id={`${idPrefix}-phone`} label={t('admin.leads.phone')} required hint="E.164, e.g. +96170123456" error={firstError(error, 'phone')}>
+      <Field id={`${idPrefix}-phone`} label={t('admin.leads.phone')} required hint={t('admin.leads.e_164_e_g_96170123456')} error={firstError(error, 'phone')}>
         {phoneAsInput ? (
           <Input id={`${idPrefix}-phone`} name="phone" type="tel" invalid={firstError(error, 'phone') !== ''} required pattern="\+[1-9]\d{6,14}" value={fields.phone} onChange={(event) => setFields({ ...fields, phone: event.target.value })} />
         ) : (
@@ -405,16 +411,16 @@ function LeadForm({
           {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </Select>
       </Field>
-      <Field id={`${idPrefix}-source`} label={t('admin.leads.source')} hint="Optional" error={firstError(error, 'source')}>
+      <Field id={`${idPrefix}-source`} label={t('admin.leads.source')} hint={t('admin.leads.optional')} error={firstError(error, 'source')}>
         <Select id={`${idPrefix}-source`} name="source" value={fields.source} onChange={(event) => setFields({ ...fields, source: event.target.value })}>
           <option value="">{t('admin.leads.not_specified')}</option>
           {sourceOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </Select>
       </Field>
-      <Field id={`${idPrefix}-follow-up`} label={t('admin.leads.follow_up_date')} hint="Optional" error={firstError(error, 'follow_up_date')}>
+      <Field id={`${idPrefix}-follow-up`} label={t('admin.leads.follow_up_date')} hint={t('admin.leads.optional')} error={firstError(error, 'follow_up_date')}>
         <DatePicker id={`${idPrefix}-follow-up`} name="follow_up_date" invalid={firstError(error, 'follow_up_date') !== ''} value={fields.follow_up_date} onChange={(value) => setFields({ ...fields, follow_up_date: value })} />
       </Field>
-      <Field id={`${idPrefix}-notes`} label={t('admin.leads.notes')} hint="Optional" error={firstError(error, 'notes')}>
+      <Field id={`${idPrefix}-notes`} label={t('admin.leads.notes')} hint={t('admin.leads.optional')} error={firstError(error, 'notes')}>
         <Textarea id={`${idPrefix}-notes`} name="notes" rows={3} maxLength={5000} placeholder={t('admin.leads.conversation_summary_next_steps')} value={fields.notes} onChange={(event) => setFields({ ...fields, notes: event.target.value })} />
       </Field>
     </div>

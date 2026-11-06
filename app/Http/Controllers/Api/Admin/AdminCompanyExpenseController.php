@@ -16,8 +16,8 @@ use App\Domains\CompanyExpenses\DTO\CompanyExpenseFilterData;
 use App\Domains\CompanyExpenses\DTO\ExpenseCategoryData;
 use App\Domains\CompanyExpenses\Models\CompanyExpense;
 use App\Domains\CompanyExpenses\Models\ExpenseCategory;
-use App\Domains\CompanyExpenses\Repositories\Contracts\ICompanyExpenseRepository;
-use App\Domains\CompanyExpenses\Repositories\Contracts\IExpenseCategoryRepository;
+use App\Domains\CompanyExpenses\Repositories\CompanyExpenseRepository;
+use App\Domains\CompanyExpenses\Repositories\ExpenseCategoryRepository;
 use App\Domains\CompanyExpenses\Support\CompanyExpenseDateWindow;
 use App\Domains\Finance\Support\CurrencyFormatter;
 use Closure;
@@ -36,8 +36,8 @@ final class AdminCompanyExpenseController extends Controller
     private const int PER_PAGE = 10;
 
     public function __construct(
-        private readonly ICompanyExpenseRepository $expenses,
-        private readonly IExpenseCategoryRepository $categories,
+        private readonly CompanyExpenseRepository $expenses,
+        private readonly ExpenseCategoryRepository $categories,
         private readonly CreateCompanyExpenseAction $createExpense,
         private readonly UpdateCompanyExpenseAction $updateExpense,
         private readonly DeleteCompanyExpenseAction $deleteExpense,

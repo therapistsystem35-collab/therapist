@@ -1,3 +1,4 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { Text } from '@/components/common/Text';
 import { Textarea } from '@/components/common/Textarea';
 import { Select } from '@/components/common/Select';
@@ -153,11 +154,11 @@ export function CaseDetailPage() {
 
   const data = detail.data;
   usePageMeta({
-    title: data?.title ?? 'Case',
+    title: data?.title ?? t('physio.patients_case_detail_page.case'),
     breadcrumbs: [
-      { url: '/physio-dashboard/patients', label: 'Patients' },
-      { url: data?.links.profile ?? null, label: data?.patient_name || 'Patient' },
-      { url: null, label: data?.title || 'Case' },
+      { url: '/physio-dashboard/patients', label: t('physio.patients_case_detail_page.patients') },
+      { url: data?.links.profile ?? null, label: data?.patient_name || t('physio.patients_case_detail_page.patient') },
+      { url: null, label: data?.title || t('physio.patients_case_detail_page.case') },
     ],
   });
 
@@ -234,7 +235,7 @@ export function CaseDetailPage() {
   if (!data) {
     return (
       <Page>
-        <Text tone="muted">{detail.isError ? 'This case could not be opened.' : 'Loading case…'}</Text>
+        {detail.isError ? <ErrorState onRetry={() => void detail.refetch()} retrying={detail.isFetching} /> : <Text tone="muted">{t('physio.patients_case_detail_page.loading_case')}</Text>}
       </Page>
     );
   }
@@ -248,9 +249,9 @@ export function CaseDetailPage() {
           label={t('physio.patients_case_detail_page.patient_record')}
           current="case"
           tabs={[
-            { id: 'overview', label: 'Overview', to: data.links.profile },
-            { id: 'case', label: 'Case', to: `/physio-dashboard/patients/case?patient_id=${encodeURIComponent(patientId)}&case_id=${encodeURIComponent(caseId)}` },
-            { id: 'files', label: 'Files', to: data.links.documents },
+            { id: 'overview', label: t('physio.patients_case_detail_page.overview'), to: data.links.profile },
+            { id: 'case', label: t('physio.patients_case_detail_page.case'), to: `/physio-dashboard/patients/case?patient_id=${encodeURIComponent(patientId)}&case_id=${encodeURIComponent(caseId)}` },
+            { id: 'files', label: t('physio.patients_case_detail_page.files'), to: data.links.documents },
           ]}
         />
 
@@ -289,9 +290,9 @@ export function CaseDetailPage() {
           value={tab}
           onChange={(id) => setTab(id as 'main' | 'sessions' | 'assessments')}
           tabs={[
-            { id: 'main', label: 'Main' },
-            { id: 'sessions', label: 'Sessions', hint: data.sessions.length ? String(data.sessions.length) : undefined },
-            { id: 'assessments', label: 'Assessments', hint: data.assessments.length ? String(data.assessments.length) : undefined },
+            { id: 'main', label: t('physio.patients_case_detail_page.main') },
+            { id: 'sessions', label: t('physio.patients_case_detail_page.sessions'), hint: data.sessions.length ? String(data.sessions.length) : undefined },
+            { id: 'assessments', label: t('physio.patients_case_detail_page.assessments'), hint: data.assessments.length ? String(data.assessments.length) : undefined },
           ]}
         >
         {tab === 'main' ? (
@@ -302,17 +303,17 @@ export function CaseDetailPage() {
                 <DescriptionList
                   columns={2}
                   items={[
-                    { label: 'Case type', value: data.injury_type || '—' },
-                    { label: 'Cause', value: data.cause || '—' },
+                    { label: t('physio.patients_case_detail_page.case_type'), value: data.injury_type || '—' },
+                    { label: t('physio.patients_case_detail_page.cause'), value: data.cause || '—' },
                     {
-                      label: 'Diagnosis',
+                      label: t('physio.patients_case_detail_page.diagnosis'),
                       value: data.diagnose || 'No diagnosis yet',
                     },
-                    { label: 'Status', value: data.status_label },
-                    { label: 'Severity', value: data.severity_label || '—' },
-                    { label: 'Body area', value: data.body_area || '—' },
+                    { label: t('physio.patients_case_detail_page.status'), value: data.status_label },
+                    { label: t('physio.patients_case_detail_page.severity'), value: data.severity_label || '—' },
+                    { label: t('physio.patients_case_detail_page.body_area'), value: data.body_area || '—' },
                     {
-                      label: 'Timeline',
+                      label: t('physio.patients_case_detail_page.timeline'),
                       value: (
                         <span>
                           {data.injury_date_label ?? '—'}
@@ -475,7 +476,7 @@ export function CaseDetailPage() {
                       ) : undefined}
                     >
                       <Text preWrap>
-                        {session.data.treatment || 'No treatment notes'}
+                        {session.data.treatment || t('physio.patients_case_detail_page.no_treatment_notes')}
                       </Text>
                     </Subsection>
 
@@ -507,8 +508,8 @@ export function CaseDetailPage() {
                           {session.data.exercises.map((row) => (
                             <BoxRow key={row.id}>
                               {row.name}
-                              {row.sets ? ` · ${row.sets} sets` : ''}
-                              {row.reps ? ` · ${row.reps} reps` : ''}
+                              {row.sets ? t('physio.patients_case_detail_page.sets_sets', { sets: row.sets }) : ''}
+                              {row.reps ? t('physio.patients_case_detail_page.reps_reps', { reps: row.reps }) : ''}
                             </BoxRow>
                           ))}
                         </BoxList>
@@ -526,7 +527,7 @@ export function CaseDetailPage() {
                       ) : (
                         <BoxList>
                           {session.data.templates.map((row) => (
-                            <BoxRow key={row.id} trailing={<Badge tone={row.filled ? 'success' : 'neutral'}>{row.filled ? 'Filled' : 'Pending'}</Badge>}>
+                            <BoxRow key={row.id} trailing={<Badge tone={row.filled ? 'success' : 'neutral'}>{row.filled ? t('physio.patients_case_detail_page.filled') : t('physio.patients_case_detail_page.pending')}</Badge>}>
                               {row.name}
                             </BoxRow>
                           ))}
@@ -590,7 +591,7 @@ export function CaseDetailPage() {
               ) : (
                 <BoxList>
                   {data.assessments.map((row) => (
-                    <BoxRow key={row.id} trailing={<Badge tone={row.filled ? 'success' : 'neutral'}>{row.filled ? 'Done' : 'Pending'}</Badge>}>
+                    <BoxRow key={row.id} trailing={<Badge tone={row.filled ? 'success' : 'neutral'}>{row.filled ? t('physio.patients_case_detail_page.done') : t('physio.patients_case_detail_page.pending')}</Badge>}>
                       {row.name}
                     </BoxRow>
                   ))}
@@ -613,7 +614,7 @@ export function CaseDetailPage() {
             </Field>
           </Grid>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions`, body: { sessionForm_date: sessionForm.date, sessionForm_duration: sessionForm.duration === '' ? null : Number(sessionForm.duration), sessionForm_pain_before: Number(sessionForm.pain_before), sessionForm_pain_after: Number(sessionForm.pain_after), sessionForm_notes: sessionForm.notes } })} busy={mutate.isPending} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_session')}</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions`, body: { sessionForm_date: sessionForm.date, sessionForm_duration: sessionForm.duration === '' ? null : Number(sessionForm.duration), sessionForm_pain_before: Number(sessionForm.pain_before), sessionForm_pain_after: Number(sessionForm.pain_after), sessionForm_notes: sessionForm.notes } })} busy={mutate.isPending} busyLabel={t('physio.patients_case_detail_page.saving')}>{t('physio.patients_case_detail_page.save_session')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
@@ -651,7 +652,7 @@ export function CaseDetailPage() {
             </Field>
           </Grid>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/info`, body: { caseEdit_diagnose: info.diagnose, caseEdit_injury_type: info.injury_type, caseEdit_cause: info.cause, caseEdit_status: info.status, caseEdit_severity: info.severity || null, caseEdit_body_area: info.body_area, caseEdit_notes: data.notes, caseEdit_discharge_summary: data.discharge_summary } })} busy={mutate.isPending} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_changes')}</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/info`, body: { caseEdit_diagnose: info.diagnose, caseEdit_injury_type: info.injury_type, caseEdit_cause: info.cause, caseEdit_status: info.status, caseEdit_severity: info.severity || null, caseEdit_body_area: info.body_area, caseEdit_notes: data.notes, caseEdit_discharge_summary: data.discharge_summary } })} busy={mutate.isPending} busyLabel={t('physio.patients_case_detail_page.saving')}>{t('physio.patients_case_detail_page.save_changes')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
@@ -671,7 +672,7 @@ export function CaseDetailPage() {
             </Field>
           </Grid>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/referral`, body: { caseReferralEdit_reffered_by: referral.reffered_by, caseReferralEdit_referred_date: referral.referred_date, caseReferralEdit_note: referral.note, caseReferralEdit_pmh: referral.pmh, caseReferralEdit_family_history: referral.family_history, caseReferralEdit_general_health_status: referral.general_health_status, caseReferralEdit_referral_medication: referral.referral_medication, caseReferralEdit_diagnosis: referral.diagnosis } })} busy={mutate.isPending} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_changes')}</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/referral`, body: { caseReferralEdit_reffered_by: referral.reffered_by, caseReferralEdit_referred_date: referral.referred_date, caseReferralEdit_note: referral.note, caseReferralEdit_pmh: referral.pmh, caseReferralEdit_family_history: referral.family_history, caseReferralEdit_general_health_status: referral.general_health_status, caseReferralEdit_referral_medication: referral.referral_medication, caseReferralEdit_diagnosis: referral.diagnosis } })} busy={mutate.isPending} busyLabel={t('physio.patients_case_detail_page.saving')}>{t('physio.patients_case_detail_page.save_changes')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
@@ -692,13 +693,13 @@ export function CaseDetailPage() {
             </Field>
           </Grid>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/activities`, body: { caseActivitiesEdit_activities_personal: activities.personal, caseActivitiesEdit_activities_work: activities.work, caseActivitiesEdit_activities_leisure: activities.leisure, caseActivitiesEdit_activities_devices: activities.devices } })} busy={mutate.isPending} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_changes')}</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/activities`, body: { caseActivitiesEdit_activities_personal: activities.personal, caseActivitiesEdit_activities_work: activities.work, caseActivitiesEdit_activities_leisure: activities.leisure, caseActivitiesEdit_activities_devices: activities.devices } })} busy={mutate.isPending} busyLabel={t('physio.patients_case_detail_page.saving')}>{t('physio.patients_case_detail_page.save_changes')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
       <TextModal title={t('physio.patients_case_detail_page.discharge_summary')} open={modal === 'discharge'} value={discharge} error={errors.caseFieldEdit_discharge_summary} busy={mutate.isPending} onChange={setDischarge} onClose={() => setModal(null)} onSave={() => mutate.mutate({ method: 'put', path: `${base()}/discharge`, body: { caseFieldEdit_discharge_summary: discharge } })} />
 
-      <FormModal title={t('physio.patients_case_detail_page.pain_map_2')} subtitle="Case Info" open={modal === 'pain'} dialogId="pain-map" size="wide" locked={mutate.isPending} onClose={() => setModal(null)} dirty={!data.closed && JSON.stringify(points) !== JSON.stringify(data.pain_points)}>
+      <FormModal title={t('physio.patients_case_detail_page.pain_map_2')} subtitle={t('physio.patients_case_detail_page.case_info_2')} open={modal === 'pain'} dialogId="pain-map" size="wide" locked={mutate.isPending} onClose={() => setModal(null)} dirty={!data.closed && JSON.stringify(points) !== JSON.stringify(data.pain_points)}>
         {data.closed ? <Text>{t('physio.patients_case_detail_page.this_case_is_closed_the_pain_map_is_read')}</Text> : (
           <SegmentedControl
             label={t('physio.patients_case_detail_page.severity')}
@@ -719,7 +720,7 @@ export function CaseDetailPage() {
             <>
               <Button variant="secondary" type="button" onClick={() => setPoints((current) => current.slice(0, -1))}>{t('physio.patients_case_detail_page.undo')}</Button>
               <Button variant="secondary" type="button" onClick={() => setPoints([])}>{t('physio.patients_case_detail_page.clear')}</Button>
-              <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/pain-map`, body: { points } })} busy={mutate.isPending} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_pain_map')}</Button>
+              <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/pain-map`, body: { points } })} busy={mutate.isPending} busyLabel={t('physio.patients_case_detail_page.saving')}>{t('physio.patients_case_detail_page.save_pain_map')}</Button>
             </>
           ) : null}
         </Cluster>
@@ -731,7 +732,7 @@ export function CaseDetailPage() {
             <Textarea id="session-treatment" value={treatment} onChange={(event) => setTreatment(event.target.value)} />
           </Field>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending || sessionId === ''} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/treatment`, body: { sessionTreatmentDraft: treatment } })} busy={mutate.isPending} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_treatment')}</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending || sessionId === ''} onClick={() => mutate.mutate({ method: 'put', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/treatment`, body: { sessionTreatmentDraft: treatment } })} busy={mutate.isPending} busyLabel={t('physio.patients_case_detail_page.saving')}>{t('physio.patients_case_detail_page.save_treatment')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
@@ -747,7 +748,7 @@ export function CaseDetailPage() {
             </Field>
           ) : <Text tone="muted">{t('physio.patients_case_detail_page.no_active_exercises')}</Text>}
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending || exerciseId === ''} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/exercises`, body: { exerciseForm_exercise_id: exerciseId } })} busy={mutate.isPending} busyLabel="Adding…">{t('physio.patients_case_detail_page.add_exercise')}</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending || exerciseId === ''} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/exercises`, body: { exerciseForm_exercise_id: exerciseId } })} busy={mutate.isPending} busyLabel={t('physio.patients_case_detail_page.adding')}>{t('physio.patients_case_detail_page.add_exercise')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
@@ -763,7 +764,7 @@ export function CaseDetailPage() {
             </Field>
           </Grid>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/payment`, body: { paymentForm: { amount, transactionDate: payDate } } })} busy={mutate.isPending} busyLabel="Recording…">{t('physio.patients_case_detail_page.record_payment')}</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/sessions/${encodeURIComponent(sessionId)}/payment`, body: { paymentForm: { amount, transactionDate: payDate } } })} busy={mutate.isPending} busyLabel={t('physio.patients_case_detail_page.recording')}>{t('physio.patients_case_detail_page.record_payment')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
@@ -777,7 +778,7 @@ export function CaseDetailPage() {
             </Select>
           </Field>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending || templateId === ''} onClick={() => mutate.mutate({ method: 'post', path: modal === 'template' ? `${base()}/sessions/${encodeURIComponent(sessionId)}/templates` : `${base()}/templates`, body: { template_id: templateId } })} busy={mutate.isPending} busyLabel="Assigning…">{t('physio.patients_case_detail_page.assign')}</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending || templateId === ''} onClick={() => mutate.mutate({ method: 'post', path: modal === 'template' ? `${base()}/sessions/${encodeURIComponent(sessionId)}/templates` : `${base()}/templates`, body: { template_id: templateId } })} busy={mutate.isPending} busyLabel={t('physio.patients_case_detail_page.assigning')}>{t('physio.patients_case_detail_page.assign')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
@@ -788,7 +789,7 @@ export function CaseDetailPage() {
             <DatePicker id="close-end-date" value={endDate} onChange={(value) => setEndDate(value)} />
           </Field>
           <Cluster>
-            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/close`, body: { closeCaseForm_end_date: endDate } })} busy={mutate.isPending} busyLabel="Closing…">{t('physio.patients_case_detail_page.close_case')}</Button>
+            <Button variant="primary" type="button" disabled={mutate.isPending} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/close`, body: { closeCaseForm_end_date: endDate } })} busy={mutate.isPending} busyLabel={t('physio.patients_case_detail_page.closing')}>{t('physio.patients_case_detail_page.close_case')}</Button>
           </Cluster>
         </Stack>
       </FormModal>
@@ -802,7 +803,7 @@ export function CaseDetailPage() {
         <Input aria-label={t('physio.patients_case_detail_page.type_delete')} value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
       </ConfirmModal>
 
-      <FormModal title={t('physio.patients_case_detail_page.case_brief')} subtitle={data.usage.enabled ? `${data.usage.used} of ${data.usage.limit}` : 'Not enabled'} open={briefOpen} dialogId="case-brief" size="wide" locked={mutate.isPending} onClose={() => setBriefOpen(false)}>
+      <FormModal title={t('physio.patients_case_detail_page.case_brief')} subtitle={data.usage.enabled ? `${data.usage.used} of ${data.usage.limit}` : t('physio.patients_case_detail_page.not_enabled')} open={briefOpen} dialogId="case-brief" size="wide" locked={mutate.isPending} onClose={() => setBriefOpen(false)}>
         <Meter value={data.usage.percent} label={t('physio.patients_case_detail_page.case_brief_usage')} valueText={`${data.usage.used} of ${data.usage.limit}`} />
         <Tabs
           label={t('physio.patients_case_detail_page.case_brief')}
@@ -823,7 +824,7 @@ export function CaseDetailPage() {
                   {section.body ? <p>{section.body}</p> : null}
                 </article>
               ))}
-              <Button variant="primary" type="button" disabled={mutate.isPending || brief.data?.can_generate === false} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/brief` })} busy={mutate.isPending} busyLabel={brief.data?.generate_busy_label ?? 'Starting…'}>{brief.data?.generate_label ?? 'Start'}</Button>
+              <Button variant="primary" type="button" disabled={mutate.isPending || brief.data?.can_generate === false} onClick={() => mutate.mutate({ method: 'post', path: `${base()}/brief` })} busy={mutate.isPending} busyLabel={brief.data?.generate_busy_label ?? t('physio.patients_case_detail_page.starting')}>{brief.data?.generate_label ?? t('physio.patients_case_detail_page.start')}</Button>
             </>
           ) : null}
           {briefTab === 'diff' ? <BriefDiff patientId={patientId} caseId={caseId} /> : null}
@@ -885,7 +886,7 @@ function TextModal({
       <Stack gap="3">
         <Textarea value={value} onChange={(event) => onChange(event.target.value)} />
         {error ? <Text role="alert" tone="danger">{error}</Text> : null}
-        <Button variant="primary" type="button" disabled={busy} onClick={onSave} busy={busy} busyLabel="Saving…">{t('physio.patients_case_detail_page.save_changes')}</Button>
+        <Button variant="primary" type="button" disabled={busy} onClick={onSave} busy={busy} busyLabel={t('physio.patients_case_detail_page.saving')}>{t('physio.patients_case_detail_page.save_changes')}</Button>
       </Stack>
     </FormModal>
   );

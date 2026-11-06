@@ -84,7 +84,7 @@ export function GlobalPopups() {
     <>
       <ConfirmModal
         title={t('physio.shell_global_popups.you_got_a_free_month')}
-        subtitle="A gift from the TheraLink team"
+        subtitle={t('portal.physio_global_popups.a_gift_from_the_thera_link_team')}
         open={giftOpen}
         onClose={closeGift}
         dialogId="physio-referral-gift"
@@ -96,7 +96,7 @@ export function GlobalPopups() {
 
       <ConfirmModal
         title={t('physio.shell_global_popups.plan_expired')}
-        subtitle="Action required on your account"
+        subtitle={t('portal.physio_global_popups.action_required_on_your_account')}
         open={expiryOpen}
         onClose={closeExpiry}
         dialogId="physio-expiry-notice"
@@ -104,7 +104,7 @@ export function GlobalPopups() {
         onConfirm={goToSubscription}
       >
         {data?.expiry_notice?.show_plan_grace ? (
-          <p>{t('physio.shell_global_popups.your_plan_has_expired_resubscribe_within')}<strong>{days === 1 ? '1 day' : `${days} days`}</strong>{t('physio.shell_global_popups.to_avoid_losing_access_to_the_physio_panel')}</p>
+          <p>{t('physio.shell_global_popups.your_plan_has_expired_resubscribe_within')}<strong>{days === 1 ? t('portal.physio_global_popups.1_day') : `${days} days`}</strong>{t('physio.shell_global_popups.to_avoid_losing_access_to_the_physio_panel')}</p>
         ) : null}
       </ConfirmModal>
 

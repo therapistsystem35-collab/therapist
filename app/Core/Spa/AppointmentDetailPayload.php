@@ -8,8 +8,8 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentType;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Appointments\Support\AppointmentBookingComposer;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
@@ -38,7 +38,7 @@ final class AppointmentDetailPayload
         $patientId = $appointment->patient_id !== null ? (int) $appointment->patient_id : null;
         $isGuest = filled($appointment->guest_patient_name);
         $displayName = self::displayName($appointment, $patientName);
-        $appointmentClock = app(IAppointmentClock::class);
+        $appointmentClock = app(AppointmentClock::class);
         $capturedTimezone = $appointmentClock->displayZoneFor($appointment);
         $practiceTimezone = $currentPracticeTimezone ?? $appointmentClock->practiceZone((int) $appointment->therapist_id);
         $timezoneFriendlyName = TherapistTimezone::label($capturedTimezone);

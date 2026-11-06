@@ -42,7 +42,7 @@ export function CategoriesPanel() {
     onSuccess: async () => {
       setDraft(null);
       setError('');
-      toast({ title: draft?.id ? 'Category updated' : 'Category added', status: 'success' });
+      toast({ title: draft?.id ? t('physio.settings_categories_tab.category_updated') : t('physio.settings_categories_tab.category_added'), status: 'success' });
       await client.invalidateQueries({ queryKey: queryKeys.physio.settingsCategories(type) });
     },
     onError: (error) => setError(axiosFieldErrors(error).name || axiosMessage(error)),
@@ -51,10 +51,10 @@ export function CategoriesPanel() {
     mutationFn: async (row: Category) => api.delete(`/physio/settings/categories/${row.id}`),
     onSuccess: async () => {
       setPendingDelete(null);
-      toast({ title: 'Category deleted', status: 'success' });
+      toast({ title: t('physio.settings_categories_tab.category_deleted'), status: 'success' });
       await client.invalidateQueries({ queryKey: queryKeys.physio.settingsCategories(type) });
     },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Cannot be deleted — this category has transactions.', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.settings_categories_tab.cannot_be_deleted_this_category_has_transactions'), status: 'danger' }),
   });
   const columns = categoryColumns(
     type,
@@ -86,20 +86,20 @@ export function CategoriesPanel() {
         )}
         {overflow.length > 0 && (
           <Cluster>
-            <Button variant="secondary" type="button" onClick={() => setShowLocked((current) => !current)}>{showLocked ? 'Show fewer' : `Show ${overflow.length} more`}</Button>
+            <Button variant="secondary" type="button" onClick={() => setShowLocked((current) => !current)}>{showLocked ? t('physio.settings_categories_tab.show_fewer') : t('physio.settings_categories_tab.show_length_more', { length: overflow.length })}</Button>
           </Cluster>
         )}
-      <FormModal title={draft?.id ? 'Edit category' : 'Add category'} dialogId="category-form" open={draft !== null} locked={save.isPending} onClose={() => { if (!save.isPending) setDraft(null); }}>
+      <FormModal title={draft?.id ? t('physio.settings_categories_tab.edit_category') : t('physio.settings_categories_tab.add_category')} dialogId="category-form" open={draft !== null} locked={save.isPending} onClose={() => { if (!save.isPending) setDraft(null); }}>
         <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
           <Field id="category-name" label={t('physio.settings_categories_tab.name')} required error={error}>
             <Input id="category-name" required maxLength={100} value={draft?.name ?? ''} onChange={(event) => setDraft((current) => current ? { ...current, name: event.target.value } : current)} />
           </Field>
           <Cluster>
-            <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_categories_tab.save_category')}</Button>
+            <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('physio.settings_categories_tab.saving')}>{t('physio.settings_categories_tab.save_category')}</Button>
           </Cluster>
         </form>
       </FormModal>
-      <ConfirmModal title={t('physio.settings_categories_tab.delete_category')} variant="alert" dialogId="category-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending}>
+      <ConfirmModal title={t('physio.settings_categories_tab.delete_category')} variant="alert" dialogId="category-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel={t('physio.settings_categories_tab.delete_2')} busy={remove.isPending} busyLabel={t('physio.settings_categories_tab.deleting')} confirmDisabled={remove.isPending}>
         <p>{t('physio.settings_categories_tab.delete')}<strong>{pendingDelete?.name}</strong>?</p>
       </ConfirmModal>
     </div>

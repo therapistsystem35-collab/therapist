@@ -10,10 +10,18 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * The answer of a write endpoint that returns no record: `{data: {id}}` (201),
- * `{data: {updated: true}}` or `{data: {deleted: true}}`.
+ * `{data: {updated: true}}`, `{data: {deleted: true}}`, or an endpoint's own flags (`of`).
  */
 final class MutationResultResource extends JsonResource
 {
+    /**
+     * @param  array<string, bool|int|string|null>  $fields  Scalars only, e.g. `['queued' => true]`
+     */
+    public static function of(array $fields, int $status = 200): JsonResponse
+    {
+        return (new self($fields))->response()->setStatusCode($status);
+    }
+
     public static function created(int $id): JsonResponse
     {
         return (new self(['id' => EncryptedId::encode($id)]))->response()->setStatusCode(201);

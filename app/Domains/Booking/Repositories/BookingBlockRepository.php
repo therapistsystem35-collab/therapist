@@ -7,13 +7,18 @@ namespace App\Domains\Booking\Repositories;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Enums\BookingRequestStatus;
-use App\Domains\Booking\Interface\IBookingBlockRepository;
 use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingRequest;
 use Illuminate\Support\Collection;
 
-final class BookingBlockRepository implements IBookingBlockRepository
+final class BookingBlockRepository
 {
+    /**
+     * Blocks that have not fully passed (`end_date >= $today`), soonest first.
+     * Past blocks stay in the table and are simply not listed (spec 5.2.6).
+     *
+     * @return Collection<int, BookingBlock>
+     */
     public function upcoming(int $therapistUserId, string $today): Collection
     {
         return BookingBlock::query()
@@ -24,6 +29,9 @@ final class BookingBlockRepository implements IBookingBlockRepository
             ->get();
     }
 
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
     public function create(array $attributes): BookingBlock
     {
         return BookingBlock::query()->create($attributes);
@@ -42,6 +50,12 @@ final class BookingBlockRepository implements IBookingBlockRepository
         $block->delete();
     }
 
+    /**
+     * Scheduled appointments of the therapist between two dates (inclusive),
+     * optionally at one location. Read only: blocks never touch appointments.
+     *
+     * @return Collection<int, AppointmentSchedule>
+     */
     public function scheduledAppointmentsBetween(int $therapistUserId, string $startDate, string $endDate, ?int $locationId): Collection
     {
         return AppointmentSchedule::query()
@@ -56,6 +70,12 @@ final class BookingBlockRepository implements IBookingBlockRepository
             ->get();
     }
 
+    /**
+     * Pending booking requests of the therapist between two dates (inclusive),
+     * optionally at one location. Read only.
+     *
+     * @return Collection<int, BookingRequest>
+     */
     public function pendingRequestsBetween(int $therapistUserId, string $startDate, string $endDate, ?int $locationId): Collection
     {
         return BookingRequest::query()

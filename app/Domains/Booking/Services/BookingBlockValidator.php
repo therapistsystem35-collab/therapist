@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Services;
 
 use App\Domains\Booking\DTO\CreateBookingBlockData;
-use App\Domains\Booking\Interface\ILocationSettingsRepository;
+use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Validator;
@@ -21,7 +21,7 @@ final class BookingBlockValidator
 
     public function __construct(
         private readonly BookingLocationGuard $locationGuard,
-        private readonly ILocationSettingsRepository $locations,
+        private readonly LocationSettingsRepository $locations,
     ) {}
 
     /**

@@ -8,7 +8,7 @@ use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
@@ -108,12 +108,12 @@ class AppointmentSchedule extends Model
 
     /**
      * The instant this appointment ends: date + time in the therapist's
-     * practice zone, plus duration. Delegates to IAppointmentClock.
+     * practice zone, plus duration. Delegates to AppointmentClock.
      * Used by: status resolution on create/update, revert guard, UI display.
      */
     public function endTime(): Carbon
     {
-        return Carbon::instance(app(IAppointmentClock::class)->endAt($this));
+        return Carbon::instance(app(AppointmentClock::class)->endAt($this));
     }
 
     /**

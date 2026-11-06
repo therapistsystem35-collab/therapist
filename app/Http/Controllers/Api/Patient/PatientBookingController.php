@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Patient;
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Booking\Actions\CancelAppointmentByPatientAction;
 use App\Domains\Booking\Actions\CancelBookingRequestByPatientAction;
 use App\Domains\Booking\Actions\CreateBookingRequestAction;
@@ -33,7 +33,6 @@ final class PatientBookingController
 {
     public function options(Request $request, BookingPortalService $portal): JsonResponse
     {
-        $this->ensureEnabled();
         $viewer = $this->viewer($request);
 
         $therapists = array_map(function (array $option): array {
@@ -58,9 +57,8 @@ final class PatientBookingController
         return response()->json(['data' => ['therapists' => $therapists, 'copy' => $this->copy()]]);
     }
 
-    public function days(Request $request, BookingPortalService $portal, IAvailabilityService $availability, IAppointmentClock $clock): JsonResponse
+    public function days(Request $request, BookingPortalService $portal, IAvailabilityService $availability, AppointmentClock $clock): JsonResponse
     {
-        $this->ensureEnabled();
         $viewer = $this->viewer($request);
         $validated = $request->validate([
             'therapistId' => ['required', 'string'],
@@ -89,7 +87,6 @@ final class PatientBookingController
 
     public function slots(Request $request, BookingPortalService $portal, IAvailabilityService $availability): JsonResponse
     {
-        $this->ensureEnabled();
         $viewer = $this->viewer($request);
         $validated = $request->validate([
             'therapistId' => ['required', 'string'],
@@ -120,7 +117,6 @@ final class PatientBookingController
 
     public function store(Request $request, CreateBookingRequestAction $bookings): JsonResponse
     {
-        $this->ensureEnabled();
         $viewer = $this->viewer($request);
         $validated = $request->validate([
             'therapistId' => ['required', 'string'],
@@ -170,7 +166,6 @@ final class PatientBookingController
 
     public function mine(Request $request, BookingPortalService $portal): JsonResponse
     {
-        $this->ensureEnabled();
         $viewer = $this->viewer($request);
         $ownName = trim($viewer->fullName());
 
@@ -200,7 +195,6 @@ final class PatientBookingController
 
     public function cancelRequest(Request $request, string $bookingRequest, CancelBookingRequestByPatientAction $cancel): JsonResponse
     {
-        $this->ensureEnabled();
         $viewer = $this->viewer($request);
 
         return response()->json(['data' => $this->cancelToast($cancel->executeForPortal(EncryptedId::decode($bookingRequest), $viewer))]);
@@ -208,15 +202,9 @@ final class PatientBookingController
 
     public function cancelAppointment(Request $request, string $bookingRequest, CancelAppointmentByPatientAction $cancel): JsonResponse
     {
-        $this->ensureEnabled();
         $viewer = $this->viewer($request);
 
         return response()->json(['data' => $this->cancelToast($cancel->executeForPortal(EncryptedId::decode($bookingRequest), $viewer))]);
-    }
-
-    private function ensureEnabled(): void
-    {
-        abort_unless((bool) config('booking.enabled'), 404);
     }
 
     private function viewer(Request $request): User

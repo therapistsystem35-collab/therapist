@@ -1,3 +1,4 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -86,6 +87,7 @@ export function TemplateResponsesPanel({ templateId }: { templateId: string }) {
     queryFn: async () => (await api.get<{ data: Submission }>(`${base}/${encodeURIComponent(entryId ?? '')}`)).data.data,
   });
 
+  if (overview.isError && overview.data === undefined) return <ErrorState size="compact" onRetry={() => void overview.refetch()} retrying={overview.isFetching} />;
   if (overview.isLoading || !overview.data) return <Text tone="muted">{t('physio.template_responses.loading')}</Text>;
   const data = overview.data;
   if (!data.collecting) {
@@ -127,6 +129,8 @@ export function TemplateResponsesPanel({ templateId }: { templateId: string }) {
           onClick={() => setEntryId(entryId === null ? data.first_entry_id : current?.next_id ?? null)}
         >{t('physio.template_responses.next')}</Button>
       </Cluster>
+
+      {submission.isError && !missing ? <ErrorState size="compact" onRetry={() => void submission.refetch()} retrying={submission.isFetching} /> : null}
 
       {entryId === null ? (
         <>

@@ -265,7 +265,7 @@ it('sends nothing and reports no failure under Twilio', function (): void {
 
 it('audits a booking_confirmed the webhook reports failed and tells the therapist once', function (): void {
     [$channel, $job, $request, $therapist] = metaConfirmSetUp();
-    app(App\Domains\Automation\Interface\Repositories\IWhatsAppMessageRepository::class)->recordAccepted(
+    app(App\Domains\Automation\Repositories\WhatsAppMessageRepository::class)->recordAccepted(
         'wamid.CONFIRM', 'booking_confirmed', '+96171123456',
         new App\Domains\Automation\DTO\MessageContext(App\Domains\Automation\DTO\MessageContext::BOOKING_REQUEST, (int) $request->id),
     );

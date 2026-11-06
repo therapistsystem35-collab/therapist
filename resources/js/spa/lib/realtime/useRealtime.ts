@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n/t';
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
@@ -148,7 +149,7 @@ export function useShellRealtime(panel: Panel, inboxChannel: string | undefined)
       const { unread, card } = normalize(raw);
 
       if (card && (card.title || card.body || card.id)) {
-        clientToast(card.title ? String(card.title) : 'New notification', card.body ? String(card.body) : null);
+        clientToast(card.title ? String(card.title) : t('kit.lib_realtime_use_realtime.new_notification'), card.body ? String(card.body) : null);
       }
 
       if (card && String(card.type ?? '') === 'export_ready') {

@@ -14,6 +14,7 @@ use App\Http\Controllers\Exports\PhysioExportController;
 use App\Http\Controllers\Exports\PhysioExportDownloadController;
 use App\Http\Controllers\Exports\TherapistExportDownloadController;
 use App\Http\Controllers\Spa\SpaController;
+use App\Http\Middleware\EnsureBookingEnabled;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
@@ -121,7 +122,10 @@ $panel('patient', EnsureUserIsPatient::class, function () use ($spa): void {
     $page('/', 'patient.home');
     $page('/profile', 'patient.pages.profile');
     $page('/notifications', 'patient.pages.notifications');
-    $page('/book-appointment', 'patient.pages.book-appointment');
+    Route::get('/book-appointment', SpaController::class)
+        ->middleware(EnsureBookingEnabled::class)
+        ->defaults('panel', 'patient')
+        ->name('patient.pages.book-appointment');
     $page('/therapist/{encryptedPatientId}', 'patient.pages.therapist.{encryptedPatientId}');
     $page('/case/{encryptedInjuryId}', 'patient.pages.case.{encryptedInjuryId}');
     // Export + download routes are registered above; do not SPA-catch those prefixes.

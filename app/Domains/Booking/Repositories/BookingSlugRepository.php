@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Repositories;
 
-use App\Domains\Booking\Interface\IBookingSlugRepository;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingSlugHistory;
 use Illuminate\Support\Collection;
 
-final class BookingSlugRepository implements IBookingSlugRepository
+final class BookingSlugRepository
 {
+    /**
+     * Whether the slug is the live slug or a retired slug of any therapist
+     * other than `$exceptTherapistId`. Compared case insensitively.
+     */
     public function isTakenByAnother(string $slug, ?int $exceptTherapistId = null): bool
     {
         $live = BookingSettings::query()->whereRaw('lower(slug) = ?', [strtolower($slug)]);
@@ -29,6 +32,9 @@ final class BookingSlugRepository implements IBookingSlugRepository
         return BookingSlugHistory::query()->whereRaw('lower(slug) = ?', [strtolower($slug)])->first();
     }
 
+    /**
+     * @return Collection<int, BookingSlugHistory>
+     */
     public function historyFor(int $therapistUserId): Collection
     {
         return BookingSlugHistory::query()
@@ -47,6 +53,9 @@ final class BookingSlugRepository implements IBookingSlugRepository
         ]);
     }
 
+    /**
+     * Turns every redirect row of this therapist into a dead one.
+     */
     public function markAllHistoryDead(int $therapistUserId): void
     {
         BookingSlugHistory::query()

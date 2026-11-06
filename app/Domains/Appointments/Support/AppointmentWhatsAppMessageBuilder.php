@@ -12,9 +12,9 @@ use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
-use App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
+use App\Domains\Therapists\Support\ClinicLocationLinkResolver;
 use Carbon\Carbon;
 
 /**
@@ -38,7 +38,7 @@ final class AppointmentWhatsAppMessageBuilder
     private const string FALLBACK_PHONE_AR = 'تواصل مع عيادتك';
 
     public function __construct(
-        private readonly IClinicLocationLinkResolver $clinicLocationLinkResolver,
+        private readonly ClinicLocationLinkResolver $clinicLocationLinkResolver,
         private readonly WhatsAppVariableSanitizer $sanitizer,
         private readonly AppointmentLinkCodeService $linkCodes,
         private readonly PhoneDisplayFormatter $phoneFormatter,

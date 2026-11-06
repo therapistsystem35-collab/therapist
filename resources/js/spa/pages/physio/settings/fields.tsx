@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n/t';
 import { EyeIcon, EyeOffIcon, Icon } from '@/components/common/icons';
 import type { ReactNode } from 'react';
 import { Field as KitField } from '@/components/common/Field';
@@ -39,7 +40,7 @@ export function PasswordField({
     <KitField id={id} label={label} required error={error || null} hint={hint}>
       <div className="flex gap-2">
         <Input id={id} type={shown ? 'text' : 'password'} required minLength={minLength} autoComplete={autoComplete} value={value} onChange={(event) => onChange(event.target.value)} />
-        <Button variant="secondary" type="button" aria-label={shown ? 'Hide password' : 'Show password'} aria-pressed={shown} onClick={onToggle}>
+        <Button variant="secondary" type="button" aria-label={shown ? t('physio.settings_fields.hide_password') : t('physio.settings_fields.show_password')} aria-pressed={shown} onClick={onToggle}>
           {shown ? <Icon icon={EyeOffIcon} size="md" /> : <Icon icon={EyeIcon} size="md" />}
         </Button>
       </div>

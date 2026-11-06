@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Services;
 
 use App\Domains\Booking\DTO\CreateBookingBlockData;
-use App\Domains\Booking\Interface\IBookingBlockRepository;
+use App\Domains\Booking\Repositories\BookingBlockRepository;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
 
@@ -21,7 +21,7 @@ final class BookingBlockImpactService
 {
     public function __construct(
         private readonly BookingBlockValidator $validator,
-        private readonly IBookingBlockRepository $blocks,
+        private readonly BookingBlockRepository $blocks,
     ) {}
 
     /**

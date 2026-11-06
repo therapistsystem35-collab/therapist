@@ -98,7 +98,7 @@ class AppointmentReminderRepository
      * Scheduled, unsent, linked appointments on or after a naive calendar date.
      *
      * `date` / `time` are wall clocks read in the practice zone, so this is a
-     * coarse candidate set. Callers filter by instant via IAppointmentClock.
+     * coarse candidate set. Callers filter by instant via AppointmentClock.
      *
      * @return Collection<int, AppointmentSchedule>
      */
@@ -115,7 +115,7 @@ class AppointmentReminderRepository
     /**
      * One patient's Scheduled, unsent appointments on or after a naive
      * calendar date. Coarse candidate set; callers filter by instant via
-     * IAppointmentClock.
+     * AppointmentClock.
      *
      * @return Collection<int, AppointmentSchedule>
      */
@@ -135,7 +135,7 @@ class AppointmentReminderRepository
     /**
      * Scheduled, unsent, linked appointments inside an inclusive naive date
      * range. Coarse candidate set for the fixed-time batch window; callers
-     * filter by instant via IAppointmentClock.
+     * filter by instant via AppointmentClock.
      *
      * @return Collection<int, AppointmentSchedule>
      */
@@ -192,7 +192,7 @@ class AppointmentReminderRepository
     /**
      * Every Scheduled row (sent or not, linked or guest) on or after a naive
      * calendar date. Coarse candidate set for a practice zone change; callers
-     * filter by instant via IAppointmentClock.
+     * filter by instant via AppointmentClock.
      *
      * @return Collection<int, AppointmentSchedule>
      */

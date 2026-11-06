@@ -8,7 +8,6 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Injuries\Services\InjuryService;
-use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Patients\Actions\Patient\SavePatientPortalIdentityWithHandoffAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\DTO\Patient\SavePatientPortalIdentityWithHandoffData;
@@ -20,13 +19,13 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Patients\Services\PatientIdentityService;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Resources\Physio\SubjectiveInfoResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,8 +37,7 @@ use Illuminate\Http\Request;
 final class PhysioSubjectiveInfoController
 {
     public function __construct(
-        private readonly PatientService $patients,
-        private readonly PhysioCaseSessionGuard $guard,
+        private readonly PhysioRecords $records,
         private readonly PatientIdentityService $identity,
         private readonly UpdatePatientProfileDetailsAction $profileDetails,
         private readonly SavePatientPortalIdentityWithHandoffAction $overviewSave,
@@ -48,12 +46,12 @@ final class PhysioSubjectiveInfoController
 
     public function show(string $patient): JsonResponse
     {
-        return $this->json($this->payload($this->patient($patient)));
+        return $this->json($this->payload($this->records->patient($patient)));
     }
 
     public function updateOverview(Request $request, string $patient): JsonResponse
     {
-        $record = $this->patient($patient, update: true);
+        $record = $this->records->patient($patient, 'update');
         $this->blankToNull($request, [
             'first_name', 'middle_name', 'last_name', 'date_of_birth', 'gender', 'phone', 'email',
             'nationality', 'address', 'emergency_contact_name', 'emergency_contact_relation',
@@ -116,7 +114,7 @@ final class PhysioSubjectiveInfoController
 
     public function updateClinical(Request $request, string $patient): JsonResponse
     {
-        $record = $this->patient($patient, update: true);
+        $record = $this->records->patient($patient, 'update');
         $this->blankToNull($request, [
             'profession', 'educational_level', 'marital_status', 'nb_children', 'mother_name',
             'father_name', 'first_visit_date', 'workplace', 'work_phone', 'clinical_note',
@@ -153,24 +151,6 @@ final class PhysioSubjectiveInfoController
     private function json(array $payload): JsonResponse
     {
         return response()->json((new SubjectiveInfoResource($payload))->resolve(request()));
-    }
-
-    private function patient(string $encrypted, bool $update = false): Patient
-    {
-        $id = EncryptedId::decode($encrypted);
-        $this->guard->authorizePatientOwnership($id, (int) auth()->id());
-
-        $patient = $this->patients->findForTherapist($id, (int) auth()->id());
-        abort_if($patient === null, 404);
-        $patient->loadMissing('user');
-        $this->authorizePatient($patient, $update ? 'update' : 'view');
-
-        return $patient;
-    }
-
-    private function authorizePatient(Patient $patient, string $ability): void
-    {
-        abort_unless(auth()->user()?->can($ability, $patient) ?? false, 403);
     }
 
     /**

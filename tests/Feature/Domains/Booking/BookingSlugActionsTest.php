@@ -71,9 +71,9 @@ it('finds a link whatever letter case the patient types', function (): void {
     $settings = BookingSettings::factory()->create(['slug' => 'K7PQ-4X2M']);
     $history = BookingSlugHistory::factory()->create(['slug' => 'OLD-CODE', 'mode' => 'redirect']);
 
-    expect(app(App\Domains\Booking\Interface\IBookingSettingsRepository::class)->findBySlug('k7pq-4x2m')?->id)->toBe($settings->id)
-        ->and(app(App\Domains\Booking\Interface\IBookingSlugRepository::class)->findHistory('old-code')?->id)->toBe($history->id)
-        ->and(app(App\Domains\Booking\Interface\IBookingSlugRepository::class)->isTakenByAnother('k7pq-4x2m', null))->toBeTrue();
+    expect(app(App\Domains\Booking\Repositories\BookingSettingsRepository::class)->findBySlug('k7pq-4x2m')?->id)->toBe($settings->id)
+        ->and(app(App\Domains\Booking\Repositories\BookingSlugRepository::class)->findHistory('old-code')?->id)->toBe($history->id)
+        ->and(app(App\Domains\Booking\Repositories\BookingSlugRepository::class)->isTakenByAnother('k7pq-4x2m', null))->toBeTrue();
 });
 
 // ─── Reset link ────────────────────────────────────────────────────────────

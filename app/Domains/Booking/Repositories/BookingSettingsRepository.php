@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Repositories;
 
-use App\Domains\Booking\Interface\IBookingSettingsRepository;
 use App\Domains\Booking\Models\BookingSettings;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 /**
  * Owns the spec 5.1 defaults and creates the settings row lazily.
  */
-final class BookingSettingsRepository implements IBookingSettingsRepository
+final class BookingSettingsRepository
 {
+    /**
+     * Spec 5.1 defaults for every column except `therapist_id` and `slug`.
+     *
+     * @return array<string, mixed>
+     */
     public function defaults(): array
     {
         return [
@@ -37,11 +41,19 @@ final class BookingSettingsRepository implements IBookingSettingsRepository
         return BookingSettings::query()->where('therapist_id', $therapistId)->first();
     }
 
+    /**
+     * The row whose live slug is exactly `$slug`. Retired slugs are in the slug history, not here.
+     */
     public function findBySlug(string $slug): ?BookingSettings
     {
         return BookingSettings::query()->whereRaw('lower(slug) = ?', [strtolower($slug)])->first();
     }
 
+    /**
+     * Returns the therapist's row, creating it with the spec defaults on first
+     * access. `$initialSlug` is only used when the row is created. Safe under a
+     * concurrent first access: the unique `therapist_id` makes the loser re-read.
+     */
     public function getOrCreate(int $therapistId, string $initialSlug): BookingSettings
     {
         $existing = $this->findForTherapist($therapistId);
@@ -69,6 +81,9 @@ final class BookingSettingsRepository implements IBookingSettingsRepository
         return $created->refresh();
     }
 
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
     public function update(BookingSettings $settings, array $attributes): BookingSettings
     {
         $settings->fill($attributes)->save();

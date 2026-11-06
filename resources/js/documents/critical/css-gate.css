@@ -78,7 +78,7 @@
     padding: 1.5rem;
     box-sizing: border-box;
     background: var(--tl-page-loader-bg);
-    color: var(--tl-loading-primary, #3e6ab3);
+    color: var(--primary, #3e6ab3);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -86,7 +86,7 @@
 }
 
 /*
-  Panel SPA: pin to *.laralcn-shell__body only (sidebar + header stay put).
+  Panel SPA: pin to [data-shell-body] only (sidebar + header stay put).
   Geometry comes from JS (--tl-page-loader-*). Login / no shell = full viewport.
 */
 .tl-page-loader.tl-page-loader--content {

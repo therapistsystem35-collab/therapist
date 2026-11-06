@@ -49,7 +49,7 @@ type HomePayload = {
 };
 
 export function HomePage() {
-  usePageMeta({ title: 'Home' });
+  usePageMeta({ title: t('patient.home_page.home') });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const homeQuery = useQuery({
@@ -63,7 +63,7 @@ export function HomePage() {
     mutationFn: async (id: string) => (await api.post<{ data: HomePayload }>(`/patient/relationships/${encodeURIComponent(id)}/approve`)).data.data,
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.patient.home, data);
-      toast({ title: 'Reports access approved', status: 'success' });
+      toast({ title: t('patient.home_page.reports_access_approved'), status: 'success' });
     },
     onSettled: () => setPendingAction(null),
   });
@@ -75,8 +75,8 @@ export function HomePage() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.patient.home });
       toast({
-        title: 'Reports access declined',
-        body: 'Reports from this therapist will not appear in your portal.',
+        title: t('patient.home_page.reports_access_declined'),
+        body: t('patient.home_page.reports_from_this_therapist_will_not_appear_in'),
         status: 'warning',
       });
     },
@@ -101,7 +101,7 @@ export function HomePage() {
   if (homeQuery.isError && home === undefined) {
     return (
       <Page>
-        <PageHeader title={t('patient.home_page.your_treatment')} subtitle="Follow your care, review your sessions, and find your exercises." />
+        <PageHeader title={t('patient.home_page.your_treatment')} subtitle={t('patient.home_page.follow_your_care_review_your_sessions_and_find')} />
         <ErrorState onRetry={() => void homeQuery.refetch()} retrying={homeQuery.isFetching} />
       </Page>
     );
@@ -137,7 +137,7 @@ export function HomePage() {
 
       <PageHeader
         title={t('patient.home_page.your_treatment')}
-        subtitle="Follow your care, review your sessions, and find your exercises."
+        subtitle={t('patient.home_page.follow_your_care_review_your_sessions_and_find')}
         actions={
           home?.canBook ? (
             <Button variant="secondary" data-book-appointment-link onClick={() => navigate('/patient-dashboard/book-appointment')}>{t('patient.home_page.book_an_appointment')}</Button>
@@ -148,7 +148,7 @@ export function HomePage() {
       {home ? (
         <StatGrid>
           <StatCard
-            label={home.stats.therapists === 1 ? 'Therapist' : 'Therapists'}
+            label={home.stats.therapists === 1 ? t('patient.home_page.therapist') : t('patient.home_page.therapists')}
             value={home.stats.therapists}
           />
           <StatCard label={t('patient.home_page.with_active_care')} value={home.stats.active} />
@@ -233,15 +233,15 @@ function TherapistCard({
     return (
       <Card
         title={therapist.name}
-        subtitle={therapist.type ?? 'Therapist'}
+        subtitle={therapist.type ?? t('patient.home_page.therapist')}
         actions={
           caseCount === 0 ? undefined : (
             <Button
               variant="primary"
-              aria-label={isActive ? `View treatment cases with ${therapist.name}` : `View past record for ${therapist.name}`}
+              aria-label={isActive ? t('patient.home_page.view_treatment_cases_with_name', { name: therapist.name }) : t('patient.home_page.view_past_record_for_name', { name: therapist.name })}
               onClick={() => navigate(recordUrl)}
             >
-              {isActive ? 'View treatment' : 'View past record'}
+              {isActive ? t('patient.home_page.view_treatment') : t('patient.home_page.view_past_record')}
             </Button>
           )
         }
@@ -253,7 +253,7 @@ function TherapistCard({
             <EmptyState title={t('patient.home_page.no_records_yet')} description={t('patient.home_page.cases_and_shared_reports_will_appear_here')} size="compact" />
           ) : (
             <p>
-              {caseCount === 1 ? '1 case on record' : `${caseCount} cases on record`}
+              {caseCount === 1 ? t('patient.home_page.1_case_on_record') : `${caseCount} cases on record`}
             </p>
           )}
         </div>
@@ -264,7 +264,7 @@ function TherapistCard({
   return (
     <Card
       title={therapist.name}
-      subtitle={therapist.type ?? 'Therapist'}
+      subtitle={therapist.type ?? t('patient.home_page.therapist')}
       actions={
         status === 'pending' && !expired ? (
           <>

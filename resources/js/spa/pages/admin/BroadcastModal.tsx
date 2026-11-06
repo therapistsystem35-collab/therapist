@@ -31,11 +31,11 @@ type Suggestion = { id: string; name: string; role: string; phone_display: strin
 type SelectedUser = { id: string; name: string; role: string };
 
 const AUDIENCES: { value: Audience; label: string }[] = [
-  { value: 'all_users', label: 'All Users' },
-  { value: 'all_therapists', label: 'All Therapists' },
-  { value: 'therapists_by_plan', label: 'Therapists on plan' },
-  { value: 'all_patients', label: 'All Patients' },
-  { value: 'specific_user', label: 'Specific User' },
+  { value: 'all_users', get label() { return t('admin.broadcast_modal.all_users'); } },
+  { value: 'all_therapists', get label() { return t('admin.broadcast_modal.all_therapists'); } },
+  { value: 'therapists_by_plan', get label() { return t('admin.broadcast_modal.therapists_on_plan'); } },
+  { value: 'all_patients', get label() { return t('admin.broadcast_modal.all_patients'); } },
+  { value: 'specific_user', get label() { return t('admin.broadcast_modal.specific_user'); } },
 ];
 
 const EMPTY_ERRORS: Record<string, string> = {};
@@ -97,8 +97,8 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
       ).data.data.recipient_count,
     onSuccess: (count) => {
       toast({
-        title: 'Broadcast queued',
-        body: count === 1 ? 'Sending to 1 recipient.' : `Sending to ${count} recipients.`,
+        title: t('admin.broadcast_modal.broadcast_queued'),
+        body: count === 1 ? t('admin.broadcast_modal.sending_to_1_recipient') : t('admin.broadcast_modal.sending_to_count_recipients', { count }),
         status: 'success',
       });
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
@@ -110,11 +110,11 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
       if (Object.keys(fields).length > 0) {
         setErrors(fields);
         setConfirmOpen(false);
-        toast({ title: 'Please fix the highlighted fields', status: 'danger' });
+        toast({ title: t('admin.broadcast_modal.please_fix_the_highlighted_fields'), status: 'danger' });
         return;
       }
       const body = isAxiosError(error) ? String(error.response?.data?.message ?? 'Broadcast failed') : 'Broadcast failed';
-      toast({ title: 'Broadcast failed', body, status: 'danger' });
+      toast({ title: t('admin.broadcast_modal.broadcast_failed'), body, status: 'danger' });
     },
   });
 
@@ -175,13 +175,13 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
     <>
       <FormModal
         title={t('admin.broadcast_modal.broadcast_notification')}
-        subtitle="Send an in-app notification to the selected audience."
+        subtitle={t('admin.broadcast_modal.send_an_in_app_notification_to_the_selected')}
         dialogId="spa-broadcast"
         open={open}
         locked={locked}
         busy={send.isPending && audience === 'specific_user'}
-        busyLabel="Sending…"
-        submitLabel={audience === 'specific_user' ? 'Send notification' : 'Review & send'}
+        busyLabel={t('admin.broadcast_modal.sending')}
+        submitLabel={audience === 'specific_user' ? t('admin.broadcast_modal.send_notification') : t('admin.broadcast_modal.review_send')}
         onClose={closeAll}
         onSubmit={submit}
       >
@@ -199,7 +199,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
               {audience === 'therapists_by_plan' && plans.isError && plans.data === undefined ? (
                 <ErrorState size="compact" onRetry={() => void plans.refetch()} retrying={plans.isFetching} />
               ) : audience === 'therapists_by_plan' ? (
-                <Field id="spa-broadcast-plan" label={t('admin.broadcast_modal.subscription_plan')} required hint="Targets active therapists whose current subscription matches the selected plan." error={errors.plan_id}>
+                <Field id="spa-broadcast-plan" label={t('admin.broadcast_modal.subscription_plan')} required hint={t('admin.broadcast_modal.targets_active_therapists_whose_current_subscription_matches_the')} error={errors.plan_id}>
                   <Select id="spa-broadcast-plan" invalid={errors.plan_id !== undefined} value={planId} onChange={(event) => setPlanId(event.target.value)}>
                     <option value="">{t('admin.broadcast_modal.select_a_plan')}</option>
                     {(plans.data ?? []).map((plan) => (
@@ -228,7 +228,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                           variant="ghost"
                           size="sm"
                           iconOnly
-                          aria-label={`Remove ${user.name}`}
+                          aria-label={t('admin.broadcast_modal.remove_name', { name: user.name })}
                           icon={<Icon icon={XIcon} />}
                           onClick={() => setSelected((current) => current.filter((item) => item.id !== user.id))}
                         />
@@ -256,9 +256,9 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                     loading={suggestions.isFetching}
                     renderValue={(suggestion) => suggestion.name}
                     renderOption={(suggestion) => <ComboboxOption title={`${suggestion.name} · ${suggestion.role}`} meta={suggestion.phone_display !== '' ? suggestion.phone_display : suggestion.email} />}
-                    placeholder={selected.length === 0 ? 'Add a recipient…' : 'Add another recipient…'}
+                    placeholder={selected.length === 0 ? t('admin.broadcast_modal.add_a_recipient') : t('admin.broadcast_modal.add_another_recipient')}
                     searchPlaceholder="Name, phone, or email"
-                    emptyText={search.trim() === '' ? 'Type a name, phone, or email.' : 'No users match.'}
+                    emptyText={search.trim() === '' ? t('admin.broadcast_modal.type_a_name_phone_or_email') : t('admin.broadcast_modal.no_users_match')}
                   />
                 </Field>
                 {suggestions.isError && suggestions.data === undefined ? (
@@ -284,11 +284,11 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
           ) : (
             <p aria-live="polite">{t('admin.broadcast_modal.recipients')}{' '}
               {audience === 'specific_user' && selected.length === 0
-                ? 'Select at least one user to preview'
+                ? t('admin.broadcast_modal.select_at_least_one_user_to_preview')
                 : audience === 'therapists_by_plan' && planId === ''
-                  ? 'Select a plan to preview'
+                  ? t('admin.broadcast_modal.select_a_plan_to_preview')
                   : count === 1
-                    ? '1 recipient'
+                    ? t('admin.broadcast_modal.1_recipient')
                     : `${count} recipients`}
             </p>
           )}
@@ -297,7 +297,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
 
       <ConfirmModal
         title={t('admin.broadcast_modal.send_broadcast')}
-        subtitle="This cannot be undone. Recipients will see this in their in-app inbox."
+        subtitle={t('admin.broadcast_modal.this_cannot_be_undone_recipients_will_see_this')}
         dialogId="spa-broadcast-confirm"
         open={confirmOpen}
         locked={send.isPending}
@@ -305,12 +305,12 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
           if (!send.isPending) setConfirmOpen(false);
         }}
         onConfirm={() => send.mutate()}
-        confirmLabel="Send broadcast"
+        confirmLabel={t('admin.broadcast_modal.send_broadcast_2')}
         busy={send.isPending}
-        busyLabel="Sending…"
+        busyLabel={t('admin.broadcast_modal.sending')}
         confirmDisabled={send.isPending}
       >
-        <p>{t('admin.broadcast_modal.send')}<strong>{title.trim() !== '' ? title.trim() : 'this notification'}</strong>{t('admin.broadcast_modal.to')}{' '}
+        <p>{t('admin.broadcast_modal.send')}<strong>{title.trim() !== '' ? title.trim() : t('admin.broadcast_modal.this_notification')}</strong>{t('admin.broadcast_modal.to')}{' '}
           {audience === 'therapists_by_plan' && planName !== null ? (
             <>
               <strong>{count}</strong> {count === 1 ? 'therapist' : 'therapists'}{t('admin.broadcast_modal.on_the')}<strong>{planName}</strong>{t('admin.broadcast_modal.plan')}</>

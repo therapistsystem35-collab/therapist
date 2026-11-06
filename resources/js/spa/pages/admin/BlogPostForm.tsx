@@ -1,3 +1,4 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { useMemo, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -97,8 +98,8 @@ export function BlogPostFormPage() {
   const { postId } = useParams();
   const editing = Boolean(postId);
   usePageMeta({
-    title: editing ? 'Edit post' : 'Write a post',
-    breadcrumbs: [{ url: '/admin-dashboard/blog-posts', label: 'Blog Posts' }, { url: null, label: editing ? 'Edit' : 'Write' }],
+    title: editing ? t('admin.blog_post_form.edit_post') : t('admin.blog_post_form.write_a_post'),
+    breadcrumbs: [{ url: '/admin-dashboard/blog-posts', label: t('admin.blog_post_form.blog_posts') }, { url: null, label: editing ? t('admin.blog_post_form.edit') : t('admin.blog_post_form.write') }],
   });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -239,13 +240,18 @@ export function BlogPostFormPage() {
       });
       setImportOpen(false);
       setMarkdown('');
-      toast({ title: payload.title, body: `Filled: ${(payload.data.filled ?? []).join(', ') || 'no supported fields'}. Nothing has been saved yet.`, status: 'success' });
+      toast({ title: payload.title, body: t('admin.blog_post_form.filled_value_nothing_has_been_saved_yet', { value: (payload.data.filled ?? []).join(', ') || 'no supported fields' }), status: 'success' });
     },
     onError: (error) => applyErrors(error, setErrors),
   });
 
+  const source = editing ? existing : createdOptions;
+  if (source.isError && source.data === undefined) {
+    return <Page><ErrorState onRetry={() => void source.refetch()} retrying={source.isFetching} /></Page>;
+  }
+
   if ((editing && !ready) || (!editing && createdOptions.isPending)) {
-    return <Page><SectionOverlay show message="Loading post…" /></Page>;
+    return <Page><SectionOverlay show message={t('admin.blog_post_form.loading_post')} /></Page>;
   }
 
   const host = options?.host ?? '';
@@ -262,11 +268,17 @@ export function BlogPostFormPage() {
       return Boolean(value);
     }).length;
 
+  const confirmTitles = {
+    delete: t('admin.blog_post_form.permanently_delete_post'),
+    unpublish: t('admin.blog_post_form.return_this_post_to_draft'),
+    publish: t('admin.blog_post_form.publish_this_post_now'),
+  };
+
   return (
     <Page>
       <PageHeader
-        title={editing ? 'Edit post' : 'Write a post'}
-        subtitle="Write in Markdown. Add pictures from the Inline images card."
+        title={editing ? t('admin.blog_post_form.edit_post') : t('admin.blog_post_form.write_a_post')}
+        subtitle={t('admin.blog_post_form.write_in_markdown_add_pictures_from_the_inline')}
         actions={(
           <span className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="secondary" onClick={() => setImportOpen(true)}>{t('admin.blog_post_form.import_article')}</Button>
@@ -279,13 +291,13 @@ export function BlogPostFormPage() {
           <Card title={t('admin.blog_post_form.publish')}>
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={published ? 'success' : 'neutral'}>{published ? 'Published' : 'Draft'}</Badge>
+                <Badge tone={published ? 'success' : 'neutral'}>{published ? t('admin.blog_post_form.published') : t('admin.blog_post_form.draft')}</Badge>
                 <span>{readingTime}{t('admin.blog_post_form.min_read')}</span>
               </div>
               <DescriptionList
                 items={[
-                  { label: 'First published', value: form.published_at ?? 'Not published yet' },
-                  { label: 'Content updated', value: form.content_updated_at ?? (published ? 'Not changed since publishing' : '—') },
+                  { label: t('admin.blog_post_form.first_published'), value: form.published_at ?? 'Not published yet' },
+                  { label: t('admin.blog_post_form.content_updated'), value: form.content_updated_at ?? (published ? 'Not changed since publishing' : '—') },
                 ]}
               />
               {!published ? (
@@ -302,12 +314,12 @@ export function BlogPostFormPage() {
               <div className="flex flex-col gap-2">
                 {published ? (
                   <>
-                    <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('admin.blog_post_form.update')}</Button>
+                    <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('admin.blog_post_form.saving')}>{t('admin.blog_post_form.update')}</Button>
                     <Button type="button" variant="secondary" onClick={() => setConfirm('unpublish')}>{t('admin.blog_post_form.unpublish')}</Button>
                   </>
                 ) : (
                   <>
-                    <Button variant="secondary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('admin.blog_post_form.save_draft')}</Button>
+                    <Button variant="secondary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('admin.blog_post_form.saving')}>{t('admin.blog_post_form.save_draft')}</Button>
                     <Button type="button" variant="primary" disabled={missing.length > 0 || save.isPending} aria-describedby={missing.length ? 'post-publish-hint' : undefined} onClick={() => setConfirm('publish')}>{t('admin.blog_post_form.publish')}</Button>
                     {missing.length > 0 ? <p id="post-publish-hint">{hint}</p> : null}
                   </>
@@ -325,7 +337,7 @@ export function BlogPostFormPage() {
             <Input id="post-title" invalid={Boolean(errors['data.title'])} required maxLength={255} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.title} onChange={(event) => patch({ title: event.target.value, featured_alt: form.featured_alt || event.target.value })} />
           </Field>
 
-          <Card title={t('admin.blog_post_form.cover_image')} subtitle="Shown at the top of the article, on the blog card and when the page is shared.">
+          <Card title={t('admin.blog_post_form.cover_image')} subtitle={t('admin.blog_post_form.shown_at_the_top_of_the_article_on')}>
             <div className="flex flex-col gap-3">
               {form.featured_existing && !replacing && form.featured_url ? (
                 <div className="flex flex-col gap-2">
@@ -340,14 +352,14 @@ export function BlogPostFormPage() {
                 <Input type="file" accept="image/jpeg,image/png,image/webp" aria-label={t('admin.blog_post_form.image')} onChange={(event) => setFeaturedFile(event.target.files?.[0] ?? null)} />
               ) : null}
               <p>{t('admin.blog_post_form.jpeg_png_or_webp_up_to_8_mb_and_6000_pixels')}</p>
-              <Field id="post-alt" label={t('admin.blog_post_form.alt_text')} hint="Describe the picture for readers who cannot see it. Required to publish." error={errors['data.featured_alt'] || errors['data.featured_image']}>
+              <Field id="post-alt" label={t('admin.blog_post_form.alt_text')} hint={t('admin.blog_post_form.describe_the_picture_for_readers_who_cannot_see')} error={errors['data.featured_alt'] || errors['data.featured_image']}>
                 <Input id="post-alt" invalid={Boolean(errors['data.featured_alt'])} maxLength={125} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.featured_alt} onChange={(event) => patch({ featured_alt: event.target.value })} />
               </Field>
             </div>
           </Card>
 
-          <Card title={t('admin.blog_post_form.body')} subtitle="Write in Markdown. Add pictures from the Inline images card.">
-            <Field id="post-body" label={t('admin.blog_post_form.body')} required error={errors['data.body']} hint="Markdown only. Raw HTML and unsafe links are removed when the post is shown.">
+          <Card title={t('admin.blog_post_form.body')} subtitle={t('admin.blog_post_form.write_in_markdown_add_pictures_from_the_inline')}>
+            <Field id="post-body" label={t('admin.blog_post_form.body')} required error={errors['data.body']} hint={t('admin.blog_post_form.markdown_only_raw_html_and_unsafe_links_are')}>
               <Textarea id="post-body" required rows={6} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} aria-label={t('admin.blog_post_form.body')} value={form.body} onChange={(event) => patch({ body: event.target.value })} />
             </Field>
           </Card>
@@ -368,7 +380,7 @@ export function BlogPostFormPage() {
             <summary>{t('admin.blog_post_form.more_options')}{filled}{t('admin.blog_post_form.filled')}</summary>
             <div className="flex flex-col gap-3">
               <p>{t('admin.blog_post_form.optional_publishing_translation_search_image')}</p>
-              <Field id="post-slug" label={t('admin.blog_post_form.slug')} hint="Permanent after the post has been published.">
+              <Field id="post-slug" label={t('admin.blog_post_form.slug')} hint={t('admin.blog_post_form.permanent_after_the_post_has_been_published')}>
                 <Input id="post-slug" dir="ltr" maxLength={200} readOnly={form.slug_locked} value={form.slug} onChange={(event) => patch({ slug: event.target.value })} />
               </Field>
               <p dir="ltr">{slugPreview}</p>
@@ -380,10 +392,10 @@ export function BlogPostFormPage() {
                   </Select>
                 </Field>
               ) : null}
-              <Field id="post-excerpt" label={t('admin.blog_post_form.excerpt')} hint="Optional. If empty, the first plain-text sentences of the body are used (up to 160 characters).">
+              <Field id="post-excerpt" label={t('admin.blog_post_form.excerpt')} hint={t('admin.blog_post_form.optional_if_empty_the_first_plain_text_sentences')}>
                 <Textarea id="post-excerpt" rows={3} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.excerpt} onChange={(event) => patch({ excerpt: event.target.value })} />
               </Field>
-              <Field id="post-summary" label={t('admin.blog_post_form.quick_answer')} hint="Optional. When used, aim for 40 to 60 words; the counter is a warning only.">
+              <Field id="post-summary" label={t('admin.blog_post_form.quick_answer')} hint={t('admin.blog_post_form.optional_when_used_aim_for_40_to_60')}>
                 <Textarea id="post-summary" rows={3} dir={form.locale === 'ar' ? 'rtl' : 'ltr'} value={form.summary} onChange={(event) => patch({ summary: event.target.value })} />
               </Field>
               <h3>{t('admin.blog_post_form.faq')}</h3>
@@ -406,7 +418,7 @@ export function BlogPostFormPage() {
                     <Button type="button" variant="secondary" onClick={async () => {
                       const markdownImage = `![${image.alt.replace(/[\]\r\n]/g, '')}](${(options?.media_template ?? '').replace('POST_UUID', form.uuid).replace('IMAGE_UUID', image.uuid)})`;
                       await navigator.clipboard.writeText(markdownImage);
-                      toast({ title: 'Markdown copied', status: 'success' });
+                      toast({ title: t('admin.blog_post_form.markdown_copied'), status: 'success' });
                     }}>{t('admin.blog_post_form.copy_markdown')}</Button>
                     <Button type="button" variant="danger" onClick={() => patch({ inline_images: form.inline_images.filter((_, itemIndex) => itemIndex !== index) })}>{t('admin.blog_post_form.delete_image')}</Button>
                   </span>
@@ -415,18 +427,18 @@ export function BlogPostFormPage() {
               <Button type="button" variant="secondary" onClick={() => patch({ inline_images: [...form.inline_images, { uuid: crypto.randomUUID(), alt: '' }] })}>{t('admin.blog_post_form.add_an_inline_image')}</Button>
               <h3>{t('admin.blog_post_form.seo')}</h3>
               <Field id="post-meta-title" label={t('admin.blog_post_form.meta_title')}>
-                <Input id="post-meta-title" maxLength={60} placeholder={form.title || 'Uses the post title'} value={form.meta_title} onChange={(event) => patch({ meta_title: event.target.value })} />
+                <Input id="post-meta-title" maxLength={60} placeholder={form.title || t('admin.blog_post_form.uses_the_post_title')} value={form.meta_title} onChange={(event) => patch({ meta_title: event.target.value })} />
               </Field>
               <Field id="post-meta-description" label={t('admin.blog_post_form.meta_description')}>
-                <Textarea id="post-meta-description" maxLength={320} rows={3} placeholder={form.excerpt || 'Uses the post excerpt'} value={form.meta_description} onChange={(event) => patch({ meta_description: event.target.value })} />
+                <Textarea id="post-meta-description" maxLength={320} rows={3} placeholder={form.excerpt || t('admin.blog_post_form.uses_the_post_excerpt')} value={form.meta_description} onChange={(event) => patch({ meta_description: event.target.value })} />
               </Field>
               <div className="flex flex-col gap-1">
                 <p>{t('admin.blog_post_form.search_preview')}</p>
                 <p dir="ltr">{slugPreview}</p>
-                <p>{form.meta_title || form.title || 'Uses the post title'}</p>
-                <p>{form.meta_description || form.excerpt || 'Uses the post excerpt'}</p>
+                <p>{form.meta_title || form.title || t('admin.blog_post_form.uses_the_post_title')}</p>
+                <p>{form.meta_description || form.excerpt || t('admin.blog_post_form.uses_the_post_excerpt')}</p>
               </div>
-              <Field id="post-noindex" label={t('admin.blog_post_form.hide_from_search_engines')} hint={'Adds a "noindex" tag so search engines will not list this post. Visitors with the link can still read it.'}>
+              <Field id="post-noindex" label={t('admin.blog_post_form.hide_from_search_engines')} hint={t('admin.blog_post_form.adds_a_noindex_tag_so_search_engines_will')}>
                 <Switch id="post-noindex" checked={form.hide_from_search} label={t('admin.blog_post_form.hide_from_search_engines')} onChange={(checked) => patch({ hide_from_search: checked })} />
               </Field>
               <Field id="post-reviewer" label={t('admin.blog_post_form.medical_reviewer')}>
@@ -445,19 +457,19 @@ export function BlogPostFormPage() {
           ) : null}
         </div>
       </form>
-      <ConfirmModal title={confirm === 'delete' ? 'Permanently delete post?' : confirm === 'unpublish' ? 'Return this post to draft?' : 'Publish this post now?'} dialogId="post-confirm" open={confirm !== null} locked={save.isPending || unpublish.isPending || remove.isPending} onClose={() => setConfirm(null)} onConfirm={() => {
+      <ConfirmModal title={confirm === null ? '' : confirmTitles[confirm]} dialogId="post-confirm" open={confirm !== null} locked={save.isPending || unpublish.isPending || remove.isPending} onClose={() => setConfirm(null)} onConfirm={() => {
             if (confirm === 'publish') save.mutate('publish');
             if (confirm === 'unpublish') unpublish.mutate();
             if (confirm === 'delete') remove.mutate();
-          }} confirmLabel="Confirm" busy={save.isPending || unpublish.isPending || remove.isPending} busyLabel="Working…" variant={confirm === 'delete' ? 'danger' : 'confirm'}>
+          }} confirmLabel={t('admin.blog_post_form.confirm')} busy={save.isPending || unpublish.isPending || remove.isPending} busyLabel={t('admin.blog_post_form.working')} variant={confirm === 'delete' ? 'danger' : 'confirm'}>
         <p>
-          {confirm === 'delete' && 'This deletes the post and every image. It cannot be undone.'}
-          {confirm === 'unpublish' && 'Its original publication date will be kept.'}
-          {confirm === 'publish' && 'It becomes visible on the blog.'}
+          {confirm === 'delete' && t('admin.blog_post_form.this_deletes_the_post_and_every_image_it')}
+          {confirm === 'unpublish' && t('admin.blog_post_form.its_original_publication_date_will_be_kept')}
+          {confirm === 'publish' && t('admin.blog_post_form.it_becomes_visible_on_the_blog')}
         </p>
       </ConfirmModal>
-      <FormModal title={t('admin.blog_post_form.import_article')} subtitle="Paste Markdown with YAML front matter. This fills the form only; review it before saving." dialogId="post-import" open={importOpen} locked={importer.isPending} busy={importer.isPending} busyLabel="Reading…" submitLabel="Fill form" onClose={() => { if (!importer.isPending) setImportOpen(false); }} onSubmit={() => importer.mutate()}>
-        <Field id="post-import" label={t('admin.blog_post_form.markdown_with_yaml_front_matter')} required hint="Maximum 200 KB. Images are not imported." error={errors.markdown}>
+      <FormModal title={t('admin.blog_post_form.import_article')} subtitle={t('admin.blog_post_form.paste_markdown_with_yaml_front_matter_this_fills')} dialogId="post-import" open={importOpen} locked={importer.isPending} busy={importer.isPending} busyLabel={t('admin.blog_post_form.reading')} submitLabel={t('admin.blog_post_form.fill_form')} onClose={() => { if (!importer.isPending) setImportOpen(false); }} onSubmit={() => importer.mutate()}>
+        <Field id="post-import" label={t('admin.blog_post_form.markdown_with_yaml_front_matter')} required hint={t('admin.blog_post_form.maximum_200_kb_images_are_not_imported')} error={errors.markdown}>
           <Textarea id="post-import" rows={6} dir="ltr" required value={markdown} onChange={(event) => setMarkdown(event.target.value)} />
         </Field>
       </FormModal>
@@ -491,7 +503,7 @@ function appendData(form: FormData, prefix: string, value: unknown): void {
 
 function applyErrors(error: unknown, setErrors: (errors: Record<string, string>) => void): void {
   if (!isAxiosError(error) || !error.response?.data?.errors) {
-    toast({ title: 'Save failed', body: 'Something went wrong. Please try again.', status: 'danger' });
+    toast({ title: t('admin.blog_post_form.save_failed'), body: t('admin.blog_post_form.something_went_wrong_please_try_again'), status: 'danger' });
     return;
   }
   const mapped: Record<string, string> = {};
@@ -501,5 +513,5 @@ function applyErrors(error: unknown, setErrors: (errors: Record<string, string>)
     }
   });
   setErrors(mapped);
-  toast({ title: 'Please fix the invalid fields', body: Object.values(mapped).slice(0, 4).join('\n'), status: 'danger' });
+  toast({ title: t('admin.blog_post_form.please_fix_the_invalid_fields'), body: Object.values(mapped).slice(0, 4).join('\n'), status: 'danger' });
 }

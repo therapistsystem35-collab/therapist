@@ -9,8 +9,8 @@ use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Spa\DTO\SpaDocumentData;
 use App\Core\Spa\PortalTheme;
 use App\Core\Spa\SpaDocument;
+use App\Core\Spa\SpaHost;
 use App\Core\Support\EncryptedId;
-use App\Domains\Exercises\Actions\ShowSharedExerciseAction;
 use App\Domains\PatientPortal\Enums\ActivationTokenStatus;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Users\Models\User;
@@ -38,20 +38,13 @@ final class SpaController
 
         abort_unless(in_array($panel, self::PANELS, true), 404);
 
-        // BookAppointment::mount() aborted when the flag was off. The cutover replaced that page
-        // action, so the same refusal has to happen here or /patient-dashboard/book-appointment
-        // renders the shell while booking is disabled.
-        if ($request->routeIs('patient.pages.book-appointment') && ! (bool) config('booking.enabled')) {
-            abort(404);
-        }
-
         $redirect = $this->cutoverLegacyRedirect($request);
 
         if ($redirect !== null) {
             return $redirect;
         }
 
-        return SpaDocument::make('app', new SpaDocumentData(
+        return SpaDocument::make(SpaHost::App, new SpaDocumentData(
             lang: str_replace('_', '-', app()->getLocale()),
             dir: 'ltr',
             portal: $panel,
@@ -206,7 +199,7 @@ final class SpaController
         $locale = app()->getLocale();
         $direction = $locale === 'ar' ? 'rtl' : 'ltr';
 
-        return SpaDocument::make('booking', new SpaDocumentData(
+        return SpaDocument::make(SpaHost::Booking, new SpaDocumentData(
             lang: $locale,
             dir: $direction,
             portal: 'booking',
@@ -235,46 +228,22 @@ final class SpaController
     }
 
     /**
-     * Exercise share (X5). An unknown token is the same 404 page as GET /e/{token}.
-     * A valid token's page data is that URL with Accept: application/json.
+     * Exercise share (X5) of a known token; ExerciseShareController answers an unknown one with 404.
+     * The page data is the same URL with Accept: application/json.
      */
-    public function exerciseShare(string $token, ShowSharedExerciseAction $action): Response
+    public function exerciseShare(): Response
     {
-        if ($action->execute($token) === null) {
-            return $this->errorDocument(404);
-        }
-
         return $this->publicDocument((string) config('app.name', 'TheraLink'), $this->spaConfig(null, [
             'appName' => (string) config('app.name', 'TheraLink'),
         ]));
     }
 
-    /** HTTP error screens (X6). The real error responses stay the Blade views. */
-    public function errorPage(): Response
-    {
-        return $this->errorDocument();
-    }
-
-    private function errorDocument(int $status = 200): Response
-    {
-        $user = Auth::user();
-
-        return $this->publicDocument((string) config('app.name', 'TheraLink'), $this->spaConfig(null, [
-            'appName' => (string) config('app.name', 'TheraLink'),
-            'error' => [
-                'authenticated' => $user instanceof User,
-                'homePath' => $user instanceof User ? LoginResponse::redirectPathForUser($user) : null,
-                'logoutUrl' => route('logout'),
-            ],
-        ]), status: $status);
-    }
-
     /**
      * @param  array<string, mixed>  $spa
      */
-    private function publicDocument(string $title, array $spa, ?string $bodyClass = null, int $status = 200): Response
+    private function publicDocument(string $title, array $spa, ?string $bodyClass = null): Response
     {
-        return SpaDocument::make('public', new SpaDocumentData(
+        return SpaDocument::make(SpaHost::Public, new SpaDocumentData(
             lang: 'en',
             dir: 'ltr',
             portal: 'public',
@@ -284,7 +253,7 @@ final class SpaController
             viteEntries: ['resources/js/spa/styles/public.css', self::MAIN_ENTRY],
             favicon: 'site',
             spa: $spa,
-        ), $status);
+        ));
     }
 
     /**
@@ -295,7 +264,7 @@ final class SpaController
      */
     private function authDocument(array $spa): Response
     {
-        return SpaDocument::make('auth', new SpaDocumentData(
+        return SpaDocument::make(SpaHost::Auth, new SpaDocumentData(
             lang: 'en',
             dir: null,
             portal: 'auth',

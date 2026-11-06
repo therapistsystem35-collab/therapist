@@ -8,7 +8,7 @@ use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
-use App\Domains\Booking\Interface\IBookingRequestSweepRepository;
+use App\Domains\Booking\Repositories\BookingRequestSweepRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -29,7 +29,7 @@ final class PurgeBookingRequestDataAction
     private const int BATCH = 500;
 
     public function __construct(
-        private readonly IBookingRequestSweepRepository $sweep,
+        private readonly BookingRequestSweepRepository $sweep,
         private readonly IBookingRequestRepository $requests,
         private readonly AuditLogService $audit,
     ) {}

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
-use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Models\BookingLocationSettings;
+use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use App\Domains\Booking\Services\BookingLocationGuard;
 use App\Domains\Booking\Services\BookingSetupService;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
@@ -20,7 +20,7 @@ final class SaveLocationSettingsAction
     use WritesBookingAudit;
 
     public function __construct(
-        private readonly ILocationSettingsRepository $locations,
+        private readonly LocationSettingsRepository $locations,
         private readonly BookingLocationGuard $guard,
         private readonly BookingSetupService $setup,
         private readonly AuditLogService $audit,

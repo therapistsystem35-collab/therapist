@@ -26,6 +26,7 @@
                 "date": "2026-11-05",
                 "time": "11:00",
                 "duration": 45,
+                "location_id": "{id}",
                 "location_name": "Hamra Clinic",
                 "location_address": "Hamra Street 5, Beirut",
                 "directions_url": "https://www.google.com/maps/search/?api=1&query=Hamra%20Street%205%2C%20Beirut",
@@ -42,7 +43,11 @@
                 "time": "11:00",
                 "duration": 45,
                 "zone": "توقيت بيروت",
-                "location": null,
+                "location": {
+                    "id": "{id}",
+                    "name": "Hamra Clinic",
+                    "address": "Hamra Street 5, Beirut"
+                },
                 "directions": "https://www.google.com/maps/search/?api=1&query=Hamra%20Street%205%2C%20Beirut",
                 "timeLabel": "11:00 صباحاً"
             },

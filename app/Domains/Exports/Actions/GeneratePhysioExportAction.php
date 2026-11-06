@@ -18,13 +18,12 @@ use App\Domains\Exports\Support\SharedExportLifecycle;
 use App\Domains\Finance\Actions\ExportIncomeStatementAction;
 use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Patients\Actions\ExportCaseReportAction;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Users\Models\User;
-use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
@@ -43,6 +42,7 @@ final class GeneratePhysioExportAction
         private readonly ExportExerciseProgramAction $exerciseProgramAction,
         private readonly TransactionService $transactionService,
         private readonly SharedExportLifecycle $exportLifecycle,
+        private readonly PhysioCaseSessionGuard $guard,
     ) {}
 
     public function execute(PhysioExportRequest $request): void
@@ -131,7 +131,7 @@ final class GeneratePhysioExportAction
     private function generatePatientRecord(int $therapistId, array $payload): array
     {
         $patientId = EncryptedId::decode((string) ($payload['patient_id'] ?? ''));
-        $this->authorizePatientOwnership($therapistId, $patientId);
+        $this->guard->authorizePatientOwnership($patientId, $therapistId);
 
         $sections = $this->normalizeSections(
             $payload['sections'] ?? [],
@@ -159,10 +159,10 @@ final class GeneratePhysioExportAction
     {
         $patientId = EncryptedId::decode((string) ($payload['patient_id'] ?? ''));
         $caseId = EncryptedId::decode((string) ($payload['case_id'] ?? ''));
-        $this->authorizePatientOwnership($therapistId, $patientId);
+        $this->guard->authorizePatientOwnership($patientId, $therapistId);
 
         $patient = Patient::query()->findOrFail($patientId);
-        $this->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
+        $this->guard->authorizeCaseOwnership($caseId, (int) $patient->user_id, $therapistId);
 
         $sections = $this->normalizeSections(
             $payload['sections'] ?? [],
@@ -247,30 +247,6 @@ final class GeneratePhysioExportAction
         ));
 
         return array_values(array_intersect($filtered, $allowed));
-    }
-
-    private function authorizePatientOwnership(int $therapistId, int $patientId): void
-    {
-        $ownsPatient = Patient::query()
-            ->where('id', $patientId)
-            ->where('therapist_id', $therapistId)
-            ->exists();
-
-        if (! $ownsPatient) {
-            throw new AuthorizationException('Patient does not belong to this therapist.');
-        }
-    }
-
-    private function authorizeCaseBelongsToPatient(int $caseId, int $patientUserId): void
-    {
-        $belongs = DB::table('injuries')
-            ->where('id', $caseId)
-            ->where('user_id', $patientUserId)
-            ->exists();
-
-        if (! $belongs) {
-            throw new AuthorizationException('Case does not belong to this patient.');
-        }
     }
 
     /**

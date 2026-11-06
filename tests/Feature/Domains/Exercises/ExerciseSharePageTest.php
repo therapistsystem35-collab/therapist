@@ -298,7 +298,7 @@ describe('play page', function (): void {
             ->assertJsonPath('found', false);
 
         $this->get('/e/'.$token)->assertOk()->assertSee('__theralinkSpa', false);
-        $this->get('/e/'.str_repeat('b', 64))->assertNotFound()->assertSee('data-portal="public"', false);
+        $this->get('/e/'.str_repeat('b', 64))->assertNotFound()->assertSee('data-portal="site"', false);
     });
 
     it('returns a plain 404 with noindex for unknown, malformed and revoked tokens', function (): void {

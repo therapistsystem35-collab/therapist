@@ -88,10 +88,10 @@ export function BookAppointmentPage() {
   const copy = options?.copy;
 
   usePageMeta({
-    title: copy?.title ?? 'Book appointment',
+    title: copy?.title ?? t('patient.book_appointment_page.book_appointment'),
     breadcrumbs: [
-      { url: '/patient-dashboard', label: copy?.home ?? 'Home' },
-      { url: null, label: copy?.title ?? 'Book appointment' },
+      { url: '/patient-dashboard', label: copy?.home ?? t('patient.book_appointment_page.home') },
+      { url: null, label: copy?.title ?? t('patient.book_appointment_page.book_appointment') },
     ],
   });
 
@@ -211,9 +211,9 @@ export function BookAppointmentPage() {
   const header = (
     <>
       <Button variant="ghost" type="button" onClick={() => navigate('/patient-dashboard')}>
-        ← {copy?.back ?? 'Back to your treatment'}
+        ← {copy?.back ?? t('patient.book_appointment_page.back_to_your_treatment')}
       </Button>
-      <PageHeader title={t('patient.book_appointment_page.book_an_appointment')} subtitle={copy?.back ?? 'Choose a time with your therapist.'} />
+      <PageHeader title={t('patient.book_appointment_page.book_an_appointment')} subtitle={copy?.back ?? t('patient.book_appointment_page.choose_a_time_with_your_therapist')} />
     </>
   );
 
@@ -400,7 +400,7 @@ export function BookAppointmentPage() {
       ) : null}
 
       <ConfirmModal
-        title={cancelTarget?.appointment ? copy?.cancelAppointment ?? 'Cancel appointment' : copy?.cancelRequest ?? 'Cancel request'}
+        title={cancelTarget?.appointment ? copy?.cancelAppointment ?? t('patient.book_appointment_page.cancel_appointment') : copy?.cancelRequest ?? t('patient.book_appointment_page.cancel_request')}
         dialogId="patient-booking-cancel"
         open={cancelTarget !== null}
         locked={cancelling}
@@ -410,9 +410,9 @@ export function BookAppointmentPage() {
           }
         }}
         onConfirm={() => void runCancel()}
-        confirmLabel={cancelTarget?.appointment ? copy?.cancelAppointment ?? 'Cancel appointment' : copy?.cancelRequest ?? 'Cancel request'}
+        confirmLabel={cancelTarget?.appointment ? copy?.cancelAppointment ?? t('patient.book_appointment_page.cancel_appointment') : copy?.cancelRequest ?? t('patient.book_appointment_page.cancel_request')}
         busy={cancelling}
-        busyLabel="Cancelling…"
+        busyLabel={t('patient.book_appointment_page.cancelling')}
         variant="danger"
       >
         <p>{cancelTarget?.appointment ? copy?.cancelAppointmentConfirm : copy?.cancelRequestConfirm}</p>

@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace App\Domains\Blog\Repositories;
 
 use App\Domains\Blog\Models\BlogPost;
-use App\Domains\Blog\Repositories\Contracts\IBlogPostRepository;
 use Illuminate\Database\Eloquent\Builder;
 
-final class BlogPostRepository implements IBlogPostRepository
+final class BlogPostRepository
 {
+    /** @param array<string,mixed> $attributes */
     public function create(array $attributes): BlogPost
     {
         return BlogPost::query()->create($attributes);
     }
 
+    /** @param array<string,mixed> $attributes */
     public function update(BlogPost $post, array $attributes): BlogPost
     {
         $post->fill($attributes)->save();
@@ -27,6 +28,7 @@ final class BlogPostRepository implements IBlogPostRepository
         $post->deleteOrFail();
     }
 
+    /** @return Builder<BlogPost> */
     public function public(string $locale): Builder
     {
         return BlogPost::query()

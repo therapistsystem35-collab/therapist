@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Booking\Interface\IBookingSettingsRepository;
 use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 
@@ -16,7 +16,7 @@ use App\Domains\Users\Models\User;
  */
 final class BookingOpenGate
 {
-    public function __construct(private readonly IBookingSettingsRepository $settings) {}
+    public function __construct(private readonly BookingSettingsRepository $settings) {}
 
     /**
      * The settings when open, null when closed. Read only: never creates a row.

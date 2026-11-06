@@ -37,7 +37,7 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
     onSuccess: async () => {
       setOpen(false);
       setErrors({});
-      toast({ title: draft.id ? 'Location updated' : 'Location added', status: 'success' });
+      toast({ title: draft.id ? t('physio.settings_locations_panel.location_updated') : t('physio.settings_locations_panel.location_added'), status: 'success' });
       await client.invalidateQueries({ queryKey: queryKeys.physio.settings });
     },
     onError: (error) => setErrors(axiosFieldErrors(error)),
@@ -46,21 +46,21 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
     mutationFn: async (location: Location) => api.delete(`/physio/settings/locations/${location.id}`),
     onSuccess: async () => {
       setPendingDelete(null);
-      toast({ title: 'Location deleted', status: 'success' });
+      toast({ title: t('physio.settings_locations_panel.location_deleted'), status: 'success' });
       await client.invalidateQueries({ queryKey: queryKeys.physio.settings });
     },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Location delete failed', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.settings_locations_panel.location_delete_failed'), status: 'danger' }),
   });
   const makeDefault = useMutation({
     mutationFn: async (location: Location) => api.post(`/physio/settings/locations/${location.id}/default`),
     onSuccess: async () => {
-      toast({ title: 'Default location updated', status: 'success' });
+      toast({ title: t('physio.settings_locations_panel.default_location_updated'), status: 'success' });
       await client.invalidateQueries({ queryKey: queryKeys.physio.settings });
     },
   });
 
   return (
-    <SettingsSection title={t('physio.settings_locations_panel.clinic_locations')} description={reminders ? "The default location's address, phone and map link are included in patient reminders." : undefined}>
+    <SettingsSection title={t('physio.settings_locations_panel.clinic_locations')} description={reminders ? t('physio.settings_locations_panel.the_default_location_s_address_phone_and_map') : undefined}>
       <div className="flex flex-col gap-4">
         <Cluster>
           <Button variant="primary" type="button" onClick={() => { setDraft(empty); setErrors({}); setOpen(true); }}>
@@ -109,7 +109,7 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
             ))}
           </Stack>
         )}
-      <FormModal title={draft.id ? 'Edit location' : 'Add location'} subtitle="Used for clinic appointments." dialogId="location-form" open={open} locked={save.isPending} onClose={() => { if (!save.isPending) setOpen(false); }}>
+      <FormModal title={draft.id ? t('physio.settings_locations_panel.edit_location') : t('physio.settings_locations_panel.add_location')} subtitle={t('physio.settings_locations_panel.used_for_clinic_appointments')} dialogId="location-form" open={open} locked={save.isPending} onClose={() => { if (!save.isPending) setOpen(false); }}>
         <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
           <Field id="location-name" label={t('physio.settings_locations_panel.location_name')} required error={fieldError(errors, 'name')}>
             <Input id="location-name" required minLength={2} maxLength={120} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
@@ -130,11 +130,11 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
           </Field>
           <Checkbox id="location-default" checked={draft.is_default} onCheckedChange={(checked) => setDraft({ ...draft, is_default: checked })} label={t('physio.settings_locations_panel.default_location')} />
           <Cluster>
-            <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_locations_panel.save_location')}</Button>
+            <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('physio.settings_locations_panel.saving')}>{t('physio.settings_locations_panel.save_location')}</Button>
           </Cluster>
         </form>
       </FormModal>
-      <ConfirmModal title={t('physio.settings_locations_panel.delete_location')} subtitle="This only works when the location is safe to remove." variant="alert" dialogId="location-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel="Delete location" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending}>
+      <ConfirmModal title={t('physio.settings_locations_panel.delete_location')} subtitle={t('physio.settings_locations_panel.this_only_works_when_the_location_is_safe')} variant="alert" dialogId="location-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel={t('physio.settings_locations_panel.delete_location_2')} busy={remove.isPending} busyLabel={t('physio.settings_locations_panel.deleting')} confirmDisabled={remove.isPending}>
         <p>{t('physio.settings_locations_panel.delete_2')}<strong>{pendingDelete?.name}</strong>{t('physio.settings_locations_panel.existing_guard_rails_will_block_deletion_if')}</p>
       </ConfirmModal>
     </div>

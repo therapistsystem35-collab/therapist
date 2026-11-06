@@ -15,6 +15,7 @@ import { Pagination } from '@/components/common/Pagination';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
+import type { RangePageMeta } from '../../lib/api/types';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
@@ -31,11 +32,11 @@ type ErrorRow = {
 
 type ErrorPayload = {
   data: ErrorRow[];
-  meta: { total: number; per_page: number; current_page: number; last_page: number; from: number | null; to: number | null };
+  meta: RangePageMeta;
 };
 
 export function SystemErrorsPage() {
-  usePageMeta({ title: 'System Errors', breadcrumbs: [{ url: null, label: 'System Errors' }] });
+  usePageMeta({ title: t('admin.system_errors.system_errors'), breadcrumbs: [{ url: null, label: t('admin.system_errors.system_errors') }] });
 
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -76,7 +77,7 @@ export function SystemErrorsPage() {
       setViewing((current) => (current?.id === id ? null : current));
       await queryClient.invalidateQueries({ queryKey: queryKeys.admin.systemErrors({ search: '', page: 1 }).slice(0, 2) });
     },
-    onError: () => toast({ title: 'Delete failed', body: 'Something went wrong while deleting. Please try again.', status: 'danger' }),
+    onError: () => toast({ title: t('admin.system_errors.delete_failed'), body: t('admin.system_errors.something_went_wrong_while_deleting_please_try_again'), status: 'danger' }),
   });
 
   const clearAll = useMutation({
@@ -88,7 +89,7 @@ export function SystemErrorsPage() {
       setPage(1);
       await queryClient.invalidateQueries({ queryKey: queryKeys.admin.systemErrors({ search: '', page: 1 }).slice(0, 2) });
     },
-    onError: () => toast({ title: 'Clear failed', body: 'Something went wrong while clearing errors. Please try again.', status: 'danger' }),
+    onError: () => toast({ title: t('admin.system_errors.clear_failed'), body: t('admin.system_errors.something_went_wrong_while_clearing_errors_please_try'), status: 'danger' }),
   });
 
   const rows = list.data?.data ?? [];
@@ -96,17 +97,17 @@ export function SystemErrorsPage() {
   const filtered = debounced !== '';
 
   const columns: DataTableColumn<ErrorRow>[] = [
-    { key: 'datetime_full', header: 'When' },
-    { key: 'user', header: 'User' },
-    { key: 'url_preview', header: 'URL' },
-    { key: 'preview', header: 'Preview' },
+    { key: 'datetime_full', header: t('admin.system_errors.when') },
+    { key: 'user', header: t('admin.system_errors.user') },
+    { key: 'url_preview', header: t('admin.system_errors.url') },
+    { key: 'preview', header: t('admin.system_errors.preview') },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('admin.system_errors.actions'),
       render: (row) => (
         <span className="flex items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" aria-label={`View error ${row.datetime_full}`} onClick={() => setViewing(row)}>{t('admin.system_errors.view')}</Button>
-          <Button type="button" variant="danger" size="sm" aria-label={`Delete error ${row.datetime_full}`} onClick={() => setPendingDelete(row)}>{t('admin.system_errors.delete')}</Button>
+          <Button type="button" variant="secondary" size="sm" aria-label={t('admin.system_errors.view_error_datetime_full', { datetime_full: row.datetime_full })} onClick={() => setViewing(row)}>{t('admin.system_errors.view')}</Button>
+          <Button type="button" variant="danger" size="sm" aria-label={t('admin.system_errors.delete_error_datetime_full', { datetime_full: row.datetime_full })} onClick={() => setPendingDelete(row)}>{t('admin.system_errors.delete')}</Button>
         </span>
       ),
     },
@@ -116,7 +117,7 @@ export function SystemErrorsPage() {
     <Page>
       <PageHeader
         title={t('admin.system_errors.system_errors')}
-        subtitle="Operational exceptions and failure events persisted in the application database."
+        subtitle={t('admin.system_errors.operational_exceptions_and_failure_events_persisted_in_the')}
         actions={
           <Button type="button" variant="danger" disabled={(meta?.total ?? 0) === 0} onClick={() => setClearOpen(true)}>{t('admin.system_errors.clear_all')}</Button>
         }
@@ -134,8 +135,8 @@ export function SystemErrorsPage() {
           loading={list.isPending || list.isFetching}
           empty={
             <EmptyState
-              title={filtered ? 'No matching system errors' : 'No system errors recorded yet'}
-              description={filtered ? 'Try a different search term.' : 'Uncaught exceptions and operational failures will appear here.'}
+              title={filtered ? t('admin.system_errors.no_matching_system_errors') : t('admin.system_errors.no_system_errors_recorded_yet')}
+              description={filtered ? t('admin.system_errors.try_a_different_search_term') : t('admin.system_errors.uncaught_exceptions_and_operational_failures_will_appear_here')}
               icon={TriangleAlertIcon}
             />
           }
@@ -159,19 +160,19 @@ export function SystemErrorsPage() {
 
       <FormModal
         title={t('admin.system_errors.error_details')}
-        subtitle="Full exception message and stack trace for this record."
+        subtitle={t('admin.system_errors.full_exception_message_and_stack_trace_for_this')}
         dialogId="ops-fault-view"
         open={viewing !== null}
         onClose={() => { if (!remove.isPending) setViewing(null); }}
-        cancelLabel="Close"
+        cancelLabel={t('admin.system_errors.close')}
       >
         {viewing ? (
           <div className="flex flex-col gap-4">
             <DescriptionList
               items={[
-                { label: 'Date / time', value: viewing.datetime_full },
-                { label: 'URL', value: viewing.url },
-                { label: 'User', value: viewing.user },
+                { label: t('admin.system_errors.date_time'), value: viewing.datetime_full },
+                { label: t('admin.system_errors.url'), value: viewing.url },
+                { label: t('admin.system_errors.user'), value: viewing.user },
               ]}
             />
             <div className="flex flex-col gap-1">
@@ -183,11 +184,11 @@ export function SystemErrorsPage() {
         ) : null}
       </FormModal>
 
-      <ConfirmModal title={t('admin.system_errors.delete_this_error')} dialogId="ops-fault-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null}>
+      <ConfirmModal title={t('admin.system_errors.delete_this_error')} dialogId="ops-fault-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel={t('admin.system_errors.delete')} busy={remove.isPending} busyLabel={t('admin.system_errors.deleting')} confirmDisabled={remove.isPending || pendingDelete === null}>
         <p>{t('admin.system_errors.remove_this_system_error_record_this_cannot')}</p>
       </ConfirmModal>
 
-      <ConfirmModal title={t('admin.system_errors.clear_all_errors')} dialogId="ops-fault-clear-all" variant="alert" open={clearOpen} locked={clearAll.isPending} onClose={() => { if (!clearAll.isPending) setClearOpen(false); }} onConfirm={() => clearAll.mutate()} confirmLabel="Clear all" busy={clearAll.isPending} busyLabel="Clearing…" confirmDisabled={clearAll.isPending}>
+      <ConfirmModal title={t('admin.system_errors.clear_all_errors')} dialogId="ops-fault-clear-all" variant="alert" open={clearOpen} locked={clearAll.isPending} onClose={() => { if (!clearAll.isPending) setClearOpen(false); }} onConfirm={() => clearAll.mutate()} confirmLabel={t('admin.system_errors.clear_all')} busy={clearAll.isPending} busyLabel={t('admin.system_errors.clearing')} confirmDisabled={clearAll.isPending}>
         <p>{t('admin.system_errors.delete_every_system_error_record_scheduled')}</p>
       </ConfirmModal>
     </Page>

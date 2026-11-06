@@ -8,22 +8,9 @@ use App\Domains\Appointments\Events\AppointmentDeleting;
 use App\Domains\Appointments\Events\AppointmentPatientChanged;
 use App\Domains\Appointments\Events\AppointmentStatusChanged;
 use App\Domains\Automation\Events\WhatsAppMessageFailed;
-use App\Domains\Booking\Interface\IBookingBlockRepository;
-use App\Domains\Booking\Interface\IBookingLinkVisitRepository;
-use App\Domains\Booking\Interface\IBookingOccupancyRepository;
-use App\Domains\Booking\Interface\IBookingOtpRepository;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
-use App\Domains\Booking\Interface\IBookingRequestSweepRepository;
-use App\Domains\Booking\Interface\IBookingSettingsRepository;
-use App\Domains\Booking\Interface\IBookingSlugRepository;
-use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\IStrikeRepository;
-use App\Domains\Booking\Interface\IWorkingHoursRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
-use App\Domains\Booking\Interface\Services\IBookingConfirmationService;
-use App\Domains\Booking\Interface\Services\IBookingLockService;
-use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
-use App\Domains\Booking\Interface\Services\ISessionPhoneResolver;
 use App\Domains\Booking\Listeners\BookingNotificationSubscriber;
 use App\Domains\Booking\Listeners\RecordFailedBookingConfirmationListener;
 use App\Domains\Booking\Listeners\RemoveBookingStrikeOnDeleteListener;
@@ -31,22 +18,9 @@ use App\Domains\Booking\Listeners\SyncBookingHolderListener;
 use App\Domains\Booking\Listeners\SyncBookingStrikeListener;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Policies\BookingRequestPolicy;
-use App\Domains\Booking\Repositories\BookingBlockRepository;
-use App\Domains\Booking\Repositories\BookingLinkVisitRepository;
-use App\Domains\Booking\Repositories\BookingOccupancyRepository;
-use App\Domains\Booking\Repositories\BookingOtpRepository;
 use App\Domains\Booking\Repositories\BookingRequestRepository;
-use App\Domains\Booking\Repositories\BookingRequestSweepRepository;
-use App\Domains\Booking\Repositories\BookingSettingsRepository;
-use App\Domains\Booking\Repositories\BookingSlugRepository;
-use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use App\Domains\Booking\Repositories\StrikeRepository;
-use App\Domains\Booking\Repositories\WorkingHoursRepository;
 use App\Domains\Booking\Services\AvailabilityService;
-use App\Domains\Booking\Services\BookingConfirmationService;
-use App\Domains\Booking\Services\BookingLockService;
-use App\Domains\Booking\Services\ReturningPatientMatcher;
-use App\Domains\Booking\Services\SessionPhoneResolver;
 use App\Domains\Booking\Support\BookingConfigGuard;
 use App\Domains\Booking\Support\BookingRateLimits;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -69,29 +43,14 @@ final class BookingServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Setup (spec 5).
-        $this->app->bind(IBookingSettingsRepository::class, BookingSettingsRepository::class);
-        $this->app->bind(ILocationSettingsRepository::class, LocationSettingsRepository::class);
-        $this->app->bind(IWorkingHoursRepository::class, WorkingHoursRepository::class);
-        $this->app->bind(IBookingBlockRepository::class, BookingBlockRepository::class);
-        $this->app->bind(IBookingSlugRepository::class, BookingSlugRepository::class);
-        $this->app->bind(IBookingLinkVisitRepository::class, BookingLinkVisitRepository::class);
-
         // Availability engine (spec 6).
-        $this->app->bind(IBookingOccupancyRepository::class, BookingOccupancyRepository::class);
         $this->app->bind(IAvailabilityService::class, AvailabilityService::class);
 
         // Abuse checks and the optional phone codes (spec 7.4, 14, 15).
-        $this->app->bind(IBookingOtpRepository::class, BookingOtpRepository::class);
         $this->app->bind(IStrikeRepository::class, StrikeRepository::class);
 
         // Requests, direct confirm, accept and the scheduled sweeps (spec 9, 11, 18).
         $this->app->bind(IBookingRequestRepository::class, BookingRequestRepository::class);
-        $this->app->bind(IBookingRequestSweepRepository::class, BookingRequestSweepRepository::class);
-        $this->app->bind(IBookingLockService::class, BookingLockService::class);
-        $this->app->bind(IReturningPatientMatcher::class, ReturningPatientMatcher::class);
-        $this->app->bind(IBookingConfirmationService::class, BookingConfirmationService::class);
-        $this->app->bind(ISessionPhoneResolver::class, SessionPhoneResolver::class);
     }
 
     public function boot(): void

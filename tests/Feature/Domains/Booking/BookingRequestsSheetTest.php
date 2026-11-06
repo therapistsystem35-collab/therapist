@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Core\Spa\AppointmentCalendarFeed;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Booking\Presentation\AppointmentCalendarFeed;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 

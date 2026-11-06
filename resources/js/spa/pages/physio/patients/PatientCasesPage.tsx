@@ -28,7 +28,7 @@ export function PatientCasesPage(): ReactNode {
   return (
     <Page>
       <PageHeader title={t('physio.patients_patient_cases_page.cases')} />
-      <p>{patientId === '' ? 'Choose a patient.' : 'Opening cases…'}</p>
+      <p>{patientId === '' ? t('physio.patients_patient_cases_page.choose_a_patient') : t('physio.patients_patient_cases_page.opening_cases')}</p>
     </Page>
   );
 }

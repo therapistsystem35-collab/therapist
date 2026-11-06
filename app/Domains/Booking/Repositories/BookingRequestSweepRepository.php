@@ -5,13 +5,22 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Repositories;
 
 use App\Domains\Booking\Enums\BookingRequestStatus;
-use App\Domains\Booking\Interface\IBookingRequestSweepRepository;
 use App\Domains\Booking\Models\BookingOtp;
 use App\Domains\Booking\Models\BookingRequest;
 use Carbon\CarbonImmutable;
 
-final class BookingRequestSweepRepository implements IBookingRequestSweepRepository
+/**
+ * The reads the scheduled jobs need (spec 18). Candidates only: every job re-checks each row under
+ * the row lock before it changes anything, so a stale candidate list is harmless.
+ */
+final class BookingRequestSweepRepository
 {
+    /**
+     * Pending requests whose `expires_at` is set and not after $now. Rows without an expiry are never
+     * candidates (a direct confirm has none, and a null must not read as "expired").
+     *
+     * @return list<int>
+     */
     public function expiredPendingIds(CarbonImmutable $now, int $limit): array
     {
         return BookingRequest::query()
@@ -26,6 +35,12 @@ final class BookingRequestSweepRepository implements IBookingRequestSweepReposit
             ->all();
     }
 
+    /**
+     * Pending requests not nudged yet whose `expires_at` is after $now and not after $until: the ones about
+     * to expire that the therapist has not been told about (config booking.expiry_nudge_minutes).
+     *
+     * @return list<int>
+     */
     public function nudgeCandidateIds(CarbonImmutable $now, CarbonImmutable $until, int $limit): array
     {
         $zone = (string) config('app.timezone');
@@ -43,6 +58,11 @@ final class BookingRequestSweepRepository implements IBookingRequestSweepReposit
             ->all();
     }
 
+    /**
+     * Therapists with at least one pending request.
+     *
+     * @return list<int>
+     */
     public function therapistIdsWithPending(): array
     {
         return BookingRequest::query()
@@ -53,6 +73,9 @@ final class BookingRequestSweepRepository implements IBookingRequestSweepReposit
             ->all();
     }
 
+    /**
+     * @return list<int>
+     */
     public function pendingIdsForTherapist(int $therapistId, int $limit): array
     {
         return BookingRequest::query()
@@ -65,6 +88,12 @@ final class BookingRequestSweepRepository implements IBookingRequestSweepReposit
             ->all();
     }
 
+    /**
+     * Rejected, expired, cancelled and void requests not purged yet, or purged but still holding a phone number, whose final time is older than $before.
+     * The final time is `decided_at`, or `updated_at` for the statuses that have no decision.
+     *
+     * @return list<int>
+     */
     public function purgeCandidateIds(CarbonImmutable $before, int $limit): array
     {
         $cutoff = $before->setTimezone((string) config('app.timezone'));
@@ -86,6 +115,9 @@ final class BookingRequestSweepRepository implements IBookingRequestSweepReposit
             ->all();
     }
 
+    /**
+     * Deletes booking_otps created before $before. Returns the number deleted.
+     */
     public function deleteOtpsCreatedBefore(CarbonImmutable $before): int
     {
         return BookingOtp::query()

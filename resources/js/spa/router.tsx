@@ -81,7 +81,6 @@ const routes: RouteObject[] = [
       },
     },
     { path: '/e/:token', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/public/ExerciseSharePage'), 'ExerciseSharePage') },
-    { path: '/errors/:code', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/public/ErrorPage'), 'ErrorPage') },
     { path: '/booking/:token/cancel/:kind', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/booking/BookingManage'), 'BookingManage') },
     { path: '/booking/:token', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/booking/BookingManage'), 'BookingManage') },
     {

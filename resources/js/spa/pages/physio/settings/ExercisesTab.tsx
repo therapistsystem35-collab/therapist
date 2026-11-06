@@ -13,10 +13,10 @@ export function LibraryPanel({ enabled }: { enabled: boolean }) {
   const toggle = useMutation({
     mutationFn: async (next: boolean) => api.put('/physio/settings/library', { enabled: next }),
     onSuccess: async (_result, next) => {
-      toast({ title: next ? 'Default exercise library turned on.' : 'Default exercise library turned off.', status: 'success' });
+      toast({ title: next ? t('physio.settings_exercises_tab.default_exercise_library_turned_on') : t('physio.settings_exercises_tab.default_exercise_library_turned_off'), status: 'success' });
       await client.invalidateQueries({ queryKey: queryKeys.physio.settings });
     },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Could not update the library', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.settings_exercises_tab.could_not_update_the_library'), status: 'danger' }),
   });
 
   return (

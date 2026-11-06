@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Physio;
 
 use App\Core\Spa\DocumentFileUsageGuard;
-use App\Core\Spa\PatientGlobalDocumentTree;
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Support\TherapistTimezone;
@@ -19,11 +18,11 @@ use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
+use App\Domains\Injuries\Presenters\PatientGlobalDocumentTreePresenter;
 use App\Domains\Injuries\Requests\StoreCaseRules;
 use App\Domains\Injuries\Requests\UpdateCaseRules;
 use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Injuries\Services\InjuryService;
-use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Injuries\Support\CaseBodyAreas;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
@@ -48,6 +47,7 @@ use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use App\Domains\Users\Services\UserAccountStatusService;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -61,7 +61,7 @@ final class PhysioPatientProfileController
 {
     public function __construct(
         private readonly PatientService $patients,
-        private readonly PhysioCaseSessionGuard $guard,
+        private readonly PhysioRecords $records,
         private readonly InjuryService $injuries,
         private readonly PatientPortalService $portal,
         private readonly AccountActivationService $activation,
@@ -70,7 +70,7 @@ final class PhysioPatientProfileController
         private readonly UnlinkPatientFromTherapistAction $unlink,
         private readonly PatientRelationshipGuardRepository $relationshipGuard,
         private readonly CreateCaseAction $createCase,
-        private readonly PatientGlobalDocumentTree $documents,
+        private readonly PatientGlobalDocumentTreePresenter $documents,
         private readonly PatientDocumentService $patientDocuments,
         private readonly InjuryDocumentService $caseDocuments,
         private readonly UploadPatientDocumentFileAction $uploadPatientDocument,
@@ -81,12 +81,12 @@ final class PhysioPatientProfileController
 
     public function show(string $patient): JsonResponse
     {
-        return response()->json($this->payload($this->patient($patient)));
+        return response()->json($this->payload($this->records->patient($patient)));
     }
 
     public function updateReminders(Request $request, string $patient): JsonResponse
     {
-        $record = $this->patient($patient, update: true);
+        $record = $this->records->patient($patient, 'update');
         $enabled = $request->boolean('enabled');
 
         try {
@@ -112,7 +112,7 @@ final class PhysioPatientProfileController
 
     public function destroy(Request $request, string $patient): JsonResponse
     {
-        $record = $this->patient($patient);
+        $record = $this->records->patient($patient);
         Gate::authorize('unlink', $record);
 
         if ((string) $request->input('confirm') !== 'DELETE') {
@@ -140,7 +140,7 @@ final class PhysioPatientProfileController
 
     public function sendActivation(string $patient): JsonResponse
     {
-        $record = $this->patient($patient, update: true);
+        $record = $this->records->patient($patient, 'update');
         Gate::authorize('create', AccountActivationToken::class);
 
         if ($this->portal->activationTargetHasClaimedAccount((int) $record->id)) {
@@ -177,7 +177,7 @@ final class PhysioPatientProfileController
 
     public function storeCase(Request $request, string $patient): JsonResponse
     {
-        $record = $this->patient($patient, update: true);
+        $record = $this->records->patient($patient, 'update');
         Gate::authorize('create', Injury::class);
         $this->normalizeCaseForm($request, creating: true);
         $request->validate(StoreCaseRules::rules());
@@ -207,7 +207,7 @@ final class PhysioPatientProfileController
 
     public function updateCase(Request $request, string $patient, string $case): JsonResponse
     {
-        $record = $this->patient($patient, update: true);
+        $record = $this->records->patient($patient, 'update');
         $injury = $this->ownedCase($case, $record);
         Gate::authorize('update', $injury);
 
@@ -239,14 +239,14 @@ final class PhysioPatientProfileController
 
     public function documents(string $patient): JsonResponse
     {
-        $record = $this->patient($patient);
+        $record = $this->records->patient($patient);
 
         return response()->json(['data' => $this->documentGroups($record)]);
     }
 
     public function storeDocument(Request $request, string $patient): JsonResponse
     {
-        $record = $this->patient($patient, update: true);
+        $record = $this->records->patient($patient, 'update');
         Gate::authorize('create', FileUsage::class);
         $profile = $request->user()?->therapistProfile;
         abort_if($profile === null, 403);
@@ -307,7 +307,7 @@ final class PhysioPatientProfileController
 
     public function documentUrl(string $patient, string $kind, string $document): JsonResponse
     {
-        $record = $this->patient($patient);
+        $record = $this->records->patient($patient);
         $id = EncryptedId::decode($document);
 
         if ($kind === 'general') {
@@ -325,7 +325,7 @@ final class PhysioPatientProfileController
 
     public function destroyDocument(string $patient, string $kind, string $document): JsonResponse
     {
-        $record = $this->patient($patient, update: true);
+        $record = $this->records->patient($patient, 'update');
         $profile = auth()->user()?->therapistProfile;
         abort_if($profile === null, 403);
         $id = EncryptedId::decode($document);
@@ -548,18 +548,6 @@ final class PhysioPatientProfileController
                 }, $group['files'] ?? []),
             ];
         }, $this->documents->forPatient((int) $patient->user_id, (int) auth()->id()));
-    }
-
-    private function patient(string $encrypted, bool $update = false): Patient
-    {
-        $id = EncryptedId::decode($encrypted);
-        $this->guard->authorizePatientOwnership($id, (int) auth()->id());
-        $patient = $this->patients->findForTherapist($id, (int) auth()->id());
-        abort_if($patient === null, 404);
-        $patient->loadMissing('user');
-        abort_unless(auth()->user()?->can($update ? 'update' : 'view', $patient) ?? false, 403);
-
-        return $patient;
     }
 
     private function ownedCase(string $encrypted, Patient $patient): Injury

@@ -15,9 +15,9 @@ use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Exceptions\BookingAcceptStopped;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
-use App\Domains\Booking\Interface\Services\IBookingConfirmationService;
-use App\Domains\Booking\Interface\Services\IBookingLockService;
 use App\Domains\Booking\Jobs\SendBookingConfirmedWhatsAppJob;
+use App\Domains\Booking\Services\BookingConfirmationService;
+use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingPatientResolver;
 use App\Domains\Booking\Services\BookingRequestExpiry;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
@@ -38,10 +38,10 @@ final class AcceptBookingRequestAction
     use ResolvesBookingTherapist;
 
     public function __construct(
-        private readonly IBookingLockService $lock,
+        private readonly BookingLockService $lock,
         private readonly IBookingRequestRepository $requests,
         private readonly BookingPatientResolver $patients,
-        private readonly IBookingConfirmationService $confirmation,
+        private readonly BookingConfirmationService $confirmation,
         private readonly IAvailabilityService $availability,
         private readonly BookingRequestExpiry $expiry,
     ) {}

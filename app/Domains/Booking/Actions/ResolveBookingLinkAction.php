@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Actions;
 
 use App\Domains\Booking\DTO\BookingLinkResolution;
-use App\Domains\Booking\Interface\IBookingSettingsRepository;
-use App\Domains\Booking\Interface\IBookingSlugRepository;
 use App\Domains\Booking\Models\BookingSlugHistory;
+use App\Domains\Booking\Repositories\BookingSettingsRepository;
+use App\Domains\Booking\Repositories\BookingSlugRepository;
 use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Users\Models\User;
 
@@ -20,8 +20,8 @@ use App\Domains\Users\Models\User;
 final class ResolveBookingLinkAction
 {
     public function __construct(
-        private readonly IBookingSettingsRepository $settings,
-        private readonly IBookingSlugRepository $slugs,
+        private readonly BookingSettingsRepository $settings,
+        private readonly BookingSlugRepository $slugs,
         private readonly BookingOpenGate $gate,
     ) {}
 

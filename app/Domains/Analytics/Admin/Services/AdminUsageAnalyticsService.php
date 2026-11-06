@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Admin\Services;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminUsageAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminUsageAnalyticsRepository;
 use Carbon\CarbonImmutable;
 
 /** "When therapists use TheraLink": weekday-by-hour heatmap plus hour and weekday bars. */
@@ -14,7 +14,7 @@ final class AdminUsageAnalyticsService
     private const array DAYS = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
 
     public function __construct(
-        private readonly IAdminUsageAnalyticsRepository $usage,
+        private readonly AdminUsageAnalyticsRepository $usage,
     ) {}
 
     /**

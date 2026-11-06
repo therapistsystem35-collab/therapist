@@ -8,8 +8,8 @@ use App\Domains\Booking\DTO\CreateBookingBlockData;
 use App\Domains\Booking\DTO\RejectBookingRequestData;
 use App\Domains\Booking\DTO\RejectBookingRequestResult;
 use App\Domains\Booking\Enums\BookingRejectReason;
-use App\Domains\Booking\Interface\Services\IBookingLockService;
 use App\Domains\Booking\Services\BookingBlockImpactService;
+use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
 use Illuminate\Support\Facades\DB;
 
@@ -29,7 +29,7 @@ final class CreateBlockAndRejectRequestsAction
     use ResolvesBookingTherapist;
 
     public function __construct(
-        private readonly IBookingLockService $lock,
+        private readonly BookingLockService $lock,
         private readonly BookingBlockImpactService $impact,
         private readonly CreateBookingBlockAction $createBlock,
         private readonly RejectBookingRequestAction $reject,

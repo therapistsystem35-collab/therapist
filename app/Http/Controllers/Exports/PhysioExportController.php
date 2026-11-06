@@ -13,16 +13,15 @@ use App\Domains\Exports\DTO\RequestPhysioExportData;
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
 use App\Domains\Exports\Models\PhysioExportRequest;
+use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\SessionExercise;
-use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class PhysioExportController extends Controller
@@ -31,6 +30,7 @@ final class PhysioExportController extends Controller
 
     public function __construct(
         private readonly RequestPhysioExportAction $requestExportAction,
+        private readonly PhysioCaseSessionGuard $guard,
     ) {}
 
     public function analyticsPdf(Request $request): RedirectResponse|JsonResponse
@@ -72,7 +72,7 @@ final class PhysioExportController extends Controller
         $this->authorizeDocumentExports();
 
         $patientId = EncryptedId::decode((string) $request->input('patient_id'));
-        $this->authorizePatientOwnership($patientId);
+        $this->guard->authorizePatientOwnership($patientId, (int) auth()->id());
 
         return $this->queueExport(PhysioExportType::PatientRecordPdf, [
             'patient_id' => (string) $request->input('patient_id'),
@@ -91,10 +91,7 @@ final class PhysioExportController extends Controller
 
         $patientId = EncryptedId::decode((string) $request->input('patient_id'));
         $caseId = EncryptedId::decode((string) $request->input('case_id'));
-        $this->authorizePatientOwnership($patientId);
-
-        $patient = Patient::query()->findOrFail($patientId);
-        $this->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
+        $this->authorizeCase($patientId, $caseId);
 
         return $this->queueExport(PhysioExportType::CaseReportPdf, [
             'patient_id' => (string) $request->input('patient_id'),
@@ -117,14 +114,8 @@ final class PhysioExportController extends Controller
         $patientId = EncryptedId::decode((string) $request->input('patient_id'));
         $caseId = EncryptedId::decode((string) $request->input('case_id'));
         $sessionId = EncryptedId::decode((string) $request->input('session_id'));
-        $this->authorizePatientOwnership($patientId);
-
-        $patient = Patient::query()->findOrFail($patientId);
-        $this->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
-        abort_unless(
-            WorkoutSession::query()->whereKey($sessionId)->where('injury_id', $caseId)->exists(),
-            403,
-        );
+        $this->authorizeCase($patientId, $caseId);
+        $this->guard->authorizeSessionBelongsToCase($sessionId, $caseId);
 
         $exerciseCount = SessionExercise::query()->where('session_id', $sessionId)->count();
 
@@ -280,28 +271,12 @@ final class PhysioExportController extends Controller
         );
     }
 
-    private function authorizePatientOwnership(int $patientId): void
+    private function authorizeCase(int $patientId, int $caseId): void
     {
         $therapistUserId = (int) auth()->id();
+        $this->guard->authorizePatientOwnership($patientId, $therapistUserId);
 
-        abort_unless(
-            $therapistUserId !== 0
-                && Patient::query()
-                    ->where('id', $patientId)
-                    ->where('therapist_id', $therapistUserId)
-                    ->exists(),
-            403,
-        );
-    }
-
-    private function authorizeCaseBelongsToPatient(int $caseId, int $patientUserId): void
-    {
-        abort_unless(
-            DB::table('injuries')
-                ->where('id', $caseId)
-                ->where('user_id', $patientUserId)
-                ->exists(),
-            403,
-        );
+        $patient = Patient::query()->findOrFail($patientId);
+        $this->guard->authorizeCaseOwnership($caseId, (int) $patient->user_id, $therapistUserId);
     }
 }

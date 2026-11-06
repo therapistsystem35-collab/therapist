@@ -24,6 +24,7 @@ import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../lib/api/client';
 import { axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
+import type { NumberedPageMeta } from '../../lib/api/types';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
@@ -47,7 +48,7 @@ type Row = {
 
 type List = {
   data: Row[];
-  meta: { total: number; per_page: number; current_page: number; last_page: number };
+  meta: NumberedPageMeta;
   stats: { total: number; active: number; open: number; closed: number };
 };
 
@@ -55,7 +56,7 @@ type Filters = { search: string; therapist: string; caseStatus: string; accountS
 const EMPTY: Filters = { search: '', therapist: '', caseStatus: 'all', accountStatus: 'all', page: 1 };
 
 export function PatientsPage() {
-  usePageMeta({ title: 'Patients', breadcrumbs: [{ url: null, label: 'Patients' }] });
+  usePageMeta({ title: t('admin.patients.patients'), breadcrumbs: [{ url: null, label: t('admin.patients.patients') }] });
 
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(EMPTY);
@@ -92,14 +93,14 @@ export function PatientsPage() {
 
   const unlinkMutation = useMutation({
     mutationFn: async (id: string) => api.post(`/admin/patients/${encodeURIComponent(id)}/unlink`, { confirm: 'DELETE' }),
-    onSuccess: () => { toast({ title: 'Patient unlinked', body: 'The patient was removed from this therapist relationship.', status: 'success' }); setUnlink(null); setUnlinkText(''); refresh(); },
-    onError: (error) => toast({ title: 'Cannot unlink patient', body: axiosMessage(error), status: 'danger' }),
+    onSuccess: () => { toast({ title: t('admin.patients.patient_unlinked'), body: t('admin.patients.the_patient_was_removed_from_this_therapist_relationship'), status: 'success' }); setUnlink(null); setUnlinkText(''); refresh(); },
+    onError: (error) => toast({ title: t('admin.patients.cannot_unlink_patient'), body: axiosMessage(error), status: 'danger' }),
   });
 
   const hardMutation = useMutation({
     mutationFn: async (id: string) => api.delete(`/admin/patients/${encodeURIComponent(id)}`, { data: { confirm: 'DELETE', guardian_ack: guardianAck } }),
-    onSuccess: () => { toast({ title: 'Patient deleted', status: 'success' }); setHard(null); setHardText(''); setGuardianAck(false); refresh(); },
-    onError: (error) => toast({ title: 'Cannot delete patient', body: axiosMessage(error), status: 'danger' }),
+    onSuccess: () => { toast({ title: t('admin.patients.patient_deleted'), status: 'success' }); setHard(null); setHardText(''); setGuardianAck(false); refresh(); },
+    onError: (error) => toast({ title: t('admin.patients.cannot_delete_patient'), body: axiosMessage(error), status: 'danger' }),
   });
 
   const rows = list.data?.data ?? [];
@@ -111,7 +112,7 @@ export function PatientsPage() {
   const columns: DataTableColumn<Row>[] = [
     {
       key: 'patient',
-      header: 'Patient',
+      header: t('admin.patients.patient'),
       render: (row) => {
         const href = row.id ? `/admin-dashboard/patient-detail?patient=${encodeURIComponent(row.id)}` : null;
         return (
@@ -127,7 +128,7 @@ export function PatientsPage() {
     },
     {
       key: 'therapist',
-      header: 'Assigned therapist',
+      header: t('admin.patients.assigned_therapist'),
       render: (row) => {
         const href = row.id ? `/admin-dashboard/patient-detail?patient=${encodeURIComponent(row.id)}` : null;
         return (
@@ -147,7 +148,7 @@ export function PatientsPage() {
     },
     {
       key: 'contact',
-      header: 'Contact',
+      header: t('admin.patients.contact'),
       render: (row) => (
         <span className="flex min-w-0 flex-col gap-1">
           <span>{row.email}</span>
@@ -157,17 +158,17 @@ export function PatientsPage() {
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('admin.patients.status'),
       render: (row) => (
         <span className="flex flex-wrap items-center gap-2">
           <Badge tone={row.case_variant === 'warning' ? 'warning' : 'neutral'}>{row.case_status}</Badge>
-          <Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? 'Active' : 'Disabled'}</Badge>
+          <Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? t('admin.patients.active') : t('admin.patients.disabled')}</Badge>
         </span>
       ),
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('admin.patients.actions'),
       render: (row) => {
         const href = row.id ? `/admin-dashboard/patient-detail?patient=${encodeURIComponent(row.id)}` : null;
         if (!href) return null;
@@ -187,7 +188,7 @@ export function PatientsPage() {
     <Page>
       <PageHeader
         title={t('admin.patients.patients')}
-        subtitle="Manage patient accounts across the platform."
+        subtitle={t('admin.patients.manage_patient_accounts_across_the_platform')}
         actions={
           <span className="flex flex-wrap items-center gap-2">
             <form method="post" action="/admin-dashboard/exports/patients" className="flex flex-wrap items-center gap-2">
@@ -206,10 +207,10 @@ export function PatientsPage() {
 
       {listFailed ? null : (
         <StatGrid>
-          <StatCard label={t('admin.patients.total_patients')} value={(stats?.total ?? 0).toLocaleString()} delta="All patients on the platform" icon={<Icon icon={UsersIcon} size="md" />} />
-          <StatCard label={t('admin.patients.active_accounts')} value={(stats?.active ?? 0).toLocaleString()} delta="Can log in to the portal" tone="success" icon={<Icon icon={UsersIcon} size="md" />} />
-          <StatCard label={t('admin.patients.open_cases')} value={(stats?.open ?? 0).toLocaleString()} delta="At least one active injury" tone="primary" icon={<Icon icon={UsersIcon} size="md" />} />
-          <StatCard label={t('admin.patients.closed_cases')} value={(stats?.closed ?? 0).toLocaleString()} delta="No active injuries" icon={<Icon icon={UsersIcon} size="md" />} />
+          <StatCard label={t('admin.patients.total_patients')} value={(stats?.total ?? 0).toLocaleString()} delta={t('admin.patients.all_patients_on_the_platform')} icon={<Icon icon={UsersIcon} size="md" />} />
+          <StatCard label={t('admin.patients.active_accounts')} value={(stats?.active ?? 0).toLocaleString()} delta={t('admin.patients.can_log_in_to_the_portal')} tone="success" icon={<Icon icon={UsersIcon} size="md" />} />
+          <StatCard label={t('admin.patients.open_cases')} value={(stats?.open ?? 0).toLocaleString()} delta={t('admin.patients.at_least_one_active_injury')} tone="primary" icon={<Icon icon={UsersIcon} size="md" />} />
+          <StatCard label={t('admin.patients.closed_cases')} value={(stats?.closed ?? 0).toLocaleString()} delta={t('admin.patients.no_active_injuries')} icon={<Icon icon={UsersIcon} size="md" />} />
         </StatGrid>
       )}
 
@@ -234,9 +235,9 @@ export function PatientsPage() {
               label={t('admin.patients.case_status')}
               value={draft.caseStatus}
               options={[
-                { value: 'all', label: 'All cases' },
-                { value: 'open', label: 'Open' },
-                { value: 'closed', label: 'Closed' },
+                { value: 'all', label: t('admin.patients.all_cases') },
+                { value: 'open', label: t('admin.patients.open') },
+                { value: 'closed', label: t('admin.patients.closed') },
               ]}
               onChange={(value) => setDraft({ ...draft, caseStatus: value })}
             />
@@ -244,9 +245,9 @@ export function PatientsPage() {
               label={t('admin.patients.account_status')}
               value={draft.accountStatus}
               options={[
-                { value: 'all', label: 'All accounts' },
-                { value: 'active', label: 'Active' },
-                { value: 'disabled', label: 'Disabled' },
+                { value: 'all', label: t('admin.patients.all_accounts') },
+                { value: 'active', label: t('admin.patients.active') },
+                { value: 'disabled', label: t('admin.patients.disabled') },
               ]}
               onChange={(value) => setDraft({ ...draft, accountStatus: value })}
             />
@@ -269,7 +270,7 @@ export function PatientsPage() {
               size="compact"
               icon={UsersIcon}
               title={t('admin.patients.no_patients_found')}
-              description={filtered ? 'Try adjusting your filters.' : 'Add a patient to get started.'}
+              description={filtered ? t('admin.patients.try_adjusting_your_filters') : t('admin.patients.add_a_patient_to_get_started')}
             />
           }
         />
@@ -293,33 +294,33 @@ export function PatientsPage() {
 
       <ConfirmModal
         title={t('admin.patients.unlink_patient')}
-        subtitle="Type DELETE to confirm."
+        subtitle={t('admin.patients.type_delete_to_confirm_2')}
         dialogId="unlink-patient"
         open={unlink !== null}
         locked={unlinkMutation.isPending}
         onClose={() => setUnlink(null)}
         onConfirm={() => unlink?.id && unlinkMutation.mutate(unlink.id)}
-        confirmLabel="Unlink"
+        confirmLabel={t('admin.patients.unlink')}
         busy={unlinkMutation.isPending}
-        busyLabel="Unlinking…"
+        busyLabel={t('admin.patients.unlinking')}
         confirmDisabled={unlinkText !== 'DELETE' || unlinkMutation.isPending}
         variant="danger"
       >
-        <p>{t('admin.patients.remove')}<strong>{unlink?.name}</strong>{t('admin.patients.from')}{unlink?.therapist?.name || 'this therapist'}?</p>
+        <p>{t('admin.patients.remove')}<strong>{unlink?.name}</strong>{t('admin.patients.from')}{unlink?.therapist?.name || t('admin.patients.this_therapist')}?</p>
         <Input value={unlinkText} onChange={(event) => setUnlinkText(event.target.value)} placeholder={t('admin.patients.delete')} aria-label={t('admin.patients.type_delete_to_confirm')} />
       </ConfirmModal>
 
       <ConfirmModal
         title={t('admin.patients.permanently_delete_patient')}
-        subtitle="Type DELETE to confirm."
+        subtitle={t('admin.patients.type_delete_to_confirm_2')}
         dialogId="hard-delete-patient"
         open={hard !== null}
         locked={hardMutation.isPending}
         onClose={() => setHard(null)}
         onConfirm={() => hard?.id && hardMutation.mutate(hard.id)}
-        confirmLabel="Delete account"
+        confirmLabel={t('admin.patients.delete_account')}
         busy={hardMutation.isPending}
-        busyLabel="Deleting…"
+        busyLabel={t('admin.patients.deleting')}
         confirmDisabled={hardText !== 'DELETE' || (deletion.isError && deletion.data === undefined) || (deletion.data?.requires_guardian_ack && !guardianAck) || hardMutation.isPending}
         variant="danger"
       >
@@ -360,15 +361,15 @@ function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose:
   const search = useMutation({
     mutationFn: async () => (await api.post<{ data: { state: 'results' | 'notfound'; results: Array<{ id: string; name: string; phone: string | null; email: string | null }> } }>('/admin/patients/search', { phone, first_name: first, last_name: last, date_of_birth: dob, email })).data.data,
     onSuccess: (data) => { setState(data.state); setResults(data.results); setExistingId(''); },
-    onError: (error) => toast({ title: 'Search failed', body: axiosMessage(error), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.patients.search_failed'), body: axiosMessage(error), status: 'danger' }),
   });
 
   const create = useMutation({
     mutationFn: async () => api.post('/admin/patients', {
       first_name: first, last_name: last, date_of_birth: dob, gender, email, phone, therapist_id: therapistId, existing_user_id: existingId || null, is_clinic_patient: true, is_private_patient: false,
     }),
-    onSuccess: () => { toast({ title: 'Patient created', status: 'success' }); onClose(); onCreated(); },
-    onError: (error) => toast({ title: 'Could not create patient', body: axiosMessage(error), status: 'danger' }),
+    onSuccess: () => { toast({ title: t('admin.patients.patient_created'), status: 'success' }); onClose(); onCreated(); },
+    onError: (error) => toast({ title: t('admin.patients.could_not_create_patient'), body: axiosMessage(error), status: 'danger' }),
   });
 
   const busy = search.isPending || create.isPending;
@@ -379,7 +380,7 @@ function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose:
   return (
     <FormModal
       title={t('admin.patients.add_patient')}
-      subtitle="Search first, then link an existing person or create a new account."
+      subtitle={t('admin.patients.search_first_then_link_an_existing_person_or')}
       dialogId="add-patient"
       open={open}
       locked={busy}
@@ -428,7 +429,7 @@ function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose:
             value={existingId}
             options={[
               ...results.map((item) => ({ value: item.id, label: `${item.name} ${item.phone ?? item.email ?? ''}` })),
-              { value: '', label: 'Create a new patient' },
+              { value: '', label: t('admin.patients.create_a_new_patient') },
             ]}
             onChange={setExistingId}
           />

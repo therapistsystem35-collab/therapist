@@ -7,10 +7,10 @@ use App\Core\Audit\Models\AuditLog;
 use App\Domains\Booking\Actions\SaveLocationSettingsAction;
 use App\Domains\Booking\Actions\UpdateBookingSettingsAction;
 use App\Domains\Booking\DTO\UpdateBookingSettingsData;
-use App\Domains\Booking\Interface\IBookingSettingsRepository;
 use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingWorkingHours;
+use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Booking\Services\BookingSetupService;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -61,7 +61,7 @@ it('creates exactly one settings row with the spec defaults on first access', fu
 
 it('repository returns the existing row instead of creating a second', function (): void {
     [$user] = bookingSetupTherapist();
-    $repo = app(IBookingSettingsRepository::class);
+    $repo = app(BookingSettingsRepository::class);
 
     $a = $repo->getOrCreate($user->id, 'first-slug');
     $b = $repo->getOrCreate($user->id, 'other-slug');

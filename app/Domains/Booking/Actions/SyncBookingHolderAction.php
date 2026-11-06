@@ -9,9 +9,9 @@ use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
-use App\Domains\Booking\Interface\Services\IBookingLockService;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingHolderPhone;
+use App\Domains\Booking\Services\BookingLockService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\DB;
 final class SyncBookingHolderAction
 {
     public function __construct(
-        private readonly IBookingLockService $lock,
+        private readonly BookingLockService $lock,
         private readonly IBookingRequestRepository $requests,
         private readonly BookingHolderPhone $holders,
         private readonly AuditLogService $audit,

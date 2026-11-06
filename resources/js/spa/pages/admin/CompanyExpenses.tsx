@@ -1,3 +1,4 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
 import { EyeOffIcon, Icon, PlusIcon, ReceiptTextIcon, SquarePenIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,6 +22,7 @@ import { Pagination } from '@/components/common/Pagination';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
+import type { NumberedPageMeta } from '../../lib/api/types';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
@@ -48,7 +50,7 @@ type Payload = {
     categories: Category[];
     filters: { category: string; preset: string; date_from: string; date_to: string; has_active_filters: boolean };
   };
-  meta: { current_page: number; last_page: number; per_page: number; total: number };
+  meta: NumberedPageMeta;
 };
 
 const blankFilters: Filters = { category: 'all', preset: 'all', dateFrom: '', dateTo: '' };
@@ -68,7 +70,7 @@ function messageOf(error: unknown, fallback: string): string {
 }
 
 export function CompanyExpensesPage() {
-  usePageMeta({ title: 'Company Expenses', breadcrumbs: [{ url: null, label: 'Company Expenses' }] });
+  usePageMeta({ title: t('admin.company_expenses.company_expenses'), breadcrumbs: [{ url: null, label: t('admin.company_expenses.company_expenses') }] });
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<Filters>(blankFilters);
   const [applied, setApplied] = useState<Filters>(blankFilters);
@@ -105,43 +107,43 @@ export function CompanyExpensesPage() {
   const createExpense = useMutation({
     mutationFn: async () => (await api.post('/admin/company-expenses', createForm)).data,
     onSuccess: (body) => {
-      toast({ title: body.message ?? 'Expense recorded', status: 'success' });
+      toast({ title: body.message ?? t('admin.company_expenses.expense_recorded'), status: 'success' });
       setCreateOpen(false);
       setCreateForm(blankExpense());
       setPage(1);
       refresh();
     },
-    onError: (error) => toast({ title: 'Could not record expense', body: messageOf(error, 'Check the form and try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.company_expenses.could_not_record_expense'), body: messageOf(error, 'Check the form and try again.'), status: 'danger' }),
   });
 
   const updateExpense = useMutation({
     mutationFn: async () => (await api.put(`/admin/company-expenses/${editing?.id}`, editForm)).data,
     onSuccess: (body) => {
-      toast({ title: body.message ?? 'Expense updated', status: 'success' });
+      toast({ title: body.message ?? t('admin.company_expenses.expense_updated'), status: 'success' });
       setEditing(null);
       refresh();
     },
-    onError: (error) => toast({ title: 'Could not update expense', body: messageOf(error, 'Check the form and try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.company_expenses.could_not_update_expense'), body: messageOf(error, 'Check the form and try again.'), status: 'danger' }),
   });
 
   const removeExpense = useMutation({
     mutationFn: async (id: string) => (await api.delete(`/admin/company-expenses/${id}`)).data,
     onSuccess: (body) => {
-      toast({ title: body.message ?? 'Expense deleted', status: 'success' });
+      toast({ title: body.message ?? t('admin.company_expenses.expense_deleted'), status: 'success' });
       setDeleting(null);
       refresh();
     },
-    onError: (error) => toast({ title: 'Could not delete expense', body: messageOf(error, 'An unexpected error occurred. Please try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.company_expenses.could_not_delete_expense'), body: messageOf(error, 'An unexpected error occurred. Please try again.'), status: 'danger' }),
   });
 
   const createCategory = useMutation({
     mutationFn: async () => (await api.post('/admin/company-expenses/categories', { name: categoryName })).data,
     onSuccess: (body) => {
-      toast({ title: body.message ?? 'Category created', status: 'success' });
+      toast({ title: body.message ?? t('admin.company_expenses.category_created'), status: 'success' });
       setCategoryName('');
       refresh();
     },
-    onError: (error) => toast({ title: 'Could not create category', body: messageOf(error, 'Category name is required.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.company_expenses.could_not_create_category'), body: messageOf(error, 'Category name is required.'), status: 'danger' }),
   });
 
   const updateCategory = useMutation({
@@ -149,20 +151,20 @@ export function CompanyExpensesPage() {
       await api.put(`/admin/company-expenses/categories/${payload.id}`, { name: payload.name, is_active: payload.is_active })
     ).data,
     onSuccess: (body) => {
-      toast({ title: body.message ?? 'Category updated', status: 'success' });
+      toast({ title: body.message ?? t('admin.company_expenses.category_updated'), status: 'success' });
       setCategoryEdit(null);
       refresh();
     },
-    onError: (error) => toast({ title: 'Could not update category', body: messageOf(error, 'Category name is required.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.company_expenses.could_not_update_category'), body: messageOf(error, 'Category name is required.'), status: 'danger' }),
   });
 
   const deactivateCategory = useMutation({
     mutationFn: async (id: string) => (await api.post(`/admin/company-expenses/categories/${id}/deactivate`)).data,
     onSuccess: (body) => {
-      toast({ title: body.message ?? 'Category deactivated', status: 'success' });
+      toast({ title: body.message ?? t('admin.company_expenses.category_deactivated'), status: 'success' });
       refresh();
     },
-    onError: (error) => toast({ title: 'Could not update category', body: messageOf(error, 'Please try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.company_expenses.could_not_update_category'), body: messageOf(error, 'Please try again.'), status: 'danger' }),
   });
 
   const apply = () => {
@@ -190,12 +192,12 @@ export function CompanyExpensesPage() {
   const columns: DataTableColumn<Expense>[] = [
     {
       key: 'category',
-      header: 'Category',
+      header: t('admin.company_expenses.category'),
       render: (row) => <Badge tone="neutral">{row.category_name}</Badge>,
     },
     {
       key: 'payee',
-      header: 'Payee',
+      header: t('admin.company_expenses.payee'),
       render: (row) => (
         <span className="flex min-w-0 flex-col gap-1">
           <strong>{row.payee}</strong>
@@ -203,18 +205,18 @@ export function CompanyExpensesPage() {
         </span>
       ),
     },
-    { key: 'amount', header: 'Amount', render: (row) => row.amount_label },
-    { key: 'paid', header: 'Paid', render: (row) => row.paid_at_label },
+    { key: 'amount', header: t('admin.company_expenses.amount'), render: (row) => row.amount_label },
+    { key: 'paid', header: t('admin.company_expenses.paid'), render: (row) => row.paid_at_label },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('admin.company_expenses.actions'),
       render: (row) => (
         <span className="flex items-center gap-2">
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            aria-label={`Edit ${row.payee}`}
+            aria-label={t('admin.company_expenses.edit_payee', { payee: row.payee })}
             icon={<Icon icon={SquarePenIcon} />}
             onClick={() => {
               setEditForm({
@@ -227,7 +229,7 @@ export function CompanyExpensesPage() {
               setEditing(row);
             }}
           />
-          <Button type="button" variant="danger" size="sm" aria-label={`Delete ${row.payee}`} icon={<Icon icon={Trash2Icon} />} onClick={() => setDeleting(row)} />
+          <Button type="button" variant="danger" size="sm" aria-label={t('admin.company_expenses.delete_payee', { payee: row.payee })} icon={<Icon icon={Trash2Icon} />} onClick={() => setDeleting(row)} />
         </span>
       ),
     },
@@ -237,7 +239,7 @@ export function CompanyExpensesPage() {
     <Page>
       <PageHeader
         title={t('admin.company_expenses.company_expenses')}
-        subtitle="Track TheraLink operating costs — hosting, subscriptions, contractors, and more."
+        subtitle={t('admin.company_expenses.track_thera_link_operating_costs_hosting_subscriptions_contractors')}
         actions={(
           <>
             <Button type="button" variant="ghost" icon={<Icon icon={TagIcon} />} onClick={() => setCategoriesOpen(true)}>{t('admin.company_expenses.categories')}</Button>
@@ -252,18 +254,18 @@ export function CompanyExpensesPage() {
             <FilterSelect
               label={t('admin.company_expenses.category')}
               value={draft.category}
-              options={[{ value: 'all', label: 'All categories' }, ...activeCategories.map((category) => ({ value: category.id, label: category.name }))]}
+              options={[{ value: 'all', label: t('admin.company_expenses.all_categories') }, ...activeCategories.map((category) => ({ value: category.id, label: category.name }))]}
               onChange={(value) => setDraft({ ...draft, category: value })}
             />
             <FilterSelect
               label={t('admin.company_expenses.paid_date')}
               value={draft.preset}
               options={[
-                { value: 'all', label: 'All time' },
-                { value: 'last_7', label: 'Last 7 days' },
-                { value: 'last_30', label: 'Last 30 days' },
-                { value: 'last_90', label: 'Last 90 days' },
-                { value: 'custom', label: 'Custom range' },
+                { value: 'all', label: t('admin.company_expenses.all_time') },
+                { value: 'last_7', label: t('admin.company_expenses.last_7_days') },
+                { value: 'last_30', label: t('admin.company_expenses.last_30_days') },
+                { value: 'last_90', label: t('admin.company_expenses.last_90_days') },
+                { value: 'custom', label: t('admin.company_expenses.custom_range') },
               ]}
               onChange={(value) => setDraft({ ...draft, preset: value })}
             />
@@ -285,22 +287,26 @@ export function CompanyExpensesPage() {
         }
       />
 
-      <DataTable
-        columns={columns}
-        rows={expenses}
-        rowKey={(row) => row.id}
-        loading={query.isFetching}
-        empty={
-          <EmptyState
-            title={filtered ? 'No expenses match these filters' : 'No expenses yet'}
-            description={filtered ? 'Try a different category or date range.' : 'Record your first operating expense to start tracking company costs.'}
-            icon={ReceiptTextIcon}
-            actions={filtered ? undefined : (
-              <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>{t('admin.company_expenses.record_expense')}</Button>
-            )}
-          />
-        }
-      />
+      {query.isError && query.data === undefined ? (
+        <ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={expenses}
+          rowKey={(row) => row.id}
+          loading={query.isFetching}
+          empty={
+            <EmptyState
+              title={filtered ? t('admin.company_expenses.no_expenses_match_these_filters') : t('admin.company_expenses.no_expenses_yet')}
+              description={filtered ? t('admin.company_expenses.try_a_different_category_or_date_range') : t('admin.company_expenses.record_your_first_operating_expense_to_start_tracking')}
+              icon={ReceiptTextIcon}
+              actions={filtered ? undefined : (
+                <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => { setCreateForm(blankExpense()); setCreateOpen(true); }}>{t('admin.company_expenses.record_expense')}</Button>
+              )}
+            />
+          }
+        />
+      )}
 
       {meta ? (
         <Pagination
@@ -319,13 +325,13 @@ export function CompanyExpensesPage() {
 
       <FormModal
         title={t('admin.company_expenses.record_expense')}
-        subtitle="Log a company operating expense."
+        subtitle={t('admin.company_expenses.log_a_company_operating_expense')}
         dialogId="create-company-expense-modal"
         open={createOpen}
         locked={createExpense.isPending}
         busy={createExpense.isPending}
-        busyLabel="Saving…"
-        submitLabel="Record expense"
+        busyLabel={t('admin.company_expenses.saving')}
+        submitLabel={t('admin.company_expenses.record_expense')}
         onClose={() => { if (!createExpense.isPending) { setCreateOpen(false); setCreateForm(blankExpense()); } }}
         onSubmit={() => createExpense.mutate()}
       >
@@ -334,13 +340,13 @@ export function CompanyExpensesPage() {
 
       <FormModal
         title={t('admin.company_expenses.edit_expense')}
-        subtitle="Update this operating expense."
+        subtitle={t('admin.company_expenses.update_this_operating_expense')}
         dialogId="edit-company-expense-modal"
         open={editing !== null}
         locked={updateExpense.isPending}
         busy={updateExpense.isPending}
-        busyLabel="Saving…"
-        submitLabel="Save changes"
+        busyLabel={t('admin.company_expenses.saving')}
+        submitLabel={t('admin.company_expenses.save_changes')}
         onClose={() => { if (!updateExpense.isPending) setEditing(null); }}
         onSubmit={() => updateExpense.mutate()}
       >
@@ -354,9 +360,9 @@ export function CompanyExpensesPage() {
         locked={removeExpense.isPending}
         onClose={() => { if (!removeExpense.isPending) setDeleting(null); }}
         onConfirm={() => deleting && removeExpense.mutate(deleting.id)}
-        confirmLabel="Delete"
+        confirmLabel={t('admin.company_expenses.delete')}
         busy={removeExpense.isPending}
-        busyLabel="Deleting…"
+        busyLabel={t('admin.company_expenses.deleting')}
         confirmDisabled={removeExpense.isPending}
         variant="alert"
       >
@@ -365,11 +371,11 @@ export function CompanyExpensesPage() {
 
       <FormModal
         title={t('admin.company_expenses.manage_categories')}
-        subtitle="Add or deactivate expense categories used in the ledger."
+        subtitle={t('admin.company_expenses.add_or_deactivate_expense_categories_used_in_the')}
         dialogId="manage-expense-categories-modal"
         open={categoriesOpen}
         locked={createCategory.isPending || updateCategory.isPending}
-        cancelLabel="Close"
+        cancelLabel={t('admin.company_expenses.close')}
         onClose={() => { if (!createCategory.isPending && !updateCategory.isPending) { setCategoriesOpen(false); setCategoryName(''); setCategoryEdit(null); } }}
       >
         <div className="flex flex-col gap-4">
@@ -377,7 +383,7 @@ export function CompanyExpensesPage() {
             <h3>{t('admin.company_expenses.add_category')}</h3>
             <div className="flex flex-wrap items-center gap-2">
               <Input type="text" value={categoryName} maxLength={255} placeholder={t('admin.company_expenses.new_category_name')} onChange={(event) => setCategoryName(event.target.value)} />
-              <Button variant="primary" type="button" disabled={createCategory.isPending} onClick={() => createCategory.mutate()} busy={createCategory.isPending} busyLabel="Adding…">{t('admin.company_expenses.add')}</Button>
+              <Button variant="primary" type="button" disabled={createCategory.isPending} onClick={() => createCategory.mutate()} busy={createCategory.isPending} busyLabel={t('admin.company_expenses.adding')}>{t('admin.company_expenses.add')}</Button>
             </div>
             {firstError(createCategory.error, 'name') ? <p>{firstError(createCategory.error, 'name')}</p> : null}
           </div>
@@ -393,8 +399,8 @@ export function CompanyExpensesPage() {
                   trailing={
                     category.is_active ? (
                       <span className="flex items-center gap-2">
-                        <Button type="button" variant="ghost" size="sm" aria-label={`Edit ${category.name}`} icon={<Icon icon={SquarePenIcon} />} onClick={() => setCategoryEdit({ id: category.id, name: category.name, is_active: true })} />
-                        <Button type="button" variant="danger" size="sm" aria-label={`Deactivate ${category.name}`} icon={<Icon icon={EyeOffIcon} />} onClick={() => deactivateCategory.mutate(category.id)} />
+                        <Button type="button" variant="ghost" size="sm" aria-label={t('admin.company_expenses.edit_name', { name: category.name })} icon={<Icon icon={SquarePenIcon} />} onClick={() => setCategoryEdit({ id: category.id, name: category.name, is_active: true })} />
+                        <Button type="button" variant="danger" size="sm" aria-label={t('admin.company_expenses.deactivate_name', { name: category.name })} icon={<Icon icon={EyeOffIcon} />} onClick={() => deactivateCategory.mutate(category.id)} />
                       </span>
                     ) : (
                       <Button type="button" variant="ghost" size="sm" onClick={() => updateCategory.mutate({ id: category.id, name: category.name, is_active: true })}>{t('admin.company_expenses.reactivate')}</Button>
@@ -448,7 +454,7 @@ function ExpenseFields({ idPrefix, form, categories, error, onChange }: {
           <DatePicker id={`${idPrefix}-cexp-paid`} required invalid={firstError(error, 'paid_at') !== ''} value={form.paid_at} onChange={(value) => onChange({ ...form, paid_at: value })} />
         </Field>
       </div>
-      <Field id={`${idPrefix}-cexp-description`} label={t('admin.company_expenses.description')} hint="Optional" error={firstError(error, 'description')}>
+      <Field id={`${idPrefix}-cexp-description`} label={t('admin.company_expenses.description')} hint={t('admin.company_expenses.optional')} error={firstError(error, 'description')}>
         <Textarea id={`${idPrefix}-cexp-description`} rows={3} maxLength={5000} invalid={firstError(error, 'description') !== ''} placeholder={t('admin.company_expenses.invoice_notes_plan_tier_billing_period')} value={form.description} onChange={(event) => onChange({ ...form, description: event.target.value })} />
       </Field>
     </div>

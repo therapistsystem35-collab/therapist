@@ -54,6 +54,7 @@ return [
         'next' => 'التالي',
         'go_previous' => 'الانتقال إلى الصفحة السابقة',
         'go_next' => 'الانتقال إلى الصفحة التالية',
+        'no_label_found' => 'No :label found',
     ],
     'calendar' => [
         'previous_month' => 'الشهر السابق',
@@ -490,5 +491,56 @@ return [
         'ui_tooltip' => [
 
         ],
+    ],
+    'file_list' => [
+        'remove_name' => 'إزالة :name',
+    ],
+    'period_picker' => [
+        'weekly' => 'أسبوعي',
+        'monthly' => 'شهري',
+        'yearly' => 'سنوي',
+        'custom' => 'مخصص',
+    ],
+    'loading_upload_progress' => [
+        'file_ready_to_upload' => '✓ الملف جاهز للرفع',
+    ],
+    'modal_devices_revoke_confirm_modal' => [
+        'log_out_device' => 'تسجيل الخروج من الجهاز',
+        'logging_out' => 'جارٍ تسجيل الخروج…',
+        'this_device' => 'هذا الجهاز',
+    ],
+    'modal_draft_restored_note' => [
+        'restored_unsaved_changes' => 'تمت استعادة التغييرات غير المحفوظة',
+    ],
+    'modal_settings_password_confirm_modal' => [
+        'change_password' => 'تغيير كلمة المرور؟',
+        'confirm_before_updating_your_account_password' => 'أكّد قبل تحديث كلمة مرور حسابك.',
+        'your_new_password_will_replace_the_current_one' => 'ستحلّ كلمة المرور الجديدة محل الحالية لهذا الحساب.',
+        'you_will_need_to_use_the_new_password' => 'ستحتاج إلى استخدام كلمة المرور الجديدة عند تسجيل الدخول في المرة القادمة.',
+        'confirm_change' => 'تأكيد التغيير',
+        'changing' => 'جارٍ التغيير…',
+    ],
+    'modal_settings_save_confirm_modal' => [
+        'these_values_will_be_persisted_you_can_change' => 'سيتم حفظ هذه القيم. يمكنك تغييرها مجددًا في أي وقت.',
+        'confirm_save' => 'تأكيد الحفظ',
+        'saving' => 'جارٍ الحفظ…',
+        'this_section' => 'هذا القسم',
+        'it_has' => 'لديه',
+        'they_have' => 'لديهم',
+    ],
+    'lib_api_queue_panel_export' => [
+        'export_queued' => 'تمت جدولة التصدير',
+        'export_failed' => 'فشل التصدير',
+        'the_export_could_not_be_queued' => 'تعذّرت جدولة التصدير.',
+    ],
+    'lib_auth_login' => [
+        'unable_to_sign_in_please_try_again' => 'تعذّر تسجيل الدخول. يرجى المحاولة مرة أخرى.',
+    ],
+    'lib_dates_custom_date_range' => [
+        'incomplete_date_range' => 'نطاق التاريخ غير مكتمل',
+        'invalid_date_range' => 'نطاق التاريخ غير صالح',
+    ],
+    'lib_realtime_use_realtime' => [
+        'new_notification' => 'New notification',
     ],
 ];

@@ -11,10 +11,10 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Injuries\Models\Injury;
@@ -134,7 +134,7 @@ beforeEach(function () {
         app(AppointmentReminderService::class),
         app(AuditLogService::class),
         app(PhysioPatientListRepository::class),
-        app(IAppointmentClock::class),
+        app(AppointmentClock::class),
     );
 });
 

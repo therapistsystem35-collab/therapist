@@ -95,6 +95,7 @@ use App\Http\Controllers\Api\Physio\PhysioTemplateResponsesController;
 use App\Http\Controllers\Api\Shared\ExportDownloadUrlController;
 use App\Http\Controllers\Api\Shared\NotificationUnreadCountController;
 use App\Http\Controllers\Api\Shared\ShellController;
+use App\Http\Middleware\EnsureBookingEnabled;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -295,14 +296,16 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::put('/settings/categories/{category}', [PhysioSettingsController::class, 'updateCategory'])->name('settings.categories.update');
             Route::delete('/settings/categories/{category}', [PhysioSettingsController::class, 'destroyCategory'])->name('settings.categories.destroy');
             Route::put('/settings/reminders', [PhysioSettingsController::class, 'updateReminders'])->name('settings.reminders');
-            Route::get('/settings/booking', [PhysioSettingsController::class, 'booking'])->name('settings.booking');
-            Route::put('/settings/booking', [PhysioSettingsController::class, 'updateBooking'])->name('settings.booking.update');
-            Route::post('/settings/booking/link/reset', [PhysioSettingsController::class, 'resetBookingLink'])->name('settings.booking.link.reset');
-            Route::post('/settings/booking/blocks', [PhysioSettingsController::class, 'storeBookingBlock'])->name('settings.booking.blocks.store');
-            Route::post('/settings/booking/blocks/preview', [PhysioBookingBlockImpactController::class, 'preview'])->name('settings.booking.blocks.preview');
-            Route::post('/settings/booking/blocks/reject-all', [PhysioBookingBlockImpactController::class, 'storeAndReject'])->name('settings.booking.blocks.reject-all');
-            Route::delete('/settings/booking/blocks/{block}', [PhysioSettingsController::class, 'destroyBookingBlock'])->name('settings.booking.blocks.destroy');
-            Route::get('/settings/booking/qr', [PhysioSettingsController::class, 'bookingQr'])->name('settings.booking.qr');
+            Route::middleware(EnsureBookingEnabled::class)->group(function (): void {
+                Route::get('/settings/booking', [PhysioSettingsController::class, 'booking'])->name('settings.booking');
+                Route::put('/settings/booking', [PhysioSettingsController::class, 'updateBooking'])->name('settings.booking.update');
+                Route::post('/settings/booking/link/reset', [PhysioSettingsController::class, 'resetBookingLink'])->name('settings.booking.link.reset');
+                Route::post('/settings/booking/blocks', [PhysioSettingsController::class, 'storeBookingBlock'])->name('settings.booking.blocks.store');
+                Route::post('/settings/booking/blocks/preview', [PhysioBookingBlockImpactController::class, 'preview'])->name('settings.booking.blocks.preview');
+                Route::post('/settings/booking/blocks/reject-all', [PhysioBookingBlockImpactController::class, 'storeAndReject'])->name('settings.booking.blocks.reject-all');
+                Route::delete('/settings/booking/blocks/{block}', [PhysioSettingsController::class, 'destroyBookingBlock'])->name('settings.booking.blocks.destroy');
+                Route::get('/settings/booking/qr', [PhysioSettingsController::class, 'bookingQr'])->name('settings.booking.qr');
+            });
             Route::get('/exercises', [PhysioExerciseController::class, 'index'])->name('exercises.index');
             Route::post('/exercises', [PhysioExerciseController::class, 'store'])->name('exercises.store');
             Route::post('/exercises/active', [PhysioExerciseController::class, 'activeMany'])->name('exercises.active-many');
@@ -399,13 +402,17 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::post('/calendar/appointments/{appointment}/status', PhysioAppointmentStatusController::class)->name('calendar.appointments.status');
             Route::delete('/calendar/appointments/{appointment}', [PhysioCalendarController::class, 'destroy'])->name('calendar.appointments.destroy');
             Route::post('/calendar/view', [PhysioCalendarController::class, 'rememberView'])->name('calendar.view');
-            Route::get('/booking-requests', [PhysioCalendarController::class, 'requests'])->name('booking-requests.index');
-            Route::post('/booking-requests/reject', [PhysioCalendarController::class, 'rejectRequests'])->name('booking-requests.reject');
-            Route::post('/booking-requests/{bookingRequest}/accept', [PhysioCalendarController::class, 'acceptRequest'])->name('booking-requests.accept');
-            Route::post('/booking-requests/{bookingRequest}/reset-strikes', [PhysioBookingStrikesController::class, 'resetForRequest'])->name('booking-requests.reset-strikes');
+            Route::middleware(EnsureBookingEnabled::class)->group(function (): void {
+                Route::get('/booking-requests', [PhysioCalendarController::class, 'requests'])->name('booking-requests.index');
+                Route::post('/booking-requests/reject', [PhysioCalendarController::class, 'rejectRequests'])->name('booking-requests.reject');
+                Route::post('/booking-requests/{bookingRequest}/accept', [PhysioCalendarController::class, 'acceptRequest'])->name('booking-requests.accept');
+                Route::post('/booking-requests/{bookingRequest}/reset-strikes', [PhysioBookingStrikesController::class, 'resetForRequest'])->name('booking-requests.reset-strikes');
+            });
             Route::get('/case-suggestions', PhysioCaseSuggestionsController::class)->name('case-suggestions');
             Route::get('/patients/{patient}/booking-strikes', [PhysioBookingStrikesController::class, 'show'])->name('patients.booking-strikes.show');
-            Route::post('/patients/{patient}/booking-strikes/reset', [PhysioBookingStrikesController::class, 'resetForPatient'])->name('patients.booking-strikes.reset');
+            Route::post('/patients/{patient}/booking-strikes/reset', [PhysioBookingStrikesController::class, 'resetForPatient'])
+                ->middleware(EnsureBookingEnabled::class)
+                ->name('patients.booking-strikes.reset');
             Route::post('/patients/{patient}/reports-access/resend', [PhysioReportsAccessController::class, 'resend'])->name('patients.reports-access.resend');
             Route::put('/patients/{patient}/sleep-pattern', [PhysioSleepPatternController::class, 'update'])->name('patients.sleep-pattern');
             Route::get('/dashboard', [PhysioDashboardController::class, 'show'])->name('dashboard.show');
@@ -438,12 +445,14 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::post('/cases/{injury}/documents/{document}/url', [PatientCaseController::class, 'documentUrl'])->name('cases.documents.url');
             Route::post('/exports/case/{injury}', [PatientExportsController::class, 'caseReport'])->name('exports.case');
             Route::post('/exports/session/{session}', [PatientExportsController::class, 'sessionReport'])->name('exports.session');
-            Route::get('/booking/options', [PatientBookingController::class, 'options'])->name('booking.options');
-            Route::get('/booking/days', [PatientBookingController::class, 'days'])->name('booking.days');
-            Route::get('/booking/slots', [PatientBookingController::class, 'slots'])->name('booking.slots');
-            Route::get('/booking/mine', [PatientBookingController::class, 'mine'])->name('booking.mine');
-            Route::post('/booking', [PatientBookingController::class, 'store'])->name('booking.store');
-            Route::post('/booking/requests/{bookingRequest}/cancel', [PatientBookingController::class, 'cancelRequest'])->name('booking.requests.cancel');
-            Route::post('/booking/requests/{bookingRequest}/cancel-appointment', [PatientBookingController::class, 'cancelAppointment'])->name('booking.requests.cancel-appointment');
+            Route::middleware(EnsureBookingEnabled::class)->group(function (): void {
+                Route::get('/booking/options', [PatientBookingController::class, 'options'])->name('booking.options');
+                Route::get('/booking/days', [PatientBookingController::class, 'days'])->name('booking.days');
+                Route::get('/booking/slots', [PatientBookingController::class, 'slots'])->name('booking.slots');
+                Route::get('/booking/mine', [PatientBookingController::class, 'mine'])->name('booking.mine');
+                Route::post('/booking', [PatientBookingController::class, 'store'])->name('booking.store');
+                Route::post('/booking/requests/{bookingRequest}/cancel', [PatientBookingController::class, 'cancelRequest'])->name('booking.requests.cancel');
+                Route::post('/booking/requests/{bookingRequest}/cancel-appointment', [PatientBookingController::class, 'cancelAppointment'])->name('booking.requests.cancel-appointment');
+            });
         });
 });

@@ -1,10 +1,11 @@
+import { t } from '@/lib/i18n/t';
 /**
  * Shown when a form draft was restored. Nothing is rendered otherwise.
  */
 export function DraftRestoredNote({
   restored,
   note,
-  defaultMessage = 'Restored unsaved changes',
+  defaultMessage = t('kit.modal_draft_restored_note.restored_unsaved_changes'),
 }: {
   restored: boolean;
   note?: string | null;

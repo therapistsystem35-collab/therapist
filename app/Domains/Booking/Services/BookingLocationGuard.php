@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Booking\Interface\ILocationSettingsRepository;
+use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use App\Domains\Therapists\Models\TherapistLocation;
 use Illuminate\Validation\ValidationException;
 
@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class BookingLocationGuard
 {
-    public function __construct(private readonly ILocationSettingsRepository $locations) {}
+    public function __construct(private readonly LocationSettingsRepository $locations) {}
 
     public function assertOwned(int $therapistUserId, mixed $locationId, string $errorKey = 'location'): TherapistLocation
     {

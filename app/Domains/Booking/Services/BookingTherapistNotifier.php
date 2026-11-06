@@ -7,11 +7,11 @@ namespace App\Domains\Booking\Services;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\LevantineArabicDate;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
-use App\Domains\Booking\Interface\IBookingSettingsRepository;
 use App\Domains\Booking\Mail\BookingCancelledByPatientMail;
 use App\Domains\Booking\Mail\BookingConfirmedMail;
 use App\Domains\Booking\Mail\BookingRequestMail;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Booking\Support\BookingMessageText;
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
@@ -36,7 +36,7 @@ final class BookingTherapistNotifier
 {
     public function __construct(
         private readonly IBookingRequestRepository $requests,
-        private readonly IBookingSettingsRepository $settings,
+        private readonly BookingSettingsRepository $settings,
         private readonly NotificationService $notifications,
     ) {}
 

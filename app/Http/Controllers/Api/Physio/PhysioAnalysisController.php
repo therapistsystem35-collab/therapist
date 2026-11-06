@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Physio;
 
-use App\Core\Spa\PhysioAnalysisPayload;
+use App\Domains\Analytics\Physio\Presenters\PhysioAnalysisPresenter;
 use App\Domains\Patients\Models\Patient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Gate;
 final class PhysioAnalysisController
 {
     public function __construct(
-        private readonly PhysioAnalysisPayload $payload,
+        private readonly PhysioAnalysisPresenter $payload,
     ) {}
 
     public function show(Request $request): JsonResponse

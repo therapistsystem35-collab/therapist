@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Physio;
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Patients\Actions\DeletePatientDocumentAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientDocumentAction;
 use App\Domains\Patients\Actions\UploadPatientDocumentFileAction;
@@ -34,12 +33,12 @@ use App\Domains\Patients\Requests\UpdateMedicalHistoryRecordRules;
 use App\Domains\Patients\Services\MedicalHistoryService;
 use App\Domains\Patients\Services\MedicationService;
 use App\Domains\Patients\Services\PatientDocumentService;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Services\RehabilitationService;
 use App\Domains\Patients\Services\SurgicalHistoryService;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Storage\Models\FileUsage;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -55,8 +54,7 @@ use Illuminate\Validation\ValidationException;
 final class PhysioMedicalHistoryController
 {
     public function __construct(
-        private readonly PatientService $patients,
-        private readonly PhysioCaseSessionGuard $guard,
+        private readonly PhysioRecords $records,
         private readonly MedicalHistoryService $history,
         private readonly RehabilitationService $rehab,
         private readonly SurgicalHistoryService $surgical,
@@ -501,11 +499,8 @@ final class PhysioMedicalHistoryController
 
     private function patient(string $encrypted, bool $update = false): Patient
     {
-        $id = EncryptedId::decode($encrypted);
-        $this->guard->authorizePatientOwnership($id, (int) auth()->id());
-        $patient = $this->patients->findForTherapist($id, (int) auth()->id());
-        abort_if($patient === null || $patient->user_id === null, 404);
-        Gate::authorize($update ? 'update' : 'view', $patient);
+        $patient = $this->records->patient($encrypted, $update ? 'update' : 'view');
+        abort_if($patient->user_id === null, 404);
 
         return $patient;
     }

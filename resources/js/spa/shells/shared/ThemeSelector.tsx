@@ -18,10 +18,10 @@ type VisualTheme = 'colored' | 'white' | 'dark';
 
 const PHYSIO_LABELS: Record<PanelTheme, string> = { colored: 'Colored', white: 'White', dark: 'Dark' };
 const PATIENT_OPTIONS: Array<{ value: ThemePreference; label: string }> = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'colored', label: 'Colored' },
+  { value: 'system', get label() { return t('portal.shared_theme_selector.system'); } },
+  { value: 'light', get label() { return t('portal.shared_theme_selector.light'); } },
+  { value: 'dark', get label() { return t('portal.shared_theme_selector.dark'); } },
+  { value: 'colored', get label() { return t('portal.shared_theme_selector.colored'); } },
 ];
 
 const SWATCH: Record<PanelTheme, string> = {
@@ -85,7 +85,7 @@ function PhysioThemeSelector() {
       if (isAxiosError(error)) {
         writeDataTheme(previous);
         setTheme(previous);
-        toast({ title: 'Theme save failed', body: 'Something went wrong while saving your theme. Please try again.', status: 'danger' });
+        toast({ title: t('portal.shared_theme_selector.theme_save_failed'), body: t('portal.shared_theme_selector.something_went_wrong_while_saving_your_theme_please'), status: 'danger' });
       }
     });
   };
@@ -96,7 +96,7 @@ function PhysioThemeSelector() {
       label={t('portal.shells_shared_theme_selector.panel_theme')}
       trigger={(
         <Button variant="secondary" size="sm" type="button">
-          {PHYSIO_LABELS[theme] ?? 'Colored'}
+          {PHYSIO_LABELS[theme] ?? t('portal.shared_theme_selector.colored')}
         </Button>
       )}
     >
@@ -148,7 +148,7 @@ function PatientThemeSelector() {
         writeDataTheme(visualTheme(previous));
         patientManager()?.setTheme(previous);
         setPreference(previous);
-        toast({ title: 'Theme save failed', body: 'Something went wrong while saving your theme. Please try again.', status: 'danger' });
+        toast({ title: t('portal.shared_theme_selector.theme_save_failed'), body: t('portal.shared_theme_selector.something_went_wrong_while_saving_your_theme_please'), status: 'danger' });
       }
     });
   };

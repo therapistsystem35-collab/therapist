@@ -26,10 +26,14 @@ final class PhysioCaseSessionGuard
         );
     }
 
-    public function authorizeCaseBelongsToPatient(int $caseId, int $patientUserId): void
+    /**
+     * The case must be this patient's and opened by this therapist: a patient
+     * linked to two therapists has cases from both under the same user id.
+     */
+    public function authorizeCaseOwnership(int $caseId, int $patientUserId, int $therapistUserId): void
     {
         abort_unless(
-            $this->injuryRepository->caseBelongsToPatient($caseId, $patientUserId),
+            $this->injuryRepository->caseBelongsToPatientAndTherapist($caseId, $patientUserId, $therapistUserId),
             403
         );
     }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminTherapistAnalyticsRepository;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Domains\Subscriptions\Models\Subscription;
 use Carbon\Carbon;
@@ -15,7 +15,7 @@ function aaRoster(): array
 {
     $period = app(AdminAnalyticsService::class)->buildFilter('30_days');
 
-    return collect(app(IAdminTherapistAnalyticsRepository::class)->roster($period))->keyBy('user_id')->all();
+    return collect(app(AdminTherapistAnalyticsRepository::class)->roster($period))->keyBy('user_id')->all();
 }
 
 it('subscribed means an enabled account with an unexpired active subscription', function (): void {
@@ -90,8 +90,8 @@ it('applies the plan and therapist filters to the roster', function (): void {
     aaTherapist();
     $service = app(AdminAnalyticsService::class);
 
-    $byPlan = app(IAdminTherapistAnalyticsRepository::class)->roster($service->buildFilter('30_days', planId: $planA->id));
-    $byTherapist = app(IAdminTherapistAnalyticsRepository::class)->roster($service->buildFilter('30_days', therapistId: $a->id));
+    $byPlan = app(AdminTherapistAnalyticsRepository::class)->roster($service->buildFilter('30_days', planId: $planA->id));
+    $byTherapist = app(AdminTherapistAnalyticsRepository::class)->roster($service->buildFilter('30_days', therapistId: $a->id));
 
     expect(array_column($byPlan, 'user_id'))->toBe([$a->id])
         ->and(array_column($byTherapist, 'user_id'))->toBe([$a->id]);

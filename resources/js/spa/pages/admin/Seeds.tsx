@@ -26,7 +26,7 @@ type SeedItem = {
  * Catalog seeds. Kit components own the look.
  */
 export function SeedsPage() {
-  usePageMeta({ title: 'Seeds', breadcrumbs: [{ url: null, label: 'Seeds' }] });
+  usePageMeta({ title: t('admin.seeds.seeds'), breadcrumbs: [{ url: null, label: t('admin.seeds.seeds') }] });
 
   const catalog = useQuery({
     queryKey: queryKeys.admin.seeds,
@@ -43,13 +43,13 @@ export function SeedsPage() {
     onError: (error) => {
       setPending(null);
       const data = (error as { response?: { data?: { title?: string } } }).response?.data;
-      toast({ title: data?.title || 'Could not run the seeder. Check logs and try again.', status: 'danger' });
+      toast({ title: data?.title || t('admin.seeds.could_not_run_the_seeder_check_logs_and'), status: 'danger' });
     },
   });
 
   const loading = catalog.isPending;
 
-  const header = <PageHeader title={t('admin.seeds.seeds')} subtitle="Run catalog seeders for staging and production. Each action is idempotent and requires confirmation." />;
+  const header = <PageHeader title={t('admin.seeds.seeds')} subtitle={t('admin.seeds.run_catalog_seeders_for_staging_and_production_each')} />;
 
   if (catalog.isError && catalog.data === undefined) {
     return (
@@ -64,7 +64,7 @@ export function SeedsPage() {
     <Page>
       {header}
       {loading ? (
-        <SectionOverlay show message="Loading seeds…" />
+        <SectionOverlay show message={t('admin.seeds.loading_seeds')} />
       ) : (
         <div className="flex flex-col gap-3" aria-label={t('admin.seeds.catalog_seeders')}>
           {(catalog.data ?? []).map((item) => (
@@ -90,9 +90,9 @@ export function SeedsPage() {
           if (!run.isPending) setPending(null);
         }}
         onConfirm={() => pending && run.mutate(pending.key)}
-        confirmLabel="Run seeder"
+        confirmLabel={t('admin.seeds.run_seeder')}
         busy={run.isPending}
-        busyLabel="Seeding…"
+        busyLabel={t('admin.seeds.seeding')}
         confirmDisabled={run.isPending || pending === null}
         body={
           <>

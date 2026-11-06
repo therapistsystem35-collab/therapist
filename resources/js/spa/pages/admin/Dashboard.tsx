@@ -102,7 +102,7 @@ function usePresence(): Presence | null {
  * Admin portal home. Kit components own the look.
  */
 export function AdminDashboard() {
-  usePageMeta({ title: 'Admin Dashboard', breadcrumbs: [{ url: null, label: 'Dashboard' }] });
+  usePageMeta({ title: t('admin.dashboard.admin_dashboard'), breadcrumbs: [{ url: null, label: t('admin.dashboard.dashboard') }] });
 
   const dashboard = useQuery({
     queryKey: queryKeys.admin.dashboard,
@@ -134,7 +134,7 @@ export function AdminDashboard() {
   const header = (
     <PageHeader
       title={t('admin.dashboard.admin_dashboard')}
-      subtitle="Central control center for therapists, patients, billing, storage, and platform health."
+      subtitle={t('admin.dashboard.central_control_center_for_therapists_patients_billing_storage')}
     />
   );
 
@@ -152,7 +152,7 @@ export function AdminDashboard() {
       {header}
 
       <div className="min-w-0 w-full">
-        <SectionOverlay show={loading} message="Loading dashboard…" />
+        <SectionOverlay show={loading} message={t('admin.dashboard.loading_dashboard')} />
         {data ? (
           <div className="flex flex-col gap-6">
             <Metrics data={data} online={online} connected={connected} onViewOnline={() => setSheetOpen(true)} />
@@ -173,10 +173,10 @@ export function AdminDashboard() {
           {!accounts.isFetching && accountRows.length > 0 ? (
             <DataTable
               columns={[
-                { key: 'nb', header: 'Nb' },
+                { key: 'nb', header: t('admin.dashboard.nb') },
                 {
                   key: 'name',
-                  header: 'Name',
+                  header: t('admin.dashboard.name'),
                   render: (row) => (
                     <span className="flex flex-wrap items-center gap-2">
                       <span>{row.name}</span>
@@ -186,7 +186,7 @@ export function AdminDashboard() {
                 },
                 {
                   key: 'role',
-                  header: 'Role',
+                  header: t('admin.dashboard.role'),
                   render: (row) => (row.role === 'admin' ? 'Admin' : 'Therapist'),
                 },
               ]}
@@ -218,13 +218,13 @@ function Metrics({
         <StatCard
           label={t('admin.dashboard.total_therapists')}
           value={formatNumber(data.therapist_stats.total)}
-          delta="Across all clinics"
+          delta={t('admin.dashboard.across_all_clinics')}
           icon={<Icon icon={UsersIcon} size="md" />}
         />
         <StatCard
           label={t('admin.dashboard.total_patients')}
           value={formatNumber(data.patient_stats.total)}
-          delta={`${formatNumber(data.patient_stats.active)} active · ${formatNumber(data.patient_stats.disabled)} disabled`}
+          delta={t('admin.dashboard.value_active_value_2_disabled', { value: formatNumber(data.patient_stats.active), value_2: formatNumber(data.patient_stats.disabled) })}
           icon={<Icon icon={HeartIcon} size="md" />}
         />
         <StatCard
@@ -233,7 +233,7 @@ function Metrics({
           delta={
             <span className="flex flex-col gap-2">
               <span>
-                {connected ? 'Live' : 'Connecting…'} · {formatNumber(online.therapists)}{t('admin.dashboard.therapists')}{' '}
+                {connected ? t('admin.dashboard.live') : t('admin.dashboard.connecting')} · {formatNumber(online.therapists)}{t('admin.dashboard.therapists')}{' '}
                 {formatNumber(online.patients)}{t('admin.dashboard.patients')}{formatNumber(online.admins)}{t('admin.dashboard.admins')}</span>
               <Button type="button" variant="secondary" size="sm" onClick={onViewOnline} aria-label={t('admin.dashboard.view_online_accounts')}>{t('admin.dashboard.view')}</Button>
             </span>
@@ -255,7 +255,7 @@ function Metrics({
                 <Badge tone={data.monthly_revenue.change_positive ? 'success' : 'danger'}>{data.monthly_revenue.change_label}</Badge>
               </span>
             ) : (
-              'No prior-month data yet'
+              t('admin.dashboard.no_prior_month_data_yet')
             )
           }
           icon={<Icon icon={BanknoteIcon} size="md" />}
@@ -263,7 +263,7 @@ function Metrics({
         <StatCard
           label={t('admin.dashboard.total_storage_used')}
           value={data.storage_labels.total}
-          delta={`${data.storage_labels.average} avg · Across ${formatNumber(data.storage_therapist_count)} therapists`}
+          delta={t('admin.dashboard.average_avg_across_value_therapists', { average: data.storage_labels.average, value: formatNumber(data.storage_therapist_count) })}
           icon={<Icon icon={ServerIcon} size="md" />}
         />
         <StatCard
@@ -280,7 +280,7 @@ function Metrics({
         <StatCard
           label={t('admin.dashboard.whatsapp_messages_24h')}
           value={formatNumber(data.whatsapp_stats.total)}
-          delta={`${formatNumber(data.whatsapp_stats.activation)} activation · ${formatNumber(data.whatsapp_stats.reminders)} reminders`}
+          delta={t('admin.dashboard.value_activation_value_2_reminders', { value: formatNumber(data.whatsapp_stats.activation), value_2: formatNumber(data.whatsapp_stats.reminders) })}
           icon={<Icon icon={MessagesSquareIcon} size="md" />}
         />
       </StatGrid>
@@ -327,11 +327,11 @@ function AttentionBlock({ stats }: { stats: Attention }) {
 }
 
 const QUICK: Array<{ to: string; label: string; icon: IconComponent }> = [
-  { to: '/admin-dashboard/therapists', label: 'Review therapists', icon: UsersRoundIcon },
-  { to: '/admin-dashboard/billing', label: 'View billing', icon: BanknoteIcon },
-  { to: '/admin-dashboard/system-errors', label: 'System errors', icon: TriangleAlertIcon },
-  { to: '/admin-dashboard/system-activity', label: 'System activity', icon: FileTextIcon },
-  { to: '/admin-dashboard/settings', label: 'Open settings', icon: SettingsIcon },
+  { to: '/admin-dashboard/therapists', get label() { return t('admin.dashboard.review_therapists'); }, icon: UsersRoundIcon },
+  { to: '/admin-dashboard/billing', get label() { return t('admin.dashboard.view_billing'); }, icon: BanknoteIcon },
+  { to: '/admin-dashboard/system-errors', get label() { return t('admin.dashboard.system_errors'); }, icon: TriangleAlertIcon },
+  { to: '/admin-dashboard/system-activity', get label() { return t('admin.dashboard.system_activity'); }, icon: FileTextIcon },
+  { to: '/admin-dashboard/settings', get label() { return t('admin.dashboard.open_settings'); }, icon: SettingsIcon },
 ];
 
 function Lower({ activity }: { activity: Activity[] }) {

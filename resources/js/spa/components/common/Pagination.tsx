@@ -114,7 +114,7 @@ function NumberedPager({
   return (
     <PaginationNav className="flex-wrap items-center justify-between gap-3">
       {summary && (
-        <p className="text-sm text-muted-foreground">{count === 0 ? `No ${label} found` : <Summary from={from} to={to} total={count} label={label} />}</p>
+        <p className="text-sm text-muted-foreground">{count === 0 ? t('kit.pagination.no_label_found', { label }) : <Summary from={from} to={to} total={count} label={label} />}</p>
       )}
 
       {last > 1 && (

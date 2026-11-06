@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Booking\Interface\IBookingSlugRepository;
+use App\Domains\Booking\Repositories\BookingSlugRepository;
 
 /**
  * Rules for the booking link code (spec 5.1 and 5.3). A link is a random code like K7PQ-4X2M, never
@@ -20,7 +20,7 @@ final class BookingSlugService
 
     public const string FORMAT = '/^['.self::ALPHABET.']{4}-['.self::ALPHABET.']{4}$/';
 
-    public function __construct(private readonly IBookingSlugRepository $slugs) {}
+    public function __construct(private readonly BookingSlugRepository $slugs) {}
 
     /**
      * A new unused code. Checked against live and retired links of every therapist, case insensitively.

@@ -6,13 +6,13 @@ namespace App\Domains\Automation\Channels;
 
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Automation\Clients\MetaGraphWhatsAppClient;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Interface\Clients\IMetaWhatsAppClient;
-use App\Domains\Automation\Interface\Repositories\IWhatsAppMessageRepository;
+use App\Domains\Automation\Repositories\WhatsAppMessageRepository;
 use App\Domains\Automation\Support\WhatsAppParameterRedactor;
 use App\Domains\Automation\Support\WhatsAppRecipientNumber;
 use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
@@ -25,8 +25,8 @@ use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
 final class MetaWhatsAppChannel implements IMessageChannel
 {
     public function __construct(
-        private readonly IMetaWhatsAppClient $client,
-        private readonly IWhatsAppMessageRepository $messages,
+        private readonly MetaGraphWhatsAppClient $client,
+        private readonly WhatsAppMessageRepository $messages,
         private readonly WhatsAppVariableSanitizer $sanitizer,
         private readonly WhatsAppRecipientNumber $recipientNumber,
     ) {}

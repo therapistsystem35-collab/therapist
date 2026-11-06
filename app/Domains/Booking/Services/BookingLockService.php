@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Booking\Interface\Services\IBookingLockService;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
+ * The per therapist lock that serialises every capacity decision (spec 2.3, 11.1.1).
+ *
  * Spec 11.1.1: `SELECT pg_advisory_xact_lock(hashtext('booking_therapist:' || :id))`.
  *
  * The key is built in SQL, never in PHP, with the id as a bound parameter, the
@@ -21,8 +22,13 @@ use LogicException;
  * previous holder committed, which is why the lock has to come before any read
  * that feeds the decision.
  */
-final class BookingLockService implements IBookingLockService
+final class BookingLockService
 {
+    /**
+     * Takes the transaction level advisory lock for the therapist. Blocks until
+     * the previous holder commits or rolls back. Must be called inside a
+     * transaction the caller owns, as the first statement of the decision.
+     */
     public function acquireForTherapist(int $therapistId): void
     {
         if (DB::transactionLevel() === 0) {
@@ -36,6 +42,10 @@ final class BookingLockService implements IBookingLockService
         DB::statement("SELECT pg_advisory_xact_lock(hashtext('booking_therapist:' || ?::text))", [$therapistId]);
     }
 
+    /**
+     * Throws unless this database session holds the therapist's lock. Used by
+     * code that assumes its caller already took it.
+     */
     public function assertHeldForTherapist(int $therapistId): void
     {
         if (DB::transactionLevel() === 0) {

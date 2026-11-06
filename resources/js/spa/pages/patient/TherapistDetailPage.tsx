@@ -62,25 +62,25 @@ export function TherapistDetailPage() {
   const detail = detailQuery.data;
 
   usePageMeta({
-    title: detail?.pageTitle ?? 'Therapist',
+    title: detail?.pageTitle ?? t('patient.therapist_detail_page.therapist'),
     breadcrumbs: [
-      { url: '/patient-dashboard', label: 'Home' },
-      { url: null, label: detail?.pageTitle ?? 'Therapist' },
+      { url: '/patient-dashboard', label: t('patient.therapist_detail_page.home') },
+      { url: null, label: detail?.pageTitle ?? t('patient.therapist_detail_page.therapist') },
     ],
   });
 
   const groups: Array<{ key: 'active' | 'closed'; label: string }> = [
-    { key: 'active', label: 'Active treatment' },
-    { key: 'closed', label: 'Past treatment' },
+    { key: 'active', label: t('patient.therapist_detail_page.active_treatment') },
+    { key: 'closed', label: t('patient.therapist_detail_page.past_treatment') },
   ];
 
   const contactItems = detail
     ? [
         ...(detail.therapist.phone
-          ? [{ label: 'Phone', value: <a href={`tel:${detail.therapist.phone}`}>{detail.therapist.phoneDisplay}</a> }]
+          ? [{ label: t('patient.therapist_detail_page.phone'), value: <a href={`tel:${detail.therapist.phone}`}>{detail.therapist.phoneDisplay}</a> }]
           : []),
         ...(detail.therapist.email
-          ? [{ label: 'Email', value: <a href={`mailto:${detail.therapist.email}`}>{detail.therapist.email}</a> }]
+          ? [{ label: t('patient.therapist_detail_page.email'), value: <a href={`mailto:${detail.therapist.email}`}>{detail.therapist.email}</a> }]
           : []),
       ]
     : [];
@@ -91,8 +91,8 @@ export function TherapistDetailPage() {
       <Breadcrumb
         truncate
         items={[
-          { label: 'Home', url: '/patient-dashboard' },
-          { label: detail?.pageTitle ?? 'Therapist' },
+          { label: t('patient.therapist_detail_page.home'), url: '/patient-dashboard' },
+          { label: detail?.pageTitle ?? t('patient.therapist_detail_page.therapist') },
         ]}
       />
 
@@ -107,7 +107,7 @@ export function TherapistDetailPage() {
             meta={detail.therapist.type}
             badges={
               <>
-                <Badge tone={detail.isActive ? 'success' : 'neutral'}>{detail.isActive ? 'Active' : 'Inactive'}</Badge>
+                <Badge tone={detail.isActive ? 'success' : 'neutral'}>{detail.isActive ? t('patient.therapist_detail_page.active') : t('patient.therapist_detail_page.inactive')}</Badge>
                 <Badge tone="neutral">{t('patient.therapist_detail_page.access_approved')}</Badge>
                 {detail.fileNo ? (
                   <Badge tone="neutral">{t('patient.therapist_detail_page.file_number')}<span dir="ltr">{detail.fileNo}</span>
@@ -153,9 +153,9 @@ export function TherapistDetailPage() {
                           }
                         >
                           <div className="flex flex-col gap-2">
-                            <Badge tone={item.status === 'active' ? 'success' : 'neutral'}>{item.status === 'active' ? 'Active' : 'Closed'}</Badge>
+                            <Badge tone={item.status === 'active' ? 'success' : 'neutral'}>{item.status === 'active' ? t('patient.therapist_detail_page.active') : t('patient.therapist_detail_page.closed')}</Badge>
                             <p>
-                              {item.status === 'active' ? `Since ${item.injuryDate ?? '—'}` : `Closed ${item.endDate ?? '—'}`} · {sessionLabel(item.sessionCount)}
+                              {item.status === 'active' ? t('patient.therapist_detail_page.since_value', { value: item.injuryDate ?? '—' }) : t('patient.therapist_detail_page.closed_value', { value: item.endDate ?? '—' })} · {sessionLabel(item.sessionCount)}
                             </p>
                             {item.latestSessionDate ? <p>{t('patient.therapist_detail_page.latest_session')}{item.latestSessionDate}</p> : null}
                           </div>

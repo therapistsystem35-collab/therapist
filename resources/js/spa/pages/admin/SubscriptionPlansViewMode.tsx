@@ -13,8 +13,8 @@ import { t } from '@/lib/i18n/t';
 
 export function SubscriptionPlansViewModePage() {
   usePageMeta({
-    title: 'View mode',
-    breadcrumbs: [{ url: '/admin-dashboard/subscription-plans', label: 'Subscription Plans' }, { url: null, label: 'View mode' }],
+    title: t('admin.subscription_plans_view_mode.view_mode'),
+    breadcrumbs: [{ url: '/admin-dashboard/subscription-plans', label: t('admin.subscription_plans_view_mode.subscription_plans') }, { url: null, label: t('admin.subscription_plans_view_mode.view_mode') }],
   });
   const [months, setMonths] = useState(1);
   const preview = useSubscriptionPlanPreview();
@@ -22,7 +22,7 @@ export function SubscriptionPlansViewModePage() {
   const plans = preview.data?.plans ?? [];
   const periodLabel = months === 1 ? '1 month' : `${months} months`;
 
-  const header = <PageHeader title={t('admin.subscription_plans_view_mode.view_mode')} subtitle="How active plans look for a selected billing period." />;
+  const header = <PageHeader title={t('admin.subscription_plans_view_mode.view_mode')} subtitle={t('admin.subscription_plans_view_mode.how_active_plans_look_for_a_selected_billing')} />;
 
   if (preview.isError && preview.data === undefined) {
     return (
@@ -39,7 +39,7 @@ export function SubscriptionPlansViewModePage() {
       <SegmentedControl
         label={t('admin.subscription_plans_view_mode.billing_period')}
         value={String(months)}
-        options={periods.map((value) => ({ value: String(value), label: value === 1 ? '1 mo' : `${value} mo` }))}
+        options={periods.map((value) => ({ value: String(value), label: value === 1 ? t('admin.subscription_plans_view_mode.1_mo') : `${value} mo` }))}
         onChange={(value) => setMonths(Number(value))}
       />
       {plans.length === 0 && !preview.isLoading ? (

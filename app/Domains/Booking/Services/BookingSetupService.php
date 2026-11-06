@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Booking\Interface\IBookingSettingsRepository;
-use App\Domains\Booking\Interface\ILocationSettingsRepository;
-use App\Domains\Booking\Interface\IWorkingHoursRepository;
 use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Booking\Repositories\BookingSettingsRepository;
+use App\Domains\Booking\Repositories\LocationSettingsRepository;
+use App\Domains\Booking\Repositories\WorkingHoursRepository;
 use App\Domains\Users\Models\User;
 
 /**
@@ -16,9 +16,9 @@ use App\Domains\Users\Models\User;
 final class BookingSetupService
 {
     public function __construct(
-        private readonly IBookingSettingsRepository $settings,
-        private readonly ILocationSettingsRepository $locations,
-        private readonly IWorkingHoursRepository $hours,
+        private readonly BookingSettingsRepository $settings,
+        private readonly LocationSettingsRepository $locations,
+        private readonly WorkingHoursRepository $hours,
         private readonly BookingSlugService $slugs,
     ) {}
 

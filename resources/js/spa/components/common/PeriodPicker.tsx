@@ -13,9 +13,9 @@ export interface PeriodOption {
 }
 
 const DEFAULT_PERIODS: PeriodOption[] = [
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'yearly', label: 'Yearly' },
+  { value: 'weekly', get label() { return t('kit.period_picker.weekly'); } },
+  { value: 'monthly', get label() { return t('kit.period_picker.monthly'); } },
+  { value: 'yearly', get label() { return t('kit.period_picker.yearly'); } },
 ];
 
 function withCustom(options: PeriodOption[], custom: ReactNode | undefined): PeriodOption[] {
@@ -26,7 +26,7 @@ function withCustom(options: PeriodOption[], custom: ReactNode | undefined): Per
     return options;
   }
 
-  return [...options, { value: 'custom', label: 'Custom' }];
+  return [...options, { value: 'custom', label: t('kit.period_picker.custom') }];
 }
 
 export function PeriodPicker({

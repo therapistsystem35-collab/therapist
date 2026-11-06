@@ -1,3 +1,4 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { EyeIcon, EyeOffIcon, Icon } from '@/components/common/icons';
@@ -52,7 +53,7 @@ const SECTION_LABEL: Record<SaveTarget, string> = {
  * System settings. Only expiry reminders have a sender, so the other notification toggles stay disabled. Backup streams the existing dump.
  */
 export function SystemSettingsPage() {
-  usePageMeta({ title: 'Settings', breadcrumbs: [{ url: null, label: 'Settings' }] });
+  usePageMeta({ title: t('admin.system_settings.settings'), breadcrumbs: [{ url: null, label: t('admin.system_settings.settings') }] });
 
   const settings = useQuery({
     queryKey: queryKeys.admin.settings,
@@ -179,13 +180,13 @@ export function SystemSettingsPage() {
       if (isAxiosError(error) && error.response?.data instanceof Blob) {
         try {
           const payload = JSON.parse(await error.response.data.text()) as { title?: string; body?: string };
-          toast({ title: payload.title || 'Database backup failed', body: payload.body, status: 'danger' });
+          toast({ title: payload.title || t('admin.system_settings.database_backup_failed'), body: payload.body, status: 'danger' });
           return;
         } catch {
           // Fall through to the generic toast.
         }
       }
-      toast({ title: 'Database backup failed', body: 'Something went wrong while generating the backup. Please try again.', status: 'danger' });
+      toast({ title: t('admin.system_settings.database_backup_failed'), body: t('admin.system_settings.something_went_wrong_while_generating_the_backup_please'), status: 'danger' });
     },
   });
 
@@ -213,12 +214,16 @@ export function SystemSettingsPage() {
     }
   };
 
+  if (settings.isError && settings.data === undefined) {
+    return <Page><ErrorState onRetry={() => void settings.refetch()} retrying={settings.isFetching} /></Page>;
+  }
+
   return (
     <Page>
-      <PageHeader title={t('admin.system_settings.settings')} subtitle="System-level configuration, notifications, and account security for your admin profile." />
+      <PageHeader title={t('admin.system_settings.settings')} subtitle={t('admin.system_settings.system_level_configuration_notifications_and_account_security_for')} />
 
       {loading ? (
-        <SectionOverlay show message="Loading settings…" />
+        <SectionOverlay show message={t('admin.system_settings.loading_settings')} />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="flex flex-col gap-4">
@@ -306,7 +311,7 @@ export function SystemSettingsPage() {
 
       <SettingsSaveConfirmModal
         dialogId="ops-settings-save-confirm"
-        hint="These values will be persisted to the admin settings record. You can change them again at any time."
+        hint={t('admin.system_settings.these_values_will_be_persisted_to_the_admin')}
         open={pending !== null}
         submitting={saving}
         pendingSectionLabel={pending ? SECTION_LABEL[pending] : null}
@@ -316,15 +321,15 @@ export function SystemSettingsPage() {
 
       <ConfirmModal
         title={t('admin.system_settings.change_password_2')}
-        subtitle="Confirm before updating your account password."
+        subtitle={t('admin.system_settings.confirm_before_updating_your_account_password')}
         dialogId="ops-settings-password-confirm"
         open={passwordOpen}
         locked={savePassword.isPending}
         onClose={() => { if (!savePassword.isPending) setPasswordOpen(false); }}
         onConfirm={() => savePassword.mutate()}
-        confirmLabel="Confirm change"
+        confirmLabel={t('admin.system_settings.confirm_change')}
         busy={savePassword.isPending}
-        busyLabel="Changing…"
+        busyLabel={t('admin.system_settings.changing')}
         confirmDisabled={savePassword.isPending}
       >
         <p>{t('admin.system_settings.your_new_password_will_replace_the_current')}</p>
@@ -338,9 +343,9 @@ export function SystemSettingsPage() {
         locked={backup.isPending}
         onClose={() => { if (!backup.isPending) setBackupOpen(false); }}
         onConfirm={() => backup.mutate()}
-        confirmLabel="Download backup"
+        confirmLabel={t('admin.system_settings.download_backup')}
         busy={backup.isPending}
-        busyLabel="Preparing…"
+        busyLabel={t('admin.system_settings.preparing')}
         confirmDisabled={backup.isPending}
       >
         <p>{t('admin.system_settings.generate_an_encrypted_database_backup_and')}</p>
@@ -359,7 +364,7 @@ function PasswordField({ id, label, value, shown, error, onChange, onToggle }: {
     <Field id={id} label={label} required error={error}>
       <span className="flex items-center gap-2">
         <Input id={id} type={shown ? 'text' : 'password'} required minLength={8} autoComplete="new-password" invalid={Boolean(error)} value={value} onChange={(event) => onChange(event.target.value)} />
-        <Button type="button" variant="ghost" tabIndex={-1} aria-pressed={shown} aria-label={shown ? 'Hide password' : 'Show password'} icon={shown ? <Icon icon={EyeOffIcon} size="md" /> : <Icon icon={EyeIcon} size="md" />} onClick={onToggle} />
+        <Button type="button" variant="ghost" tabIndex={-1} aria-pressed={shown} aria-label={shown ? t('admin.system_settings.hide_password') : t('admin.system_settings.show_password')} icon={shown ? <Icon icon={EyeOffIcon} size="md" /> : <Icon icon={EyeIcon} size="md" />} onClick={onToggle} />
       </span>
     </Field>
   );
@@ -384,18 +389,18 @@ function fieldErrors(error: unknown): Record<string, string> {
 
 function failureToast(error: unknown): void {
   if (!isAxiosError(error)) {
-    toast({ title: 'Save failed', body: 'Something went wrong while saving. Please try again.', status: 'danger' });
+    toast({ title: t('admin.system_settings.save_failed'), body: t('admin.system_settings.something_went_wrong_while_saving_please_try_again'), status: 'danger' });
     return;
   }
   if (error.response?.status === 422) {
     const messages = Object.values(fieldErrors(error)).slice(0, 4);
-    toast({ title: 'Please fix the invalid fields', body: messages.join('\n') || null, status: 'danger' });
+    toast({ title: t('admin.system_settings.please_fix_the_invalid_fields'), body: messages.join('\n') || null, status: 'danger' });
     return;
   }
   const data = error.response?.data as { title?: string; body?: string } | undefined;
   toast({
-    title: data?.title || 'Save failed',
-    body: data?.body || 'Something went wrong while saving. Please try again.',
+    title: data?.title || t('admin.system_settings.save_failed'),
+    body: data?.body || t('admin.system_settings.something_went_wrong_while_saving_please_try_again'),
     status: 'danger',
   });
 }

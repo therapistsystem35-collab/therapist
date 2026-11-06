@@ -26,7 +26,7 @@ export function SettingsSaveConfirmModal({
   onCancel,
   onConfirm,
   dialogId = 'settings-save-confirm',
-  hint = 'These values will be persisted. You can change them again at any time.',
+  hint = t('kit.modal_settings_save_confirm_modal.these_values_will_be_persisted_you_can_change'),
   timezoneHint = false,
   pendingSaveAction,
   upcomingScheduledCount = 0,
@@ -41,11 +41,11 @@ export function SettingsSaveConfirmModal({
       onClose={onCancel}
       busy={submitting}
       dialogId={dialogId}
-      confirmLabel="Confirm save"
-      busyLabel="Saving…"
+      confirmLabel={t('kit.modal_settings_save_confirm_modal.confirm_save')}
+      busyLabel={t('kit.modal_settings_save_confirm_modal.saving')}
       onConfirm={onConfirm}
     >
-      <p className="text-control text-foreground">{t('kit.app.common_modal_settings_save_confirm_modal.apply_changes_to')}<strong className="font-semibold">{pendingSectionLabel || 'this section'}</strong>?
+      <p className="text-control text-foreground">{t('kit.app.common_modal_settings_save_confirm_modal.apply_changes_to')}<strong className="font-semibold">{pendingSectionLabel || t('kit.modal_settings_save_confirm_modal.this_section')}</strong>?
       </p>
       <p className="mt-2 text-label text-muted-foreground">{hint}</p>
       {timezoneHint && isTimezoneSave && upcomingScheduledCount > 0 && (
@@ -54,7 +54,7 @@ export function SettingsSaveConfirmModal({
       {timezoneHint && isTimezoneSave && completedOnZoneChangeCount > 0 && (
         <p className="mt-2 text-label text-muted-foreground">
           <span>{completedOnZoneChangeCount}</span>{t('kit.app.common_modal_settings_save_confirm_modal.appointment')}<span>{completedOnZoneChangeCount === 1 ? '' : 's'}</span>{t('kit.app.common_modal_settings_save_confirm_modal.will_be_marked_completed_because')}{' '}
-          <span>{completedOnZoneChangeCount === 1 ? 'it has' : 'they have'}</span>{t('kit.app.common_modal_settings_save_confirm_modal.already_ended_in_the_new_time_zone')}</p>
+          <span>{completedOnZoneChangeCount === 1 ? t('kit.modal_settings_save_confirm_modal.it_has') : t('kit.modal_settings_save_confirm_modal.they_have')}</span>{t('kit.app.common_modal_settings_save_confirm_modal.already_ended_in_the_new_time_zone')}</p>
       )}
     </ConfirmModal>
   );

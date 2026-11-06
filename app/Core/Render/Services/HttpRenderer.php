@@ -12,7 +12,7 @@ use App\Core\Render\Exceptions\RendererUnavailableException;
 use App\Core\Render\Exceptions\RendererValidationException;
 use App\Core\Render\Interface\IRenderer;
 use App\Core\Render\Support\LocaleDirection;
-use App\Core\Render\Support\RendererCircuitBreaker;
+use App\Core\Support\CircuitBreaker;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
@@ -23,9 +23,22 @@ use Throwable;
 
 final class HttpRenderer implements IRenderer
 {
-    public function __construct(
-        private readonly RendererCircuitBreaker $circuitBreaker,
-    ) {}
+    private readonly CircuitBreaker $circuitBreaker;
+
+    public function __construct()
+    {
+        // Only an unavailable renderer counts: a 422 or 404 is the caller's bug.
+        $this->circuitBreaker = new CircuitBreaker(
+            name: 'renderer',
+            failureThreshold: (int) config('renderer.circuit.failure_threshold', 5),
+            openSeconds: (int) config('renderer.circuit.open_seconds', 30),
+            maxInflight: (int) config('renderer.max_inflight', 8),
+            refusal: static fn (bool $open): RendererUnavailableException => new RendererUnavailableException($open
+                ? 'The renderer circuit is open after repeated failures. Try again shortly.'
+                : 'The renderer is busy. Try again shortly.'),
+            countedFailure: RendererUnavailableException::class,
+        );
+    }
 
     public function page(string $template, array $props, string $locale): RenderedPage
     {

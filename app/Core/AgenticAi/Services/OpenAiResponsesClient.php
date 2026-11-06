@@ -8,7 +8,7 @@ use App\Core\AgenticAi\DTO\CaseAgentBriefRequestTrace;
 use App\Core\AgenticAi\Enums\CaseAgentBriefRequestStatus;
 use App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefRequestRepository;
-use App\Core\AgenticAi\Support\OpenAiCircuitBreaker;
+use App\Core\Support\CircuitBreaker;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -20,11 +20,22 @@ final class OpenAiResponsesClient
 
     private const CONNECT_TIMEOUT_SECONDS = 5;
 
+    private readonly CircuitBreaker $circuitBreaker;
+
     public function __construct(
         private readonly CaseAgentBriefDebugLogger $debugLogger,
         private readonly CaseAgentBriefRequestRepository $requestRepository,
-        private readonly OpenAiCircuitBreaker $circuitBreaker,
-    ) {}
+    ) {
+        $this->circuitBreaker = new CircuitBreaker(
+            name: 'openai',
+            failureThreshold: 5,
+            openSeconds: 60,
+            maxInflight: 3,
+            refusal: static fn (bool $open): CaseAgentBriefCannotGenerateException => new CaseAgentBriefCannotGenerateException($open
+                ? 'The case brief service is temporarily unavailable. Try again shortly.'
+                : 'The case brief service is busy. Try again shortly.'),
+        );
+    }
 
     /**
      * @param  list<array<string, mixed>>  $input

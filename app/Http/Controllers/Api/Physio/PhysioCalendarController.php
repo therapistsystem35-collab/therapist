@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Physio;
 
-use App\Core\Spa\AppointmentCalendarFeed;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
@@ -26,6 +25,7 @@ use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\RejectBookingRequestData;
 use App\Domains\Booking\Enums\BookingAcceptResolution;
 use App\Domains\Booking\Enums\BookingRejectReason;
+use App\Domains\Booking\Presentation\AppointmentCalendarFeed;
 use App\Domains\Booking\Services\BookingCapacityProbeService;
 use App\Domains\Booking\Services\BookingRequestSheetService;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
@@ -88,7 +88,7 @@ final class PhysioCalendarController
                 'requestStatus' => __('booking.physio_calendar.request_status'),
                 'requestOpen' => __('booking.physio_calendar.request_open'),
             ],
-            'now' => app(\App\Domains\Appointments\Interface\Services\IAppointmentClock::class)
+            'now' => app(\App\Domains\Appointments\Services\AppointmentClock::class)
                 ->nowFor((int) auth()->id())
                 ->format(AppointmentCalendarFeed::WALL_FORMAT),
             'stats' => [
@@ -273,7 +273,6 @@ final class PhysioCalendarController
 
     public function requests(): JsonResponse
     {
-        abort_unless((bool) config('booking.enabled'), 404);
         $rows = array_map(function (array $row): array {
             $row['id'] = EncryptedId::encode((int) $row['id']);
             $row['accept']['choices'] = array_map(function (array $choice): array {
@@ -298,7 +297,6 @@ final class PhysioCalendarController
 
     public function acceptRequest(Request $request, string $bookingRequest): JsonResponse
     {
-        abort_unless((bool) config('booking.enabled'), 404);
         $request->validate([
             'choice' => ['nullable', 'string'],
             'relationship' => ['nullable', 'string', 'max:100'],
@@ -336,7 +334,6 @@ final class PhysioCalendarController
 
     public function rejectRequests(Request $request): JsonResponse
     {
-        abort_unless((bool) config('booking.enabled'), 404);
         $request->validate([
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['required', 'string'],

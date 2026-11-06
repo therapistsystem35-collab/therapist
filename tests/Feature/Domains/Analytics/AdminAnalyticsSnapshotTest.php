@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Core\Analytics\Support\AnalyticsPeriodResolver;
 use App\Domains\Analytics\Admin\Actions\CaptureAdminAnalyticsDailySnapshotAction;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminAnalyticsSnapshotRepository;
 use App\Domains\Analytics\Admin\Models\AdminAnalyticsDailySnapshot;
+use App\Domains\Analytics\Admin\Repositories\AdminAnalyticsSnapshotRepository;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
@@ -86,7 +86,7 @@ it('events-only capture never touches state columns and marks new rows as state 
         ->and($backfilled->state_captured)->toBeFalse();
 
     $period = app(AdminAnalyticsService::class)->buildFilter('30_days');
-    $repository = app(IAdminAnalyticsSnapshotRepository::class);
+    $repository = app(AdminAnalyticsSnapshotRepository::class);
 
     expect($repository->stateTotalsOn('2026-10-02', $period)['active'])->toBe(1)
         ->and($repository->stateTotalsOn('2026-09-30', $period))->toBeNull();

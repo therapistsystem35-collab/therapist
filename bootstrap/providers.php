@@ -11,7 +11,6 @@ return [
     App\Providers\BackupServiceProvider::class,
     App\Providers\AnalyticsServiceProvider::class,
     App\Providers\PublicIntakeServiceProvider::class,
-    App\Providers\CompanyExpensesServiceProvider::class,
     App\Providers\BlogServiceProvider::class,
     App\Providers\ExercisesServiceProvider::class,
     App\Domains\Notifications\Providers\NotificationServiceProvider::class,

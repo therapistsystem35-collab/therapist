@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminPatientAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminPatientAnalyticsRepository;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Domains\Patients\Models\Patient;
 use Carbon\Carbon;
@@ -25,7 +25,7 @@ it('counts a patient row only inside the Beirut window (T1)', function (string $
 
     $period = app(AdminAnalyticsService::class)->buildFilter('7_days', therapistId: $therapist->id);
 
-    expect(app(IAdminPatientAnalyticsRepository::class)->newAccountsCount($period))->toBe($expected);
+    expect(app(AdminPatientAnalyticsRepository::class)->newAccountsCount($period))->toBe($expected);
 })->with([
     'day before window, 23:30' => ['2026-09-26 23:30:00', 0],
     'first day of window, 00:30' => ['2026-09-27 00:30:00', 1],
@@ -40,7 +40,7 @@ it('counts a row in the previous window by wall-clock time', function (): void {
     Patient::factory()->create(['therapist_id' => $therapist->id, 'created_at' => Carbon::parse('2026-09-26 23:30:00', 'Asia/Beirut')]);
 
     $period = app(AdminAnalyticsService::class)->buildFilter('7_days', therapistId: $therapist->id);
-    $repository = app(IAdminPatientAnalyticsRepository::class);
+    $repository = app(AdminPatientAnalyticsRepository::class);
 
     expect($repository->newAccountsCount($period))->toBe(0)
         ->and($repository->newAccountsCount($period, previous: true))->toBe(1);

@@ -345,7 +345,7 @@ final class PhysioCaseSessionController
         abort_if($record === null, 404);
         $record->loadMissing('user');
         abort_unless(auth()->user()?->can($update ? 'update' : 'view', $record) ?? false, 403);
-        $this->guard->authorizeCaseBelongsToPatient($caseId, (int) $record->user_id);
+        $this->guard->authorizeCaseOwnership($caseId, (int) $record->user_id, $therapistId);
 
         $injury = $this->injuries->findForPatient($caseId, (int) $record->user_id);
         abort_if($injury === null, 404);

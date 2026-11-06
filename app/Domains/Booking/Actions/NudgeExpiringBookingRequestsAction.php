@@ -7,8 +7,8 @@ namespace App\Domains\Booking\Actions;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Events\BookingRequestExpiringSoon;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
-use App\Domains\Booking\Interface\IBookingRequestSweepRepository;
-use App\Domains\Booking\Interface\Services\IBookingLockService;
+use App\Domains\Booking\Repositories\BookingRequestSweepRepository;
+use App\Domains\Booking\Services\BookingLockService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -27,9 +27,9 @@ final class NudgeExpiringBookingRequestsAction
     private const int BATCH = 200;
 
     public function __construct(
-        private readonly IBookingRequestSweepRepository $sweep,
+        private readonly BookingRequestSweepRepository $sweep,
         private readonly IBookingRequestRepository $requests,
-        private readonly IBookingLockService $lock,
+        private readonly BookingLockService $lock,
     ) {}
 
     /**

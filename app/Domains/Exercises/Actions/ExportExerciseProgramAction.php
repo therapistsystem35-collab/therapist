@@ -9,8 +9,8 @@ use App\Core\Export\ExportLogoHelper;
 use App\Core\Pdf\PdfRenderer;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Exercises\DTO\ExerciseProgramDocument;
-use App\Domains\Exercises\Interface\Services\IExerciseProgramService;
-use App\Domains\Injuries\Models\Injury;
+use App\Domains\Exercises\Services\ExerciseProgramService;
+use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Sessions\Models\SessionExercise;
@@ -32,32 +32,27 @@ use Carbon\CarbonInterface;
  */
 class ExportExerciseProgramAction
 {
-    public const int MAX_EXERCISES = IExerciseProgramService::MAX_EXERCISES;
+    public const int MAX_EXERCISES = ExerciseProgramService::MAX_EXERCISES;
 
     public const string AUDIT_ACTION = 'physio.exercise_program_downloaded';
 
     public function __construct(
         private readonly PhoneDisplayFormatter $phoneFormatter,
         private readonly AuditLogService $auditLogService,
-        private readonly IExerciseProgramService $programService,
+        private readonly ExerciseProgramService $programService,
         private readonly PdfRenderer $pdfRenderer,
+        private readonly PhysioCaseSessionGuard $guard,
     ) {}
 
     public function execute(int $therapistUserId, int $patientId, int $caseId, int $sessionId): ExerciseProgramDocument
     {
         // The whole chain is checked from the database, not from caller input: this therapist's patient,
-        // that patient's case, that case's session. Anything else is a 403.
-        $patient = Patient::query()->with('user')
-            ->whereKey($patientId)
-            ->where('therapist_id', $therapistUserId)
-            ->first();
-        abort_if($patient === null || $therapistUserId <= 0, 403);
-
-        $case = Injury::query()->whereKey($caseId)->where('user_id', $patient->user_id)->first();
-        abort_if($case === null, 403);
-
-        $session = WorkoutSession::query()->whereKey($sessionId)->where('injury_id', $case->id)->first();
-        abort_if($session === null, 403);
+        // that patient's case opened by this therapist, that case's session. Anything else is a 403.
+        $this->guard->authorizePatientOwnership($patientId, $therapistUserId);
+        $patient = Patient::query()->with('user')->findOrFail($patientId);
+        $this->guard->authorizeCaseOwnership($caseId, (int) $patient->user_id, $therapistUserId);
+        $this->guard->authorizeSessionBelongsToCase($sessionId, $caseId);
+        $session = WorkoutSession::query()->findOrFail($sessionId);
 
         // Throws ExerciseProgramTooLargeException above the cap; the caller turns that into a message.
         $cards = $this->programService->cardsForSession($sessionId);

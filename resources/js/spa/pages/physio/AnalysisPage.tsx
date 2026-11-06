@@ -75,8 +75,8 @@ type AnalysisPayload = {
 function LockedInsight({ plan }: { plan: string | null }) {
   return (
     <EmptyState
-      title={plan ? `Available on ${plan} plan` : 'Not included in your plan'}
-      description={plan ? 'Upgrade your subscription to unlock this insight.' : 'Contact support if you need this insight.'}
+      title={plan ? t('physio.analysis_page.available_on_plan_plan', { plan }) : t('physio.analysis_page.not_included_in_your_plan')}
+      description={plan ? t('physio.analysis_page.upgrade_your_subscription_to_unlock_this_insight') : t('physio.analysis_page.contact_support_if_you_need_this_insight')}
       size="compact"
       icon={LockIcon}
     />
@@ -139,13 +139,13 @@ export function PhysioAnalysisPage() {
     <Page>
       <PageHeader
         title={t('physio.analysis_page.analytics')}
-        subtitle="Track sessions, caseload trends, and clinical insights for your practice."
+        subtitle={t('physio.analysis_page.track_sessions_caseload_trends_and_clinical_insights_for')}
         actions={data?.exports_enabled ? (
           <>
             <Button variant="secondary" onClick={() => void queueExport('/physio-dashboard/exports/analytics/pdf')} busy={exporting?.endsWith('/pdf')}>{t('physio.analysis_page.export_pdf')}</Button>
             <Button variant="secondary" onClick={() => void queueExport('/physio-dashboard/exports/analytics/xlsx')} busy={exporting?.endsWith('/xlsx')}>{t('physio.analysis_page.export_excel')}</Button>
           </>
-        ) : <Badge tone="warning">{data?.exports_upgrade_plan ? `Exports require ${data.exports_upgrade_plan}` : 'Exports unavailable'}</Badge>}
+        ) : <Badge tone="warning">{data?.exports_upgrade_plan ? t('physio.analysis_page.exports_require_exports_upgrade_plan', { exports_upgrade_plan: data.exports_upgrade_plan }) : t('physio.analysis_page.exports_unavailable')}</Badge>}
       />
       <PeriodPicker
         value={custom ? 'custom' : activePeriod}
@@ -180,10 +180,10 @@ export function PhysioAnalysisPage() {
             >
               <DataTable
                 columns={[
-                  { key: 'patient', header: 'Patient', render: (row) => <div className="flex items-center gap-2"><Avatar fallback={row.initials} /><PanelLink to={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(row.patient_id)}`}>{row.full_name}</PanelLink></div> },
-                  { key: 'last', header: 'Last activity', render: (row) => row.last_session_date ?? 'No visits yet' },
-                  { key: 'days', header: 'Inactive', render: (row) => <Badge tone={row.days_inactive > 35 ? 'danger' : 'warning'}>{row.days_inactive}{t('physio.analysis_page.days')}</Badge> },
-                  { key: 'cases', header: 'Open cases', render: (row) => row.open_cases_count },
+                  { key: 'patient', header: t('physio.analysis_page.patient'), render: (row) => <div className="flex items-center gap-2"><Avatar fallback={row.initials} /><PanelLink to={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(row.patient_id)}`}>{row.full_name}</PanelLink></div> },
+                  { key: 'last', header: t('physio.analysis_page.last_activity'), render: (row) => row.last_session_date ?? 'No visits yet' },
+                  { key: 'days', header: t('physio.analysis_page.inactive'), render: (row) => <Badge tone={row.days_inactive > 35 ? 'danger' : 'warning'}>{row.days_inactive}{t('physio.analysis_page.days')}</Badge> },
+                  { key: 'cases', header: t('physio.analysis_page.open_cases'), render: (row) => row.open_cases_count },
                 ]}
                 rows={unbooked.patients}
                 rowKey={(row) => row.patient_id}
@@ -211,13 +211,13 @@ export function PhysioAnalysisPage() {
           {data?.dashboard.exerciseUsage?.has_data ? (
             <Card title={t('physio.analysis_page.exercise_library_usage')}>
               <DataTable columns={[
-                { key: 'name', header: 'Exercise', render: (row) => <PanelLink to={`/physio-dashboard/exercises/details?exercise=${encodeURIComponent(row.exercise_id)}`}>{row.name}</PanelLink> },
-                { key: 'times_prescribed', header: 'Prescribed' },
-                { key: 'patients', header: 'Patients' },
+                { key: 'name', header: t('physio.analysis_page.exercise'), render: (row) => <PanelLink to={`/physio-dashboard/exercises/details?exercise=${encodeURIComponent(row.exercise_id)}`}>{row.name}</PanelLink> },
+                { key: 'times_prescribed', header: t('physio.analysis_page.prescribed') },
+                { key: 'patients', header: t('physio.analysis_page.patients') },
               ]} rows={data.dashboard.exerciseUsage.rows} rowKey={(row) => row.exercise_id} />
             </Card>
           ) : null}
-          {data?.dashboard.bodyAreas?.has_data ? <DataTable columns={[{ key: 'body_area', header: 'Body area' }, { key: 'count', header: 'Cases' }, { key: 'share', header: 'Share', render: (row) => `${row.share}%` }]} rows={data.dashboard.bodyAreas.rows} rowKey={(row) => row.body_area} /> : null}
+          {data?.dashboard.bodyAreas?.has_data ? <DataTable columns={[{ key: 'body_area', header: t('physio.analysis_page.body_area') }, { key: 'count', header: t('physio.analysis_page.cases') }, { key: 'share', header: t('physio.analysis_page.share'), render: (row) => `${row.share}%` }]} rows={data.dashboard.bodyAreas.rows} rowKey={(row) => row.body_area} /> : null}
         </>
       )}
     </Page>

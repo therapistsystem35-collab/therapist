@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n/t';
 import { ConfirmModal } from './ConfirmModal';
 
 /**
@@ -21,10 +22,10 @@ export function SettingsPasswordConfirmModal({
   onCancel,
   onConfirm,
   dialogId = 'settings-password-confirm',
-  title = 'Change password?',
-  subtitle = 'Confirm before updating your account password.',
-  body = 'Your new password will replace the current one for this account.',
-  hint = 'You will need to use the new password the next time you sign in.',
+  title = t('kit.modal_settings_password_confirm_modal.change_password'),
+  subtitle = t('kit.modal_settings_password_confirm_modal.confirm_before_updating_your_account_password'),
+  body = t('kit.modal_settings_password_confirm_modal.your_new_password_will_replace_the_current_one'),
+  hint = t('kit.modal_settings_password_confirm_modal.you_will_need_to_use_the_new_password'),
 }: SettingsPasswordConfirmModalProps) {
   return (
     <ConfirmModal
@@ -34,8 +35,8 @@ export function SettingsPasswordConfirmModal({
       onClose={onCancel}
       busy={submitting}
       dialogId={dialogId}
-      confirmLabel="Confirm change"
-      busyLabel="Changing…"
+      confirmLabel={t('kit.modal_settings_password_confirm_modal.confirm_change')}
+      busyLabel={t('kit.modal_settings_password_confirm_modal.changing')}
       onConfirm={onConfirm}
     >
       <p className="text-control text-foreground">{body}</p>

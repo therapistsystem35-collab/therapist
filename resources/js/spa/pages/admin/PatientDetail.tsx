@@ -68,25 +68,25 @@ export function PatientDetailPage() {
   });
   const row = detail.data;
   usePageMeta({
-    title: row?.name || 'Patient details',
-    breadcrumbs: [{ url: '/admin-dashboard/patients', label: 'Patients' }, { url: null, label: row?.name || 'Patient' }],
+    title: row?.name || t('admin.patient_detail.patient_details'),
+    breadcrumbs: [{ url: '/admin-dashboard/patients', label: t('admin.patient_detail.patients') }, { url: null, label: row?.name || t('admin.patient_detail.patient') }],
   });
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.admin.patient(id) });
   const toggle = useMutation({
     mutationFn: async (next: boolean) => api.patch(`/admin/patients/${encodeURIComponent(id)}/active`, { is_active: next }),
-    onSuccess: (_data, next) => { toast({ title: next ? 'Patient account enabled' : 'Patient account disabled', status: next ? 'success' : 'warning' }); refresh(); },
-    onError: (error) => toast({ title: 'Could not update the account', body: axiosMessage(error), status: 'danger' }),
+    onSuccess: (_data, next) => { toast({ title: next ? t('admin.patient_detail.patient_account_enabled') : t('admin.patient_detail.patient_account_disabled'), status: next ? 'success' : 'warning' }); refresh(); },
+    onError: (error) => toast({ title: t('admin.patient_detail.could_not_update_the_account'), body: axiosMessage(error), status: 'danger' }),
   });
   const send = useMutation({
     mutationFn: async () => api.post(`/admin/patients/${encodeURIComponent(id)}/activation`, { phone: row?.portal.phone ?? '' }),
-    onSuccess: () => { toast({ title: 'Activation link sent', body: 'The patient will receive a WhatsApp message with a link to set their password.', status: 'success' }); refresh(); },
-    onError: (error) => toast({ title: 'Could not send the activation link', body: axiosMessage(error), status: 'danger' }),
+    onSuccess: () => { toast({ title: t('admin.patient_detail.activation_link_sent'), body: t('admin.patient_detail.the_patient_will_receive_a_whats_app_message'), status: 'success' }); refresh(); },
+    onError: (error) => toast({ title: t('admin.patient_detail.could_not_send_the_activation_link'), body: axiosMessage(error), status: 'danger' }),
   });
   const remove = useMutation({
     mutationFn: async (guardianId: string) => api.delete(`/admin/patients/${encodeURIComponent(id)}/guardians/${encodeURIComponent(guardianId)}`),
-    onSuccess: () => { toast({ title: 'Guardian relationship removed', status: 'success' }); setRemoveId(null); refresh(); },
-    onError: (error) => toast({ title: 'Could not remove the guardian', body: axiosMessage(error), status: 'danger' }),
+    onSuccess: () => { toast({ title: t('admin.patient_detail.guardian_relationship_removed'), status: 'success' }); setRemoveId(null); refresh(); },
+    onError: (error) => toast({ title: t('admin.patient_detail.could_not_remove_the_guardian'), body: axiosMessage(error), status: 'danger' }),
   });
 
   if (id === '') return <Page><p>{t('admin.patient_detail.patient_not_found')}</p></Page>;
@@ -95,14 +95,14 @@ export function PatientDetailPage() {
     <Page>
       <DetailHeader
         avatar={<Avatar alt={row?.name ?? ''} fallback={row?.initials ?? '?'} />}
-        title={row?.name ?? 'Patient'}
+        title={row?.name ?? t('admin.patient_detail.patient')}
         meta={row?.file_no}
-        badges={row ? <Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? 'Active' : 'Disabled'}</Badge> : null}
+        badges={row ? <Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? t('admin.patient_detail.active') : t('admin.patient_detail.disabled')}</Badge> : null}
         actions={row ? (
           <span className="flex flex-wrap items-center gap-3">
-            <Switch checked={row.is_active} disabled={toggle.isPending} onChange={(checked) => toggle.mutate(checked)} label={row.is_active ? 'Account active' : 'Account disabled'} />
+            <Switch checked={row.is_active} disabled={toggle.isPending} onChange={(checked) => toggle.mutate(checked)} label={row.is_active ? t('admin.patient_detail.account_active') : t('admin.patient_detail.account_disabled')} />
             {row.portal.can_send ? (
-              <Button variant="secondary" type="button" disabled={send.isPending} onClick={() => send.mutate()} busy={send.isPending} busyLabel="Sending…">{t('admin.patient_detail.send_activation_link')}</Button>
+              <Button variant="secondary" type="button" disabled={send.isPending} onClick={() => send.mutate()} busy={send.isPending} busyLabel={t('admin.patient_detail.sending')}>{t('admin.patient_detail.send_activation_link')}</Button>
             ) : null}
           </span>
         ) : null}
@@ -112,7 +112,7 @@ export function PatientDetailPage() {
         <div className="grid gap-4 lg:grid-cols-2">
           <Card
             title={t('admin.patient_detail.identity_contact')}
-            subtitle="Admins can update all portal identity fields. Clinical data belongs to the therapist record."
+            subtitle={t('admin.patient_detail.admins_can_update_all_portal_identity_fields_clinical')}
             actions={!editing ? <Button variant="secondary" type="button" onClick={() => setEditing(true)}>{t('admin.patient_detail.edit')}</Button> : undefined}
           >
             {editing ? (
@@ -121,17 +121,17 @@ export function PatientDetailPage() {
               <DescriptionList
                 columns={2}
                 items={[
-                  { label: 'Full name', value: row.name },
-                  { label: 'Middle name', value: row.edit.middle_name || '—' },
-                  { label: 'Date of birth', value: row.date_of_birth ?? '—' },
-                  { label: 'Age', value: row.age != null ? String(row.age) : '—' },
-                  { label: 'Gender', value: row.gender },
-                  { label: 'Phone', value: row.phone_display },
-                  { label: 'Email', value: row.email ?? '—' },
-                  { label: 'Nationality', value: row.nationality },
-                  { label: 'Blood type', value: row.blood_type },
-                  { label: 'Address', value: row.address },
-                  { label: 'Last login', value: row.last_login_at },
+                  { label: t('admin.patient_detail.full_name'), value: row.name },
+                  { label: t('admin.patient_detail.middle_name'), value: row.edit.middle_name || '—' },
+                  { label: t('admin.patient_detail.date_of_birth'), value: row.date_of_birth ?? '—' },
+                  { label: t('admin.patient_detail.age'), value: row.age != null ? String(row.age) : '—' },
+                  { label: t('admin.patient_detail.gender'), value: row.gender },
+                  { label: t('admin.patient_detail.phone'), value: row.phone_display },
+                  { label: t('admin.patient_detail.email'), value: row.email ?? '—' },
+                  { label: t('admin.patient_detail.nationality'), value: row.nationality },
+                  { label: t('admin.patient_detail.blood_type'), value: row.blood_type },
+                  { label: t('admin.patient_detail.address'), value: row.address },
+                  { label: t('admin.patient_detail.last_login'), value: row.last_login_at },
                 ]}
               />
             )}
@@ -181,9 +181,9 @@ export function PatientDetailPage() {
         locked={remove.isPending}
         onClose={() => setRemoveId(null)}
         onConfirm={() => removeId && remove.mutate(removeId)}
-        confirmLabel="Remove"
+        confirmLabel={t('admin.patient_detail.remove')}
         busy={remove.isPending}
-        busyLabel="Removing…"
+        busyLabel={t('admin.patient_detail.removing')}
         confirmDisabled={remove.isPending}
         variant="danger"
       >
@@ -205,7 +205,7 @@ function IdentityForm({ row, onDone, onCancel }: { row: Detail; onDone: () => vo
     mutationFn: async () => api.put(`/admin/patients/${encodeURIComponent(row.id)}`, fields),
     onSuccess: (response) => {
       const reset = (response.data as { data?: { password_reset?: boolean } }).data?.password_reset;
-      toast({ title: reset ? 'Patient updated. Share the new password with the user directly.' : 'Patient identity updated', status: 'success' });
+      toast({ title: reset ? t('admin.patient_detail.patient_updated_share_the_new_password_with_the') : t('admin.patient_detail.patient_identity_updated'), status: 'success' });
       onDone();
     },
     onError: (error) => setErrors(axiosFieldErrors(error)),
@@ -241,7 +241,7 @@ function IdentityForm({ row, onDone, onCancel }: { row: Detail; onDone: () => vo
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" type="button" onClick={onCancel}>{t('admin.patient_detail.cancel')}</Button>
-        <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('admin.patient_detail.save_changes')}</Button>
+        <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('admin.patient_detail.saving')}>{t('admin.patient_detail.save_changes')}</Button>
       </div>
     </form>
   );
@@ -251,8 +251,8 @@ function GuardianModal({ patientId, guardian, countries, onClose, onDone }: { pa
   const [fields, setFields] = useState(guardian.edit);
   const save = useMutation({
     mutationFn: async () => api.put(`/admin/patients/${encodeURIComponent(patientId)}/guardians/${encodeURIComponent(guardian.id)}`, fields),
-    onSuccess: () => { toast({ title: 'Guardian contact updated', status: 'success' }); onClose(); onDone(); },
-    onError: (error) => toast({ title: 'Could not update the guardian', body: axiosMessage(error), status: 'danger' }),
+    onSuccess: () => { toast({ title: t('admin.patient_detail.guardian_contact_updated'), status: 'success' }); onClose(); onDone(); },
+    onError: (error) => toast({ title: t('admin.patient_detail.could_not_update_the_guardian'), body: axiosMessage(error), status: 'danger' }),
   });
   return (
     <FormModal
@@ -261,8 +261,8 @@ function GuardianModal({ patientId, guardian, countries, onClose, onDone }: { pa
       open
       locked={save.isPending}
       busy={save.isPending}
-      busyLabel="Saving…"
-      submitLabel="Save changes"
+      busyLabel={t('admin.patient_detail.saving')}
+      submitLabel={t('admin.patient_detail.save_changes')}
       onClose={onClose}
       onSubmit={() => save.mutate()}
     >

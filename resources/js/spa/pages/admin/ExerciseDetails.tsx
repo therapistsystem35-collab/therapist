@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { HeartIcon, Icon, SearchIcon, SquarePenIcon, Trash2Icon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
-import { Input } from '@/components/common/Input';
 import { SearchInput } from '@/components/common/SearchInput';
 import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -17,7 +15,6 @@ import { DescriptionList } from '@/components/common/DescriptionList';
 import { DetailHeader } from '@/components/common/layout/DetailHeader';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
-import { FileList } from '@/components/common/FileList';
 import { Page } from '@/components/common/layout/Page';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
@@ -26,10 +23,11 @@ import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import type { ExerciseAttachment } from '../../lib/api/shared/exerciseAttachments';
+import { ExerciseAttachments } from '../shared/exercises/ExerciseAttachments';
 import { ExerciseForm, type ExerciseFields, type ExerciseOptions } from './ExerciseForm';
 import { t } from '@/lib/i18n/t';
 
-type DocumentRow = { id: string; url: string | null; file_name: string; file_size: string; category: string; is_image: boolean };
 type Detail = {
   id: string;
   name: string;
@@ -46,7 +44,7 @@ type Detail = {
   created_at: string | null;
   updated_at: string | null;
   documents_count: number;
-  documents: DocumentRow[];
+  documents: ExerciseAttachment[];
   edit: ExerciseFields;
   options: ExerciseOptions;
 };
@@ -65,8 +63,6 @@ export function ExerciseDetailsPage() {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [removingDocument, setRemovingDocument] = useState<DocumentRow | null>(null);
   const [search, setSearch] = useState('');
   const [therapist, setTherapist] = useState('');
   const [page, setPage] = useState(1);
@@ -83,45 +79,40 @@ export function ExerciseDetailsPage() {
   });
   const row = detail.data;
   usePageMeta({
-    title: row?.name || 'Exercise details',
-    breadcrumbs: [{ url: '/admin-dashboard/exercises', label: 'Exercises' }, { url: null, label: row?.name || 'Exercise' }],
+    title: row?.name || t('admin.exercise_details.exercise_details'),
+    breadcrumbs: [{ url: '/admin-dashboard/exercises', label: t('admin.exercise_details.exercises') }, { url: null, label: row?.name || t('admin.exercise_details.exercise') }],
   });
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.admin.exercise(id) });
   const remove = useMutation({
     mutationFn: async () => api.delete(`/admin/exercises/${encodeURIComponent(id)}`),
-    onSuccess: () => { toast({ title: 'Exercise deleted', status: 'success' }); navigate('/admin-dashboard/exercises'); },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Cannot delete exercise', status: 'danger' }),
-  });
-  const removeDocument = useMutation({
-    mutationFn: async (documentId: string) => api.delete(`/admin/exercises/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}`),
-    onSuccess: () => { toast({ title: 'Attachment deleted', status: 'success' }); setRemovingDocument(null); refresh(); },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Could not delete the attachment', status: 'danger' }),
+    onSuccess: () => { toast({ title: t('admin.exercise_details.exercise_deleted'), status: 'success' }); navigate('/admin-dashboard/exercises'); },
+    onError: (error) => toast({ title: axiosMessage(error) || t('admin.exercise_details.cannot_delete_exercise'), status: 'danger' }),
   });
 
   if (id === '') return <Page><p>{t('admin.exercise_details.exercise_not_found')}</p></Page>;
   const filteredUsage = search !== '' || therapist !== '';
 
   const usageColumns: DataTableColumn<UsageRow>[] = [
-    { key: 'therapist', header: 'Therapist', render: (item) => item.therapist_name },
-    { key: 'date', header: 'Date', render: (item) => item.date || '—' },
+    { key: 'therapist', header: t('admin.exercise_details.therapist'), render: (item) => item.therapist_name },
+    { key: 'date', header: t('admin.exercise_details.date'), render: (item) => item.date || '—' },
   ];
 
   return (
     <Page>
       <DetailHeader
-        title={row?.name ?? 'Exercise'}
-        meta="Review classification, library status, and session usage for this exercise."
+        title={row?.name ?? t('admin.exercise_details.exercise')}
+        meta={t('admin.exercise_details.review_classification_library_status_and_session_usage_for')}
         badges={row ? (
           <>
-            <Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? 'Active' : 'Inactive'}</Badge>
-            <Badge tone="neutral">{row.is_default ? 'Default library' : 'Custom'}</Badge>
+            <Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? t('admin.exercise_details.active') : t('admin.exercise_details.inactive')}</Badge>
+            <Badge tone="neutral">{row.is_default ? t('admin.exercise_details.default_library') : t('admin.exercise_details.custom')}</Badge>
           </>
         ) : null}
         actions={row ? (
           <span className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditing(true)}>{t('admin.exercise_details.edit')}</Button>
-            <Button type="button" variant="danger" icon={<Icon icon={Trash2Icon} />} disabled={!row.can_delete} title={row.can_delete ? 'Delete this exercise' : 'Cannot delete: this exercise is used in one or more workout sessions'} onClick={() => row.can_delete && setDeleting(true)}>{t('admin.exercise_details.delete')}</Button>
+            <Button type="button" variant="danger" icon={<Icon icon={Trash2Icon} />} disabled={!row.can_delete} title={row.can_delete ? t('admin.exercise_details.delete_this_exercise') : t('admin.exercise_details.cannot_delete_this_exercise_is_used_in_one')} onClick={() => row.can_delete && setDeleting(true)}>{t('admin.exercise_details.delete')}</Button>
           </span>
         ) : null}
       />
@@ -132,19 +123,19 @@ export function ExerciseDetailsPage() {
             <Card title={t('admin.exercise_details.classification')}>
               <DescriptionList
                 items={[
-                  { label: 'Body area', value: row.body_area || '—' },
-                  { label: 'Difficulty', value: row.difficulety_klevel || '—' },
-                  { label: 'Target muscle', value: row.target_munscle || '—' },
-                  { label: 'Equipment', value: row.equipment_needed || '—' },
+                  { label: t('admin.exercise_details.body_area'), value: row.body_area || '—' },
+                  { label: t('admin.exercise_details.difficulty'), value: row.difficulety_klevel || '—' },
+                  { label: t('admin.exercise_details.target_muscle'), value: row.target_munscle || '—' },
+                  { label: t('admin.exercise_details.equipment'), value: row.equipment_needed || '—' },
                 ]}
               />
             </Card>
             <Card title={t('admin.exercise_details.library_status')}>
               <DescriptionList
                 items={[
-                  { label: 'Status', value: row.is_active ? 'Active — available for assignment' : 'Inactive — hidden from active use' },
-                  { label: 'Library type', value: row.is_default ? 'Default (built-in stock entry)' : 'Custom entry' },
-                  { label: 'Attachments', value: String(row.documents_count) },
+                  { label: t('admin.exercise_details.status'), value: row.is_active ? 'Active — available for assignment' : 'Inactive — hidden from active use' },
+                  { label: t('admin.exercise_details.library_type'), value: row.is_default ? 'Default (built-in stock entry)' : 'Custom entry' },
+                  { label: t('admin.exercise_details.attachments'), value: String(row.documents_count) },
                 ]}
               />
             </Card>
@@ -159,37 +150,19 @@ export function ExerciseDetailsPage() {
             <DescriptionList
               columns={2}
               items={[
-                { label: 'Created', value: formatStamp(row.created_at) },
-                { label: 'Last updated', value: formatStamp(row.updated_at) },
+                { label: t('admin.exercise_details.created'), value: formatStamp(row.created_at) },
+                { label: t('admin.exercise_details.last_updated'), value: formatStamp(row.updated_at) },
               ]}
             />
           </Card>
 
-          <Card
-            title={t('admin.exercise_details.attachments')}
-            subtitle="Images, PDFs, and documents. Maximum 5 per exercise."
-            actions={row.documents.length < 5 ? <Button type="button" variant="secondary" onClick={() => setUploading(true)}>{t('admin.exercise_details.upload_attachment')}</Button> : undefined}
-          >
-            {row.documents.length === 0 ? (
-              <p>{t('admin.exercise_details.no_attachments_yet')}</p>
-            ) : (
-              <FileList
-                files={row.documents.map((document) => ({
-                  id: document.id,
-                  name: document.file_name,
-                  meta: `${document.category.toUpperCase()}${document.file_size ? ` · ${document.file_size}` : ''}`,
-                  href: document.url ?? undefined,
-                  onRemove: () => setRemovingDocument(document),
-                }))}
-              />
-            )}
-          </Card>
+          <ExerciseAttachments panel="admin" exerciseId={row.id} documents={row.documents} canEdit invalidates={queryKeys.admin.exercise(id)} />
 
-          <Card title={t('admin.exercise_details.session_usage')} subtitle="Workout sessions where this exercise is assigned. Results load in pages of up to 50 rows.">
+          <Card title={t('admin.exercise_details.session_usage')} subtitle={t('admin.exercise_details.workout_sessions_where_this_exercise_is_assigned_results')}>
             <div className="flex flex-col gap-3">
               <StatGrid>
                 <StatCard label={t('admin.exercise_details.matching_records')} value={usage.data?.stats.total ?? 0} />
-                <StatCard label={t('admin.exercise_details.unique_sessions')} value={usage.data?.stats.unique_sessions ?? 0} delta={`Across ${usage.data?.stats.unique_patients ?? 0} patient accounts`} />
+                <StatCard label={t('admin.exercise_details.unique_sessions')} value={usage.data?.stats.unique_sessions ?? 0} delta={t('admin.exercise_details.across_value_patient_accounts', { value: usage.data?.stats.unique_patients ?? 0 })} />
               </StatGrid>
               <Toolbar
                 search={<SearchInput value={search} placeholder={t('admin.exercise_details.search_patient_or_therapist_name')} onChange={(value) => { setSearch(value); setPage(1); }} />}
@@ -197,13 +170,13 @@ export function ExerciseDetailsPage() {
                   <FilterSelect
                     label={t('admin.exercise_details.therapist')}
                     value={therapist}
-                    options={[{ value: '', label: 'All therapists' }, ...(usage.data?.therapist_filter_options ?? []).map((option) => ({ value: option.id, label: option.label }))]}
+                    options={[{ value: '', label: t('admin.exercise_details.all_therapists') }, ...(usage.data?.therapist_filter_options ?? []).map((option) => ({ value: option.id, label: option.label }))]}
                     onChange={(value) => { setTherapist(value); setPage(1); }}
                   />
                 }
               />
               <div className="flex flex-col gap-3">
-                <SectionOverlay show={usage.isFetching} message="Loading session usage…" />
+                <SectionOverlay show={usage.isFetching} message={t('admin.exercise_details.loading_session_usage')} />
                 {usage.isError && !usage.data ? (
                   <ErrorState size="compact" onRetry={() => void usage.refetch()} retrying={usage.isFetching} />
                 ) : (
@@ -213,7 +186,7 @@ export function ExerciseDetailsPage() {
                     rowKey={(item, index) => `${item.therapist_name}-${item.date}-${index}`}
                     empty={
                       !usage.isFetching ? (
-                        <EmptyState icon={filteredUsage ? SearchIcon : HeartIcon} title={filteredUsage ? 'No rows match the current filters' : 'No session usage yet'} description={filteredUsage ? 'Try adjusting or clearing your filters.' : 'This exercise is not assigned to any workout session yet.'} />
+                        <EmptyState icon={filteredUsage ? SearchIcon : HeartIcon} title={filteredUsage ? t('admin.exercise_details.no_rows_match_the_current_filters') : t('admin.exercise_details.no_session_usage_yet')} description={filteredUsage ? t('admin.exercise_details.try_adjusting_or_clearing_your_filters') : t('admin.exercise_details.this_exercise_is_not_assigned_to_any_workout')} />
                       ) : null
                     }
                   />
@@ -232,30 +205,15 @@ export function ExerciseDetailsPage() {
           </Card>
 
           {editing ? <EditModal row={row} onClose={() => setEditing(false)} onSaved={refresh} /> : null}
-          <UploadModal open={uploading} exerciseId={id} onClose={() => setUploading(false)} onSaved={refresh} />
         </div>
       ) : detail.isError ? (
         <ErrorState onRetry={() => void detail.refetch()} retrying={detail.isFetching} />
       ) : null}
 
-      <ConfirmModal title={t('admin.exercise_details.delete_exercise')} dialogId="delete-movement" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)} onConfirm={() => remove.mutate()} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending} variant="alert">
+      <ConfirmModal title={t('admin.exercise_details.delete_exercise')} dialogId="delete-movement" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)} onConfirm={() => remove.mutate()} confirmLabel={t('admin.exercise_details.delete')} busy={remove.isPending} busyLabel={t('admin.exercise_details.deleting')} confirmDisabled={remove.isPending} variant="alert">
         <p>{t('admin.exercise_details.delete_2')}<strong>{row?.name}</strong>{t('admin.exercise_details.and_its_attachments')}</p>
       </ConfirmModal>
 
-      <ConfirmModal
-        title={t('admin.exercise_details.delete_attachment')}
-        dialogId="delete-movement-document"
-        open={removingDocument !== null}
-        locked={removeDocument.isPending}
-        onClose={() => setRemovingDocument(null)}
-        onConfirm={() => { if (removingDocument) removeDocument.mutate(removingDocument.id); }}
-        confirmLabel={t('admin.exercise_details.delete')}
-        busy={removeDocument.isPending}
-        busyLabel={t('admin.exercise_details.deleting')}
-        variant="danger"
-      >
-        <p>{t('admin.exercise_details.delete_attachment_body', { name: removingDocument?.file_name ?? '' })}</p>
-      </ConfirmModal>
     </Page>
   );
 }
@@ -265,35 +223,16 @@ function EditModal({ row, onClose, onSaved }: { row: Detail; onClose: () => void
   const [errors, setErrors] = useState<Record<string, string>>({});
   const save = useMutation({
     mutationFn: async () => api.put(`/admin/exercises/${encodeURIComponent(row.id)}`, fields),
-    onSuccess: () => { toast({ title: 'Exercise updated successfully', status: 'success' }); onClose(); onSaved(); },
+    onSuccess: () => { toast({ title: t('admin.exercise_details.exercise_updated_successfully'), status: 'success' }); onClose(); onSaved(); },
     onError: (error) => setErrors(axiosFieldErrors(error)),
   });
   return (
-    <FormModal title={t('admin.exercise_details.edit_exercise')} dialogId="edit-movement-details" open locked={save.isPending} busy={save.isPending} submitLabel="Save changes" onClose={onClose} onSubmit={() => save.mutate()}>
+    <FormModal title={t('admin.exercise_details.edit_exercise')} dialogId="edit-movement-details" open locked={save.isPending} busy={save.isPending} submitLabel={t('admin.exercise_details.save_changes')} onClose={onClose} onSubmit={() => save.mutate()}>
       <ExerciseForm idPrefix="details-edit" fields={fields} options={row.options} errors={errors} mode="edit" onChange={setFields} />
     </FormModal>
   );
 }
 
-function UploadModal({ open, exerciseId, onClose, onSaved }: { open: boolean; exerciseId: string; onClose: () => void; onSaved: () => void }) {
-  const [file, setFile] = useState<File | null>(null);
-  const upload = useMutation({
-    mutationFn: async () => {
-      const body = new FormData();
-      body.append('file', file as File);
-      return api.post(`/admin/exercises/${encodeURIComponent(exerciseId)}/documents`, body);
-    },
-    onSuccess: () => { toast({ title: 'Attachment uploaded successfully', status: 'success' }); setFile(null); onClose(); onSaved(); },
-    onError: (error) => toast({ title: 'Upload failed', body: axiosMessage(error), status: 'danger' }),
-  });
-  return (
-    <FormModal title={t('admin.exercise_details.upload_attachment')} subtitle="Add a PDF, JPEG, PNG, or WebP file." dialogId="upload-movement-document" open={open} locked={upload.isPending} busy={upload.isPending} busyLabel="Uploading…" submitLabel="Upload" onClose={onClose} onSubmit={() => { if (file) upload.mutate(); }}>
-      <Field id="movement-document-file" label={t('admin.exercise_details.file')} required hint="PDF, JPEG, PNG, or WebP. Maximum 20 MB.">
-        <Input id="movement-document-file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-      </Field>
-    </FormModal>
-  );
-}
 
 function formatStamp(value: string | null): string {
   if (!value) return '—';

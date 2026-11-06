@@ -5,7 +5,7 @@ import { defineEntry, type Registry } from './types';
 
 /**
  * Prerendered at build to public/build/errors/{code}.html with no script and the CSS inlined:
- * nginx serves them while PHP is down, Laravel for its own 5xx and maintenance mode.
+ * nginx serves them while PHP is down, Laravel (as they are) for its own 5xx and maintenance mode.
  */
 const STATIC_CODES: readonly ErrorCode[] = ['500', '502', '503'];
 
@@ -24,9 +24,6 @@ export const registry: Registry = Object.fromEntries(
                 ...(prerendered
                     ? {
                         static: true,
-                        locales: ['en'],
-                        output: () => `errors/${code}`,
-                        hydrate: false,
                         staticProps: () => guestErrorProps(code),
                     }
                     : {}),

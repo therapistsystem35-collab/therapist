@@ -21,18 +21,18 @@ export function PatientRecordNav({
 }) {
   const id = encodeURIComponent(patientId);
   const tabs: TabLinkItem[] = [
-    { id: 'overview', label: 'Overview', to: profileUrl ?? `/physio-dashboard/patients/profile?patient_id=${id}` },
-    { id: 'history', label: 'History', to: `/physio-dashboard/patients/medical-history?patient_id=${id}` },
-    { id: 'intake', label: 'Intake', to: `/physio-dashboard/patients/subjective-info?patient_id=${id}` },
-    { id: 'visits', label: 'Visits', to: appointmentsUrl ?? `/physio-dashboard/patients/appointments?patient_id=${id}` },
+    { id: 'overview', label: t('physio.patients_patient_record_nav.overview'), to: profileUrl ?? `/physio-dashboard/patients/profile?patient_id=${id}` },
+    { id: 'history', label: t('physio.patients_patient_record_nav.history'), to: `/physio-dashboard/patients/medical-history?patient_id=${id}` },
+    { id: 'intake', label: t('physio.patients_patient_record_nav.intake'), to: `/physio-dashboard/patients/subjective-info?patient_id=${id}` },
+    { id: 'visits', label: t('physio.patients_patient_record_nav.visits'), to: appointmentsUrl ?? `/physio-dashboard/patients/appointments?patient_id=${id}` },
   ];
 
   if (caseUrl) {
-    tabs.push({ id: 'case', label: 'Case', to: caseUrl });
+    tabs.push({ id: 'case', label: t('physio.patients_patient_record_nav.case'), to: caseUrl });
   }
 
   if (documentsUrl) {
-    tabs.push({ id: 'files', label: 'Files', to: documentsUrl });
+    tabs.push({ id: 'files', label: t('physio.patients_patient_record_nav.files'), to: documentsUrl });
   }
 
   return <TabLinks tabs={tabs} current={current} label={t('physio.patients_patient_record_nav.patient_record_sections')} />;

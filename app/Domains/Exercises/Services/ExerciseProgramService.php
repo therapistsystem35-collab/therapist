@@ -5,10 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Services;
 
 use App\Domains\Exercises\Exceptions\ExerciseProgramTooLargeException;
-use App\Domains\Exercises\Interface\Repositories\IExerciseProgramRepository;
-use App\Domains\Exercises\Interface\Services\IExerciseProgramMediaService;
-use App\Domains\Exercises\Interface\Services\IExerciseProgramService;
-use App\Domains\Exercises\Interface\Services\IExerciseShareService;
+use App\Domains\Exercises\Repositories\ExerciseProgramRepository;
 use App\Domains\Exercises\Support\ExerciseInstructionSteps;
 use App\Domains\Exercises\Support\ExerciseVideoLink;
 use App\Domains\Sessions\Models\SessionExercise;
@@ -18,8 +15,10 @@ use App\Domains\Sessions\Models\SessionExercise;
  * PDF: dose sentences, steps, notes, picture, play and video links, plus
  * whether a card is short enough to be kept on one page.
  */
-class ExerciseProgramService implements IExerciseProgramService
+class ExerciseProgramService
 {
+    public const int MAX_EXERCISES = 60;
+
     /**
      * Page body height in estimate units. Chromium lays out A4 at 96 CSS px per inch, so the usable
      * body is about 900 px, and the estimate below runs about 25 percent high; a card over this really
@@ -35,11 +34,19 @@ class ExerciseProgramService implements IExerciseProgramService
     private const int SECTION_GAP_PX = 13;
 
     public function __construct(
-        private readonly IExerciseProgramRepository $repository,
-        private readonly IExerciseProgramMediaService $mediaService,
-        private readonly IExerciseShareService $shareService,
+        private readonly ExerciseProgramRepository $repository,
+        private readonly ExerciseProgramMediaService $mediaService,
+        private readonly ExerciseShareService $shareService,
     ) {}
 
+    /**
+     * One display row per exercise assigned to the session, ready for the PDF view.
+     * Every row printed gets its public share token here if it has none yet.
+     *
+     * @return list<array<string, mixed>>
+     *
+     * @throws ExerciseProgramTooLargeException
+     */
     public function cardsForSession(int $sessionId): array
     {
         $assignments = $this->repository->assignmentsForSession($sessionId);

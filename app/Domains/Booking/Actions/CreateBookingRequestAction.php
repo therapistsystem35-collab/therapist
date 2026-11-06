@@ -7,7 +7,7 @@ namespace App\Domains\Booking\Actions;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Security\Actions\VerifyTurnstileTokenAction;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Booking\DTO\BookingConfirmationInput;
 use App\Domains\Booking\DTO\BookingConfirmationResult;
 use App\Domains\Booking\DTO\CreateBookingRequestData;
@@ -21,20 +21,20 @@ use App\Domains\Booking\Events\BookingLinkPaused;
 use App\Domains\Booking\Events\BookingRequestCreated;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
-use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
-use App\Domains\Booking\Interface\Services\IBookingConfirmationService;
-use App\Domains\Booking\Interface\Services\IBookingLockService;
-use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
-use App\Domains\Booking\Interface\Services\ISessionPhoneResolver;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Booking\Repositories\LocationSettingsRepository;
+use App\Domains\Booking\Services\BookingConfirmationService;
 use App\Domains\Booking\Services\BookingLinkPause;
+use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingTokenService;
+use App\Domains\Booking\Services\ReturningPatientMatcher;
+use App\Domains\Booking\Services\SessionPhoneResolver;
 use App\Domains\Booking\Support\BookingFileNumber;
 use App\Domains\Booking\Support\BookingPatientName;
 use App\Domains\Booking\Support\BookingPhone;
@@ -75,18 +75,18 @@ final class CreateBookingRequestAction
 {
     public function __construct(
         private readonly VerifyTurnstileTokenAction $turnstile,
-        private readonly IBookingLockService $lock,
+        private readonly BookingLockService $lock,
         private readonly BookingOpenGate $gate,
-        private readonly ILocationSettingsRepository $locations,
-        private readonly ISessionPhoneResolver $sessionPhones,
+        private readonly LocationSettingsRepository $locations,
+        private readonly SessionPhoneResolver $sessionPhones,
         private readonly BookingPhoneService $phones,
         private readonly IStrikeRepository $strikes,
         private readonly IBookingRequestRepository $requests,
-        private readonly IReturningPatientMatcher $matcher,
+        private readonly ReturningPatientMatcher $matcher,
         private readonly IAvailabilityService $availability,
-        private readonly IBookingConfirmationService $confirmation,
+        private readonly BookingConfirmationService $confirmation,
         private readonly BookingTokenService $tokens,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
         private readonly BookingPhoneLimits $limits,
         private readonly BookingLinkPause $pause,
         private readonly AuditLogService $audit,

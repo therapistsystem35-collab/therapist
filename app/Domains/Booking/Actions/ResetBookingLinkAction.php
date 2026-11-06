@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
-use App\Domains\Booking\Interface\IBookingSettingsRepository;
-use App\Domains\Booking\Interface\IBookingSlugRepository;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingSlugHistory;
+use App\Domains\Booking\Repositories\BookingSettingsRepository;
+use App\Domains\Booking\Repositories\BookingSlugRepository;
 use App\Domains\Booking\Services\BookingSetupService;
 use App\Domains\Booking\Services\BookingSlugService;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
@@ -25,8 +25,8 @@ final class ResetBookingLinkAction
     use WritesBookingAudit;
 
     public function __construct(
-        private readonly IBookingSettingsRepository $settings,
-        private readonly IBookingSlugRepository $slugs,
+        private readonly BookingSettingsRepository $settings,
+        private readonly BookingSlugRepository $slugs,
         private readonly BookingSlugService $slugRules,
         private readonly BookingSetupService $setup,
         private readonly AuditLogService $audit,

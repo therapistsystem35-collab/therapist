@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n/t';
 import { useState } from 'react';
 import { Button, ButtonAnchor, ButtonLink } from '@/components/common/Button';
 import { ComparisonTable } from '@/components/common/ComparisonTable';
@@ -35,17 +36,17 @@ const CHROME: SiteChrome = {
 };
 
 const DEMO = {
-  heading: 'Site kit',
-  feature: { title: 'Patient records', copy: 'Cases, sessions and progress in one place.' },
-  stage: { title: 'Scattered notes', copy: 'Paper, chats and spreadsheets.' },
-  post: { title: 'Managing a physiotherapy practice', excerpt: 'What to track, and why.', category: 'Practice' },
+  get heading() { return t('dev.site_kit.site_kit'); },
+  feature: { get title() { return t('dev.site_kit.patient_records'); }, copy: 'Cases, sessions and progress in one place.' },
+  stage: { get title() { return t('dev.site_kit.scattered_notes'); }, copy: 'Paper, chats and spreadsheets.' },
+  post: { get title() { return t('dev.site_kit.managing_a_physiotherapy_practice'); }, excerpt: 'What to track, and why.', category: 'Practice' },
   toc: [
-    { id: 'one', title: 'First heading' },
-    { id: 'two', title: 'Second heading' },
-    { id: 'three', title: 'Third heading' },
+    { id: 'one', get title() { return t('dev.site_kit.first_heading'); } },
+    { id: 'two', get title() { return t('dev.site_kit.second_heading'); } },
+    { id: 'three', get title() { return t('dev.site_kit.third_heading'); } },
   ],
   plan: { name: 'Basic', price: '$29', feature: 'Unlimited sessions' },
-  status: { code: '419', title: 'Page expired', message: 'Refresh to continue.', primary: 'Refresh page', secondary: 'Go to login' },
+  status: { code: '419', get title() { return t('dev.site_kit.page_expired'); }, get message() { return t('dev.site_kit.refresh_to_continue'); }, primary: 'Refresh page', secondary: 'Go to login' },
 };
 
 /** /_components: the site/ kit, so S3 components can be looked at before a track uses them. */
@@ -97,10 +98,10 @@ export function SiteKit() {
           />
         </Section>
         <Section id="kit-blog" width="prose" heading={t('blog.blog')}>
-          <ArticleMeta author={DEMO.plan.name} published={{ iso: '2026-11-03', label: 'Nov 3, 2026' }} minutes={4} />
+          <ArticleMeta author={DEMO.plan.name} published={{ iso: '2026-11-03', label: t('dev.site_kit.nov_3_2026') }} minutes={4} />
           <BlogToc items={DEMO.toc} variant="mobile" />
           <Prose html={t('dev.site_kit.sample_prose_html')} />
-          <BlogCard post={{ url: '#', published: { iso: '2026-11-03', label: 'Nov 3, 2026' }, minutes: 4, ...DEMO.post }} />
+          <BlogCard post={{ url: '#', published: { iso: '2026-11-03', label: t('dev.site_kit.nov_3_2026') }, minutes: 4, ...DEMO.post }} />
           <BlogPagination currentPage={2} lastPage={5} pageUrl={(page) => `?page=${page}`} />
         </Section>
         <ClosingCta

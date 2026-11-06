@@ -6,18 +6,17 @@ namespace App\Domains\Analytics\Admin\Repositories;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Core\Analytics\Support\AnalyticsBuckets;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminAiAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistFactsRepository;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-final class AdminAiAnalyticsRepository implements IAdminAiAnalyticsRepository
+final class AdminAiAnalyticsRepository
 {
     public function __construct(
-        private readonly IAdminTherapistFactsRepository $facts,
+        private readonly AdminTherapistFactsRepository $facts,
     ) {}
 
+    /** @return Collection<int, object{bucket_key: string, success: int, failed: int, tokens: int}> */
     public function series(AnalyticsPeriod $period): Collection
     {
         return $this->requests($period)
@@ -29,6 +28,7 @@ final class AdminAiAnalyticsRepository implements IAdminAiAnalyticsRepository
             ->get();
     }
 
+    /** @return array{requests: int, failed: int, tokens: int} */
     public function totals(AnalyticsPeriod $period, bool $previous = false): array
     {
         $row = $this->requests($period, $previous)
@@ -44,6 +44,7 @@ final class AdminAiAnalyticsRepository implements IAdminAiAnalyticsRepository
         ];
     }
 
+    /** @return array<int, int> therapist user id => AI requests in the period */
     public function requestsByTherapist(AnalyticsPeriod $period): array
     {
         return $this->requests($period)

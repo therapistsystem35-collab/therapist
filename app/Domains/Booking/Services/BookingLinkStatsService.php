@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
-use App\Domains\Booking\Interface\IBookingLinkVisitRepository;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
+use App\Domains\Booking\Repositories\BookingLinkVisitRepository;
 
 /**
  * The Booking tab's "this month" line: visits to the booking link and bookings made from it, for the
@@ -15,9 +15,9 @@ use App\Domains\Booking\Interface\IBookingRequestRepository;
 final class BookingLinkStatsService
 {
     public function __construct(
-        private readonly IBookingLinkVisitRepository $visits,
+        private readonly BookingLinkVisitRepository $visits,
         private readonly IBookingRequestRepository $requests,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
     ) {}
 
     /**

@@ -12,7 +12,7 @@ import './survey-font.css';
  * - settings.ratingMaximumRateValueCount raised to fit the widest allowed scale (-100…1000).
  * - rating ("scale") questions: drop stale rateCount; displayMode 'dropdown' when > 20 items, else 'buttons'.
  * - showCompletedPage / showNavigationButtons false, showQuestionNumbers 'off'.
- * - Theme: CSS variables read from the host (`--sjs-form-*`, `--physio-*` tokens) → survey.applyTheme().
+ * - Theme: the design tokens read from the host → survey.applyTheme().
  * - `errors` (from the API 422) are pushed onto questions like applyErrorsTo().
  *
  * The template designer is a custom builder (pages/physio/TemplateEditorPage.tsx), not SurveyJS Creator.
@@ -44,41 +44,27 @@ function applyScaleDisplayMode(element: SurveyElement): void {
 }
 
 function themeFrom(host: HTMLElement | null) {
-  const root =
-    host ??
-    document.querySelector<HTMLElement>('.tpl-survey-preview, .tpl-designer') ??
-    document.querySelector<HTMLElement>('[data-portal="physio"], [data-portal="admin"]') ??
-    document.documentElement;
-  const styles = getComputedStyle(root);
-  const token = (name: string, fallback = '') => {
-    const value = styles.getPropertyValue(name).trim();
-    if (value !== '') {
-      return value;
-    }
-    return fallback !== '' ? styles.getPropertyValue(fallback).trim() : '';
-  };
-  const accent = token('--sjs-form-accent', '--primary');
-  const accentHover = token('--sjs-form-accent-hover');
-  const accentSoft = token('--sjs-form-accent-soft');
-  const onAccent = token('--sjs-primary-forecolor', '--background');
+  const styles = getComputedStyle(host ?? document.documentElement);
+  const token = (name: string) => styles.getPropertyValue(name).trim();
+  const accent = token('--primary');
 
   return {
     cssVariables: {
       '--sjs2-color-project-brand-600': accent,
-      '--sjs2-color-utility-surface-survey': token('--sjs-form-surface'),
+      '--sjs2-color-utility-surface-survey': token('--card'),
       '--sjs-primary-backcolor': accent,
-      '--sjs-primary-backcolor-dark': accentHover || accent,
-      '--sjs-primary-backcolor-light': accentSoft || accent,
-      '--sjs-primary-forecolor': onAccent,
+      '--sjs-primary-backcolor-dark': accent,
+      '--sjs-primary-backcolor-light': `color-mix(in srgb, ${accent} 12%, transparent)`,
+      '--sjs-primary-forecolor': token('--primary-foreground'),
       '--sjs-primary-forecolor-light': accent,
       '--sjs-secondary-backcolor': accent,
-      '--sjs-general-backcolor': token('--sjs-general-backcolor', '--background'),
-      '--sjs-general-backcolor-dim': token('--sjs-form-surface'),
-      '--sjs-questionpanel-backcolor': token('--sjs-questionpanel-backcolor', '--background'),
-      '--sjs-general-forecolor': token('--sjs-general-forecolor'),
-      '--sjs-general-forecolor-light': token('--sjs-general-forecolor-light', '--muted-foreground'),
-      '--sjs-border-default': token('--sjs-border-default', '--border'),
-      '--sjs-special-red': token('--physio-danger', '--destructive'),
+      '--sjs-general-backcolor': token('--card'),
+      '--sjs-general-backcolor-dim': token('--card'),
+      '--sjs-questionpanel-backcolor': token('--card'),
+      '--sjs-general-forecolor': token('--foreground'),
+      '--sjs-general-forecolor-light': token('--muted-foreground'),
+      '--sjs-border-default': token('--border'),
+      '--sjs-special-red': token('--destructive'),
     },
   };
 }

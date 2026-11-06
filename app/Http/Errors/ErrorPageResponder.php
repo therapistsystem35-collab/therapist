@@ -8,7 +8,6 @@ use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Render\SitePage;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Support\Responsable;
-use Illuminate\Foundation\Vite;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -20,8 +19,8 @@ use Throwable;
  *
  * Runs on every response Laravel's exception handler builds (bootstrap/app.php `respond`).
  * 400, 401, 402, 403, 404, 405, 410, 413, 419 and 429 become the React page `errors.{code}` through SitePage.
- * Any other 5xx becomes the page prerendered at build, public/build/errors/{500|503}.html:
- * it needs no database and no renderer, so it also serves `php artisan down` (503).
+ * Any other 5xx becomes the page prerendered at build, public/build/errors/{500|503}.html, served
+ * as it is: it has no script and needs no database or renderer, so it also serves `php artisan down` (503).
  * JSON and API responses, redirects, non-HTML responses, the debug page and responses the app built
  * itself (HttpResponseException, Responsable or self-rendering exceptions) are left alone.
  * Other 4xx codes keep Laravel's own page. Building an error page must never fail the request:
@@ -34,10 +33,6 @@ final class ErrorPageResponder
 
     /** Headers of the original response that describe the error (Retry-After, WWW-Authenticate, …). */
     private const array REPLACED_HEADERS = ['content-type', 'content-length', 'set-cookie'];
-
-    public function __construct(
-        private readonly Vite $vite,
-    ) {}
 
     public function respond(Request $request, Response $response, Throwable $exception): Response
     {
@@ -141,10 +136,7 @@ final class ErrorPageResponder
             return null;
         }
 
-        $nonce = $this->vite->cspNonce() ?? $this->vite->useCspNonce();
-        $html = str_replace(SitePage::NONCE_PLACEHOLDER, e($nonce), (string) file_get_contents($path));
-
-        return new Response($html, $status, ['Content-Type' => 'text/html; charset=UTF-8']);
+        return new Response((string) file_get_contents($path), $status, ['Content-Type' => 'text/html; charset=UTF-8']);
     }
 
     private function withOriginalHeaders(Response $page, Response $original): Response

@@ -21,9 +21,9 @@ final class ExerciseShareController extends Controller
 {
     public function show(string $token, ShowSharedExerciseAction $action): Response|JsonResponse
     {
-        if (request()->wantsJson()) {
-            $page = $action->execute($token);
+        $page = $action->execute($token);
 
+        if (request()->wantsJson()) {
             if ($page === null) {
                 return response()->json(['found' => false], 404)
                     ->header('Cache-Control', 'no-store, private');
@@ -37,8 +37,11 @@ final class ExerciseShareController extends Controller
             ])->header('Cache-Control', 'no-store, private');
         }
 
+        // An unknown, malformed or revoked token gets the site's 404 page (ErrorPageResponder).
+        abort_if($page === null, 404);
+
         return app(\App\Http\Controllers\Spa\SpaController::class)
-            ->exerciseShare($token, $action)
+            ->exerciseShare()
             ->header('Cache-Control', 'no-store, private');
     }
 

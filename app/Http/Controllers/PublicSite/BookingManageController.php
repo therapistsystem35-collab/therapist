@@ -9,13 +9,10 @@ use App\Domains\Booking\Actions\CancelBookingRequestByPatientAction;
 use App\Domains\Booking\DTO\ManageCancelResult;
 use App\Domains\Booking\DTO\ManageLinkView;
 use App\Domains\Booking\Enums\BookingScreen;
+use App\Domains\Booking\Presentation\Screens\BareScreen;
+use App\Domains\Booking\Presentation\Screens\ManageScreen;
 use App\Domains\Booking\Services\BookingManageLinkService;
-use App\Domains\Booking\Services\BookingPublicPageService;
-use App\Domains\Booking\Support\BookingContactLinks;
-use App\Domains\Booking\Support\BookingPatientDate;
 use App\Domains\Booking\Support\BookingRateLimits;
-use App\Domains\Booking\Support\BookingZoneLabel;
-use App\Domains\Booking\Support\ManageLinkScreen;
 use App\Http\Responses\BookingPageResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -32,24 +29,25 @@ final class BookingManageController
 {
     public function __construct(
         private readonly BookingManageLinkService $links,
-        private readonly BookingPublicPageService $pages,
         private readonly CancelBookingRequestByPatientAction $cancelRequest,
         private readonly CancelAppointmentByPatientAction $cancelAppointment,
+        private readonly ManageScreen $manage,
+        private readonly BareScreen $bare,
     ) {}
 
     public function show(Request $request, string $token): Response|JsonResponse
     {
         if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
-            return $this->page(BookingScreen::ManageLimited, [], 429);
+            return $this->limited();
         }
 
         $view = $this->links->viewFor($token);
 
         if ($view->state === ManageLinkView::GONE) {
-            return $this->page(BookingScreen::ManageGone, [], 404);
+            return $this->gone();
         }
 
-        return $this->page(BookingScreen::Manage, $this->data($view, $token));
+        return $this->page(BookingScreen::Manage, $this->manage->present($view, $token, $this->notice()));
     }
 
     /**
@@ -59,13 +57,13 @@ final class BookingManageController
     {
         // The same budget as the page itself: every route that looks a token up counts.
         if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
-            return $this->page(BookingScreen::ManageLimited, [], 429);
+            return $this->limited();
         }
 
         $view = $this->links->viewFor($token);
 
         if ($view->state === ManageLinkView::GONE) {
-            return $this->page(BookingScreen::ManageGone, [], 404);
+            return $this->gone();
         }
 
         $allowed = $kind === 'request' ? $view->canCancelRequest : $view->canCancelAppointment;
@@ -74,13 +72,13 @@ final class BookingManageController
             return redirect()->route('booking.manage.show', ['token' => $token]);
         }
 
-        return $this->page(BookingScreen::ManageConfirm, $this->data($view, $token) + ['kind' => $kind]);
+        return $this->page(BookingScreen::ManageConfirm, $this->manage->present($view, $token, $this->notice(), $kind));
     }
 
     public function cancel(Request $request, string $token, string $kind): Response|JsonResponse|RedirectResponse
     {
         if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
-            return $this->page(BookingScreen::ManageLimited, [], 429);
+            return $this->limited();
         }
 
         $result = $kind === 'request'
@@ -88,7 +86,7 @@ final class BookingManageController
             : $this->cancelAppointment->execute($token);
 
         if ($result->status === ManageCancelResult::GONE) {
-            return $this->page(BookingScreen::ManageGone, [], 404);
+            return $this->gone();
         }
 
         $show = redirect()->route('booking.manage.show', ['token' => $token]);
@@ -122,13 +120,13 @@ final class BookingManageController
     public function calendar(Request $request, string $token): Response|JsonResponse|RedirectResponse
     {
         if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
-            return $this->page(BookingScreen::ManageLimited, [], 429);
+            return $this->limited();
         }
 
         $view = $this->links->viewFor($token);
 
         if ($view->state === ManageLinkView::GONE) {
-            return $this->page(BookingScreen::ManageGone, [], 404);
+            return $this->gone();
         }
 
         $event = $this->links->calendarEventFor($view);
@@ -141,57 +139,30 @@ final class BookingManageController
     }
 
     /**
-     * @return array<string, mixed>
+     * The one-line answer to the last cancel, flashed by cancel().
      */
-    private function data(ManageLinkView $view, string $token): array
+    private function notice(): ?string
     {
-        // Date, time, length, zone and place come from the view: the appointment's once one exists.
-        $dateCarbon = $view->date;
-        $time = (string) $view->time;
-        $zoneLabel = BookingZoneLabel::for($view->zone);
+        $notice = session('manage_notice');
 
-        // What this state offers (ManageLinkScreen): the page only draws it.
-        $screen = ManageLinkScreen::for($view);
-        $showDetails = $screen->showDetails;
-        $directionsUrl = $view->location !== null ? $this->pages->directionsUrl($view->location) : null;
+        return is_string($notice) ? $notice : null;
+    }
 
-        return [
-            'token' => $token,
-            'view' => $view,
-            'screen' => $screen,
-            'therapist' => $view->therapist,
-            // The summary names the location when it is shown; otherwise the header does.
-            'headerMode' => $showDetails && $view->location !== null ? 'none' : 'chosen',
-            'headerLocation' => $view->location,
-            'showDetails' => $showDetails,
-            'dateCarbon' => $dateCarbon,
-            'summary' => [
-                'therapist' => $view->therapist !== null ? \App\Domains\Booking\Support\BookingTherapistName::for($view->therapist) : null,
-                'date' => $dateCarbon,
-                'time' => $time !== '' ? $time : null,
-                'timeLabel' => $time !== '' ? BookingPatientDate::time($time) : null,
-                'duration' => $view->durationMin,
-                'zone' => $zoneLabel,
-                'location' => $view->location,
-                'directions' => $directionsUrl,
-            ],
-            'clinicPhone' => $clinicPhone = $view->therapist !== null ? $this->pages->clinicPhoneInternational($view->therapist, $view->location) : '',
-            'callUrl' => BookingContactLinks::tel($clinicPhone),
-            'whatsAppUrl' => BookingContactLinks::whatsApp($clinicPhone),
-            'manageUrl' => route('booking.manage.show', ['token' => $token]),
-            'bookUrl' => $this->links->bookUrlFor($view),
-            'calendarUrls' => $screen->addToCalendar && $this->links->calendarEventFor($view) !== null ? [
-                'google' => route('booking.manage.calendar', ['token' => $token]),
-            ] : null,
-            'notice' => session('manage_notice'),
-        ];
+    private function limited(): Response|JsonResponse
+    {
+        return $this->page(BookingScreen::ManageLimited, $this->bare->present(), 429);
+    }
+
+    private function gone(): Response|JsonResponse
+    {
+        return $this->page(BookingScreen::ManageGone, $this->bare->present(), 404);
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $props
      */
-    private function page(BookingScreen $screen, array $data, int $status = 200): Response|JsonResponse
+    private function page(BookingScreen $screen, array $props, int $status = 200): Response|JsonResponse
     {
-        return BookingPageResponse::make($screen, $data, $status);
+        return BookingPageResponse::make($screen, $props, $status);
     }
 }

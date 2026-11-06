@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Booking\DTO\BookingLinkResolution;
+use App\Domains\Booking\DTO\BookingFlowContext;
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
-use App\Domains\Booking\Support\BookingFlowState;
 use App\Domains\Therapists\Models\TherapistLocation;
 use Carbon\CarbonImmutable;
 
@@ -37,21 +36,21 @@ final class BookingDoneScreenService
      *
      * @return array<string, mixed>
      */
-    public function forResult(R $result, BookingLinkResolution $link, BookingFlowState $state, ?TherapistLocation $location): array
+    public function forResult(R $result, BookingFlowContext $flow): array
     {
         $request = $result->request;
         $confirmed = $result->status === R::CONFIRMED
             || ($result->status === R::REPLAYED && $request?->status === BookingRequestStatus::Accepted);
         $view = $request !== null ? $this->manageLinks->viewForRequest($request) : null;
         $known = $view?->date !== null;
-        $place = $known ? $view->location : $location;
+        $place = $known ? $view->location : $flow->location;
 
         return $this->payload(
-            $link,
+            $flow,
             $confirmed ? 'confirmed' : 'pending',
-            $known ? $view->date->toDateString() : (string) $state->date(),
-            $known ? (string) $view->time : substr((string) $state->time(), 0, 5),
-            $known ? $view->durationMin : (int) ($request?->duration_min ?? $this->duration($link, $state)),
+            $known ? $view->date->toDateString() : (string) $flow->state->date(),
+            $known ? (string) $view->time : substr((string) $flow->state->time(), 0, 5),
+            $known ? $view->durationMin : (int) ($request?->duration_min ?? $this->duration($flow)),
             $place,
             $result->plainToken,
         );
@@ -63,45 +62,44 @@ final class BookingDoneScreenService
      *
      * @return array<string, mixed>
      */
-    public function decoy(BookingLinkResolution $link, BookingFlowState $state, ?TherapistLocation $location): array
+    public function decoy(BookingFlowContext $flow): array
     {
-        $therapistId = (int) $link->settings?->therapist_id;
-
         return $this->payload(
-            $link,
+            $flow,
             'pending',
-            (string) ($state->date() ?? CarbonImmutable::now()->toDateString()),
-            substr((string) $state->time(), 0, 5),
-            $this->duration($link, $state),
-            $location,
-            $this->tokens->decoy($therapistId.'|'.$state->idempotencyKey()),
+            (string) ($flow->state->date() ?? CarbonImmutable::now()->toDateString()),
+            substr((string) $flow->state->time(), 0, 5),
+            $this->duration($flow),
+            $flow->location,
+            $this->tokens->decoy($flow->therapistId.'|'.$flow->state->idempotencyKey()),
         );
     }
 
     /**
      * The length a request of this patient type stores (spec 6.2.3).
      */
-    private function duration(BookingLinkResolution $link, BookingFlowState $state): int
+    private function duration(BookingFlowContext $flow): int
     {
-        return $state->patientType() === BookingPatientType::Returning
-            ? (int) $link->settings?->returning_duration_min
-            : (int) $link->settings?->new_duration_min;
+        return $flow->state->patientType() === BookingPatientType::Returning
+            ? (int) $flow->settings->returning_duration_min
+            : (int) $flow->settings->new_duration_min;
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function payload(BookingLinkResolution $link, string $status, string $date, string $time, int $duration, ?TherapistLocation $place, ?string $token): array
+    private function payload(BookingFlowContext $flow, string $status, string $date, string $time, int $duration, ?TherapistLocation $place, ?string $token): array
     {
         return [
             'status' => $status,
             'date' => $date,
             'time' => $time,
             'duration' => $duration,
+            'location_id' => $place !== null ? (int) $place->id : null,
             'location_name' => (string) ($place?->name ?? ''),
             'location_address' => (string) ($place?->address ?? ''),
             'directions_url' => $place !== null ? $this->pages->directionsUrl($place) : null,
-            'clinic_phone' => $link->therapist !== null ? $this->pages->clinicPhoneInternational($link->therapist, $place) : '',
+            'clinic_phone' => $this->pages->clinicPhoneInternational($flow->therapist, $place),
             'token' => $token,
         ];
     }

@@ -36,19 +36,19 @@ it('authorizes patient ownership when link exists and blocks when missing or the
         });
 });
 
-it('authorizes case belonging to patient', function (): void {
+it('authorizes a case only when it is the patient\'s and the acting therapist\'s', function (): void {
     $patients = Mockery::mock(PatientRepository::class);
     $injuries = Mockery::mock(InjuryRepository::class);
     $sessions = Mockery::mock(SessionRepository::class);
 
-    $injuries->shouldReceive('caseBelongsToPatient')->with(1, 20)->andReturn(true);
-    $injuries->shouldReceive('caseBelongsToPatient')->with(2, 20)->andReturn(false);
+    $injuries->shouldReceive('caseBelongsToPatientAndTherapist')->with(1, 20, 5)->andReturn(true);
+    $injuries->shouldReceive('caseBelongsToPatientAndTherapist')->with(1, 20, 6)->andReturn(false);
 
     $guard = new PhysioCaseSessionGuard($patients, $injuries, $sessions);
 
-    $guard->authorizeCaseBelongsToPatient(1, 20);
+    $guard->authorizeCaseOwnership(1, 20, 5);
 
-    expect(fn () => $guard->authorizeCaseBelongsToPatient(2, 20))
+    expect(fn () => $guard->authorizeCaseOwnership(1, 20, 6))
         ->toThrow(function (HttpException $e) {
             expect($e->getStatusCode())->toBe(403);
         });

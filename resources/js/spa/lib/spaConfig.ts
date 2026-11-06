@@ -56,12 +56,6 @@ export type SpaConfig = {
   locale?: string;
   dir?: 'ltr' | 'rtl';
   appName?: string;
-  /** Signed-in state for the public error screens. */
-  error?: {
-    authenticated: boolean;
-    homePath: string | null;
-    logoutUrl: string;
-  };
 };
 
 declare global {

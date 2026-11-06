@@ -16,16 +16,16 @@ use App\Domains\Booking\Actions\SaveWorkingHoursAction;
 use App\Domains\Booking\Actions\UpdateBookingSettingsAction;
 use App\Domains\Booking\DTO\CreateBookingBlockData;
 use App\Domains\Booking\DTO\UpdateBookingSettingsData;
-use App\Domains\Booking\Interface\IBookingBlockRepository;
-use App\Domains\Booking\Interface\ILocationSettingsRepository;
-use App\Domains\Booking\Interface\IWorkingHoursRepository;
 use App\Domains\Booking\Presentation\BookingPageStatusData;
+use App\Domains\Booking\Repositories\BookingBlockRepository;
+use App\Domains\Booking\Repositories\LocationSettingsRepository;
+use App\Domains\Booking\Repositories\WorkingHoursRepository;
 use App\Domains\Booking\Services\BookingSetupService;
 use App\Domains\Booking\Support\BookingLinkBuilder;
 use App\Domains\Booking\Support\BookingQrCode;
 use App\Domains\Exercises\Actions\SetDefaultLibraryModeAction;
 use App\Domains\Exercises\DTO\SetDefaultLibraryModeData;
-use App\Domains\Exercises\Interface\Services\IExerciseVisibilityService;
+use App\Domains\Exercises\Services\ExerciseVisibilityService;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Exceptions\CategoryHasTransactionsException;
@@ -50,13 +50,13 @@ use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Exceptions\CannotDeleteDefaultLocationException;
 use App\Domains\Therapists\Exceptions\CannotDeleteLastLocationException;
 use App\Domains\Therapists\Exceptions\LocationHasFutureAppointmentsException;
-use App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver;
-use App\Domains\Therapists\Interface\Support\IGoogleMapsUrlParser;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Requests\TherapistLocationRules;
 use App\Domains\Therapists\Requests\TherapistReminderSettingsRules;
 use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Therapists\Services\TherapistPhotoService;
+use App\Domains\Therapists\Support\ClinicLocationLinkResolver;
+use App\Domains\Therapists\Support\GoogleMapsUrlParser;
 use App\Domains\Users\Actions\UpdateAuthenticatedUserProfileAction;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserProfileDTO;
@@ -105,7 +105,7 @@ final class PhysioSettingsController
             'storage' => $this->storage($user),
             'locations' => $this->locations($user),
             'devices' => $this->devices($request, $user),
-            'library_enabled' => app(IExerciseVisibilityService::class)->isDefaultLibraryEnabled((int) $user->id),
+            'library_enabled' => app(ExerciseVisibilityService::class)->isDefaultLibraryEnabled((int) $user->id),
             'reminders_enabled' => app(FeatureAccessService::class)->hasAutomation((int) $user->id),
             'reminders' => $this->reminders($user),
             'booking_enabled' => (bool) config('booking.enabled') && $user->isPhysioTherapist(),
@@ -305,7 +305,7 @@ final class PhysioSettingsController
             return response()->json(['data' => ['pin' => null]]);
         }
 
-        $parsed = app(IGoogleMapsUrlParser::class)->parse($url);
+        $parsed = app(GoogleMapsUrlParser::class)->parse($url);
 
         if (! $parsed->wasParsed || $parsed->latitude === null || $parsed->longitude === null) {
             return response()->json(['data' => ['pin' => null]]);
@@ -411,7 +411,6 @@ final class PhysioSettingsController
 
     public function booking(Request $request): JsonResponse
     {
-        abort_unless((bool) config('booking.enabled'), 404);
         $user = $this->therapist();
         $settings = app(BookingSetupService::class)->bootstrap($user);
         $links = app(BookingLinkBuilder::class);
@@ -445,7 +444,6 @@ final class PhysioSettingsController
         SaveLocationSettingsAction $locationsAction,
         SaveWorkingHoursAction $hoursAction,
     ): JsonResponse {
-        abort_unless((bool) config('booking.enabled'), 404);
         $user = $this->therapist();
         $payload = $request->validate([
             'form' => ['required', 'array'],
@@ -492,7 +490,6 @@ final class PhysioSettingsController
 
     public function resetBookingLink(ResetBookingLinkAction $action): JsonResponse
     {
-        abort_unless((bool) config('booking.enabled'), 404);
         $this->therapist();
         $settings = $action->execute();
         $links = app(BookingLinkBuilder::class);
@@ -505,7 +502,6 @@ final class PhysioSettingsController
 
     public function storeBookingBlock(Request $request, CreateBookingBlockAction $action): JsonResponse
     {
-        abort_unless((bool) config('booking.enabled'), 404);
         $user = $this->therapist();
         $data = $request->validate([
             'kind' => ['required', 'string'],
@@ -532,7 +528,6 @@ final class PhysioSettingsController
 
     public function destroyBookingBlock(string $block, DeleteBookingBlockAction $action): JsonResponse
     {
-        abort_unless((bool) config('booking.enabled'), 404);
         $user = $this->therapist();
         $action->execute(EncryptedId::decode($block));
 
@@ -541,7 +536,6 @@ final class PhysioSettingsController
 
     public function bookingQr(Request $request): StreamedResponse
     {
-        abort_unless((bool) config('booking.enabled'), 404);
         $format = (string) $request->query('format', 'png');
         abort_unless(in_array($format, ['png', 'svg'], true), 404);
         $settings = app(BookingSetupService::class)->bootstrap($this->therapist());
@@ -621,7 +615,7 @@ final class PhysioSettingsController
                 'latitude' => (string) ($location->latitude ?? ''),
                 'longitude' => (string) ($location->longitude ?? ''),
                 'is_default' => (bool) $location->is_default,
-                'map_url' => app(IClinicLocationLinkResolver::class)->patientFacingUrl($location),
+                'map_url' => app(ClinicLocationLinkResolver::class)->patientFacingUrl($location),
             ])
             ->all();
     }
@@ -731,9 +725,9 @@ final class PhysioSettingsController
      */
     private function bookingLocations(User $user): array
     {
-        $settings = app(ILocationSettingsRepository::class)->settingsByLocation((int) $user->id);
+        $settings = app(LocationSettingsRepository::class)->settingsByLocation((int) $user->id);
 
-        return app(ILocationSettingsRepository::class)->ownedLocations((int) $user->id)
+        return app(LocationSettingsRepository::class)->ownedLocations((int) $user->id)
             ->map(fn ($location): array => [
                 'id' => EncryptedId::encode((int) $location->id),
                 'name' => (string) $location->name,
@@ -752,8 +746,8 @@ final class PhysioSettingsController
     {
         $hours = [];
 
-        foreach (app(ILocationSettingsRepository::class)->ownedLocations((int) $user->id) as $location) {
-            $hours[EncryptedId::encode((int) $location->id)] = app(IWorkingHoursRepository::class)
+        foreach (app(LocationSettingsRepository::class)->ownedLocations((int) $user->id) as $location) {
+            $hours[EncryptedId::encode((int) $location->id)] = app(WorkingHoursRepository::class)
                 ->rangesForLocation((int) $user->id, (int) $location->id);
         }
 
@@ -765,7 +759,7 @@ final class PhysioSettingsController
      */
     private function bookingBlocks(User $user): array
     {
-        return app(IBookingBlockRepository::class)
+        return app(BookingBlockRepository::class)
             ->upcoming((int) $user->id, now()->toDateString())
             ->map(fn ($block): array => [
                 'id' => EncryptedId::encode((int) $block->id),

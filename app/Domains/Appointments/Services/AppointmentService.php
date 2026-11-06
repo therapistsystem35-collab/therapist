@@ -13,7 +13,6 @@ use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Events\AppointmentPatientChanged;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
@@ -35,7 +34,7 @@ final class AppointmentService
         private readonly AppointmentReminderService $reminderService,
         private readonly AuditLogService $auditLogService,
         private readonly PhysioPatientListRepository $patientRepository,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
     ) {}
 
     // ─── Create ───────────────────────────────────────────────────────────────

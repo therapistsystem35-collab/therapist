@@ -121,14 +121,12 @@ it('leaves JSON errors and validation redirects alone', function (): void {
     errorPagesRenderer()->assertNothingRendered();
 });
 
-it('serves the prerendered 500 page with the request nonce when debug is off', function (): void {
+it('serves the prerendered 500 page as it is when debug is off', function (): void {
     config(['app.debug' => false]);
+    $page = '<html><head><style>h1{color:red}</style></head><body><h1>Prerendered 500</h1></body></html>';
 
-    withPrerenderedErrorPage('500', '<html><head><meta name="csp-nonce" content="__CSP_NONCE__"></head><body><h1>Prerendered 500</h1></body></html>', function (): void {
-        $html = (string) $this->get('/_test/boom')->assertStatus(500)->getContent();
-
-        expect($html)->toContain('<h1>Prerendered 500</h1>')
-            ->not->toContain('__CSP_NONCE__');
+    withPrerenderedErrorPage('500', $page, function () use ($page): void {
+        expect((string) $this->get('/_test/boom')->assertStatus(500)->getContent())->toBe($page);
     });
 
     errorPagesRenderer()->assertNothingRendered();

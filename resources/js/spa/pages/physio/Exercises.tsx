@@ -19,6 +19,7 @@ import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
+import type { NumberedPageMeta } from '../../lib/api/types';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
@@ -43,7 +44,7 @@ type CardRow = {
 
 type List = {
   data: CardRow[];
-  meta: { current_page: number; last_page: number; per_page: number; total: number; has_more: boolean };
+  meta: NumberedPageMeta & { has_more: boolean };
   stats?: { total: number; myCustom: number; defaultLibrary: number };
   pinned_count: number;
   catalog: { body_areas: ExerciseOption[]; target_muscles: ExerciseOption[]; difficulties: ExerciseOption[] };
@@ -68,7 +69,7 @@ function activeTitle(exercise: CardRow): string {
 type VisibilityChange = { default_count: number; custom_count: number; total: number; library_mode_changed: boolean };
 
 export function ExercisesPage() {
-  usePageMeta({ title: 'Exercises', breadcrumbs: [{ url: null, label: 'Exercises' }] });
+  usePageMeta({ title: t('physio.exercises.exercises'), breadcrumbs: [{ url: null, label: t('physio.exercises.exercises') }] });
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -167,7 +168,7 @@ export function ExercisesPage() {
       const warning = (response.data as { data?: { warning?: string | null; name?: string } })?.data?.warning;
       const name = (response.data as { data?: { name?: string } })?.data?.name ?? variables.fields.name;
       toast({
-        title: warning ? `${name} was saved, but an attachment failed` : `${name} was saved.`,
+        title: warning ? t('physio.exercises.name_was_saved_but_an_attachment_failed', { name }) : `${name} was saved.`,
         body: warning ?? undefined,
         status: warning ? 'danger' : 'success',
       });
@@ -179,7 +180,7 @@ export function ExercisesPage() {
     },
     onError: (error) => {
       setErrors(axiosFieldErrors(error));
-      toast({ title: 'Unable to save exercise', body: axiosMessage(error), status: 'danger' });
+      toast({ title: t('physio.exercises.unable_to_save_exercise'), body: axiosMessage(error), status: 'danger' });
     },
   });
   const pin = useMutation({
@@ -261,7 +262,7 @@ export function ExercisesPage() {
             aria-pressed={exercise.is_active}
             onClick={() => active.mutate({ id: exercise.id, isActive: !exercise.is_active })}
           >
-            {exercise.is_active ? 'Deactivate' : 'Activate'}
+            {exercise.is_active ? t('physio.exercises.deactivate') : t('physio.exercises.activate')}
           </Button>
         ) : null}
         <PanelLink to={`/physio-dashboard/exercises/details?exercise=${encodeURIComponent(exercise.id)}`}>{t('physio.exercises.view')}</PanelLink>
@@ -275,10 +276,10 @@ export function ExercisesPage() {
             {exercise.can_pin ? (
               <DropdownMenuItem
                 disabled={pin.isPending || (!exercise.is_pinned && pinsAtLimit)}
-                title={exercise.is_pinned ? 'Unpin exercise' : pinsAtLimit ? 'Maximum 15 pinned exercises' : 'Pin exercise'}
+                title={exercise.is_pinned ? t('physio.exercises.unpin_exercise') : pinsAtLimit ? t('physio.exercises.maximum_15_pinned_exercises') : t('physio.exercises.pin_exercise')}
                 onSelect={() => pin.mutate(exercise.id)}
               >
-                {exercise.is_pinned ? 'Unpin' : 'Pin'}
+                {exercise.is_pinned ? t('physio.exercises.unpin') : t('physio.exercises.pin')}
               </DropdownMenuItem>
             ) : null}
             {exercise.can_edit && exercise.can_toggle_active ? (
@@ -287,7 +288,7 @@ export function ExercisesPage() {
                 title={activeTitle(exercise)}
                 onSelect={() => active.mutate({ id: exercise.id, isActive: !exercise.is_active })}
               >
-                {exercise.is_active ? 'Deactivate' : 'Activate'}
+                {exercise.is_active ? t('physio.exercises.deactivate') : t('physio.exercises.activate')}
               </DropdownMenuItem>
             ) : null}
           </DropdownMenu>
@@ -302,14 +303,14 @@ export function ExercisesPage() {
       header: <span className="sr-only">{t('physio.exercises.select')}</span>,
       render: (exercise) => (
         exercise.can_toggle_active && selectMode ? (
-          <Checkbox checked={selected.includes(exercise.id)} aria-label={`Select ${exercise.name}`} onCheckedChange={() => toggle(exercise.id)} />
+          <Checkbox checked={selected.includes(exercise.id)} aria-label={t('physio.exercises.select_name', { name: exercise.name })} onCheckedChange={() => toggle(exercise.id)} />
         ) : null
       ),
     },
-    { key: 'name', header: 'Exercise' },
+    { key: 'name', header: t('physio.exercises.exercise') },
     {
       key: 'target_munscle',
-      header: 'Target muscle',
+      header: t('physio.exercises.target_muscle'),
       render: (exercise) => (
         exercise.target_munscle
           ? <Button variant="secondary" size="sm" type="button" onClick={() => setMuscle(exercise.target_munscle)}>{labelOf(catalog.target_muscles, exercise.target_munscle)}</Button>
@@ -318,17 +319,17 @@ export function ExercisesPage() {
     },
     {
       key: 'difficulety_klevel',
-      header: 'Difficulty',
+      header: t('physio.exercises.difficulty'),
       render: (exercise) => (exercise.difficulety_klevel ? labelOf(catalog.difficulties, exercise.difficulety_klevel) : '—'),
     },
     {
       key: 'status',
-      header: 'Status',
-      render: (exercise) => <Badge tone={exercise.is_active ? 'success' : 'neutral'}>{exercise.is_active ? 'Active' : 'Inactive'}</Badge>,
+      header: t('physio.exercises.status'),
+      render: (exercise) => <Badge tone={exercise.is_active ? 'success' : 'neutral'}>{exercise.is_active ? t('physio.exercises.active') : t('physio.exercises.inactive')}</Badge>,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('physio.exercises.actions'),
       render: (exercise) => cardActions(exercise),
     },
   ];
@@ -337,7 +338,7 @@ export function ExercisesPage() {
     <Page>
       <PageHeader
         title={t('physio.exercises.exercises')}
-        subtitle="Manage your exercise library and assign to patients."
+        subtitle={t('physio.exercises.manage_your_exercise_library_and_assign_to_patients')}
         actions={(
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -373,37 +374,37 @@ export function ExercisesPage() {
               value={source}
               onChange={setSource}
               options={[
-                { value: 'all', label: `All · ${Number(stats?.total || 0).toLocaleString()}` },
-                { value: 'mine', label: `My exercises · ${Number(stats?.myCustom || 0).toLocaleString()}` },
-                { value: 'default', label: `Default library · ${Number(stats?.defaultLibrary || 0).toLocaleString()}` },
+                { value: 'all', label: t('physio.exercises.all_value', { value: Number(stats?.total || 0).toLocaleString() }) },
+                { value: 'mine', label: t('physio.exercises.my_exercises_value', { value: Number(stats?.myCustom || 0).toLocaleString() }) },
+                { value: 'default', label: t('physio.exercises.default_library_value', { value: Number(stats?.defaultLibrary || 0).toLocaleString() }) },
               ]}
             />
             <FilterSelect
               label={t('physio.exercises.body_area')}
               value={bodyArea}
               onChange={(value) => { setBodyArea(value); setMuscle(''); }}
-              options={[{ value: '', label: 'Body area' }, ...catalog.body_areas]}
+              options={[{ value: '', label: t('physio.exercises.body_area') }, ...catalog.body_areas]}
             />
             <FilterSelect
               label={t('physio.exercises.target_muscle')}
               value={muscle}
               onChange={setMuscle}
-              options={[{ value: '', label: 'Target muscle' }, ...muscles]}
+              options={[{ value: '', label: t('physio.exercises.target_muscle') }, ...muscles]}
             />
             <FilterSelect
               label={t('physio.exercises.difficulty')}
               value={difficulty}
               onChange={setDifficulty}
-              options={[{ value: '', label: 'Difficulty' }, ...catalog.difficulties]}
+              options={[{ value: '', label: t('physio.exercises.difficulty') }, ...catalog.difficulties]}
             />
             <FilterSelect
               label={t('physio.exercises.status')}
               value={status}
               onChange={setStatus}
               options={[
-                { value: 'active', label: 'Active only' },
-                { value: 'all', label: 'Active + inactive' },
-                { value: 'inactive', label: 'Inactive only' },
+                { value: 'active', label: t('physio.exercises.active_only') },
+                { value: 'all', label: t('physio.exercises.active_inactive') },
+                { value: 'inactive', label: t('physio.exercises.inactive_only') },
               ]}
             />
             <FilterSelect
@@ -411,9 +412,9 @@ export function ExercisesPage() {
               value={sort}
               onChange={setSort}
               options={[
-                { value: 'name', label: 'Name A–Z' },
-                { value: 'difficulty', label: 'Difficulty' },
-                { value: 'recent', label: 'Recently added' },
+                { value: 'name', label: t('physio.exercises.name_a_z') },
+                { value: 'difficulty', label: t('physio.exercises.difficulty') },
+                { value: 'recent', label: t('physio.exercises.recently_added') },
               ]}
             />
           </>
@@ -425,8 +426,8 @@ export function ExercisesPage() {
               value={view}
               onChange={(value) => setView(value as 'grid' | 'table')}
               options={[
-                { value: 'grid', label: 'Grid' },
-                { value: 'table', label: 'Table' },
+                { value: 'grid', label: t('physio.exercises.grid') },
+                { value: 'table', label: t('physio.exercises.table') },
               ]}
             />
             <Button
@@ -438,7 +439,7 @@ export function ExercisesPage() {
                 setSelected([]);
               }}
             >
-              {selectMode ? 'Done selecting' : 'Select'}
+              {selectMode ? t('physio.exercises.done_selecting') : t('physio.exercises.select')}
             </Button>
             {advanced ? (
               <Button variant="secondary" type="button" onClick={clearFilters}>{t('physio.exercises.clear_filters')}</Button>
@@ -454,7 +455,7 @@ export function ExercisesPage() {
       />
 
       <div className="min-w-0 w-full">
-        <SectionOverlay show={list.isLoading} message="Loading exercises…" />
+        <SectionOverlay show={list.isLoading} message={t('physio.exercises.loading_exercises')} />
         {view === 'grid' && rows.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {rows.map((exercise) => (
@@ -473,11 +474,11 @@ export function ExercisesPage() {
                     {exercise.can_toggle_active && selectMode ? (
                       <Checkbox
                         checked={selected.includes(exercise.id)}
-                        aria-label={`Select ${exercise.name}`}
+                        aria-label={t('physio.exercises.select_name', { name: exercise.name })}
                         onCheckedChange={() => toggle(exercise.id)}
                       />
                     ) : null}
-                    <Badge tone={exercise.is_default ? 'neutral' : 'success'}>{exercise.is_default ? 'Library' : 'Mine'}</Badge>
+                    <Badge tone={exercise.is_default ? 'neutral' : 'success'}>{exercise.is_default ? t('physio.exercises.library') : t('physio.exercises.mine')}</Badge>
                     {!exercise.is_active ? <Badge tone="warning">{t('physio.exercises.inactive')}</Badge> : null}
                   </div>
                   {exercise.cover_url ? (
@@ -498,7 +499,7 @@ export function ExercisesPage() {
         {list.data?.meta.has_more ? (
           <div className="flex justify-center">
             <Button variant="secondary" type="button" disabled={list.isFetching} onClick={() => setPage((current) => current + 1)}>
-              {list.isFetching ? 'Loading…' : 'Load more'}
+              {list.isFetching ? t('physio.exercises.loading') : t('physio.exercises.load_more')}
             </Button>
           </div>
         ) : null}
@@ -566,13 +567,13 @@ export function ExercisesPage() {
         errors={errors}
         busy={save.isPending}
         title={t('physio.exercises.create_exercise')}
-        subtitle="Create and organize exercises for your therapist library."
+        subtitle={t('physio.exercises.create_and_organize_exercises_for_your_therapist_library')}
         dialogId="create-library-form"
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         withFiles
-        submitLabel="Create exercise"
-        busyLabel="Saving…"
+        submitLabel={t('physio.exercises.create_exercise')}
+        busyLabel={t('physio.exercises.saving')}
         onSubmit={(files) => save.mutate({ id: null, fields: createFields, files })}
       />
       <ExerciseFormModal
@@ -584,12 +585,12 @@ export function ExercisesPage() {
         errors={errors}
         busy={save.isPending}
         title={t('physio.exercises.edit_exercise')}
-        subtitle="Update this exercise in your library."
+        subtitle={t('physio.exercises.update_this_exercise_in_your_library')}
         dialogId="edit-library-settings"
         open={editId !== null}
         onClose={() => setEditId(null)}
-        submitLabel="Save changes"
-        busyLabel="Saving…"
+        submitLabel={t('physio.exercises.save_changes')}
+        busyLabel={t('physio.exercises.saving')}
         onSubmit={() => save.mutate({ id: editId, fields: editFields, files: [] })}
       />
     </Page>

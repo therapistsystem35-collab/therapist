@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Services;
 
 use App\Domains\Appointments\Enums\AppointmentLinkPurpose;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentLinkCodeRepository;
 use App\Domains\Appointments\Models\AppointmentLinkCode;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Repositories\AppointmentLinkCodeRepository;
 use App\Domains\Therapists\Models\TherapistLocation;
 use Carbon\CarbonImmutable;
 use RuntimeException;
@@ -25,7 +25,7 @@ final class AppointmentLinkCodeService
 {
     public const int LENGTH = 22;
 
-    public function __construct(private readonly IAppointmentLinkCodeRepository $codes) {}
+    public function __construct(private readonly AppointmentLinkCodeRepository $codes) {}
 
     public function codeFor(
         AppointmentSchedule $appointment,

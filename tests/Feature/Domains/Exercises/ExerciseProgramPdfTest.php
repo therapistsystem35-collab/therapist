@@ -7,9 +7,9 @@ use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
 use App\Domains\Exercises\DTO\ExerciseProgramDocument;
 use App\Domains\Exercises\Exceptions\ExerciseProgramTooLargeException;
 use App\Domains\Exercises\Interface\Services\IExerciseFrameExtractor;
-use App\Domains\Exercises\Interface\Services\IExerciseProgramMediaService;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
+use App\Domains\Exercises\Services\ExerciseProgramMediaService;
 use App\Domains\Exercises\Services\ImagickExerciseFrameExtractor;
 use App\Domains\Exercises\Support\ExerciseVideoLink;
 use App\Domains\Injuries\Models\Injury;
@@ -338,7 +338,7 @@ describe('ExerciseProgramMediaService', function (): void {
         programImageDocument($exercise, $bytes, 'webp');
         $before = Storage::disk('r2')->allFiles();
 
-        $media = app(IExerciseProgramMediaService::class)->mediaFor(programFresh($exercise));
+        $media = app(ExerciseProgramMediaService::class)->mediaFor(programFresh($exercise));
 
         expect($media?->isStrip)->toBeTrue()
             ->and(Storage::disk('r2')->allFiles())->toBe($before)
@@ -365,13 +365,13 @@ describe('ExerciseProgramMediaService', function (): void {
         $exercise = programExercise();
         $document = programImageDocument($exercise, programPng(), 'png');
 
-        app(IExerciseProgramMediaService::class)->mediaFor(programFresh($exercise));
-        app(IExerciseProgramMediaService::class)->mediaFor(programFresh($exercise));
+        app(ExerciseProgramMediaService::class)->mediaFor(programFresh($exercise));
+        app(ExerciseProgramMediaService::class)->mediaFor(programFresh($exercise));
         expect($calls['n'])->toBe(1);
 
         $this->travel(5)->minutes();
         $document->touch();
-        app(IExerciseProgramMediaService::class)->mediaFor(programFresh($exercise));
+        app(ExerciseProgramMediaService::class)->mediaFor(programFresh($exercise));
 
         expect($calls['n'])->toBe(2);
     });
@@ -388,7 +388,7 @@ describe('ExerciseProgramMediaService', function (): void {
             'uploaded_by' => $exercise->user_id,
         ]);
 
-        expect(app(IExerciseProgramMediaService::class)->mediaFor(programFresh($exercise)))->toBeNull();
+        expect(app(ExerciseProgramMediaService::class)->mediaFor(programFresh($exercise)))->toBeNull();
         Log::shouldHaveReceived('warning')->atLeast()->once();
     });
 
@@ -401,7 +401,7 @@ describe('ExerciseProgramMediaService', function (): void {
 
         Storage::shouldReceive('disk')->andThrow(new RuntimeException('r2 is down'));
 
-        expect(app(IExerciseProgramMediaService::class)->mediaFor($fresh))->toBeNull();
+        expect(app(ExerciseProgramMediaService::class)->mediaFor($fresh))->toBeNull();
         Log::shouldHaveReceived('warning')->atLeast()->once();
     });
 
@@ -417,7 +417,7 @@ describe('ExerciseProgramMediaService', function (): void {
             'uploaded_by' => $exercise->user_id,
         ]);
 
-        expect(app(IExerciseProgramMediaService::class)->mediaFor(programFresh($exercise)))->toBeNull();
+        expect(app(ExerciseProgramMediaService::class)->mediaFor(programFresh($exercise)))->toBeNull();
         Log::shouldNotHaveReceived('warning');
     });
 
@@ -435,7 +435,7 @@ describe('ExerciseProgramMediaService', function (): void {
             'uploaded_by' => $exercise->user_id,
         ]);
 
-        expect(app(IExerciseProgramMediaService::class)->mediaFor(programFresh($exercise)))->toBeNull();
+        expect(app(ExerciseProgramMediaService::class)->mediaFor(programFresh($exercise)))->toBeNull();
         Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $message === 'Exercise program PDF: picture file is missing from storage.'
             && $context['document_id'] === $document->id
             && $context['file_path'] === 'exercises/library/1/gone.webp'
@@ -970,6 +970,21 @@ describe('authorization', function (): void {
 
         // Own patient, but a case that belongs to another patient.
         expect($run((int) $context['therapist']->id, $ids['patient'], (int) $other['case']->id, (int) $other['session']->id))->toBe(403);
+
+        // Own patient, but a case another therapist opened for the same person.
+        Patient::factory()->create([
+            'user_id' => $context['patient']->user_id,
+            'therapist_id' => $other['therapist']->id,
+        ]);
+        $foreignCase = Injury::factory()->create([
+            'user_id' => $context['patient']->user_id,
+            'therapist_id' => $other['therapist']->id,
+        ]);
+        $foreignSession = WorkoutSession::factory()->create([
+            'injury_id' => $foreignCase->id,
+            'therapist_id' => $other['therapist']->id,
+        ]);
+        expect($run((int) $context['therapist']->id, $ids['patient'], (int) $foreignCase->id, (int) $foreignSession->id))->toBe(403);
 
         expect(AuditLog::query()->where('action', 'physio.exercise_program_downloaded')->count())->toBe(0);
     });

@@ -83,11 +83,6 @@ Route::middleware(array_merge(config('fortify.middleware', ['web']), ['guest:web
         ->name('password'.'.'.'update');
 });
 
-Route::middleware('web')
-    ->get('/errors/{code}', [SpaController::class, 'errorPage'])
-    ->where(['code' => '401|402|403|404|419|429|500|503'])
-    ->name('spa.error');
-
 // Dev-only showcase of the shared components (router.tsx registers it only in Vite dev).
 if (app()->isLocal()) {
     Route::middleware(['web', 'auth'])

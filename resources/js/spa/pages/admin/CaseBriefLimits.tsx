@@ -1,3 +1,4 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
 import { Icon, PlusIcon, SparklesIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,6 +20,7 @@ import { Pagination } from '@/components/common/Pagination';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
+import type { NumberedPageMeta } from '../../lib/api/types';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
@@ -42,7 +44,7 @@ type Payload = {
     max_limit: number;
     filters: { has_active_filters: boolean };
   };
-  meta: { current_page: number; last_page: number; per_page: number; total: number };
+  meta: NumberedPageMeta;
 };
 
 function firstError(error: unknown, key: string): string {
@@ -59,7 +61,7 @@ function messageOf(error: unknown, fallback: string): string {
 }
 
 export function CaseBriefLimitsPage() {
-  usePageMeta({ title: 'AI Brief Limits', breadcrumbs: [{ url: null, label: 'AI Brief Limits' }] });
+  usePageMeta({ title: t('admin.case_brief_limits.ai_brief_limits'), breadcrumbs: [{ url: null, label: t('admin.case_brief_limits.ai_brief_limits') }] });
   const queryClient = useQueryClient();
   const [draftSearch, setDraftSearch] = useState('');
   const [draftStatus, setDraftStatus] = useState('all');
@@ -94,32 +96,32 @@ export function CaseBriefLimitsPage() {
   const create = useMutation({
     mutationFn: async () => (await api.post('/admin/ai-brief-limits', { therapist_id: therapistId, request_limit: Number(requestLimit) })).data,
     onSuccess: (body) => {
-      toast({ title: body.message ?? 'Case brief access added.', status: 'success' });
+      toast({ title: body.message ?? t('admin.case_brief_limits.case_brief_access_added'), status: 'success' });
       setCreateOpen(false);
       setPage(1);
       refresh();
     },
-    onError: (error) => toast({ title: 'Could not add access', body: messageOf(error, 'Please correct the errors and try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.case_brief_limits.could_not_add_access'), body: messageOf(error, 'Please correct the errors and try again.'), status: 'danger' }),
   });
 
   const update = useMutation({
     mutationFn: async () => (await api.put(`/admin/ai-brief-limits/${editing?.id}`, { request_limit: Number(editLimit) })).data,
     onSuccess: (body) => {
-      toast({ title: body.message ?? 'Request limit updated.', status: 'success' });
+      toast({ title: body.message ?? t('admin.case_brief_limits.request_limit_updated'), status: 'success' });
       setEditing(null);
       refresh();
     },
-    onError: (error) => toast({ title: 'Could not update the limit', body: messageOf(error, 'Please correct the errors and try again.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.case_brief_limits.could_not_update_the_limit'), body: messageOf(error, 'Please correct the errors and try again.'), status: 'danger' }),
   });
 
   const toggle = useMutation({
     mutationFn: async (id: string) => (await api.post(`/admin/ai-brief-limits/${id}/toggle`)).data,
     onSuccess: (body) => {
-      toast({ title: body.message ?? 'Case brief access updated.', status: 'success' });
+      toast({ title: body.message ?? t('admin.case_brief_limits.case_brief_access_updated'), status: 'success' });
       setToggling(null);
       refresh();
     },
-    onError: (error) => toast({ title: 'Could not change access', body: messageOf(error, 'That limit could not be found.'), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.case_brief_limits.could_not_change_access'), body: messageOf(error, 'That limit could not be found.'), status: 'danger' }),
   });
 
   const apply = () => {
@@ -131,7 +133,7 @@ export function CaseBriefLimitsPage() {
   const columns: DataTableColumn<Row>[] = [
     {
       key: 'therapist',
-      header: 'Therapist',
+      header: t('admin.case_brief_limits.therapist'),
       render: (row) => (
         <span className="flex min-w-0 flex-col gap-1">
           <span>{row.therapist_name}</span>
@@ -139,19 +141,19 @@ export function CaseBriefLimitsPage() {
         </span>
       ),
     },
-    { key: 'usage', header: 'Usage', render: (row) => `${row.used} / ${row.request_limit}` },
+    { key: 'usage', header: t('admin.case_brief_limits.usage'), render: (row) => `${row.used} / ${row.request_limit}` },
     {
       key: 'status',
-      header: 'Status',
+      header: t('admin.case_brief_limits.status'),
       render: (row) => <Badge tone={row.status === 'active' ? 'success' : 'neutral'}>{row.status_label}</Badge>,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('admin.case_brief_limits.actions'),
       render: (row) => (
         <span className="flex items-center gap-2">
           <Button type="button" variant="secondary" size="sm" onClick={() => { setEditing(row); setEditLimit(String(row.request_limit)); }}>{t('admin.case_brief_limits.edit')}</Button>
-          <Button type="button" variant="secondary" size="sm" onClick={() => setToggling(row)}>{row.status === 'active' ? 'Deactivate' : 'Activate'}</Button>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setToggling(row)}>{row.status === 'active' ? t('admin.case_brief_limits.deactivate') : t('admin.case_brief_limits.activate')}</Button>
         </span>
       ),
     },
@@ -161,7 +163,7 @@ export function CaseBriefLimitsPage() {
     <Page>
       <PageHeader
         title={t('admin.case_brief_limits.ai_brief_limits')}
-        subtitle="Grant case brief access, set a request limit, and turn it on or off per therapist."
+        subtitle={t('admin.case_brief_limits.grant_case_brief_access_set_a_request_limit')}
         actions={
           <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.case_brief_limits.add_access')}</Button>
         }
@@ -175,9 +177,9 @@ export function CaseBriefLimitsPage() {
               label={t('admin.case_brief_limits.status')}
               value={draftStatus}
               options={[
-                { value: 'all', label: 'All statuses' },
-                { value: 'active', label: 'Active' },
-                { value: 'inactive', label: 'Inactive' },
+                { value: 'all', label: t('admin.case_brief_limits.all_statuses') },
+                { value: 'active', label: t('admin.case_brief_limits.active') },
+                { value: 'inactive', label: t('admin.case_brief_limits.inactive') },
               ]}
               onChange={setDraftStatus}
             />
@@ -190,25 +192,29 @@ export function CaseBriefLimitsPage() {
       />
 
       <p aria-live="polite">
-        {total.toLocaleString('en-US')} {total === 1 ? 'therapist' : 'therapists'}{filtered ? ' with active filters' : ''}
+        {total.toLocaleString('en-US')} {total === 1 ? 'therapist' : 'therapists'}{filtered ? t('admin.case_brief_limits.with_active_filters') : ''}
       </p>
 
-      <DataTable
-        columns={columns}
-        rows={rows}
-        rowKey={(row) => row.id}
-        loading={query.isFetching}
-        empty={
-          <EmptyState
-            title={filtered ? 'No therapists match your filters' : 'No case brief access yet'}
-            description={filtered ? 'Try a different name or clear the status filter.' : 'Add a therapist to give them the sidebar meter and case brief button.'}
-            icon={SparklesIcon}
-            actions={filtered ? undefined : (
-              <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.case_brief_limits.add_access')}</Button>
-            )}
-          />
-        }
-      />
+      {query.isError && query.data === undefined ? (
+        <ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          loading={query.isFetching}
+          empty={
+            <EmptyState
+              title={filtered ? t('admin.case_brief_limits.no_therapists_match_your_filters') : t('admin.case_brief_limits.no_case_brief_access_yet')}
+              description={filtered ? t('admin.case_brief_limits.try_a_different_name_or_clear_the_status') : t('admin.case_brief_limits.add_a_therapist_to_give_them_the_sidebar')}
+              icon={SparklesIcon}
+              actions={filtered ? undefined : (
+                <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.case_brief_limits.add_access')}</Button>
+              )}
+            />
+          }
+        />
+      )}
 
       {meta ? (
         <Pagination
@@ -227,13 +233,13 @@ export function CaseBriefLimitsPage() {
 
       <FormModal
         title={t('admin.case_brief_limits.add_case_brief_access')}
-        subtitle="Choose a therapist and how many case brief requests they can use."
+        subtitle={t('admin.case_brief_limits.choose_a_therapist_and_how_many_case_brief')}
         dialogId="create-brief-limit-modal"
         open={createOpen}
         locked={create.isPending}
         busy={create.isPending}
-        busyLabel="Adding…"
-        submitLabel="Add access"
+        busyLabel={t('admin.case_brief_limits.adding')}
+        submitLabel={t('admin.case_brief_limits.add_access')}
         onClose={() => { if (!create.isPending) setCreateOpen(false); }}
         onSubmit={() => create.mutate()}
       >
@@ -252,19 +258,19 @@ export function CaseBriefLimitsPage() {
 
       <FormModal
         title={t('admin.case_brief_limits.update_request_limit')}
-        subtitle="The new limit cannot be below requests already used."
+        subtitle={t('admin.case_brief_limits.the_new_limit_cannot_be_below_requests_already')}
         dialogId="edit-brief-limit-modal"
         open={editing !== null}
         locked={update.isPending}
         busy={update.isPending}
-        busyLabel="Saving…"
-        submitLabel="Save changes"
+        busyLabel={t('admin.case_brief_limits.saving')}
+        submitLabel={t('admin.case_brief_limits.save_changes')}
         onClose={() => { if (!update.isPending) setEditing(null); }}
         onSubmit={() => update.mutate()}
       >
         <div className="flex flex-col gap-3">
           <p>{editing?.therapist_name}</p>
-          <Field id="ebl-limit" label={t('admin.case_brief_limits.request_limit')} required hint={`Cannot be below the ${editing?.min_limit ?? 1} requests already used.`} error={firstError(update.error, 'request_limit')}>
+          <Field id="ebl-limit" label={t('admin.case_brief_limits.request_limit')} required hint={t('admin.case_brief_limits.cannot_be_below_the_value_requests_already_used', { value: editing?.min_limit ?? 1 })} error={firstError(update.error, 'request_limit')}>
             <Input id="ebl-limit" type="number" inputMode="numeric" min={editing?.min_limit ?? 1} max={maxLimit} step={1} required invalid={firstError(update.error, 'request_limit') !== ''} value={editLimit} onChange={(event) => setEditLimit(event.target.value)} />
           </Field>
         </div>
@@ -277,15 +283,15 @@ export function CaseBriefLimitsPage() {
         locked={toggle.isPending}
         onClose={() => { if (!toggle.isPending) setToggling(null); }}
         onConfirm={() => toggling && toggle.mutate(toggling.id)}
-        confirmLabel="Confirm"
+        confirmLabel={t('admin.case_brief_limits.confirm')}
         busy={toggle.isPending}
-        busyLabel="Saving…"
+        busyLabel={t('admin.case_brief_limits.saving')}
         confirmDisabled={toggle.isPending}
       >
         <p>
           {toggling?.status === 'active'
-            ? `Deactivate case brief access for ${toggling.therapist_name}? The sidebar meter and case brief button will hide.`
-            : `Activate case brief access for ${toggling?.therapist_name}?`}
+            ? t('admin.case_brief_limits.deactivate_case_brief_access_for_therapist_name_the', { therapist_name: toggling.therapist_name })
+            : t('admin.case_brief_limits.activate_case_brief_access_for_therapist_name', { therapist_name: toggling?.therapist_name ?? '' })}
         </p>
       </ConfirmModal>
     </Page>

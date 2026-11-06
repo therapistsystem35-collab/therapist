@@ -106,7 +106,7 @@ final class PhysioCaseBriefHistoryController
         abort_if($owner === null, 404);
         $owner->loadMissing('user');
         Gate::authorize('view', $owner);
-        $this->guard->authorizeCaseBelongsToPatient($caseId, (int) $owner->user_id);
+        $this->guard->authorizeCaseOwnership($caseId, (int) $owner->user_id, $therapistId);
 
         $record = $this->injuries->findForPatient($caseId, (int) $owner->user_id);
         abort_if($record === null, 404);

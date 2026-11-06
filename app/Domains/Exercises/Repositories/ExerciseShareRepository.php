@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Repositories;
 
-use App\Domains\Exercises\Interface\Repositories\IExerciseShareRepository;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Storage\Support\PatientDocumentStorage;
 use League\Flysystem\UnableToReadFile;
 
-class ExerciseShareRepository implements IExerciseShareRepository
+class ExerciseShareRepository
 {
+    /**
+     * Stores the token only when the row has none yet. False when another export got there first.
+     */
     public function assignTokenIfMissing(int $sessionExerciseId, string $token): bool
     {
         return SessionExercise::query()
@@ -27,6 +29,9 @@ class ExerciseShareRepository implements IExerciseShareRepository
         return is_string($token) && $token !== '' ? $token : null;
     }
 
+    /**
+     * The assignment behind a token, with its exercise and cover picture; null when unknown or revoked.
+     */
     public function findByToken(string $token): ?SessionExercise
     {
         return SessionExercise::query()
@@ -41,6 +46,11 @@ class ExerciseShareRepository implements IExerciseShareRepository
         SessionExercise::query()->whereKey($sessionExerciseId)->update(['share_token' => null]);
     }
 
+    /**
+     * Read stream of the stored original, or null when the object is missing. Never writes.
+     *
+     * @return resource|null
+     */
     public function documentStream(ExerciseDocument $document): mixed
     {
         $path = PatientDocumentStorage::normalizePath((string) $document->file_path);

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
+use App\Domains\Booking\Services\ReturningPatientMatcher;
 use App\Domains\Booking\Support\BookingNameMasker;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -12,7 +12,7 @@ require_once __DIR__.'/Support/CreateRequestTestHelpers.php';
 
 beforeEach(function (): void {
     config()->set('booking.phone_hash_key', 'test-booking-phone-hash-key');
-    $this->matcher = app(IReturningPatientMatcher::class);
+    $this->matcher = app(ReturningPatientMatcher::class);
     [$this->therapist] = availabilityScenario();
 });
 

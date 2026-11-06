@@ -8,14 +8,14 @@ use App\Domains\Blog\DTO\BlogPostData;
 use App\Domains\Blog\Enums\BlogPostStatus;
 use App\Domains\Blog\Jobs\DeleteBlogImageObjectsJob;
 use App\Domains\Blog\Models\BlogPost;
-use App\Domains\Blog\Repositories\Contracts\IBlogPostRepository;
+use App\Domains\Blog\Repositories\BlogPostRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class BlogPostService
 {
-    public function __construct(private readonly IBlogPostRepository $posts) {}
+    public function __construct(private readonly BlogPostRepository $posts) {}
 
     public function create(BlogPostData $data, int $actorId, ?string $uuid = null): BlogPost
     {

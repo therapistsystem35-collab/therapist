@@ -31,7 +31,7 @@ export function SidebarBrandHeader({ shell }: { shell: ShellData }) {
 
   return (
     <div className={`flex items-center gap-1 px-2 py-3 ${collapsed ? 'flex-col' : ''}`}>
-      <ShellLink href={shell.urls.dashboard} className="flex min-w-0 flex-1 items-center" title={`TheraLink · ${shell.panel_label}`}>
+      <ShellLink href={shell.urls.dashboard} className="flex min-w-0 flex-1 items-center" title={t('portal.shared_sidebar_brand_header.thera_link_panel_label', { panel_label: shell.panel_label })}>
         {collapsed ? (
           <img src={icon} alt="" aria-hidden="true" className="size-8 object-contain" width={32} height={32} />
         ) : (

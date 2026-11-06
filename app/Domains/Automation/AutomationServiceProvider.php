@@ -7,13 +7,9 @@ namespace App\Domains\Automation;
 use App\Domains\Automation\Channels\LogMessageChannel;
 use App\Domains\Automation\Channels\MetaWhatsAppChannel;
 use App\Domains\Automation\Channels\TwilioWhatsAppChannel;
-use App\Domains\Automation\Clients\MetaGraphWhatsAppClient;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Interface\Clients\IMetaWhatsAppClient;
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
-use App\Domains\Automation\Interface\Repositories\IWhatsAppMessageRepository;
 use App\Domains\Automation\Repositories\OutboundMessageRepository;
-use App\Domains\Automation\Repositories\WhatsAppMessageRepository;
 use App\Domains\Automation\Support\WhatsAppProvider;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
@@ -43,9 +39,7 @@ final class AutomationServiceProvider extends ServiceProvider
             ),
         });
 
-        $this->app->bind(IMetaWhatsAppClient::class, MetaGraphWhatsAppClient::class);
         $this->app->bind(IOutboundMessageRepository::class, OutboundMessageRepository::class);
-        $this->app->bind(IWhatsAppMessageRepository::class, WhatsAppMessageRepository::class);
     }
 
     public function boot(): void

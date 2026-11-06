@@ -1,4 +1,6 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { Text } from '@/components/common/Text';
+import { isNotFound } from '@/lib/api/errors';
 import { Textarea } from '@/components/common/Textarea';
 import { Select } from '@/components/common/Select';
 import { Input } from '@/components/common/Input';
@@ -150,11 +152,11 @@ export function AppointmentsChainPage(): ReactNode {
   const [params] = useSearchParams();
   const patientId = params.get('patient_id') ?? '';
   usePageMeta({
-    title: 'Appointments',
+    title: t('physio.patients_appointments_chain_page.appointments'),
     breadcrumbs: [
-      { url: '/physio-dashboard/patients', label: 'Patients' },
-      { url: patientId === '' ? null : `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`, label: 'Patient' },
-      { url: null, label: 'Appointments' },
+      { url: '/physio-dashboard/patients', label: t('physio.patients_appointments_chain_page.patients') },
+      { url: patientId === '' ? null : `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`, label: t('physio.patients_appointments_chain_page.patient') },
+      { url: null, label: t('physio.patients_appointments_chain_page.appointments') },
     ],
   });
   const queryClient = useQueryClient();
@@ -202,6 +204,10 @@ export function AppointmentsChainPage(): ReactNode {
         <EmptyState title={t('physio.patients_appointments_chain_page.choose_a_patient')} description={t('physio.patients_appointments_chain_page.open_visits_from_a_patient_profile')} size="compact" icon={CalendarDaysIcon} />
       </Page>
     );
+  }
+
+  if (query.isError && query.data === undefined && !isNotFound(query.error)) {
+    return <Page><ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} /></Page>;
   }
 
   if (query.isPending) {
@@ -260,7 +266,7 @@ export function AppointmentsChainPage(): ReactNode {
           meta={(
             <Text as="span" tone="muted">
               {data.appointments.length} {data.appointments.length === 1 ? 'visit' : 'visits'}
-              {data.file_no ? ` · File No ${data.file_no}` : ''}
+              {data.file_no ? t('physio.patients_appointments_chain_page.file_no_file_no', { file_no: data.file_no }) : ''}
             </Text>
           )}
           actions={(
@@ -289,7 +295,7 @@ export function AppointmentsChainPage(): ReactNode {
                       onPrevious={() => shiftMonth(-1)}
                       onNext={() => shiftMonth(1)}
                       onPick={(key) => { setFilterDate(key); setFilterOpen(false); }}
-                      hint="Days with visits show a count. Pick a day to filter the timeline."
+                      hint={t('physio.patients_appointments_chain_page.days_with_visits_show_a_count_pick_a')}
                     />
                   </Popover>
                   {filterDate ? (
@@ -390,7 +396,7 @@ export function AppointmentsChainPage(): ReactNode {
 
         <FormModal
           title={t('physio.patients_appointments_chain_page.new_appointment')}
-          subtitle="Schedule a session for this patient."
+          subtitle={t('physio.patients_appointments_chain_page.schedule_a_session_for_this_patient')}
           dialogId="patient-booking-appointment"
           open={bookingOpen}
           locked={save.isPending}
@@ -400,7 +406,7 @@ export function AppointmentsChainPage(): ReactNode {
           <form onSubmit={submitBooking}>
             <Fieldset disabled={save.isPending}>
               <Stack gap="4">
-                <Card title={t('physio.patients_appointments_chain_page.patient')} subtitle="Patient is pre-filled for this visit.">
+                <Card title={t('physio.patients_appointments_chain_page.patient')} subtitle={t('physio.patients_appointments_chain_page.patient_is_pre_filled_for_this_visit')}>
                   <Stack gap="3">
                     <Cluster>
                       <Avatar size="md" tone="primary" fallback={data.initials} />
@@ -480,7 +486,7 @@ export function AppointmentsChainPage(): ReactNode {
 
                 <Cluster>
                   <Button variant="secondary" type="button" disabled={save.isPending} onClick={() => setBookingOpen(false)}>{t('physio.patients_appointments_chain_page.cancel')}</Button>
-                  <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.patients_appointments_chain_page.save_appointment')}</Button>
+                  <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('physio.patients_appointments_chain_page.saving')}>{t('physio.patients_appointments_chain_page.save_appointment')}</Button>
                 </Cluster>
               </Stack>
             </Fieldset>
@@ -488,8 +494,8 @@ export function AppointmentsChainPage(): ReactNode {
         </FormModal>
 
         <FormModal
-          title={detail?.detail.patient_name || 'Appointment'}
-          subtitle={detail ? `${detail.detail.date_label} — ${detail.detail.time_label} · ${detail.detail.duration_minutes} min` : ''}
+          title={detail?.detail.patient_name || t('physio.patients_appointments_chain_page.appointment')}
+          subtitle={detail ? t('physio.patients_appointments_chain_page.date_label_time_label_duration_minutes_min', { date_label: detail.detail.date_label, time_label: detail.detail.time_label, duration_minutes: detail.detail.duration_minutes }) : ''}
           dialogId="appointment-detail"
           size="wide"
           open={detail !== null}
@@ -501,7 +507,7 @@ export function AppointmentsChainPage(): ReactNode {
                 columns={2}
                 items={[
                   ...(detail.detail.timezone_name ? [{
-                    label: 'Time zone',
+                    label: t('physio.patients_appointments_chain_page.time_zone'),
                     value: (
                       <Stack gap="2">
                         <span>{detail.detail.timezone_name}</span>
@@ -509,14 +515,14 @@ export function AppointmentsChainPage(): ReactNode {
                       </Stack>
                     ),
                   }] : []),
-                  { label: 'Type', value: detail.detail.type_label },
-                  { label: 'Location', value: detail.detail.location_label },
-                  { label: 'Status', value: <Badge tone={statusTone(detail.detail.status_value)}>{detail.detail.status_label}</Badge> },
+                  { label: t('physio.patients_appointments_chain_page.type'), value: detail.detail.type_label },
+                  { label: t('physio.patients_appointments_chain_page.location'), value: detail.detail.location_label },
+                  { label: t('physio.patients_appointments_chain_page.status'), value: <Badge tone={statusTone(detail.detail.status_value)}>{detail.detail.status_label}</Badge> },
                   ...(detail.detail.phone_display ? [{
-                    label: 'Phone',
+                    label: t('physio.patients_appointments_chain_page.phone'),
                     value: <InlineLink href={`tel:${detail.detail.phone ?? ''}`}>{detail.detail.phone_display}</InlineLink>,
                   }] : []),
-                  ...(detail.detail.notes ? [{ label: 'Notes', value: detail.detail.notes }] : []),
+                  ...(detail.detail.notes ? [{ label: t('physio.patients_appointments_chain_page.notes'), value: detail.detail.notes }] : []),
                 ]}
               />
               {!detail.detail.reminders_enabled ? <Alert tone="warning">{t('physio.patients_appointments_chain_page.reminders_are_off_for_this_patient_2')}</Alert> : null}
@@ -529,19 +535,19 @@ export function AppointmentsChainPage(): ReactNode {
 
         <ConfirmModal
           title={t('physio.patients_appointments_chain_page.delete_appointment')}
-          subtitle="This action cannot be undone."
+          subtitle={t('physio.patients_appointments_chain_page.this_action_cannot_be_undone')}
           dialogId="patient-chain-appointment-delete"
           open={pendingDelete !== null}
           locked={remove.isPending}
           onClose={() => setPendingDelete(null)}
           onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)}
-          confirmLabel="Delete"
+          confirmLabel={t('physio.patients_appointments_chain_page.delete')}
           busy={remove.isPending}
-          busyLabel="Deleting…"
+          busyLabel={t('physio.patients_appointments_chain_page.deleting')}
           confirmDisabled={remove.isPending || pendingDelete === null}
           variant="danger"
         >
-          <Text>{t('physio.patients_appointments_chain_page.are_you_sure_you_want_to_delete_the')}<strong>{pendingDelete?.detail.patient_name || 'this patient'}</strong>?
+          <Text>{t('physio.patients_appointments_chain_page.are_you_sure_you_want_to_delete_the')}<strong>{pendingDelete?.detail.patient_name || t('physio.patients_appointments_chain_page.this_patient')}</strong>?
           </Text>
         </ConfirmModal>
       </Stack>

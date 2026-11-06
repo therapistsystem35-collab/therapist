@@ -43,7 +43,7 @@ export default defineConfig(({ isSsrBuild }) => ({
         }),
         react(),
         tailwindcss(),
-        // Host documents → bootstrap/ssr/documents/*.html.
+        // Host template → bootstrap/ssr/documents/document.html.
         documents(),
         analyze && visualizer({ filename: 'storage/bundle-stats.html', gzipSize: true, brotliSize: true, template: 'treemap' }),
     ],

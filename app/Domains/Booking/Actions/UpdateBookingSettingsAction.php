@@ -6,8 +6,8 @@ namespace App\Domains\Booking\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\DTO\UpdateBookingSettingsData;
-use App\Domains\Booking\Interface\IBookingSettingsRepository;
 use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Booking\Services\BookingSetupService;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
 use App\Domains\Booking\Support\WritesBookingAudit;
@@ -21,7 +21,7 @@ final class UpdateBookingSettingsAction
     use WritesBookingAudit;
 
     public function __construct(
-        private readonly IBookingSettingsRepository $settings,
+        private readonly BookingSettingsRepository $settings,
         private readonly BookingSetupService $setup,
         private readonly AuditLogService $audit,
     ) {}

@@ -61,7 +61,7 @@ export function PhysioDashboardPage() {
     queryFn: async () => (await api.get<DashboardPayload>('/physio/dashboard')).data,
   });
   const data = dashboard.data;
-  const header = <PageHeader title={data?.greeting ?? 'Welcome back'} subtitle="Ready to help your patients today?" />;
+  const header = <PageHeader title={data?.greeting ?? t('physio.dashboard_page.welcome_back')} subtitle={t('physio.dashboard_page.ready_to_help_your_patients_today')} />;
 
   if (dashboard.isError && data === undefined) {
     return (
@@ -76,14 +76,14 @@ export function PhysioDashboardPage() {
     <Page>
       {header}
       <StatGrid>
-        <StatCard label={t('physio.dashboard_page.today_s_appointments')} value={(data?.stats.today ?? 0).toLocaleString()} delta="All statuses" icon={<CalendarDaysIcon />} />
-        <StatCard label={t('physio.dashboard_page.upcoming_sessions')} value={(data?.stats.remaining_week ?? 0).toLocaleString()} delta="This week" tone="success" icon={<ClockIcon />} />
-        <StatCard label={t('physio.dashboard_page.open_cases')} value={(data?.stats.open_cases ?? 0).toLocaleString()} delta="Under your care" icon={<UsersIcon />} />
+        <StatCard label={t('physio.dashboard_page.today_s_appointments')} value={(data?.stats.today ?? 0).toLocaleString()} delta={t('physio.dashboard_page.all_statuses')} icon={<CalendarDaysIcon />} />
+        <StatCard label={t('physio.dashboard_page.upcoming_sessions')} value={(data?.stats.remaining_week ?? 0).toLocaleString()} delta={t('physio.dashboard_page.this_week')} tone="success" icon={<ClockIcon />} />
+        <StatCard label={t('physio.dashboard_page.open_cases')} value={(data?.stats.open_cases ?? 0).toLocaleString()} delta={t('physio.dashboard_page.under_your_care')} icon={<UsersIcon />} />
       </StatGrid>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card
           title={t('physio.dashboard_page.today_s_schedule')}
-          subtitle="Appointments for today."
+          subtitle={t('physio.dashboard_page.appointments_for_today')}
           actions={data?.schedule.has_more ? <PanelLink to="/physio-dashboard/appointments">{t('physio.dashboard_page.view_all')}</PanelLink> : undefined}
         >
           {data?.schedule.next ? <p>{t('physio.dashboard_page.next')}<strong>{data.schedule.next.time} · {data.schedule.next.name}</strong></p> : null}
@@ -98,7 +98,7 @@ export function PhysioDashboardPage() {
             </List>
           )}
         </Card>
-        <Card title={t('physio.dashboard_page.pending_follow_ups')} subtitle="Open cases without a session in more than 30 days.">
+        <Card title={t('physio.dashboard_page.pending_follow_ups')} subtitle={t('physio.dashboard_page.open_cases_without_a_session_in_more_than')}>
           {data && data.follow_ups.length === 0 ? (
             <EmptyState title={t('physio.dashboard_page.no_pending_follow_ups')} description={t('physio.dashboard_page.every_open_case_has_a_recent_session')} size="compact" icon={CircleCheckIcon} />
           ) : (
@@ -117,7 +117,7 @@ export function PhysioDashboardPage() {
         </Card>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title={t('physio.dashboard_page.quick_actions')} subtitle="Jump to common tasks.">
+        <Card title={t('physio.dashboard_page.quick_actions')} subtitle={t('physio.dashboard_page.jump_to_common_tasks')}>
           <List label={t('physio.dashboard_page.quick_actions')}>
             <ListRow leading={<UserPlusIcon />} title={<PanelLink to="/physio-dashboard/patients">{t('physio.dashboard_page.add_patient')}</PanelLink>} />
             <ListRow leading={<CalendarIcon />} title={<PanelLink to="/physio-dashboard/appointments">{t('physio.dashboard_page.schedule_appointment')}</PanelLink>} />
@@ -126,7 +126,7 @@ export function PhysioDashboardPage() {
         </Card>
         <Card
           title={t('physio.dashboard_page.recent_patients')}
-          subtitle="Patients you've seen recently."
+          subtitle={t('physio.dashboard_page.patients_you_ve_seen_recently')}
           actions={data?.recent_patients.has_more ? <PanelLink to="/physio-dashboard/patients">{t('physio.dashboard_page.view_all')}</PanelLink> : undefined}
         >
           {data && data.recent_patients.rows.length === 0 ? (

@@ -6,20 +6,24 @@ namespace App\Domains\Analytics\Admin\Repositories;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Core\Analytics\Support\AnalyticsBuckets;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminMessagingAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistFactsRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\Patient;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
-final class AdminMessagingAnalyticsRepository implements IAdminMessagingAnalyticsRepository
+final class AdminMessagingAnalyticsRepository
 {
     public function __construct(
-        private readonly IAdminTherapistFactsRepository $facts,
+        private readonly AdminTherapistFactsRepository $facts,
     ) {}
 
+    /**
+     * WhatsApp activity per bucket and template key. Uses outbound_messages and,
+     * before that table has data, the audit log (sent and failed only).
+     *
+     * @return list<array{bucket_key: string, template_key: string, sent: int, delivered: int, failed: int}>
+     */
     public function series(AnalyticsPeriod $period): array
     {
         $rows = [];
@@ -53,6 +57,7 @@ final class AdminMessagingAnalyticsRepository implements IAdminMessagingAnalytic
         return $rows;
     }
 
+    /** @return array{sent: int, failed: int, total: int} */
     public function totals(AnalyticsPeriod $period, bool $previous = false): array
     {
         $row = $this->outbound($period, $previous)
@@ -82,6 +87,7 @@ final class AdminMessagingAnalyticsRepository implements IAdminMessagingAnalytic
         return ['sent' => $sent, 'failed' => $failed, 'total' => $total];
     }
 
+    /** First day delivery receipts were stored, or null. */
     public function deliveryTrackingStartedOn(): ?string
     {
         $first = DB::table('outbound_messages')->whereNotNull('delivered_at')->min('delivered_at');
@@ -89,6 +95,7 @@ final class AdminMessagingAnalyticsRepository implements IAdminMessagingAnalytic
         return $first !== null ? CarbonImmutable::parse((string) $first)->toDateString() : null;
     }
 
+    /** @return array<int, int> therapist user id => messages sent in the period */
     public function sentByTherapist(AnalyticsPeriod $period): array
     {
         return $this->outbound($period)
@@ -101,6 +108,7 @@ final class AdminMessagingAnalyticsRepository implements IAdminMessagingAnalytic
             ->all();
     }
 
+    /** @return array<int, int> therapist user id => final reminder failures in the period */
     public function failedRemindersByTherapist(AnalyticsPeriod $period): array
     {
         $query = DB::table('audit_logs')

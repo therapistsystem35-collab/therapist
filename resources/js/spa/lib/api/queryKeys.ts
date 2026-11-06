@@ -12,20 +12,24 @@ export const queryKeys = {
     dashboard: ['admin', 'dashboard'] as const,
     onlineAccounts: (adminIds: number[], therapistIds: number[]) =>
       ['admin', 'dashboard', 'online-accounts', adminIds, therapistIds] as const,
+    /** Prefix of every admin-account key: invalidating it refreshes every page of the list. */
+    adminsRoot: ['admin', 'admins'] as const,
     admins: (page: number) => ['admin', 'admins', page] as const,
     broadcastPlans: ['admin', 'broadcast', 'plans'] as const,
     broadcastUsers: (term: string, exclude: string[]) => ['admin', 'broadcast', 'users', term, exclude] as const,
     broadcastPreview: (audience: string, planId: string, userIds: string[]) =>
       ['admin', 'broadcast', 'preview', audience, planId, userIds] as const,
+    /** Prefix of every therapist key (lib/api/admin/therapists.ts): invalidating it refreshes the directory and every tab. */
+    therapistsRoot: ['admin', 'therapists'] as const,
     therapists: (filters: { search: string; status: string; planId: string; ending: string; page: number }) =>
-      ['admin', 'therapists', filters] as const,
+      ['admin', 'therapists', 'list', filters] as const,
     therapistOptions: ['admin', 'therapists', 'options'] as const,
-    therapist: (id: string) => ['admin', 'therapist', id] as const,
-    therapistSubscriptions: (id: string, page: number, validityPage: number, search: string, status: string) =>
-      ['admin', 'therapist', id, 'subscriptions', page, validityPage, search, status] as const,
-    therapistQuota: (id: string, page: number) => ['admin', 'therapist', id, 'quota', page] as const,
+    therapist: (id: string) => ['admin', 'therapists', 'detail', id] as const,
+    therapistSubscriptions: (id: string, page: number, search: string, status: string) =>
+      ['admin', 'therapists', 'detail', id, 'subscriptions', page, search, status] as const,
+    therapistQuota: (id: string, page: number) => ['admin', 'therapists', 'detail', id, 'quota', page] as const,
     therapistActivity: (id: string, period: string, from: string, to: string) =>
-      ['admin', 'therapist', id, 'activity', period, from, to] as const,
+      ['admin', 'therapists', 'detail', id, 'activity', period, from, to] as const,
     patients: (filters: { search: string; therapist: string; caseStatus: string; accountStatus: string; page: number }) =>
       ['admin', 'patients', filters] as const,
     patient: (id: string) => ['admin', 'patient', id] as const,

@@ -6,18 +6,18 @@ namespace App\Domains\Booking\Services;
 
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentSource;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Booking\DTO\SlotData;
 use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\Enums\BookingPatientType;
-use App\Domains\Booking\Interface\IBookingOccupancyRepository;
-use App\Domains\Booking\Interface\IBookingSettingsRepository;
-use App\Domains\Booking\Interface\ILocationSettingsRepository;
-use App\Domains\Booking\Interface\IWorkingHoursRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Repositories\BookingOccupancyRepository;
+use App\Domains\Booking\Repositories\BookingSettingsRepository;
+use App\Domains\Booking\Repositories\LocationSettingsRepository;
+use App\Domains\Booking\Repositories\WorkingHoursRepository;
 use App\Domains\Booking\Support\AvailabilityContext;
 use App\Domains\Booking\Support\AvailabilityDiagnostics as D;
 use App\Domains\Booking\Support\BookingZoneLabel;
@@ -30,7 +30,7 @@ use Carbon\CarbonImmutable;
  * queries, then decides each candidate start in memory with one evaluator, so
  * slotsForDate(), isSlotAvailable() and availableDates() can never disagree.
  *
- * Instants come from IAppointmentClock in the therapist's current practice
+ * Instants come from AppointmentClock in the therapist's current practice
  * zone; no DST logic lives here. Nothing is written.
  */
 final class AvailabilityService implements IAvailabilityService
@@ -38,11 +38,11 @@ final class AvailabilityService implements IAvailabilityService
     private const int DAY = 86_400;
 
     public function __construct(
-        private readonly IBookingSettingsRepository $settings,
-        private readonly ILocationSettingsRepository $locations,
-        private readonly IWorkingHoursRepository $hours,
-        private readonly IBookingOccupancyRepository $occupancy,
-        private readonly IAppointmentClock $clock,
+        private readonly BookingSettingsRepository $settings,
+        private readonly LocationSettingsRepository $locations,
+        private readonly WorkingHoursRepository $hours,
+        private readonly BookingOccupancyRepository $occupancy,
+        private readonly AppointmentClock $clock,
     ) {}
 
     public function slotsForDate(SlotQueryData $query): array

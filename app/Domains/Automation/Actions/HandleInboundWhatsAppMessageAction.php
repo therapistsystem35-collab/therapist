@@ -7,10 +7,10 @@ namespace App\Domains\Automation\Actions;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Automation\Clients\MetaGraphWhatsAppClient;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
-use App\Domains\Automation\Interface\Clients\IMetaWhatsAppClient;
-use App\Domains\Automation\Interface\Repositories\IWhatsAppMessageRepository;
 use App\Domains\Automation\Interface\Support\IInboundSenderContactResolver;
+use App\Domains\Automation\Repositories\WhatsAppMessageRepository;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -29,9 +29,9 @@ final class HandleInboundWhatsAppMessageAction
     private const array IGNORED_TYPES = ['reaction', 'unsupported', 'system', 'ephemeral'];
 
     public function __construct(
-        private readonly IMetaWhatsAppClient $client,
+        private readonly MetaGraphWhatsAppClient $client,
         private readonly IInboundSenderContactResolver $contacts,
-        private readonly IWhatsAppMessageRepository $messages,
+        private readonly WhatsAppMessageRepository $messages,
         private readonly AuditLogService $auditLogService,
     ) {}
 

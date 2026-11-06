@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Admin\Repositories;
 
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminAnalyticsRepository;
 use Illuminate\Support\Facades\DB;
 
-final class AdminAnalyticsRepository implements IAdminAnalyticsRepository
+final class AdminAnalyticsRepository
 {
     /** Soft cap for the therapist filter dropdown (SQL LIMIT). */
     public const int THERAPIST_FILTER_OPTIONS_MAX = 200;
 
+    /** @return array{plans: list<array{id:int,name:string}>, therapists: list<array{id:int,name:string}>} */
     public function filterOptions(): array
     {
         $plans = DB::table('subscription_plans')

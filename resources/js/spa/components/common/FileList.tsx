@@ -38,7 +38,7 @@ export function FileList({ files }: { files: FileListItem[] }) {
             <button
               type="button"
               onClick={file.onRemove}
-              aria-label={`Remove ${file.name}`}
+              aria-label={t('kit.file_list.remove_name', { name: file.name })}
               className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:shadow-focus"
             >
               <XIcon className="size-5" aria-hidden="true" />

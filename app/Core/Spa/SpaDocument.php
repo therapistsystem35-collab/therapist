@@ -8,19 +8,19 @@ use App\Core\Spa\DTO\SpaDocumentData;
 use Illuminate\Foundation\Vite;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
-use InvalidArgumentException;
 use RuntimeException;
 
 /**
  * Serves a React host document without Blade.
  *
- * The templates are resources/js/documents/*.html; `npm run build` (and `vite dev`) writes them with
- * boot.ts inlined to bootstrap/ssr/documents/. This class only fills their placeholders with data:
- * html/body attributes, head tags (title, csrf, nonce, favicons, Vite tags) and the bootstrap JSON.
+ * Every host uses one template, resources/js/documents/document.html; `npm run build` (and `vite dev`)
+ * writes it with boot.ts inlined to bootstrap/ssr/documents/. This class only fills its placeholders with
+ * data: html/body attributes, head tags (the host's meta tags, title, csrf, nonce, favicons, Vite tags)
+ * and the bootstrap JSON.
  */
 final class SpaDocument
 {
-    public const array TEMPLATES = ['app', 'auth', 'booking', 'public', 'site'];
+    private const string TEMPLATE = 'document';
 
     private const int JSON_FLAGS = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR;
 
@@ -42,19 +42,19 @@ final class SpaDocument
         $this->sourceDirectory = $sourceDirectory ?? resource_path('js/documents');
     }
 
-    public static function make(string $template, SpaDocumentData $data, int $status = 200): Response
+    public static function make(SpaHost $host, SpaDocumentData $data, int $status = 200): Response
     {
-        return app(self::class)->render($template, $data, $status);
+        return app(self::class)->render($host, $data, $status);
     }
 
-    public function render(string $template, SpaDocumentData $data, int $status = 200): Response
+    public function render(SpaHost $host, SpaDocumentData $data, int $status = 200): Response
     {
         $nonce = $this->vite->cspNonce() ?? $this->vite->useCspNonce();
 
-        $html = strtr($this->template($template), [
+        $html = strtr($this->template(), [
             '<!--app-html-attrs-->' => $this->htmlAttributes($data),
             '<!--app-body-attrs-->' => $data->bodyClass !== null && $data->bodyClass !== '' ? 'class="'.e($data->bodyClass).'"' : '',
-            '<!--app-head-->' => $this->head($data, $nonce),
+            '<!--app-head-->' => $this->head($host, $data, $nonce),
         ]);
 
         $html = $this->withScriptNonces($html, $nonce);
@@ -71,13 +71,9 @@ final class SpaDocument
         return new Response($html, $status, ['Content-Type' => 'text/html; charset=UTF-8']);
     }
 
-    private function template(string $name): string
+    private function template(): string
     {
-        if (! in_array($name, self::TEMPLATES, true)) {
-            throw new InvalidArgumentException("Unknown host document [{$name}].");
-        }
-
-        $built = $this->builtDirectory.'/'.$name.'.html';
+        $built = $this->builtDirectory.'/'.self::TEMPLATE.'.html';
 
         if (is_file($built)) {
             $mtime = (int) filemtime($built);
@@ -99,7 +95,7 @@ final class SpaDocument
             Log::warning('Host documents are not built; serving the source templates without boot.ts. Run `npm run build` or `npm run dev`.');
         }
 
-        return str_replace('<!--app-boot-->', '', (string) file_get_contents($this->sourceDirectory.'/'.$name.'.html'));
+        return str_replace('<!--app-boot-->', '', (string) file_get_contents($this->sourceDirectory.'/'.self::TEMPLATE.'.html'));
     }
 
     private function htmlAttributes(SpaDocumentData $data): string
@@ -116,9 +112,10 @@ final class SpaDocument
         return implode(' ', $pairs);
     }
 
-    private function head(SpaDocumentData $data, string $nonce): string
+    private function head(SpaHost $host, SpaDocumentData $data, string $nonce): string
     {
         $tags = [
+            ...$host->metaTags(),
             $data->title !== '' ? '<title>'.e($data->title).'</title>' : '',
             '<meta name="csrf-token" content="'.e(csrf_token()).'">',
             '<meta name="csp-nonce" content="'.e($nonce).'" id="theralink-csp-nonce">',

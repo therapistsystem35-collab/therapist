@@ -6,13 +6,13 @@ namespace App\Domains\Blog\Services;
 
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
-use App\Domains\Blog\Repositories\Contracts\IBlogPostRepository;
+use App\Domains\Blog\Repositories\BlogPostRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
 final class PublicBlogService
 {
-    public function __construct(private readonly IBlogPostRepository $posts) {}
+    public function __construct(private readonly BlogPostRepository $posts) {}
 
     /** @return array{posts:LengthAwarePaginator<BlogPost>,featured:?BlogPost,categories:Collection<int,BlogCategory>} */
     public function index(string $locale, ?string $query = null, ?BlogCategory $category = null): array

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Actions;
 
 use App\Domains\Exercises\DTO\SharedExercisePage;
-use App\Domains\Exercises\Interface\Services\IExerciseShareService;
 use App\Domains\Exercises\Models\ExerciseDocument;
+use App\Domains\Exercises\Services\ExerciseShareService;
 use App\Domains\Exercises\Support\ExerciseInstructionSteps;
 
 /**
@@ -15,7 +15,7 @@ use App\Domains\Exercises\Support\ExerciseInstructionSteps;
 final class ShowSharedExerciseAction
 {
     public function __construct(
-        private readonly IExerciseShareService $shareService,
+        private readonly ExerciseShareService $shareService,
     ) {}
 
     /** Null when the token is unknown or revoked. */

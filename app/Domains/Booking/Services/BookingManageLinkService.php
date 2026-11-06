@@ -6,14 +6,14 @@ namespace App\Domains\Booking\Services;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Models\AppointmentStatusEvent;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Booking\DTO\ManageLinkView;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
-use App\Domains\Booking\Interface\IBookingSettingsRepository;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Booking\Support\BookingCalendarEvent;
 use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Therapists\Models\TherapistLocation;
@@ -38,9 +38,9 @@ final class BookingManageLinkService
 {
     public function __construct(
         private readonly IBookingRequestRepository $requests,
-        private readonly IBookingSettingsRepository $settings,
+        private readonly BookingSettingsRepository $settings,
         private readonly BookingTokenService $tokens,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
     ) {}
 
     public function viewFor(string $token): ManageLinkView

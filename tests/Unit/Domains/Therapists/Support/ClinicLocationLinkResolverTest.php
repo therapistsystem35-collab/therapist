@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Support\ClinicLocationLinkResolver;
 
-function clinicLinkResolver(): IClinicLocationLinkResolver
+function clinicLinkResolver(): ClinicLocationLinkResolver
 {
-    return app(IClinicLocationLinkResolver::class);
+    return app(ClinicLocationLinkResolver::class);
 }
 
 /**

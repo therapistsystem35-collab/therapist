@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { DownloadIcon, Icon, SquarePenIcon, Trash2Icon } from '@/components/common/icons';
 import { useSearchParams } from 'react-router-dom';
-import { isAxiosError } from 'axios';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { Input } from '@/components/common/Input';
@@ -27,73 +25,31 @@ import { Pagination } from '@/components/common/Pagination';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Tabs } from '@/components/common/Tabs';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
-import { queryKeys } from '../../lib/api/queryKeys';
-import type { PhoneCountryOption } from '../../lib/phone';
+import {
+  useAddQuotaIncrease,
+  useAddTherapistDays,
+  useAssignTherapistPlan,
+  useRemoveQuotaIncrease,
+  useResendTherapistActivation,
+  useSendReferralGift,
+  useSetTherapistActive,
+  useStartTherapistExport,
+  useTherapist,
+  useTherapistActivity,
+  useTherapistFormOptions,
+  useTherapistQuota,
+  useTherapistSubscriptions,
+  useUpdateTherapist,
+  type QuotaRow,
+  type SubscriptionHistoryRow,
+  type TherapistDetail,
+} from '../../lib/api/admin/therapists';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
-type Detail = {
-  id: string;
-  name: string;
-  email: string;
-  initials: string;
-  is_active: boolean;
-  can_resend_activation: boolean;
-  has_known_password: boolean;
-  account_status: string;
-  subscription_plan: string;
-  subscription_status: string;
-  total_patients: number;
-  patient_limit_breakdown: string;
-  extra_patients: number;
-  plan_max_patients: number | null;
-  plan_max_patients_unlimited: boolean;
-  max_patients: number | null;
-  specialty: string;
-  registration_date: string;
-  last_login_at: string;
-  phone: string;
-  phone_display: string;
-  reminder_mode: string;
-  reminder_mode_label: string;
-  reminder_time_label: string;
-  renewal_date: string;
-  subscription_ends_at: string;
-  subscription_ends_at_human: string;
-  subscription_days_remaining: number | null;
-  subscription_ends_state: string;
-  edit: {
-    first_name: string;
-    middle_name: string;
-    last_name: string;
-    email: string;
-    phone: string;
-    date_of_birth: string;
-    type: string;
-    license_nb: string;
-    clinic_address: string;
-  };
-  export: ExportStatus;
-  storage: { used_label: string; status: string; used_percent: number; file_count: number; remaining_label: string };
-};
-
-type ExportStatus = {
-  status: string | null;
-  progress_percent: number | null;
-  current_step: string | null;
-  patients_processed: number | null;
-  total_patients: number | null;
-  eta_seconds: number | null;
-};
-
 type Tab = 'profile' | 'subscription' | 'quota' | 'activity';
-type Meta = { total: number; per_page: number; current_page: number; last_page: number };
-type HistoryRow = { id: string; plan_name: unknown; duration: unknown; total_price: unknown; status_label: unknown; created_at: unknown };
-type QuotaRow = { id: string; type_label: string; amount: string; created_at: string };
 
 function textOf(value: unknown): string {
   if (value && typeof value === 'object' && 'text' in value) return String((value as { text: string }).text);
@@ -109,61 +65,26 @@ function subTone(status: string): 'success' | 'neutral' | 'danger' {
 export function TherapistDetailsPage() {
   const [params] = useSearchParams();
   const id = params.get('therapist_id') ?? '';
-  const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>('profile');
   const [editOpen, setEditOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
-  const detail = useQuery({
-    queryKey: queryKeys.admin.therapist(id),
-    enabled: id !== '',
-    queryFn: async () => (await api.get<{ data: Detail }>(`/admin/therapists/${encodeURIComponent(id)}`)).data.data,
-    refetchInterval: (query) => {
-      const status = query.state.data?.export.status;
-      return status === 'pending' || status === 'generating' ? 3000 : false;
-    },
-  });
+  const detail = useTherapist(id);
 
   const row = detail.data;
   usePageMeta({
-    title: row?.name || 'Therapist Details',
+    title: row?.name || t('admin.therapist_details.therapist_details'),
     breadcrumbs: [
-      { url: '/admin-dashboard/therapists', label: 'Therapists' },
-      { url: null, label: row?.name || 'Therapist' },
+      { url: '/admin-dashboard/therapists', label: t('admin.therapist_details.therapists') },
+      { url: null, label: row?.name || t('admin.therapist_details.therapist') },
     ],
   });
 
-  const toggle = useMutation({
-    mutationFn: async (next: boolean) => api.patch(`/admin/therapists/${encodeURIComponent(id)}/active`, { is_active: next }),
-    onSuccess: (_data, next) => {
-      toast({ title: next ? 'Therapist activated' : 'Therapist deactivated', status: next ? 'success' : 'warning' });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.therapist(id) });
-    },
-  });
+  const toggle = useSetTherapistActive();
 
-  const resend = useMutation({
-    mutationFn: async () => api.post(`/admin/therapists/${encodeURIComponent(id)}/activation`),
-    onSuccess: () => toast({ title: 'Activation WhatsApp queued. The therapist will receive a message to set their password shortly.', status: 'success' }),
-    onError: (error) => toast({ title: 'Could not resend', body: axiosMessage(error), status: 'warning' }),
-  });
+  const resend = useResendTherapistActivation(id);
 
-  const startExport = useMutation({
-    mutationFn: async () => api.post(`/admin/therapists/${encodeURIComponent(id)}/export`),
-    onSuccess: () => {
-      toast({ title: "Export started — you'll be notified when it's ready.", status: 'success' });
-      setExportOpen(false);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.therapist(id) });
-    },
-    onError: (error) => {
-      if (isAxiosError(error) && error.response?.status === 409) {
-        toast({ title: 'Export already in progress', body: axiosMessage(error), status: 'warning' });
-      } else {
-        toast({ title: 'Could not start the export. Please try again.', status: 'danger' });
-      }
-      setExportOpen(false);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.therapist(id) });
-    },
-  });
+  const startExport = useStartTherapistExport(id);
 
   if (id === '') {
     return <Page><p>{t('admin.therapist_details.therapist_not_found')}</p></Page>;
@@ -175,7 +96,7 @@ export function TherapistDetailsPage() {
     <Page>
       <DetailHeader
         avatar={<Avatar alt={row?.name ?? ''} fallback={row?.initials ?? '?'} />}
-        title={row?.name ?? 'Therapist'}
+        title={row?.name ?? t('admin.therapist_details.therapist')}
         meta={row?.email}
         badges={row ? (
           <>
@@ -189,12 +110,12 @@ export function TherapistDetailsPage() {
           <span className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditOpen(true)}>{t('admin.therapist_details.edit_therapist')}</Button>
             {row.can_resend_activation ? (
-              <Button variant="secondary" disabled={resend.isPending} busy={resend.isPending} busyLabel="Sending…" onClick={() => resend.mutate()}>{t('admin.therapist_details.resend_activation_link')}</Button>
+              <Button variant="secondary" disabled={resend.isPending} busy={resend.isPending} busyLabel={t('admin.therapist_details.sending')} onClick={() => resend.mutate()}>{t('admin.therapist_details.resend_activation_link')}</Button>
             ) : null}
             <Button type="button" variant="secondary" disabled={exportBusy} icon={<Icon icon={DownloadIcon} />} onClick={() => setExportOpen(true)}>
-              {exportBusy ? 'Export in progress…' : 'Export data'}
+              {exportBusy ? t('admin.therapist_details.export_in_progress') : t('admin.therapist_details.export_data')}
             </Button>
-            <Switch checked={row.is_active} disabled={toggle.isPending} label={row.is_active ? 'Active' : 'Inactive'} onChange={(checked) => toggle.mutate(checked)} />
+            <Switch checked={row.is_active} disabled={toggle.isPending} label={row.is_active ? t('admin.therapist_details.active') : t('admin.therapist_details.inactive')} onChange={(checked) => toggle.mutate({ id, active: checked })} />
           </span>
         ) : null}
       />
@@ -222,10 +143,10 @@ export function TherapistDetailsPage() {
             value={tab}
             onChange={(next) => setTab(next as Tab)}
             tabs={[
-              { id: 'profile', label: 'Profile' },
-              { id: 'subscription', label: 'Subscription' },
-              { id: 'quota', label: 'Quota' },
-              { id: 'activity', label: 'Activity' },
+              { id: 'profile', label: t('admin.therapist_details.profile') },
+              { id: 'subscription', label: t('admin.therapist_details.subscription') },
+              { id: 'quota', label: t('admin.therapist_details.quota') },
+              { id: 'activity', label: t('admin.therapist_details.activity') },
             ]}
           >
             {row && tab === 'profile' ? <ProfilePanel row={row} /> : null}
@@ -240,15 +161,15 @@ export function TherapistDetailsPage() {
 
       <ConfirmModal
         title={t('admin.therapist_details.export_therapist_data')}
-        subtitle="We'll email you when the file is ready."
+        subtitle={t('admin.therapist_details.we_ll_email_you_when_the_file_is')}
         dialogId="export-clinician-data"
         open={exportOpen}
         locked={startExport.isPending}
         onClose={() => { if (!startExport.isPending) setExportOpen(false); }}
-        onConfirm={() => startExport.mutate()}
-        confirmLabel="Start export"
+        onConfirm={() => startExport.mutate(undefined, { onError: () => void detail.refetch(), onSettled: () => setExportOpen(false) })}
+        confirmLabel={t('admin.therapist_details.start_export')}
         busy={startExport.isPending}
-        busyLabel="Starting…"
+        busyLabel={t('admin.therapist_details.starting')}
         confirmDisabled={startExport.isPending}
       >
         <p>{t('admin.therapist_details.export_this_therapist_s_data_you_ll_get_a')}</p>
@@ -257,13 +178,13 @@ export function TherapistDetailsPage() {
   );
 }
 
-function ProfilePanel({ row }: { row: Detail }) {
+function ProfilePanel({ row }: { row: TherapistDetail }) {
   return (
     <Card title={t('admin.therapist_details.information')}>
       <DescriptionList
         items={[
           {
-            label: 'Contact info',
+            label: t('admin.therapist_details.contact_info'),
             value: (
               <span className="flex flex-col gap-1">
                 <span>{row.email}</span>
@@ -271,19 +192,18 @@ function ProfilePanel({ row }: { row: Detail }) {
               </span>
             ),
           },
-          { label: 'Phone number', value: row.phone_display },
-          { label: 'Registration date', value: row.registration_date || '—' },
-          { label: 'Last login', value: row.last_login_at },
-          { label: 'Specialty / category', value: row.specialty || '—' },
-          { label: 'Password', value: row.has_known_password ? '••••••••' : 'Not set' },
+          { label: t('admin.therapist_details.phone_number'), value: row.phone_display },
+          { label: t('admin.therapist_details.registration_date'), value: row.registration_date || '—' },
+          { label: t('admin.therapist_details.last_login'), value: row.last_login_at },
+          { label: t('admin.therapist_details.specialty_category'), value: row.specialty || '—' },
+          { label: t('admin.therapist_details.password'), value: row.has_known_password ? '••••••••' : 'Not set' },
         ]}
       />
     </Card>
   );
 }
 
-function SubscriptionPanel({ id, row }: { id: string; row: Detail }) {
-  const queryClient = useQueryClient();
+function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetail }) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
@@ -291,30 +211,17 @@ function SubscriptionPanel({ id, row }: { id: string; row: Detail }) {
   const [daysOpen, setDaysOpen] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
 
-  const query = useQuery({
-    queryKey: queryKeys.admin.therapistSubscriptions(id, page, 1, search, status),
-    queryFn: async () =>
-      (
-        await api.get<{ data: { history: { data: HistoryRow[]; meta: Meta }; validity_days: { data: Array<Record<string, string>>; meta: Meta } } }>(
-          `/admin/therapists/${encodeURIComponent(id)}/subscriptions`,
-          { params: { page, search, status } },
-        )
-      ).data.data,
-  });
-
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.admin.therapist(id) });
-  };
+  const query = useTherapistSubscriptions(id, { page, search, status });
 
   const history = query.data?.history;
   const historyRows = history?.data ?? [];
 
-  const columns: DataTableColumn<HistoryRow>[] = [
-    { key: 'plan', header: 'Plan', render: (item) => textOf(item.plan_name) },
-    { key: 'duration', header: 'Duration', render: (item) => String(item.duration ?? '') },
-    { key: 'price', header: 'Price', render: (item) => String(item.total_price ?? '') },
-    { key: 'status', header: 'Status', render: (item) => String(item.status_label ?? '') },
-    { key: 'created', header: 'Created', render: (item) => String(item.created_at ?? '') },
+  const columns: DataTableColumn<SubscriptionHistoryRow>[] = [
+    { key: 'plan', header: t('admin.therapist_details.plan'), render: (item) => textOf(item.plan_name) },
+    { key: 'duration', header: t('admin.therapist_details.duration'), render: (item) => String(item.duration ?? '') },
+    { key: 'price', header: t('admin.therapist_details.price'), render: (item) => String(item.total_price ?? '') },
+    { key: 'status', header: t('admin.therapist_details.status'), render: (item) => String(item.status_label ?? '') },
+    { key: 'created', header: t('admin.therapist_details.created'), render: (item) => String(item.created_at ?? '') },
   ];
 
   return (
@@ -322,13 +229,13 @@ function SubscriptionPanel({ id, row }: { id: string; row: Detail }) {
       <Card title={t('admin.therapist_details.subscription')}>
         <DescriptionList
           items={[
-            { label: 'Current plan', value: row.subscription_plan || '—' },
-            { label: 'Renewal date', value: row.renewal_date || '—' },
+            { label: t('admin.therapist_details.current_plan'), value: row.subscription_plan || '—' },
+            { label: t('admin.therapist_details.renewal_date'), value: row.renewal_date || '—' },
             {
-              label: 'Status',
+              label: t('admin.therapist_details.status'),
               value: row.subscription_status !== '' ? <Badge tone={subTone(row.subscription_status)}>{row.subscription_status}</Badge> : '—',
             },
-            { label: 'Ends', value: row.subscription_ends_at_human || row.subscription_ends_at || '—' },
+            { label: t('admin.therapist_details.ends'), value: row.subscription_ends_at_human || row.subscription_ends_at || '—' },
           ]}
         />
       </Card>
@@ -348,10 +255,10 @@ function SubscriptionPanel({ id, row }: { id: string; row: Detail }) {
                 label={t('admin.therapist_details.status')}
                 value={status}
                 options={[
-                  { value: 'all', label: 'All statuses' },
-                  { value: 'active', label: 'Active' },
-                  { value: 'expired', label: 'Expired' },
-                  { value: 'cancelled', label: 'Cancelled' },
+                  { value: 'all', label: t('admin.therapist_details.all_statuses') },
+                  { value: 'active', label: t('admin.therapist_details.active') },
+                  { value: 'expired', label: t('admin.therapist_details.expired') },
+                  { value: 'cancelled', label: t('admin.therapist_details.cancelled') },
                 ]}
                 onChange={(value) => { setStatus(value); setPage(1); }}
               />
@@ -378,41 +285,28 @@ function SubscriptionPanel({ id, row }: { id: string; row: Detail }) {
         </div>
       </Card>
 
-      <PlanModal id={id} open={planOpen} onClose={() => setPlanOpen(false)} onDone={refresh} />
-      <DaysModal id={id} open={daysOpen} onClose={() => setDaysOpen(false)} onDone={refresh} />
-      <GiftModal id={id} open={giftOpen} onClose={() => setGiftOpen(false)} onDone={refresh} />
+      <PlanModal id={id} open={planOpen} onClose={() => setPlanOpen(false)} />
+      <DaysModal id={id} open={daysOpen} onClose={() => setDaysOpen(false)} />
+      <GiftModal id={id} open={giftOpen} onClose={() => setGiftOpen(false)} />
     </div>
   );
 }
 
-function QuotaPanel({ id, row }: { id: string; row: Detail }) {
-  const queryClient = useQueryClient();
+function QuotaPanel({ id, row }: { id: string; row: TherapistDetail }) {
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<{ id: string; label: string } | null>(null);
-  const query = useQuery({
-    queryKey: queryKeys.admin.therapistQuota(id, page),
-    queryFn: async () =>
-      (await api.get<{ data: { limits: { data: QuotaRow[]; meta: Meta } } }>(`/admin/therapists/${encodeURIComponent(id)}/quota`, { params: { page } })).data.data,
-  });
-  const remove = useMutation({
-    mutationFn: async (limitId: string) => api.delete(`/admin/therapists/${encodeURIComponent(id)}/quota/${encodeURIComponent(limitId)}`),
-    onSuccess: () => {
-      toast({ title: 'Quota increase removed', status: 'success' });
-      setPending(null);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.therapist(id) });
-    },
-    onError: (error) => toast({ title: 'Could not remove the quota increase', body: axiosMessage(error), status: 'danger' }),
-  });
+  const query = useTherapistQuota(id, page);
+  const remove = useRemoveQuotaIncrease(id);
 
   const rows = query.data?.limits.data ?? [];
   const columns: DataTableColumn<QuotaRow>[] = [
-    { key: 'type', header: 'Type', render: (limit) => limit.type_label },
-    { key: 'amount', header: 'Amount', render: (limit) => limit.amount },
-    { key: 'created', header: 'Created', render: (limit) => limit.created_at },
+    { key: 'type', header: t('admin.therapist_details.type'), render: (limit) => limit.type_label },
+    { key: 'amount', header: t('admin.therapist_details.amount'), render: (limit) => limit.amount },
+    { key: 'created', header: t('admin.therapist_details.created'), render: (limit) => limit.created_at },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('admin.therapist_details.actions'),
       render: (limit) => (
         <Button type="button" variant="danger" size="sm" aria-label={t('admin.therapist_details.remove')} icon={<Icon icon={Trash2Icon} size="md" />} onClick={() => setPending({ id: limit.id, label: limit.amount })} />
       ),
@@ -428,7 +322,7 @@ function QuotaPanel({ id, row }: { id: string; row: Detail }) {
 
       <Card
         title={t('admin.therapist_details.patient_quota')}
-        subtitle="Manually increase the therapist's patient limit. Each addition is recorded in the quota history below."
+        subtitle={t('admin.therapist_details.manually_increase_the_therapist_s_patient_limit_each')}
         actions={<Button type="button" variant="secondary" onClick={() => setOpen(true)}>{t('admin.therapist_details.add_patients')}</Button>}
       >
         <div className="flex flex-col gap-3">
@@ -454,17 +348,17 @@ function QuotaPanel({ id, row }: { id: string; row: Detail }) {
         </div>
       </Card>
 
-      <QuotaModal id={id} open={open} onClose={() => setOpen(false)} onDone={() => void queryClient.invalidateQueries({ queryKey: queryKeys.admin.therapist(id) })} />
+      <QuotaModal id={id} open={open} onClose={() => setOpen(false)} />
       <ConfirmModal
         title={t('admin.therapist_details.remove_quota_increase')}
         dialogId="remove-quota-increase"
         open={pending !== null}
         locked={remove.isPending}
         onClose={() => setPending(null)}
-        onConfirm={() => pending && remove.mutate(pending.id)}
-        confirmLabel="Remove"
+        onConfirm={() => { if (pending) remove.mutate(pending.id, { onSuccess: () => setPending(null) }); }}
+        confirmLabel={t('admin.therapist_details.remove')}
         busy={remove.isPending}
-        busyLabel="Removing…"
+        busyLabel={t('admin.therapist_details.removing')}
         confirmDisabled={remove.isPending}
         variant="alert"
       >
@@ -474,29 +368,23 @@ function QuotaPanel({ id, row }: { id: string; row: Detail }) {
   );
 }
 
-function ActivityPanel({ id, row }: { id: string; row: Detail }) {
+function ActivityPanel({ id, row }: { id: string; row: TherapistDetail }) {
   const [period, setPeriod] = useState('monthly');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [applied, setApplied] = useState({ from: '', to: '' });
-  const query = useQuery({
-    queryKey: queryKeys.admin.therapistActivity(id, period, applied.from, applied.to),
-    queryFn: async () =>
-      (await api.get<{ data: { activation: number; reminders: number; total: number; period_label: string } }>(`/admin/therapists/${encodeURIComponent(id)}/activity`, {
-        params: { period, from: applied.from || undefined, to: applied.to || undefined },
-      })).data.data,
-  });
+  const query = useTherapistActivity(id, period, applied);
 
   const periodValue = applied.from !== '' && applied.to !== '' ? 'custom' : period;
 
   return (
-    <Card title={t('admin.therapist_details.whatsapp_usage')} subtitle="Patient-facing activation links and appointment reminders sent on behalf of this therapist.">
+    <Card title={t('admin.therapist_details.whatsapp_usage')} subtitle={t('admin.therapist_details.patient_facing_activation_links_and_appointment_reminders_sent')}>
       <div className="flex flex-col gap-4">
-        <p>{query.data?.period_label ?? 'This month'}</p>
+        <p>{query.data?.period_label ?? t('admin.therapist_details.this_month')}</p>
         <DescriptionList
           items={[
-            { label: 'Reminder timing', value: row.reminder_mode_label },
-            ...(row.reminder_mode === 'fixed_time' ? [{ label: 'Reminder time', value: row.reminder_time_label || '—' }] : []),
+            { label: t('admin.therapist_details.reminder_timing'), value: row.reminder_mode_label },
+            ...(row.reminder_mode === 'fixed_time' ? [{ label: t('admin.therapist_details.reminder_time'), value: row.reminder_time_label || '—' }] : []),
           ]}
         />
         <PeriodPicker
@@ -512,10 +400,10 @@ function ActivityPanel({ id, row }: { id: string; row: Detail }) {
             setTo('');
           }}
           options={[
-            { value: 'daily', label: 'Day' },
-            { value: 'weekly', label: 'Week' },
-            { value: 'monthly', label: 'Month' },
-            { value: 'yearly', label: 'Year' },
+            { value: 'daily', label: t('admin.therapist_details.day') },
+            { value: 'weekly', label: t('admin.therapist_details.week') },
+            { value: 'monthly', label: t('admin.therapist_details.month') },
+            { value: 'yearly', label: t('admin.therapist_details.year') },
           ]}
           custom={(
             <div className="flex flex-wrap items-end gap-3">
@@ -543,30 +431,20 @@ function ActivityPanel({ id, row }: { id: string; row: Detail }) {
   );
 }
 
-function EditModal({ id, row, open, onClose }: { id: string; row: Detail; open: boolean; onClose: () => void }) {
-  const queryClient = useQueryClient();
+function EditModal({ id, row, open, onClose }: { id: string; row: TherapistDetail; open: boolean; onClose: () => void }) {
   const [fields, setFields] = useState({ ...row.edit, password: '', password_confirmation: '' });
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [synced, setSynced] = useState<{ open: boolean; row: Detail } | null>(null);
+  const [synced, setSynced] = useState<{ open: boolean; row: TherapistDetail } | null>(null);
   if (synced === null || synced.open !== open || synced.row !== row) {
     setSynced({ open, row });
     if (open) setFields({ ...row.edit, password: '', password_confirmation: '' });
   }
-  const countries = useQuery({
-    queryKey: queryKeys.admin.therapistOptions,
-    enabled: open,
-    queryFn: async () => (await api.get<{ data: { phone_countries: PhoneCountryOption[] } }>('/admin/therapists/options')).data.data.phone_countries,
-  });
-  const save = useMutation({
-    mutationFn: async () => api.put(`/admin/therapists/${encodeURIComponent(id)}`, fields),
-    onSuccess: () => {
-      toast({ title: 'Therapist updated successfully', status: 'success' });
-      setErrors({});
-      onClose();
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.therapist(id) });
-    },
-    onError: (error) => setErrors(axiosFieldErrors(error)),
-  });
+  const options = useTherapistFormOptions(open);
+  const save = useUpdateTherapist(id);
+  const errors = save.fieldErrors;
+  const close = () => {
+    save.reset();
+    onClose();
+  };
 
   return (
     <FormModal
@@ -575,10 +453,10 @@ function EditModal({ id, row, open, onClose }: { id: string; row: Detail; open: 
       open={open}
       locked={save.isPending}
       busy={save.isPending}
-      busyLabel="Saving…"
-      submitLabel="Save changes"
-      onClose={onClose}
-      onSubmit={() => save.mutate()}
+      busyLabel={t('admin.therapist_details.saving')}
+      submitLabel={t('admin.therapist_details.save_changes')}
+      onClose={close}
+      onSubmit={() => save.mutate(fields, { onSuccess: onClose })}
     >
       <div className="grid gap-3 md:grid-cols-2">
         <Field id="et-first-name" label={t('admin.therapist_details.first_name')} required error={errors.first_name}>
@@ -590,11 +468,11 @@ function EditModal({ id, row, open, onClose }: { id: string; row: Detail; open: 
         <Field id="et-email" label={t('admin.therapist_details.email')} error={errors.email}>
           <Input id="et-email" type="email" value={fields.email} onChange={(event) => setFields({ ...fields, email: event.target.value })} />
         </Field>
-        {countries.isError && countries.data === undefined ? (
-          <ErrorState size="compact" onRetry={() => void countries.refetch()} retrying={countries.isFetching} />
+        {options.isError && options.data === undefined ? (
+          <ErrorState size="compact" onRetry={() => void options.refetch()} retrying={options.isFetching} />
         ) : (
           <Field id="et-phone" label={t('admin.therapist_details.phone')} required error={errors.phone}>
-            <PhoneCountryInput id="et-phone" options={countries.data ?? []} value={fields.phone} onChange={(phone) => setFields({ ...fields, phone })} blurSync error={errors.phone} />
+            <PhoneCountryInput id="et-phone" options={options.data?.phone_countries ?? []} value={fields.phone} onChange={(phone) => setFields({ ...fields, phone })} blurSync error={errors.phone} />
           </Field>
         )}
         <Field id="et-license" label={t('admin.therapist_details.license_number')}>
@@ -614,26 +492,19 @@ function EditModal({ id, row, open, onClose }: { id: string; row: Detail; open: 
   );
 }
 
-function PlanModal({ id, open, onClose, onDone }: { id: string; open: boolean; onClose: () => void; onDone: () => void }) {
+function PlanModal({ id, open, onClose }: { id: string; open: boolean; onClose: () => void }) {
   const [tierId, setTierId] = useState('');
   const [duration, setDuration] = useState('');
   const [extra, setExtra] = useState('');
-  const options = useQuery({
-    queryKey: queryKeys.admin.therapistOptions,
-    enabled: open,
-    queryFn: async () => (await api.get<{ data: { plans: Array<{ id: string; name: string; durations: number[]; duration_days: number | null }> } }>('/admin/therapists/options')).data.data.plans,
-  });
-  const save = useMutation({
-    mutationFn: async () => api.post(`/admin/therapists/${encodeURIComponent(id)}/subscriptions`, { plan_id: tierId, duration_months: duration, extra_days: extra, include_discount: '0' }),
-    onSuccess: (response) => {
-      const failed = (response.data as { data?: { extra_days_failed?: boolean } }).data?.extra_days_failed;
-      toast({ title: failed ? 'Subscription assigned, but extra days failed' : 'Subscription assigned successfully', status: failed ? 'warning' : 'success' });
+  const options = useTherapistFormOptions(open);
+  const save = useAssignTherapistPlan(id);
+  const submit = () => save.mutate({ plan_id: tierId, duration_months: duration, extra_days: extra }, {
+    onSuccess: (result) => {
+      if (result.data.extra_days_failed) toast({ title: t('admin.therapist_details.subscription_assigned_but_extra_days_failed'), status: 'warning' });
       onClose();
-      onDone();
     },
-    onError: (error) => toast({ title: 'Could not assign the subscription', body: axiosMessage(error), status: 'danger' }),
   });
-  const tier = options.data?.find((item) => item.id === tierId);
+  const tier = options.data?.plans.find((item) => item.id === tierId);
 
   return (
     <FormModal
@@ -642,9 +513,9 @@ function PlanModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
       open={open}
       locked={save.isPending}
       busy={save.isPending}
-      submitLabel="Assign plan"
+      submitLabel={t('admin.therapist_details.assign_plan')}
       onClose={onClose}
-      onSubmit={() => save.mutate()}
+      onSubmit={submit}
     >
       <div className="flex flex-col gap-3">
         {options.isError && options.data === undefined ? (
@@ -653,7 +524,7 @@ function PlanModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
           <Field id="assign-tier-id" label={t('admin.therapist_details.plan')} required>
             <Select id="assign-tier-id" required value={tierId} onChange={(event) => setTierId(event.target.value)}>
               <option value="">{t('admin.therapist_details.select_a_plan')}</option>
-              {(options.data ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              {(options.data?.plans ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </Select>
           </Field>
         )}
@@ -672,16 +543,12 @@ function PlanModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
   );
 }
 
-function DaysModal({ id, open, onClose, onDone }: { id: string; open: boolean; onClose: () => void; onDone: () => void }) {
+function DaysModal({ id, open, onClose }: { id: string; open: boolean; onClose: () => void }) {
   const [days, setDays] = useState('');
   const [notes, setNotes] = useState('');
-  const save = useMutation({
-    mutationFn: async () => api.post(`/admin/therapists/${encodeURIComponent(id)}/subscription-days`, { days, notes }),
-    onSuccess: () => { toast({ title: 'Subscription days added successfully', status: 'success' }); onClose(); onDone(); },
-    onError: (error) => toast({ title: 'Could not add subscription days', body: axiosMessage(error), status: 'danger' }),
-  });
+  const save = useAddTherapistDays(id);
   return (
-    <FormModal title={t('admin.therapist_details.add_days')} dialogId="add-sub-days" open={open} locked={save.isPending} busy={save.isPending} submitLabel="Add days" onClose={onClose} onSubmit={() => save.mutate()}>
+    <FormModal title={t('admin.therapist_details.add_days')} dialogId="add-sub-days" open={open} locked={save.isPending} busy={save.isPending} submitLabel={t('admin.therapist_details.add_days')} onClose={onClose} onSubmit={() => save.mutate({ days, notes }, { onSuccess: onClose })}>
       <div className="flex flex-col gap-3">
         <Field id="manual-days" label={t('admin.therapist_details.days_2')} required>
           <Input id="manual-days" required value={days} onChange={(event) => setDays(event.target.value)} />
@@ -694,15 +561,11 @@ function DaysModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
   );
 }
 
-function GiftModal({ id, open, onClose, onDone }: { id: string; open: boolean; onClose: () => void; onDone: () => void }) {
+function GiftModal({ id, open, onClose }: { id: string; open: boolean; onClose: () => void }) {
   const [notes, setNotes] = useState('');
-  const save = useMutation({
-    mutationFn: async () => api.post(`/admin/therapists/${encodeURIComponent(id)}/referral-gift`, { notes }),
-    onSuccess: () => { toast({ title: 'Referral gift sent successfully', status: 'success' }); onClose(); onDone(); },
-    onError: (error) => toast({ title: 'Could not send the referral gift', body: axiosMessage(error), status: 'danger' }),
-  });
+  const save = useSendReferralGift(id);
   return (
-    <FormModal title={t('admin.therapist_details.referral_gift')} dialogId="referral-gift" open={open} locked={save.isPending} busy={save.isPending} submitLabel="Send gift" onClose={onClose} onSubmit={() => save.mutate()}>
+    <FormModal title={t('admin.therapist_details.referral_gift')} dialogId="referral-gift" open={open} locked={save.isPending} busy={save.isPending} submitLabel={t('admin.therapist_details.send_gift')} onClose={onClose} onSubmit={() => save.mutate({ notes }, { onSuccess: onClose })}>
       <Field id="gift-notes" label={t('admin.therapist_details.notes')}>
         <Textarea id="gift-notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
       </Field>
@@ -710,16 +573,12 @@ function GiftModal({ id, open, onClose, onDone }: { id: string; open: boolean; o
   );
 }
 
-function QuotaModal({ id, open, onClose, onDone }: { id: string; open: boolean; onClose: () => void; onDone: () => void }) {
+function QuotaModal({ id, open, onClose }: { id: string; open: boolean; onClose: () => void }) {
   const [nb, setNb] = useState('');
   const [note, setNote] = useState('');
-  const save = useMutation({
-    mutationFn: async () => api.post(`/admin/therapists/${encodeURIComponent(id)}/quota`, { type: 'patients', nb, note }),
-    onSuccess: () => { toast({ title: 'Quota increase recorded', status: 'success' }); onClose(); onDone(); },
-    onError: (error) => toast({ title: 'Could not add the quota increase', body: axiosMessage(error), status: 'danger' }),
-  });
+  const save = useAddQuotaIncrease(id);
   return (
-    <FormModal title={t('admin.therapist_details.add_patients')} dialogId="add-quota" open={open} locked={save.isPending} busy={save.isPending} submitLabel="Add patients" onClose={onClose} onSubmit={() => save.mutate()}>
+    <FormModal title={t('admin.therapist_details.add_patients')} dialogId="add-quota" open={open} locked={save.isPending} busy={save.isPending} submitLabel={t('admin.therapist_details.add_patients')} onClose={onClose} onSubmit={() => save.mutate({ nb, note }, { onSuccess: onClose })}>
       <div className="flex flex-col gap-3">
         <Field id="quota-nb" label={t('admin.therapist_details.patients')} required>
           <Input id="quota-nb" required value={nb} onChange={(event) => setNb(event.target.value)} />

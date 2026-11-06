@@ -101,13 +101,13 @@ export function IncomeStatementPage() {
     <Page>
       <PageHeader
         title={t('physio.income_statement_page.income_statement')}
-        subtitle="Track income, expenses, and profitability over time."
-        actions={<Button variant="secondary" onClick={() => void exportPdf()} busy={exporting} busyLabel="Queuing…">{t('physio.income_statement_page.export_pdf')}</Button>}
+        subtitle={t('physio.income_statement_page.track_income_expenses_and_profitability_over_time')}
+        actions={<Button variant="secondary" onClick={() => void exportPdf()} busy={exporting} busyLabel={t('physio.income_statement_page.queuing')}>{t('physio.income_statement_page.export_pdf')}</Button>}
       />
       <SegmentedControl
         label={t('physio.income_statement_page.income_statement_sections')}
         value={view}
-        options={[{ value: 'sessions', label: 'Sessions' }, { value: 'accounting', label: 'Accounting' }, { value: 'analytics', label: 'Analytics' }]}
+        options={[{ value: 'sessions', label: t('physio.income_statement_page.sessions') }, { value: 'accounting', label: t('physio.income_statement_page.accounting') }, { value: 'analytics', label: t('physio.income_statement_page.analytics') }]}
         onChange={setView}
       />
       <PeriodPicker
@@ -132,7 +132,7 @@ export function IncomeStatementPage() {
           <StatGrid>
             <StatCard label={t('physio.income_statement_page.total_revenue')} value={data?.statement.revenue ?? '—'} tone="success" />
             <StatCard label={t('physio.income_statement_page.total_expenses')} value={data?.statement.expenses ?? '—'} tone="warning" />
-            <StatCard label={t('physio.income_statement_page.net_profit')} value={data?.statement.profit ?? '—'} delta={`${data?.statement.marginPercent ?? 0}% margin`} tone={(data?.statement.netProfit ?? 0) >= 0 ? 'success' : 'danger'} />
+            <StatCard label={t('physio.income_statement_page.net_profit')} value={data?.statement.profit ?? '—'} delta={t('physio.income_statement_page.value_margin', { value: data?.statement.marginPercent ?? 0 })} tone={(data?.statement.netProfit ?? 0) >= 0 ? 'success' : 'danger'} />
           </StatGrid>
           <div className="grid gap-4 lg:grid-cols-2">
             <ChartCard title={t('physio.income_statement_page.revenue_vs_expenses')}>
@@ -147,10 +147,10 @@ export function IncomeStatementPage() {
       {view === 'sessions' && !loadFailed ? (
         <DataTable
           columns={[
-            { key: 'date', header: 'Date' },
-            { key: 'description', header: 'Description', render: (row) => row.category ? `${row.description} · ${row.category}` : row.description },
-            { key: 'credit', header: 'Credit (income)', align: 'end', render: (row) => row.type === 'income' ? `+${row.amount}` : '—' },
-            { key: 'debit', header: 'Debit (expense)', align: 'end', render: (row) => row.type === 'expense' ? `-${row.amount}` : '—' },
+            { key: 'date', header: t('physio.income_statement_page.date') },
+            { key: 'description', header: t('physio.income_statement_page.description'), render: (row) => row.category ? `${row.description} · ${row.category}` : row.description },
+            { key: 'credit', header: t('physio.income_statement_page.credit_income'), align: 'end', render: (row) => row.type === 'income' ? `+${row.amount}` : '—' },
+            { key: 'debit', header: t('physio.income_statement_page.debit_expense'), align: 'end', render: (row) => row.type === 'expense' ? `-${row.amount}` : '—' },
           ]}
           rows={data?.transactions.rows ?? []}
           rowKey={(row) => row.id}

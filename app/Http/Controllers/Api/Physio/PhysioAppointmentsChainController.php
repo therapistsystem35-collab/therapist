@@ -18,10 +18,9 @@ use App\Domains\Appointments\Support\AppointmentBookingComposer;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\AppointmentReminderEligibility;
 use App\Domains\Appointments\Support\TherapistTimezone;
-use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Services\TherapistLocationService;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -35,8 +34,7 @@ use Illuminate\Validation\ValidationException;
 final class PhysioAppointmentsChainController
 {
     public function __construct(
-        private readonly PatientService $patients,
-        private readonly PhysioCaseSessionGuard $guard,
+        private readonly PhysioRecords $records,
         private readonly AppointmentRepository $appointments,
         private readonly AppointmentService $appointmentService,
         private readonly CreateAppointmentAction $create,
@@ -46,12 +44,12 @@ final class PhysioAppointmentsChainController
 
     public function show(string $patient): JsonResponse
     {
-        return response()->json($this->payload($this->patient($patient)));
+        return response()->json($this->payload($this->records->patient($patient)));
     }
 
     public function store(Request $request, string $patient): JsonResponse
     {
-        $record = $this->patient($patient);
+        $record = $this->records->patient($patient);
         abort_unless(auth()->user()?->can('create', AppointmentSchedule::class) ?? false, 403);
 
         $locations = $this->clinicLocations();
@@ -120,7 +118,7 @@ final class PhysioAppointmentsChainController
 
     public function destroy(string $patient, string $appointment): JsonResponse
     {
-        $record = $this->patient($patient);
+        $record = $this->records->patient($patient);
         $row = AppointmentSchedule::query()->find(EncryptedId::decode($appointment));
         abort_if($row === null, 404);
         abort_unless((int) $row->patient_id === (int) $record->id, 403);
@@ -217,20 +215,6 @@ final class PhysioAppointmentsChainController
             'durations' => AppointmentBookingComposer::durationPresetLabels(),
             'types' => AppointmentType::options(),
         ];
-    }
-
-    private function patient(string $encrypted): Patient
-    {
-        $id = EncryptedId::decode($encrypted);
-        $therapistId = (int) auth()->id();
-        $this->guard->authorizePatientOwnership($id, $therapistId);
-
-        $patient = $this->patients->findForTherapist($id, $therapistId);
-        abort_if($patient === null, 404);
-        $patient->loadMissing('user');
-        abort_unless(auth()->user()?->can('view', $patient) ?? false, 403);
-
-        return $patient;
     }
 
     /**

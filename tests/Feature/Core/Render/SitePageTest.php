@@ -119,44 +119,6 @@ it('falls back to client rendering when the renderer is down, without caching', 
         ->and(sitePageRenderer()->rendered())->toHaveCount(1);
 });
 
-it('serves a prerendered page with the request nonce in place of the placeholder', function (): void {
-    $path = public_path('build/site/en/marketing.s4-static-test.html');
-    @mkdir(dirname($path), 0775, true);
-    file_put_contents($path, '<!DOCTYPE html><html><head><meta name="csp-nonce" content="__CSP_NONCE__"><script nonce="__CSP_NONCE__" type="module" src="/build/x.js"></script></head><body><div id="root"><h1>Static</h1></div></body></html>');
-
-    try {
-        Route::middleware('web')->get('/_test/site-static', fn () => SitePage::static('marketing.s4-static-test'));
-
-        $html = (string) $this->get('/_test/site-static')->assertOk()->getContent();
-
-        expect($html)->not->toContain('__CSP_NONCE__')
-            ->and($html)->toContain('<h1>Static</h1>')
-            ->and(preg_match('#<script nonce="([^"]+)"#', $html, $match))->toBe(1)
-            ->and($html)->toContain('<meta name="csp-nonce" content="'.$match[1].'">');
-
-        sitePageRenderer()->assertNothingRendered();
-    } finally {
-        @unlink($path);
-    }
-});
-
-it('renders a static page on request when there is no build', function (): void {
-    Route::middleware('web')->get('/_test/site-unbuilt', fn () => SitePage::static('marketing.s4-unbuilt', fn (): array => ['heading' => 'Live']));
-
-    $response = $this->get('/_test/site-unbuilt')->assertOk();
-
-    expect(spaDocumentBootstrap($response)['document']['site']['ssr'])->toBeTrue();
-    sitePageRenderer()->assertRendered('marketing.s4-unbuilt', fn (array $props): bool => $props === ['heading' => 'Live']);
-});
-
-it('refuses a static page name that could leave the build directory', function (): void {
-    Route::middleware('web')->get('/_test/site-escape', fn () => SitePage::static('../../.env'));
-
-    $this->withoutExceptionHandling();
-
-    expect(fn () => $this->get('/_test/site-escape'))->toThrow(InvalidArgumentException::class);
-});
-
 it('never caches for a signed-in visitor or a non-200 page', function (): void {
     $this->actingAs(User::factory()->create());
     $this->get('/_test/site/en')->assertOk();

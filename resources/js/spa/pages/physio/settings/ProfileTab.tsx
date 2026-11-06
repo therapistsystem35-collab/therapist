@@ -23,7 +23,7 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
     mutationFn: async () => api.put('/physio/settings/profile', profile),
     onSuccess: async () => {
       setErrors({});
-      toast({ title: 'Profile saved successfully', status: 'success' });
+      toast({ title: t('physio.settings_profile_tab.profile_saved_successfully'), status: 'success' });
       await client.invalidateQueries({ queryKey: queryKeys.physio.settings });
     },
     onError: (error) => setErrors(axiosFieldErrors(error)),
@@ -35,19 +35,19 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
       return api.post('/physio/settings/photo', body);
     },
     onSuccess: async () => {
-      toast({ title: 'Photo saved', status: 'success' });
+      toast({ title: t('physio.settings_profile_tab.photo_saved'), status: 'success' });
       await client.invalidateQueries({ queryKey: queryKeys.physio.settings });
     },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Photo save failed', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.settings_profile_tab.photo_save_failed'), status: 'danger' }),
   });
   const removePhoto = useMutation({
     mutationFn: async () => api.delete('/physio/settings/photo'),
     onSuccess: async () => {
       setRemoveOpen(false);
-      toast({ title: 'Photo removed', status: 'success' });
+      toast({ title: t('physio.settings_profile_tab.photo_removed'), status: 'success' });
       await client.invalidateQueries({ queryKey: queryKeys.physio.settings });
     },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Could not remove the photo', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.settings_profile_tab.could_not_remove_the_photo'), status: 'danger' }),
   });
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -70,7 +70,7 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
             <div>
               <div>
                 <label>
-                  <span>{photo.isPending ? 'Saving…' : payload.photo_url ? 'Change photo' : 'Upload photo'}</span>
+                  <span>{photo.isPending ? t('physio.settings_profile_tab.saving') : payload.photo_url ? t('physio.settings_profile_tab.change_photo') : t('physio.settings_profile_tab.upload_photo')}</span>
                   <Input id="pph-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) photo.mutate(file); event.target.value = ''; }} />
                 </label>
                 {payload.photo_url && (
@@ -116,7 +116,7 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
           </div>
         </div>
         <div>
-          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_profile_tab.save_changes')}</Button>
+          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('physio.settings_profile_tab.saving')}>{t('physio.settings_profile_tab.save_changes')}</Button>
         </div>
       </form>
       <ConfirmModal

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\CompanyExpenses\Repositories;
 
 use App\Domains\CompanyExpenses\Models\ExpenseCategory;
-use App\Domains\CompanyExpenses\Repositories\Contracts\IExpenseCategoryRepository;
 use Illuminate\Support\Collection;
 
-final class ExpenseCategoryRepository implements IExpenseCategoryRepository
+final class ExpenseCategoryRepository
 {
+    /** @return Collection<int, ExpenseCategory> */
     public function listActive(): Collection
     {
         return ExpenseCategory::query()
@@ -18,6 +18,7 @@ final class ExpenseCategoryRepository implements IExpenseCategoryRepository
             ->get();
     }
 
+    /** @return Collection<int, ExpenseCategory> */
     public function listAllOrdered(): Collection
     {
         return ExpenseCategory::query()
@@ -46,11 +47,17 @@ final class ExpenseCategoryRepository implements IExpenseCategoryRepository
         return $query->exists();
     }
 
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
     public function create(array $attributes): ExpenseCategory
     {
         return ExpenseCategory::query()->create($attributes);
     }
 
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
     public function update(ExpenseCategory $category, array $attributes): ExpenseCategory
     {
         $category->fill($attributes);

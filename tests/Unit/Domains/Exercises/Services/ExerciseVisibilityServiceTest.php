@@ -11,10 +11,10 @@ use App\Domains\Exercises\DTO\SetDefaultLibraryModeData;
 use App\Domains\Exercises\DTO\SetExerciseVisibilityData;
 use App\Domains\Exercises\DTO\SetExerciseVisibilityForFilterData;
 use App\Domains\Exercises\DTO\SetExerciseVisibilityForManyData;
-use App\Domains\Exercises\Interface\Services\IExerciseVisibilityService;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\TherapistExerciseVisibility;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
+use App\Domains\Exercises\Services\ExerciseVisibilityService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
@@ -89,7 +89,7 @@ it('never lets an override resurrect an admin-deactivated default', function ():
     TherapistExerciseVisibility::query()->create(['therapist_user_id' => $tid, 'exercise_id' => $adminOff->id, 'is_visible' => true]);
 
     expect(visibilityActiveNames($tid))->toBe([])
-        ->and(app(IExerciseVisibilityService::class)->isAssignable($tid, (int) $adminOff->id))->toBeFalse();
+        ->and(app(ExerciseVisibilityService::class)->isAssignable($tid, (int) $adminOff->id))->toBeFalse();
 
     expect(fn () => visibilitySet($tid, $adminOff, true))->toThrow(AuthorizationException::class);
 });
@@ -110,7 +110,7 @@ it('scopes visibility per therapist and never leaks between therapists', functio
 
     // Bob cannot toggle or assign Alice's private custom exercise.
     expect(fn () => visibilitySet($bob, $aliceCustom, false))->toThrow(AuthorizationException::class)
-        ->and(app(IExerciseVisibilityService::class)->isAssignable($bob, (int) $aliceCustom->id))->toBeFalse()
+        ->and(app(ExerciseVisibilityService::class)->isAssignable($bob, (int) $aliceCustom->id))->toBeFalse()
         ->and(Exercise::query()->whereKey($aliceCustom->id)->value('is_active'))->toBeTrue();
 });
 

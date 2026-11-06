@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Booking\Interface\Services\IBookingLockService;
+use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingTokenService;
 use Illuminate\Support\Facades\DB;
 
@@ -26,7 +26,7 @@ function lockTry(Illuminate\Database\Connection $connection, int $therapistId): 
 }
 
 it('takes the therapist lock so a second session cannot', function (): void {
-    $lock = app(IBookingLockService::class);
+    $lock = app(BookingLockService::class);
     $probe = lockProbeConnection('pgsql_booking_probe');
 
     DB::transaction(function () use ($lock, $probe): void {
@@ -42,7 +42,7 @@ it('takes the therapist lock so a second session cannot', function (): void {
 });
 
 it('releases nothing early: a second session can lock a different therapist at the same time', function (): void {
-    $lock = app(IBookingLockService::class);
+    $lock = app(BookingLockService::class);
     $probe = lockProbeConnection('pgsql_booking_probe');
 
     DB::transaction(function () use ($lock, $probe): void {
@@ -63,7 +63,7 @@ it('refuses to take the lock outside a transaction', function (): void {
     }
 
     try {
-        expect(fn () => app(IBookingLockService::class)->acquireForTherapist(1))->toThrow(LogicException::class);
+        expect(fn () => app(BookingLockService::class)->acquireForTherapist(1))->toThrow(LogicException::class);
     } finally {
         for ($i = 0; $i < $level; $i++) {
             DB::beginTransaction();
@@ -72,7 +72,7 @@ it('refuses to take the lock outside a transaction', function (): void {
 });
 
 it('proves from pg_locks whether this session holds the lock', function (): void {
-    $lock = app(IBookingLockService::class);
+    $lock = app(BookingLockService::class);
 
     DB::transaction(function () use ($lock): void {
         expect(fn () => $lock->assertHeldForTherapist(9001))->toThrow(LogicException::class);
@@ -87,7 +87,7 @@ it('proves from pg_locks whether this session holds the lock', function (): void
 });
 
 it('does not mistake a lock held by another session for its own', function (): void {
-    $lock = app(IBookingLockService::class);
+    $lock = app(BookingLockService::class);
     $holder = lockProbeConnection('pgsql_booking_holder');
 
     $holder->beginTransaction();
@@ -124,7 +124,7 @@ it('refuses direct confirm that does not hold the lock', function (): void {
         storedIdempotencyKey: str_repeat('c', 64), manageTokenHash: str_repeat('d', 64), consent: true,
     );
 
-    expect(fn () => DB::transaction(fn () => app(App\Domains\Booking\Interface\Services\IBookingConfirmationService::class)->confirm($input)))
+    expect(fn () => DB::transaction(fn () => app(App\Domains\Booking\Services\BookingConfirmationService::class)->confirm($input)))
         ->toThrow(LogicException::class, 'lock');
 });
 
@@ -137,6 +137,6 @@ it('refuses the accept update path when the therapist lock is not held', functio
         existingRequestId: 77,
     );
 
-    expect(fn () => DB::transaction(fn () => app(App\Domains\Booking\Interface\Services\IBookingConfirmationService::class)->confirm($input)))
+    expect(fn () => DB::transaction(fn () => app(App\Domains\Booking\Services\BookingConfirmationService::class)->confirm($input)))
         ->toThrow(LogicException::class, 'lock');
 });

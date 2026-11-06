@@ -1,7 +1,8 @@
+import { t } from '@/lib/i18n/t';
 export const customDateRangeCopy = {
-  incompleteTitle: 'Incomplete date range',
+  get incompleteTitle() { return t('kit.lib_dates_custom_date_range.incomplete_date_range'); },
   incomplete: 'Set both From and To dates, then click Apply — or use a period pill.',
-  invertedTitle: 'Invalid date range',
+  get invertedTitle() { return t('kit.lib_dates_custom_date_range.invalid_date_range'); },
   inverted: 'From date must be on or before To date.',
 } as const;
 

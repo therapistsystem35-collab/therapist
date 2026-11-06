@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Actions;
 
 use App\Domains\Exercises\DTO\SetDefaultLibraryModeData;
-use App\Domains\Exercises\Interface\Services\IExerciseVisibilityService;
+use App\Domains\Exercises\Services\ExerciseVisibilityService;
 
 final class SetDefaultLibraryModeAction
 {
     public function __construct(
-        private readonly IExerciseVisibilityService $visibilityService,
+        private readonly ExerciseVisibilityService $visibilityService,
     ) {}
 
     /**

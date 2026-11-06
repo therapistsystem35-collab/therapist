@@ -11,7 +11,7 @@ declare(strict_types=1);
 | their CSS inline, and show their message with no script: nginx serves them
 | when PHP or the renderer is down.
 |
-| registry/errors.ts registers them with static: true and hydrate: false (Track D).
+| registry/errors.ts registers them with static: true (Track D).
 |
 */
 

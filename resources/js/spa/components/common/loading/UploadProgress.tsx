@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n/t';
 import type { ReactNode } from 'react';
 import { Progress } from '@/components/ui/progress';
 import { useT } from '@/lib/i18n/I18nProvider';
@@ -16,7 +17,7 @@ export function UploadProgress({
   uploading,
   progress,
   uploadingLabel,
-  successMessage = '✓ File ready to upload',
+  successMessage = t('kit.loading_upload_progress.file_ready_to_upload'),
   showSuccess = true,
   children,
 }: UploadProgressProps) {

@@ -10,7 +10,7 @@ use App\Domains\Booking\DTO\ManageCancelResult;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Events\BookingRequestCancelledByPatient;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
-use App\Domains\Booking\Interface\Services\IBookingLockService;
+use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingManageLinkService;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingRequestExpiry;
@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\DB;
 final class CancelBookingRequestByPatientAction
 {
     public function __construct(
-        private readonly IBookingLockService $lock,
+        private readonly BookingLockService $lock,
         private readonly IBookingRequestRepository $requests,
         private readonly BookingManageLinkService $links,
         private readonly BookingPhoneService $phones,

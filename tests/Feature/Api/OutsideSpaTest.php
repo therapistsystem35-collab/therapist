@@ -50,15 +50,9 @@ it('returns the next booking step as JSON instead of following the redirect', fu
         ->assertJsonPath('redirect', "/book/{$slug}/time");
 });
 
-it('serves the appointment link and error hosts on their real URLs', function (): void {
+it('serves the appointment link hosts on their real URLs', function (): void {
     $code = str_repeat('a', 22);
 
     $this->get('/map/'.$code)->assertNotFound()->assertSee('__theralinkSpa', false);
     $this->get('/contact/'.$code)->assertNotFound()->assertSee('__theralinkSpa', false);
-    $this->get('/errors/404')->assertOk()->assertSee('data-portal="public"', false)->assertDontSee('admin-dashboard', false);
-
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin)->get('/errors/403')->assertOk()->assertSee('admin-dashboard', false);
-
-    $this->get('/errors/418')->assertNotFound();
 });

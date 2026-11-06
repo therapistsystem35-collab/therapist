@@ -4,11 +4,10 @@ import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Host documents: `npm run build` writes
- * bootstrap/ssr/documents/*.html with boot.ts inlined. App\Core\Spa\SpaDocument fills the rest.
+ * The host template: `npm run build` writes bootstrap/ssr/documents/document.html with boot.ts
+ * inlined. App\Core\Spa\SpaDocument fills the rest for every host.
  */
-const DOCUMENTS = ['app', 'auth', 'booking', 'public', 'site'];
-const builtDir = fileURLToPath(new URL('../../../bootstrap/ssr/documents/', import.meta.url));
+const builtPath = fileURLToPath(new URL('../../../bootstrap/ssr/documents/document.html', import.meta.url));
 
 type Boot = {
     spa: Record<string, unknown>;
@@ -25,15 +24,15 @@ function styles(window: ThemeWindow): string {
     return Array.from(window.document.querySelectorAll('style'), (style) => style.textContent ?? '').join('\n');
 }
 
-function built(name: string): string {
-    return readFileSync(`${builtDir}${name}.html`, 'utf8');
+function built(): string {
+    return readFileSync(builtPath, 'utf8');
 }
 
 /** The same fill SpaDocument does, minus the Vite tags. */
-function load(name: string, boot: Boot, prefersDark = false): ThemeWindow {
+function load(boot: Boot, prefersDark = false): ThemeWindow {
     const json = JSON.stringify(boot).replace(/</g, '\\u003C').replace(/>/g, '\\u003E');
     const attributes = `lang="en" data-portal="${boot.document.portal}"${boot.document.theme ? ` data-theme="${boot.document.theme}"` : ''}`;
-    const html = built(name)
+    const html = built()
         .replace('<!--app-html-attrs-->', attributes)
         .replace('<!--app-body-attrs-->', '')
         .replace('<!--app-head-->', '<link rel="icon" href="/favicon.ico">')
@@ -56,10 +55,10 @@ function load(name: string, boot: Boot, prefersDark = false): ThemeWindow {
 const favicons = { light: '/Images/black icon.png', dark: '/Images/white icon.png' };
 
 describe('host documents', () => {
-    it.each(DOCUMENTS)('%s.html is built with boot.ts inlined and keeps the PHP placeholders', (name) => {
-        expect(existsSync(`${builtDir}${name}.html`)).toBe(true);
+    it('document.html is built with boot.ts inlined and keeps the PHP placeholders', () => {
+        expect(existsSync(builtPath)).toBe(true);
 
-        const html = built(name);
+        const html = built();
 
         expect(html).not.toContain('<!--app-boot-->');
         expect(html).toContain('__theralinkSpa');
@@ -70,7 +69,7 @@ describe('host documents', () => {
     });
 
     it('boots the physio theme, its critical styles and the css gate', () => {
-        const window = load('app', { spa: { panel: 'physio' }, document: { portal: 'physio', theme: 'dark', favicons } });
+        const window = load({ spa: { panel: 'physio' }, document: { portal: 'physio', theme: 'dark', favicons } });
         const root = window.document.documentElement;
 
         expect(window.__theralinkSpa).toEqual({ panel: 'physio' });
@@ -86,7 +85,7 @@ describe('host documents', () => {
     });
 
     it('boots the patient theme from a system preference', () => {
-        const window = load('app', { spa: { panel: 'patient' }, document: { portal: 'patient', theme: 'system', favicons } }, true);
+        const window = load({ spa: { panel: 'patient' }, document: { portal: 'patient', theme: 'system', favicons } }, true);
 
         expect(window.document.documentElement.getAttribute('data-theme')).toBe('dark');
         expect(window.theralinkPatientTheme?.getPreference()).toBe('system');
@@ -95,7 +94,7 @@ describe('host documents', () => {
     });
 
     it('boots the admin panel with the css gate only', () => {
-        const window = load('app', { spa: { panel: 'admin' }, document: { portal: 'admin', theme: 'light' } });
+        const window = load({ spa: { panel: 'admin' }, document: { portal: 'admin', theme: 'light' } });
 
         expect(window.document.documentElement.getAttribute('data-theme')).toBe('light');
         expect(window.document.documentElement.classList.contains('tl-css-pending')).toBe(true);
@@ -104,7 +103,7 @@ describe('host documents', () => {
     });
 
     it('sets only the spa config on the auth document', () => {
-        const window = load('auth', { spa: { panel: null, login: { error: '</script>' } }, document: { portal: 'auth', theme: null, loopbackRedirect: true } });
+        const window = load({ spa: { panel: null, login: { error: '</script>' } }, document: { portal: 'auth', theme: null, loopbackRedirect: true } });
 
         expect(window.__theralinkSpa).toEqual({ panel: null, login: { error: '</script>' } });
         expect(window.document.documentElement.classList.contains('tl-css-pending')).toBe(false);

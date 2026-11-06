@@ -34,6 +34,13 @@ const STATUS_LINKS: Record<string, string> = {
   subscription_ended: '/physio-dashboard/subscription',
 };
 
+function blockStartKey(kind: string): string {
+  if (kind === 'range') return 'physio.booking_block.block_first_day';
+  if (kind === 'partial') return 'physio.booking_block.blocks_start_date';
+
+  return 'physio.booking_block.block_date';
+}
+
 export function BookingPanel() {
   const booking = useQuery({
     queryKey: queryKeys.physio.settingsBooking,
@@ -55,17 +62,17 @@ export function BookingPanel() {
   const save = useMutation({
     mutationFn: async () => api.put('/physio/settings/booking', { form: form?.form, locations: form?.locations, hours: form?.hours }),
     onSuccess: async () => {
-      toast({ title: 'Booking settings saved', status: 'success' });
+      toast({ title: t('physio.settings_booking_tab.booking_settings_saved'), status: 'success' });
       await client.invalidateQueries({ queryKey: queryKeys.physio.settingsBooking });
     },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Could not save booking settings', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.settings_booking_tab.could_not_save_booking_settings'), status: 'danger' }),
   });
   const reset = useMutation({
     mutationFn: async () => api.post<{ data: { url: string; display: string } }>('/physio/settings/booking/link/reset'),
     onSuccess: async (response) => {
       setResetOpen(false);
       setForm((current) => current ? { ...current, link: response.data.data } : current);
-      toast({ title: 'Booking link reset', status: 'success' });
+      toast({ title: t('physio.settings_booking_tab.booking_link_reset'), status: 'success' });
     },
   });
   const closeBlock = () => {
@@ -80,7 +87,7 @@ export function BookingPanel() {
       toast({ title: t('physio.booking_block.block_added'), status: 'success' });
       await client.invalidateQueries({ queryKey: queryKeys.physio.settingsBooking });
     },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Could not add time off', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.settings_booking_tab.could_not_add_time_off'), status: 'danger' }),
   });
   const previewBlock = useMutation({
     mutationFn: async () => (await api.post<{ data: BlockPreview }>('/physio/settings/booking/blocks/preview', blockForm)).data.data,
@@ -91,7 +98,7 @@ export function BookingPanel() {
       }
       setBlockPreview(preview);
     },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Could not add time off', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.settings_booking_tab.could_not_add_time_off'), status: 'danger' }),
   });
   const rejectAll = useMutation({
     mutationFn: async () => (await api.post<{ rejected: number }>('/physio/settings/booking/blocks/reject-all', blockForm)).data,
@@ -107,10 +114,10 @@ export function BookingPanel() {
     mutationFn: async (id: string) => api.delete(`/physio/settings/booking/blocks/${id}`),
     onSuccess: async () => {
       setRemovingBlock(null);
-      toast({ title: 'Time off removed', status: 'success' });
+      toast({ title: t('physio.settings_booking_tab.time_off_removed'), status: 'success' });
       await client.invalidateQueries({ queryKey: queryKeys.physio.settingsBooking });
     },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Could not remove time off', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.settings_booking_tab.could_not_remove_time_off'), status: 'danger' }),
   });
 
   if (!form) return booking.isError ? <ErrorState size="compact" onRetry={() => void booking.refetch()} retrying={booking.isFetching} /> : null;
@@ -142,7 +149,7 @@ export function BookingPanel() {
         <div>
           <span dir="ltr"><span>{form.link.display}</span></span>
           <div>
-            <Button variant="secondary" type="button" onClick={() => { void navigator.clipboard.writeText(form.link.url); setCopied(true); window.setTimeout(() => setCopied(false), 2000); }}>{copied ? 'Copied' : 'Copy'}</Button>
+            <Button variant="secondary" type="button" onClick={() => { void navigator.clipboard.writeText(form.link.url); setCopied(true); window.setTimeout(() => setCopied(false), 2000); }}>{copied ? t('physio.settings_booking_tab.copied') : t('physio.settings_booking_tab.copy')}</Button>
             <a href={form.link.url} target="_blank" rel="noopener noreferrer">{t('physio.settings_booking_tab.open')}</a>
             <Button variant="secondary" type="button" onClick={() => setResetOpen(true)}>{t('physio.settings_booking_tab.reset_link')}</Button>
             <a href="/api/physio/settings/booking/qr?format=png">{t('physio.settings_booking_tab.png')}</a>
@@ -207,9 +214,9 @@ export function BookingPanel() {
         </ul>
       </div>
       <div id="booking-savebar">
-        <Button variant="primary" type="button" disabled={save.isPending} onClick={() => save.mutate()} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_booking_tab.save_changes')}</Button>
+        <Button variant="primary" type="button" disabled={save.isPending} onClick={() => save.mutate()} busy={save.isPending} busyLabel={t('physio.settings_booking_tab.saving')}>{t('physio.settings_booking_tab.save_changes')}</Button>
       </div>
-      <ConfirmModal title={t('physio.settings_booking_tab.reset_booking_link')} subtitle="The current link will stop working." variant="alert" dialogId="booking-reset" open={resetOpen} onClose={() => setResetOpen(false)}  onConfirm={() => reset.mutate()} confirmLabel="Reset link" busy={reset.isPending} busyLabel="Resetting…" confirmDisabled={reset.isPending} />
+      <ConfirmModal title={t('physio.settings_booking_tab.reset_booking_link')} subtitle={t('physio.settings_booking_tab.the_current_link_will_stop_working')} variant="alert" dialogId="booking-reset" open={resetOpen} onClose={() => setResetOpen(false)}  onConfirm={() => reset.mutate()} confirmLabel={t('physio.settings_booking_tab.reset_link')} busy={reset.isPending} busyLabel={t('physio.settings_booking_tab.resetting')} confirmDisabled={reset.isPending} />
       <ConfirmModal
         title={t('physio.settings_booking_tab.remove_time_off')}
         dialogId="booking-block-remove"
@@ -245,7 +252,7 @@ export function BookingPanel() {
                 {form.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
               </Select>
             </Field>
-            <Field id="block-start" label={t(blockForm.kind === 'range' ? 'physio.booking_block.block_first_day' : blockForm.kind === 'partial' ? 'physio.booking_block.blocks_start_date' : 'physio.booking_block.block_date')} required>
+            <Field id="block-start" label={t(blockStartKey(blockForm.kind))} required>
               <DatePicker id="block-start" required value={blockForm.start_date} onChange={(value) => setBlockForm({ ...blockForm, start_date: value })} />
             </Field>
             {blockForm.kind === 'partial' ? (
@@ -290,7 +297,7 @@ export function BookingPanel() {
               </div>
             </div>
           ) : (
-            <div><Button variant="primary" type="submit" disabled={blockBusy} busy={blockBusy} busyLabel="Saving…">{t('physio.settings_booking_tab.add_time_off')}</Button></div>
+            <div><Button variant="primary" type="submit" disabled={blockBusy} busy={blockBusy} busyLabel={t('physio.settings_booking_tab.saving')}>{t('physio.settings_booking_tab.add_time_off')}</Button></div>
           )}
         </form>
       </FormModal>

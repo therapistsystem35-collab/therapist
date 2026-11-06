@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Repositories;
 
-use App\Domains\Booking\Interface\IBookingOtpRepository;
 use App\Domains\Booking\Models\BookingOtp;
 use Carbon\CarbonImmutable;
 
-final class BookingOtpRepository implements IBookingOtpRepository
+final class BookingOtpRepository
 {
+    /**
+     * Marks every still active code for this phone and therapist as invalidated.
+     */
     public function invalidateActive(int $therapistId, string $phoneHash, CarbonImmutable $now): void
     {
         BookingOtp::query()
@@ -32,6 +34,10 @@ final class BookingOtpRepository implements IBookingOtpRepository
         ]);
     }
 
+    /**
+     * Newest code that is not verified, not invalidated and not expired, row
+     * locked for the caller's transaction.
+     */
     public function newestActiveForUpdate(int $therapistId, string $phoneHash, CarbonImmutable $now): ?BookingOtp
     {
         return BookingOtp::query()

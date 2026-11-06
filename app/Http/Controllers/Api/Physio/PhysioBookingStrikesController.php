@@ -54,7 +54,6 @@ final class PhysioBookingStrikesController
 
     private function therapistId(): int
     {
-        abort_unless((bool) config('booking.enabled'), 404);
         abort_unless(auth()->user()?->isPhysioTherapist() ?? false, 403);
 
         return (int) auth()->id();

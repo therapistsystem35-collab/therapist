@@ -29,9 +29,9 @@ import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
 const STATUS = [
-  { value: 'all', label: 'All' },
-  { value: 'active', label: 'Active' },
-  { value: 'hold', label: 'On hold' },
+  { value: 'all', get label() { return t('dev.stage_two_kit.all'); } },
+  { value: 'active', get label() { return t('dev.stage_two_kit.active'); } },
+  { value: 'hold', get label() { return t('dev.stage_two_kit.on_hold'); } },
 ];
 
 const ROWS = [
@@ -54,7 +54,7 @@ export function StageTwoKit() {
   const [drawer, setDrawer] = useState(false);
   const [progress, setProgress] = useState<number | undefined>(undefined);
   const [files, setFiles] = useState([
-    { id: 'report', name: 'Intake report.pdf', meta: '1.2 MB', href: '#' },
+    { id: 'report', name: 'Intake report.pdf', meta: t('dev.stage_two_kit.1_2_mb'), href: '#' },
   ]);
 
   const chartConfig = useMemo<ChartConfiguration<'line'>>(
@@ -62,7 +62,7 @@ export function StageTwoKit() {
       type: 'line',
       data: {
         labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-        datasets: [{ label: 'Sessions', data: [4, 6, 5, 8, 7], borderColor: 'currentColor', tension: 0.3 }],
+        datasets: [{ label: t('dev.stage_two_kit.sessions'), data: [4, 6, 5, 8, 7], borderColor: 'currentColor', tension: 0.3 }],
       },
       options: { responsive: true, maintainAspectRatio: false },
     }),
@@ -74,8 +74,8 @@ export function StageTwoKit() {
       <h2 >{t('dev.stage_two_kit.stage_2_components')}</h2>
 
       <StatGrid>
-        <StatCard label={t('dev.stage_two_kit.active_patients')} value="128" delta="+12 this month" tone="success" icon={<UsersIcon  />} />
-        <StatCard label={t('dev.stage_two_kit.sessions')} value="46" delta="4 fewer" tone="warning" icon={<UsersIcon  />} />
+        <StatCard label={t('dev.stage_two_kit.active_patients')} value="128" delta={t('dev.stage_two_kit.12_this_month')} tone="success" icon={<UsersIcon  />} />
+        <StatCard label={t('dev.stage_two_kit.sessions')} value="46" delta={t('dev.stage_two_kit.4_fewer')} tone="warning" icon={<UsersIcon  />} />
         <StatCard label={t('dev.stage_two_kit.loading')} value="—" loading />
       </StatGrid>
 
@@ -84,7 +84,7 @@ export function StageTwoKit() {
         filters={
           <>
             <FilterSelect label={t('dev.stage_two_kit.status')} value={status} options={STATUS} onChange={setStatus} />
-            <FilterChips label={t('dev.stage_two_kit.visit')} value={chip} options={[{ value: 'clinic', label: 'Clinic' }, { value: 'home', label: 'Home' }]} onChange={setChip} />
+            <FilterChips label={t('dev.stage_two_kit.visit')} value={chip} options={[{ value: 'clinic', label: t('dev.stage_two_kit.clinic') }, { value: 'home', label: t('dev.stage_two_kit.home') }]} onChange={setChip} />
           </>
         }
         actions={<Button type="button" onClick={() => setDrawer(true)}>{t('dev.stage_two_kit.filters')}</Button>}
@@ -93,15 +93,15 @@ export function StageTwoKit() {
       <SegmentedControl
         label={t('dev.stage_two_kit.layout')}
         value={view}
-        options={[{ value: 'list', label: 'List' }, { value: 'grid', label: 'Grid' }]}
+        options={[{ value: 'list', label: t('dev.stage_two_kit.list') }, { value: 'grid', label: t('dev.stage_two_kit.grid') }]}
         onChange={setView}
       />
 
       <DataTable
         columns={[
-          { key: 'name', header: 'Patient' },
-          { key: 'email', header: 'Email', hideBelow: 'xl' },
-          { key: 'status', header: 'Status' },
+          { key: 'name', header: t('dev.stage_two_kit.patient') },
+          { key: 'email', header: t('dev.stage_two_kit.email'), hideBelow: 'xl' },
+          { key: 'status', header: t('dev.stage_two_kit.status') },
         ]}
         rows={ROWS.filter((row) => query === '' || row.name.toLowerCase().includes(query.toLowerCase()))}
         rowKey={(row) => row.id}
@@ -126,7 +126,7 @@ export function StageTwoKit() {
       <DetailHeader
         avatar={<Avatar fallback="NH" alt="" />}
         title={t('dev.stage_two_kit.nour_haddad')}
-        meta="Patient · since March 2024"
+        meta={t('dev.stage_two_kit.patient_since_march_2024')}
         badges={<Badge tone="success">{t('dev.stage_two_kit.active')}</Badge>}
         actions={<Button type="button" variant="secondary">{t('dev.stage_two_kit.edit')}</Button>}
       />
@@ -134,10 +134,10 @@ export function StageTwoKit() {
       <DescriptionList
         columns={2}
         items={[
-          { label: 'Phone', value: '+961 70 123 456' },
-          { label: 'Nationality', value: 'Lebanese' },
-          { label: 'Clinic', value: 'Cedar Physio' },
-          { label: 'Therapist', value: 'Elias Saad' },
+          { label: t('dev.stage_two_kit.phone'), value: '+961 70 123 456' },
+          { label: t('dev.stage_two_kit.nationality'), value: 'Lebanese' },
+          { label: t('dev.stage_two_kit.clinic'), value: 'Cedar Physio' },
+          { label: t('dev.stage_two_kit.therapist'), value: 'Elias Saad' },
         ]}
       />
 
@@ -153,8 +153,8 @@ export function StageTwoKit() {
       />
 
       <List label={t('dev.stage_two_kit.notifications')}>
-        <ListRow title={t('dev.stage_two_kit.appointment_confirmed')} meta="Today, 10:00" trailing="Now" unread onClick={() => undefined} />
-        <ListRow title={t('dev.stage_two_kit.invoice_paid')} meta="Yesterday" trailing="Read" />
+        <ListRow title={t('dev.stage_two_kit.appointment_confirmed')} meta={t('dev.stage_two_kit.today_10_00')} trailing="Now" unread onClick={() => undefined} />
+        <ListRow title={t('dev.stage_two_kit.invoice_paid')} meta={t('dev.stage_two_kit.yesterday')} trailing="Read" />
       </List>
 
       <FileList files={files.map((file) => ({ ...file, onRemove: () => setFiles((current) => current.filter((item) => item.id !== file.id)) }))} />
@@ -177,8 +177,8 @@ export function StageTwoKit() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <MediaCard title={t('dev.stage_two_kit.shoulder_stretch')} meta="8 minutes · Mobility" badges={<Badge>{t('dev.stage_two_kit.upper_body')}</Badge>} onClick={() => undefined} />
-        <MediaCard title={t('dev.stage_two_kit.elias_saad')} meta="Orthopedics" image={<span className="w-full" />} />
+        <MediaCard title={t('dev.stage_two_kit.shoulder_stretch')} meta={t('dev.stage_two_kit.8_minutes_mobility')} badges={<Badge>{t('dev.stage_two_kit.upper_body')}</Badge>} onClick={() => undefined} />
+        <MediaCard title={t('dev.stage_two_kit.elias_saad')} meta={t('dev.stage_two_kit.orthopedics')} image={<span className="w-full" />} />
       </div>
 
       <SettingsSection title={t('dev.stage_two_kit.practice')} description={t('dev.stage_two_kit.shown_on_the_public_booking_page')}>
@@ -186,7 +186,7 @@ export function StageTwoKit() {
       </SettingsSection>
 
       <Drawer open={drawer} title={t('dev.stage_two_kit.filters')} onClose={() => setDrawer(false)}>
-        <FilterChips label={t('dev.stage_two_kit.visit')} value={chip} options={[{ value: 'clinic', label: 'Clinic' }, { value: 'home', label: 'Home' }]} onChange={setChip} />
+        <FilterChips label={t('dev.stage_two_kit.visit')} value={chip} options={[{ value: 'clinic', label: t('dev.stage_two_kit.clinic') }, { value: 'home', label: t('dev.stage_two_kit.home') }]} onChange={setChip} />
       </Drawer>
     </section>
   );

@@ -109,7 +109,7 @@ function portalTone(variant: string): BadgeTone {
 }
 
 export function PhysioPatientsPage() {
-  usePageMeta({ title: 'Patients', breadcrumbs: [{ url: null, label: 'Patients' }] });
+  usePageMeta({ title: t('physio.patients.patients'), breadcrumbs: [{ url: null, label: t('physio.patients.patients') }] });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
@@ -157,13 +157,13 @@ export function PhysioPatientsPage() {
   const pin = useMutation({
     mutationFn: async (id: string) => api.post(`/physio/patients/${encodeURIComponent(id)}/pin`),
     onSuccess: refresh,
-    onError: (error) => toast({ title: axiosMessage(error) || 'Could not update the pin.', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.patients.could_not_update_the_pin'), status: 'danger' }),
   });
 
   const reorder = useMutation({
     mutationFn: async (ids: string[]) => api.post('/physio/patients/pins', { ids }),
     onSuccess: refresh,
-    onError: (error) => toast({ title: axiosMessage(error) || 'Could not save pinned order. Refreshing the list.', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.patients.could_not_save_pinned_order_refreshing_the_list'), status: 'danger' }),
   });
 
   const search = useMutation({
@@ -237,8 +237,8 @@ export function PhysioPatientsPage() {
         iconOnly
         type="button"
         disabled={pinDisabled || pin.isPending}
-        title={pinDisabled ? 'Maximum 10 pinned patients' : row.is_pinned ? 'Unpin patient' : 'Pin patient'}
-        aria-label={row.is_pinned ? 'Unpin patient' : 'Pin patient'}
+        title={pinDisabled ? t('physio.patients.maximum_10_pinned_patients') : row.is_pinned ? t('physio.patients.unpin_patient') : t('physio.patients.pin_patient')}
+        aria-label={row.is_pinned ? t('physio.patients.unpin_patient') : t('physio.patients.pin_patient')}
         aria-pressed={row.is_pinned}
         icon={row.is_pinned ? <MapPinSolidIcon aria-hidden="true" /> : <MapPinIcon aria-hidden="true" />}
         onClick={(event) => {
@@ -252,7 +252,7 @@ export function PhysioPatientsPage() {
   const columns: DataTableColumn<PatientRow>[] = [
     {
       key: 'nb',
-      header: 'NB',
+      header: t('physio.patients.nb'),
       render: (row) => {
         const index = ordered.findIndex((item) => item.id === row.id);
         return offset + index + 1;
@@ -260,7 +260,7 @@ export function PhysioPatientsPage() {
     },
     {
       key: 'name',
-      header: 'Name',
+      header: t('physio.patients.name'),
       render: (row) => (
         <span className="flex items-center gap-3">
           <Avatar fallback={row.initials} alt="" />
@@ -268,22 +268,22 @@ export function PhysioPatientsPage() {
         </span>
       ),
     },
-    { key: 'phone', header: 'Phone' },
+    { key: 'phone', header: t('physio.patients.phone') },
     {
       key: 'email',
-      header: 'Email',
+      header: t('physio.patients.email'),
       hideBelow: 'xl',
       render: (row) => row.email ?? '—',
     },
     {
       key: 'portal',
-      header: 'Portal',
+      header: t('physio.patients.portal'),
       render: (row) => <Badge tone={portalTone(row.portal_variant)}>{row.portal_label}</Badge>,
     },
     {
       key: 'case',
-      header: 'Case',
-      render: (row) => <Badge tone={row.has_open_case ? 'success' : 'neutral'}>{row.has_open_case ? 'Open' : 'Closed'}</Badge>,
+      header: t('physio.patients.case'),
+      render: (row) => <Badge tone={row.has_open_case ? 'success' : 'neutral'}>{row.has_open_case ? t('physio.patients.open') : t('physio.patients.closed')}</Badge>,
     },
     {
       key: 'pin',
@@ -299,8 +299,8 @@ export function PhysioPatientsPage() {
     <EmptyState
       size="compact"
       icon={UsersIcon}
-      title={filtersActive ? 'No patients match the current filters.' : 'No patients yet.'}
-      description={filtersActive ? 'Try clearing the search or filters.' : 'Click + Add Patient to register your first patient.'}
+      title={filtersActive ? t('physio.patients.no_patients_match_the_current_filters') : t('physio.patients.no_patients_yet')}
+      description={filtersActive ? t('physio.patients.try_clearing_the_search_or_filters') : t('physio.patients.click_add_patient_to_register_your_first_patient')}
     />
   );
 
@@ -309,7 +309,7 @@ export function PhysioPatientsPage() {
       <Stack gap="6">
         <PageHeader
           title={t('physio.patients.patients')}
-          subtitle="Search, filter, and access patient records quickly."
+          subtitle={t('physio.patients.search_filter_and_access_patient_records_quickly')}
           actions={(
             <Button
               variant="primary"
@@ -342,9 +342,9 @@ export function PhysioPatientsPage() {
                 value={draft.case}
                 onChange={(caseStatus) => setDraft({ ...draft, case: caseStatus })}
                 options={[
-                  { value: 'all', label: 'All cases' },
-                  { value: 'open', label: 'Open' },
-                  { value: 'closed', label: 'Closed' },
+                  { value: 'all', label: t('physio.patients.all_cases') },
+                  { value: 'open', label: t('physio.patients.open') },
+                  { value: 'closed', label: t('physio.patients.closed') },
                 ]}
               />
               <FilterSelect
@@ -352,9 +352,9 @@ export function PhysioPatientsPage() {
                 value={draft.account}
                 onChange={(account) => setDraft({ ...draft, account })}
                 options={[
-                  { value: 'all', label: 'All portals' },
-                  { value: 'active', label: 'Active' },
-                  { value: 'not_activated', label: 'Not activated' },
+                  { value: 'all', label: t('physio.patients.all_portals') },
+                  { value: 'active', label: t('physio.patients.active') },
+                  { value: 'not_activated', label: t('physio.patients.not_activated') },
                 ]}
               />
               <FilterSelect
@@ -362,10 +362,10 @@ export function PhysioPatientsPage() {
                 value={draft.practice}
                 onChange={(practice) => setDraft({ ...draft, practice })}
                 options={[
-                  { value: 'all', label: 'All' },
-                  { value: 'clinic', label: 'Clinic' },
-                  { value: 'private', label: 'Private' },
-                  { value: 'both', label: 'Both' },
+                  { value: 'all', label: t('physio.patients.all') },
+                  { value: 'clinic', label: t('physio.patients.clinic') },
+                  { value: 'private', label: t('physio.patients.private') },
+                  { value: 'both', label: t('physio.patients.both') },
                 ]}
               />
             </>
@@ -407,7 +407,7 @@ export function PhysioPatientsPage() {
               const draggable = list.data?.pin_sort === true && row.is_pinned;
               return {
                 role: 'link',
-                'aria-label': `View details for ${row.name}`,
+                'aria-label': t('physio.patients.view_details_for_name', { name: row.name }),
                 draggable,
                 onDragStart: draggable
                   ? (event) => event.dataTransfer.setData('text/plain', row.id)
@@ -630,7 +630,7 @@ export function PhysioPatientsPage() {
 
             <div className="flex flex-wrap items-center justify-end gap-2">
               {searchState === 'idle' || searchState === 'toomany' ? (
-                <Button variant="primary" type="button" disabled={busy} onClick={() => search.mutate()} busy={search.isPending} busyLabel="Searching…">{t('physio.patients.search')}</Button>
+                <Button variant="primary" type="button" disabled={busy} onClick={() => search.mutate()} busy={search.isPending} busyLabel={t('physio.patients.searching')}>{t('physio.patients.search')}</Button>
               ) : (
                 <Button
                   variant="secondary"
@@ -649,7 +649,7 @@ export function PhysioPatientsPage() {
                   disabled={busy}
                   onClick={() => create.mutate({ path: '/physio/patients' })}
                   busy={create.isPending}
-                  busyLabel="Creating…"
+                  busyLabel={t('physio.patients.creating')}
                 >{t('physio.patients.create_new_patient')}</Button>
               ) : null}
             </div>

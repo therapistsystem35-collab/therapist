@@ -77,10 +77,10 @@ type ActivityPayload = {
 };
 
 const DATE_PRESETS: Option[] = [
-  { value: 'all', label: 'All time' },
-  { value: '24h', label: '24 hours' },
-  { value: '7d', label: '7 days' },
-  { value: '30d', label: '30 days' },
+  { value: 'all', get label() { return t('admin.system_activity.all_time'); } },
+  { value: '24h', get label() { return t('admin.system_activity.24_hours'); } },
+  { value: '7d', get label() { return t('admin.system_activity.7_days'); } },
+  { value: '30d', get label() { return t('admin.system_activity.30_days'); } },
 ];
 
 const PER_PAGE_OPTIONS = [100, 200, 500];
@@ -92,7 +92,7 @@ type IconType = IconComponent;
  * Actor and row ids from the API are EncryptedId strings.
  */
 export function SystemActivityPage() {
-  usePageMeta({ title: 'System Activity', breadcrumbs: [{ url: null, label: 'System Activity' }] });
+  usePageMeta({ title: t('admin.system_activity.system_activity'), breadcrumbs: [{ url: null, label: t('admin.system_activity.system_activity') }] });
 
   const feedRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState('');
@@ -250,12 +250,12 @@ export function SystemActivityPage() {
   const columns: DataTableColumn<ActivityRow>[] = [
     {
       key: 'no',
-      header: 'No.',
+      header: t('admin.system_activity.no'),
       render: (row) => formatCount(rowOffset + rows.findIndex((item) => item.id === row.id) + 1),
     },
     {
       key: 'time',
-      header: 'Time',
+      header: t('admin.system_activity.time'),
       render: (row) => (
         <span className="flex flex-col gap-1">
           {row.timestamp !== '-' && row.time_iso ? (
@@ -271,7 +271,7 @@ export function SystemActivityPage() {
     },
     {
       key: 'who',
-      header: 'Who',
+      header: t('admin.system_activity.who'),
       render: (row) => (
         <span className="flex items-center gap-2">
           <Avatar alt={row.actor} fallback={initial(row.actor)} />
@@ -284,17 +284,17 @@ export function SystemActivityPage() {
     },
     {
       key: 'what',
-      header: 'What happened',
+      header: t('admin.system_activity.what_happened'),
       render: (row) => <ActivityEvent row={row} />,
     },
     {
       key: 'about',
-      header: 'About',
+      header: t('admin.system_activity.about'),
       render: (row) => <ActivityEvent row={row} mode="entity" />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('admin.system_activity.actions'),
       render: (row) => (
         <Button type="button" variant="secondary" size="sm" aria-label={t('admin.system_activity.view_activity_details')} onClick={() => setViewing(row)}>{t('admin.system_activity.view_details')}</Button>
       ),
@@ -304,12 +304,12 @@ export function SystemActivityPage() {
   return (
     <Page>
       <div data-ops-activity="" className="flex flex-col gap-4">
-        <PageHeader title={t('admin.system_activity.system_activity')} subtitle="Readable business and security events, with technical audit details one click away." />
+        <PageHeader title={t('admin.system_activity.system_activity')} subtitle={t('admin.system_activity.readable_business_and_security_events_with_technical_audit')} />
 
         {list.isError && list.data === undefined ? (
           <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
         ) : loading ? (
-          <SectionOverlay show message="Loading activity…" />
+          <SectionOverlay show message={t('admin.system_activity.loading_activity')} />
         ) : (
           <div className="flex flex-col gap-4" ref={feedRef}>
             <Toolbar
@@ -323,8 +323,8 @@ export function SystemActivityPage() {
                     onChange={choosePanel}
                   />
                   <ActorFilter actors={actors} value={actor} onChange={(value) => { setActor(value); resetCursor(); }} />
-                  <OptionFilter label={t('admin.system_activity.action_type')} allLabel="All action types" options={actions} value={action} searchPlaceholder="Find an action type…" emptyText="No action types match." onChange={(value) => { setAction(value); resetCursor(); }} />
-                  <OptionFilter label={t('admin.system_activity.entity')} allLabel="All entities" options={entities} value={entity} searchPlaceholder="Find an entity…" emptyText="No entities match." onChange={(value) => { setEntity(value); resetCursor(); }} />
+                  <OptionFilter label={t('admin.system_activity.action_type')} allLabel={t('admin.system_activity.all_action_types')} options={actions} value={action} searchPlaceholder="Find an action type…" emptyText={t('admin.system_activity.no_action_types_match')} onChange={(value) => { setAction(value); resetCursor(); }} />
+                  <OptionFilter label={t('admin.system_activity.entity')} allLabel={t('admin.system_activity.all_entities')} options={entities} value={entity} searchPlaceholder="Find an entity…" emptyText={t('admin.system_activity.no_entities_match')} onChange={(value) => { setEntity(value); resetCursor(); }} />
                   <PeriodPicker
                     value={datePreset}
                     onChange={(value) => {
@@ -382,9 +382,9 @@ export function SystemActivityPage() {
             <nav className="flex flex-wrap items-center justify-between gap-3" aria-label={t('admin.system_activity.activity_pagination')}>
               <p aria-live="polite">
                 {(meta?.count ?? 0) > 0 ? (
-                  <>{t('admin.system_activity.showing')}{formatCount(rowOffset + 1)}{t('admin.system_activity.to_2')}{formatCount(rowOffset + (meta?.count ?? 0))}{t('admin.system_activity.events')}{meta?.has_more ? ' · more available' : ''}
+                  <>{t('admin.system_activity.showing')}{formatCount(rowOffset + 1)}{t('admin.system_activity.to_2')}{formatCount(rowOffset + (meta?.count ?? 0))}{t('admin.system_activity.events')}{meta?.has_more ? t('admin.system_activity.more_available') : ''}
                   </>
-                ) : 'Showing 0 events'}
+                ) : t('admin.system_activity.showing_0_events')}
               </p>
               {(meta?.prev_cursor || meta?.has_more) ? (
                 <span className="flex items-center gap-2">
@@ -396,7 +396,7 @@ export function SystemActivityPage() {
           </div>
         )}
 
-        <FormModal title={t('admin.system_activity.activity_details')} subtitle="A plain-language summary of this event." dialogId="ops-activity-details" open={viewing !== null} cancelLabel="Close" onClose={() => setViewing(null)}>
+        <FormModal title={t('admin.system_activity.activity_details')} subtitle={t('admin.system_activity.a_plain_language_summary_of_this_event')} dialogId="ops-activity-details" open={viewing !== null} cancelLabel={t('admin.system_activity.close')} onClose={() => setViewing(null)}>
           {viewing ? (
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-3">
@@ -406,9 +406,9 @@ export function SystemActivityPage() {
               <p>{viewing.timestamp}</p>
               <DescriptionList
                 items={[
-                  { label: 'Who', value: `${viewing.actor} (${viewing.actor_role})` },
+                  { label: t('admin.system_activity.who'), value: `${viewing.actor} (${viewing.actor_role})` },
                   {
-                    label: 'About',
+                    label: t('admin.system_activity.about'),
                     value: viewing.entity_url ? <a href={viewing.entity_url}>{viewing.about}</a> : viewing.about,
                   },
                   ...viewing.details.map((detail) => ({ label: detail.label, value: detail.value })),
@@ -431,9 +431,9 @@ export function SystemActivityPage() {
                 <summary>{t('admin.system_activity.developer_details')}</summary>
                 <DescriptionList
                   items={[
-                    { label: 'Raw action', value: <code>{viewing.action}</code> },
-                    { label: 'Raw entity', value: <code>{viewing.entity_type}</code> },
-                    { label: 'Entity ID', value: viewing.entity_id },
+                    { label: t('admin.system_activity.raw_action'), value: <code>{viewing.action}</code> },
+                    { label: t('admin.system_activity.raw_entity'), value: <code>{viewing.entity_type}</code> },
+                    { label: t('admin.system_activity.entity_id'), value: viewing.entity_id },
                   ]}
                 />
               </details>
@@ -495,7 +495,7 @@ function OptionFilter({ label, allLabel, options, value, searchPlaceholder, empt
       placeholder={`${label}: ${allLabel}`}
       searchPlaceholder={searchPlaceholder}
       emptyText={emptyText}
-      aria-label={`Filter by ${label.toLocaleLowerCase()}`}
+      aria-label={t('admin.system_activity.filter_by_label', { label: label.toLocaleLowerCase() })}
     />
   );
 }
@@ -504,11 +504,11 @@ function ActorFilter({ actors, value, onChange }: { actors: Option[]; value: str
   return (
     <OptionFilter
       label={t('admin.system_activity.actor')}
-      allLabel="All actors"
-      options={[{ value: 'system', label: 'System' }, { value: 'patient', label: 'Patient' }, ...actors]}
+      allLabel={t('admin.system_activity.all_actors')}
+      options={[{ value: 'system', label: t('admin.system_activity.system') }, { value: 'patient', label: t('admin.system_activity.patient') }, ...actors]}
       value={value}
       searchPlaceholder="Search all actors…"
-      emptyText="No actors match. Try another name."
+      emptyText={t('admin.system_activity.no_actors_match_try_another_name')}
       onChange={onChange}
     />
   );

@@ -1,3 +1,4 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { Textarea } from '@/components/common/Textarea';
 import { Select } from '@/components/common/Select';
 import { Input } from '@/components/common/Input';
@@ -155,6 +156,7 @@ export function AppointmentsPage(): ReactNode {
   const [view, setView] = useState<'day' | 'week' | 'month'>(params.get('date') ? 'day' : 'day');
   const [title, setTitle] = useState('');
   const [meta, setMeta] = useState<CalendarPayload | null>(null);
+  const [feedFailed, setFeedFailed] = useState(false);
   const [term, setTerm] = useState('');
   const [picked, setPicked] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -216,7 +218,7 @@ export function AppointmentsPage(): ReactNode {
       }
       info.revert();
       setCapacity({
-        message: 'This time is over the clinic booking capacity.',
+        message: t('physio.appointments_page.this_time_is_over_the_clinic_booking_capacity'),
         retry: async () => {
           await move(id, parts.date, parts.time, duration, true);
           setCapacity(null);
@@ -236,7 +238,7 @@ export function AppointmentsPage(): ReactNode {
     onSuccess: (result, form) => {
       if (result.needs_confirm) {
         setCapacity({
-          message: 'This time is over the clinic booking capacity.',
+          message: t('physio.appointments_page.this_time_is_over_the_clinic_booking_capacity'),
           retry: async () => {
             await api.post('/physio/calendar/appointments', { ...form, confirm_capacity: true });
             setCapacity(null);
@@ -327,7 +329,7 @@ export function AppointmentsPage(): ReactNode {
 
   return (
     <Page>
-      <PageHeader title={t('physio.appointments_page.appointments')} subtitle="Calendar and booking requests." />
+      <PageHeader title={t('physio.appointments_page.appointments')} subtitle={t('physio.appointments_page.calendar_and_booking_requests')} />
 
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3" role="group" aria-label={t('physio.appointments_page.appointment_summary')}>
@@ -360,10 +362,10 @@ export function AppointmentsPage(): ReactNode {
                 onQueryChange={setTerm}
                 loading={search.isFetching}
                 renderValue={(hit) => hit.name}
-                renderOption={(hit) => <ComboboxOption title={hit.name} meta={hit.kind === 'guest' ? 'Walk-in' : hit.phone} />}
+                renderOption={(hit) => <ComboboxOption title={hit.name} meta={hit.kind === 'guest' ? t('physio.appointments_page.walk_in') : hit.phone} />}
                 placeholder={t('physio.appointments_page.search_patients')}
                 searchPlaceholder="Name or phone…"
-                emptyText={term.trim().length < 2 ? 'Type at least 2 characters.' : 'No patients found.'}
+                emptyText={term.trim().length < 2 ? t('physio.appointments_page.type_at_least_2_characters') : t('physio.appointments_page.no_patients_found')}
                 aria-label={t('physio.appointments_page.search_patients')}
               />
             {picked !== '' ? (
@@ -432,10 +434,12 @@ export function AppointmentsPage(): ReactNode {
       ) : null}
 
       {error !== '' ? <Alert tone="danger">{error}</Alert> : null}
+      {feedFailed ? <ErrorState size="compact" onRetry={() => calendarRef.current?.getApi().refetchEvents()} /> : null}
 
       <div id="appointments-calendar">
         <Calendar
           ref={calendarRef}
+          onlineLabel={t('physio.appointments_page.online_booked')}
           initialView={VIEWS[view]}
           initialDate={params.get('date') ?? undefined}
           now={meta?.now}
@@ -455,8 +459,12 @@ export function AppointmentsPage(): ReactNode {
               },
             }).then((response) => {
               setMeta(response.data);
+              setFeedFailed(false);
               success(response.data.events);
-            }).catch((reason: unknown) => failure(reason as Error));
+            }).catch((reason: unknown) => {
+              setFeedFailed(true);
+              failure(reason as Error);
+            });
           }}
           eventClick={(info: EventClickArg) => {
             if (info.event.extendedProps.pending_request) {
@@ -477,7 +485,7 @@ export function AppointmentsPage(): ReactNode {
         />
       </div>
 
-      <FormModal title={t('physio.appointments_page.new_appointment')} subtitle="Schedule a session." dialogId="appointment-booking" open={bookingOpen} locked={save.isPending} onClose={() => setBookingOpen(false)}>
+      <FormModal title={t('physio.appointments_page.new_appointment')} subtitle={t('physio.appointments_page.schedule_a_session')} dialogId="appointment-booking" open={bookingOpen} locked={save.isPending} onClose={() => setBookingOpen(false)}>
         {form ? (
           <form onSubmit={(event: FormEvent) => { event.preventDefault(); save.mutate(form); }}>
             <fieldset disabled={save.isPending}>
@@ -526,15 +534,15 @@ export function AppointmentsPage(): ReactNode {
             </fieldset>
             <div>
               <Button variant="secondary" type="button" onClick={() => setBookingOpen(false)}>{t('physio.appointments_page.cancel')}</Button>
-              <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.appointments_page.save_appointment')}</Button>
+              <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('physio.appointments_page.saving')}>{t('physio.appointments_page.save_appointment')}</Button>
             </div>
           </form>
         ) : null}
       </FormModal>
 
       <FormModal
-        title={detail?.patientName || 'Appointment'}
-        subtitle={detail ? `${detail.dateLabel} — ${detail.timeLabel} · ${detail.durationMinutes} min` : ''}
+        title={detail?.patientName || t('physio.appointments_page.appointment')}
+        subtitle={detail ? t('physio.appointments_page.date_label_time_label_duration_minutes_min', { date_label: detail.dateLabel, time_label: detail.timeLabel, duration_minutes: detail.durationMinutes }) : ''}
         dialogId="appointment-detail" size="wide"
         open={detail !== null}
         onClose={() => setDetail(null)}
@@ -544,11 +552,11 @@ export function AppointmentsPage(): ReactNode {
             <DescriptionList
               columns={2}
               items={[
-                { label: 'Type', value: detail.typeLabel },
-                { label: 'Location', value: detail.locationLabel },
-                { label: 'Status', value: detail.statusLabel },
-                ...(detail.notes ? [{ label: 'Notes', value: detail.notes }] : []),
-                ...(detail.timezoneFriendlyName ? [{ label: 'Time zone', value: detail.timezoneFriendlyName }] : []),
+                { label: t('physio.appointments_page.type'), value: detail.typeLabel },
+                { label: t('physio.appointments_page.location'), value: detail.locationLabel },
+                { label: t('physio.appointments_page.status'), value: detail.statusLabel },
+                ...(detail.notes ? [{ label: t('physio.appointments_page.notes'), value: detail.notes }] : []),
+                ...(detail.timezoneFriendlyName ? [{ label: t('physio.appointments_page.time_zone'), value: detail.timezoneFriendlyName }] : []),
               ]}
             />
             {detail.timezoneMismatchNote ? <Alert tone="warning">{detail.timezoneMismatchNote}</Alert> : null}
@@ -575,7 +583,9 @@ export function AppointmentsPage(): ReactNode {
       {sheetOpen ? (
         <Drawer title={t('physio.appointments_page.booking_requests')} open={sheetOpen} onClose={() => setSheetOpen(false)}>
           <Stack gap="3">
-            {(requests.data?.rows.length ?? 0) === 0 ? (
+            {requests.isError && requests.data === undefined ? (
+              <ErrorState size="compact" onRetry={() => void requests.refetch()} retrying={requests.isFetching} />
+            ) : (requests.data?.rows.length ?? 0) === 0 ? (
               <EmptyState size="compact" title={t('physio.appointments_page.no_requests_waiting')} description={t('physio.appointments_page.new_online_booking_requests_show_up_here')} icon={InboxIcon} />
             ) : requests.data?.rows.map((row) => (
               <div key={row.id} className="flex flex-col gap-2">
@@ -605,24 +615,24 @@ export function AppointmentsPage(): ReactNode {
               <Button variant="secondary" key={item.value} type="button" onClick={() => setChoice(item.value)}>{item.label}</Button>
             ))}
             <div>
-              <Button variant="primary" type="button" disabled={choice === '' || accept.isPending} onClick={() => accept.mutate(accepting)} busy={accept.isPending} busyLabel="Accepting…">{t('physio.appointments_page.accept')}</Button>
+              <Button variant="primary" type="button" disabled={choice === '' || accept.isPending} onClick={() => accept.mutate(accepting)} busy={accept.isPending} busyLabel={t('physio.appointments_page.accepting')}>{t('physio.appointments_page.accept')}</Button>
             </div>
           </div>
         ) : null}
       </FormModal>
 
-      <ConfirmModal title={t('physio.appointments_page.reject_request')} subtitle="The patient is not notified from this step." dialogId="brs-reject" open={rejecting.length > 0} locked={reject.isPending} onClose={() => setRejecting([])}  onConfirm={() => reject.mutate()} confirmLabel="Reject" busy={reject.isPending} busyLabel="Rejecting…" confirmDisabled={reject.isPending} variant="danger">
+      <ConfirmModal title={t('physio.appointments_page.reject_request')} subtitle={t('physio.appointments_page.the_patient_is_not_notified_from_this_step')} dialogId="brs-reject" open={rejecting.length > 0} locked={reject.isPending} onClose={() => setRejecting([])}  onConfirm={() => reject.mutate()} confirmLabel={t('physio.appointments_page.reject')} busy={reject.isPending} busyLabel={t('physio.appointments_page.rejecting')} confirmDisabled={reject.isPending} variant="danger">
         <label htmlFor="reject-reason">{t('physio.appointments_page.reason')}</label>
         <Select id="reject-reason" value={reason} onChange={(event) => setReason(event.target.value)}>
-          {(requests.data?.reasons ?? [{ value: 'time_unavailable', label: 'Time no longer available' }]).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+          {(requests.data?.reasons ?? [{ value: 'time_unavailable', label: t('physio.appointments_page.time_no_longer_available') }]).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </Select>
         {reason === 'other' ? <Textarea maxLength={200} value={reasonText} onChange={(event) => setReasonText(event.target.value)} /> : null}
       </ConfirmModal>
 
       <ConfirmModal title={t('physio.appointments_page.save_this_time')} subtitle={capacity?.message} dialogId="appointment-capacity" open={capacity !== null} onClose={() => setCapacity(null)}  onConfirm={() => { void capacity?.retry(); }} />
 
-      <ConfirmModal title={t('physio.appointments_page.delete_appointment')} subtitle="This action cannot be undone." dialogId="appointment-delete" open={pendingDelete !== null} locked={remove.isPending} onClose={() => setPendingDelete(null)}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel="Delete" busy={remove.isPending} busyLabel="Deleting…" confirmDisabled={remove.isPending || pendingDelete === null} variant="danger">
-        <p>{t('physio.appointments_page.delete_the_appointment_for')}<strong>{pendingDelete?.patientName || 'this patient'}</strong>?</p>
+      <ConfirmModal title={t('physio.appointments_page.delete_appointment')} subtitle={t('physio.appointments_page.this_action_cannot_be_undone')} dialogId="appointment-delete" open={pendingDelete !== null} locked={remove.isPending} onClose={() => setPendingDelete(null)}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel={t('physio.appointments_page.delete')} busy={remove.isPending} busyLabel={t('physio.appointments_page.deleting')} confirmDisabled={remove.isPending || pendingDelete === null} variant="danger">
+        <p>{t('physio.appointments_page.delete_the_appointment_for')}<strong>{pendingDelete?.patientName || t('physio.appointments_page.this_patient')}</strong>?</p>
       </ConfirmModal>
     </Page>
   );

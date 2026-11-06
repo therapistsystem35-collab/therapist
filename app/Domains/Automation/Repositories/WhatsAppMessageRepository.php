@@ -6,13 +6,12 @@ namespace App\Domains\Automation\Repositories;
 
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageContext;
-use App\Domains\Automation\Interface\Repositories\IWhatsAppMessageRepository;
 use App\Domains\Automation\Models\WhatsAppMessage;
 use App\Domains\Automation\Support\WhatsAppProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
-final class WhatsAppMessageRepository implements IWhatsAppMessageRepository
+final class WhatsAppMessageRepository
 {
     private const array RANK = [
         WhatsAppMessage::STATUS_ACCEPTED => 0,
@@ -48,6 +47,11 @@ final class WhatsAppMessageRepository implements IWhatsAppMessageRepository
         );
     }
 
+    /**
+     * Moves the message forward (accepted < sent < delivered < read). Failed is final and wins
+     * over everything before it. Returns the row when the status changed, null when the message
+     * is unknown or the update would move it backwards.
+     */
     public function applyStatus(
         string $providerMessageId,
         string $status,

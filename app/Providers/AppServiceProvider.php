@@ -64,20 +64,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(\App\Core\Audit\Presentation\ActivityEntityResolverRegistry::class);
 
         // Scoped: its report-once memo resets per request / queued job.
-        $this->app->scoped(
-            \App\Domains\Appointments\Interface\Services\IAppointmentClock::class,
-            \App\Domains\Appointments\Services\AppointmentClock::class,
-        );
-
-        $this->app->bind(
-            \App\Domains\Therapists\Interface\Support\IGoogleMapsUrlParser::class,
-            \App\Domains\Therapists\Support\GoogleMapsUrlParser::class,
-        );
-
-        $this->app->bind(
-            \App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver::class,
-            \App\Domains\Therapists\Support\ClinicLocationLinkResolver::class,
-        );
+        $this->app->scoped(\App\Domains\Appointments\Services\AppointmentClock::class);
 
         $this->app->bind(
             \App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway::class,

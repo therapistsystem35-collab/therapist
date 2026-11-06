@@ -54,6 +54,7 @@ return [
         'next' => 'Next',
         'go_previous' => 'Go to previous page',
         'go_next' => 'Go to next page',
+        'no_label_found' => 'No :label found',
     ],
     'calendar' => [
         'previous_month' => 'Previous month',
@@ -490,5 +491,56 @@ return [
         'ui_tooltip' => [
 
         ],
+    ],
+    'file_list' => [
+        'remove_name' => 'Remove :name',
+    ],
+    'period_picker' => [
+        'weekly' => 'Weekly',
+        'monthly' => 'Monthly',
+        'yearly' => 'Yearly',
+        'custom' => 'Custom',
+    ],
+    'loading_upload_progress' => [
+        'file_ready_to_upload' => '✓ File ready to upload',
+    ],
+    'modal_devices_revoke_confirm_modal' => [
+        'log_out_device' => 'Log out device',
+        'logging_out' => 'Logging out…',
+        'this_device' => 'this device',
+    ],
+    'modal_draft_restored_note' => [
+        'restored_unsaved_changes' => 'Restored unsaved changes',
+    ],
+    'modal_settings_password_confirm_modal' => [
+        'change_password' => 'Change password?',
+        'confirm_before_updating_your_account_password' => 'Confirm before updating your account password.',
+        'your_new_password_will_replace_the_current_one' => 'Your new password will replace the current one for this account.',
+        'you_will_need_to_use_the_new_password' => 'You will need to use the new password the next time you sign in.',
+        'confirm_change' => 'Confirm change',
+        'changing' => 'Changing…',
+    ],
+    'modal_settings_save_confirm_modal' => [
+        'these_values_will_be_persisted_you_can_change' => 'These values will be persisted. You can change them again at any time.',
+        'confirm_save' => 'Confirm save',
+        'saving' => 'Saving…',
+        'this_section' => 'this section',
+        'it_has' => 'it has',
+        'they_have' => 'they have',
+    ],
+    'lib_api_queue_panel_export' => [
+        'export_queued' => 'Export queued',
+        'export_failed' => 'Export failed',
+        'the_export_could_not_be_queued' => 'The export could not be queued.',
+    ],
+    'lib_auth_login' => [
+        'unable_to_sign_in_please_try_again' => 'Unable to sign in. Please try again.',
+    ],
+    'lib_dates_custom_date_range' => [
+        'incomplete_date_range' => 'Incomplete date range',
+        'invalid_date_range' => 'Invalid date range',
+    ],
+    'lib_realtime_use_realtime' => [
+        'new_notification' => 'New notification',
     ],
 ];

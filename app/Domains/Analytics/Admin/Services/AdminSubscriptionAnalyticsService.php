@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Admin\Services;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminSubscriptionAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminSubscriptionAnalyticsRepository;
 
 /** The subscription status donut. */
 final class AdminSubscriptionAnalyticsService
 {
     public function __construct(
-        private readonly IAdminSubscriptionAnalyticsRepository $subscriptions,
+        private readonly AdminSubscriptionAnalyticsRepository $subscriptions,
     ) {}
 
     /**

@@ -10,9 +10,9 @@ use App\Domains\Therapists\DTO\UpsertTherapistLocationResult;
 use App\Domains\Therapists\Exceptions\CannotDeleteDefaultLocationException;
 use App\Domains\Therapists\Exceptions\CannotDeleteLastLocationException;
 use App\Domains\Therapists\Exceptions\LocationHasFutureAppointmentsException;
-use App\Domains\Therapists\Interface\Support\IGoogleMapsUrlParser;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Repositories\TherapistLocationRepository;
+use App\Domains\Therapists\Support\GoogleMapsUrlParser;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -21,7 +21,7 @@ class TherapistLocationService
 {
     public function __construct(
         private readonly TherapistLocationRepository $locationRepository,
-        private readonly IGoogleMapsUrlParser $mapsUrlParser,
+        private readonly GoogleMapsUrlParser $mapsUrlParser,
     ) {}
 
     public function allForProfile(int $therapistProfileId): Collection

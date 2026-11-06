@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Support;
 
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Carbon\Carbon;
@@ -202,7 +202,7 @@ final class TherapistTimezone
         return $rows;
     }
 
-    // ─── Appointment display: instant math delegates to IAppointmentClock ────
+    // ─── Appointment display: instant math delegates to AppointmentClock ────
     // Labels read the stored snapshot zone (display only; scheduling follows
     // the practice zone). Clock value and abbreviation share one instant.
 
@@ -243,9 +243,9 @@ final class TherapistTimezone
         return self::clock()->displayStartAt($appointment)->format('T');
     }
 
-    private static function clock(): IAppointmentClock
+    private static function clock(): AppointmentClock
     {
-        return app(IAppointmentClock::class);
+        return app(AppointmentClock::class);
     }
 
     private static function isPickerZone(string $iana): bool

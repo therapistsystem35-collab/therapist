@@ -10,7 +10,7 @@ use App\Domains\Appointments\Services\AppointmentLinkCodeService;
 use App\Domains\Appointments\Support\AppointmentLinkDetails;
 use App\Domains\Automation\Support\WhatsAppRecipientNumber;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
-use App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver;
+use App\Domains\Therapists\Support\ClinicLocationLinkResolver;
 
 /**
  * /map/{code}: the clinic's map link (pasted link, else coordinates) as a redirect. Without one,
@@ -20,7 +20,7 @@ final class ResolveAppointmentMapLinkAction
 {
     public function __construct(
         private readonly AppointmentLinkCodeService $linkCodes,
-        private readonly IClinicLocationLinkResolver $clinicLocationLinkResolver,
+        private readonly ClinicLocationLinkResolver $clinicLocationLinkResolver,
         private readonly WhatsAppRecipientNumber $recipientNumber,
         private readonly PhoneDisplayFormatter $phoneFormatter,
     ) {}

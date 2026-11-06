@@ -340,11 +340,11 @@ export function LoginPage(): ReactNode {
               iconOnly
               size="sm"
               id="passwordToggle"
-              aria-label={passwordVisible ? 'Hide password' : 'Show password'}
-              title={passwordVisible ? 'Hide password' : 'Show password'}
+              aria-label={passwordVisible ? t('account.login_page.hide_password') : t('account.login_page.show_password')}
+              title={passwordVisible ? t('account.login_page.hide_password') : t('account.login_page.show_password')}
               onClick={() => setPasswordVisible((visible) => !visible)}
             >
-              {passwordVisible ? 'Hide' : 'Show'}
+              {passwordVisible ? t('account.login_page.hide') : t('account.login_page.show')}
             </Button>
           </div>
         </Field>
@@ -364,7 +364,7 @@ export function LoginPage(): ReactNode {
           </div>
         ) : null}
 
-        <Button variant="primary" type="submit" id="loginBtn" disabled={buttonDisabled} busy={submitting} busyLabel="Signing in…">
+        <Button variant="primary" type="submit" id="loginBtn" disabled={buttonDisabled} busy={submitting} busyLabel={t('account.login_page.signing_in')}>
           {buttonLabel()}
         </Button>
       </form>

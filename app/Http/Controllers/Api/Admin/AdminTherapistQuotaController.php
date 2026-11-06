@@ -10,11 +10,13 @@ use App\Domains\Therapists\DTO\RemoveQuotaLimitData;
 use App\Domains\Therapists\Enums\QuotaLimitType;
 use App\Domains\Therapists\Models\QuotaLimit;
 use App\Domains\Therapists\Repositories\QuotaLimitRepository;
+use App\Domains\Therapists\Requests\AdminTherapistRules;
 use App\Domains\Therapists\Requests\QuotaLimitRules;
 use App\Domains\Therapists\Services\TherapistAdminDetailService;
 use App\Domains\Therapists\Services\TherapistQuotaLimitService;
-use App\Domains\Therapists\Support\QuotaLimitRowFormatter;
 use App\Http\Controllers\Api\Admin\Support\AdminTherapistLocator;
+use App\Http\Resources\Admin\Therapists\TherapistQuotaResource;
+use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -34,33 +36,10 @@ final class AdminTherapistQuotaController
         $detail = $details->execute((int) $profile->id);
         abort_if($detail === null, 404);
 
-        $page = max(1, (int) $request->integer('page', 1));
-        $rows = $limits->paginateForTherapist((int) $profile->user_id, 10, $page);
+        $validated = $request->validate(AdminTherapistRules::quotaPage());
+        $rows = $limits->paginateForTherapist((int) $profile->user_id, 10, (int) ($validated['page'] ?? 1));
 
-        return response()->json([
-            'data' => [
-                'total_patients' => $detail->totalPatients,
-                'max_patients' => $detail->maxPatients,
-                'plan_max_patients' => $detail->planMaxPatients,
-                'plan_max_patients_unlimited' => $detail->planMaxPatientsUnlimited,
-                'extra_patients' => $detail->extraPatients,
-                'patient_limit_breakdown' => $detail->patientLimitBreakdown,
-                'limits' => [
-                    'data' => collect($rows->items())->map(static function (QuotaLimit $limit): array {
-                        $row = QuotaLimitRowFormatter::formatRow($limit);
-                        $row['id'] = EncryptedId::encode((int) $row['id']);
-
-                        return $row;
-                    })->all(),
-                    'meta' => [
-                        'total' => $rows->total(),
-                        'per_page' => $rows->perPage(),
-                        'current_page' => $rows->currentPage(),
-                        'last_page' => $rows->lastPage(),
-                    ],
-                ],
-            ],
-        ]);
+        return (new TherapistQuotaResource($detail, $rows))->response();
     }
 
     public function store(
@@ -89,7 +68,7 @@ final class AdminTherapistQuotaController
             throw ValidationException::withMessages(['nb' => $exception->getMessage()]);
         }
 
-        return response()->json(['data' => ['added' => true]], 201);
+        return MutationResultResource::of(['added' => true], 201);
     }
 
     public function destroy(
@@ -114,6 +93,6 @@ final class AdminTherapistQuotaController
             throw ValidationException::withMessages(['limit' => $exception->getMessage()]);
         }
 
-        return response()->json(['data' => ['removed' => true]]);
+        return MutationResultResource::of(['removed' => true]);
     }
 }

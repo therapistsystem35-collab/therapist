@@ -27,7 +27,7 @@ type Meta = {
 };
 
 export function ExerciseLibraryImportPage() {
-  usePageMeta({ title: 'Exercise library import', breadcrumbs: [{ url: null, label: 'Library import' }] });
+  usePageMeta({ title: t('admin.exercise_library_import.exercise_library_import'), breadcrumbs: [{ url: null, label: t('admin.exercise_library_import.library_import') }] });
 
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -55,7 +55,7 @@ export function ExerciseLibraryImportPage() {
   const run = useMutation({
     mutationFn: async (job: { url: string; body?: object }) => (await api.post<{ data: { message: string } }>(job.url, job.body ?? {})).data.data,
     onSuccess: (data) => { toast({ title: data.message, status: 'success' }); setRangeOpen(false); setWipeAllOpen(false); setWipeFilteredOpen(false); refresh(); },
-    onError: (error) => toast({ title: 'Library job failed', body: axiosMessage(error), status: 'danger' }),
+    onError: (error) => toast({ title: t('admin.exercise_library_import.library_job_failed'), body: axiosMessage(error), status: 'danger' }),
   });
   const preview = useMutation({
     mutationFn: async (wipeAll: boolean) => (await api.get<{ data: { count: number } }>('/admin/exercise-library-import/wipe-preview', { params: { wipe_all: wipeAll ? 1 : 0, active_status: status, body_area: bodyArea, target_muscle: muscle } })).data.data.count,
@@ -63,11 +63,11 @@ export function ExerciseLibraryImportPage() {
   });
   const remove = useMutation({
     mutationFn: async () => (await api.delete<{ data: { name: string } }>('/admin/exercise-library-import/exercises', { data: { exercise_id: deleteId } })).data.data,
-    onSuccess: (data) => { toast({ title: 'Exercise deleted', body: `${data.name} and its attachments were removed.`, status: 'success' }); setDeleteOpen(false); setDeleteId(''); refresh(); },
-    onError: (error) => toast({ title: 'Cannot delete exercise', body: axiosMessage(error), status: 'danger' }),
+    onSuccess: (data) => { toast({ title: t('admin.exercise_library_import.exercise_deleted'), body: `${data.name} and its attachments were removed.`, status: 'success' }); setDeleteOpen(false); setDeleteId(''); refresh(); },
+    onError: (error) => toast({ title: t('admin.exercise_library_import.cannot_delete_exercise'), body: axiosMessage(error), status: 'danger' }),
   });
   const metaFailed = meta.isError && meta.data === undefined;
-  const header = <PageHeader title={t('admin.exercise_library_import.exercise_library_import')} subtitle="Queue Excel library imports, attach missing covers, or wipe library rows. Progress updates while this page is open." />;
+  const header = <PageHeader title={t('admin.exercise_library_import.exercise_library_import')} subtitle={t('admin.exercise_library_import.queue_excel_library_imports_attach_missing_covers_or')} />;
 
   if (metaFailed && !deleteOpen) {
     return (
@@ -88,7 +88,7 @@ export function ExerciseLibraryImportPage() {
             <span>{progress.label}</span>
             <span>
               <strong>{progress.percent}%</strong>
-              {progress.total > 0 ? ` — ${progress.processed}/${progress.total} jobs` : ''}
+              {progress.total > 0 ? t('admin.exercise_library_import.processed_total_jobs', { processed: progress.processed, total: progress.total }) : ''}
             </span>
           </div>
         </div>
@@ -99,9 +99,9 @@ export function ExerciseLibraryImportPage() {
         description={t('admin.exercise_library_import.import_admin_library_exercises_from_public')}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" type="button" disabled={busy || run.isPending} onClick={() => run.mutate({ url: '/admin/exercise-library-import' })} busy={run.isPending} busyLabel="Queuing…">{t('admin.exercise_library_import.import_all')}</Button>
+          <Button variant="primary" type="button" disabled={busy || run.isPending} onClick={() => run.mutate({ url: '/admin/exercise-library-import' })} busy={run.isPending} busyLabel={t('admin.exercise_library_import.queuing')}>{t('admin.exercise_library_import.import_all')}</Button>
           <Button type="button" variant="secondary" disabled={busy || run.isPending} onClick={() => setRangeOpen(true)}>{t('admin.exercise_library_import.import_range')}</Button>
-          <Button variant="secondary" type="button" disabled={busy || run.isPending} onClick={() => run.mutate({ url: '/admin/exercise-library-import/backfill' })} busy={run.isPending} busyLabel="Queuing…">{t('admin.exercise_library_import.attach_missing_images')}</Button>
+          <Button variant="secondary" type="button" disabled={busy || run.isPending} onClick={() => run.mutate({ url: '/admin/exercise-library-import/backfill' })} busy={run.isPending} busyLabel={t('admin.exercise_library_import.queuing')}>{t('admin.exercise_library_import.attach_missing_images')}</Button>
         </div>
       </SettingsSection>
 
@@ -115,22 +115,22 @@ export function ExerciseLibraryImportPage() {
               label={t('admin.exercise_library_import.status')}
               value={status}
               options={[
-                { value: '', label: 'Any' },
-                { value: 'active', label: 'Active' },
-                { value: 'inactive', label: 'Inactive' },
+                { value: '', label: t('admin.exercise_library_import.any') },
+                { value: 'active', label: t('admin.exercise_library_import.active') },
+                { value: 'inactive', label: t('admin.exercise_library_import.inactive') },
               ]}
               onChange={setStatus}
             />
             <FilterSelect
               label={t('admin.exercise_library_import.body_area')}
               value={bodyArea}
-              options={[{ value: '', label: 'Any' }, ...(meta.data?.body_areas ?? []).map((area) => ({ value: area, label: area }))]}
+              options={[{ value: '', label: t('admin.exercise_library_import.any') }, ...(meta.data?.body_areas ?? []).map((area) => ({ value: area, label: area }))]}
               onChange={setBodyArea}
             />
             <FilterSelect
               label={t('admin.exercise_library_import.target_muscle')}
               value={muscle}
-              options={[{ value: '', label: 'Any' }, ...(meta.data?.target_muscles ?? []).map((item) => ({ value: item, label: item }))]}
+              options={[{ value: '', label: t('admin.exercise_library_import.any') }, ...(meta.data?.target_muscles ?? []).map((item) => ({ value: item, label: item }))]}
               onChange={setMuscle}
             />
           </div>
@@ -144,13 +144,13 @@ export function ExerciseLibraryImportPage() {
 
       <FormModal
         title={t('admin.exercise_library_import.import_exercise_range')}
-        subtitle="Use Excel exerciseId values (not backend ids). Matching WebP covers are attached automatically."
+        subtitle={t('admin.exercise_library_import.use_excel_exercise_id_values_not_backend_ids')}
         dialogId="library-import-range"
         open={rangeOpen}
         locked={run.isPending}
         busy={run.isPending}
-        busyLabel="Queuing…"
-        submitLabel="Queue import"
+        busyLabel={t('admin.exercise_library_import.queuing')}
+        submitLabel={t('admin.exercise_library_import.queue_import')}
         onClose={() => setRangeOpen(false)}
         onSubmit={() => run.mutate({ url: '/admin/exercise-library-import', body: { from_source_id: Number(fromId), to_source_id: Number(toId) } })}
       >
@@ -164,11 +164,11 @@ export function ExerciseLibraryImportPage() {
         </div>
       </FormModal>
 
-      <ConfirmModal title={t('admin.exercise_library_import.wipe_all_exercises')} subtitle={`${wipeCount.toLocaleString()} exercises can be deleted. Session-linked rows are kept.`} dialogId="wipe-all-library" open={wipeAllOpen} locked={run.isPending} onClose={() => setWipeAllOpen(false)} onConfirm={() => run.mutate({ url: '/admin/exercise-library-import/wipe', body: { wipe_all: true } })} confirmLabel="Wipe all" busy={run.isPending} busyLabel="Queuing…" confirmDisabled={run.isPending} variant="alert">
+      <ConfirmModal title={t('admin.exercise_library_import.wipe_all_exercises')} subtitle={t('admin.exercise_library_import.wipe_count_exercises_can_be_deleted_session_linked', { wipe_count: wipeCount.toLocaleString() })} dialogId="wipe-all-library" open={wipeAllOpen} locked={run.isPending} onClose={() => setWipeAllOpen(false)} onConfirm={() => run.mutate({ url: '/admin/exercise-library-import/wipe', body: { wipe_all: true } })} confirmLabel={t('admin.exercise_library_import.wipe_all')} busy={run.isPending} busyLabel={t('admin.exercise_library_import.queuing')} confirmDisabled={run.isPending} variant="alert">
         <p>{t('admin.exercise_library_import.this_queues_a_delete_of_every_exercise_that')}</p>
       </ConfirmModal>
 
-      <ConfirmModal title={t('admin.exercise_library_import.wipe_matching_exercises')} subtitle={`${wipeCount.toLocaleString()} exercises match these filters.`} dialogId="wipe-filtered-library" open={wipeFilteredOpen} locked={run.isPending} onClose={() => setWipeFilteredOpen(false)} onConfirm={() => run.mutate({ url: '/admin/exercise-library-import/wipe', body: { wipe_all: false, active_status: status, body_area: bodyArea, target_muscle: muscle } })} confirmLabel="Wipe matching" busy={run.isPending} busyLabel="Queuing…" confirmDisabled={run.isPending} variant="alert">
+      <ConfirmModal title={t('admin.exercise_library_import.wipe_matching_exercises')} subtitle={`${wipeCount.toLocaleString()} exercises match these filters.`} dialogId="wipe-filtered-library" open={wipeFilteredOpen} locked={run.isPending} onClose={() => setWipeFilteredOpen(false)} onConfirm={() => run.mutate({ url: '/admin/exercise-library-import/wipe', body: { wipe_all: false, active_status: status, body_area: bodyArea, target_muscle: muscle } })} confirmLabel={t('admin.exercise_library_import.wipe_matching')} busy={run.isPending} busyLabel={t('admin.exercise_library_import.queuing')} confirmDisabled={run.isPending} variant="alert">
         <p>{t('admin.exercise_library_import.session_linked_rows_are_kept')}</p>
       </ConfirmModal>
 
@@ -178,7 +178,7 @@ export function ExerciseLibraryImportPage() {
         open={deleteOpen}
         locked={remove.isPending}
         busy={remove.isPending}
-        submitLabel="Delete"
+        submitLabel={t('admin.exercise_library_import.delete')}
         onClose={() => setDeleteOpen(false)}
         onSubmit={() => remove.mutate()}
       >

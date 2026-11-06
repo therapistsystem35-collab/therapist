@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * `start_time` / `end_time` are practice-local wall clocks and are intentionally
  * left as plain strings, exactly like `appointment_schedules.time`: casting them
  * to datetime would attach a meaningless date and invite instant math that
- * bypasses IAppointmentClock.
+ * bypasses AppointmentClock.
  */
 class BookingWorkingHours extends Model
 {

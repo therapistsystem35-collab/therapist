@@ -1,3 +1,4 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -26,6 +27,7 @@ export function BookingStrikesCard({ patientId }: { patientId: string }) {
     onError: (error) => toast({ title: axiosMessage(error), status: 'danger' }),
   });
 
+  if (strikes.isError && strikes.data === undefined) return <ErrorState size="compact" onRetry={() => void strikes.refetch()} retrying={strikes.isFetching} />;
   if (!strikes.data?.available) return null;
   const count = strikes.data.strikes;
 

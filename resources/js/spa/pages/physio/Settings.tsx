@@ -23,12 +23,12 @@ export function SettingsPage() {
     queryKey: queryKeys.physio.settings,
     queryFn: async () => (await api.get<{ data: SettingsPayload }>('/physio/settings')).data.data,
   });
-  usePageMeta({ title: 'Settings' });
+  usePageMeta({ title: t('physio.settings.settings') });
 
   if (settings.isError && settings.data === undefined) {
     return (
       <Page>
-        <PageHeader title={t('physio.settings.settings')} subtitle="Manage your profile, appointments, exercise library, categories and security." />
+        <PageHeader title={t('physio.settings.settings')} subtitle={t('physio.settings.manage_your_profile_appointments_exercise_library_categories_and')} />
         <ErrorState onRetry={() => void settings.refetch()} retrying={settings.isFetching} />
       </Page>
     );
@@ -37,14 +37,14 @@ export function SettingsPage() {
   if (!settings.data) {
     return (
       <Page>
-        <PageHeader title={t('physio.settings.settings')} subtitle="Manage your profile, appointments, exercise library, categories and security." />
+        <PageHeader title={t('physio.settings.settings')} subtitle={t('physio.settings.manage_your_profile_appointments_exercise_library_categories_and')} />
       </Page>
     );
   }
 
   return (
     <Page>
-      <PageHeader title={t('physio.settings.settings')} subtitle="Manage your profile, appointments, exercise library, categories and security." />
+      <PageHeader title={t('physio.settings.settings')} subtitle={t('physio.settings.manage_your_profile_appointments_exercise_library_categories_and')} />
       <SettingsBody payload={settings.data} />
     </Page>
   );

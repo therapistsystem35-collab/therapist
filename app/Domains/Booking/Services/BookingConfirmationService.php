@@ -10,8 +10,8 @@ use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentType;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Booking\DTO\BookingConfirmationInput;
 use App\Domains\Booking\DTO\BookingConfirmationResult;
@@ -22,15 +22,14 @@ use App\Domains\Booking\Enums\BookingRequestSource;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
-use App\Domains\Booking\Interface\Services\IBookingConfirmationService;
-use App\Domains\Booking\Interface\Services\IBookingLockService;
-use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
+ * The shared confirm step: direct confirm now, therapist accept in T7 (spec 11.1).
+ *
  * Spec 11.1 steps 3, 5, 7 and 8. Two paths over one appointment creation:
  *
  * 1. Insert (direct confirm): the request does not exist yet. Step 4.1 is checked here, the
@@ -44,19 +43,23 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  * therapist lock (assertHeldForTherapist reads pg_locks), so a future caller
  * that forgets the lock fails immediately instead of racing silently.
  */
-final class BookingConfirmationService implements IBookingConfirmationService
+final class BookingConfirmationService
 {
     public function __construct(
-        private readonly IBookingLockService $lock,
+        private readonly BookingLockService $lock,
         private readonly IAvailabilityService $availability,
-        private readonly IReturningPatientMatcher $matcher,
+        private readonly ReturningPatientMatcher $matcher,
         private readonly AppointmentService $appointments,
         private readonly IBookingRequestRepository $requests,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
         private readonly PhoneE164Normalizer $normalizer,
         private readonly AuditLogService $audit,
     ) {}
 
+    /**
+     * The caller already holds the therapist lock inside its transaction. This
+     * method does not take the lock, it proves it is held and fails loudly if not.
+     */
     public function confirm(BookingConfirmationInput $input): BookingConfirmationResult
     {
         $this->lock->assertHeldForTherapist($input->therapistId);

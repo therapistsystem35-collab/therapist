@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n/t';
 import axios from 'axios';
 import { toast } from '../toast/toast';
 import { axiosMessage } from './errors';
@@ -14,14 +15,14 @@ export async function queuePanelExport(url: string, body: Record<string, unknown
       headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
     });
     toast({
-      title: response.data.title ?? 'Export queued',
+      title: response.data.title ?? t('kit.lib_api_queue_panel_export.export_queued'),
       body: response.data.body,
       status: response.data.status === 'already_in_progress' ? 'warning' : 'info',
     });
 
     return true;
   } catch (error) {
-    toast({ title: 'Export failed', body: axiosMessage(error) || 'The export could not be queued.', status: 'danger' });
+    toast({ title: t('kit.lib_api_queue_panel_export.export_failed'), body: axiosMessage(error) || t('kit.lib_api_queue_panel_export.the_export_could_not_be_queued'), status: 'danger' });
 
     return false;
   }

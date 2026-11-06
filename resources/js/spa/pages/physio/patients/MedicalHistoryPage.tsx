@@ -1,3 +1,4 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
@@ -178,8 +179,8 @@ export function MedicalHistoryPage() {
   usePageMeta({
     title: tr('health_profile'),
     breadcrumbs: [
-      { url: '/physio-dashboard/patients', label: 'Patients' },
-      { url: patientId === '' ? null : `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`, label: data?.name || 'Patient' },
+      { url: '/physio-dashboard/patients', label: t('physio.patients_medical_history_page.patients') },
+      { url: patientId === '' ? null : `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`, label: data?.name || t('physio.patients_medical_history_page.patient') },
       { url: null, label: tr('health_profile') },
     ],
   });
@@ -205,6 +206,9 @@ export function MedicalHistoryPage() {
         <PatientRecordNav patientId={patientId} current="history" />
         <PageHeader title={tr('health_profile')} subtitle={data?.name || tr('medical_history')} />
         {data ? <SleepPatternCard key={data.sleep_pattern ?? ''} patientId={patientId} saved={data.sleep_pattern} /> : null}
+        {history.isError && data === undefined ? (
+          <ErrorState onRetry={() => void history.refetch()} retrying={history.isFetching} />
+        ) : (
         <Tabs tabs={tabs} value={tab} onChange={(id) => setTab(id as Tab)} label={tr('medical_history_sections')}>
           {tab === 'chronic' && <RecordSection config={chronicConfig()} rows={data?.chronic ?? []} loading={loading} patientId={patientId} onSaved={refresh} />}
           {tab === 'allergy' && <RecordSection config={allergyConfig()} rows={data?.allergies ?? []} loading={loading} patientId={patientId} onSaved={refresh} />}
@@ -213,6 +217,7 @@ export function MedicalHistoryPage() {
           {tab === 'medications' && <RecordSection config={medicationConfig()} rows={data?.medications ?? []} loading={loading} patientId={patientId} onSaved={refresh} />}
           {tab === 'documents' && <DocumentsSection rows={data?.documents ?? []} categories={data?.categories ?? []} loading={loading} patientId={patientId} onSaved={refresh} />}
         </Tabs>
+        )}
       </Stack>
     </Page>
   );

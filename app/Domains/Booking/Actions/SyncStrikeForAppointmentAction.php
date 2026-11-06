@@ -7,8 +7,8 @@ namespace App\Domains\Booking\Actions;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Models\BookingRequest;
@@ -38,7 +38,7 @@ final class SyncStrikeForAppointmentAction
 {
     public function __construct(
         private readonly IStrikeRepository $strikes,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
         private readonly AuditLogService $audit,
     ) {}
 

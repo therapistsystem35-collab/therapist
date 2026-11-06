@@ -118,11 +118,11 @@ export function SubjectiveInfoPage(): ReactNode {
 
   const data = query.data;
   usePageMeta({
-    title: 'Subjective Info',
+    title: t('physio.patients_subjective_info_page.subjective_info'),
     breadcrumbs: [
-      { url: '/physio-dashboard/patients', label: 'Patients' },
-      { url: patientId === '' ? null : `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`, label: data?.name || 'Patient' },
-      { url: null, label: 'Subjective Info' },
+      { url: '/physio-dashboard/patients', label: t('physio.patients_subjective_info_page.patients') },
+      { url: patientId === '' ? null : `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`, label: data?.name || t('physio.patients_subjective_info_page.patient') },
+      { url: null, label: t('physio.patients_subjective_info_page.subjective_info') },
     ],
   });
 
@@ -222,7 +222,7 @@ export function SubjectiveInfoPage(): ReactNode {
           subtitle={[data.age, data.gender, data.nationality].filter(Boolean).join(' · ') || data.name}
           meta={(
             <Text as="span" tone="muted">
-              {data.active_cases}{t('physio.patients_subjective_info_page.active_of')}{data.total_cases}{t('physio.patients_subjective_info_page.cases')}{data.next_appointment?.date ? ` · Next ${data.next_appointment.date} ${data.next_appointment.time ?? ''}` : ''}
+              {data.active_cases}{t('physio.patients_subjective_info_page.active_of')}{data.total_cases}{t('physio.patients_subjective_info_page.cases')}{data.next_appointment?.date ? t('physio.patients_subjective_info_page.next_date_value', { date: data.next_appointment.date, value: data.next_appointment.time ?? '' }) : ''}
             </Text>
           )}
           actions={(
@@ -240,8 +240,8 @@ export function SubjectiveInfoPage(): ReactNode {
           value={tab}
           onChange={(id) => setTab(id as Tab)}
           tabs={[
-            { id: 'overview', label: 'Overview' },
-            { id: 'clinical', label: 'Demographic' },
+            { id: 'overview', label: t('physio.patients_subjective_info_page.overview') },
+            { id: 'clinical', label: t('physio.patients_subjective_info_page.demographic') },
           ]}
         >
         <form onSubmit={submit}>
@@ -249,7 +249,7 @@ export function SubjectiveInfoPage(): ReactNode {
             <Fieldset disabled={save.isPending}>
               {tab === 'overview' ? (
                 <Stack gap="4">
-                  <Card title={t('physio.patients_subjective_info_page.identity_contact')} subtitle="Edit fields directly — save when something changes">
+                  <Card title={t('physio.patients_subjective_info_page.identity_contact')} subtitle={t('physio.patients_subjective_info_page.edit_fields_directly_save_when_something_changes')}>
                     <Grid>
                       <IdentityField id="pi-first-name" label={t('physio.patients_subjective_info_page.first_name')} field="first_name" value={text('first_name')} placeholder={t('physio.patients_subjective_info_page.first_name')} autoComplete="given-name" capitalize editable={editable.has('first_name')} error={fieldErrors['profileForm.first_name']} onChange={change} />
                       <IdentityField id="pi-last-name" label={t('physio.patients_subjective_info_page.last_name')} field="last_name" value={text('last_name')} placeholder={t('physio.patients_subjective_info_page.last_name')} autoComplete="family-name" capitalize editable={editable.has('last_name')} error={fieldErrors['profileForm.last_name']} onChange={change} />
@@ -309,7 +309,7 @@ export function SubjectiveInfoPage(): ReactNode {
                           <LockedValue id="pi-phone" value={formatTelInputDisplay(text('phone'))} />
                         )}
                       </Field>
-                      <Field id="pi-address" label={t('physio.patients_subjective_info_page.address')} hint="Town · District / Caza · Street · Building · Floor" error={fieldErrors['profileForm.address']} full>
+                      <Field id="pi-address" label={t('physio.patients_subjective_info_page.address')} hint={t('physio.patients_subjective_info_page.town_district_caza_street_building_floor')} error={fieldErrors['profileForm.address']} full>
                         {editable.has('address') ? (
                           <Textarea id="pi-address" rows={3} placeholder={t('physio.patients_subjective_info_page.town_district_street_building_floor')} value={text('address')} onChange={(event) => change('address', event.target.value)} />
                         ) : (
@@ -319,7 +319,7 @@ export function SubjectiveInfoPage(): ReactNode {
                     </Grid>
                   </Card>
 
-                  <Card title={t('physio.patients_subjective_info_page.emergency_contact')} subtitle="Name, relationship, and family telephone for emergencies">
+                  <Card title={t('physio.patients_subjective_info_page.emergency_contact')} subtitle={t('physio.patients_subjective_info_page.name_relationship_and_family_telephone_for_emergencies')}>
                     <Grid>
                       <PlainField id="pi-emer-name" label={t('physio.patients_subjective_info_page.contact_name')} value={text('emergency_contact_name')} placeholder={t('physio.patients_subjective_info_page.full_name')} autoComplete="name" capitalize error={fieldErrors['profileForm.emergency_contact_name']} onChange={(value) => change('emergency_contact_name', value)} />
                       <PlainField id="pi-emer-relation" label={t('physio.patients_subjective_info_page.relationship')} value={text('emergency_contact_relation')} placeholder={t('physio.patients_subjective_info_page.e_g_father_sibling')} error={fieldErrors['profileForm.emergency_contact_relation']} onChange={(value) => change('emergency_contact_relation', value)} />
@@ -329,7 +329,7 @@ export function SubjectiveInfoPage(): ReactNode {
                     </Grid>
                   </Card>
 
-                  <Card title={t('physio.patients_subjective_info_page.insurance')} subtitle="Provider and policy details shared across the patient record">
+                  <Card title={t('physio.patients_subjective_info_page.insurance')} subtitle={t('physio.patients_subjective_info_page.provider_and_policy_details_shared_across_the_patient')}>
                     <Grid>
                       <PlainField id="pi-insurance-provider" label={t('physio.patients_subjective_info_page.insurance_provider')} value={text('insurance_provider')} placeholder={t('physio.patients_subjective_info_page.e_g_nssf_allianz_axa')} error={fieldErrors['profileForm.insurance_provider']} onChange={(value) => change('insurance_provider', value)} />
                       <PlainField id="pi-insurance-holder" label={t('physio.patients_subjective_info_page.holder_name')} value={text('insurance_holder_name')} placeholder={t('physio.patients_subjective_info_page.full_name_on_policy')} capitalize error={fieldErrors['profileForm.insurance_holder_name']} onChange={(value) => change('insurance_holder_name', value)} />
@@ -341,7 +341,7 @@ export function SubjectiveInfoPage(): ReactNode {
                 </Stack>
               ) : (
                 <Stack gap="4">
-                  <Card title={t('physio.patients_subjective_info_page.social_background')} subtitle="Fill when clinically relevant">
+                  <Card title={t('physio.patients_subjective_info_page.social_background')} subtitle={t('physio.patients_subjective_info_page.fill_when_clinically_relevant')}>
                     <Grid>
                       <PlainField id="so-prof" label={t('physio.patients_subjective_info_page.profession')} value={text('profession')} placeholder={t('physio.patients_subjective_info_page.e_g_engineer')} error={fieldErrors['profileForm.profession']} onChange={(value) => change('profession', value)} />
                       <SelectField id="so-edu" label={t('physio.patients_subjective_info_page.education_level')} value={text('educational_level')} options={EDUCATION} error={fieldErrors['profileForm.educational_level']} onChange={(value) => change('educational_level', value)} />
@@ -373,10 +373,10 @@ export function SubjectiveInfoPage(): ReactNode {
 
             <Card>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Text tone="muted">{dirty ? 'Unsaved changes' : 'No unsaved changes'}</Text>
+                <Text tone="muted">{dirty ? t('physio.patients_subjective_info_page.unsaved_changes') : t('physio.patients_subjective_info_page.no_unsaved_changes')}</Text>
                 <Cluster>
                   {dirty ? <Button variant="secondary" type="button" disabled={save.isPending} onClick={discard}>{t('physio.patients_subjective_info_page.discard')}</Button> : null}
-                  <Button variant="primary" type="submit" disabled={!dirty || save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.patients_subjective_info_page.save_changes')}</Button>
+                  <Button variant="primary" type="submit" disabled={!dirty || save.isPending} busy={save.isPending} busyLabel={t('physio.patients_subjective_info_page.saving')}>{t('physio.patients_subjective_info_page.save_changes')}</Button>
                 </Cluster>
               </div>
             </Card>
@@ -390,9 +390,9 @@ export function SubjectiveInfoPage(): ReactNode {
           onClose={() => setHandoff(null)}
           locked={save.isPending}
           onConfirm={() => save.mutate(true)}
-          confirmLabel="Confirm transfer"
+          confirmLabel={t('physio.patients_subjective_info_page.confirm_transfer')}
           busy={save.isPending}
-          busyLabel="Saving…"
+          busyLabel={t('physio.patients_subjective_info_page.saving')}
           confirmDisabled={save.isPending}
         >
           {handoff ? (

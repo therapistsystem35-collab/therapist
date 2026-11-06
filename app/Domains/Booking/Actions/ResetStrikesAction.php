@@ -8,7 +8,7 @@ use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\IStrikeRepository;
-use App\Domains\Booking\Interface\Services\IBookingLockService;
+use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +29,7 @@ final class ResetStrikesAction
 
     public function __construct(
         private readonly IStrikeRepository $strikes,
-        private readonly IBookingLockService $lock,
+        private readonly BookingLockService $lock,
         private readonly IBookingRequestRepository $requests,
         private readonly BookingPhoneService $phones,
         private readonly AuditLogService $audit,

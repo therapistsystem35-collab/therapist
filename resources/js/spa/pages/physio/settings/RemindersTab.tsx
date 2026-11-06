@@ -22,7 +22,7 @@ export function RemindersForm({ reminders }: { reminders: NonNullable<SettingsPa
     mutationFn: async () => api.put('/physio/settings/reminders', { formReminderMode: mode, formReminderTime: mode === 'fixed_time' ? time : null, formReminderDisplayName: name }),
     onSuccess: () => {
       setErrors({});
-      toast({ title: 'Reminder settings saved', status: 'success' });
+      toast({ title: t('physio.settings_reminders_tab.reminder_settings_saved'), status: 'success' });
     },
     onError: (error) => setErrors(axiosFieldErrors(error)),
   });
@@ -59,7 +59,7 @@ export function RemindersForm({ reminders }: { reminders: NonNullable<SettingsPa
           <Input id="reminder-display-name" maxLength={255} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
         </KitField>
         <Cluster>
-          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Saving…">{t('physio.settings_reminders_tab.save')}</Button>
+          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('physio.settings_reminders_tab.saving')}>{t('physio.settings_reminders_tab.save')}</Button>
         </Cluster>
       </form>
     </SettingsSection>

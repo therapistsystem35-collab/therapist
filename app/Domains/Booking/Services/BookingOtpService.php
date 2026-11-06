@@ -7,8 +7,8 @@ namespace App\Domains\Booking\Services;
 use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\DTO\VerifyBookingOtpResult;
-use App\Domains\Booking\Interface\IBookingOtpRepository;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
+use App\Domains\Booking\Repositories\BookingOtpRepository;
 use App\Domains\Booking\Support\BookingOtpTemplate;
 use App\Domains\Booking\Support\BookingPhone;
 use App\Domains\Booking\Support\BookingRateLimits;
@@ -31,7 +31,7 @@ final class BookingOtpService
 
     public function __construct(
         private readonly BookingOpenGate $gate,
-        private readonly IBookingOtpRepository $otps,
+        private readonly BookingOtpRepository $otps,
     ) {}
 
     /**

@@ -119,7 +119,7 @@ export function TemplateEditorPage() {
   });
 
   const locked = useMemo(() => new Set(source?.locked_field_ids ?? []), [source?.locked_field_ids]);
-  usePageMeta({ title: source?.id ? 'Edit template' : 'Create template' });
+  usePageMeta({ title: source?.id ? t('physio.template_editor_page.edit_template') : t('physio.template_editor_page.create_template') });
 
   if (editor.isError && !source) {
     return (
@@ -157,12 +157,12 @@ export function TemplateEditorPage() {
 
     <div hidden={editorTab === 'responses'}>
       <header>
-        <h1>{source.id ? 'Edit template' : 'Create template'}</h1>
+        <h1>{source.id ? t('physio.template_editor_page.edit_template') : t('physio.template_editor_page.create_template')}</h1>
         <div>
           <PanelLink to={source.links.library}>{t('physio.template_editor_page.back_to_templates')}</PanelLink>
         </div>
       </header>
-      <p>{source.status_label}{source.read_only ? ' · Read only' : ''}</p>
+      <p>{source.status_label}{source.read_only ? t('physio.template_editor_page.read_only') : ''}</p>
       {errors.newTemplate_name ? <p role="alert">{errors.newTemplate_name}</p> : null}
       <div>
         <label htmlFor="tpl-name">{t('physio.template_editor_page.name')}</label>
@@ -207,10 +207,10 @@ export function TemplateEditorPage() {
       </section>
       <div>
         {source.can_save_draft ? (
-          <Button variant="secondary" type="button" disabled={save.isPending} onClick={() => save.mutate('draft')} busy={save.isPending && save.variables === 'draft'} busyLabel="Saving…">{t('physio.template_editor_page.save_draft')}</Button>
+          <Button variant="secondary" type="button" disabled={save.isPending} onClick={() => save.mutate('draft')} busy={save.isPending && save.variables === 'draft'} busyLabel={t('physio.template_editor_page.saving')}>{t('physio.template_editor_page.save_draft')}</Button>
         ) : null}
         {!source.read_only ? (
-          <Button variant="primary" type="button" disabled={save.isPending} onClick={() => save.mutate('published')} busy={save.isPending && save.variables === 'published'} busyLabel="Publishing…">{t('physio.template_editor_page.publish')}</Button>
+          <Button variant="primary" type="button" disabled={save.isPending} onClick={() => save.mutate('published')} busy={save.isPending && save.variables === 'published'} busyLabel={t('physio.template_editor_page.publishing')}>{t('physio.template_editor_page.publish')}</Button>
         ) : null}
       </div>
       <section aria-label={t('physio.template_editor_page.preview')}>

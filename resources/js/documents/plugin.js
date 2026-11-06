@@ -2,8 +2,8 @@ import { build, transform } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-/** Host documents App\Core\Spa\SpaDocument serves. */
-export const DOCUMENTS = ['app', 'auth', 'booking', 'public', 'site'];
+/** The one host template App\Core\Spa\SpaDocument fills for every host (App\Core\Spa\SpaHost). */
+export const DOCUMENT = 'document';
 
 const BOOT_PLACEHOLDER = '<!--app-boot-->';
 
@@ -46,19 +46,17 @@ export async function writeDocuments(sourceDir, outDir) {
 
     await mkdir(outDir, { recursive: true });
 
-    for (const name of DOCUMENTS) {
-        const template = await readFile(path.join(sourceDir, `${name}.html`), 'utf8');
+    const template = await readFile(path.join(sourceDir, `${DOCUMENT}.html`), 'utf8');
 
-        if (!template.includes(BOOT_PLACEHOLDER)) {
-            throw new Error(`resources/js/documents/${name}.html has no ${BOOT_PLACEHOLDER} placeholder.`);
-        }
-
-        await writeFile(path.join(outDir, `${name}.html`), template.replace(BOOT_PLACEHOLDER, () => boot));
+    if (!template.includes(BOOT_PLACEHOLDER)) {
+        throw new Error(`resources/js/documents/${DOCUMENT}.html has no ${BOOT_PLACEHOLDER} placeholder.`);
     }
+
+    await writeFile(path.join(outDir, `${DOCUMENT}.html`), template.replace(BOOT_PLACEHOLDER, () => boot));
 }
 
 /**
- * Inlines the compiled boot.ts into every template and writes bootstrap/ssr/documents/*.html.
+ * Inlines the compiled boot.ts into the host template and writes bootstrap/ssr/documents/document.html.
  * Runs at the end of both `vite build` passes (the SSR pass empties bootstrap/ssr first)
  * and on start and on every change under resources/js/documents in `vite dev`.
  */

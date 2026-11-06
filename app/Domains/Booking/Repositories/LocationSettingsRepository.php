@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Repositories;
 
-use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Collection;
 
-final class LocationSettingsRepository implements ILocationSettingsRepository
+final class LocationSettingsRepository
 {
+    /**
+     * The therapist's non deleted locations, resolved through the
+     * `therapist_profiles` hop (spec 5.4.6). Ordered default first, then by name.
+     *
+     * @return Collection<int, TherapistLocation>
+     */
     public function ownedLocations(int $therapistUserId): Collection
     {
         $profileId = $this->profileId($therapistUserId);
@@ -29,6 +34,9 @@ final class LocationSettingsRepository implements ILocationSettingsRepository
             ->get();
     }
 
+    /**
+     * Non deleted location by id, only if it belongs to the therapist.
+     */
     public function findOwnedLocation(int $therapistUserId, int $locationId): ?TherapistLocation
     {
         $profileId = $this->profileId($therapistUserId);
@@ -43,6 +51,11 @@ final class LocationSettingsRepository implements ILocationSettingsRepository
             ->first();
     }
 
+    /**
+     * Settings rows for the therapist, keyed by `therapist_location_id`.
+     *
+     * @return Collection<int, BookingLocationSettings>
+     */
     public function settingsByLocation(int $therapistUserId): Collection
     {
         return BookingLocationSettings::query()
@@ -59,6 +72,9 @@ final class LocationSettingsRepository implements ILocationSettingsRepository
         );
     }
 
+    /**
+     * Creates a row only when none exists. Never touches an existing row.
+     */
     public function createIfMissing(int $therapistUserId, int $locationId, bool $offered, int $capacity): void
     {
         BookingLocationSettings::query()->firstOrCreate(

@@ -20,6 +20,7 @@ import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
+import type { NumberedPageMeta } from '../../lib/api/types';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { cssVar, withHexAlpha } from '../../lib/theme/cssVar';
@@ -66,7 +67,7 @@ type Payload = {
     filters: { has_active_filters: boolean };
     period_label: string;
   };
-  meta: { current_page: number; last_page: number; per_page: number; total: number };
+  meta: NumberedPageMeta;
 };
 
 const count = (value: number) => Number(value).toLocaleString('en-US');
@@ -86,7 +87,7 @@ function chartTheme() {
 }
 
 export function AiUsagePage() {
-  usePageMeta({ title: 'AI Usage', breadcrumbs: [{ url: null, label: 'AI Usage' }] });
+  usePageMeta({ title: t('admin.ai_usage.ai_usage'), breadcrumbs: [{ url: null, label: t('admin.ai_usage.ai_usage') }] });
   const [period, setPeriod] = useState('monthly');
   const [draftFrom, setDraftFrom] = useState('');
   const [draftTo, setDraftTo] = useState('');
@@ -119,8 +120,8 @@ export function AiUsagePage() {
       data: {
         labels: charts.daily_tokens.labels,
         datasets: [
-          { label: 'Input tokens', data: charts.daily_tokens.prompt, borderColor: theme.primary, backgroundColor: withHexAlpha(theme.primary, 0.12), fill: true, tension: 0.3, pointRadius: 3 },
-          { label: 'Output tokens', data: charts.daily_tokens.completion, borderColor: theme.success, backgroundColor: withHexAlpha(theme.success, 0.1), fill: true, tension: 0.3, pointRadius: 3 },
+          { label: t('admin.ai_usage.input_tokens'), data: charts.daily_tokens.prompt, borderColor: theme.primary, backgroundColor: withHexAlpha(theme.primary, 0.12), fill: true, tension: 0.3, pointRadius: 3 },
+          { label: t('admin.ai_usage.output_tokens'), data: charts.daily_tokens.completion, borderColor: theme.success, backgroundColor: withHexAlpha(theme.success, 0.1), fill: true, tension: 0.3, pointRadius: 3 },
         ],
       },
       options: {
@@ -140,7 +141,7 @@ export function AiUsagePage() {
       type: 'bar',
       data: {
         labels: charts.daily_tokens.labels,
-        datasets: [{ label: 'Requests', data: charts.daily_tokens.requests, backgroundColor: withHexAlpha(theme.primary, 0.72), hoverBackgroundColor: theme.primary, borderRadius: 6, maxBarThickness: 36 }],
+        datasets: [{ label: t('admin.ai_usage.requests'), data: charts.daily_tokens.requests, backgroundColor: withHexAlpha(theme.primary, 0.72), hoverBackgroundColor: theme.primary, borderRadius: 6, maxBarThickness: 36 }],
       },
       options: {
         responsive: true,
@@ -202,29 +203,29 @@ export function AiUsagePage() {
   const columns: DataTableColumn<RequestRow>[] = [
     {
       key: 'when',
-      header: 'When',
+      header: t('admin.ai_usage.when'),
       render: (row) => <time dateTime={row.created_at_full} title={row.created_at_full}>{row.created_at}</time>,
     },
-    { key: 'therapist', header: 'Therapist', render: (row) => row.therapist_name },
-    { key: 'request', header: 'Request', render: (row) => row.label_display },
+    { key: 'therapist', header: t('admin.ai_usage.therapist'), render: (row) => row.therapist_name },
+    { key: 'request', header: t('admin.ai_usage.request'), render: (row) => row.label_display },
     {
       key: 'status',
-      header: 'Status',
+      header: t('admin.ai_usage.status'),
       render: (row) => <Badge tone={row.status === 'success' ? 'success' : 'danger'}>{row.status_display}</Badge>,
     },
-    { key: 'model', header: 'Model' },
-    { key: 'input', header: 'Input', render: (row) => count(row.prompt_tokens) },
-    { key: 'output', header: 'Output', render: (row) => count(row.completion_tokens) },
-    { key: 'total', header: 'Total', render: (row) => count(row.total_tokens) },
-    { key: 'duration', header: 'Duration', render: (row) => row.duration_label },
+    { key: 'model', header: t('admin.ai_usage.model') },
+    { key: 'input', header: t('admin.ai_usage.input'), render: (row) => count(row.prompt_tokens) },
+    { key: 'output', header: t('admin.ai_usage.output'), render: (row) => count(row.completion_tokens) },
+    { key: 'total', header: t('admin.ai_usage.total'), render: (row) => count(row.total_tokens) },
+    { key: 'duration', header: t('admin.ai_usage.duration'), render: (row) => row.duration_label },
   ];
 
   return (
     <Page>
-      <PageHeader title={t('admin.ai_usage.ai_usage')} subtitle="OpenAI case-brief requests across all therapists — tokens, status, and spend over time." />
+      <PageHeader title={t('admin.ai_usage.ai_usage')} subtitle={t('admin.ai_usage.open_ai_case_brief_requests_across_all_therapists')} />
 
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {summary ? `AI usage updated for ${query.data?.data.period_label} period.` : ''}
+        {summary ? t('admin.ai_usage.ai_usage_updated_for_period_label_period', { period_label: query.data?.data.period_label ?? '' }) : ''}
       </p>
 
       <Card title={t('admin.ai_usage.filters')} subtitle={query.data?.data.cache.label}>
@@ -254,9 +255,9 @@ export function AiUsagePage() {
                   label={t('admin.ai_usage.request')}
                   value={label}
                   options={[
-                    { value: 'all', label: 'All' },
-                    { value: 'request_1', label: 'Clinical tools' },
-                    { value: 'request_2', label: 'Clinic card' },
+                    { value: 'all', label: t('admin.ai_usage.all') },
+                    { value: 'request_1', label: t('admin.ai_usage.clinical_tools') },
+                    { value: 'request_2', label: t('admin.ai_usage.clinic_card') },
                   ]}
                   onChange={(value) => { setLabel(value); setPage(1); }}
                 />
@@ -264,9 +265,9 @@ export function AiUsagePage() {
                   label={t('admin.ai_usage.status')}
                   value={status}
                   options={[
-                    { value: 'all', label: 'All' },
-                    { value: 'success', label: 'Success' },
-                    { value: 'failed', label: 'Failed' },
+                    { value: 'all', label: t('admin.ai_usage.all') },
+                    { value: 'success', label: t('admin.ai_usage.success') },
+                    { value: 'failed', label: t('admin.ai_usage.failed') },
                   ]}
                   onChange={(value) => { setStatus(value); setPage(1); }}
                 />
@@ -285,10 +286,10 @@ export function AiUsagePage() {
             <StatGrid>
               <StatCard label={t('admin.ai_usage.requests')} value={count(summary?.request_count ?? 0)} delta={summary?.request_trend ?? ''} tone={trendTone(Boolean(summary?.request_trend_up), summary?.request_trend ?? '')} loading={query.isFetching && !summary} />
               <StatCard label={t('admin.ai_usage.total_tokens')} value={count(summary?.total_tokens ?? 0)} delta={summary?.token_trend ?? ''} tone={trendTone(Boolean(summary?.token_trend_up), summary?.token_trend ?? '')} loading={query.isFetching && !summary} />
-              <StatCard label={t('admin.ai_usage.input_tokens')} value={count(summary?.prompt_tokens ?? 0)} delta="Prompt / input" loading={query.isFetching && !summary} />
-              <StatCard label={t('admin.ai_usage.output_tokens')} value={count(summary?.completion_tokens ?? 0)} delta="Completion / output" loading={query.isFetching && !summary} />
+              <StatCard label={t('admin.ai_usage.input_tokens')} value={count(summary?.prompt_tokens ?? 0)} delta={t('admin.ai_usage.prompt_input')} loading={query.isFetching && !summary} />
+              <StatCard label={t('admin.ai_usage.output_tokens')} value={count(summary?.completion_tokens ?? 0)} delta={t('admin.ai_usage.completion_output')} loading={query.isFetching && !summary} />
               <StatCard label={t('admin.ai_usage.successful')} value={count(summary?.success_count ?? 0)} delta={`${count(summary?.failed_count ?? 0)} failed`} loading={query.isFetching && !summary} />
-              <StatCard label={t('admin.ai_usage.therapists')} value={count(summary?.therapist_count ?? 0)} delta="With at least one request" loading={query.isFetching && !summary} />
+              <StatCard label={t('admin.ai_usage.therapists')} value={count(summary?.therapist_count ?? 0)} delta={t('admin.ai_usage.with_at_least_one_request')} loading={query.isFetching && !summary} />
             </StatGrid>
           </div>
 
@@ -297,17 +298,17 @@ export function AiUsagePage() {
             <div className="grid gap-4 lg:grid-cols-3">
               <ChartCard title={t('admin.ai_usage.tokens_over_time')}>
                 {!query.isSuccess ? <p>{t('admin.ai_usage.loading_chart')}</p> : tokenChart ? <ChartJs id="aiu-daily-tokens" config={tokenChart} role="img" aria-label={t('admin.ai_usage.line_chart_of_input_and_output_tokens')} /> : (
-                  <EmptyState title={filtered ? 'No tokens in this period' : 'No token history yet'} description={filtered ? 'Try a wider date range or clear the request filters.' : 'Charts appear after the first case brief generate.'} icon={ChartColumnIcon} />
+                  <EmptyState title={filtered ? t('admin.ai_usage.no_tokens_in_this_period') : t('admin.ai_usage.no_token_history_yet')} description={filtered ? t('admin.ai_usage.try_a_wider_date_range_or_clear_the') : t('admin.ai_usage.charts_appear_after_the_first_case_brief_generate')} icon={ChartColumnIcon} />
                 )}
               </ChartCard>
               <ChartCard title={t('admin.ai_usage.by_request')}>
                 {!query.isSuccess ? <p>{t('admin.ai_usage.loading_chart')}</p> : donutChart ? <ChartJs id="aiu-label-split" config={donutChart} role="img" aria-label={t('admin.ai_usage.donut_chart_of_tokens_by_request_type')} /> : (
-                  <EmptyState title={filtered ? 'No requests in this period' : 'No request split yet'} description={filtered ? 'Clear filters to see the clinical tools vs clinic card split.' : 'Each generate stores two OpenAI requests.'} icon={ChartPieIcon} />
+                  <EmptyState title={filtered ? t('admin.ai_usage.no_requests_in_this_period') : t('admin.ai_usage.no_request_split_yet')} description={filtered ? t('admin.ai_usage.clear_filters_to_see_the_clinical_tools_vs') : t('admin.ai_usage.each_generate_stores_two_open_ai_requests')} icon={ChartPieIcon} />
                 )}
               </ChartCard>
               <ChartCard title={t('admin.ai_usage.requests_over_time')}>
                 {!query.isSuccess ? <p>{t('admin.ai_usage.loading_chart')}</p> : requestChart ? <ChartJs id="aiu-daily-requests" config={requestChart} role="img" aria-label={t('admin.ai_usage.bar_chart_of_request_counts')} /> : (
-                  <EmptyState title={filtered ? 'No requests in this period' : 'No request history yet'} description={filtered ? 'Try a wider date range or clear the request filters.' : 'Bars appear after the first case brief generate.'} icon={ChartColumnIcon} />
+                  <EmptyState title={filtered ? t('admin.ai_usage.no_requests_in_this_period') : t('admin.ai_usage.no_request_history_yet')} description={filtered ? t('admin.ai_usage.try_a_wider_date_range_or_clear_the') : t('admin.ai_usage.bars_appear_after_the_first_case_brief_generate')} icon={ChartColumnIcon} />
                 )}
               </ChartCard>
             </div>
@@ -325,8 +326,8 @@ export function AiUsagePage() {
               loading={query.isFetching}
               empty={
                 <EmptyState
-                  title={query.data?.data.has_any_requests ? 'No requests in this period' : 'No AI requests yet'}
-                  description={query.data?.data.has_any_requests ? 'Try a wider date range or clear the request filters.' : 'Case brief OpenAI calls will appear here after a generate.'}
+                  title={query.data?.data.has_any_requests ? t('admin.ai_usage.no_requests_in_this_period') : t('admin.ai_usage.no_ai_requests_yet')}
+                  description={query.data?.data.has_any_requests ? t('admin.ai_usage.try_a_wider_date_range_or_clear_the') : t('admin.ai_usage.case_brief_open_ai_calls_will_appear_here')}
                   icon={CpuIcon}
                 />
               }

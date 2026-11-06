@@ -6,8 +6,8 @@ namespace App\Domains\Booking\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\DTO\CreateBookingBlockData;
-use App\Domains\Booking\Interface\IBookingBlockRepository;
 use App\Domains\Booking\Models\BookingBlock;
+use App\Domains\Booking\Repositories\BookingBlockRepository;
 use App\Domains\Booking\Services\BookingBlockValidator;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
 use App\Domains\Booking\Support\WritesBookingAudit;
@@ -23,7 +23,7 @@ final class CreateBookingBlockAction
     use WritesBookingAudit;
 
     public function __construct(
-        private readonly IBookingBlockRepository $blocks,
+        private readonly BookingBlockRepository $blocks,
         private readonly BookingBlockValidator $validator,
         private readonly AuditLogService $audit,
     ) {}

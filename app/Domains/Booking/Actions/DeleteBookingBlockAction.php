@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
-use App\Domains\Booking\Interface\IBookingBlockRepository;
+use App\Domains\Booking\Repositories\BookingBlockRepository;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
 use App\Domains\Booking\Support\WritesBookingAudit;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +17,7 @@ final class DeleteBookingBlockAction
     use WritesBookingAudit;
 
     public function __construct(
-        private readonly IBookingBlockRepository $blocks,
+        private readonly BookingBlockRepository $blocks,
         private readonly AuditLogService $audit,
     ) {}
 

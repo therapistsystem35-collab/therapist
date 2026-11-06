@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Repositories;
 
-use App\Domains\Booking\Interface\IWorkingHoursRepository;
 use App\Domains\Booking\Models\BookingWorkingHours;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-final class WorkingHoursRepository implements IWorkingHoursRepository
+final class WorkingHoursRepository
 {
+    /**
+     * Ranges for one location as `[weekday => list<{start: 'HH:MM', end: 'HH:MM'}>]`,
+     * each weekday sorted by start time.
+     *
+     * @return array<int, list<array{start: string, end: string}>>
+     */
     public function rangesForLocation(int $therapistUserId, int $locationId): array
     {
         $out = [];
@@ -31,6 +36,11 @@ final class WorkingHoursRepository implements IWorkingHoursRepository
         return $out;
     }
 
+    /**
+     * Location ids of this therapist that have at least one range.
+     *
+     * @return Collection<int, int>
+     */
     public function locationIdsWithHours(int $therapistUserId): Collection
     {
         return BookingWorkingHours::query()
@@ -41,6 +51,11 @@ final class WorkingHoursRepository implements IWorkingHoursRepository
             ->values();
     }
 
+    /**
+     * Replaces every range of one location with the given set.
+     *
+     * @param  array<int, list<array{start: string, end: string}>>  $ranges
+     */
     public function replaceForLocation(int $therapistUserId, int $locationId, array $ranges): void
     {
         DB::transaction(function () use ($therapistUserId, $locationId, $ranges): void {

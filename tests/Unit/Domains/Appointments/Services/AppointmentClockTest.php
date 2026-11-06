@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentTimezoneException;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -34,9 +33,9 @@ function clockAppointment(User $therapist, string $date, string $time, string $z
     ]);
 }
 
-function clock(): IAppointmentClock
+function clock(): AppointmentClock
 {
-    return app(IAppointmentClock::class);
+    return app(AppointmentClock::class);
 }
 
 beforeEach(function (): void {

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Therapists\Interface\Support\IGoogleMapsUrlParser;
 use App\Domains\Therapists\Support\GoogleMapsUrlParser;
 use Illuminate\Support\Facades\Http;
 
@@ -10,9 +9,9 @@ beforeEach(function (): void {
     Http::preventStrayRequests();
 });
 
-function mapsUrlParser(): IGoogleMapsUrlParser
+function mapsUrlParser(): GoogleMapsUrlParser
 {
-    return app(IGoogleMapsUrlParser::class);
+    return app(GoogleMapsUrlParser::class);
 }
 
 it('is bound to the concrete parser in the container', function (): void {

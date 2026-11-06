@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react';
+import { ErrorState } from '@/components/common/ErrorState';
 import { FileTextIcon, Icon, PlusIcon, SquarePenIcon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
@@ -17,52 +15,40 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { SettingsSection } from '@/components/common/SettingsSection';
-import { api } from '../../lib/api/client';
-import { axiosFieldErrors } from '../../lib/api/errors';
-import { queryKeys } from '../../lib/api/queryKeys';
+import {
+  useSaveTemplate,
+  useTemplateOptions,
+  useTemplates,
+  type TemplateCard,
+  type TemplateFields,
+  type TemplateOptions,
+} from '@/lib/api/admin/templates';
+import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
 
-type Edit = {
-  owner_type: string;
-  therapist_id: string;
-  name: string;
-  desc: string;
-  type: string;
-  applies_to_case: boolean;
-  applies_to_session: boolean;
-};
-type CardRow = { id: string; name: string; desc: string; is_default: boolean; type_label: string; applies_to: string; fields_count: number; owner_label: string; edit: Edit };
-type Options = { types: Array<{ value: string; label: string }>; therapists: Array<{ id: string; label: string }> };
-
-const blank = (): Edit => ({ owner_type: 'admin', therapist_id: '', name: '', desc: '', type: '', applies_to_case: true, applies_to_session: false });
+const blank = (): TemplateFields => ({ owner_type: 'admin', therapist_id: '', name: '', desc: '', type: '', applies_to_case: true, applies_to_session: false });
 
 export function TemplatesPage() {
-  usePageMeta({ title: 'Templates', breadcrumbs: [{ url: null, label: 'Templates' }] });
-  const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<CardRow | null>(null);
-
-  const list = useQuery({
-    queryKey: queryKeys.admin.templates,
-    queryFn: async () => (await api.get<{ data: CardRow[] }>('/admin/templates')).data.data,
-  });
-  const options = useQuery({
-    queryKey: queryKeys.admin.templateOptions,
-    queryFn: async () => (await api.get<{ data: Options }>('/admin/templates/options')).data.data,
+  usePageMeta({ title: t('admin.templates.templates'), breadcrumbs: [{ url: null, label: t('admin.templates.templates') }] });
+  const list = useTemplates();
+  const options = useTemplateOptions();
+  const form = useFormModal(useSaveTemplate(), {
+    empty: blank,
+    variables: (fields, card: TemplateCard | null) => ({ ...fields, id: card?.id }),
   });
   const rows = list.data ?? [];
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: queryKeys.admin.templates });
 
   return (
     <Page>
       <PageHeader
         title={t('admin.templates.templates')}
-        subtitle="Manage form templates for admin and therapist workflows."
-        actions={<Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => setOpen(true)}>{t('admin.templates.create_template')}</Button>}
+        subtitle={t('admin.templates.manage_form_templates_for_admin_and_therapist_workflows')}
+        actions={<Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => form.openWith()}>{t('admin.templates.create_template')}</Button>}
       />
-      {rows.length === 0 && !list.isLoading ? (
+      {list.isError && list.data === undefined ? (
+        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
+      ) : rows.length === 0 && !list.isLoading ? (
         <EmptyState icon={FileTextIcon} title={t('admin.templates.no_templates_yet')} description={t('admin.templates.click_create_template_to_add_the_first_form')} />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label={t('admin.templates.template_library')}>
@@ -76,62 +62,44 @@ export function TemplatesPage() {
                 </span>
               )}
               subtitle={row.desc}
-              actions={<Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditing(row)}>{t('admin.templates.edit_template')}</Button>}
+              actions={<Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => form.openWith(row.edit, row)}>{t('admin.templates.edit_template')}</Button>}
             >
               <DescriptionList
                 columns={2}
                 items={[
-                  { label: 'Owner', value: row.owner_label },
-                  { label: 'Type', value: row.type_label },
-                  { label: 'Applies to', value: row.applies_to },
-                  { label: 'Fields', value: String(row.fields_count) },
+                  { label: t('admin.templates.owner'), value: row.owner_label },
+                  { label: t('admin.templates.type'), value: row.type_label },
+                  { label: t('admin.templates.applies_to'), value: row.applies_to },
+                  { label: t('admin.templates.fields'), value: String(row.fields_count) },
                 ]}
               />
             </Card>
           ))}
         </div>
       )}
-      <TemplateModal open={open} title={t('admin.templates.create_template')} subtitle="Define ownership, type, and where this form template applies." options={options.data} initial={blank()} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); refresh(); }} />
-      <TemplateModal open={editing !== null} title={t('admin.templates.edit_template')} subtitle="Update ownership, type, and where this form template applies." options={options.data} formId={editing?.id} initial={editing?.edit ?? blank()} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); }} />
+      <TemplateModal form={form} options={options.data} />
     </Page>
   );
 }
 
-function TemplateModal({ open, title, subtitle, options, formId, initial, onClose, onSaved }: { open: boolean; title: string; subtitle: string; options?: Options; formId?: string; initial: Edit; onClose: () => void; onSaved: () => void }) {
-  const [fields, setFields] = useState(initial);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  useEffect(() => {
-    if (open) {
-      setFields(initial);
-      setErrors({});
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, formId]);
-  const save = useMutation({
-    mutationFn: async () => formId ? api.put(`/admin/templates/${encodeURIComponent(formId)}`, fields) : api.post('/admin/templates', fields),
-    onSuccess: () => { toast({ title: formId ? 'Template updated' : 'Template created', status: 'success' }); onSaved(); },
-    onError: (error) => setErrors(fieldErrors(error)),
-  });
-  const set = (patch: Partial<Edit>) => setFields((current) => ({ ...current, ...patch }));
-  const prefix = formId ? 'edit' : 'create';
+function TemplateModal({ form, options }: { form: FormModalState<TemplateFields, TemplateCard>; options?: TemplateOptions }) {
+  const { fields, errors, set } = form;
+  const editing = form.target !== null;
+  const prefix = editing ? 'edit' : 'create';
 
   return (
     <FormModal
-      title={title}
-      subtitle={subtitle}
+      title={editing ? t('admin.templates.edit_template') : t('admin.templates.create_template')}
+      subtitle={editing ? t('admin.templates.update_ownership_type_and_where_this_form_template') : t('admin.templates.define_ownership_type_and_where_this_form_template')}
       dialogId={`${prefix}-form-blueprint`}
-      open={open}
-      locked={save.isPending}
-      busy={save.isPending}
-      busyLabel="Saving…"
-      submitLabel={formId ? 'Save changes' : 'Create template'}
-      onClose={onClose}
-      onSubmit={() => save.mutate()}
+      busyLabel={t('admin.templates.saving')}
+      submitLabel={editing ? t('admin.templates.save_changes') : t('admin.templates.create_template')}
+      {...form.modal}
     >
       <div className="flex flex-col gap-4">
         <SettingsSection title={t('admin.templates.ownership')}>
           <div className="flex flex-col gap-3">
-            <RadioGroup name={`${prefix}-owner`} value={fields.owner_type} options={[{ value: 'admin', label: 'Me (administrator)' }, { value: 'therapist', label: 'Therapist' }]} onChange={(value) => set(value === 'admin' ? { owner_type: value, therapist_id: '' } : { owner_type: value })} />
+            <RadioGroup name={`${prefix}-owner`} value={fields.owner_type} options={[{ value: 'admin', label: t('admin.templates.me_administrator') }, { value: 'therapist', label: t('admin.templates.therapist') }]} onChange={(value) => set(value === 'admin' ? { owner_type: value, therapist_id: '' } : { owner_type: value })} />
             {fields.owner_type === 'therapist' ? (
               <Field id={`${prefix}-clinician`} label={t('admin.templates.therapist')} required error={errors.therapist_id}>
                 <Select id={`${prefix}-clinician`} required value={fields.therapist_id} onChange={(event) => set({ therapist_id: event.target.value })}>
@@ -140,7 +108,7 @@ function TemplateModal({ open, title, subtitle, options, formId, initial, onClos
                 </Select>
               </Field>
             ) : null}
-            <p>{t('admin.templates.platform_default')}{fields.owner_type === 'admin' ? 'Yes (platform default)' : 'No (owned by clinician)'}</p>
+            <p>{t('admin.templates.platform_default')}{fields.owner_type === 'admin' ? t('admin.templates.yes_platform_default') : t('admin.templates.no_owned_by_clinician')}</p>
           </div>
         </SettingsSection>
         <SettingsSection title={t('admin.templates.details')}>
@@ -165,14 +133,4 @@ function TemplateModal({ open, title, subtitle, options, formId, initial, onClos
       </div>
     </FormModal>
   );
-}
-
-function fieldErrors(error: unknown): Record<string, string> {
-  const out = axiosFieldErrors(error);
-  if (!isAxiosError(error) || error.response?.status !== 422) {
-    toast({ title: 'Could not save the template', status: 'danger' });
-    return {};
-  }
-  toast({ title: 'Please fix the highlighted fields', body: Object.values(out).slice(0, 4).join('\n'), status: 'danger' });
-  return out;
 }

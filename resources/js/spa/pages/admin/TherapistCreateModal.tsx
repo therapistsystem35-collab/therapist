@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
 import { Checkbox } from '@/components/common/Checkbox';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Field } from '@/components/common/Field';
@@ -9,22 +8,11 @@ import { FormModal } from '@/components/common/modal/FormModal';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { Select } from '@/components/common/Select';
 import { Grid, Stack } from '@/components/common/layout/layout';
-import { api } from '../../lib/api/client';
-import { axiosFieldErrors } from '../../lib/api/errors';
-import { queryKeys } from '../../lib/api/queryKeys';
+import { useCreateTherapist, useTherapistFormOptions } from '../../lib/api/admin/therapists';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
-
-type Plan = {
-  id: string;
-  name: string;
-  durations: number[];
-  duration_days: number | null;
-  allows_custom: boolean;
-  discount: { label: string; durations: number[] } | null;
-};
 
 type Fields = {
   first_name: string;
@@ -74,66 +62,50 @@ export function TherapistCreateModal({
   onCreated: () => void;
 }) {
   const [fields, setFields] = useState(BLANK);
-  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const options = useQuery({
-    queryKey: queryKeys.admin.therapistOptions,
-    enabled: open,
-    queryFn: async () => (await api.get<{ data: { plans: Plan[]; phone_countries: PhoneCountryOption[] } }>('/admin/therapists/options')).data.data,
-  });
+  const options = useTherapistFormOptions(open);
 
   const plans = options.data?.plans ?? [];
   const plan = plans.find((item) => item.id === fields.plan_id) ?? null;
   const phoneCountries = countries.length > 0 ? countries : (options.data?.phone_countries ?? []);
   const optionsFailed = options.isError && options.data === undefined;
 
-  const create = useMutation({
-    mutationFn: async () => {
-      const passwordBlank = fields.password.trim() === '';
-      await api.post('/admin/therapists', {
-        ...fields,
-        custom_discount_percent: fields.duration_months.startsWith('c:') ? fields.custom_discount_percent : null,
-        include_discount: fields.include_discount,
-      });
-      return passwordBlank;
-    },
-    onSuccess: (passwordBlank) => {
-      toast({
-        title: 'Therapist created successfully',
-        body: passwordBlank ? 'An activation link will be sent by WhatsApp so the therapist can set their password.' : undefined,
-        status: 'success',
-      });
-      setFields(BLANK);
-      setErrors({});
-      onCreated();
-    },
-    onError: (error) => {
-      const next = axiosFieldErrors(error);
-      setErrors(next);
-      toast({ title: 'Could not create therapist', body: Object.values(next)[0] ?? 'Please correct the errors and try again.', status: 'danger' });
-    },
-  });
+  const create = useCreateTherapist();
+  const errors = create.fieldErrors;
+  const submit = () => {
+    const passwordBlank = fields.password.trim() === '';
+    create.mutate(
+      { ...fields, custom_discount_percent: fields.duration_months.startsWith('c:') ? fields.custom_discount_percent : null },
+      {
+        onSuccess: () => {
+          if (passwordBlank) toast({ title: t('admin.therapist_create_modal.an_activation_link_will_be_sent_by_whats'), status: 'success' });
+          setFields(BLANK);
+          onCreated();
+        },
+      },
+    );
+  };
 
   const set = (key: keyof Fields, value: string) => setFields((current) => ({ ...current, [key]: value }));
 
   return (
     <FormModal
       title={t('admin.therapist_create_modal.add_therapist')}
-      subtitle="Create a therapist account and starting subscription."
+      subtitle={t('admin.therapist_create_modal.create_a_therapist_account_and_starting_subscription')}
       dialogId="at"
       open={open}
       locked={create.isPending}
       busy={create.isPending}
-      submitLabel="Create therapist"
-      busyLabel="Saving…"
+      submitLabel={t('admin.therapist_create_modal.create_therapist')}
+      busyLabel={t('admin.therapist_create_modal.saving')}
       onSubmit={() => {
         if (optionsFailed) return;
-        create.mutate();
+        submit();
       }}
       onClose={() => {
         if (create.isPending) return;
         setFields(BLANK);
-        setErrors({});
+        create.reset();
         onClose();
       }}
     >
@@ -210,7 +182,7 @@ export function TherapistCreateModal({
             <option value="">{t('admin.therapist_create_modal.select_a_duration')}</option>
             {(plan?.durations ?? []).map((months) => (
               <option key={months} value={String(months)}>
-                {months === 1 ? '1 month' : `${months} months`}
+                {months === 1 ? t('admin.therapist_create_modal.1_month') : `${months} months`}
               </option>
             ))}
             {plan?.duration_days !== null && plan?.duration_days !== undefined ? <option value={`d:${plan.duration_days}`}>{plan.duration_days}{t('admin.therapist_create_modal.days')}</option> : null}
@@ -235,7 +207,7 @@ export function TherapistCreateModal({
           </Grid>
         ) : null}
         {plan?.discount && !fields.duration_months.startsWith('d:') && !fields.duration_months.startsWith('c:') ? (
-          <Checkbox checked={fields.include_discount === '1'} label={`Apply discount (${plan.discount.label})`} onCheckedChange={(checked) => set('include_discount', checked ? '1' : '0')} />
+          <Checkbox checked={fields.include_discount === '1'} label={t('admin.therapist_create_modal.apply_discount_label', { label: plan.discount.label })} onCheckedChange={(checked) => set('include_discount', checked ? '1' : '0')} />
         ) : null}
         <FormFieldError field="include_discount" error={errors.include_discount} />
       </Stack>

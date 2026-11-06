@@ -1,8 +1,6 @@
-import { useState } from 'react';
+import { ErrorState } from '@/components/common/ErrorState';
 import { useSearchParams } from 'react-router-dom';
-import { isAxiosError } from 'axios';
 import { Icon, PencilIcon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
@@ -15,41 +13,13 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
 import { SettingsSection } from '@/components/common/SettingsSection';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
-import { formatTelInputDisplay, type PhoneCountryOption } from '../../lib/phone';
+import { useAdmins, useCreateAdmin, useUpdateAdmin, type AdminFields, type AdminRow } from '@/lib/api/admin/admins';
+import { useFormModal } from '@/lib/hooks/useFormModal';
+import { formatTelInputDisplay } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
 
-type AdminRow = {
-  id: string;
-  first_name: string;
-  middle_name: string;
-  last_name: string;
-  name: string;
-  initials: string;
-  email: string;
-  phone: string;
-  phone_display: string;
-  created_at: string | null;
-};
-
-type AdminsPayload = {
-  data: AdminRow[];
-  meta: { total: number; per_page: number; current_page: number; last_page: number };
-  phone_countries: PhoneCountryOption[];
-};
-
-type Fields = {
-  first_name: string;
-  middle_name: string;
-  last_name: string;
-  email: string;
-  phone: string;
-  password: string;
-  password_confirmation: string;
-};
+type Fields = AdminFields;
 
 type FieldErrors = Partial<Record<keyof Fields, string>>;
 
@@ -72,160 +42,47 @@ function capitalizeName(value: string): string {
   return value.replace(/(^|[\s-'])([a-z])/g, (_match, boundary: string, letter: string) => boundary + letter.toUpperCase());
 }
 
-function fieldErrors(error: unknown): FieldErrors | null {
-  if (!isAxiosError(error) || error.response?.status !== 422) {
-    return null;
-  }
-  const errors = (error.response.data as { errors?: Record<string, unknown> } | undefined)?.errors;
-  if (!errors) {
-    return null;
-  }
-  const out: FieldErrors = {};
-  for (const [key, messages] of Object.entries(errors)) {
-    if (Array.isArray(messages) && typeof messages[0] === 'string') {
-      out[key as keyof Fields] = messages[0];
-    }
-  }
-  return out;
-}
-
-function firstError(errors: FieldErrors): string {
-  return Object.values(errors).find((message) => message) ?? 'Check the form and try again.';
-}
-
 export function AdminsPage() {
-  usePageMeta({ title: 'Admins', breadcrumbs: [{ url: null, label: 'Admins' }] });
+  usePageMeta({ title: t('admin.admins.admins'), breadcrumbs: [{ url: null, label: t('admin.admins.admins') }] });
 
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, Number(params.get('page') || '1') || 1);
-  const queryClient = useQueryClient();
 
-  const list = useQuery({
-    queryKey: queryKeys.admin.admins(page),
-    queryFn: async () => (await api.get<AdminsPayload>('/admin/admins', { params: { page } })).data,
-  });
-
+  const list = useAdmins(page);
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const countries = list.data?.phone_countries ?? [];
-
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createFields, setCreateFields] = useState<Fields>(emptyFields);
-  const [createErrors, setCreateErrors] = useState<FieldErrors>({});
-
-  const [editOpen, setEditOpen] = useState(false);
-  const [editId, setEditId] = useState<string | null>(null);
-  const [editFields, setEditFields] = useState<Fields>(emptyFields);
-  const [editErrors, setEditErrors] = useState<FieldErrors>({});
 
   const goToPage = (next: number) => {
     const value = Math.max(1, next);
     setParams(value <= 1 ? {} : { page: String(value) });
   };
 
-  const createAdmin = useMutation({
-    mutationFn: async (fields: Fields) => (await api.post<{ data: AdminRow }>('/admin/admins', fields)).data.data,
-    onSuccess: async () => {
-      toast({ title: 'Admin created', status: 'success' });
-      setCreateOpen(false);
-      setCreateFields(emptyFields());
-      setCreateErrors({});
-      if (page === 1) {
-        await queryClient.invalidateQueries({ queryKey: queryKeys.admin.admins(1) });
-      } else {
-        goToPage(1);
-      }
-    },
-    onError: (error) => {
-      const errors = fieldErrors(error);
-      if (errors) {
-        setCreateErrors(errors);
-        toast({ title: 'Please fix the highlighted fields', body: firstError(errors), status: 'danger' });
-        return;
-      }
-      toast({ title: 'Could not create admin', body: 'An unexpected error occurred while creating the admin. Please try again.', status: 'danger' });
-    },
+  const create = useFormModal(useCreateAdmin(), {
+    empty: emptyFields,
+    variables: (fields) => fields,
+    // A new admin is listed first.
+    onSaved: () => goToPage(1),
+  });
+  const edit = useFormModal(useUpdateAdmin(), {
+    empty: emptyFields,
+    variables: (fields, admin: AdminRow | null) => ({ ...fields, id: admin?.id ?? '' }),
   });
 
-  const updateAdmin = useMutation({
-    mutationFn: async (input: { id: string; fields: Fields }) =>
-      (await api.put<{ data: AdminRow }>(`/admin/admins/${encodeURIComponent(input.id)}`, input.fields)).data.data,
-    onSuccess: async () => {
-      toast({ title: 'Admin updated', status: 'success' });
-      closeEdit();
-      await queryClient.invalidateQueries({ queryKey: queryKeys.admin.admins(page) });
-    },
-    onError: (error) => {
-      if (isAxiosError(error) && error.response?.status === 404) {
-        toast({ title: 'Admin not found', body: 'That admin account is no longer available.', status: 'danger' });
-        closeEdit();
-        void queryClient.invalidateQueries({ queryKey: queryKeys.admin.admins(page) });
-        return;
-      }
-      const errors = fieldErrors(error);
-      if (errors) {
-        setEditErrors(errors);
-        toast({ title: 'Please fix the highlighted fields', body: firstError(errors), status: 'danger' });
-        return;
-      }
-      toast({ title: 'Could not update admin', body: 'An unexpected error occurred while updating the admin. Please try again.', status: 'danger' });
-    },
-  });
-
-  function closeCreate() {
-    if (createAdmin.isPending) {
-      return;
-    }
-    setCreateOpen(false);
-    setCreateFields(emptyFields());
-    setCreateErrors({});
-  }
-
-  function closeEdit() {
-    if (updateAdmin.isPending) {
-      return;
-    }
-    setEditOpen(false);
-    setEditId(null);
-    setEditFields(emptyFields());
-    setEditErrors({});
-  }
-
-  function openEdit(row: AdminRow) {
-    setEditId(row.id);
-    setEditFields({
-      first_name: row.first_name,
-      middle_name: row.middle_name,
-      last_name: row.last_name,
-      email: row.email,
-      phone: row.phone,
-      password: '',
-      password_confirmation: '',
-    });
-    setEditErrors({});
-    setEditOpen(true);
-  }
-
-  function submitCreate() {
-    if (createAdmin.isPending) {
-      return;
-    }
-    setCreateErrors({});
-    createAdmin.mutate(createFields);
-  }
-
-  function submitEdit() {
-    if (updateAdmin.isPending || !editId) {
-      return;
-    }
-    setEditErrors({});
-    updateAdmin.mutate({ id: editId, fields: editFields });
-  }
+  const openEdit = (row: AdminRow) => edit.openWith({
+    first_name: row.first_name,
+    middle_name: row.middle_name,
+    last_name: row.last_name,
+    email: row.email,
+    phone: row.phone,
+    password: '',
+    password_confirmation: '',
+  }, row);
 
   const columns: DataTableColumn<AdminRow>[] = [
     {
       key: 'name',
-      header: 'Name',
+      header: t('admin.admins.name'),
       render: (row) => (
         <span className="flex items-center gap-3">
           <Avatar alt={row.name} fallback={row.initials} />
@@ -233,16 +90,16 @@ export function AdminsPage() {
         </span>
       ),
     },
-    { key: 'email', header: 'Email' },
-    { key: 'phone_display', header: 'Phone' },
-    { key: 'created_at', header: 'Created', render: (row) => row.created_at ?? '—' },
+    { key: 'email', header: t('admin.admins.email') },
+    { key: 'phone_display', header: t('admin.admins.phone') },
+    { key: 'created_at', header: t('admin.admins.created'), render: (row) => row.created_at ?? '—' },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('admin.admins.actions'),
       render: (row) => (
-        <span className="flex items-center gap-2" role="group" aria-label={`Actions for ${row.name}`}>
-          <Button type="button" variant="ghost" size="sm" iconOnly icon={<Icon icon={PencilIcon} />} onClick={() => openEdit(row)} aria-label={`Edit ${row.name}`} />
-          <Button type="button" variant="danger" size="sm" iconOnly icon={<Icon icon={Trash2Icon} />} disabled title={t('admin.admins.delete_is_not_available_yet')} aria-label={`Delete ${row.name} (not available yet)`} />
+        <span className="flex items-center gap-2" role="group" aria-label={t('admin.admins.actions_for_name', { name: row.name })}>
+          <Button type="button" variant="ghost" size="sm" iconOnly icon={<Icon icon={PencilIcon} />} onClick={() => openEdit(row)} aria-label={t('admin.admins.edit_name', { name: row.name })} />
+          <Button type="button" variant="danger" size="sm" iconOnly icon={<Icon icon={Trash2Icon} />} disabled title={t('admin.admins.delete_is_not_available_yet')} aria-label={t('admin.admins.delete_name_not_available_yet', { name: row.name })} />
         </span>
       ),
     },
@@ -252,19 +109,23 @@ export function AdminsPage() {
     <Page>
       <PageHeader
         title={t('admin.admins.admins')}
-        subtitle="Create and manage administrator accounts."
+        subtitle={t('admin.admins.create_and_manage_administrator_accounts')}
         actions={
-          <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => setCreateOpen(true)}>{t('admin.admins.create_admin')}</Button>
+          <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.admins.create_admin')}</Button>
         }
       />
 
-      <DataTable
-        columns={columns}
-        rows={rows}
-        rowKey={(row) => row.id}
-        loading={list.isPending || list.isFetching}
-        empty={<EmptyState title={t('admin.admins.no_admin_accounts_yet')} description={t('admin.admins.admin_accounts_will_appear_here_once_created')} icon={UsersIcon} size="compact" />}
-      />
+      {list.isError && list.data === undefined ? (
+        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          loading={list.isPending || list.isFetching}
+          empty={<EmptyState title={t('admin.admins.no_admin_accounts_yet')} description={t('admin.admins.admin_accounts_will_appear_here_once_created')} icon={UsersIcon} size="compact" />}
+        />
+      )}
 
       {meta ? (
         <Pagination
@@ -283,27 +144,23 @@ export function AdminsPage() {
 
       <FormModal
         title={t('admin.admins.create_admin')}
-        subtitle="Add a new administrator account. They can sign in immediately with this password."
+        subtitle={t('admin.admins.add_a_new_administrator_account_they_can_sign')}
         dialogId="create-staff-modal"
-        open={createOpen}
-        locked={createAdmin.isPending}
-        busy={createAdmin.isPending}
-        busyLabel="Creating…"
-        submitLabel="Create admin"
-        onClose={closeCreate}
-        onSubmit={submitCreate}
+        busyLabel={t('admin.admins.creating')}
+        submitLabel={t('admin.admins.create_admin')}
+        {...create.modal}
       >
-        <fieldset className="flex flex-col gap-4" disabled={createAdmin.isPending}>
-          <NameFields idPrefix="ca" fields={createFields} errors={createErrors} onChange={(patch) => setCreateFields((current) => ({ ...current, ...patch }))} />
+        <fieldset className="flex flex-col gap-4" disabled={create.pending}>
+          <NameFields idPrefix="ca" fields={create.fields} errors={create.errors} onChange={create.set} />
           <SettingsSection title={t('admin.admins.account_credentials')}>
             <div className="grid gap-3 md:grid-cols-2">
-              <Field id="ca-email" label={t('admin.admins.email')} required error={createErrors.email}>
-                <Input id="ca-email" name="email" type="email" placeholder={t('admin.admins.admin_clinic_com')} required maxLength={255} autoComplete="off" value={createFields.email} invalid={Boolean(createErrors.email)} onChange={(event) => setCreateFields((current) => ({ ...current, email: event.target.value }))} />
+              <Field id="ca-email" label={t('admin.admins.email')} required error={create.errors.email}>
+                <Input id="ca-email" name="email" type="email" placeholder={t('admin.admins.admin_clinic_com')} required maxLength={255} autoComplete="off" value={create.fields.email} invalid={Boolean(create.errors.email)} onChange={(event) => create.set({ email: event.target.value })} />
               </Field>
-              <Field id="ca-phone" label={t('admin.admins.phone')} required hint="E.164, e.g. +96170123456" error={createErrors.phone}>
-                <PhoneCountryInput id="ca-phone" name="phone" options={countries} value={createFields.phone} blurSync errorKey="phone" error={createErrors.phone} onChange={(phone) => setCreateFields((current) => ({ ...current, phone }))} />
+              <Field id="ca-phone" label={t('admin.admins.phone')} required hint={t('admin.admins.e_164_e_g_96170123456')} error={create.errors.phone}>
+                <PhoneCountryInput id="ca-phone" name="phone" options={countries} value={create.fields.phone} blurSync errorKey="phone" error={create.errors.phone} onChange={(phone) => create.set({ phone })} />
               </Field>
-              <PasswordFields idPrefix="ca" fields={createFields} errors={createErrors} required onChange={(patch) => setCreateFields((current) => ({ ...current, ...patch }))} />
+              <PasswordFields idPrefix="ca" fields={create.fields} errors={create.errors} required onChange={create.set} />
             </div>
           </SettingsSection>
         </fieldset>
@@ -311,43 +168,39 @@ export function AdminsPage() {
 
       <FormModal
         title={t('admin.admins.edit_admin')}
-        subtitle="Update this administrator’s name and contact details."
+        subtitle={t('admin.admins.update_this_administrator_s_name_and_contact_details')}
         dialogId="edit-staff-modal"
-        open={editOpen}
-        locked={updateAdmin.isPending}
-        busy={updateAdmin.isPending}
-        busyLabel="Saving…"
-        submitLabel="Save changes"
-        onClose={closeEdit}
-        onSubmit={submitEdit}
+        busyLabel={t('admin.admins.saving')}
+        submitLabel={t('admin.admins.save_changes')}
+        {...edit.modal}
       >
-        <fieldset className="flex flex-col gap-4" disabled={updateAdmin.isPending}>
-          <NameFields idPrefix="ea" fields={editFields} errors={editErrors} onChange={(patch) => setEditFields((current) => ({ ...current, ...patch }))} />
+        <fieldset className="flex flex-col gap-4" disabled={edit.pending}>
+          <NameFields idPrefix="ea" fields={edit.fields} errors={edit.errors} onChange={edit.set} />
           <SettingsSection title={t('admin.admins.account_credentials')}>
             <div className="grid gap-3 md:grid-cols-2">
-              <Field id="ea-email" label={t('admin.admins.email')} required error={editErrors.email}>
-                <Input id="ea-email" name="email" type="email" required maxLength={255} autoComplete="off" value={editFields.email} invalid={Boolean(editErrors.email)} onChange={(event) => setEditFields((current) => ({ ...current, email: event.target.value }))} />
+              <Field id="ea-email" label={t('admin.admins.email')} required error={edit.errors.email}>
+                <Input id="ea-email" name="email" type="email" required maxLength={255} autoComplete="off" value={edit.fields.email} invalid={Boolean(edit.errors.email)} onChange={(event) => edit.set({ email: event.target.value })} />
               </Field>
-              <Field id="ea-phone" label={t('admin.admins.phone')} required hint="E.164, e.g. +96170123456" error={editErrors.phone}>
+              <Field id="ea-phone" label={t('admin.admins.phone')} required hint={t('admin.admins.e_164_e_g_96170123456')} error={edit.errors.phone}>
                 <Input
                   id="ea-phone"
                   name="phone"
                   type="tel"
                   required
                   autoComplete="tel"
-                  value={formatTelInputDisplay(editFields.phone)}
-                  invalid={Boolean(editErrors.phone)}
-                  onChange={(event) => setEditFields((current) => ({ ...current, phone: event.target.value.replace(/\s+/g, '') }))}
+                  value={formatTelInputDisplay(edit.fields.phone)}
+                  invalid={Boolean(edit.errors.phone)}
+                  onChange={(event) => edit.set({ phone: event.target.value.replace(/\s+/g, '') })}
                 />
               </Field>
               <PasswordFields
                 idPrefix="ea"
-                fields={editFields}
-                errors={editErrors}
-                onChange={(patch) => setEditFields((current) => ({ ...current, ...patch }))}
-                passwordLabel="New password"
-                passwordHint="Leave blank to keep the current password"
-                confirmLabel="Confirm new password"
+                fields={edit.fields}
+                errors={edit.errors}
+                onChange={edit.set}
+                passwordLabel={t('admin.admins.new_password')}
+                passwordHint={t('admin.admins.leave_blank_to_keep_the_current_password')}
+                confirmLabel={t('admin.admins.confirm_new_password')}
               />
             </div>
           </SettingsSection>
@@ -407,7 +260,7 @@ function NameFields({
             onBlur={(event) => blurName('last_name', event.target.value)}
           />
         </Field>
-        <Field id={`${idPrefix}-middle-name`} label={t('admin.admins.middle_name')} hint="Optional" error={errors.middle_name}>
+        <Field id={`${idPrefix}-middle-name`} label={t('admin.admins.middle_name')} hint={t('admin.admins.optional')} error={errors.middle_name}>
           <Input
             id={`${idPrefix}-middle-name`}
             name="middle_name"
@@ -431,9 +284,9 @@ function PasswordFields({
   errors,
   onChange,
   required = false,
-  passwordLabel = 'Password',
-  passwordHint = 'At least 8 characters',
-  confirmLabel = 'Confirm password',
+  passwordLabel = t('admin.admins.password'),
+  passwordHint = t('admin.admins.at_least_8_characters'),
+  confirmLabel = t('admin.admins.confirm_password'),
 }: {
   idPrefix: string;
   fields: Fields;

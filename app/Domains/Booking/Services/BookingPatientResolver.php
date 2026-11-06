@@ -9,7 +9,6 @@ use App\Domains\Booking\DTO\AcceptBookingRequestResult as R;
 use App\Domains\Booking\DTO\BookingAcceptOptions as Options;
 use App\Domains\Booking\Enums\BookingAcceptResolution as Choice;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
-use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Support\BookingPhone;
 use App\Domains\Booking\Support\BookingText;
@@ -39,7 +38,7 @@ final class BookingPatientResolver
     public const array RELATIONSHIPS = StorePhysioPatientRules::GUARDIAN_RELATIONSHIPS;
 
     public function __construct(
-        private readonly IReturningPatientMatcher $matcher,
+        private readonly ReturningPatientMatcher $matcher,
         private readonly BookingPhoneService $phones,
         private readonly PatientService $patientService,
     ) {}

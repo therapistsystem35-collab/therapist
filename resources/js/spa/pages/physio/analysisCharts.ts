@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n/t';
 import type { ChartConfiguration, ScriptableContext } from 'chart.js';
 
 export type Palette = {
@@ -180,7 +181,7 @@ export function remindersChart(series: CountSeries, palette: Palette): ChartConf
     data: {
       labels: series.labels ?? [],
       datasets: [{
-        label: 'Reminders sent',
+        label: t('physio.analysis_charts.reminders_sent'),
         data: numbers(series.sent),
         borderColor: palette.volume,
         backgroundColor: palette.volumeFill,
@@ -209,7 +210,7 @@ export function incomeSeriesChart(series: { label: string; income: number; expen
       labels: series.map((row) => row.label),
       datasets: [
         {
-          label: 'Revenue',
+          label: t('physio.analysis_charts.revenue'),
           data: series.map((row) => Number(row.income) || 0),
           borderColor: '#1a6b9e',
           backgroundColor: 'rgba(26, 107, 158, 0.10)',
@@ -219,7 +220,7 @@ export function incomeSeriesChart(series: { label: string; income: number; expen
           borderWidth: 2,
         },
         {
-          label: 'Expenses',
+          label: t('physio.analysis_charts.expenses'),
           data: series.map((row) => Number(row.expense) || 0),
           borderColor: '#e07b54',
           backgroundColor: 'rgba(224,123,84,0.08)',

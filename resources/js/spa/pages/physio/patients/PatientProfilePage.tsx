@@ -1,3 +1,4 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { Text } from '@/components/common/Text';
 import { Textarea } from '@/components/common/Textarea';
 import { Select } from '@/components/common/Select';
@@ -118,10 +119,10 @@ export function PatientProfilePage() {
   });
   const data = profile.data;
   usePageMeta({
-    title: data?.name || 'Patient',
+    title: data?.name || t('physio.patients_patient_profile_page.patient'),
     breadcrumbs: [
-      { url: '/physio-dashboard/patients', label: 'Patients' },
-      { url: null, label: data?.name || 'Patient' },
+      { url: '/physio-dashboard/patients', label: t('physio.patients_patient_profile_page.patients') },
+      { url: null, label: data?.name || t('physio.patients_patient_profile_page.patient') },
     ],
   });
 
@@ -161,7 +162,7 @@ export function PatientProfilePage() {
       return (await api.put(`/physio/patients/${encodeURIComponent(patientId)}/cases/${encodeURIComponent(editing?.id ?? '')}`, body)).data;
     },
     onSuccess: (_data, mode) => {
-      toast({ title: mode === 'create' ? 'Case created' : 'Case updated', status: 'success' });
+      toast({ title: mode === 'create' ? t('physio.patients_patient_profile_page.case_created') : t('physio.patients_patient_profile_page.case_updated'), status: 'success' });
       setCreateOpen(false);
       setEditOpen(false);
       setCaseErrors({});
@@ -181,13 +182,13 @@ export function PatientProfilePage() {
       setRemindersOpen(false);
       refresh();
     },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Could not update reminders.', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.patients_patient_profile_page.could_not_update_reminders'), status: 'danger' }),
   });
 
   const unlink = useMutation({
     mutationFn: async () => api.post(`/physio/patients/${encodeURIComponent(patientId)}/unlink`, { confirm: 'DELETE' }),
     onSuccess: () => {
-      toast({ title: 'Patient removed from your list.', status: 'success' });
+      toast({ title: t('physio.patients_patient_profile_page.patient_removed_from_your_list'), status: 'success' });
       window.location.assign('/physio-dashboard/patients');
     },
     onError: (error) => {
@@ -197,7 +198,7 @@ export function PatientProfilePage() {
         setBlocked(reasons);
         return;
       }
-      toast({ title: axiosMessage(error) || 'Could not remove this patient.', status: 'danger' });
+      toast({ title: axiosMessage(error) || t('physio.patients_patient_profile_page.could_not_remove_this_patient'), status: 'danger' });
     },
   });
 
@@ -208,7 +209,7 @@ export function PatientProfilePage() {
       setActivationOpen(false);
       refresh();
     },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Could not send the activation link.', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.patients_patient_profile_page.could_not_send_the_activation_link'), status: 'danger' }),
   });
 
   const filtered = useMemo(() => {
@@ -233,7 +234,7 @@ export function PatientProfilePage() {
     return <p>{t('physio.patients_patient_profile_page.choose_a_patient')}</p>;
   }
   if (!data) {
-    return profile.isError ? <p>{axiosMessage(profile.error) || 'This patient could not be opened.'}</p> : null;
+    return profile.isError ? <Page><ErrorState onRetry={() => void profile.refetch()} retrying={profile.isFetching} /></Page> : null;
   }
 
   const active = data.active_cases > 0;
@@ -245,7 +246,7 @@ export function PatientProfilePage() {
     },
     {
       key: 'title',
-      header: 'Case title',
+      header: t('physio.patients_patient_profile_page.case_title'),
       render: (row) => (
         <div className="min-w-0">
           <Text weight="medium">{row.title || '—'}</Text>
@@ -253,16 +254,16 @@ export function PatientProfilePage() {
         </div>
       ),
     },
-    { key: 'body_area', header: 'Body area', hideBelow: 'lg', render: (row) => row.body_area || '—' },
+    { key: 'body_area', header: t('physio.patients_patient_profile_page.body_area'), hideBelow: 'lg', render: (row) => row.body_area || '—' },
     {
       key: 'severity',
-      header: 'Severity',
+      header: t('physio.patients_patient_profile_page.severity'),
       hideBelow: 'lg',
       render: (row) => (row.severity ? (SEVERITY[row.severity] ?? '—') : '—'),
     },
-    { key: 'assessment', header: 'Assessment', hideBelow: 'xl', render: (row) => row.assessment },
-    { key: 'status', header: 'Status', render: (row) => <CaseStatus status={row.status} /> },
-    { key: 'injury_date', header: 'Start date', hideBelow: 'lg', render: (row) => row.injury_date ?? '—' },
+    { key: 'assessment', header: t('physio.patients_patient_profile_page.assessment'), hideBelow: 'xl', render: (row) => row.assessment },
+    { key: 'status', header: t('physio.patients_patient_profile_page.status'), render: (row) => <CaseStatus status={row.status} /> },
+    { key: 'injury_date', header: t('physio.patients_patient_profile_page.start_date'), hideBelow: 'lg', render: (row) => row.injury_date ?? '—' },
     {
       key: 'actions',
       header: '',
@@ -322,14 +323,14 @@ export function PatientProfilePage() {
                   }}
                   icon={copied ? <Icon icon={CheckIcon} /> : <Icon icon={ClipboardCopyIcon} />}
                 >
-                  {copied ? 'Copied' : 'Copy'}
+                  {copied ? t('physio.patients_patient_profile_page.copied') : t('physio.patients_patient_profile_page.copy')}
                 </Button>
               </Cluster>
             ) : undefined
           }
           badges={(
             <Cluster>
-              <Badge tone={active ? 'success' : 'neutral'}>{active ? 'Active' : 'Inactive'}</Badge>
+              <Badge tone={active ? 'success' : 'neutral'}>{active ? t('physio.patients_patient_profile_page.active') : t('physio.patients_patient_profile_page.inactive')}</Badge>
               {!data.reminders_enabled ? <Badge tone="warning">{t('physio.patients_patient_profile_page.reminders_off')}</Badge> : null}
             </Cluster>
           )}
@@ -358,7 +359,7 @@ export function PatientProfilePage() {
                 )}
                 {data.activation.can_send || data.activation.can_resend ? (
                   <DropdownMenuItem onSelect={() => setActivationOpen(true)} icon={<Icon icon={SendIcon} />}>
-                    {data.activation.can_resend ? 'Resend activation link' : 'Send activation link'}
+                    {data.activation.can_resend ? t('physio.patients_patient_profile_page.resend_activation_link') : t('physio.patients_patient_profile_page.send_activation_link')}
                   </DropdownMenuItem>
                 ) : null}
                 {data.can_remove ? (
@@ -369,17 +370,17 @@ export function PatientProfilePage() {
           )}
         />
 
-        <Card title={t('physio.patients_patient_profile_page.patient_information')} subtitle="Demographics and contact">
+        <Card title={t('physio.patients_patient_profile_page.patient_information')} subtitle={t('physio.patients_patient_profile_page.demographics_and_contact')}>
           <Stack gap="4">
             <DescriptionList
               columns={2}
               items={[
-                { label: 'Gender / age', value: `${data.gender ?? '—'}${data.age ? ` · ${data.age}` : ''}` },
-                { label: 'Phone', value: data.phone ?? '—' },
-                { label: 'Email', value: data.email ?? '—' },
-                { label: 'Cases', value: `${data.active_cases} active of ${data.total_cases}` },
+                { label: t('physio.patients_patient_profile_page.gender_age'), value: `${data.gender ?? '—'}${data.age ? ` · ${data.age}` : ''}` },
+                { label: t('physio.patients_patient_profile_page.phone'), value: data.phone ?? '—' },
+                { label: t('physio.patients_patient_profile_page.email'), value: data.email ?? '—' },
+                { label: t('physio.patients_patient_profile_page.cases'), value: `${data.active_cases} active of ${data.total_cases}` },
                 {
-                  label: 'Next visit',
+                  label: t('physio.patients_patient_profile_page.next_visit'),
                   value: data.next_appointment
                     ? `${data.next_appointment.date}${data.next_appointment.time ? ` ${data.next_appointment.time}` : ''}`
                     : 'No upcoming visit',
@@ -441,7 +442,7 @@ export function PatientProfilePage() {
                   )
                 }
                 pagination={pageCount > 1 ? { page: Math.min(casePage, pageCount), lastPage: pageCount, onPage: setCasePage } : undefined}
-                rowProps={(row) => ({ 'aria-label': `View case ${row.title || row.id}` })}
+                rowProps={(row) => ({ 'aria-label': t('physio.patients_patient_profile_page.view_case_value', { value: row.title || row.id }) })}
               />
             </Stack>
           </Card>
@@ -451,11 +452,11 @@ export function PatientProfilePage() {
       <CaseFormModal title={t('physio.patients_patient_profile_page.new_case')} open={createOpen} busy={saveCase.isPending} form={caseForm} errors={caseErrors} areas={data.body_areas} editing={false} onChange={setCaseForm} onClose={() => setCreateOpen(false)} onSubmit={() => saveCase.mutate('create')} />
       <CaseFormModal title={t('physio.patients_patient_profile_page.edit_case')} open={editOpen} busy={saveCase.isPending} form={caseForm} errors={caseErrors} areas={data.body_areas} editing onChange={setCaseForm} onClose={() => setEditOpen(false)} onSubmit={() => saveCase.mutate('edit')} />
 
-      <ConfirmModal title={remindersNext ? 'Turn reminders on?' : 'Turn reminders off?'} dialogId="reminders" open={remindersOpen} locked={reminders.isPending} onClose={() => setRemindersOpen(false)} onConfirm={() => reminders.mutate(remindersNext)} confirmLabel="Confirm" busy={reminders.isPending} busyLabel="Saving…" confirmDisabled={reminders.isPending}>
-        <p>{remindersNext ? 'Upcoming appointments can send reminders again.' : 'Scheduled reminders for upcoming appointments will be cancelled.'}</p>
+      <ConfirmModal title={remindersNext ? t('physio.patients_patient_profile_page.turn_reminders_on') : t('physio.patients_patient_profile_page.turn_reminders_off')} dialogId="reminders" open={remindersOpen} locked={reminders.isPending} onClose={() => setRemindersOpen(false)} onConfirm={() => reminders.mutate(remindersNext)} confirmLabel={t('physio.patients_patient_profile_page.confirm')} busy={reminders.isPending} busyLabel={t('physio.patients_patient_profile_page.saving')} confirmDisabled={reminders.isPending}>
+        <p>{remindersNext ? t('physio.patients_patient_profile_page.upcoming_appointments_can_send_reminders_again') : t('physio.patients_patient_profile_page.scheduled_reminders_for_upcoming_appointments_will_be_cancelled')}</p>
       </ConfirmModal>
 
-      <ConfirmModal title={t('physio.patients_patient_profile_page.remove_from_your_list')} dialogId="delete-patient" variant="alert" open={deleteOpen} locked={unlink.isPending} onClose={() => setDeleteOpen(false)} onConfirm={() => unlink.mutate()} confirmLabel="Remove" busy={unlink.isPending} busyLabel="Removing…" confirmDisabled={deleteText.trim().toUpperCase() !== 'DELETE' || unlink.isPending}>
+      <ConfirmModal title={t('physio.patients_patient_profile_page.remove_from_your_list')} dialogId="delete-patient" variant="alert" open={deleteOpen} locked={unlink.isPending} onClose={() => setDeleteOpen(false)} onConfirm={() => unlink.mutate()} confirmLabel={t('physio.patients_patient_profile_page.remove')} busy={unlink.isPending} busyLabel={t('physio.patients_patient_profile_page.removing')} confirmDisabled={deleteText.trim().toUpperCase() !== 'DELETE' || unlink.isPending}>
         <p>{t('physio.patients_patient_profile_page.type_delete_to_remove')}{data.name}{t('physio.patients_patient_profile_page.from_your_list')}</p>
         <Input aria-label={t('physio.patients_patient_profile_page.type_delete')} value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
       </ConfirmModal>
@@ -464,8 +465,8 @@ export function PatientProfilePage() {
         <BulletList items={blocked} />
       </ConfirmModal>
 
-      <ConfirmModal title={data.activation.can_resend ? 'Resend activation link?' : 'Send activation link?'} dialogId="activation" open={activationOpen} locked={activation.isPending} onClose={() => setActivationOpen(false)} onConfirm={() => activation.mutate()} confirmLabel="Send" busy={activation.isPending} busyLabel="Sending…" confirmDisabled={activation.isPending}>
-        <p>{t('physio.patients_patient_profile_page.a_whatsapp_message_goes_to')}{data.activation.phone || 'the phone on file'}.</p>
+      <ConfirmModal title={data.activation.can_resend ? t('physio.patients_patient_profile_page.resend_activation_link_2') : t('physio.patients_patient_profile_page.send_activation_link_2')} dialogId="activation" open={activationOpen} locked={activation.isPending} onClose={() => setActivationOpen(false)} onConfirm={() => activation.mutate()} confirmLabel={t('physio.patients_patient_profile_page.send')} busy={activation.isPending} busyLabel={t('physio.patients_patient_profile_page.sending')} confirmDisabled={activation.isPending}>
+        <p>{t('physio.patients_patient_profile_page.a_whatsapp_message_goes_to')}{data.activation.phone || t('physio.patients_patient_profile_page.the_phone_on_file')}.</p>
       </ConfirmModal>
 
       <DocumentsModal patientId={patientId} open={docsOpen} onClose={() => setDocsOpen(false)} />
@@ -545,7 +546,7 @@ function CaseFormModal({ title, open, busy, form, errors, areas, editing, onChan
               ) : null}
             </Grid>
             <Cluster>
-              <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel="Saving…">{t('physio.patients_patient_profile_page.save_changes')}</Button>
+              <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel={t('physio.patients_patient_profile_page.saving')}>{t('physio.patients_patient_profile_page.save_changes')}</Button>
             </Cluster>
           </Stack>
         </Fieldset>
@@ -571,10 +572,10 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
       await api.post(`/physio/patients/${encodeURIComponent(patientId)}/documents`, body);
     },
     onSuccess: () => {
-      toast({ title: 'File added', status: 'success' });
+      toast({ title: t('physio.patients_patient_profile_page.file_added'), status: 'success' });
       void queryClient.invalidateQueries({ queryKey: queryKeys.physio.patientDocuments(patientId) });
     },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Could not upload the file.', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.patients_patient_profile_page.could_not_upload_the_file'), status: 'danger' }),
   });
   const remove = useMutation({
     mutationFn: async (file: DocFile) => api.delete(`/physio/patients/${encodeURIComponent(patientId)}/documents/${file.kind}/${encodeURIComponent(file.id)}`),
@@ -582,7 +583,7 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
       setDeleting(null);
       void queryClient.invalidateQueries({ queryKey: queryKeys.physio.patientDocuments(patientId) });
     },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Could not delete the file.', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.patients_patient_profile_page.could_not_delete_the_file'), status: 'danger' }),
   });
 
   return (
@@ -592,12 +593,12 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
         <Grid>
           <Field id="doc-group" label={t('physio.patients_patient_profile_page.upload_group')}>
             <Select id="doc-group" value={group} onChange={(event) => setGroup(event.target.value)}>
-              {(docs.data ?? [{ key: 'general', title: 'General', open: true, files: [] }]).map((item) => (
+              {(docs.data ?? [{ key: 'general', title: t('physio.patients_patient_profile_page.general'), open: true, files: [] }]).map((item) => (
                 <option key={item.key} value={item.key} disabled={!item.open && item.key !== 'general'}>{item.title}</option>
               ))}
             </Select>
           </Field>
-          <Field id="doc-upload" label={t('physio.patients_patient_profile_page.add_file')} hint="PDF or image, up to 20 MB">
+          <Field id="doc-upload" label={t('physio.patients_patient_profile_page.add_file')} hint={t('physio.patients_patient_profile_page.pdf_or_image_up_to_20_mb')}>
             <Input
               id="doc-upload"
               type="file"
@@ -694,14 +695,14 @@ function ExportModal({ patientId, name, fileNo, open, scope, onScope, onClose }:
         if (queued) onClose();
       }}>
         <Stack gap="4">
-          <Field id="export-scope" label={t('physio.patients_patient_profile_page.scope')} hint={scope === 'full' ? 'Includes personal info, history, cases, and notes.' : 'Includes cases and notes only.'}>
+          <Field id="export-scope" label={t('physio.patients_patient_profile_page.scope')} hint={scope === 'full' ? t('physio.patients_patient_profile_page.includes_personal_info_history_cases_and_notes') : t('physio.patients_patient_profile_page.includes_cases_and_notes_only')}>
             <div id="export-scope" role="group" aria-label={t('physio.patients_patient_profile_page.export_scope')} className="flex flex-wrap gap-2">
               <Button variant={scope === 'full' ? 'primary' : 'secondary'} type="button" onClick={() => onScope('full')}>{t('physio.patients_patient_profile_page.full_record')}</Button>
               <Button variant={scope === 'cases' ? 'primary' : 'secondary'} type="button" onClick={() => onScope('cases')}>{t('physio.patients_patient_profile_page.cases_only')}</Button>
             </div>
           </Field>
           <Cluster>
-            <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel="Generating…">{t('physio.patients_patient_profile_page.generate_pdf')}</Button>
+            <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel={t('physio.patients_patient_profile_page.generating')}>{t('physio.patients_patient_profile_page.generate_pdf')}</Button>
           </Cluster>
         </Stack>
       </form>
@@ -720,11 +721,11 @@ function BookingModal({ patientId, open, onClose, onBooked }: { patientId: strin
   const save = useMutation({
     mutationFn: async () => api.post(`/physio/patients/${encodeURIComponent(patientId)}/appointments`, { ...form, bookingTherapistLocationId: form.bookingTherapistLocationId || options.data?.default_location_id || '' }),
     onSuccess: () => {
-      toast({ title: 'Appointment booked successfully.', status: 'success' });
+      toast({ title: t('physio.patients_patient_profile_page.appointment_booked_successfully'), status: 'success' });
       onBooked();
       onClose();
     },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Could not book appointment.', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.patients_patient_profile_page.could_not_book_appointment'), status: 'danger' }),
   });
   const data = options.data;
 
@@ -778,7 +779,7 @@ function BookingModal({ patientId, open, onClose, onBooked }: { patientId: strin
             </Grid>
             {!data?.reminders_enabled && data ? <Alert tone="warning">{t('physio.patients_patient_profile_page.reminders_are_off_for_this_patient')}</Alert> : null}
             <Cluster>
-              <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel="Booking…">{t('physio.patients_patient_profile_page.book_appointment')}</Button>
+              <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('physio.patients_patient_profile_page.booking')}>{t('physio.patients_patient_profile_page.book_appointment')}</Button>
             </Cluster>
           </Stack>
         </Fieldset>

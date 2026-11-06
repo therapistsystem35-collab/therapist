@@ -37,38 +37,38 @@ type TemplateCard = {
 function actionCopy(template: TemplateCard): { heading: string; body: string; confirm: string; danger: boolean } {
   if (template.action === 'Activate') {
     return {
-      heading: 'Activate template?',
-      body: 'This template will appear again when assigning forms to patients.',
+      heading: t('physio.templates.activate_template'),
+      body: t('physio.templates.this_template_will_appear_again_when_assigning_forms'),
       confirm: 'Confirm',
       danger: false,
     };
   }
   if (template.is_system) {
     return {
-      heading: 'Deactivate template?',
-      body: 'This shared template will stay in your library as inactive and will no longer appear when assigning forms to patients. Existing case entries are not affected.',
+      heading: t('physio.templates.deactivate_template'),
+      body: t('physio.templates.this_shared_template_will_stay_in_your_library'),
       confirm: 'Confirm',
       danger: false,
     };
   }
   if (template.action === 'Delete') {
     return {
-      heading: 'Delete template?',
-      body: 'This action cannot be undone. The template has no filled entries yet, so it will be permanently deleted from your library.',
+      heading: t('physio.templates.delete_template'),
+      body: t('physio.templates.this_action_cannot_be_undone_the_template_has'),
       confirm: 'Delete',
       danger: true,
     };
   }
   return {
-    heading: 'Deactivate template?',
-    body: 'Existing filled entries stay intact, but this template will no longer appear when assigning forms to patients.',
+    heading: t('physio.templates.deactivate_template'),
+    body: t('physio.templates.existing_filled_entries_stay_intact_but_this_template'),
     confirm: 'Confirm',
     danger: false,
   };
 }
 
 export function TemplatesPage() {
-  usePageMeta({ title: 'Templates', breadcrumbs: [{ url: null, label: 'Templates' }] });
+  usePageMeta({ title: t('physio.templates.templates'), breadcrumbs: [{ url: null, label: t('physio.templates.templates') }] });
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [pending, setPending] = useState<TemplateCard | null>(null);
@@ -92,7 +92,7 @@ export function TemplatesPage() {
       setPending(null);
       void queryClient.invalidateQueries({ queryKey: queryKeys.physio.templates });
     },
-    onError: (error) => toast({ title: axiosMessage(error) || 'Template action could not be completed.', status: 'danger' }),
+    onError: (error) => toast({ title: axiosMessage(error) || t('physio.templates.template_action_could_not_be_completed'), status: 'danger' }),
   });
 
   const templates = useMemo(() => list.data ?? [], [list.data]);
@@ -107,7 +107,7 @@ export function TemplatesPage() {
   const header = (
     <PageHeader
       title={t('physio.templates.templates')}
-      subtitle="Build reusable patient intake and assessment forms."
+      subtitle={t('physio.templates.build_reusable_patient_intake_and_assessment_forms')}
       actions={(
         <ButtonLink to="/physio-dashboard/templates/create" icon={<Icon icon={PlusIcon} />}>{t('physio.templates.create_template')}</ButtonLink>
       )}
@@ -181,15 +181,15 @@ export function TemplatesPage() {
                   </div>
 
                   <Cluster>
-                    <Badge>{template.is_system ? 'System' : 'Custom'}</Badge>
-                    <Badge tone={template.is_active ? 'success' : 'neutral'}>{template.is_active ? 'Active' : 'Inactive'}</Badge>
+                    <Badge>{template.is_system ? t('physio.templates.system') : t('physio.templates.custom')}</Badge>
+                    <Badge tone={template.is_active ? 'success' : 'neutral'}>{template.is_active ? t('physio.templates.active') : t('physio.templates.inactive')}</Badge>
                     {!template.is_system && template.publication_label ? <Badge>{template.publication_label}</Badge> : null}
                   </Cluster>
 
                   <div className="grid min-w-0 gap-1">
                     <Text as="h2" size="base" weight="semibold" truncate title={template.name}>{template.name}</Text>
-                    <Text tone="muted" clamp title={template.description || 'No description provided.'}>
-                      {template.description || 'No description provided.'}
+                    <Text tone="muted" clamp title={template.description || t('physio.templates.no_description_provided')}>
+                      {template.description || t('physio.templates.no_description_provided')}
                     </Text>
                   </div>
                 </Stack>
@@ -200,7 +200,7 @@ export function TemplatesPage() {
       </Stack>
 
       <ConfirmModal
-        title={copy?.heading ?? 'Template action'}
+        title={copy?.heading ?? t('physio.templates.template_action')}
         dialogId="form-action-dialog"
         open={pending !== null}
         locked={action.isPending}
@@ -209,9 +209,9 @@ export function TemplatesPage() {
           if (!action.isPending) setPending(null);
         }}
         onConfirm={() => { if (pending) action.mutate(pending); }}
-        confirmLabel={copy?.confirm ?? 'Confirm'}
+        confirmLabel={copy?.confirm ?? t('physio.templates.confirm')}
         busy={action.isPending}
-        busyLabel="Processing…"
+        busyLabel={t('physio.templates.processing')}
         confirmDisabled={action.isPending}
       >
         {pending ? (

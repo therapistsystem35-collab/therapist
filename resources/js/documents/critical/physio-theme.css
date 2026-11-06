@@ -64,16 +64,14 @@
     }
 
     /* Only the sidebar takes the colored / theme chrome. [data-sidebar="sidebar"] is the painted panel (desktop inner div, mobile sheet). */
-    [data-sidebar="sidebar"],
-    .laralcn-sidebar-panel__inner {
+    [data-sidebar="sidebar"] {
         background-color: var(--sidebar) !important;
         background-image: none !important;
         color: var(--sidebar-foreground);
         border-color: var(--sidebar-border) !important;
     }
 
-    html[data-theme='colored'] [data-sidebar="sidebar"],
-    html[data-theme='colored'] .laralcn-sidebar-panel__inner {
+    html[data-theme='colored'] [data-sidebar="sidebar"] {
         background-image: var(--tl-panel-frame-gradient) !important;
         background-color: var(--sidebar) !important;
     }

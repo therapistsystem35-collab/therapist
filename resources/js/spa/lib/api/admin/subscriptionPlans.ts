@@ -25,6 +25,10 @@ export type PlanEdit = {
   features: Record<string, unknown>;
 };
 
+export const blankPlan = (): PlanEdit => ({
+  name: '', price: '', max_patients: 100, max_storage_gb: 1, desc: '', is_active: true, has_1_month: true, has_12_month: false, duration_days: null, features: {},
+});
+
 export type PlanCard = {
   id: string;
   name: string;
@@ -144,14 +148,14 @@ export function usePlanDetails(planId: string, filters: { type: string; status: 
   });
 }
 
-/** Creates a plan, or updates `planId`. */
-export function useSavePlan(planId?: string) {
+/** Creates a plan, or updates the plan `id` when there is one. */
+export function useSavePlan() {
   return useApiMutation({
-    mutationFn: async (fields: PlanEdit) => (planId
-      ? (await api.put<Updated>(planUrl(planId), fields)).data
+    mutationFn: async ({ id, ...fields }: PlanEdit & { id?: string }) => (id
+      ? (await api.put<Updated>(planUrl(id), fields)).data
       : (await api.post<Created>(BASE, fields)).data),
     invalidates: refreshArea,
-    success: planId ? t('admin.subscription_plans.toasts.plan_updated') : t('admin.subscription_plans.toasts.plan_created'),
+    success: ({ id }) => (id ? t('admin.subscription_plans.toasts.plan_updated') : t('admin.subscription_plans.toasts.plan_created')),
     failure: t('admin.subscription_plans.toasts.plan_save_failed'),
     form: true,
   });
@@ -166,13 +170,16 @@ export function useDeletePlan(planId: string) {
   });
 }
 
+export type AddonForm = { price: string; is_active: boolean };
+
 export function useUpdateAddon() {
   return useApiMutation({
-    mutationFn: async ({ id, ...fields }: { id: string; price: string; is_active: boolean }) =>
+    mutationFn: async ({ id, ...fields }: AddonForm & { id: string }) =>
       (await api.put<Updated>(`${BASE}/addons/${encodeURIComponent(id)}`, fields)).data,
     invalidates: refreshArea,
     success: t('admin.subscription_plans.toasts.addon_updated'),
     failure: t('admin.subscription_plans.toasts.addon_update_failed'),
+    form: true,
   });
 }
 

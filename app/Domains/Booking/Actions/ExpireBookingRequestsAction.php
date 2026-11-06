@@ -8,8 +8,8 @@ use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
-use App\Domains\Booking\Interface\IBookingRequestSweepRepository;
-use App\Domains\Booking\Interface\Services\IBookingLockService;
+use App\Domains\Booking\Repositories\BookingRequestSweepRepository;
+use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingRequestExpiry;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
@@ -34,9 +34,9 @@ final class ExpireBookingRequestsAction
     private const int BATCH = 200;
 
     public function __construct(
-        private readonly IBookingRequestSweepRepository $sweep,
+        private readonly BookingRequestSweepRepository $sweep,
         private readonly IBookingRequestRepository $requests,
-        private readonly IBookingLockService $lock,
+        private readonly BookingLockService $lock,
         private readonly BookingRequestExpiry $expiry,
         private readonly AuditLogService $audit,
     ) {}

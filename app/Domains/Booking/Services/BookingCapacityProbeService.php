@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Booking\Interface\IBookingOccupancyRepository;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
-use App\Domains\Booking\Interface\IBookingSettingsRepository;
-use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Repositories\BookingOccupancyRepository;
+use App\Domains\Booking\Repositories\BookingSettingsRepository;
+use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use Carbon\CarbonImmutable;
 
 /**
@@ -29,11 +29,11 @@ use Carbon\CarbonImmutable;
 final class BookingCapacityProbeService
 {
     public function __construct(
-        private readonly IBookingSettingsRepository $settings,
-        private readonly ILocationSettingsRepository $locations,
-        private readonly IBookingOccupancyRepository $occupancy,
+        private readonly BookingSettingsRepository $settings,
+        private readonly LocationSettingsRepository $locations,
+        private readonly BookingOccupancyRepository $occupancy,
         private readonly IBookingRequestRepository $requests,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
     ) {}
 
     /**

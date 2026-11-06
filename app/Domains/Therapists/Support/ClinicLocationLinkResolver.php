@@ -4,15 +4,21 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Support;
 
-use App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver;
 use App\Domains\Therapists\Models\TherapistLocation;
 
-final class ClinicLocationLinkResolver implements IClinicLocationLinkResolver
+/**
+ * The one place that decides which map link patients receive for a clinic
+ * location. Every patient-facing surface goes through here.
+ */
+final class ClinicLocationLinkResolver
 {
     public const FALLBACK_LOCATION_LINE = 'Clinic location';
 
     private const COORDINATE_URL_TEMPLATE = 'https://www.google.com/maps/search/?api=1&query=%s,%s';
 
+    /**
+     * Stored link, else a URL generated from the coordinates, else null.
+     */
     public function patientFacingUrl(?TherapistLocation $location): ?string
     {
         if ($location === null) {
@@ -34,6 +40,10 @@ final class ClinicLocationLinkResolver implements IClinicLocationLinkResolver
         return self::coordinateUrl($location->latitude, $location->longitude);
     }
 
+    /**
+     * The clinic reminder location line: address and link, either alone,
+     * or the generic fallback when neither exists.
+     */
     public function reminderLocationLine(?TherapistLocation $location): string
     {
         if ($location === null) {

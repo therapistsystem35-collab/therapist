@@ -156,7 +156,7 @@ export function TwoFactorChallengePage(): ReactNode {
   return (
     <AuthScreen title={t('account.auth_pages.two_factor_authentication')} context={recovery ? 'Enter a recovery code' : 'Enter the code from your authenticator app'} error={result.error ?? fieldError}>
       <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
-        <Field id="code" label={recovery ? 'Recovery code' : 'Code'} required error={fieldError !== '' ? fieldError : null}>
+        <Field id="code" label={recovery ? t('account.auth_pages.recovery_code') : t('account.auth_pages.code')} required error={fieldError !== '' ? fieldError : null}>
           <Input value={code} onChange={(event) => setCode(event.target.value)} autoComplete="one-time-code" required />
         </Field>
         <AuthButton pending={pending}>{t('account.auth_pages.continue')}</AuthButton>
@@ -169,7 +169,7 @@ export function TwoFactorChallengePage(): ReactNode {
           setCode('');
         }}
       >
-        {recovery ? 'Use an authentication code' : 'Use a recovery code'}
+        {recovery ? t('account.auth_pages.use_an_authentication_code') : t('account.auth_pages.use_a_recovery_code')}
       </Button>
     </AuthScreen>
   );

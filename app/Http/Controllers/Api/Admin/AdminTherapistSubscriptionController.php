@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
-use App\Core\Support\EncryptedId;
 use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionWithOptionalExtraDaysAction;
 use App\Domains\Subscriptions\Actions\GrantReferralGiftToTherapistAction;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
@@ -15,11 +14,12 @@ use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Repositories\AddValidityDayRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Requests\SubscriptionAssignmentRules;
+use App\Domains\Subscriptions\Requests\TherapistSubscriptionHistoryRules;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
-use App\Domains\Subscriptions\Support\SubscriptionTableRowFormatter;
-use App\Domains\Subscriptions\Support\ValidityDayRowFormatter;
 use App\Domains\Therapists\Services\TherapistAdminDetailService;
 use App\Http\Controllers\Api\Admin\Support\AdminTherapistLocator;
+use App\Http\Resources\Admin\Therapists\TherapistSubscriptionsResource;
+use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -40,12 +40,7 @@ final class AdminTherapistSubscriptionController
         $detail = $details->execute((int) $profile->id);
         abort_if($detail === null, 404);
 
-        $validated = $request->validate([
-            'page' => ['sometimes', 'integer', 'min:1'],
-            'validity_page' => ['sometimes', 'integer', 'min:1'],
-            'search' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'status' => ['sometimes', 'nullable', 'string', 'max:40'],
-        ]);
+        $validated = $request->validate(TherapistSubscriptionHistoryRules::rules());
 
         $history = $subscriptions->paginateForTherapist((int) $profile->user_id, [
             'search' => (string) ($validated['search'] ?? ''),
@@ -54,25 +49,7 @@ final class AdminTherapistSubscriptionController
 
         $days = $validityDays->paginateForTherapist((int) $profile->user_id, 10, (int) ($validated['validity_page'] ?? 1));
 
-        return response()->json([
-            'data' => [
-                'plan' => $detail->subscriptionPlan,
-                'status' => $detail->subscriptionStatus,
-                'renewal_date' => $detail->renewalDate,
-                'ends_at' => $detail->subscriptionEndsAt,
-                'ends_at_human' => $detail->subscriptionEndsAtHuman,
-                'days_remaining' => $detail->subscriptionDaysRemaining,
-                'ends_state' => $detail->subscriptionEndsState,
-                'history' => [
-                    'data' => collect($history->items())->map(fn ($row): array => $this->publicRow(SubscriptionTableRowFormatter::formatHistoryRow($row)))->all(),
-                    'meta' => $this->meta($history),
-                ],
-                'validity_days' => [
-                    'data' => collect($days->items())->map(fn ($row): array => $this->publicRow(ValidityDayRowFormatter::formatRow($row)))->all(),
-                    'meta' => $this->meta($days),
-                ],
-            ],
-        ]);
+        return (new TherapistSubscriptionsResource($detail, $history, $days))->response();
     }
 
     public function store(
@@ -104,9 +81,7 @@ final class AdminTherapistSubscriptionController
             throw ValidationException::withMessages(['plan_id' => $result->errorMessage ?? 'Could not assign the subscription.']);
         }
 
-        return response()->json([
-            'data' => ['assigned' => true, 'extra_days_failed' => $result->extraDaysFailed],
-        ]);
+        return MutationResultResource::of(['assigned' => true, 'extra_days_failed' => $result->extraDaysFailed]);
     }
 
     public function days(
@@ -133,7 +108,7 @@ final class AdminTherapistSubscriptionController
             throw ValidationException::withMessages(['days' => $exception->getMessage()]);
         }
 
-        return response()->json(['data' => ['added' => true]]);
+        return MutationResultResource::of(['added' => true]);
     }
 
     public function referral(
@@ -159,34 +134,6 @@ final class AdminTherapistSubscriptionController
             throw ValidationException::withMessages(['notes' => $exception->getMessage()]);
         }
 
-        return response()->json(['data' => ['sent' => true]]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $row
-     * @return array<string, mixed>
-     */
-    private function publicRow(array $row): array
-    {
-        if (isset($row['id'])) {
-            $row['id'] = EncryptedId::encode((int) $row['id']);
-        }
-
-        unset($row['sort_at']);
-
-        return $row;
-    }
-
-    /**
-     * @return array{total: int, per_page: int, current_page: int, last_page: int}
-     */
-    private function meta(\Illuminate\Contracts\Pagination\LengthAwarePaginator $page): array
-    {
-        return [
-            'total' => $page->total(),
-            'per_page' => $page->perPage(),
-            'current_page' => $page->currentPage(),
-            'last_page' => $page->lastPage(),
-        ];
+        return MutationResultResource::of(['sent' => true]);
     }
 }

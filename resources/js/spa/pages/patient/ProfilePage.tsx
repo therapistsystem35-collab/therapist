@@ -1,3 +1,4 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -139,7 +140,7 @@ function PasswordField({
           placeholder={placeholder}
         />
         <Button variant="secondary" type="button" onClick={() => setShow((current) => !current)} aria-label={t('patient.profile_page.toggle_visibility')}>
-          {show ? 'Hide' : 'Show'}
+          {show ? t('patient.profile_page.hide') : t('patient.profile_page.show')}
         </Button>
       </div>
     </Field>
@@ -147,7 +148,7 @@ function PasswordField({
 }
 
 export function ProfilePage() {
-  usePageMeta({ title: 'Profile' });
+  usePageMeta({ title: t('patient.profile_page.profile') });
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const profileQuery = useQuery({
@@ -199,21 +200,21 @@ export function ProfilePage() {
       setForm(result.data.form);
       setErrors({});
       if (result.status === 'no_changes') {
-        toast({ title: 'No changes to save.', status: 'info' });
+        toast({ title: t('patient.profile_page.no_changes_to_save'), status: 'info' });
         return;
       }
       if (result.status === 'needs_phone_transfer' && result.phoneTransfer) {
         setTransfer(result.phoneTransfer);
         if (result.otherFieldsSaved) {
           toast({
-            title: 'Profile updated',
-            body: 'Confirm the phone transfer to finish moving portal login to the patient.',
+            title: t('patient.profile_page.profile_updated'),
+            body: t('patient.profile_page.confirm_the_phone_transfer_to_finish_moving_portal'),
             status: 'info',
           });
         }
         return;
       }
-      toast({ title: 'Profile updated successfully.', status: 'success' });
+      toast({ title: t('patient.profile_page.profile_updated_successfully'), status: 'success' });
     },
     onError: (error: unknown) => {
       const fields = fieldErrors(error);
@@ -221,7 +222,7 @@ export function ProfilePage() {
         setErrors(fields);
         return;
       }
-      toast({ title: 'Profile could not be saved.', status: 'danger' });
+      toast({ title: t('patient.profile_page.profile_could_not_be_saved'), status: 'danger' });
     },
   });
 
@@ -238,7 +239,7 @@ export function ProfilePage() {
       setNewPassword('');
       setConfirmPassword('');
       setPasswordErrors({});
-      toast({ title: 'Password updated successfully.', status: 'success' });
+      toast({ title: t('patient.profile_page.password_updated_successfully'), status: 'success' });
     },
     onError: (error: unknown) => {
       const fields = fieldErrors(error);
@@ -246,7 +247,7 @@ export function ProfilePage() {
         setPasswordErrors(fields);
         return;
       }
-      toast({ title: 'Password could not be updated.', status: 'danger' });
+      toast({ title: t('patient.profile_page.password_could_not_be_updated'), status: 'danger' });
     },
   });
 
@@ -264,12 +265,12 @@ export function ProfilePage() {
         current ? { ...current, remindersEnabled: enabled } : current,
       );
       toast({
-        title: enabled ? 'Appointment reminders are on.' : 'Appointment reminders are off.',
+        title: enabled ? t('patient.profile_page.appointment_reminders_are_on') : t('patient.profile_page.appointment_reminders_are_off'),
         status: 'success',
       });
     },
     onError: () => {
-      toast({ title: 'Reminders could not be updated.', status: 'danger' });
+      toast({ title: t('patient.profile_page.reminders_could_not_be_updated'), status: 'danger' });
     },
   });
 
@@ -287,13 +288,13 @@ export function ProfilePage() {
       setSelectedId(null);
       await queryClient.invalidateQueries({ queryKey: ['patient', 'profile'] });
       toast({
-        title: 'Access transferred',
-        body: "Portal access has moved to the patient's phone number. They will receive a WhatsApp activation link.",
+        title: t('patient.profile_page.access_transferred'),
+        body: t('patient.profile_page.portal_access_has_moved_to_the_patient_s'),
         status: 'success',
       });
     },
     onError: () => {
-      toast({ title: 'Access could not be transferred.', status: 'danger' });
+      toast({ title: t('patient.profile_page.access_could_not_be_transferred'), status: 'danger' });
     },
   });
 
@@ -319,6 +320,10 @@ export function ProfilePage() {
   const endAccess = profile && form ? canEndGuardianAccess(profile.isGuardian, profile.guardianLink, form.phone) : false;
   const nationalities: PhoneCountryOption[] = (profile?.nationalities ?? []).map((option) => ({ ...option, dial: '' }));
 
+  if (profileQuery.isError && profileQuery.data === undefined) {
+    return <Page><ErrorState onRetry={() => void profileQuery.refetch()} retrying={profileQuery.isFetching} /></Page>;
+  }
+
   return (
     <Page>
       {profile?.isGuardian && profile.guardedName ? (
@@ -326,7 +331,7 @@ export function ProfilePage() {
           {profile.guardedName}{t('patient.profile_page.s_profile')}</Alert>
       ) : null}
 
-      <PageHeader title={t('patient.profile_page.profile')} subtitle="Manage your identity, contact details, and account password." />
+      <PageHeader title={t('patient.profile_page.profile')} subtitle={t('patient.profile_page.manage_your_identity_contact_details_and_account_password')} />
 
       {profile && profile.identities.length > 1 ? (
         <SettingsSection title={t('patient.profile_page.whose_profile_are_you_editing')}>
@@ -339,8 +344,8 @@ export function ProfilePage() {
                   <span>
                     {identity.name}
                     <span className="sr-only">. </span>
-                    {identity.isSelf ? ' Your account' : ' Managed profile'}
-                    {active ? ' (selected)' : ''}
+                    {identity.isSelf ? t('patient.profile_page.your_account') : t('patient.profile_page.managed_profile')}
+                    {active ? t('patient.profile_page.selected') : ''}
                   </span>
                 </Button>
               );
@@ -353,10 +358,10 @@ export function ProfilePage() {
         <>
           <Card
             title={t('patient.profile_page.identity_contact')}
-            subtitle={identityOpen ? 'Update your name, contact details, nationality, and address' : 'Tap to expand'}
+            subtitle={identityOpen ? t('patient.profile_page.update_your_name_contact_details_nationality_and_address') : t('patient.profile_page.tap_to_expand')}
             actions={
               <Button variant="ghost" type="button" aria-expanded={identityOpen} aria-controls="profile-identity-body" onClick={() => setIdentityOpen((open) => !open)}>
-                {identityOpen ? 'Collapse' : 'Expand'}
+                {identityOpen ? t('patient.profile_page.collapse') : t('patient.profile_page.expand')}
               </Button>
             }
           >
@@ -403,7 +408,7 @@ export function ProfilePage() {
                       <option value="female">{t('patient.profile_page.female')}</option>
                     </Select>
                   </Field>
-                  <Field id="profile-phone" label={profile.isGuardian ? 'Phone (optional)' : 'Phone'} error={errors.phone}>
+                  <Field id="profile-phone" label={profile.isGuardian ? t('patient.profile_page.phone_optional') : t('patient.profile_page.phone')} error={errors.phone}>
                     <PhoneCountryInput
                       id="profile-phone"
                       options={profile.phoneCountries}
@@ -430,12 +435,12 @@ export function ProfilePage() {
                       ))}
                     </Select>
                   </Field>
-                  <Field id="profile-address" label={t('patient.profile_page.address')} hint="Town · District / Caza · Street · Building · Floor" error={errors.address} full>
+                  <Field id="profile-address" label={t('patient.profile_page.address')} hint={t('patient.profile_page.town_district_caza_street_building_floor')} error={errors.address} full>
                     <Textarea id="profile-address" rows={3} value={form.address} placeholder={t('patient.profile_page.e_g_tripoli_mina_district_corniche_st')} onChange={(event) => patch({ address: event.target.value })} />
                   </Field>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="primary" type="submit" busy={saveProfile.isPending} busyLabel="Saving…">{t('patient.profile_page.save_changes')}</Button>
+                  <Button variant="primary" type="submit" busy={saveProfile.isPending} busyLabel={t('patient.profile_page.saving')}>{t('patient.profile_page.save_changes')}</Button>
                 </div>
               </form>
             </div>
@@ -444,10 +449,10 @@ export function ProfilePage() {
           {profile.showPassword ? (
             <Card
               title={t('patient.profile_page.change_password')}
-              subtitle={passwordOpen ? 'Update your account password' : 'Tap to expand'}
+              subtitle={passwordOpen ? t('patient.profile_page.update_your_account_password') : t('patient.profile_page.tap_to_expand')}
               actions={
                 <Button variant="ghost" type="button" aria-expanded={passwordOpen} aria-controls="profile-password-body" onClick={() => setPasswordOpen((open) => !open)}>
-                  {passwordOpen ? 'Collapse' : 'Expand'}
+                  {passwordOpen ? t('patient.profile_page.collapse') : t('patient.profile_page.expand')}
                 </Button>
               }
             >
@@ -459,7 +464,7 @@ export function ProfilePage() {
                     <PasswordField id="new_password_confirmation" label={t('patient.profile_page.confirm_new_password')} value={confirmPassword} onChange={setConfirmPassword} error={passwordErrors.password_confirmation} placeholder={t('patient.profile_page.repeat_new_password')} autoComplete="new-password" />
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button variant="primary" type="submit" busy={savePassword.isPending} busyLabel="Updating…">{t('patient.profile_page.update_password')}</Button>
+                    <Button variant="primary" type="submit" busy={savePassword.isPending} busyLabel={t('patient.profile_page.updating')}>{t('patient.profile_page.update_password')}</Button>
                   </div>
                 </form>
               </div>
@@ -485,7 +490,7 @@ export function ProfilePage() {
       {profile?.isGuardian && profile.guardianLink ? (
         <Card
           title={t('patient.profile_page.guardian_access')}
-          subtitle={`To end your access to ${profile.guardedName ?? 'this profile'}'s account, first enter their phone number in the form above. Portal login will move to that number and they will receive a WhatsApp activation link.`}
+          subtitle={t('patient.profile_page.to_end_your_access_to_value_s_account', { value: profile.guardedName ?? 'this profile' })}
           actions={
             <Button
               variant="danger"
@@ -515,9 +520,9 @@ export function ProfilePage() {
           }
         }}
         onConfirm={() => confirmTransfer.mutate()}
-        confirmLabel="Confirm transfer"
+        confirmLabel={t('patient.profile_page.confirm_transfer')}
         busy={confirmTransfer.isPending}
-        busyLabel="Transferring…"
+        busyLabel={t('patient.profile_page.transferring')}
         confirmDisabled={confirmTransfer.isPending}
         variant="danger"
       >

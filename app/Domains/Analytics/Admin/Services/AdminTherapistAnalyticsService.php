@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Admin\Services;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminAiAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminMessagingAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminPatientAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminSessionAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminUsageAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminAiAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminMessagingAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminPatientAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminSessionAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminTherapistAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminUsageAnalyticsRepository;
 use App\Domains\Analytics\Admin\Support\AdminAnalyticsDefinitions as Rules;
 use App\Domains\Analytics\Admin\Support\AdminAnalyticsTime;
 
@@ -28,12 +28,12 @@ final class AdminTherapistAnalyticsService
     ];
 
     public function __construct(
-        private readonly IAdminTherapistAnalyticsRepository $therapists,
-        private readonly IAdminPatientAnalyticsRepository $patients,
-        private readonly IAdminSessionAnalyticsRepository $sessions,
-        private readonly IAdminMessagingAnalyticsRepository $messaging,
-        private readonly IAdminAiAnalyticsRepository $ai,
-        private readonly IAdminUsageAnalyticsRepository $usage,
+        private readonly AdminTherapistAnalyticsRepository $therapists,
+        private readonly AdminPatientAnalyticsRepository $patients,
+        private readonly AdminSessionAnalyticsRepository $sessions,
+        private readonly AdminMessagingAnalyticsRepository $messaging,
+        private readonly AdminAiAnalyticsRepository $ai,
+        private readonly AdminUsageAnalyticsRepository $usage,
     ) {}
 
     /**

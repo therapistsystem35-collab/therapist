@@ -28,7 +28,7 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
     mutationFn: async () => api.put('/physio/settings/currency', { lbp_rate: rate }),
     onSuccess: async () => {
       setRateError('');
-      toast({ title: 'Currency saved', status: 'success' });
+      toast({ title: t('physio.settings_practice_tab.currency_saved'), status: 'success' });
       await client.invalidateQueries({ queryKey: queryKeys.physio.settings });
     },
     onError: (error) => setRateError(axiosFieldErrors(error).lbp_rate || axiosMessage(error)),
@@ -37,7 +37,7 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
     mutationFn: async () => api.put('/physio/settings/timezone', { timezone }),
     onSuccess: async () => {
       setZoneError('');
-      toast({ title: 'Practice time zone saved', status: 'success' });
+      toast({ title: t('physio.settings_practice_tab.practice_time_zone_saved'), status: 'success' });
       await client.invalidateQueries({ queryKey: queryKeys.physio.settings });
     },
     onError: (error) => setZoneError(axiosFieldErrors(error).timezone || axiosMessage(error)),
@@ -59,7 +59,7 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
             <Input id="settings-lbp-rate" required inputMode="numeric" placeholder={t('physio.settings_practice_tab.e_g_89_500')} value={rate} onChange={(event) => setRate(event.target.value)} />
           </KitField>
           <Cluster>
-            <Button variant="primary" type="submit" disabled={saveRate.isPending} busy={saveRate.isPending} busyLabel="Saving…">{t('physio.settings_practice_tab.save_rate')}</Button>
+            <Button variant="primary" type="submit" disabled={saveRate.isPending} busy={saveRate.isPending} busyLabel={t('physio.settings_practice_tab.saving')}>{t('physio.settings_practice_tab.save_rate')}</Button>
           </Cluster>
         </form>
       </SettingsSection>
@@ -77,7 +77,7 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
             </Select>
           </KitField>
           <Cluster>
-            <Button variant="primary" type="submit" disabled={saveZone.isPending} busy={saveZone.isPending} busyLabel="Saving…">{t('physio.settings_practice_tab.save_time_zone')}</Button>
+            <Button variant="primary" type="submit" disabled={saveZone.isPending} busy={saveZone.isPending} busyLabel={t('physio.settings_practice_tab.saving')}>{t('physio.settings_practice_tab.save_time_zone')}</Button>
           </Cluster>
         </form>
       </SettingsSection>

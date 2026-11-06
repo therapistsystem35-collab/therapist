@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Services;
 
 use App\Domains\Booking\Enums\BookingPatientType;
-use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
+use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use App\Domains\Booking\Support\BookingPhoneFormatter;
 use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Therapists\Models\TherapistLocation;
@@ -18,7 +18,7 @@ use libphonenumber\PhoneNumberUtil;
 /**
  * What the public pages show: the therapist, the offered locations with the next
  * available day, and the clinic phone. Read only. Every location id comes from
- * ILocationSettingsRepository, so a location of another therapist never appears
+ * LocationSettingsRepository, so a location of another therapist never appears
  * (spec 5.4.6, edge 1e).
  */
 final class BookingPublicPageService
@@ -27,7 +27,7 @@ final class BookingPublicPageService
     private ?array $countries = null;
 
     public function __construct(
-        private readonly ILocationSettingsRepository $locations,
+        private readonly LocationSettingsRepository $locations,
         private readonly IAvailabilityService $availability,
     ) {}
 

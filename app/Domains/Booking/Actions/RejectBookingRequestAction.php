@@ -11,7 +11,7 @@ use App\Domains\Booking\DTO\RejectBookingRequestResult;
 use App\Domains\Booking\Enums\BookingRejectReason;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
-use App\Domains\Booking\Interface\Services\IBookingLockService;
+use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingRequestExpiry;
 use App\Domains\Booking\Support\BookingText;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
@@ -32,7 +32,7 @@ final class RejectBookingRequestAction
     use ResolvesBookingTherapist;
 
     public function __construct(
-        private readonly IBookingLockService $lock,
+        private readonly BookingLockService $lock,
         private readonly IBookingRequestRepository $requests,
         private readonly BookingRequestExpiry $expiry,
         private readonly AuditLogService $audit,

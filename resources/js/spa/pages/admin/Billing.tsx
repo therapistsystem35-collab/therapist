@@ -1,3 +1,4 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { Button } from '@/components/common/Button';
 import { useEffect, useState } from 'react';
 import { BanknoteIcon, Icon, PencilIcon } from '@/components/common/icons';
@@ -21,6 +22,7 @@ import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
+import type { PageMeta } from '../../lib/api/types';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
@@ -50,7 +52,7 @@ type Payment = {
 type Payload = {
   data: Payment[];
   stats: { total_paid_formatted: string; paid_count: number; failed_count: number; outstanding_count: number };
-  meta: { total: number; per_page: number; current_page: number; has_more: boolean; unfiltered: number };
+  meta: PageMeta & { unfiltered: number };
   plans: Array<{ id: string; name: string }>;
 };
 
@@ -62,7 +64,7 @@ function badgeTone(variant: string): BadgeTone {
 }
 
 export function BillingPage() {
-  usePageMeta({ title: 'Billing', breadcrumbs: [{ url: null, label: 'Billing' }] });
+  usePageMeta({ title: t('admin.billing.billing'), breadcrumbs: [{ url: null, label: t('admin.billing.billing') }] });
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -94,7 +96,7 @@ export function BillingPage() {
   const columns: DataTableColumn<Payment>[] = [
     {
       key: 'therapist',
-      header: 'Therapist',
+      header: t('admin.billing.therapist'),
       render: (row) => (
         <span className="flex items-center gap-3">
           <Avatar alt={row.therapist_name_full} fallback={row.therapist_initials} />
@@ -107,27 +109,27 @@ export function BillingPage() {
     },
     {
       key: 'plan',
-      header: 'Plan',
+      header: t('admin.billing.plan'),
       render: (row) => <span title={row.plan_name_title || undefined}>{row.plan_name}</span>,
     },
     {
       key: 'amount',
-      header: 'Amount',
+      header: t('admin.billing.amount'),
       render: (row) => (
-        <Button type="button" variant="secondary" size="sm" icon={<Icon icon={PencilIcon} />} aria-label={`Edit amount for ${row.therapist_name_full}`} onClick={() => setEditing(row)}>
+        <Button type="button" variant="secondary" size="sm" icon={<Icon icon={PencilIcon} />} aria-label={t('admin.billing.edit_amount_for_therapist_name_full', { therapist_name_full: row.therapist_name_full })} onClick={() => setEditing(row)}>
           {row.amount}
         </Button>
       ),
     },
     {
       key: 'status',
-      header: 'Payment Status',
+      header: t('admin.billing.payment_status_2'),
       render: (row) => <Badge tone={badgeTone(row.status_variant)}>{row.status_label}</Badge>,
     },
-    { key: 'billing_date', header: 'Billing Date' },
+    { key: 'billing_date', header: t('admin.billing.billing_date') },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('admin.billing.actions'),
       render: (row) => (
         <span className="flex flex-col gap-1">
           <span title={row.invoice_number_title || undefined}>{t('admin.billing.invoice')}{row.invoice_number}</span>
@@ -144,7 +146,7 @@ export function BillingPage() {
 
   return (
     <Page>
-      <PageHeader title={t('admin.billing.billing')} subtitle="Track therapist payments and subscription charges across the platform." />
+      <PageHeader title={t('admin.billing.billing')} subtitle={t('admin.billing.track_therapist_payments_and_subscription_charges_across_the')} />
       <StatGrid>
         <StatCard label={t('admin.billing.total_paid')} value={stats?.total_paid_formatted ?? '—'} icon={<Icon icon={BanknoteIcon} size="md" />} />
         <StatCard label={t('admin.billing.paid_payments')} value={stats ? stats.paid_count.toLocaleString() : '—'} tone="success" />
@@ -160,27 +162,27 @@ export function BillingPage() {
               label={t('admin.billing.payment_status')}
               value={status}
               options={[
-                { value: 'all', label: 'All statuses' },
-                { value: 'paid', label: 'Paid' },
-                { value: 'failed', label: 'Failed' },
-                { value: 'pending', label: 'Pending' },
-                { value: 'overdue', label: 'Overdue' },
-                { value: 'refunded', label: 'Refunded' },
+                { value: 'all', label: t('admin.billing.all_statuses') },
+                { value: 'paid', label: t('admin.billing.paid') },
+                { value: 'failed', label: t('admin.billing.failed') },
+                { value: 'pending', label: t('admin.billing.pending') },
+                { value: 'overdue', label: t('admin.billing.overdue') },
+                { value: 'refunded', label: t('admin.billing.refunded') },
               ]}
               onChange={setStatus}
             />
             <FilterSelect
               label={t('admin.billing.plan')}
               value={plan}
-              options={[{ value: 'all', label: 'All plans' }, ...(list.data?.plans ?? []).map((item) => ({ value: item.id, label: item.name }))]}
+              options={[{ value: 'all', label: t('admin.billing.all_plans') }, ...(list.data?.plans ?? []).map((item) => ({ value: item.id, label: item.name }))]}
               onChange={setPlan}
             />
             <FilterSelect
               label={t('admin.billing.order')}
               value={order}
               options={[
-                { value: 'newest', label: 'Newest' },
-                { value: 'oldest', label: 'Oldest' },
+                { value: 'newest', label: t('admin.billing.newest') },
+                { value: 'oldest', label: t('admin.billing.oldest') },
               ]}
               onChange={setOrder}
             />
@@ -202,23 +204,27 @@ export function BillingPage() {
         <p>
           {meta?.total === meta?.unfiltered
             ? `${meta?.total.toLocaleString()} payments`
-            : `${meta?.total.toLocaleString()} matching · ${meta?.unfiltered.toLocaleString()} total (unfiltered)`}
+            : t('admin.billing.value_matching_value_2_total_unfiltered', { value: meta?.total.toLocaleString() ?? '', value_2: meta?.unfiltered.toLocaleString() ?? '' })}
         </p>
       ) : null}
 
-      <DataTable
-        columns={columns}
-        rows={rows}
-        loading={list.isFetching}
-        empty={
-          <EmptyState
-            icon={BanknoteIcon}
-            title={(meta?.unfiltered ?? 0) === 0 ? 'No payments yet' : 'No payments match the selected filters'}
-            description={(meta?.unfiltered ?? 0) === 0 ? 'Payments will appear here once therapists are billed.' : 'Try adjusting or clearing your filters.'}
-          />
-        }
-        rowKey={(row) => row.id}
-      />
+      {list.isError && list.data === undefined ? (
+        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={rows}
+          loading={list.isFetching}
+          empty={
+            <EmptyState
+              icon={BanknoteIcon}
+              title={(meta?.unfiltered ?? 0) === 0 ? t('admin.billing.no_payments_yet') : t('admin.billing.no_payments_match_the_selected_filters')}
+              description={(meta?.unfiltered ?? 0) === 0 ? t('admin.billing.payments_will_appear_here_once_therapists_are_billed') : t('admin.billing.try_adjusting_or_clearing_your_filters')}
+            />
+          }
+          rowKey={(row) => row.id}
+        />
+      )}
 
       {meta ? (
         <Pagination
@@ -261,13 +267,13 @@ function AmountModal({ payment, onClose, onSaved }: { payment: Payment | null; o
   const save = useMutation({
     mutationFn: async () => api.put(`/admin/billing/payments/${encodeURIComponent(payment!.id)}`, { amount }),
     onSuccess: () => {
-      toast({ title: 'Payment amount updated', status: 'success' });
+      toast({ title: t('admin.billing.payment_amount_updated'), status: 'success' });
       onSaved();
     },
     onError: (reason) => {
       const text = messageOf(reason);
       setError(text);
-      toast({ title: 'Please fix the highlighted fields', body: text, status: 'danger' });
+      toast({ title: t('admin.billing.please_fix_the_highlighted_fields'), body: text, status: 'danger' });
     },
   });
   return (
@@ -277,8 +283,8 @@ function AmountModal({ payment, onClose, onSaved }: { payment: Payment | null; o
       open={payment !== null}
       locked={save.isPending}
       busy={save.isPending}
-      submitLabel="Save changes"
-      busyLabel="Saving…"
+      submitLabel={t('admin.billing.save_changes')}
+      busyLabel={t('admin.billing.saving')}
       onSubmit={() => save.mutate()}
       onClose={onClose}
       size="narrow"
@@ -286,9 +292,9 @@ function AmountModal({ payment, onClose, onSaved }: { payment: Payment | null; o
       <div className="flex flex-col gap-3">
         <DescriptionList
           items={[
-            { label: 'Therapist', value: payment?.therapist_name_full || '—' },
-            { label: 'Plan', value: payment?.plan_name_full || '—' },
-            { label: 'Invoice', value: payment?.invoice_number || '—' },
+            { label: t('admin.billing.therapist'), value: payment?.therapist_name_full || '—' },
+            { label: t('admin.billing.plan'), value: payment?.plan_name_full || '—' },
+            { label: t('admin.billing.invoice_2'), value: payment?.invoice_number || '—' },
           ]}
         />
         <Field id="payment-edit-amount" label={t('admin.billing.amount')} required error={error || null}>

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Booking\DTO\CreateBookingRequestResult;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use Carbon\CarbonImmutable;
@@ -20,7 +20,7 @@ final class BookingPhoneLimits
 {
     public function __construct(
         private readonly IBookingRequestRepository $requests,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
     ) {}
 
     /**

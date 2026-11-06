@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n/t';
 import axios, { isAxiosError } from 'axios';
 
 /**
@@ -56,7 +57,7 @@ export async function submitLogin(body: {
 
 function readFailure(error: unknown): Omit<LoginFailure, 'ok'> {
   if (!isAxiosError(error)) {
-    return { message: 'Unable to sign in. Please try again.' };
+    return { message: t('kit.lib_auth_login.unable_to_sign_in_please_try_again') };
   }
 
   const data = error.response?.data;

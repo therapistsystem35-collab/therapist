@@ -10,10 +10,10 @@ use App\Domains\Booking\DTO\BookingAcceptOptions;
 use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\Enums\BookingAcceptResolution;
 use App\Domains\Booking\Enums\BookingPatientType;
-use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use App\Domains\Booking\Support\BookingContactLinks;
 use App\Domains\Booking\Support\BookingMessageText;
 use App\Domains\Booking\Support\BookingPatientDate;
@@ -36,7 +36,7 @@ final class BookingRequestSheetService
 
     public function __construct(
         private readonly IAvailabilityService $availability,
-        private readonly ILocationSettingsRepository $locations,
+        private readonly LocationSettingsRepository $locations,
         private readonly IStrikeRepository $strikes,
         private readonly PhoneDisplayFormatter $phoneFormatter,
         private readonly BookingPatientResolver $patients,

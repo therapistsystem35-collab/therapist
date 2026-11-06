@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
-use App\Domains\Booking\Interface\IWorkingHoursRepository;
 use App\Domains\Booking\Models\BookingWorkingHours;
+use App\Domains\Booking\Repositories\WorkingHoursRepository;
 use App\Domains\Booking\Services\BookingLocationGuard;
 use App\Domains\Booking\Services\BookingSetupService;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
@@ -24,7 +24,7 @@ final class SaveWorkingHoursAction
     public const int STEP_MINUTES = 15;
 
     public function __construct(
-        private readonly IWorkingHoursRepository $hours,
+        private readonly WorkingHoursRepository $hours,
         private readonly BookingLocationGuard $guard,
         private readonly BookingSetupService $setup,
         private readonly AuditLogService $audit,

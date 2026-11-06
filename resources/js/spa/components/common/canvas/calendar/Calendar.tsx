@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, type CSSProperties } from 'react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -12,7 +12,7 @@ import './fullcalendar.css';
  *
  * Important default: timeZone 'UTC' is a wall-clock coercion — the server sends offset-less stored wall
  * clocks, so the grid shows exactly what the detail modal shows whatever the browser's zone is.
- * Styling comes from ./fullcalendar.css.
+ * Styling comes from ./fullcalendar.css, scoped under the two wrappers rendered here.
  */
 const phone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
 const narrow = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 480px)').matches;
@@ -45,10 +45,16 @@ export function calendarDefaults(): CalendarOptions {
   };
 }
 
-/** Pass a ref to reach the FullCalendar API (`ref.current?.getApi()`), e.g. for prev/next/today buttons. */
-export const Calendar = forwardRef<FullCalendar, CalendarOptions>(function Calendar(options, ref) {
+/** `onlineLabel`: the badge on online-booked events, in the page language. Pass a ref to reach the FullCalendar API (`ref.current?.getApi()`), e.g. for prev/next/today buttons. */
+export const Calendar = forwardRef<FullCalendar, CalendarOptions & { onlineLabel?: string }>(function Calendar({ onlineLabel, ...options }, ref) {
   const defaults = calendarDefaults();
   const isTimeGrid = String(options.initialView ?? defaults.initialView).startsWith('timeGrid');
 
-  return <FullCalendar ref={ref} {...defaults} expandRows={!isTimeGrid} {...options} />;
+  return (
+    <div className="appointments-page" style={onlineLabel === undefined ? undefined : ({ '--appt-online-label': JSON.stringify(onlineLabel) } as CSSProperties)}>
+      <div className="appt-fc-root">
+        <FullCalendar ref={ref} {...defaults} expandRows={!isTimeGrid} {...options} />
+      </div>
+    </div>
+  );
 });

@@ -1,12 +1,12 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { useEffect, useState } from 'react';
+import { isNotFound } from '@/lib/api/errors';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
-import { Input } from '@/components/common/Input';
 import { SearchInput } from '@/components/common/SearchInput';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
-import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -14,7 +14,6 @@ import { DataTable } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { DetailHeader } from '@/components/common/layout/DetailHeader';
 import { EmptyState } from '@/components/common/EmptyState';
-import { FileList } from '@/components/common/FileList';
 import { Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
@@ -25,11 +24,12 @@ import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
+import type { ExerciseAttachment } from '../../lib/api/shared/exerciseAttachments';
+import { ExerciseAttachments } from '../shared/exercises/ExerciseAttachments';
 import { ExerciseFormModal, type ExerciseFields } from './ExerciseForm';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
-type DocumentRow = { id: string; url: string; file_name: string; file_size: string; category: string; is_image: boolean; is_pdf: boolean };
 type Details = {
   id: string;
   name: string;
@@ -44,7 +44,7 @@ type Details = {
   difficulty_label: string | null;
   target_muscle_label: string | null;
   instruction_steps: string[];
-  documents: DocumentRow[];
+  documents: ExerciseAttachment[];
   legacy: Partial<Record<'target_munscle' | 'body_area' | 'difficulety_klevel', string>>;
   catalog: { body_areas: { value: string; label: string }[]; target_muscles: { value: string; label: string }[]; difficulties: { value: string; label: string }[] };
   edit: ExerciseFields;
@@ -80,10 +80,6 @@ export function ExerciseDetailsPage() {
   const [fields, setFields] = useState<ExerciseFields | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [deleting, setDeleting] = useState(false);
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [removeDoc, setRemoveDoc] = useState<DocumentRow | null>(null);
-  const [preview, setPreview] = useState<DocumentRow | null>(null);
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [patientId, setPatientId] = useState('');
@@ -112,10 +108,10 @@ export function ExerciseDetailsPage() {
   });
   const data = detail.data;
   usePageMeta({
-    title: data?.name || 'Exercise',
+    title: data?.name || t('physio.exercise_details.exercise'),
     breadcrumbs: [
-      { url: '/physio-dashboard/exercises', label: 'Exercises' },
-      { url: null, label: data?.name || 'Exercise details' },
+      { url: '/physio-dashboard/exercises', label: t('physio.exercise_details.exercises') },
+      { url: null, label: data?.name || t('physio.exercise_details.exercise_details') },
     ],
   });
   const [syncedData, setSyncedData] = useState<Details | undefined>(undefined);
@@ -148,29 +144,10 @@ export function ExerciseDetailsPage() {
     },
     onError: (error) => toast({ title: axiosMessage(error), status: 'danger' }),
   });
-  const upload = useMutation({
-    mutationFn: async () => {
-      const body = new FormData();
-      if (file) body.append('file', file);
-      return api.post(`/physio/exercises/${encodeURIComponent(id)}/documents`, body);
-    },
-    onSuccess: () => {
-      setUploadOpen(false);
-      setFile(null);
-      toast({ title: 'Attachment uploaded', status: 'success' });
-      refresh();
-    },
-    onError: (error) => toast({ title: axiosMessage(error), status: 'danger' }),
-  });
-  const dropDocument = useMutation({
-    mutationFn: async (documentId: string) => api.delete(`/physio/exercises/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}`),
-    onSuccess: () => {
-      setRemoveDoc(null);
-      refresh();
-    },
-    onError: (error) => toast({ title: axiosMessage(error), status: 'danger' }),
-  });
 
+  if (id !== '' && detail.isError && !isNotFound(detail.error)) {
+    return <Page><ErrorState onRetry={() => void detail.refetch()} retrying={detail.isFetching} /></Page>;
+  }
   if (!id || detail.isError) {
     return (
       <Page>
@@ -188,7 +165,7 @@ export function ExerciseDetailsPage() {
       <Stack gap="6">
         <DetailHeader
           title={data.name || dash}
-          meta="Exercise library"
+          meta={t('physio.exercise_details.exercise_library')}
           badges={(
             <>
               {data.is_default ? <Badge>{t('physio.exercise_details.default_library')}</Badge> : null}
@@ -215,15 +192,15 @@ export function ExerciseDetailsPage() {
           )}
         />
 
-        <Card title={t('physio.exercise_details.exercise_overview')} subtitle="Key attributes, purpose, and how to perform this movement.">
+        <Card title={t('physio.exercise_details.exercise_overview')} subtitle={t('physio.exercise_details.key_attributes_purpose_and_how_to_perform_this')}>
           <Stack gap="4">
             <DescriptionList
               columns={2}
               items={[
-                { label: 'Body area', value: data.body_area_label || dash },
-                { label: 'Difficulty', value: data.difficulty_label || dash },
-                { label: 'Target muscle', value: data.target_muscle_label || dash },
-                { label: 'Equipment', value: data.equipment_needed.trim() || dash },
+                { label: t('physio.exercise_details.body_area'), value: data.body_area_label || dash },
+                { label: t('physio.exercise_details.difficulty'), value: data.difficulty_label || dash },
+                { label: t('physio.exercise_details.target_muscle'), value: data.target_muscle_label || dash },
+                { label: t('physio.exercise_details.equipment'), value: data.equipment_needed.trim() || dash },
               ]}
             />
             {data.video_url ? (
@@ -252,29 +229,9 @@ export function ExerciseDetailsPage() {
           </Stack>
         </Card>
 
-        <Card
-          title={t('physio.exercise_details.attachments')}
-          subtitle="Images, PDFs, and supporting documents (up to 5)."
-          actions={data.can_edit ? (
-            <Button variant="secondary" type="button" onClick={() => setUploadOpen(true)}>{t('physio.exercise_details.upload_attachment')}</Button>
-          ) : undefined}
-        >
-          {data.documents.length === 0 ? (
-            <EmptyState title={t('physio.exercise_details.no_attachments_yet')} size="compact" />
-          ) : (
-            <FileList
-              files={data.documents.map((document) => ({
-                id: document.id,
-                name: document.file_name,
-                meta: document.file_size ? `${document.category.toUpperCase()} · ${document.file_size}` : document.category.toUpperCase(),
-                href: document.url,
-                onRemove: data.can_edit ? () => setRemoveDoc(document) : undefined,
-              }))}
-            />
-          )}
-        </Card>
+        <ExerciseAttachments panel="physio" exerciseId={data.id} documents={data.documents} canEdit={data.can_edit} invalidates={queryKeys.physio.exercise(id)} />
 
-        <Card title={t('physio.exercise_details.session_usage')} subtitle="Workout session records for this exercise across your patients.">
+        <Card title={t('physio.exercise_details.session_usage')} subtitle={t('physio.exercise_details.workout_session_records_for_this_exercise_across_your')}>
           <Stack gap="4">
             <Toolbar
               search={(
@@ -294,7 +251,7 @@ export function ExerciseDetailsPage() {
                     value={patientId}
                     onChange={(value) => { setPatientId(value); setPage(1); }}
                     options={[
-                      { value: '', label: 'All patients' },
+                      { value: '', label: t('physio.exercise_details.all_patients') },
                       ...(usage.data?.patient_filter_options.map((option) => ({ value: option.id, label: option.label })) ?? []),
                     ]}
                   />
@@ -303,7 +260,7 @@ export function ExerciseDetailsPage() {
                     value={injuryId}
                     onChange={(value) => { setInjuryId(value); setPage(1); }}
                     options={[
-                      { value: '', label: 'All cases' },
+                      { value: '', label: t('physio.exercise_details.all_cases') },
                       ...(usage.data?.injury_filter_options.map((option) => ({ value: option.id, label: option.label })) ?? []),
                     ]}
                   />
@@ -312,11 +269,11 @@ export function ExerciseDetailsPage() {
                     value={preset}
                     onChange={(value) => { setPreset(value); setPage(1); }}
                     options={[
-                      { value: 'all', label: 'All time' },
-                      { value: '7d', label: 'Last 7 days' },
-                      { value: '30d', label: 'Last 30 days' },
-                      { value: '90d', label: 'Last 90 days' },
-                      { value: 'custom', label: 'Custom range' },
+                      { value: 'all', label: t('physio.exercise_details.all_time') },
+                      { value: '7d', label: t('physio.exercise_details.last_7_days') },
+                      { value: '30d', label: t('physio.exercise_details.last_30_days') },
+                      { value: '90d', label: t('physio.exercise_details.last_90_days') },
+                      { value: 'custom', label: t('physio.exercise_details.custom_range') },
                     ]}
                   />
                 </>
@@ -348,26 +305,28 @@ export function ExerciseDetailsPage() {
               </div>
             ) : null}
 
-            {!usage.isLoading && usage.data && usage.data.stats.total === 0 ? (
+            {usage.isError && usage.data === undefined ? (
+              <ErrorState size="compact" onRetry={() => void usage.refetch()} retrying={usage.isFetching} />
+            ) : !usage.isLoading && usage.data && usage.data.stats.total === 0 ? (
               <EmptyState
                 size="compact"
-                title={filtersActive ? 'No rows match the current filters.' : "This exercise is not used in any of your patients' workout sessions yet."}
+                title={filtersActive ? t('physio.exercise_details.no_rows_match_the_current_filters') : t('physio.exercise_details.this_exercise_is_not_used_in_any_of')}
               />
             ) : (
               <DataTable
                 columns={[
-                  { key: 'patient_name', header: 'Patient' },
-                  { key: 'date', header: 'Session date', render: (row) => row.date || dash },
+                  { key: 'patient_name', header: t('physio.exercise_details.patient') },
+                  { key: 'date', header: t('physio.exercise_details.session_date'), render: (row) => row.date || dash },
                   {
                     key: 'case',
-                    header: 'Case',
+                    header: t('physio.exercise_details.case'),
                     render: (row) => [row.injury_title || dash, row.injury_body_area].filter(Boolean).join(' · '),
                   },
-                  { key: 'sets', header: 'Sets', render: (row) => row.sets ?? dash },
-                  { key: 'reps', header: 'Reps', render: (row) => row.reps ?? dash },
-                  { key: 'weight_label', header: 'Weight' },
-                  { key: 'duration_label', header: 'Duration' },
-                  { key: 'notes', header: 'Notes', render: (row) => row.notes || dash },
+                  { key: 'sets', header: t('physio.exercise_details.sets'), render: (row) => row.sets ?? dash },
+                  { key: 'reps', header: t('physio.exercise_details.reps'), render: (row) => row.reps ?? dash },
+                  { key: 'weight_label', header: t('physio.exercise_details.weight') },
+                  { key: 'duration_label', header: t('physio.exercise_details.duration') },
+                  { key: 'notes', header: t('physio.exercise_details.notes'), render: (row) => row.notes || dash },
                 ]}
                 rows={usage.data?.rows ?? []}
                 loading={usage.isLoading}
@@ -399,73 +358,30 @@ export function ExerciseDetailsPage() {
         errors={errors}
         busy={save.isPending}
         title={t('physio.exercise_details.edit_exercise')}
-        subtitle="Update this exercise."
+        subtitle={t('physio.exercise_details.update_this_exercise')}
         dialogId="library-details-edit-dialog"
         open={editing}
         onClose={() => setEditing(false)}
-        submitLabel="Save changes"
-        busyLabel="Saving…"
+        submitLabel={t('physio.exercise_details.save_changes')}
+        busyLabel={t('physio.exercise_details.saving')}
         onSubmit={() => save.mutate()}
       />
       <ConfirmModal
         title={t('physio.exercise_details.delete_exercise')}
-        subtitle={`Remove ${data.name} from your library.`}
+        subtitle={t('physio.exercise_details.remove_name_from_your_library', { name: data.name })}
         dialogId="delete-exercise"
         open={deleting}
         locked={remove.isPending}
         onClose={() => setDeleting(false)}
         onConfirm={() => remove.mutate()}
-        confirmLabel="Delete exercise"
+        confirmLabel={t('physio.exercise_details.delete_exercise_2')}
         busy={remove.isPending}
-        busyLabel="Deleting…"
+        busyLabel={t('physio.exercise_details.deleting')}
         confirmDisabled={remove.isPending}
         variant="danger"
       >
         <p>{t('physio.exercise_details.this_cannot_be_undone_exercises_already_used')}</p>
       </ConfirmModal>
-      <FormModal
-        title={t('physio.exercise_details.upload_attachment')}
-        subtitle="PDF, JPEG, PNG, or WebP up to 20 MB."
-        dialogId="upload-library-document"
-        open={uploadOpen}
-        locked={upload.isPending}
-        onClose={() => {
-          if (!upload.isPending) setUploadOpen(false);
-        }}
-        submitLabel="Upload"
-        busyLabel="Uploading…"
-        busy={upload.isPending}
-        onSubmit={() => {
-          if (!upload.isPending && file) upload.mutate();
-        }}
-      >
-        <Field id="upload-file" label={t('physio.exercise_details.file')} required>
-          <Input
-            id="upload-file"
-            type="file"
-            required
-            accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-          />
-        </Field>
-      </FormModal>
-      <ConfirmModal
-        title={t('physio.exercise_details.remove_attachment')}
-        subtitle={removeDoc?.file_name ?? ''}
-        dialogId="delete-library-document"
-        open={removeDoc !== null}
-        locked={dropDocument.isPending}
-        onClose={() => setRemoveDoc(null)}
-        onConfirm={() => removeDoc && dropDocument.mutate(removeDoc.id)}
-        confirmLabel="Remove"
-        busy={dropDocument.isPending}
-        busyLabel="Removing…"
-        confirmDisabled={dropDocument.isPending}
-        variant="danger"
-      />
-      <FormModal title={preview?.file_name ?? 'Attachment'} dialogId="library-attachment-dialog" open={preview !== null} onClose={() => setPreview(null)}>
-        {preview?.is_image ? <img src={preview.url} alt={preview.file_name} /> : <a href={preview?.url} target="_blank" rel="noopener noreferrer">{preview?.file_name}</a>}
-      </FormModal>
     </Page>
   );
 }

@@ -33,18 +33,18 @@ import { t } from '@/lib/i18n/t';
  */
 
 const TABS = [
-  { key: 'all', label: 'All', count: 'total' },
-  { key: 'unread', label: 'Unread', count: 'unread' },
-  { key: 'system', label: 'System', count: 'system' },
-  { key: 'activity', label: 'Activity', count: 'activity' },
+  { key: 'all', get label() { return t('portal.notifications_page.all'); }, count: 'total' },
+  { key: 'unread', get label() { return t('portal.notifications_page.unread'); }, count: 'unread' },
+  { key: 'system', get label() { return t('portal.notifications_page.system'); }, count: 'system' },
+  { key: 'activity', get label() { return t('portal.notifications_page.activity'); }, count: 'activity' },
 ] as const;
 
 const RANGES = [
-  { key: 'today', label: 'Today' },
-  { key: 'this_week', label: 'This Week' },
-  { key: 'this_month', label: 'This Month' },
-  { key: 'all_time', label: 'All Time' },
-  { key: 'custom', label: 'Custom' },
+  { key: 'today', get label() { return t('portal.notifications_page.today'); } },
+  { key: 'this_week', get label() { return t('portal.notifications_page.this_week'); } },
+  { key: 'this_month', get label() { return t('portal.notifications_page.this_month'); } },
+  { key: 'all_time', get label() { return t('portal.notifications_page.all_time'); } },
+  { key: 'custom', get label() { return t('portal.notifications_page.custom'); } },
 ] as const;
 
 const SUBTITLES = {
@@ -94,7 +94,7 @@ const PER_PAGE = 50;
 
 export function NotificationsPage() {
   const panel = spaConfig().panel ?? 'patient';
-  usePageMeta({ title: 'Notifications' });
+  usePageMeta({ title: t('portal.notifications_page.notifications') });
 
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState<Filters>({ tab: 'all', range: 'all_time', from: '', to: '', search: '', page: 1 });
@@ -336,7 +336,7 @@ export function NotificationsPage() {
               <Button variant="secondary" type="button" disabled={!hasSelection || markRead.isPending} onClick={() => markRead.mutate()}>{t('portal.pages_shared_notifications_page.mark_read')}</Button>
               {hasSelection ? (
                 <>
-                  <Badge tone="neutral">{selectAll ? `All ${inbox?.total ?? 0} selected` : `${selected.length} selected`}</Badge>
+                  <Badge tone="neutral">{selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.total ?? 0 }) : `${selected.length} selected`}</Badge>
                   <Button variant="danger" type="button" onClick={() => setDeleteOpen(true)}>{t('portal.pages_shared_notifications_page.delete')}</Button>
                   <Button variant="ghost" type="button" onClick={clearSelection}>{t('portal.pages_shared_notifications_page.cancel')}</Button>
                 </>
@@ -368,7 +368,7 @@ export function NotificationsPage() {
             {index === 0 && rows.length > 0 ? (
               <label className="flex items-center gap-2">
                 <Checkbox id="notifications-select-all" aria-label={t('portal.pages_shared_notifications_page.select_all_notifications')} checked={selectAll} onCheckedChange={toggleSelectAll} />
-                {selectAll ? `All ${inbox?.total ?? 0} selected` : `Select all ${inbox?.total ?? 0} notifications`}
+                {selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.total ?? 0 }) : t('portal.notifications_page.select_all_value_notifications', { value: inbox?.total ?? 0 })}
               </label>
             ) : null}
             <List label={group.label}>
@@ -402,15 +402,15 @@ export function NotificationsPage() {
 
       <ConfirmModal
         title={t('portal.pages_shared_notifications_page.mark_all_as_read_2')}
-        subtitle={`All ${inbox?.globalUnread ?? 0} unread notifications will be marked as read.`}
+        subtitle={t('portal.notifications_page.all_value_unread_notifications_will_be_marked_as', { value: inbox?.globalUnread ?? 0 })}
         dialogId="notifications-mark-all-read"
         open={markAllOpen}
         locked={markAll.isPending}
         onClose={() => setMarkAllOpen(false)}
         onConfirm={() => markAll.mutate()}
-        confirmLabel="Mark all as read"
+        confirmLabel={t('portal.notifications_page.mark_all_as_read')}
         busy={markAll.isPending}
-        busyLabel="Marking…"
+        busyLabel={t('portal.notifications_page.marking')}
         confirmDisabled={markAll.isPending}
       >
         <p>{t('portal.pages_shared_notifications_page.this_will_mark_all')}<strong>{inbox?.globalUnread ?? 0}</strong>{t('portal.pages_shared_notifications_page.unread_notification_s_as_read_this_cannot_be')}</p>
@@ -418,24 +418,24 @@ export function NotificationsPage() {
 
       <ConfirmModal
         title={t('portal.pages_shared_notifications_page.delete_notifications')}
-        subtitle="This action cannot be undone."
+        subtitle={t('portal.notifications_page.this_action_cannot_be_undone')}
         dialogId="notifications-bulk-delete"
         open={deleteOpen}
         locked={remove.isPending}
         onClose={() => setDeleteOpen(false)}
         onConfirm={() => remove.mutate()}
-        confirmLabel="Delete"
+        confirmLabel={t('portal.notifications_page.delete')}
         busy={remove.isPending}
-        busyLabel="Deleting…"
+        busyLabel={t('portal.notifications_page.deleting')}
         confirmDisabled={remove.isPending}
         variant="danger"
       >
-        <p>{t('portal.pages_shared_notifications_page.are_you_sure_you_want_to_permanently_delete')}{selectAll ? 'all ' : ''}
+        <p>{t('portal.pages_shared_notifications_page.are_you_sure_you_want_to_permanently_delete')}{selectAll ? t('portal.notifications_page.all_2') : ''}
           <strong>{selectedCount}</strong>{t('portal.pages_shared_notifications_page.notification_s')}</p>
       </ConfirmModal>
 
       <FormModal
-        title={detail?.title ?? 'Notification'}
+        title={detail?.title ?? t('portal.notifications_page.notification')}
         subtitle={detail?.subtitle}
         dialogId="notifications-detail"
         size="wide"
@@ -449,7 +449,7 @@ export function NotificationsPage() {
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <h3>{t('portal.pages_shared_notifications_page.message')}</h3>
-              <p>{detail.body !== '' ? detail.body : 'No additional message provided.'}</p>
+              <p>{detail.body !== '' ? detail.body : t('portal.notifications_page.no_additional_message_provided')}</p>
               {detail.exportReady && detail.actionExpired ? <Alert tone="warning">{t('portal.pages_shared_notifications_page.this_download_link_has_expired_please')}</Alert> : null}
             </div>
             <div className="flex flex-wrap gap-2">

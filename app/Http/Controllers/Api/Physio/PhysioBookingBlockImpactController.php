@@ -41,7 +41,6 @@ final class PhysioBookingBlockImpactController
 
     private function therapist(Request $request): User
     {
-        abort_unless((bool) config('booking.enabled'), 404);
         $user = $request->user();
         abort_unless($user instanceof User && $user->isPhysioTherapist(), 403);
 

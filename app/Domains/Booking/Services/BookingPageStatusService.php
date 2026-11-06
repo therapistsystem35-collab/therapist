@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Booking\Interface\IBookingSettingsRepository;
+use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 
@@ -28,7 +28,7 @@ final class BookingPageStatusService
     public const string NO_HOURS = 'no_hours';
 
     public function __construct(
-        private readonly IBookingSettingsRepository $settings,
+        private readonly BookingSettingsRepository $settings,
         private readonly BookingSetupService $setup,
     ) {}
 

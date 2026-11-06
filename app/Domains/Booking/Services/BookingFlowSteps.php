@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Booking\Services;
+
+use App\Domains\Booking\DTO\BookingFlowContext;
+use App\Domains\Booking\Enums\BookingPatientType;
+
+/**
+ * The order of the public flow (spec 7.1): landing, location, time, details, code, review. Which step a
+ * visit resumes at is the first one that still lacks something.
+ */
+final class BookingFlowSteps
+{
+    public function __construct(private readonly BookingOtpService $otps) {}
+
+    /**
+     * The first step that still lacks something, or 'review' when everything is there.
+     */
+    public function resume(BookingFlowContext $flow): string
+    {
+        $state = $flow->state;
+
+        if ($state->patientType() === null) {
+            return 'landing';
+        }
+
+        if ($flow->location === null) {
+            return 'location';
+        }
+
+        if ($state->date() === null || $state->time() === null) {
+            return 'time';
+        }
+
+        $returning = $state->patientType() === BookingPatientType::Returning;
+
+        if ($state->phone() === null
+            || ($returning && ($state->patientId() === null || $state->fileNumber() === null))
+            || (! $returning && $state->fullName() === null)) {
+            return 'details';
+        }
+
+        if ($this->needsCode($flow)) {
+            return 'code';
+        }
+
+        return 'review';
+    }
+
+    /**
+     * Codes are asked for only from new patients, and only with booking.otp_enabled on (spec 7.4).
+     */
+    private function needsCode(BookingFlowContext $flow): bool
+    {
+        if (! (bool) config('booking.otp_enabled') || $flow->state->patientType() !== BookingPatientType::New) {
+            return false;
+        }
+
+        $verified = $this->otps->verifiedPhone($flow->therapistId);
+
+        return $verified === null || $verified->phoneHash !== $flow->state->phone()?->phoneHash;
+    }
+}

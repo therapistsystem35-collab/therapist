@@ -135,18 +135,6 @@ class InjuryRepository
             ->first();
     }
 
-    public function caseBelongsToPatient(int $injuryId, int $patientUserId): bool
-    {
-        if ($injuryId <= 0 || $patientUserId <= 0) {
-            return false;
-        }
-
-        return Injury::query()
-            ->whereKey($injuryId)
-            ->where('user_id', $patientUserId)
-            ->exists();
-    }
-
     public function caseBelongsToPatientAndTherapist(
         int $injuryId,
         int $patientUserId,

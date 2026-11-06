@@ -1,3 +1,4 @@
+import { ErrorState } from '@/components/common/ErrorState';
 import { useEffect, useState } from 'react';
 import { Icon, ListIcon, PlusIcon, SquarePenIcon } from '@/components/common/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -16,6 +17,7 @@ import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../lib/api/client';
 import { axiosFieldErrors } from '../../lib/api/errors';
 import { queryKeys } from '../../lib/api/queryKeys';
+import type { NumberedPageMeta } from '../../lib/api/types';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
@@ -37,7 +39,7 @@ type Card = {
 
 type List = {
   data: Card[];
-  meta: { current_page: number; last_page: number; per_page: number; total: number; has_more: boolean };
+  meta: NumberedPageMeta & { has_more: boolean };
   stats?: { total: number; active: number; inactive: number; default_library: number; with_images: number; without_images: number };
   filterOptions?: { body_areas: string[]; difficulties: string[]; target_muscles: string[] };
 };
@@ -45,7 +47,7 @@ type List = {
 const EMPTY_OPTIONS: ExerciseOptions = { therapists: [], body_areas: [], difficulties: [], target_muscles: [], not_specified: 'Not specified' };
 
 export function ExercisesPage() {
-  usePageMeta({ title: 'Exercises', breadcrumbs: [{ url: null, label: 'Exercises' }] });
+  usePageMeta({ title: t('admin.exercises.exercises'), breadcrumbs: [{ url: null, label: t('admin.exercises.exercises') }] });
 
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -100,32 +102,32 @@ export function ExercisesPage() {
     <Page>
       <PageHeader
         title={t('admin.exercises.exercises')}
-        subtitle="Platform-wide exercise library. Filters and load-more fetch pages from the server."
+        subtitle={t('admin.exercises.platform_wide_exercise_library_filters_and_load_more')}
         actions={<Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={() => setCreateOpen(true)}>{t('admin.exercises.add_exercise')}</Button>}
       />
 
       <StatGrid>
-        <StatCard label={t('admin.exercises.total_exercises')} value={(stats?.total ?? 0).toLocaleString()} delta="All records in the library" />
-        <StatCard label={t('admin.exercises.active')} value={(stats?.active ?? 0).toLocaleString()} delta="Available for assignment" tone="success" />
-        <StatCard label={t('admin.exercises.inactive')} value={(stats?.inactive ?? 0).toLocaleString()} delta="Hidden from active use" />
-        <StatCard label={t('admin.exercises.default_library')} value={(stats?.default_library ?? 0).toLocaleString()} delta="Marked as default stock" />
-        <StatCard label={t('admin.exercises.with_images')} value={(stats?.with_images ?? 0).toLocaleString()} delta="At least one image attachment" />
-        <StatCard label={t('admin.exercises.without_images')} value={(stats?.without_images ?? 0).toLocaleString()} delta="No cover image yet" />
+        <StatCard label={t('admin.exercises.total_exercises')} value={(stats?.total ?? 0).toLocaleString()} delta={t('admin.exercises.all_records_in_the_library')} />
+        <StatCard label={t('admin.exercises.active')} value={(stats?.active ?? 0).toLocaleString()} delta={t('admin.exercises.available_for_assignment')} tone="success" />
+        <StatCard label={t('admin.exercises.inactive')} value={(stats?.inactive ?? 0).toLocaleString()} delta={t('admin.exercises.hidden_from_active_use')} />
+        <StatCard label={t('admin.exercises.default_library')} value={(stats?.default_library ?? 0).toLocaleString()} delta={t('admin.exercises.marked_as_default_stock')} />
+        <StatCard label={t('admin.exercises.with_images')} value={(stats?.with_images ?? 0).toLocaleString()} delta={t('admin.exercises.at_least_one_image_attachment')} />
+        <StatCard label={t('admin.exercises.without_images')} value={(stats?.without_images ?? 0).toLocaleString()} delta={t('admin.exercises.no_cover_image_yet')} />
       </StatGrid>
 
       <Toolbar
         search={<SearchInput value={search} placeholder={t('admin.exercises.search_name_area_muscle_equipment')} onChange={setSearch} />}
         filters={
           <>
-            <FilterSelect label={t('admin.exercises.body_area')} value={bodyArea} options={[{ value: '', label: 'All areas' }, ...(filterOptions?.body_areas ?? []).map((value) => ({ value, label: value }))]} onChange={setBodyArea} />
-            <FilterSelect label={t('admin.exercises.difficulty')} value={difficulty} options={[{ value: '', label: 'All levels' }, ...(filterOptions?.difficulties ?? []).map((value) => ({ value, label: value }))]} onChange={setDifficulty} />
+            <FilterSelect label={t('admin.exercises.body_area')} value={bodyArea} options={[{ value: '', label: t('admin.exercises.all_areas') }, ...(filterOptions?.body_areas ?? []).map((value) => ({ value, label: value }))]} onChange={setBodyArea} />
+            <FilterSelect label={t('admin.exercises.difficulty')} value={difficulty} options={[{ value: '', label: t('admin.exercises.all_levels') }, ...(filterOptions?.difficulties ?? []).map((value) => ({ value, label: value }))]} onChange={setDifficulty} />
             <FilterSelect
               label={t('admin.exercises.status')}
               value={activeStatus}
               options={[
-                { value: 'all', label: 'Active + inactive' },
-                { value: 'active', label: 'Active only' },
-                { value: 'inactive', label: 'Inactive only' },
+                { value: 'all', label: t('admin.exercises.active_inactive') },
+                { value: 'active', label: t('admin.exercises.active_only') },
+                { value: 'inactive', label: t('admin.exercises.inactive_only') },
               ]}
               onChange={setActiveStatus}
             />
@@ -133,9 +135,9 @@ export function ExercisesPage() {
               label={t('admin.exercises.library_type')}
               value={defaultFilter}
               options={[
-                { value: 'all', label: 'All types' },
-                { value: 'default', label: 'Default library' },
-                { value: 'custom', label: 'Non-default' },
+                { value: 'all', label: t('admin.exercises.all_types') },
+                { value: 'default', label: t('admin.exercises.default_library') },
+                { value: 'custom', label: t('admin.exercises.non_default') },
               ]}
               onChange={setDefaultFilter}
             />
@@ -158,8 +160,8 @@ export function ExercisesPage() {
                   image={row.cover_url ?? undefined}
                   badges={(
                     <>
-                      <Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? 'Active' : 'Inactive'}</Badge>
-                      <Badge tone="neutral">{row.is_default ? 'Default' : 'Custom'}</Badge>
+                      <Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? t('admin.exercises.active') : t('admin.exercises.inactive')}</Badge>
+                      <Badge tone="neutral">{row.is_default ? t('admin.exercises.default') : t('admin.exercises.custom')}</Badge>
                     </>
                   )}
                   meta={(
@@ -183,8 +185,10 @@ export function ExercisesPage() {
         </div>
       ) : null}
 
-      {!list.isLoading && rows.length === 0 ? (
-        <EmptyState icon={ListIcon} title={filtered || (stats?.total ?? 0) > 0 ? 'No exercises match' : 'No exercises yet'} description={filtered || (stats?.total ?? 0) > 0 ? 'Try clearing filters or changing your search.' : 'There are no exercises in the database yet.'} />
+      {list.isError && rows.length === 0 ? (
+        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
+      ) : !list.isLoading && rows.length === 0 ? (
+        <EmptyState icon={ListIcon} title={filtered || (stats?.total ?? 0) > 0 ? t('admin.exercises.no_exercises_match') : t('admin.exercises.no_exercises_yet')} description={filtered || (stats?.total ?? 0) > 0 ? t('admin.exercises.try_clearing_filters_or_changing_your_search') : t('admin.exercises.there_are_no_exercises_in_the_database_yet')} />
       ) : null}
 
       <ExerciseModal open={createOpen} title={t('admin.exercises.add_exercise')} options={options.data ?? EMPTY_OPTIONS} onClose={() => setCreateOpen(false)} onSaved={refresh} />
@@ -214,7 +218,7 @@ function ExerciseModal({ open, title, exerciseId, options, onClose, onSaved }: {
     mutationFn: async () => exerciseId
       ? api.put(`/admin/exercises/${encodeURIComponent(exerciseId)}`, fields)
       : api.post('/admin/exercises', fields),
-    onSuccess: () => { toast({ title: exerciseId ? 'Exercise updated successfully' : 'Exercise created successfully', status: 'success' }); onClose(); onSaved(); },
+    onSuccess: () => { toast({ title: exerciseId ? t('admin.exercises.exercise_updated_successfully') : t('admin.exercises.exercise_created_successfully'), status: 'success' }); onClose(); onSaved(); },
     onError: (error) => setErrors(fieldErrors(error)),
   });
   const formOptions = detail.data?.options ?? options;
@@ -226,8 +230,8 @@ function ExerciseModal({ open, title, exerciseId, options, onClose, onSaved }: {
       open={open}
       locked={save.isPending}
       busy={save.isPending}
-      busyLabel="Saving…"
-      submitLabel="Save changes"
+      busyLabel={t('admin.exercises.saving')}
+      submitLabel={t('admin.exercises.save_changes')}
       onClose={onClose}
       onSubmit={() => save.mutate()}
     >
@@ -239,9 +243,9 @@ function ExerciseModal({ open, title, exerciseId, options, onClose, onSaved }: {
 function fieldErrors(error: unknown): Record<string, string> {
   const out = axiosFieldErrors(error);
   if (!isAxiosError(error) || error.response?.status !== 422) {
-    toast({ title: 'Something went wrong. Please try again.', status: 'danger' });
+    toast({ title: t('admin.exercises.something_went_wrong_please_try_again'), status: 'danger' });
     return {};
   }
-  toast({ title: 'Please fix the highlighted fields', body: Object.values(out).slice(0, 4).join('\n'), status: 'danger' });
+  toast({ title: t('admin.exercises.please_fix_the_highlighted_fields'), body: Object.values(out).slice(0, 4).join('\n'), status: 'danger' });
   return out;
 }

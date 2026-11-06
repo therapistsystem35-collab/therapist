@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Actions;
 
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
@@ -32,7 +32,7 @@ final class QueueFixedTimeAppointmentRemindersAction
         private readonly AppointmentReminderRepository $reminderRepository,
         private readonly AppointmentReminderService $reminderService,
         private readonly FeatureAccessService $featureAccessService,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
     ) {}
 
     /**
