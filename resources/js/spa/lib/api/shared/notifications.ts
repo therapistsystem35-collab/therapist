@@ -6,6 +6,7 @@ import { toast } from '../../toast/toast';
 import { api } from '../client';
 import { mutationFailure, useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
+import { apiUrl } from '../url';
 import type { Deleted, Updated } from '../types';
 
 /**
@@ -93,7 +94,7 @@ export function useRefreshOnInboxUpdate(): void {
 export function useOpenNotification() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => (await api.get<{ data: NotificationDetail }>(`${INBOX}/${encodeURIComponent(id)}`)).data.data,
+    mutationFn: async (id: string) => (await api.get<{ data: NotificationDetail }>(apiUrl(INBOX, id))).data.data,
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.notificationsRoot }),
     onError: (error) => {
       const shown = mutationFailure(error, t('portal.notifications_page.toasts.open_failed'), false);

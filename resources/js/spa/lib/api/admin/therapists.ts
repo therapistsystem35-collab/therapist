@@ -4,7 +4,8 @@ import type { PhoneCountryOption } from '../../phone';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
-import type { Created, Deleted, NumberedPageMeta } from '../types';
+import { apiUrl } from '../url';
+import type { Created, Deleted, NamedOption, NumberedPageMeta } from '../types';
 
 /**
  * Admin therapist directory and therapist page: /api/admin/therapists/* (AdminTherapistController,
@@ -27,7 +28,7 @@ export type TherapistList = {
   data: TherapistRow[];
   meta: NumberedPageMeta;
   stats: { total: number; active: number; expiring_soon: number };
-  plans: Array<{ id: string; name: string }>;
+  plans: NamedOption[];
   phone_countries: PhoneCountryOption[];
 };
 
@@ -143,7 +144,7 @@ export type CreateTherapistFields = TherapistEdit & {
 export type UpdateTherapistFields = TherapistEdit & { password: string; password_confirmation: string };
 
 const BASE = '/admin/therapists';
-const therapistUrl = (id: string) => `${BASE}/${encodeURIComponent(id)}`;
+const therapistUrl = (id: string) => apiUrl(BASE, id);
 const refreshArea = [queryKeys.admin.therapistsRoot] as const;
 
 export function useTherapists(filters: TherapistFilters) {
@@ -302,7 +303,7 @@ export function useAddQuotaIncrease(id: string) {
 
 export function useRemoveQuotaIncrease(id: string) {
   return useApiMutation({
-    mutationFn: async (limitId: string) => (await api.delete(`${therapistUrl(id)}/quota/${encodeURIComponent(limitId)}`)).data,
+    mutationFn: async (limitId: string) => (await api.delete(apiUrl(therapistUrl(id), 'quota', limitId))).data,
     invalidates: refreshArea,
     success: t('admin.therapist_details.quota_increase_removed'),
     failure: t('admin.therapist_details.could_not_remove_the_quota_increase'),

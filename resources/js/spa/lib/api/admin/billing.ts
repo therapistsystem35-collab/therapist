@@ -3,7 +3,8 @@ import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
-import type { PageMeta, Updated } from '../types';
+import { apiUrl } from '../url';
+import type { NamedOption, PageMeta, Updated } from '../types';
 
 /**
  * Admin billing and the Whish Pay test page: /api/admin/billing, /api/admin/whish-pay (AdminBillingController,
@@ -37,7 +38,7 @@ export type PaymentList = {
   data: Payment[];
   stats: { total_paid_formatted: string; paid_count: number; failed_count: number; outstanding_count: number };
   meta: PageMeta & { unfiltered: number };
-  plans: Array<{ id: string; name: string }>;
+  plans: NamedOption[];
 };
 
 export type PaymentFilters = { search: string; status: string; plan: string; order: string; page: number };
@@ -84,7 +85,7 @@ export function usePayments(filters: PaymentFilters) {
 export function useUpdatePaymentAmount() {
   return useApiMutation({
     mutationFn: async ({ id, amount }: { id: string; amount: string }) =>
-      (await api.put<Updated>(`/admin/billing/payments/${encodeURIComponent(id)}`, { amount })).data,
+      (await api.put<Updated>(apiUrl('/admin/billing/payments', id), { amount })).data,
     invalidates: refreshArea,
     success: t('admin.billing.payment_amount_updated'),
     failure: t('admin.billing.could_not_update_the_amount'),
@@ -116,7 +117,7 @@ export function useStartWhishTestCheckout() {
 export function useRefreshWhishIntent() {
   return useApiMutation({
     mutationFn: async (externalId: string) =>
-      (await api.post<{ data: { external_id: string; status: string } }>(`/admin/whish-pay/intents/${encodeURIComponent(externalId)}/refresh`)).data.data,
+      (await api.post<{ data: { external_id: string; status: string } }>(apiUrl('/admin/whish-pay/intents', externalId, 'refresh'))).data.data,
     invalidates: refreshArea,
     success: t('admin.whish_pay.status_refreshed'),
     failure: t('admin.whish_pay.status_refresh_failed'),

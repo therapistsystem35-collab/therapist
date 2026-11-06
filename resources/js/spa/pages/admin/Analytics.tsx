@@ -39,7 +39,7 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Skeleton } from '@/components/common/Skeleton';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { queueAnalyticsExport, useAnalyticsMeta, useAnalyticsSections, useAnalyticsTherapists, type AnalyticsFilters } from '../../lib/api/admin/analytics';
+import { useAnalyticsExport, useAnalyticsMeta, useAnalyticsSections, useAnalyticsTherapists, type AnalyticsFilters } from '../../lib/api/admin/analytics';
 import type * as Payload from '../../lib/api/admin/analytics';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -187,7 +187,7 @@ export function AnalyticsPage() {
   const [query, setQuery] = useState('');
   const [term] = useDebouncedValue(query.trim());
   const [therapistName, setTherapistName] = useState('');
-  const [exporting, setExporting] = useState(false);
+  const exporter = useAnalyticsExport();
   const metaQuery = useAnalyticsMeta(applied);
   const meta = metaQuery.data ?? null;
   const { sections, error: sectionError } = useAnalyticsSections(applied, meta?.sections ?? NO_SECTIONS);
@@ -207,19 +207,13 @@ export function AnalyticsPage() {
     setApplied(next);
   };
 
-  const exportCsv = async () => {
-    setExporting(true);
-    await queueAnalyticsExport(applied);
-    setExporting(false);
-  };
-
   return (
     <Page>
       <PageHeader
         title={t('admin.analytics.analytics')}
         subtitle={t('admin.analytics.how_therapists_use_thera_link_and_how_the')}
         actions={
-          <Button type="button" variant="secondary" disabled={exporting} busy={exporting} busyLabel={t('admin.analytics.exporting')} onClick={exportCsv}>{t('admin.analytics.export')}</Button>
+          <Button type="button" variant="secondary" disabled={exporter.isPending} busy={exporter.isPending} busyLabel={t('admin.analytics.exporting')} onClick={() => exporter.mutate(applied)}>{t('admin.analytics.export')}</Button>
         }
       />
 

@@ -4,6 +4,7 @@ import { toast } from '../../toast/toast';
 import { api } from '../client';
 import { mutationFailure, useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
+import { apiUrl } from '../url';
 import type { Updated } from '../types';
 
 /**
@@ -55,7 +56,7 @@ export type TherapistDetail = {
   cases: TherapistCase[];
 };
 
-const relationshipUrl = (patientId: string) => `/patient/relationships/${encodeURIComponent(patientId)}`;
+const relationshipUrl = (patientId: string) => apiUrl('/patient/relationships', patientId);
 const refreshArea = [queryKeys.patient.homeRoot] as const;
 
 export function usePatientHome() {

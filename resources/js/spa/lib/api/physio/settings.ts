@@ -5,7 +5,10 @@ import { toast } from '../../toast/toast';
 import { api } from '../client';
 import { isSessionError } from '../errorPolicy';
 import { mutationFailure, useApiMutation } from '../mutation';
+import { toFormData } from '../formData';
 import { queryKeys } from '../queryKeys';
+import { apiUrl } from '../url';
+import type { PasswordFields, Saved } from '../types';
 
 /**
  * Physio settings: /api/physio/settings/* (PhysioSettingsController and one Physio*SettingsController
@@ -112,13 +115,8 @@ export type LocationPin = { latitude: string; longitude: string };
 /** The reminders form; the field names are the 422 keys. */
 export type ReminderFields = { formReminderMode: string; formReminderTime: string | null; formReminderDisplayName: string };
 
-export type PasswordFields = { current_password: string; password: string; password_confirmation: string };
-
-type Saved = { data: { saved: true } };
-
 const SETTINGS = '/physio/settings';
 const BOOKING = `${SETTINGS}/booking`;
-const itemUrl = (base: string, id: string) => `${base}/${encodeURIComponent(id)}`;
 const refreshArea = [queryKeys.physio.settingsRoot] as const;
 
 /** The booking link QR code as a PNG download (a plain link, not an API call). */
@@ -159,9 +157,7 @@ export function useSaveProfile() {
 export function useUploadPhoto() {
   return useApiMutation({
     mutationFn: async (file: File) => {
-      const body = new FormData();
-      body.append('photo', file);
-      return (await api.post<{ data: { photo_url: string } }>(`${SETTINGS}/photo`, body)).data;
+      return (await api.post<{ data: { photo_url: string } }>(`${SETTINGS}/photo`, toFormData({ photo: file }))).data;
     },
     invalidates: refreshArea,
     success: t('physio.settings_profile_tab.photo_saved'),
@@ -213,7 +209,7 @@ export function useChangePassword() {
 
 export function useRevokeDevice() {
   return useApiMutation({
-    mutationFn: async (id: string) => (await api.post<{ data: { devices: SettingsDevice[] } }>(`${itemUrl(`${SETTINGS}/devices`, id)}/revoke`)).data,
+    mutationFn: async (id: string) => (await api.post<{ data: { devices: SettingsDevice[] } }>(`${apiUrl(`${SETTINGS}/devices`, id)}/revoke`)).data,
     invalidates: refreshArea,
     success: t('physio.settings_security_tab.device_signed_out'),
     failure: t('physio.settings_security_tab.something_went_wrong'),
@@ -226,7 +222,7 @@ export function useSaveLocation() {
     mutationFn: async ({ id, ...fields }: LocationFields & { id: string }) => {
       const url = `${SETTINGS}/locations`;
       return id
-        ? (await api.put<{ data: { locations: SettingsLocation[] } }>(itemUrl(url, id), fields)).data
+        ? (await api.put<{ data: { locations: SettingsLocation[] } }>(apiUrl(url, id), fields)).data
         : (await api.post<{ data: { locations: SettingsLocation[] } }>(url, fields)).data;
     },
     invalidates: refreshArea,
@@ -238,7 +234,7 @@ export function useSaveLocation() {
 
 export function useDeleteLocation() {
   return useApiMutation({
-    mutationFn: async (id: string) => (await api.delete<{ data: { locations: SettingsLocation[] } }>(itemUrl(`${SETTINGS}/locations`, id))).data,
+    mutationFn: async (id: string) => (await api.delete<{ data: { locations: SettingsLocation[] } }>(apiUrl(`${SETTINGS}/locations`, id))).data,
     invalidates: refreshArea,
     success: t('physio.settings_locations_panel.location_deleted'),
     failure: t('physio.settings_locations_panel.location_delete_failed'),
@@ -247,7 +243,7 @@ export function useDeleteLocation() {
 
 export function useSetDefaultLocation() {
   return useApiMutation({
-    mutationFn: async (id: string) => (await api.post<{ data: { locations: SettingsLocation[] } }>(`${itemUrl(`${SETTINGS}/locations`, id)}/default`)).data,
+    mutationFn: async (id: string) => (await api.post<{ data: { locations: SettingsLocation[] } }>(`${apiUrl(`${SETTINGS}/locations`, id)}/default`)).data,
     invalidates: refreshArea,
     success: t('physio.settings_locations_panel.default_location_updated'),
     failure: t('physio.settings_locations_panel.could_not_update_the_default_location'),
@@ -279,7 +275,7 @@ export function useSaveCategory(type: SettingsCategoryType) {
     mutationFn: async ({ id, name }: { id: string; name: string }) => {
       const url = `${SETTINGS}/categories`;
       return id
-        ? (await api.put<{ data: { rows: SettingsCategory[] } }>(itemUrl(url, id), { name })).data
+        ? (await api.put<{ data: { rows: SettingsCategory[] } }>(apiUrl(url, id), { name })).data
         : (await api.post<{ data: { rows: SettingsCategory[] } }>(url, { name, type })).data;
     },
     invalidates: refreshArea,
@@ -291,7 +287,7 @@ export function useSaveCategory(type: SettingsCategoryType) {
 
 export function useDeleteCategory() {
   return useApiMutation({
-    mutationFn: async (id: string) => (await api.delete<{ data: { rows: SettingsCategory[] } }>(itemUrl(`${SETTINGS}/categories`, id))).data,
+    mutationFn: async (id: string) => (await api.delete<{ data: { rows: SettingsCategory[] } }>(apiUrl(`${SETTINGS}/categories`, id))).data,
     invalidates: refreshArea,
     success: t('physio.settings_categories_tab.category_deleted'),
     failure: t('physio.settings_categories_tab.could_not_delete_the_category'),
@@ -369,7 +365,7 @@ export function useAddBlockAndRejectRequests() {
 
 export function useRemoveBookingBlock() {
   return useApiMutation({
-    mutationFn: async (id: string) => (await api.delete<{ data: { blocks: BookingBlock[] } }>(itemUrl(`${BOOKING}/blocks`, id))).data,
+    mutationFn: async (id: string) => (await api.delete<{ data: { blocks: BookingBlock[] } }>(apiUrl(`${BOOKING}/blocks`, id))).data,
     invalidates: refreshArea,
     success: t('physio.settings_booking_tab.time_off_removed'),
     failure: t('physio.settings_booking_tab.could_not_remove_time_off'),

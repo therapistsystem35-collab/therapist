@@ -28,13 +28,13 @@ import { PanelLink } from '@/lib/navigation/PanelLink';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { queuePanelExport } from '@/lib/api/queuePanelExport';
+import { useQueuePanelExport } from '@/lib/api/queuePanelExport';
 import {
-  fetchPatientDocumentUrl,
   unlinkBlockedReasons,
   useCreateCase,
   useDeletePatientDocument,
   usePatientDocuments,
+  usePatientFileUrl,
   usePatientProfile,
   useSendPatientActivation,
   useSetPatientReminders,
@@ -468,6 +468,7 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
   const [deleting, setDeleting] = useState<PatientDocumentFile | null>(null);
   const upload = useUploadPatientDocument(patientId);
   const remove = useDeletePatientDocument(patientId);
+  const fileUrl = usePatientFileUrl(patientId);
 
   return (
     <>
@@ -515,9 +516,7 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
                       key={file.id}
                       title={(
                         <TextButton
-                          onClick={async () => {
-                            window.open(await fetchPatientDocumentUrl(patientId, file), '_blank', 'noopener');
-                          }}
+                          onClick={() => fileUrl.mutate(file, { onSuccess: (url) => window.open(url, '_blank', 'noopener') })}
                         >
                           {file.name}
                         </TextButton>
@@ -562,19 +561,17 @@ function ExportModal({ patientId, name, fileNo, open, scope, onScope, onClose }:
   onScope: (scope: 'full' | 'cases') => void;
   onClose: () => void;
 }) {
-  const [busy, setBusy] = useState(false);
+  const exporter = useQueuePanelExport('/physio-dashboard/exports/patient-record');
+  const busy = exporter.isPending;
   const sections = scope === 'full'
     ? ['personal_info', 'referral', 'medications', 'medical_history', 'surgical_history', 'rehabilitation', 'cases', 'notes']
     : ['cases', 'notes'];
 
   return (
     <FormModal title={t('physio.patients_patient_profile_page.export_patient_record')} subtitle={`${name}${fileNo ? ` · File No ${fileNo}` : ''}`} dialogId="export-record-modal" open={open} locked={busy} onClose={onClose}>
-      <form onSubmit={async (event) => {
+      <form onSubmit={(event) => {
         event.preventDefault();
-        setBusy(true);
-        const queued = await queuePanelExport('/physio-dashboard/exports/patient-record', { patient_id: patientId, sections });
-        setBusy(false);
-        if (queued) onClose();
+        exporter.mutate({ patient_id: patientId, sections }, { onSuccess: (queued) => { if (queued) onClose(); } });
       }}>
         <Stack gap="4">
           <Field id="export-scope" label={t('physio.patients_patient_profile_page.scope')} hint={scope === 'full' ? t('physio.patients_patient_profile_page.includes_personal_info_history_cases_and_notes') : t('physio.patients_patient_profile_page.includes_cases_and_notes_only')}>

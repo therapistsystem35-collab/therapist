@@ -11,7 +11,7 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { useIncomeStatement, useRememberPeriod, useUpdateIncomeCurrency } from '@/lib/api/physio/income';
-import { queuePanelExport } from '../../lib/api/queuePanelExport';
+import { useQueuePanelExport } from '../../lib/api/queuePanelExport';
 import { incomeBreakdownChart, incomeSeriesChart } from './analysisCharts';
 import { DatePicker } from '@/components/common/DatePicker';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -26,7 +26,7 @@ export function IncomeStatementPage() {
   const [appliedFrom, setAppliedFrom] = useState('');
   const [appliedTo, setAppliedTo] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const exporter = useQueuePanelExport('/physio-dashboard/exports/income-statement');
   const income = useIncomeStatement({ period, dateFrom: appliedFrom, dateTo: appliedTo }, cursor);
   const data = income.data;
   const loadFailed = income.isError && data === undefined;
@@ -53,26 +53,19 @@ export function IncomeStatementPage() {
     remember.mutate(next);
   };
 
-  const exportPdf = async () => {
-    setExporting(true);
-    try {
-      await queuePanelExport('/physio-dashboard/exports/income-statement', {
-        period: activePeriod,
-        date_from: appliedFrom,
-        date_to: appliedTo,
-        currency: data?.currency ?? 'USD',
-      });
-    } finally {
-      setExporting(false);
-    }
-  };
+  const exportPdf = () => exporter.mutate({
+    period: activePeriod,
+    date_from: appliedFrom,
+    date_to: appliedTo,
+    currency: data?.currency ?? 'USD',
+  });
 
   return (
     <Page>
       <PageHeader
         title={t('physio.income_statement_page.income_statement')}
         subtitle={t('physio.income_statement_page.track_income_expenses_and_profitability_over_time')}
-        actions={<Button variant="secondary" onClick={() => void exportPdf()} busy={exporting} busyLabel={t('physio.income_statement_page.queuing')}>{t('physio.income_statement_page.export_pdf')}</Button>}
+        actions={<Button variant="secondary" onClick={exportPdf} busy={exporter.isPending} busyLabel={t('physio.income_statement_page.queuing')}>{t('physio.income_statement_page.export_pdf')}</Button>}
       />
       <SegmentedControl
         label={t('physio.income_statement_page.income_statement_sections')}

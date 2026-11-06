@@ -5,6 +5,8 @@ import { toast } from '../../toast/toast';
 import { api } from '../client';
 import { mutationFailure, useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
+import { useQueuePanelExport } from '../queuePanelExport';
+import { apiUrl } from '../url';
 import type { Created, Deleted, NumberedPageMeta, Updated } from '../types';
 
 /**
@@ -105,8 +107,18 @@ export type AdminPatientDetail = {
 };
 
 const PATIENTS = '/admin/patients';
-const patientUrl = (id: string) => `${PATIENTS}/${encodeURIComponent(id)}`;
+const patientUrl = (id: string) => apiUrl(PATIENTS, id);
 const refreshArea = [queryKeys.admin.patientsRoot] as const;
+
+/** Queues the Excel export of the filtered list; the file arrives as a Download notification. */
+export function useExportAdminPatients() {
+  return useQueuePanelExport('/admin-dashboard/exports/patients', (filters: Omit<AdminPatientFilters, 'page'>) => ({
+    search: filters.search || undefined,
+    therapist_search: filters.therapist || undefined,
+    case_status: filters.caseStatus !== 'all' ? filters.caseStatus : undefined,
+    account_status: filters.accountStatus !== 'all' ? filters.accountStatus : undefined,
+  }));
+}
 
 export function useAdminPatients(filters: AdminPatientFilters) {
   return useQuery({
@@ -229,7 +241,7 @@ export function useUpdateAdminPatient(id: string) {
 export function useUpdateAdminGuardian(patientId: string) {
   return useApiMutation({
     mutationFn: async ({ guardianId, ...fields }: AdminGuardianFields & { guardianId: string }) =>
-      (await api.put<Updated>(`${patientUrl(patientId)}/guardians/${encodeURIComponent(guardianId)}`, fields)).data,
+      (await api.put<Updated>(apiUrl(patientUrl(patientId), 'guardians', guardianId), fields)).data,
     invalidates: refreshArea,
     success: t('admin.patient_detail.guardian_contact_updated'),
     failure: t('admin.patient_detail.could_not_update_the_guardian'),
@@ -240,7 +252,7 @@ export function useUpdateAdminGuardian(patientId: string) {
 export function useRemoveAdminGuardian(patientId: string) {
   return useApiMutation({
     mutationFn: async (guardianId: string) =>
-      (await api.delete<{ data: { removed: true } }>(`${patientUrl(patientId)}/guardians/${encodeURIComponent(guardianId)}`)).data,
+      (await api.delete<{ data: { removed: true } }>(apiUrl(patientUrl(patientId), 'guardians', guardianId))).data,
     invalidates: refreshArea,
     success: t('admin.patient_detail.guardian_relationship_removed'),
     failure: t('admin.patient_detail.could_not_remove_the_guardian'),

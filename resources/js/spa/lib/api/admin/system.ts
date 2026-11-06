@@ -3,6 +3,7 @@ import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
+import { apiUrl } from '../url';
 import type { Deleted, Option, PageMeta, RangePageMeta } from '../types';
 
 /**
@@ -125,7 +126,7 @@ export function useSystemErrors(filters: SystemErrorFilters) {
 
 export function useDeleteSystemError() {
   return useApiMutation({
-    mutationFn: async (id: string) => (await api.delete<Deleted>(`/admin/system-errors/${encodeURIComponent(id)}`)).data,
+    mutationFn: async (id: string) => (await api.delete<Deleted>(apiUrl('/admin/system-errors', id))).data,
     invalidates: refreshArea,
     success: t('admin.system_errors.error_deleted'),
     failure: t('admin.system_errors.delete_failed'),

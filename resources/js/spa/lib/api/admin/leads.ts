@@ -4,6 +4,7 @@ import type { PhoneCountryOption } from '../../phone';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
+import { apiUrl } from '../url';
 import type { Created, Deleted, NumberedPageMeta, Option, Updated } from '../types';
 
 /**
@@ -44,7 +45,7 @@ export type LeadFilters = { search: string; status: string; source: string; over
 export type LeadFields = { name: string; phone: string; status: string; source: string; follow_up_date: string; notes: string };
 
 const LEADS = '/admin/leads';
-const leadUrl = (id: string) => `${LEADS}/${encodeURIComponent(id)}`;
+const leadUrl = (id: string) => apiUrl(LEADS, id);
 const refreshArea = [queryKeys.admin.leadsRoot] as const;
 
 /** Empty optional fields go as null. */

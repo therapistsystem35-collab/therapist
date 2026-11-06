@@ -6,7 +6,8 @@ import { api } from '../client';
 import { axiosFieldErrors } from '../errors';
 import { mutationFailure, useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
-import type { Created, PageMeta } from '../types';
+import { apiUrl } from '../url';
+import type { Created, PageMeta, Saved } from '../types';
 
 /**
  * Physio patients list and the add-patient modal (/api/physio/patients*; PhysioPatientsController).
@@ -130,7 +131,7 @@ export function useLinkPatient() {
 /** Pins or unpins `row`; past the pin limit it fails with the reason. */
 export function useTogglePatientPin() {
   return useApiMutation({
-    mutationFn: async (row: PatientRow) => (await api.post<{ data: { pinned: boolean } }>(`${BASE}/${encodeURIComponent(row.id)}/pin`)).data,
+    mutationFn: async (row: PatientRow) => (await api.post<{ data: { pinned: boolean } }>(apiUrl(BASE, row.id, 'pin'))).data,
     invalidates: refreshArea,
     success: (row) => (row.is_pinned ? t('physio.practice_toasts.patient_unpinned') : t('physio.practice_toasts.patient_pinned')),
     failure: t('physio.patients.could_not_update_the_pin'),
@@ -140,7 +141,7 @@ export function useTogglePatientPin() {
 /** The pinned rows in their new order, top first. */
 export function useReorderPinnedPatients() {
   return useApiMutation({
-    mutationFn: async (ids: string[]) => (await api.post<{ data: { saved: true } }>(`${BASE}/pins`, { ids })).data,
+    mutationFn: async (ids: string[]) => (await api.post<Saved>(`${BASE}/pins`, { ids })).data,
     invalidates: refreshArea,
     success: t('physio.practice_toasts.pin_order_saved'),
     failure: t('physio.patients.could_not_save_pinned_order_refreshing_the_list'),

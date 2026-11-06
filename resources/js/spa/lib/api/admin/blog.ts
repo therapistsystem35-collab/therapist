@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import { api } from '../client';
+import { toFormData } from '../formData';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
-import type { Created, Deleted, RangePageMeta, Updated } from '../types';
+import { apiUrl } from '../url';
+import type { Created, Deleted, NamedOption, RangePageMeta, Updated } from '../types';
 
 /**
  * Admin blog: /api/admin/blog-categories/* and /api/admin/blog-posts/* (AdminBlogCategoryController,
@@ -56,7 +58,7 @@ export type BlogChecklistItem = { key: string; label: string };
 
 export type BlogPostOptions = {
   arabic_enabled: boolean;
-  categories: Array<{ id: string; name: string }>;
+  categories: NamedOption[];
   checklist: BlogChecklistItem[];
   host: string;
   media_template: string;
@@ -117,8 +119,8 @@ export type BlogArticleImport = { values: Record<string, unknown>; filled: strin
 
 const CATEGORIES = '/admin/blog-categories';
 const POSTS = '/admin/blog-posts';
-const categoryUrl = (id: string) => `${CATEGORIES}/${encodeURIComponent(id)}`;
-const postUrl = (id: string) => `${POSTS}/${encodeURIComponent(id)}`;
+const categoryUrl = (id: string) => apiUrl(CATEGORIES, id);
+const postUrl = (id: string) => apiUrl(POSTS, id);
 const refreshArea = [queryKeys.admin.blogRoot] as const;
 
 export function useBlogCategories(search: string, enabled = true) {
@@ -258,58 +260,33 @@ export function useImportBlogArticle() {
 }
 
 function postFormData({ intent, fields, featuredFile, replacing }: SaveBlogPostVariables): FormData {
-  const body = new FormData();
-  body.append('intent', intent);
-  appendData(body, 'data', {
-    title: fields.title,
-    body: fields.body,
-    blog_category_id: fields.blog_category_id,
-    slug: fields.slug,
-    excerpt: fields.excerpt,
-    summary: fields.summary,
-    faqs: fields.faqs,
-    locale: fields.locale,
-    meta_title: fields.meta_title,
-    meta_description: fields.meta_description,
-    hide_from_search: fields.hide_from_search,
-    reviewer_name: fields.reviewer_name,
-    reviewer_credentials: fields.reviewer_credentials,
-    uuid: fields.uuid || undefined,
-    translation_group_id: fields.translation_group_id || undefined,
-    featured_alt: fields.featured_alt,
-    featured_existing: fields.featured_existing && !replacing,
-    inline_images: fields.inline_images.map((item) => ({ id: item.id, uuid: item.uuid, alt: item.alt })),
-  });
-  if (featuredFile) {
-    body.append('featured_image', featuredFile);
-  }
-  fields.inline_images.forEach((item) => {
-    if (item.file) {
-      body.append(`inline_files[${item.uuid}]`, item.file);
-    }
-  });
-  return body;
-}
+  const inlineFiles = Object.fromEntries(
+    fields.inline_images.flatMap((item) => (item.file ? [[item.uuid, item.file]] : [])),
+  );
 
-function appendData(form: FormData, prefix: string, value: unknown): void {
-  if (value === undefined || value === null || value === '') {
-    return;
-  }
-  if (Array.isArray(value)) {
-    value.forEach((item, index) => {
-      if (item && typeof item === 'object') {
-        Object.entries(item).forEach(([key, child]) => appendData(form, `${prefix}[${index}][${key}]`, child));
-      }
-    });
-    return;
-  }
-  if (typeof value === 'boolean') {
-    form.append(prefix, value ? '1' : '0');
-    return;
-  }
-  if (typeof value === 'object') {
-    Object.entries(value).forEach(([key, child]) => appendData(form, `${prefix}[${key}]`, child));
-    return;
-  }
-  form.append(prefix, String(value));
+  return toFormData({
+    intent,
+    data: {
+      title: fields.title,
+      body: fields.body,
+      blog_category_id: fields.blog_category_id,
+      slug: fields.slug,
+      excerpt: fields.excerpt,
+      summary: fields.summary,
+      faqs: fields.faqs,
+      locale: fields.locale,
+      meta_title: fields.meta_title,
+      meta_description: fields.meta_description,
+      hide_from_search: fields.hide_from_search,
+      reviewer_name: fields.reviewer_name,
+      reviewer_credentials: fields.reviewer_credentials,
+      uuid: fields.uuid || undefined,
+      translation_group_id: fields.translation_group_id || undefined,
+      featured_alt: fields.featured_alt,
+      featured_existing: fields.featured_existing && !replacing,
+      inline_images: fields.inline_images.map((item) => ({ id: item.id, uuid: item.uuid, alt: item.alt })),
+    },
+    featured_image: featuredFile,
+    inline_files: inlineFiles,
+  });
 }

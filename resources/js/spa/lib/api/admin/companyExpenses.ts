@@ -3,6 +3,7 @@ import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
+import { apiUrl } from '../url';
 import type { Created, Deleted, NumberedPageMeta, Updated } from '../types';
 
 /**
@@ -39,8 +40,8 @@ export type ExpenseFilters = { category: string; preset: string; dateFrom: strin
 export type ExpenseFields = { expense_category_id: string; payee: string; description: string; amount: string; paid_at: string };
 
 const BASE = '/admin/company-expenses';
-const expenseUrl = (id: string) => `${BASE}/${encodeURIComponent(id)}`;
-const categoryUrl = (id: string) => `${BASE}/categories/${encodeURIComponent(id)}`;
+const expenseUrl = (id: string) => apiUrl(BASE, id);
+const categoryUrl = (id: string) => apiUrl(`${BASE}/categories`, id);
 const refreshArea = [queryKeys.admin.companyExpensesRoot] as const;
 
 export function useCompanyExpenses(filters: ExpenseFilters) {

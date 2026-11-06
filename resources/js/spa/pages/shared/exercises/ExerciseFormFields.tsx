@@ -17,6 +17,7 @@ import {
   type PhysioExerciseFields,
 } from '@/lib/api/physio/exercises';
 import type { ExerciseChoiceOptions, ExerciseLegacyChoices, ExercisePanel } from '@/lib/api/shared/exercises';
+import type { LabeledOption } from '@/lib/api/types';
 import type { FormMutation } from '@/lib/hooks/useFormModal';
 import { t } from '@/lib/i18n/t';
 import { ExerciseDetailFields, NOT_SPECIFIED, blankExerciseDetails, valueOptions } from './ExerciseDetailFields';
@@ -32,7 +33,7 @@ export type ExerciseFormTarget = {
   choices: ExerciseChoiceOptions;
   legacy: ExerciseLegacyChoices;
   notSpecified: string;
-  therapists: Array<{ id: string; label: string }>;
+  therapists: LabeledOption[];
 };
 
 export const blankExerciseForm = (notSpecified = NOT_SPECIFIED): ExerciseFormValues => ({

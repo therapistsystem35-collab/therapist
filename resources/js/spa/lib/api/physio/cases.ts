@@ -1,10 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
-import { toast } from '../../toast/toast';
 import { api } from '../client';
+import { useDocumentUrl } from '../documentUrl';
+import { toFormData } from '../formData';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
-import type { Created, Deleted, Updated } from '../types';
+import { apiUrl, physioPatientUrl } from '../url';
+import type { Created, Deleted, NamedOption, Updated } from '../types';
 
 /**
  * Physio case pages: case detail, the session panel, the brief sheet with its history and diff,
@@ -52,7 +54,7 @@ export type CaseDetail = {
   pain_points: PainPoint[];
   sessions: CaseSessionCard[];
   assessments: CaseEntry[];
-  assignable_templates: { id: string; name: string }[];
+  assignable_templates: NamedOption[];
   links: { profile: string; documents: string; patients: string };
   brief_enabled: boolean;
   usage: CaseBriefUsage;
@@ -122,8 +124,6 @@ export type CaseDocument = {
 /** CaseDocumentsResource. */
 export type CaseDocuments = { patient_id: string; case_id: string; title: string; closed: boolean; documents: CaseDocument[] };
 
-export type ExerciseOption = { id: string; name: string };
-
 /** The case info modal. */
 export type CaseInfoFields = {
   caseEdit_diagnose: string;
@@ -165,8 +165,8 @@ export type CaseSessionFields = {
 
 type DeletedCase = { data: { deleted: true; redirect: string } };
 
-const caseUrl = (patientId: string, caseId: string) => `/physio/patients/${encodeURIComponent(patientId)}/cases/${encodeURIComponent(caseId)}`;
-const sessionUrl = (patientId: string, caseId: string, sessionId: string) => `${caseUrl(patientId, caseId)}/sessions/${encodeURIComponent(sessionId)}`;
+const caseUrl = (patientId: string, caseId: string) => apiUrl(physioPatientUrl(patientId), 'cases', caseId);
+const sessionUrl = (patientId: string, caseId: string, sessionId: string) => apiUrl(caseUrl(patientId, caseId), 'sessions', sessionId);
 const refreshArea = [queryKeys.physio.casesRoot] as const;
 const saveFailed = t('physio.case_toasts.could_not_save');
 
@@ -206,7 +206,7 @@ export function useCaseBriefEntry(patientId: string, caseId: string, briefId: st
   return useQuery({
     queryKey: queryKeys.physio.caseBriefEntry(patientId, caseId, briefId ?? ''),
     enabled: briefId !== null,
-    queryFn: async () => (await api.get<{ data: BriefHistoryEntry }>(`${caseUrl(patientId, caseId)}/brief/history/${encodeURIComponent(briefId ?? '')}`)).data.data,
+    queryFn: async () => (await api.get<{ data: BriefHistoryEntry }>(apiUrl(caseUrl(patientId, caseId), 'brief', 'history', briefId ?? ''))).data.data,
   });
 }
 
@@ -227,7 +227,7 @@ export function useSessionExerciseOptions(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.physio.caseExercisePicker,
     enabled,
-    queryFn: async () => (await api.get<{ data: ExerciseOption[] }>('/physio/exercises', { params: { active_status: 'active' } })).data.data,
+    queryFn: async () => (await api.get<{ data: NamedOption[] }>('/physio/exercises', { params: { active_status: 'active' } })).data.data,
   });
 }
 
@@ -354,7 +354,7 @@ export function useStartCaseBrief(patientId: string, caseId: string) {
 /** Removes an archived brief from the history; the request count does not change. */
 export function useRemoveBriefHistoryEntry(patientId: string, caseId: string) {
   return useApiMutation({
-    mutationFn: async (briefId: string) => (await api.delete<Deleted>(`${caseUrl(patientId, caseId)}/brief/history/${encodeURIComponent(briefId)}`)).data,
+    mutationFn: async (briefId: string) => (await api.delete<Deleted>(apiUrl(caseUrl(patientId, caseId), 'brief', 'history', briefId))).data,
     invalidates: refreshArea,
     success: t('physio.case_brief_history.removed'),
     failure: t('physio.case_toasts.could_not_remove_brief'),
@@ -430,9 +430,7 @@ export function useUploadCaseDocument(patientId: string, caseId: string) {
 
   return useApiMutation({
     mutationFn: async ({ file, category }: { file: File | null; category: string }) => {
-      const body = new FormData();
-      if (file) body.append('caseUploadFile', file);
-      body.append('caseUploadCategory', category);
+      const body = toFormData({ caseUploadFile: file, caseUploadCategory: category });
       const list = (await api.post<{ data: CaseDocuments }>(`${caseUrl(patientId, caseId)}/documents`, body)).data.data;
       queryClient.setQueryData(queryKeys.physio.caseDocuments(patientId, caseId), list);
       return list;
@@ -449,7 +447,7 @@ export function useDeleteCaseDocument(patientId: string, caseId: string) {
 
   return useApiMutation({
     mutationFn: async (documentId: string) => {
-      const list = (await api.delete<{ data: CaseDocuments }>(`${caseUrl(patientId, caseId)}/documents/${encodeURIComponent(documentId)}`)).data.data;
+      const list = (await api.delete<{ data: CaseDocuments }>(apiUrl(caseUrl(patientId, caseId), 'documents', documentId))).data.data;
       queryClient.setQueryData(queryKeys.physio.caseDocuments(patientId, caseId), list);
       return list;
     },
@@ -461,9 +459,9 @@ export function useDeleteCaseDocument(patientId: string, caseId: string) {
 
 /** A short-lived link to one case document. Not an edit: no success toast, nothing to refresh. */
 export function useCaseDocumentUrl(patientId: string, caseId: string) {
-  return useMutation({
-    mutationFn: async (documentId: string) =>
-      (await api.get<{ data: { url: string } }>(`${caseUrl(patientId, caseId)}/documents/${encodeURIComponent(documentId)}/url`)).data.data.url,
-    onError: () => toast({ title: t('physio.case_toasts.could_not_open_document'), status: 'danger' }),
-  });
+  return useDocumentUrl(
+    async (documentId: string) =>
+      (await api.get<{ data: { url: string } }>(apiUrl(caseUrl(patientId, caseId), 'documents', documentId, 'url'))).data.data.url,
+    t('physio.case_toasts.could_not_open_document'),
+  );
 }

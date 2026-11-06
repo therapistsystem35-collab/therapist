@@ -50,7 +50,7 @@ import {
   type CaseSessionFields,
   type PainPoint,
 } from '../../../lib/api/physio/cases';
-import { queuePanelExport } from '../../../lib/api/queuePanelExport';
+import { useQueuePanelExport } from '../../../lib/api/queuePanelExport';
 import { useFormModal, type FormModalState } from '../../../lib/hooks/useFormModal';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { Meter } from '@/components/common/Meter';
@@ -108,8 +108,10 @@ export function CaseDetailPage() {
   const sessionId = params.get('session_id') ?? '';
   const [tab, setTab] = useState<'main' | 'sessions' | 'assessments'>('main');
   const [briefTab, setBriefTab] = useState<'brief' | 'diff' | 'history'>('brief');
-  const [caseExporting, setCaseExporting] = useState(false);
-  const [programExporting, setProgramExporting] = useState(false);
+  const caseExport = useQueuePanelExport('/physio-dashboard/exports/case-report');
+  const programExport = useQueuePanelExport('/physio-dashboard/exports/exercise-program');
+  const caseExporting = caseExport.isPending;
+  const programExporting = programExport.isPending;
   const [confirm, setConfirm] = useState<'delete' | 'delete-session' | 'program-pdf' | null>(null);
   const [severity, setSeverity] = useState('mild');
   const [deleteText, setDeleteText] = useState('');
@@ -174,17 +176,12 @@ export function CaseDetailPage() {
     ],
   });
 
-  async function exportCase() {
-    setCaseExporting(true);
-    await queuePanelExport('/physio-dashboard/exports/case-report', { patient_id: patientId, case_id: caseId, sections: ['cases'] });
-    setCaseExporting(false);
+  function exportCase() {
+    caseExport.mutate({ patient_id: patientId, case_id: caseId, sections: ['cases'] });
   }
 
-  async function exportProgram() {
-    setProgramExporting(true);
-    await queuePanelExport('/physio-dashboard/exports/exercise-program', { patient_id: patientId, case_id: caseId, session_id: sessionId });
-    setProgramExporting(false);
-    setConfirm(null);
+  function exportProgram() {
+    programExport.mutate({ patient_id: patientId, case_id: caseId, session_id: sessionId }, { onSettled: () => setConfirm(null) });
   }
 
   function selectSession(id: string) {
@@ -235,7 +232,7 @@ export function CaseDetailPage() {
             <Cluster>
               <Button variant="primary" type="button" disabled={data.closed} onClick={() => addSession.openWith()}>{t('physio.patients_case_detail_page.add_session')}</Button>
               <ButtonLink to={`${data.links.documents}${data.closed ? '' : '&action=upload'}`} variant="secondary">{t('physio.patients_case_detail_page.upload_doc')}</ButtonLink>
-              <Button variant="secondary" type="button" disabled={caseExporting} busy={caseExporting} busyLabel={t('physio.case_export.queuing')} onClick={() => void exportCase()}>{t('physio.case_export.export_case')}</Button>
+              <Button variant="secondary" type="button" disabled={caseExporting} busy={caseExporting} busyLabel={t('physio.case_export.queuing')} onClick={exportCase}>{t('physio.case_export.export_case')}</Button>
               {data.brief_enabled ? (
                 <Button variant="secondary" type="button" onClick={() => setBriefOpen(true)}>{t('physio.patients_case_detail_page.case_brief')}</Button>
               ) : null}
@@ -418,7 +415,7 @@ export function CaseDetailPage() {
                               disabled={programExporting}
                               busy={programExporting}
                               busyLabel={t('physio.case_export.queuing')}
-                              onClick={() => { if (session.data?.exercises_without_dose) setConfirm('program-pdf'); else void exportProgram(); }}
+                              onClick={() => { if (session.data?.exercises_without_dose) setConfirm('program-pdf'); else exportProgram(); }}
                             >{t('physio.case_export.download_pdf')}</Button>
                           ) : null}
                           {!data.closed ? (
@@ -734,7 +731,7 @@ export function CaseDetailPage() {
         open={confirm === 'program-pdf'}
         locked={programExporting}
         onClose={() => setConfirm(null)}
-        onConfirm={() => void exportProgram()}
+        onConfirm={exportProgram}
         confirmLabel={t('physio.case_export.download')}
         busy={programExporting}
         busyLabel={t('physio.case_export.queuing')}

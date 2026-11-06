@@ -15,7 +15,7 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { usePhysioAnalysis } from '@/lib/api/physio/analysis';
 import { useRememberPeriod } from '@/lib/api/physio/income';
-import { queuePanelExport } from '../../lib/api/queuePanelExport';
+import { useQueuePanelExport } from '../../lib/api/queuePanelExport';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { countChart, openedClosedChart, peakChart, readPalette, remindersChart, statusChart } from './analysisCharts';
 import { DatePicker } from '@/components/common/DatePicker';
@@ -46,7 +46,9 @@ export function PhysioAnalysisPage() {
   const [dateTo, setDateTo] = useState('');
   const [appliedFrom, setAppliedFrom] = useState('');
   const [appliedTo, setAppliedTo] = useState('');
-  const [exporting, setExporting] = useState<string | null>(null);
+  const pdfExport = useQueuePanelExport('/physio-dashboard/exports/analytics/pdf');
+  const excelExport = useQueuePanelExport('/physio-dashboard/exports/analytics/xlsx');
+  const unbookedExport = useQueuePanelExport('/physio-dashboard/exports/unbooked-patients');
   const analysis = usePhysioAnalysis({ period, dateFrom: appliedFrom, dateTo: appliedTo });
   const remember = useRememberPeriod();
   const data = analysis.data;
@@ -69,11 +71,7 @@ export function PhysioAnalysisPage() {
     remember.mutate(next);
   };
 
-  const queueExport = async (url: string) => {
-    setExporting(url);
-    await queuePanelExport(url, { period: activePeriod, date_from: appliedFrom, date_to: appliedTo });
-    setExporting(null);
-  };
+  const exportBody = { period: activePeriod, date_from: appliedFrom, date_to: appliedTo };
 
   const cards = data?.dashboard.statCards;
   const unbooked = data?.dashboard.unbookedPatients;
@@ -88,8 +86,8 @@ export function PhysioAnalysisPage() {
         subtitle={t('physio.analysis_page.track_sessions_caseload_trends_and_clinical_insights_for')}
         actions={data?.exports_enabled ? (
           <>
-            <Button variant="secondary" onClick={() => void queueExport('/physio-dashboard/exports/analytics/pdf')} busy={exporting?.endsWith('/pdf')}>{t('physio.analysis_page.export_pdf')}</Button>
-            <Button variant="secondary" onClick={() => void queueExport('/physio-dashboard/exports/analytics/xlsx')} busy={exporting?.endsWith('/xlsx')}>{t('physio.analysis_page.export_excel')}</Button>
+            <Button variant="secondary" onClick={() => pdfExport.mutate(exportBody)} busy={pdfExport.isPending}>{t('physio.analysis_page.export_pdf')}</Button>
+            <Button variant="secondary" onClick={() => excelExport.mutate(exportBody)} busy={excelExport.isPending}>{t('physio.analysis_page.export_excel')}</Button>
           </>
         ) : <Badge tone="warning">{data?.exports_upgrade_plan ? t('physio.analysis_page.exports_require_exports_upgrade_plan', { exports_upgrade_plan: data.exports_upgrade_plan }) : t('physio.analysis_page.exports_unavailable')}</Badge>}
       />
@@ -121,7 +119,7 @@ export function PhysioAnalysisPage() {
               title={t('physio.analysis_page.mid_treatment_nothing_booked')}
               subtitle={`${unbooked.flagged_count} patients need attention`}
               actions={data?.exports_enabled && unbooked.flagged_count > 0 ? (
-                <Button variant="secondary" size="sm" onClick={() => void queueExport('/physio-dashboard/exports/unbooked-patients')} busy={exporting?.endsWith('/unbooked-patients')}>{t('physio.case_export.export')}</Button>
+                <Button variant="secondary" size="sm" onClick={() => unbookedExport.mutate(exportBody)} busy={unbookedExport.isPending}>{t('physio.case_export.export')}</Button>
               ) : undefined}
             >
               <DataTable

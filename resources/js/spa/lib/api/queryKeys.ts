@@ -13,8 +13,7 @@ export const queryKeys = {
     /** Prefix of every contact-submission key (lib/api/admin/contactSubmissions.ts); the sidebar badge count is under it. */
     contactSubmissionsRoot: ['admin', 'contact-submissions'] as const,
     contactSubmissionsUnviewed: ['admin', 'contact-submissions', 'unviewed-count'] as const,
-    /** Prefix of every admin home key (lib/api/admin/dashboard.ts), the online accounts drawer included. */
-    dashboardRoot: ['admin', 'dashboard'] as const,
+    /** Admin home keys (lib/api/admin/dashboard.ts) share `['admin', 'dashboard']`; the area only reads. */
     dashboard: ['admin', 'dashboard', 'home'] as const,
     onlineAccounts: (adminIds: number[], therapistIds: number[]) =>
       ['admin', 'dashboard', 'online-accounts', adminIds, therapistIds] as const,
@@ -71,15 +70,13 @@ export const queryKeys = {
     companyExpensesRoot: ['admin', 'company-expenses'] as const,
     companyExpenses: (filters: { category: string; preset: string; dateFrom: string; dateTo: string; page: number }) =>
       ['admin', 'company-expenses', 'list', filters] as const,
-    /** Prefix of every analytics key (lib/api/admin/analytics.ts): the filter meta, each section and the therapist search. */
-    analyticsRoot: ['admin', 'analytics'] as const,
+    /** Analytics keys (lib/api/admin/analytics.ts) share `['admin', 'analytics']`; the area only reads. */
     analyticsMeta: (filters: { period: string; dateFrom: string; dateTo: string; compare: boolean; plan: string; therapist: string }) =>
       ['admin', 'analytics', 'meta', filters] as const,
     analyticsSection: (section: string, filters: { period: string; dateFrom: string; dateTo: string; compare: boolean; plan: string; therapist: string }) =>
       ['admin', 'analytics', 'section', section, filters] as const,
     analyticsTherapists: (term: string) => ['admin', 'analytics', 'therapists', term] as const,
-    /** Prefix of every AI usage key (lib/api/admin/aiUsage.ts). */
-    aiUsageRoot: ['admin', 'ai-usage'] as const,
+    /** lib/api/admin/aiUsage.ts; the area only reads. */
     aiUsage: (filters: { period: string; dateFrom: string; dateTo: string; label: string; status: string; page: number }) =>
       ['admin', 'ai-usage', 'overview', filters] as const,
     /** Prefix of every AI brief limit key (lib/api/admin/caseBriefLimits.ts). */
@@ -136,15 +133,13 @@ export const queryKeys = {
     exercise: (id: string) => ['physio', 'exercises-area', 'detail', id] as const,
     exerciseUsage: (id: string, filters: { page: number; search: string; patientId: string; injuryId: string; preset: string; from: string; to: string }) =>
       ['physio', 'exercises-area', 'detail', id, 'usage', filters] as const,
-    /** Prefix of the physio home key (lib/api/physio/dashboard.ts). */
-    dashboardRoot: ['physio', 'dashboard'] as const,
+    /** lib/api/physio/dashboard.ts; the area only reads. */
     dashboard: ['physio', 'dashboard', 'home'] as const,
     /** Prefix of every income statement key (lib/api/physio/income.ts): the currency switch invalidates it. */
     incomeRoot: ['physio', 'income'] as const,
     income: (filters: { period: string; dateFrom: string; dateTo: string; cursor: string }) =>
       ['physio', 'income', filters] as const,
-    /** Prefix of every analysis key (lib/api/physio/analysis.ts). */
-    analysisRoot: ['physio', 'analysis'] as const,
+    /** lib/api/physio/analysis.ts; the area only reads. */
     analysis: (filters: { period: string; dateFrom: string; dateTo: string }) =>
       ['physio', 'analysis', filters] as const,
     /** Prefix of every template key (lib/api/physio/templates.ts): the library, the editor and the responses tab. */
@@ -187,8 +182,7 @@ export const queryKeys = {
     homeRoot: ['patient', 'home'] as const,
     home: ['patient', 'home', 'overview'] as const,
     therapist: (patientId: string) => ['patient', 'home', 'therapist', patientId] as const,
-    /** Prefix of every case key (lib/api/patient/cases.ts). */
-    casesRoot: ['patient', 'case'] as const,
+    /** Case keys (lib/api/patient/cases.ts) share `['patient', 'case']`; the area only reads and queues exports. */
     case: (injuryId: string) => ['patient', 'case', injuryId] as const,
     caseExercises: (injuryId: string, sessionId: string) => ['patient', 'case', injuryId, 'exercises', sessionId] as const,
     /** Prefix of every booking key (lib/api/patient/booking.ts): booking and cancelling invalidate it. */

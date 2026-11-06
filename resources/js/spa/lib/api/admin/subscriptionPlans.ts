@@ -3,6 +3,7 @@ import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
+import { apiUrl } from '../url';
 import type { Created, Deleted, Option, PageMeta, Updated } from '../types';
 
 /**
@@ -121,7 +122,7 @@ export type DiscountForm = {
 };
 
 const BASE = '/admin/subscription-plans';
-const planUrl = (planId: string) => `${BASE}/${encodeURIComponent(planId)}`;
+const planUrl = (planId: string) => apiUrl(BASE, planId);
 const refreshArea = [queryKeys.admin.subscriptionPlansRoot] as const;
 
 export function useSubscriptionPlans(filters: { status: string; billing: string }) {
@@ -175,7 +176,7 @@ export type AddonForm = { price: string; is_active: boolean };
 export function useUpdateAddon() {
   return useApiMutation({
     mutationFn: async ({ id, ...fields }: AddonForm & { id: string }) =>
-      (await api.put<Updated>(`${BASE}/addons/${encodeURIComponent(id)}`, fields)).data,
+      (await api.put<Updated>(apiUrl(`${BASE}/addons`, id), fields)).data,
     invalidates: refreshArea,
     success: t('admin.subscription_plans.toasts.addon_updated'),
     failure: t('admin.subscription_plans.toasts.addon_update_failed'),
@@ -197,7 +198,7 @@ export function useCreateDiscount(planId: string) {
 export function useToggleDiscount(planId: string) {
   return useApiMutation({
     mutationFn: async (row: DiscountRow) =>
-      (await api.patch<Updated>(`${planUrl(planId)}/discounts/${encodeURIComponent(row.id)}`, { is_active: !row.is_active })).data,
+      (await api.patch<Updated>(apiUrl(planUrl(planId), 'discounts', row.id), { is_active: !row.is_active })).data,
     invalidates: refreshArea,
     success: (row) => (row.is_active
       ? t('admin.subscription_plans.toasts.discount_deactivated')

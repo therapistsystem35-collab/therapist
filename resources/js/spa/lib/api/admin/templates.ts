@@ -3,6 +3,8 @@ import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
+import { apiUrl } from '../url';
+import type { LabeledOption, Option } from '../types';
 
 /**
  * Admin form templates: /api/admin/templates. Every write refreshes the list and its options.
@@ -32,8 +34,8 @@ export type TemplateCard = {
 };
 
 export type TemplateOptions = {
-  types: Array<{ value: string; label: string }>;
-  therapists: Array<{ id: string; label: string }>;
+  types: Option[];
+  therapists: LabeledOption[];
 };
 
 const BASE = '/admin/templates';
@@ -57,7 +59,7 @@ export function useTemplateOptions() {
 export function useSaveTemplate() {
   return useApiMutation({
     mutationFn: async ({ id, ...fields }: TemplateFields & { id?: string }) => (id
-      ? (await api.put(`${BASE}/${encodeURIComponent(id)}`, fields)).data
+      ? (await api.put(apiUrl(BASE, id), fields)).data
       : (await api.post(BASE, fields)).data),
     invalidates: refreshArea,
     success: ({ id }) => (id ? t('admin.templates.toasts.updated') : t('admin.templates.toasts.created')),

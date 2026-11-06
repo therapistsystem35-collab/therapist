@@ -5,7 +5,8 @@ import { api } from '../client';
 import { axiosFieldErrors } from '../errors';
 import { mutationFailure, useApiMutation, type FieldErrors } from '../mutation';
 import { queryKeys } from '../queryKeys';
-import type { Created, Deleted, NumberedPageMeta, Updated } from '../types';
+import { apiUrl } from '../url';
+import type { Created, Deleted, LabeledOption, NamedOption, NumberedPageMeta, Updated } from '../types';
 import type { ExerciseAttachment, ExerciseCardBase, ExerciseDetailValues, ExerciseUsagePagination } from '../shared/exercises';
 
 /**
@@ -41,7 +42,7 @@ export type AdminExerciseFilters = { search: string; bodyArea: string; difficult
 
 /** AdminExerciseOptionsResource: the pickers of the exercise form. */
 export type AdminExerciseOptions = {
-  therapists: Array<{ id: string; label: string }>;
+  therapists: LabeledOption[];
   body_areas: string[];
   difficulties: string[];
   target_muscles: string[];
@@ -75,7 +76,7 @@ export type AdminExerciseUsage = {
   rows: AdminExerciseUsageRow[];
   pagination: ExerciseUsagePagination;
   stats: { total: number; unique_sessions: number; unique_patients: number };
-  therapist_filter_options: Array<{ id: string; label: string }>;
+  therapist_filter_options: LabeledOption[];
 };
 
 export type AdminExerciseUsageFilters = { page: number; search: string; therapist: string };
@@ -87,7 +88,7 @@ export type LibraryImportPage = {
   progress: LibraryImportProgress;
   body_areas: string[];
   target_muscles: string[];
-  exercises: Array<{ id: string; name: string }>;
+  exercises: NamedOption[];
 };
 
 export type LibraryWipeFilters = { active_status: string; body_area: string; target_muscle: string };
@@ -96,7 +97,7 @@ type LibraryJob = { kind: 'import' | 'backfill' | 'wipe'; queued: number; jobs: 
 
 const EXERCISES = '/admin/exercises';
 const IMPORT = '/admin/exercise-library-import';
-const exerciseUrl = (id: string) => `${EXERCISES}/${encodeURIComponent(id)}`;
+const exerciseUrl = (id: string) => apiUrl(EXERCISES, id);
 const refreshArea = [queryKeys.admin.exercisesRoot] as const;
 
 const exerciseQuery = (id: string) => ({

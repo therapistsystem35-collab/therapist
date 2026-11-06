@@ -3,8 +3,10 @@ import { t, tChoice } from '../../i18n/t';
 import { toast } from '../../toast/toast';
 import { api } from '../client';
 import { mutationFailure, useApiMutation } from '../mutation';
+import { toFormData } from '../formData';
 import { queryKeys } from '../queryKeys';
-import type { NumberedPageMeta } from '../types';
+import { apiUrl } from '../url';
+import type { LabeledOption, NumberedPageMeta } from '../types';
 import type {
   ExerciseAttachment,
   ExerciseCardBase,
@@ -94,8 +96,8 @@ export type PhysioExerciseUsage = {
   rows: PhysioExerciseUsageRow[];
   pagination: ExerciseUsagePagination;
   stats: { total: number; unique_patients: number; unique_sessions: number; date_from: string | null; date_to: string | null };
-  patient_filter_options: Array<{ id: string; label: string }>;
-  injury_filter_options: Array<{ id: string; label: string }>;
+  patient_filter_options: LabeledOption[];
+  injury_filter_options: LabeledOption[];
 };
 
 export type PhysioExerciseUsageFilters = { page: number; search: string; patientId: string; injuryId: string; preset: string; from: string; to: string };
@@ -104,7 +106,7 @@ export type PhysioExerciseUsageFilters = { page: number; search: string; patient
 export type ExerciseVisibilityChange = { default_count: number; custom_count: number; total: number; library_mode_changed: boolean };
 
 const EXERCISES = '/physio/exercises';
-const exerciseUrl = (id: string) => `${EXERCISES}/${encodeURIComponent(id)}`;
+const exerciseUrl = (id: string) => apiUrl(EXERCISES, id);
 const refreshArea = [queryKeys.physio.exercisesRoot] as const;
 
 const exerciseQuery = (id: string) => ({
@@ -156,10 +158,7 @@ export function usePhysioExerciseUsage(id: string, filters: PhysioExerciseUsageF
 export function useCreatePhysioExercise() {
   return useApiMutation({
     mutationFn: async ({ files, ...fields }: PhysioExerciseFields & { files: File[] }) => {
-      const body = new FormData();
-      Object.entries(fields).forEach(([key, value]) => body.append(key, typeof value === 'boolean' ? (value ? '1' : '0') : value));
-      files.forEach((file) => body.append('documents[]', file));
-      const result = (await api.post<{ data: { id: string; name: string; warning: string | null } }>(EXERCISES, body)).data;
+      const result = (await api.post<{ data: { id: string; name: string; warning: string | null } }>(EXERCISES, toFormData({ ...fields, documents: files }))).data;
       if (result.data.warning) {
         toast({ title: t('physio.exercises.name_was_saved_but_an_attachment_failed', { name: result.data.name }), body: result.data.warning, status: 'danger' });
       }

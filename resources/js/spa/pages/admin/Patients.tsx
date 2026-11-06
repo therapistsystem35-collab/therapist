@@ -26,6 +26,7 @@ import {
   useAdminPatientTherapists,
   useCreateAdminPatient,
   useDeleteAdminPatient,
+  useExportAdminPatients,
   useSearchPatientsForCreate,
   useUnlinkAdminPatient,
   type AdminPatientFilters,
@@ -54,6 +55,7 @@ export function PatientsPage() {
   const [guardianAck, setGuardianAck] = useState(false);
 
   const list = useAdminPatients(applied);
+  const exporter = useExportAdminPatients();
   const deletion = useAdminPatientDeletion(hard?.id ?? null);
   const unlinkMutation = useUnlinkAdminPatient();
   const hardMutation = useDeleteAdminPatient();
@@ -153,15 +155,10 @@ export function PatientsPage() {
         subtitle={t('admin.patients.manage_patient_accounts_across_the_platform')}
         actions={
           <span className="flex flex-wrap items-center gap-2">
-            <form method="post" action="/admin-dashboard/exports/patients" className="flex flex-wrap items-center gap-2">
-              <Input type="hidden" name="_token" value={csrf()} />
-              {applied.search !== '' && <Input type="hidden" name="search" value={applied.search} />}
-              {applied.therapist !== '' && <Input type="hidden" name="therapist_search" value={applied.therapist} />}
-              {applied.caseStatus !== 'all' && <Input type="hidden" name="case_status" value={applied.caseStatus} />}
-              {applied.accountStatus !== 'all' && <Input type="hidden" name="account_status" value={applied.accountStatus} />}
-              <Button variant="secondary" type="submit">{t('admin.patients.export_excel')}</Button>
+            <span className="flex flex-wrap items-center gap-2">
+              <Button variant="secondary" type="button" busy={exporter.isPending} onClick={() => exporter.mutate(applied)}>{t('admin.patients.export_excel')}</Button>
               {filtered ? <span>{t('admin.patients.exporting_filtered_results')}</span> : null}
-            </form>
+            </span>
             <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={() => setAddOpen(true)}>{t('admin.patients.add_patient')}</Button>
           </span>
         }
@@ -392,8 +389,4 @@ function AddPatientModal({ open, onClose }: { open: boolean; onClose: () => void
       </div>
     </FormModal>
   );
-}
-
-function csrf(): string {
-  return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 }

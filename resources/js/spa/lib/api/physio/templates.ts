@@ -4,7 +4,8 @@ import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
-import type { Updated } from '../types';
+import { apiUrl } from '../url';
+import type { Option, Updated } from '../types';
 
 /**
  * Physio form templates: the library and its one menu action (/api/physio/templates*;
@@ -60,7 +61,7 @@ export type TemplateEditor = {
   newTemplate_fields: TemplateFieldRow[];
   locked_field_ids: number[];
   empty_field: TemplateFieldRow;
-  type_options: { value: string; label: string }[];
+  type_options: Option[];
   option_types: string[];
   scale_type: string;
   preview: SurveySchema;
@@ -110,7 +111,7 @@ export type TemplateSubmission = {
 };
 
 const BASE = '/physio/templates';
-const responsesUrl = (templateId: string) => `${BASE}/${encodeURIComponent(templateId)}/responses`;
+const responsesUrl = (templateId: string) => apiUrl(BASE, templateId, 'responses');
 const refreshArea = [queryKeys.physio.templatesRoot] as const;
 
 export function usePhysioTemplates() {
@@ -124,7 +125,7 @@ export function usePhysioTemplates() {
 export function useTemplateLibraryAction() {
   return useApiMutation({
     mutationFn: async (template: PhysioTemplateCard) =>
-      (await api.post<Updated>(`${BASE}/${encodeURIComponent(template.id)}/action`)).data,
+      (await api.post<Updated>(apiUrl(BASE, template.id, 'action'))).data,
     invalidates: refreshArea,
     success: (template) => (template.action === 'Delete'
       ? t('physio.practice_toasts.template_deleted')
@@ -190,6 +191,6 @@ export function useTemplateSubmission(templateId: string, entryId: string | null
     queryKey: queryKeys.physio.templateResponse(templateId, entryId ?? ''),
     enabled: entryId !== null,
     retry: false,
-    queryFn: async () => (await api.get<{ data: TemplateSubmission }>(`${responsesUrl(templateId)}/${encodeURIComponent(entryId ?? '')}`)).data.data,
+    queryFn: async () => (await api.get<{ data: TemplateSubmission }>(apiUrl(responsesUrl(templateId), entryId ?? ''))).data.data,
   });
 }

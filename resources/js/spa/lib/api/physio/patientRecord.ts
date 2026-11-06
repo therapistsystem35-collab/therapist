@@ -3,10 +3,13 @@ import { t } from '../../i18n/t';
 import type { PhoneCountryOption } from '../../phone';
 import { toast } from '../../toast/toast';
 import { api } from '../client';
+import { useDocumentUrl } from '../documentUrl';
 import { axiosFieldErrors } from '../errors';
+import { toFormData } from '../formData';
 import { mutationFailure, useApiMutation, type FieldErrors } from '../mutation';
 import { queryKeys } from '../queryKeys';
-import type { Created, Deleted, Updated } from '../types';
+import { apiUrl, physioPatientUrl } from '../url';
+import type { Created, Deleted, NationalityOption, Updated } from '../types';
 
 /**
  * Physio patient record: subjective info and medical history
@@ -19,8 +22,6 @@ import type { Created, Deleted, Updated } from '../types';
  */
 
 export type ProfileForm = Record<string, string | number | null>;
-export type NationalityOption = { iso: string; name: string; label: string; flag: string; pinned?: boolean };
-
 /** SubjectiveInfoResource. */
 export type SubjectiveInfo = {
   patient_id: string;
@@ -70,15 +71,14 @@ export type MedicalHistory = {
 
 export type HistorySection = 'chronic' | 'allergy' | 'rehab' | 'surgical' | 'medications';
 
-const patientUrl = (patientId: string) => `/physio/patients/${encodeURIComponent(patientId)}`;
-const historyUrl = (patientId: string, section: HistorySection | 'documents') => `${patientUrl(patientId)}/medical-history/${section}`;
+const historyUrl = (patientId: string, section: HistorySection | 'documents') => `${physioPatientUrl(patientId)}/medical-history/${section}`;
 const refreshArea = [queryKeys.physio.patientRecordRoot] as const;
 
 export function useSubjectiveInfo(patientId: string) {
   return useQuery({
     queryKey: queryKeys.physio.subjective(patientId),
     enabled: patientId !== '',
-    queryFn: async () => (await api.get<{ data: SubjectiveInfo }>(`${patientUrl(patientId)}/subjective`)).data.data,
+    queryFn: async () => (await api.get<{ data: SubjectiveInfo }>(`${physioPatientUrl(patientId)}/subjective`)).data.data,
   });
 }
 
@@ -91,7 +91,7 @@ export function useSaveSubjectiveInfo(patientId: string) {
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: async ({ tab, ...body }: { tab: SubjectiveTab; profileForm: ProfileForm; form_blood_type: string; confirm_handoff: boolean }) =>
-      (await api.put<{ data: SubjectiveSaveResult }>(`${patientUrl(patientId)}/subjective/${tab}`, body)).data.data,
+      (await api.put<{ data: SubjectiveSaveResult }>(`${physioPatientUrl(patientId)}/subjective/${tab}`, body)).data.data,
     onSuccess: (result) => {
       if (!result.saved) return;
       toast({ title: t('physio.patient_record_toasts.subjective_saved'), status: 'success' });
@@ -110,7 +110,7 @@ export function useSaveSubjectiveInfo(patientId: string) {
 /** Asks a patient who declined again for access to their files (PhysioReportsAccessController). */
 export function useResendReportsAccess(patientId: string) {
   return useApiMutation({
-    mutationFn: async () => (await api.post<{ sent: boolean }>(`${patientUrl(patientId)}/reports-access/resend`)).data,
+    mutationFn: async () => (await api.post<{ data: { sent: true } }>(`${physioPatientUrl(patientId)}/reports-access/resend`)).data,
     invalidates: [...refreshArea, queryKeys.physio.patientProfileRoot],
     success: t('physio.reports_access.sent'),
     failure: t('physio.patient_record_toasts.could_not_resend'),
@@ -121,7 +121,7 @@ export function useMedicalHistory(patientId: string) {
   return useQuery({
     queryKey: queryKeys.physio.medicalHistory(patientId),
     enabled: patientId !== '',
-    queryFn: async () => (await api.get<{ data: MedicalHistory }>(`${patientUrl(patientId)}/medical-history`)).data.data,
+    queryFn: async () => (await api.get<{ data: MedicalHistory }>(`${physioPatientUrl(patientId)}/medical-history`)).data.data,
   });
 }
 
@@ -131,7 +131,7 @@ export function useSaveHistoryRecord(patientId: string) {
     mutationFn: async ({ section, id, fields }: { section: HistorySection; id: string | null; fields: Record<string, string> }) =>
       id === null
         ? (await api.post<Created>(historyUrl(patientId, section), fields)).data
-        : (await api.put<Updated>(`${historyUrl(patientId, section)}/${encodeURIComponent(id)}`, fields)).data,
+        : (await api.put<Updated>(apiUrl(historyUrl(patientId, section), id), fields)).data,
     invalidates: refreshArea,
     success: ({ id }) => (id === null ? t('physio.patient_record_toasts.record_added') : t('physio.patient_record_toasts.record_updated')),
     failure: t('physio.patient_record_toasts.could_not_save'),
@@ -142,7 +142,7 @@ export function useSaveHistoryRecord(patientId: string) {
 export function useDeleteHistoryRecord(patientId: string) {
   return useApiMutation({
     mutationFn: async ({ section, id }: { section: HistorySection; id: string }) =>
-      (await api.delete<Deleted>(`${historyUrl(patientId, section)}/${encodeURIComponent(id)}`)).data,
+      (await api.delete<Deleted>(apiUrl(historyUrl(patientId, section), id))).data,
     invalidates: refreshArea,
     success: t('physio.patient_record_toasts.record_deleted'),
     failure: t('physio.patient_record_toasts.could_not_delete'),
@@ -153,9 +153,7 @@ export function useDeleteHistoryRecord(patientId: string) {
 export function useUploadPatientDocument(patientId: string) {
   return useApiMutation({
     mutationFn: async ({ file, category }: { file: File | null; category: string }) => {
-      const body = new FormData();
-      if (file) body.append('uploadFile', file);
-      if (category) body.append('uploadCategory', category);
+      const body = toFormData({ uploadFile: file, uploadCategory: category || null });
       return (await api.post<Created>(historyUrl(patientId, 'documents'), body)).data;
     },
     invalidates: [...refreshArea, queryKeys.physio.patientProfileRoot],
@@ -169,7 +167,7 @@ export function useUploadPatientDocument(patientId: string) {
 export function useUpdatePatientDocument(patientId: string) {
   return useApiMutation({
     mutationFn: async ({ id, ...fields }: { id: string; editFileName: string; editCategory: string }) =>
-      (await api.put<Updated>(`${historyUrl(patientId, 'documents')}/${encodeURIComponent(id)}`, fields)).data,
+      (await api.put<Updated>(apiUrl(historyUrl(patientId, 'documents'), id), fields)).data,
     invalidates: [...refreshArea, queryKeys.physio.patientProfileRoot],
     success: t('physio.patient_record_toasts.document_updated'),
     failure: t('physio.patient_record_toasts.could_not_save'),
@@ -179,7 +177,7 @@ export function useUpdatePatientDocument(patientId: string) {
 
 export function useDeletePatientDocument(patientId: string) {
   return useApiMutation({
-    mutationFn: async (id: string) => (await api.delete<Deleted>(`${historyUrl(patientId, 'documents')}/${encodeURIComponent(id)}`)).data,
+    mutationFn: async (id: string) => (await api.delete<Deleted>(apiUrl(historyUrl(patientId, 'documents'), id))).data,
     invalidates: [...refreshArea, queryKeys.physio.patientProfileRoot],
     success: t('physio.patient_record_toasts.document_deleted'),
     failure: t('physio.patient_record_toasts.could_not_delete'),
@@ -188,8 +186,8 @@ export function useDeletePatientDocument(patientId: string) {
 
 /** A short-lived link to one patient document. Not an edit: no success toast, nothing to refresh. */
 export function usePatientDocumentUrl(patientId: string) {
-  return useMutation({
-    mutationFn: async (id: string) => (await api.get<{ data: { url: string } }>(`${historyUrl(patientId, 'documents')}/${encodeURIComponent(id)}/url`)).data.data.url,
-    onError: () => toast({ title: t('physio.patient_record_toasts.could_not_open_document'), status: 'danger' }),
-  });
+  return useDocumentUrl(
+    async (id: string) => (await api.get<{ data: { url: string } }>(apiUrl(historyUrl(patientId, 'documents'), id, 'url'))).data.data.url,
+    t('physio.patient_record_toasts.could_not_open_document'),
+  );
 }

@@ -1,7 +1,9 @@
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
+import { toFormData } from '../formData';
 import { queryKeys } from '../queryKeys';
+import { apiUrl } from '../url';
 import type { Deleted, Option } from '../types';
 
 /**
@@ -73,15 +75,13 @@ export type ExerciseUsagePagination = {
 
 export const exercisesRoot = (panel: ExercisePanel) => (panel === 'admin' ? queryKeys.admin.exercisesRoot : queryKeys.physio.exercisesRoot);
 
-const documentsUrl = (panel: ExercisePanel, exerciseId: string) => `/${panel}/exercises/${encodeURIComponent(exerciseId)}/documents`;
+const documentsUrl = (panel: ExercisePanel, exerciseId: string) => apiUrl(`/${panel}/exercises`, exerciseId, 'documents');
 
 /** A refused file (type, size, storage quota, upload rate) fails with the reason. */
 export function useUploadExerciseAttachment(panel: ExercisePanel, exerciseId: string) {
   return useApiMutation({
     mutationFn: async (file: File) => {
-      const body = new FormData();
-      body.append('file', file);
-      return (await api.post<{ data: { uploaded: true } }>(documentsUrl(panel, exerciseId), body)).data;
+      return (await api.post<{ data: { uploaded: true } }>(documentsUrl(panel, exerciseId), toFormData({ file }))).data;
     },
     invalidates: [exercisesRoot(panel)],
     success: t('portal.pages_shared_exercises_exercise_attachments.uploaded'),
@@ -92,7 +92,7 @@ export function useUploadExerciseAttachment(panel: ExercisePanel, exerciseId: st
 export function useRemoveExerciseAttachment(panel: ExercisePanel, exerciseId: string) {
   return useApiMutation({
     mutationFn: async (documentId: string) =>
-      (await api.delete<Deleted>(`${documentsUrl(panel, exerciseId)}/${encodeURIComponent(documentId)}`)).data,
+      (await api.delete<Deleted>(apiUrl(documentsUrl(panel, exerciseId), documentId))).data,
     invalidates: [exercisesRoot(panel)],
     success: t('portal.pages_shared_exercises_exercise_attachments.removed'),
     failure: t('portal.pages_shared_exercises_exercise_attachments.remove_failed'),

@@ -3,7 +3,8 @@ import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
-import type { Created, NumberedPageMeta, Updated } from '../types';
+import { apiUrl } from '../url';
+import type { Created, LabeledOption, NumberedPageMeta, Updated } from '../types';
 
 /**
  * Admin AI case brief limits: /api/admin/ai-brief-limits/* (AdminCaseBriefLimitController; Resources in
@@ -25,7 +26,7 @@ export type CaseBriefLimit = {
 export type CaseBriefLimitList = {
   data: {
     rows: CaseBriefLimit[];
-    eligible_therapists: Array<{ id: string; label: string }>;
+    eligible_therapists: LabeledOption[];
     default_limit: number;
     max_limit: number;
     filters: { search: string; status: string; has_active_filters: boolean };
@@ -36,7 +37,7 @@ export type CaseBriefLimitList = {
 export type CaseBriefLimitFilters = { search: string; status: string; page: number };
 
 const LIMITS = '/admin/ai-brief-limits';
-const limitUrl = (id: string) => `${LIMITS}/${encodeURIComponent(id)}`;
+const limitUrl = (id: string) => apiUrl(LIMITS, id);
 const refreshArea = [queryKeys.admin.aiBriefLimitsRoot] as const;
 
 export function useCaseBriefLimits(filters: CaseBriefLimitFilters) {

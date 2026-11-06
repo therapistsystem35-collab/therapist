@@ -4,6 +4,8 @@ import { toast } from '../../toast/toast';
 import { api } from '../client';
 import { mutationFailure } from '../mutation';
 import { queryKeys } from '../queryKeys';
+import { apiUrl } from '../url';
+import type { NamedOption } from '../types';
 
 /**
  * Patient "Book appointment": /api/patient/booking/* (PatientBookingController; Resources in
@@ -40,9 +42,8 @@ export type BookingCopy = {
   cancelAppointmentConfirm: string;
 };
 
-export type BookingChoice = { id: string; name: string };
-export type BookingPatientChoice = BookingChoice & { fileNo: string; label: string };
-export type BookingTherapistOption = { id: string; name: string; patients: BookingPatientChoice[]; locations: BookingChoice[] };
+export type BookingPatientChoice = NamedOption & { fileNo: string; label: string };
+export type BookingTherapistOption = NamedOption & { patients: BookingPatientChoice[]; locations: NamedOption[] };
 /** BookingOptionsResource. */
 export type BookingOptions = { therapists: BookingTherapistOption[]; copy: BookingCopy };
 export type BookingDay = { date: string; label: string };
@@ -133,7 +134,7 @@ export function useCancelBooking() {
   return useMutation({
     mutationFn: async ({ requestId, appointment }: { requestId: string; appointment: boolean }) =>
       (await api.post<{ data: { title: string; status: 'success' | 'warning' } }>(
-        `${BOOKING}/requests/${encodeURIComponent(requestId)}/${appointment ? 'cancel-appointment' : 'cancel'}`,
+        apiUrl(`${BOOKING}/requests`, requestId, appointment ? 'cancel-appointment' : 'cancel'),
       )).data.data,
     onSuccess: ({ title, status }) => {
       toast({ title, status: status === 'success' ? 'success' : 'warning' });

@@ -4,6 +4,7 @@ import type { PhoneCountryOption } from '../../phone';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
+import { apiUrl } from '../url';
 import type { NumberedPageMeta } from '../types';
 
 /**
@@ -59,7 +60,7 @@ export function useCreateAdmin() {
 export function useUpdateAdmin() {
   return useApiMutation({
     mutationFn: async ({ id, ...fields }: AdminFields & { id: string }) =>
-      (await api.put<{ data: AdminRow }>(`${BASE}/${encodeURIComponent(id)}`, fields)).data.data,
+      (await api.put<{ data: AdminRow }>(apiUrl(BASE, id), fields)).data.data,
     invalidates: refreshArea,
     success: t('admin.admins.toasts.updated'),
     failure: t('admin.admins.toasts.update_failed'),

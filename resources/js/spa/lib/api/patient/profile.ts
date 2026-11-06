@@ -7,7 +7,8 @@ import { isSessionError } from '../errorPolicy';
 import { axiosFieldErrors } from '../errors';
 import { mutationFailure, useApiMutation, type FieldErrors } from '../mutation';
 import { queryKeys } from '../queryKeys';
-import type { Updated } from '../types';
+import { apiUrl } from '../url';
+import type { NationalityOption, PasswordFields, Updated } from '../types';
 
 /**
  * Patient profile: /api/patient/profile/* (PatientProfileController; PatientProfileResource) and the
@@ -30,8 +31,6 @@ export type ProfileForm = {
 };
 
 export type ProfileIdentity = { patientId: string; userId: string; name: string; initials: string; isSelf: boolean };
-
-export type NationalityOption = { iso: string; name: string; label?: string; flag: string; pinned?: boolean };
 
 /** PatientProfileResource. */
 export type PatientProfile = {
@@ -60,9 +59,7 @@ export type ProfileSaveResult = {
   data: PatientProfile;
 };
 
-export type PasswordFields = { current_password: string; password: string; password_confirmation: string };
-
-const profileUrl = (patientId: string) => `/patient/profile/${encodeURIComponent(patientId)}`;
+const profileUrl = (patientId: string) => apiUrl('/patient/profile', patientId);
 
 /** `patientId` null opens the first visible profile (the viewer's own). */
 export function usePatientProfile(patientId: string | null) {

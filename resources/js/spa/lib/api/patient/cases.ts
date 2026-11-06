@@ -3,9 +3,11 @@ import { isAxiosError } from 'axios';
 import { t } from '../../i18n/t';
 import { toast } from '../../toast/toast';
 import { api } from '../client';
+import { useDocumentUrl } from '../documentUrl';
 import { isSessionError } from '../errorPolicy';
 import { axiosMessage } from '../errors';
 import { queryKeys } from '../queryKeys';
+import { apiUrl } from '../url';
 
 /**
  * Patient case page: /api/patient/cases/{injury}/*, /api/patient/exports/* (PatientCaseController,
@@ -57,8 +59,8 @@ export type SessionExercise = {
 /** PatientSessionExercisesResource. */
 export type SessionExercises = { date: string; notes: string | null; feedback: string | null; treatment: string | null; exercises: SessionExercise[] };
 
-const caseUrl = (injuryId: string) => `/patient/cases/${encodeURIComponent(injuryId)}`;
-const exercisesUrl = (injuryId: string, sessionId: string) => `${caseUrl(injuryId)}/sessions/${encodeURIComponent(sessionId)}/exercises`;
+const caseUrl = (injuryId: string) => apiUrl('/patient/cases', injuryId);
+const exercisesUrl = (injuryId: string, sessionId: string) => apiUrl(caseUrl(injuryId), 'sessions', sessionId, 'exercises');
 
 export function usePatientCase(injuryId: string) {
   return useQuery({
@@ -89,13 +91,11 @@ export function useLoadSessionExercises(injuryId: string) {
 
 /** A short-lived link to an exercise attachment. Not an edit: no success toast, nothing to refresh. */
 export function useExerciseDocumentUrl(injuryId: string) {
-  return useMutation({
-    mutationFn: async ({ documentId, download }: { documentId: string; download: boolean }) =>
-      (await api.post<{ data: { url: string } }>(`${caseUrl(injuryId)}/documents/${encodeURIComponent(documentId)}/url`, { download })).data.data.url,
-    onError: (error) => {
-      if (!isSessionError(error)) toast({ title: t('patient.case_detail_page.could_not_open_document'), status: 'danger' });
-    },
-  });
+  return useDocumentUrl(
+    async ({ documentId, download }: { documentId: string; download: boolean }) =>
+      (await api.post<{ data: { url: string } }>(apiUrl(caseUrl(injuryId), 'documents', documentId, 'url'), { download })).data.data.url,
+    t('patient.case_detail_page.could_not_open_document'),
+  );
 }
 
 /**
@@ -106,7 +106,7 @@ export function useQueueCaseExport() {
   return useMutation({
     mutationFn: async (target: { case: string } | { session: string }) =>
       (await api.post<{ data: { queued: true; title: string; message: string } }>(
-        'case' in target ? `/patient/exports/case/${encodeURIComponent(target.case)}` : `/patient/exports/session/${encodeURIComponent(target.session)}`,
+        'case' in target ? apiUrl('/patient/exports/case', target.case) : apiUrl('/patient/exports/session', target.session),
       )).data.data,
     onSuccess: ({ title, message }) => toast({ title, body: message, status: 'success' }),
     onError: (error) => {

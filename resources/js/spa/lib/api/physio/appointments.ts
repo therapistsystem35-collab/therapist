@@ -4,7 +4,8 @@ import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
-import type { Created, Deleted, Option } from '../types';
+import { apiUrl, physioPatientUrl } from '../url';
+import type { Created, Deleted, NamedOption, Option, Saved } from '../types';
 
 /**
  * Physio appointments: the calendar and its booking requests drawer (/api/physio/calendar/*,
@@ -18,7 +19,7 @@ import type { Created, Deleted, Option } from '../types';
 
 /** BookingFormOptionsResource: the pickers of a booking modal. */
 export type BookingFormOptions = {
-  locations: Array<{ id: string; name: string }>;
+  locations: NamedOption[];
   default_location_id: string;
   requires_clinic_location: boolean;
   durations: Record<string, string>;
@@ -177,13 +178,11 @@ export type PatientBookingFields = {
   bookingNotes: string;
 };
 
-type Saved = { data: { saved: true } };
-
 const CALENDAR = '/physio/calendar';
 const REQUESTS = '/physio/booking-requests';
-const appointmentUrl = (id: string) => `${CALENDAR}/appointments/${encodeURIComponent(id)}`;
-const requestUrl = (id: string) => `${REQUESTS}/${encodeURIComponent(id)}`;
-const patientUrl = (patientId: string) => `/physio/patients/${encodeURIComponent(patientId)}/appointments`;
+const appointmentUrl = (id: string) => apiUrl(`${CALENDAR}/appointments`, id);
+const requestUrl = (id: string) => apiUrl(REQUESTS, id);
+const patientUrl = (patientId: string) => `${physioPatientUrl(patientId)}/appointments`;
 const refreshArea = [queryKeys.physio.appointmentsRoot] as const;
 
 /**
@@ -312,7 +311,7 @@ export function useBookPatientAppointment(patientId: string) {
 
 export function useDeletePatientAppointment(patientId: string) {
   return useApiMutation({
-    mutationFn: async (id: string) => (await api.delete<Deleted>(`${patientUrl(patientId)}/${encodeURIComponent(id)}`)).data,
+    mutationFn: async (id: string) => (await api.delete<Deleted>(apiUrl(patientUrl(patientId), id))).data,
     invalidates: refreshArea,
     success: t('physio.appointments_page.toasts.appointment_deleted'),
     failure: t('physio.appointments_page.toasts.could_not_delete'),

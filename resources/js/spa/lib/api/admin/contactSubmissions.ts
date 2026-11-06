@@ -1,10 +1,11 @@
-import axios, { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
-import { clientToast, toast } from '../../toast/toast';
+import { toast } from '../../toast/toast';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
+import { useQueuePanelExport } from '../queuePanelExport';
+import { apiUrl } from '../url';
 import type { Deleted, Option, RangePageMeta } from '../types';
 
 /**
@@ -34,7 +35,7 @@ export type ContactSubmissionList = { data: ContactSubmissionRow[]; meta: RangeP
 export type ContactSubmissionFilters = { search: string; enquiry: string; datePreset: string; dateFrom: string; dateTo: string; page: number };
 
 const SUBMISSIONS = '/admin/contact-submissions';
-const submissionUrl = (id: string) => `${SUBMISSIONS}/${encodeURIComponent(id)}`;
+const submissionUrl = (id: string) => apiUrl(SUBMISSIONS, id);
 
 export function useContactSubmissions(filters: ContactSubmissionFilters) {
   const custom = filters.datePreset === 'custom';
@@ -70,34 +71,13 @@ export function useOpenContactSubmission() {
  * Toasts as it goes: queued, already running, or failed.
  */
 export function useExportContactSubmissions() {
-  return useMutation({
-    mutationFn: async (filters: Omit<ContactSubmissionFilters, 'page'>) => {
-      const fields: Record<string, string> = {};
-      if (filters.search !== '') fields.search = filters.search;
-      if (filters.datePreset !== 'all') fields.date_preset = filters.datePreset;
-      if (filters.datePreset === 'custom' && filters.dateFrom !== '') fields.date_from = filters.dateFrom;
-      if (filters.datePreset === 'custom' && filters.dateTo !== '') fields.date_to = filters.dateTo;
-      if (filters.enquiry !== 'all') fields.enquiry_type = filters.enquiry;
-
-      clientToast(t('admin.contact_submissions.export_csv_queued'), t('admin.contact_submissions.we_ll_add_a_download_notification_to_your'), 'pending');
-      const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
-      const response = await axios.post<{ status?: string; title?: string; body?: string }>('/admin-dashboard/exports/contact-submissions', fields, {
-        withCredentials: true,
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': token },
-      });
-
-      return response.data;
-    },
-    onSuccess: (data) => {
-      if (data.status === 'already_in_progress') {
-        clientToast(data.title || t('admin.contact_submissions.export_already_in_progress'), data.body || '', 'pending');
-      }
-    },
-    onError: (error) => {
-      const data = isAxiosError(error) ? error.response?.data as { title?: string; body?: string } | undefined : undefined;
-      clientToast(data?.title || t('admin.contact_submissions.export_failed'), data?.body || t('admin.contact_submissions.please_try_again'));
-    },
-  });
+  return useQueuePanelExport('/admin-dashboard/exports/contact-submissions', (filters: Omit<ContactSubmissionFilters, 'page'>) => ({
+    search: filters.search || undefined,
+    date_preset: filters.datePreset !== 'all' ? filters.datePreset : undefined,
+    date_from: filters.datePreset === 'custom' && filters.dateFrom !== '' ? filters.dateFrom : undefined,
+    date_to: filters.datePreset === 'custom' && filters.dateTo !== '' ? filters.dateTo : undefined,
+    enquiry_type: filters.enquiry !== 'all' ? filters.enquiry : undefined,
+  }));
 }
 
 export function useDeleteContactSubmission() {

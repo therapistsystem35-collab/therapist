@@ -1,7 +1,9 @@
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { api } from '../client';
 import { queryKeys } from '../queryKeys';
-import { queuePanelExport } from '../queuePanelExport';
+import { apiUrl } from '../url';
+import { useQueuePanelExport } from '../queuePanelExport';
+import type { NamedOption } from '../types';
 
 /**
  * Admin analytics: /api/admin/analytics, /analytics/sections/{key} and /analytics/therapists
@@ -13,17 +15,13 @@ import { queuePanelExport } from '../queuePanelExport';
 /** `dateFrom` / `dateTo` only count with the `custom` period; `plan` and `therapist` are encrypted ids. */
 export type AnalyticsFilters = { period: string; dateFrom: string; dateTo: string; compare: boolean; plan: string; therapist: string };
 
-export type AnalyticsPlan = { id: string; name: string };
-
 export type AnalyticsMeta = {
   summary: string;
   cache: { seconds: number; label: string };
-  plans: AnalyticsPlan[];
+  plans: NamedOption[];
   selected_therapist: string;
   sections: string[];
 };
-
-export type AnalyticsTherapist = { id: string; name: string };
 
 type Direction = 'up' | 'down' | 'flat';
 
@@ -249,7 +247,7 @@ export function useAnalyticsSections(filters: AnalyticsFilters, keys: string[]) 
     queries: keys.map((key) => ({
       queryKey: queryKeys.admin.analyticsSection(key, filters),
       queryFn: ({ signal }: { signal: AbortSignal }) => limitSections(async () =>
-        (await api.get<{ data: unknown }>(`/admin/analytics/sections/${encodeURIComponent(key)}`, { params: paramsOf(filters), signal })).data.data),
+        (await api.get<{ data: unknown }>(apiUrl('/admin/analytics/sections', key), { params: paramsOf(filters), signal })).data.data),
     })),
     combine: (results) => {
       const sections: Record<string, unknown> = {};
@@ -270,18 +268,18 @@ export function useAnalyticsTherapists(term: string) {
     queryKey: queryKeys.admin.analyticsTherapists(term),
     enabled: term !== '',
     placeholderData: keepPreviousData,
-    queryFn: async () => (await api.get<{ data: AnalyticsTherapist[] }>('/admin/analytics/therapists', { params: { q: term } })).data.data,
+    queryFn: async () => (await api.get<{ data: NamedOption[] }>('/admin/analytics/therapists', { params: { q: term } })).data.data,
   });
 }
 
-/** Queues the analytics CSV for `filters`; the file arrives as a Download notification. */
-export function queueAnalyticsExport(filters: AnalyticsFilters): Promise<boolean> {
-  return queuePanelExport('/admin-dashboard/exports/analytics', {
+/** Queues the analytics CSV for the filters; the file arrives as a Download notification. */
+export function useAnalyticsExport() {
+  return useQueuePanelExport('/admin-dashboard/exports/analytics', (filters: AnalyticsFilters) => ({
     period: filters.period,
     date_from: filters.dateFrom || undefined,
     date_to: filters.dateTo || undefined,
     compare: filters.compare ? '1' : '0',
     plan_id: filters.plan || undefined,
     therapist_id: filters.therapist || undefined,
-  });
+  }));
 }
