@@ -70,7 +70,7 @@ use App\Http\Controllers\Api\Physio\PanelThemeController;
 use App\Http\Controllers\Api\Physio\PhysioAnalysisController;
 use App\Http\Controllers\Api\Physio\PhysioAppointmentsChainController;
 use App\Http\Controllers\Api\Physio\PhysioAppointmentStatusController;
-use App\Http\Controllers\Api\Physio\PhysioBookingBlockImpactController;
+use App\Http\Controllers\Api\Physio\PhysioBookingSettingsController;
 use App\Http\Controllers\Api\Physio\PhysioBookingStrikesController;
 use App\Http\Controllers\Api\Physio\PhysioCalendarController;
 use App\Http\Controllers\Api\Physio\PhysioCaseBriefHistoryController;

@@ -28,7 +28,10 @@ describe('physio dashboard', () => {
     });
 
     expect(page.root.querySelectorAll('[aria-busy="true"]').length).toBe(3);
-    expect(hasText(page.root, '0')).toBe(false);
+    // Each loading card holds its label for screen readers and no number.
+    for (const card of Array.from(page.root.querySelectorAll('[aria-busy="true"]'))) {
+      expect(card.textContent).not.toMatch(/\d/);
+    }
 
     release(payload);
     await waitFor(() => hasText(page.root, '17'), 'the open cases number');

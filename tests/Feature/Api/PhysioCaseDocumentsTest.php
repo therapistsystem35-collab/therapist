@@ -41,9 +41,10 @@ it('lists uploads and deletes a case document', function (): void {
 
     $this->actingAs($owner)->getJson($url)
         ->assertOk()
-        ->assertJsonPath('title', 'Right shoulder')
-        ->assertJsonPath('closed', false)
-        ->assertJsonPath('documents', []);
+        ->assertJsonStructure(['data' => ['patient_id', 'case_id', 'title', 'closed', 'documents']])
+        ->assertJsonPath('data.title', 'Right shoulder')
+        ->assertJsonPath('data.closed', false)
+        ->assertJsonPath('data.documents', []);
 
     $this->postJson($url, [])
         ->assertUnprocessable()
@@ -54,18 +55,22 @@ it('lists uploads and deletes a case document', function (): void {
         'caseUploadCategory' => 'X-ray',
     ], ['Accept' => 'application/json'])
         ->assertOk()
-        ->assertJsonPath('documents.0.file_name', 'scan.pdf')
-        ->assertJsonPath('documents.0.category', 'X-ray');
+        ->assertJsonStructure(['data' => ['documents' => [[
+            'id', 'file_name', 'file_name_preview', 'file_name_truncated', 'category', 'category_preview',
+            'category_truncated', 'file_type', 'size', 'date',
+        ]]]])
+        ->assertJsonPath('data.documents.0.file_name', 'scan.pdf')
+        ->assertJsonPath('data.documents.0.category', 'X-ray');
 
     $document = InjuryDocument::query()->where('injury_id', $case->id)->first();
     expect($document)->not->toBeNull();
 
     $documentUrl = $url.'/'.rawurlencode(EncryptedId::encode((int) $document->id));
-    $this->getJson($documentUrl.'/url')->assertOk()->assertJsonStructure(['url']);
+    $this->getJson($documentUrl.'/url')->assertOk()->assertJsonStructure(['data' => ['url']]);
 
     $this->deleteJson($documentUrl)
         ->assertOk()
-        ->assertJsonPath('documents', []);
+        ->assertJsonPath('data.documents', []);
 
     expect(InjuryDocument::query()->where('injury_id', $case->id)->count())->toBe(0);
 });

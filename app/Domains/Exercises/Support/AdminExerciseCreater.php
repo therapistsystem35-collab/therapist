@@ -36,6 +36,27 @@ final class AdminExerciseCreater
     }
 
     /**
+     * The admin create / update input ready for validation: trimmed, "Not specified" mapped to null,
+     * active and default on unless sent, and the creater fields resolved.
+     *
+     * @param  array<string, mixed>  $input
+     * @param  int|null  $therapistUserId  the decoded `creater_therapist_id` of a "therapist" creater
+     * @return array<string, mixed>
+     */
+    public static function payload(array $input, ?int $therapistUserId): array
+    {
+        $payload = ExercisePayloadNormalizer::normalize($input, mapChoicesToNull: true);
+        $payload['is_active'] = array_key_exists('is_active', $payload) ? (bool) $payload['is_active'] : true;
+        $payload['is_default'] = array_key_exists('is_default', $payload) ? (bool) $payload['is_default'] : true;
+
+        if (strtolower(trim((string) ($payload['creater_type'] ?? 'me'))) === 'therapist') {
+            $payload['creater_therapist_user_id'] = $therapistUserId;
+        }
+
+        return self::prepare($payload);
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */

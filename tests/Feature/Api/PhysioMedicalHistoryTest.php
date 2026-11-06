@@ -33,15 +33,23 @@ it('adds and lists a chronic condition for the owning therapist', function (): v
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['form_chronic_disease']);
 
-    $this->postJson('/api/physio/patients/'.$token.'/medical-history/chronic', [
+    $created = $this->postJson('/api/physio/patients/'.$token.'/medical-history/chronic', [
         'form_chronic_disease' => 'Asthma',
         'form_chronic_notes' => 'Childhood',
-    ])->assertOk()->assertJsonPath('chronic.0.name', 'Asthma');
+    ])->assertCreated()->json('data.id');
 
     $listed = $this->getJson('/api/physio/patients/'.$token.'/medical-history')
         ->assertOk()
-        ->assertJsonPath('chronic.0.notes', 'Childhood')
-        ->json('chronic.0.id');
+        ->assertJsonStructure(['data' => [
+            'name', 'sleep_pattern', 'categories', 'rehab', 'surgical', 'medications', 'documents',
+            'chronic' => [['id', 'name', 'since', 'since_label', 'notes']],
+            'allergies',
+        ]])
+        ->assertJsonPath('data.chronic.0.name', 'Asthma')
+        ->assertJsonPath('data.chronic.0.notes', 'Childhood')
+        ->json('data.chronic.0.id');
+
+    expect(EncryptedId::decode((string) $listed))->toBe(EncryptedId::decode((string) $created));
 
     expect(EncryptedId::decode((string) $listed))->toBe(
         (int) MedicalHistory::query()->where('user_id', $patient->user_id)->value('id'),
@@ -49,5 +57,32 @@ it('adds and lists a chronic condition for the owning therapist', function (): v
 
     $this->putJson('/api/physio/patients/'.$token.'/medical-history/chronic/'.$listed, [
         'editForm_chronic_disease' => 'Asthma updated',
-    ])->assertOk()->assertJsonPath('chronic.0.name', 'Asthma updated');
+    ])->assertOk()->assertJsonPath('data.updated', true);
+
+    $this->getJson('/api/physio/patients/'.$token.'/medical-history')->assertJsonPath('data.chronic.0.name', 'Asthma updated');
+
+    $this->putJson('/api/physio/patients/'.$token.'/medical-history/chronic/'.$listed, [])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['editForm_chronic_disease']);
+
+    $this->deleteJson('/api/physio/patients/'.$token.'/medical-history/chronic/'.$listed)
+        ->assertOk()
+        ->assertJsonPath('data.deleted', true);
+
+    expect(MedicalHistory::query()->where('user_id', $patient->user_id)->count())->toBe(0);
+});
+
+it('refuses medical history writes to another therapist', function (): void {
+    $owner = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $owner->id]);
+    $patient = makePatient((int) $owner->id);
+    $token = rawurlencode(EncryptedId::encode((int) $patient->id));
+    $other = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $other->id]);
+
+    $this->actingAs($other)
+        ->postJson('/api/physio/patients/'.$token.'/medical-history/chronic', ['form_chronic_disease' => 'Asthma'])
+        ->assertForbidden();
+
+    expect(MedicalHistory::query()->where('user_id', $patient->user_id)->count())->toBe(0);
 });

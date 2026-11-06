@@ -85,8 +85,6 @@ export const queryKeys = {
   physio: {
     briefUsage: ['physio', 'brief-usage'] as const,
     popups: ['physio', 'popups'] as const,
-    subjective: (patientId: string) => ['physio', 'subjective', patientId] as const,
-    caseDocuments: (patientId: string, caseId: string) => ['physio', 'case-documents', patientId, caseId] as const,
     /** Prefix of every appointments key (lib/api/physio/appointments.ts): invalidating it refreshes the calendar search, the booking requests and every patient's visits. */
     appointmentsRoot: ['physio', 'appointments'] as const,
     patientAppointments: (patientId: string) => ['physio', 'appointments', 'chain', patientId] as const,
@@ -110,12 +108,19 @@ export const queryKeys = {
       ['physio', 'analysis', filters] as const,
     templates: ['physio', 'templates'] as const,
     templateEditor: (id: string) => ['physio', 'template-editor', id] as const,
-    caseDetail: (patientId: string, caseId: string) => ['physio', 'case', patientId, caseId] as const,
-    caseSession: (patientId: string, caseId: string, sessionId: string) => ['physio', 'case-session', patientId, caseId, sessionId] as const,
-    caseBrief: (patientId: string, caseId: string) => ['physio', 'case-brief', patientId, caseId] as const,
-    caseBriefDiff: (patientId: string, caseId: string) => ['physio', 'case-brief-diff', patientId, caseId] as const,
-    caseBriefEntry: (patientId: string, caseId: string, briefId: string) => ['physio', 'case-brief-entry', patientId, caseId, briefId] as const,
-    caseSuggestions: ['physio', 'case-suggestions'] as const,
+    /** Prefix of every case key (lib/api/physio/cases.ts): every case write invalidates it. */
+    casesRoot: ['physio', 'cases'] as const,
+    caseDetail: (patientId: string, caseId: string) => ['physio', 'cases', 'detail', patientId, caseId] as const,
+    caseSession: (patientId: string, caseId: string, sessionId: string) => ['physio', 'cases', 'session', patientId, caseId, sessionId] as const,
+    caseDocuments: (patientId: string, caseId: string) => ['physio', 'cases', 'documents', patientId, caseId] as const,
+    caseBrief: (patientId: string, caseId: string) => ['physio', 'cases', 'brief', patientId, caseId] as const,
+    caseBriefDiff: (patientId: string, caseId: string) => ['physio', 'cases', 'brief-diff', patientId, caseId] as const,
+    caseBriefEntry: (patientId: string, caseId: string, briefId: string) => ['physio', 'cases', 'brief-entry', patientId, caseId, briefId] as const,
+    caseSuggestions: ['physio', 'cases', 'suggestions'] as const,
+    caseExercisePicker: ['physio', 'cases', 'exercise-picker'] as const,
+    /** Prefix of every patient record key (lib/api/physio/patientRecord.ts): subjective info and medical history. */
+    patientRecordRoot: ['physio', 'patient-record'] as const,
+    subjective: (patientId: string) => ['physio', 'patient-record', 'subjective', patientId] as const,
     templateResponses: (templateId: string) => ['physio', 'template-responses', templateId] as const,
     templateResponse: (templateId: string, entryId: string) => ['physio', 'template-responses', templateId, entryId] as const,
     patients: (filters: { q: string; case: string; account: string; practice: string; cursor: string }) =>
@@ -125,7 +130,8 @@ export const queryKeys = {
     patientProfile: (patientId: string) => ['physio', 'patient-profile', patientId] as const,
     patientDocuments: (patientId: string) => ['physio', 'patient-profile', patientId, 'documents'] as const,
     bookingStrikes: (patientId: string) => ['physio', 'patient-profile', patientId, 'booking-strikes'] as const,
-    medicalHistory: (patientId: string) => ['physio', 'medical-history', patientId] as const,
+    /** Under patientRecordRoot; SleepPatternCard invalidates it too. */
+    medicalHistory: (patientId: string) => ['physio', 'patient-record', 'medical-history', patientId] as const,
   },
   patient: {
     profile: (patientId: string | null) => ['patient', 'profile', patientId] as const,

@@ -10,6 +10,7 @@ import { BulletList } from '@/components/common/BulletList';
 import { LinkCard } from '@/components/common/LinkCard';
 import { List, ListRow } from '@/components/common/List';
 import { Fieldset } from '@/components/common/Fieldset';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Alert } from '@/components/common/Alert';
 import { useEffect, useMemo, useState } from 'react';
 import { BellIcon, BellOffIcon, CalendarDaysIcon, CheckIcon, ClipboardCopyIcon, DownloadIcon, EllipsisVerticalIcon, EyeIcon, FolderIcon, Icon, PencilIcon, PlusIcon, SearchIcon, SendIcon, UnlinkIcon } from '@/components/common/icons';
@@ -406,56 +407,56 @@ function CaseFormModal({ title, form, areas, editing }: {
   return (
     <FormModal title={title} dialogId={editing ? 'edit-case' : 'create-case'} submitLabel={t('physio.patients_patient_profile_page.save_changes')} busyLabel={t('physio.patients_patient_profile_page.saving')} {...form.modal}>
       <Fieldset disabled={form.modal.busy}>
-      <Grid>
-        <Field id="case-title" label={t('physio.patients_patient_profile_page.title')} error={field('title')} full>
-          <Input id="case-title" value={fields.title} suggestions={suggestions?.titles} onChange={(event) => set({ title: event.target.value })} />
-        </Field>
-        <Field id="case-area" label={t('physio.patients_patient_profile_page.body_area')} error={field('body_area')}>
-          <Select id="case-area" value={fields.body_area} onChange={(event) => set({ body_area: event.target.value })}>
-            <option value="">{t('physio.patients_patient_profile_page.select')}</option>
-            {areas.map((area) => <option key={area} value={area}>{area}</option>)}
-          </Select>
-        </Field>
-        <Field id="case-severity" label={t('physio.patients_patient_profile_page.severity')}>
-          <Select id="case-severity" value={fields.severity} onChange={(event) => set({ severity: event.target.value })}>
-            <option value="">{t('physio.patients_patient_profile_page.select')}</option>
-            <option value="mild">{t('physio.patients_patient_profile_page.mild')}</option>
-            <option value="moderate">{t('physio.patients_patient_profile_page.moderate')}</option>
-            <option value="severe">{t('physio.patients_patient_profile_page.severe')}</option>
-          </Select>
-        </Field>
-        <Field id="case-date" label={t('physio.patients_patient_profile_page.start_date')} error={field('injury_date')}>
-          <DatePicker id="case-date" value={fields.injury_date} onChange={(value) => set({ injury_date: value })} />
-        </Field>
-        <Field id="case-type" label={t('physio.patients_patient_profile_page.injury_type')}>
-          <Input id="case-type" value={fields.injury_type} suggestions={suggestions?.injury_types} onChange={(event) => set({ injury_type: event.target.value })} />
-        </Field>
-        <Field id="case-cause" label={t('physio.patients_patient_profile_page.cause')}>
-          <Input id="case-cause" value={fields.cause} suggestions={suggestions?.causes} onChange={(event) => set({ cause: event.target.value })} />
-        </Field>
-        <Field id="case-diagnose" label={t('physio.patients_patient_profile_page.diagnosis')} full>
-          <Textarea id="case-diagnose" value={fields.diagnose} onChange={(event) => set({ diagnose: event.target.value })} />
-        </Field>
-        <Field id="case-notes" label={t('physio.patients_patient_profile_page.notes')} full>
-          <Textarea id="case-notes" value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
-        </Field>
-        {editing ? (
-          <>
-            <Field id="case-status" label={t('physio.patients_patient_profile_page.status')}>
-              <Select id="case-status" value={fields.status} onChange={(event) => set({ status: event.target.value })}>
-                <option value="active">{t('physio.patients_patient_profile_page.active')}</option>
-                <option value="on_hold">{t('physio.patients_patient_profile_page.on_hold_2')}</option>
-                <option value="closed">{t('physio.patients_patient_profile_page.closed')}</option>
-              </Select>
-            </Field>
-            {fields.status === 'closed' ? (
-              <Field id="case-end" label={t('physio.patients_patient_profile_page.end_date')}>
-                <DatePicker id="case-end" value={fields.end_date} onChange={(value) => set({ end_date: value })} />
+        <Grid>
+          <Field id="case-title" label={t('physio.patients_patient_profile_page.title')} error={field('title')} full>
+            <Input id="case-title" value={fields.title} suggestions={suggestions?.titles} onChange={(event) => set({ title: event.target.value })} />
+          </Field>
+          <Field id="case-area" label={t('physio.patients_patient_profile_page.body_area')} error={field('body_area')}>
+            <Select id="case-area" value={fields.body_area} onChange={(event) => set({ body_area: event.target.value })}>
+              <option value="">{t('physio.patients_patient_profile_page.select')}</option>
+              {areas.map((area) => <option key={area} value={area}>{area}</option>)}
+            </Select>
+          </Field>
+          <Field id="case-severity" label={t('physio.patients_patient_profile_page.severity')}>
+            <Select id="case-severity" value={fields.severity} onChange={(event) => set({ severity: event.target.value })}>
+              <option value="">{t('physio.patients_patient_profile_page.select')}</option>
+              <option value="mild">{t('physio.patients_patient_profile_page.mild')}</option>
+              <option value="moderate">{t('physio.patients_patient_profile_page.moderate')}</option>
+              <option value="severe">{t('physio.patients_patient_profile_page.severe')}</option>
+            </Select>
+          </Field>
+          <Field id="case-date" label={t('physio.patients_patient_profile_page.start_date')} error={field('injury_date')}>
+            <DatePicker id="case-date" value={fields.injury_date} onChange={(value) => set({ injury_date: value })} />
+          </Field>
+          <Field id="case-type" label={t('physio.patients_patient_profile_page.injury_type')}>
+            <Input id="case-type" value={fields.injury_type} suggestions={suggestions?.injury_types} onChange={(event) => set({ injury_type: event.target.value })} />
+          </Field>
+          <Field id="case-cause" label={t('physio.patients_patient_profile_page.cause')}>
+            <Input id="case-cause" value={fields.cause} suggestions={suggestions?.causes} onChange={(event) => set({ cause: event.target.value })} />
+          </Field>
+          <Field id="case-diagnose" label={t('physio.patients_patient_profile_page.diagnosis')} full>
+            <Textarea id="case-diagnose" value={fields.diagnose} onChange={(event) => set({ diagnose: event.target.value })} />
+          </Field>
+          <Field id="case-notes" label={t('physio.patients_patient_profile_page.notes')} full>
+            <Textarea id="case-notes" value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
+          </Field>
+          {editing ? (
+            <>
+              <Field id="case-status" label={t('physio.patients_patient_profile_page.status')}>
+                <Select id="case-status" value={fields.status} onChange={(event) => set({ status: event.target.value })}>
+                  <option value="active">{t('physio.patients_patient_profile_page.active')}</option>
+                  <option value="on_hold">{t('physio.patients_patient_profile_page.on_hold_2')}</option>
+                  <option value="closed">{t('physio.patients_patient_profile_page.closed')}</option>
+                </Select>
               </Field>
-            ) : null}
-          </>
-        ) : null}
-      </Grid>
+              {fields.status === 'closed' ? (
+                <Field id="case-end" label={t('physio.patients_patient_profile_page.end_date')}>
+                  <DatePicker id="case-end" value={fields.end_date} onChange={(value) => set({ end_date: value })} />
+                </Field>
+              ) : null}
+            </>
+          ) : null}
+        </Grid>
       </Fieldset>
     </FormModal>
   );
@@ -577,10 +578,15 @@ function ExportModal({ patientId, name, fileNo, open, scope, onScope, onClose }:
       }}>
         <Stack gap="4">
           <Field id="export-scope" label={t('physio.patients_patient_profile_page.scope')} hint={scope === 'full' ? t('physio.patients_patient_profile_page.includes_personal_info_history_cases_and_notes') : t('physio.patients_patient_profile_page.includes_cases_and_notes_only')}>
-            <div id="export-scope" role="group" aria-label={t('physio.patients_patient_profile_page.export_scope')} className="flex flex-wrap gap-2">
-              <Button variant={scope === 'full' ? 'primary' : 'secondary'} type="button" onClick={() => onScope('full')}>{t('physio.patients_patient_profile_page.full_record')}</Button>
-              <Button variant={scope === 'cases' ? 'primary' : 'secondary'} type="button" onClick={() => onScope('cases')}>{t('physio.patients_patient_profile_page.cases_only')}</Button>
-            </div>
+            <SegmentedControl
+              label={t('physio.patients_patient_profile_page.export_scope')}
+              value={scope}
+              options={[
+                { value: 'full', label: t('physio.patients_patient_profile_page.full_record') },
+                { value: 'cases', label: t('physio.patients_patient_profile_page.cases_only') },
+              ]}
+              onChange={(next) => onScope(next === 'cases' ? 'cases' : 'full')}
+            />
           </Field>
           <Cluster>
             <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel={t('physio.patients_patient_profile_page.generating')}>{t('physio.patients_patient_profile_page.generate_pdf')}</Button>

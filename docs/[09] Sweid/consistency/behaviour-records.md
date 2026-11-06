@@ -244,7 +244,7 @@ One record per page rated **High** complexity in the plan's inventory (20 pages)
 
 **Behaviour confirmed by the test, and facts found while writing it:**
 
-- Month/Week/Day, AM/PM, type and location buttons have no selected style (defect 1), but `aria-selected` / `aria-checked` are set and the test relies on `aria-selected` for the view tabs.
+- Month/Week/Day, AM/PM, location and appointment type are segmented controls (radio items with `aria-checked`) since Phase 1; before, the view tabs showed no selected state. Choosing the already-selected view or period sends nothing.
 - The feed is requested by FullCalendar with `start`, `end` and the four filters; status changes call the status endpoint with `{status}` and reload the feed.
 - A save or move over capacity returns `needs_confirm`; the page then asks 'Save this time?' and repeats the request with `confirm_capacity: true`.
 - The booking-requests drawer opens from `?booking_requests=1` and only loads when booking is enabled.

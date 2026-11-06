@@ -33,12 +33,15 @@ it('hides another therapist patient and shows the owner the subjective page', fu
 
     $this->actingAs($owner)->getJson(subjectiveUrl((int) $patient->id))
         ->assertOk()
-        ->assertJsonPath('profileForm.emergency_contact_name', (string) ($patient->emergency_contact_name ?? ''))
-        ->assertJsonStructure([
-            'patient_id', 'name', 'profileForm', 'links', 'editable',
+        ->assertJsonPath('data.profileForm.emergency_contact_name', (string) ($patient->emergency_contact_name ?? ''))
+        ->assertJsonStructure(['data' => [
+            'patient_id', 'name', 'age', 'gender', 'nationality', 'active_cases', 'total_cases', 'next_appointment',
+            'reports_access' => ['label', 'can_resend'],
+            'links' => ['profile', 'appointments'],
+            'profileForm', 'form_blood_type', 'editable',
             'phone_countries' => [['iso', 'dial', 'flag']],
             'nationalities' => [['iso', 'name', 'flag']],
-        ]);
+        ]]);
 });
 
 it('saves the clinical note and the emergency contact', function (): void {
@@ -51,15 +54,16 @@ it('saves the clinical note and the emergency contact', function (): void {
             'profileForm' => ['profession' => 'Teacher', 'clinical_note' => 'First visit note'],
         ])
         ->assertOk()
-        ->assertJsonPath('profileForm.profession', 'Teacher')
-        ->assertJsonPath('profileForm.clinical_note', 'First visit note');
+        ->assertJsonPath('data.saved', true)
+        ->assertJsonPath('data.profileForm.profession', 'Teacher')
+        ->assertJsonPath('data.profileForm.clinical_note', 'First visit note');
 
     $this->putJson(subjectiveUrl((int) $patient->id).'/overview', [
         'profileForm' => ['emergency_contact_name' => 'Nour Haddad'],
     ])
         ->assertOk()
-        ->assertJsonPath('profileForm.emergency_contact_name', 'Nour Haddad')
-        ->assertJsonPath('saved', true);
+        ->assertJsonPath('data.profileForm.emergency_contact_name', 'Nour Haddad')
+        ->assertJsonPath('data.saved', true);
 
     expect($patient->fresh()->profession)->toBe('Teacher')
         ->and($patient->fresh()->emergency_contact_name)->toBe('Nour Haddad');
@@ -76,4 +80,20 @@ it('rejects an unknown educational level', function (): void {
         ])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['profileForm.educational_level']);
+});
+
+it('refuses subjective info saves to another therapist', function (): void {
+    $owner = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $owner->id]);
+    $patient = makePatient((int) $owner->id);
+    $other = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $other->id]);
+
+    $this->actingAs($other)
+        ->putJson(subjectiveUrl((int) $patient->id).'/clinical', ['profileForm' => ['profession' => 'Spy']])
+        ->assertForbidden();
+    $this->putJson(subjectiveUrl((int) $patient->id).'/overview', ['profileForm' => ['emergency_contact_name' => 'Spy']])
+        ->assertForbidden();
+
+    expect($patient->fresh()->profession)->not->toBe('Spy');
 });

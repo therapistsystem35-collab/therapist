@@ -123,10 +123,10 @@ it('shows the profile to the owner and saves a case', function (): void {
 
     $profile = $this->actingAs($owner)->getJson('/api/physio/patients/'.$encoded.'/profile')
         ->assertOk()
-        ->assertJsonPath('name', $patient->fullName())
-        ->assertJsonStructure(['patient_id', 'cases', 'activation', 'folders', 'body_areas']);
+        ->assertJsonPath('data.name', $patient->fullName())
+        ->assertJsonStructure(['data' => ['patient_id', 'cases', 'activation', 'folders', 'body_areas']]);
 
-    expect(EncryptedId::decode((string) $profile->json('patient_id')))->toBe((int) $patient->id);
+    expect(EncryptedId::decode((string) $profile->json('data.patient_id')))->toBe((int) $patient->id);
 
     $this->postJson('/api/physio/patients/'.$encoded.'/cases', [
         'caseForm' => ['title' => '', 'body_area' => 'Not a joint', 'injury_date' => now()->addDay()->toDateString()],

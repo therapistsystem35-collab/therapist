@@ -1,4 +1,3 @@
-import { axiosMessageOr } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Text } from '@/components/common/Text';
 import { Select } from '@/components/common/Select';
@@ -6,7 +5,6 @@ import { Input } from '@/components/common/Input';
 import { Field } from '@/components/common/Field';
 import { Button } from '@/components/common/Button';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { DownloadIcon, Icon, PaperclipIcon, Trash2Icon, UploadIcon } from '@/components/common/icons';
 import { Alert } from '@/components/common/Alert';
@@ -17,30 +15,10 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { api } from '../../../lib/api/client';
-import { queryKeys } from '../../../lib/api/queryKeys';
+import { useCaseDocumentUrl, useCaseDocuments, useDeleteCaseDocument, useUploadCaseDocument, type CaseDocument } from '../../../lib/api/physio/cases';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { PatientRecordNav } from './PatientRecordNav';
 import { t } from '@/lib/i18n/t';
-
-type CaseDocument = {
-  id: string;
-  file_name: string;
-  file_name_preview: string;
-  file_name_truncated: boolean;
-  category: string | null;
-  category_preview: string | null;
-  category_truncated: boolean;
-  file_type: string;
-  size: string;
-  date: string;
-};
-
-type CaseDocumentsPayload = {
-  title: string;
-  closed: boolean;
-  documents: CaseDocument[];
-};
 
 const CATEGORIES = [
   'X-ray',
@@ -57,18 +35,11 @@ export function CaseDocumentsPage(): ReactNode {
   const [params] = useSearchParams();
   const patientId = params.get('patient_id') ?? '';
   const caseId = params.get('case_id') ?? '';
-  const queryClient = useQueryClient();
-  const base = `/physio/patients/${encodeURIComponent(patientId)}/cases/${encodeURIComponent(caseId)}/documents`;
-  const query = useQuery({
-    queryKey: queryKeys.physio.caseDocuments(patientId, caseId),
-    enabled: patientId !== '' && caseId !== '',
-    queryFn: async () => (await api.get<CaseDocumentsPayload>(base)).data,
-  });
+  const query = useCaseDocuments(patientId, caseId);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [category, setCategory] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [deleting, setDeleting] = useState<CaseDocument | null>(null);
-  const [error, setError] = useState('');
   const [openedUpload, setOpenedUpload] = useState(false);
 
   usePageMeta({
@@ -93,43 +64,26 @@ export function CaseDocumentsPage(): ReactNode {
     window.history.replaceState({}, '', `${url.pathname}${url.search}`);
   }, [openedUpload]);
 
-  const refresh = async (payload: CaseDocumentsPayload): Promise<void> => {
-    queryClient.setQueryData(queryKeys.physio.caseDocuments(patientId, caseId), payload);
+  const upload = useUploadCaseDocument(patientId, caseId);
+  const remove = useDeleteCaseDocument(patientId, caseId);
+  const download = useCaseDocumentUrl(patientId, caseId);
+
+  const openUpload = (): void => {
+    upload.reset();
+    setUploadOpen(true);
   };
 
-  const upload = useMutation({
-    mutationFn: async () => {
-      const body = new FormData();
-      if (file) body.append('caseUploadFile', file);
-      body.append('caseUploadCategory', category);
-      return (await api.post<CaseDocumentsPayload>(base, body)).data;
-    },
-    onSuccess: async (payload) => {
+  const closeUpload = (): void => {
+    upload.reset();
+    setUploadOpen(false);
+  };
+
+  const submitUpload = (): void => upload.mutate({ file, category }, {
+    onSuccess: () => {
       setUploadOpen(false);
       setFile(null);
       setCategory('');
-      setError('');
-      await refresh(payload);
     },
-    onError: (reason: unknown) => setError(axiosMessageOr(reason, t('kit.request_failed.save'))),
-  });
-
-  const remove = useMutation({
-    mutationFn: async (id: string) => (await api.delete<CaseDocumentsPayload>(`${base}/${encodeURIComponent(id)}`)).data,
-    onSuccess: async (payload) => {
-      setDeleting(null);
-      setError('');
-      await refresh(payload);
-    },
-    onError: (reason: unknown) => setError(axiosMessageOr(reason, t('kit.request_failed.save'))),
-  });
-
-  const download = useMutation({
-    mutationFn: async (id: string) => (await api.get<{ url: string }>(`${base}/${encodeURIComponent(id)}/url`)).data,
-    onSuccess: (payload) => {
-      window.location.assign(payload.url);
-    },
-    onError: (reason: unknown) => setError(axiosMessageOr(reason, t('kit.request_failed.save'))),
   });
 
   if (patientId === '' || caseId === '') {
@@ -184,7 +138,7 @@ export function CaseDocumentsPage(): ReactNode {
             type="button"
             aria-label={t('physio.patients_case_documents_page.download_file_name', { file_name: document.file_name })}
             title={t('physio.patients_case_documents_page.download')}
-            onClick={() => download.mutate(document.id)}
+            onClick={() => download.mutate(document.id, { onSuccess: (url) => window.location.assign(url) })}
             icon={<Icon icon={DownloadIcon} />}
           >{t('physio.patients_case_documents_page.download')}</Button>
           {!data.closed ? (
@@ -214,7 +168,7 @@ export function CaseDocumentsPage(): ReactNode {
           subtitle={t('physio.patients_case_documents_page.files_attached_to_value', { value: data.title || 'this case' })}
           actions={
             !data.closed && !uploadOpen ? (
-              <Button variant="secondary" type="button" onClick={() => { setError(''); setUploadOpen(true); }} icon={<Icon icon={UploadIcon} />}>{t('physio.patients_case_documents_page.upload_doc')}</Button>
+              <Button variant="secondary" type="button" onClick={openUpload} icon={<Icon icon={UploadIcon} />}>{t('physio.patients_case_documents_page.upload_doc')}</Button>
             ) : undefined
           }
         />
@@ -223,13 +177,11 @@ export function CaseDocumentsPage(): ReactNode {
           <Alert tone="warning" title={t('physio.patients_case_documents_page.case_closed')}>{t('physio.patients_case_documents_page.data_is_read_only_use_reopen_case_to_make')}</Alert>
         ) : null}
 
-        {error !== '' ? <Alert tone="danger">{error}</Alert> : null}
-
         {uploadOpen ? (
           <Card title={t('physio.patients_case_documents_page.upload_document')}>
             <Stack gap="4">
               <Grid>
-                <Field id="case-upload-file" label={t('physio.patients_case_documents_page.file')} required hint={t('physio.patients_case_documents_page.pdf_jpg_png_max_20_mb')}>
+                <Field id="case-upload-file" label={t('physio.patients_case_documents_page.file')} required hint={t('physio.patients_case_documents_page.pdf_jpg_png_max_20_mb')} error={upload.fieldErrors.caseUploadFile}>
                   <Input
                     id="case-upload-file"
                     type="file"
@@ -237,7 +189,7 @@ export function CaseDocumentsPage(): ReactNode {
                     onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                   />
                 </Field>
-                <Field id="case-upload-category" label={t('physio.patients_case_documents_page.category')}>
+                <Field id="case-upload-category" label={t('physio.patients_case_documents_page.category')} error={upload.fieldErrors.caseUploadCategory}>
                   <Select id="case-upload-category" value={category} onChange={(event) => setCategory(event.target.value)}>
                     <option value="">{t('physio.patients_case_documents_page.select')}</option>
                     {CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
@@ -245,8 +197,8 @@ export function CaseDocumentsPage(): ReactNode {
                 </Field>
               </Grid>
               <Cluster>
-                <Button variant="ghost" type="button" onClick={() => { setUploadOpen(false); setError(''); }}>{t('physio.patients_case_documents_page.cancel')}</Button>
-                <Button variant="primary" type="button" disabled={upload.isPending} onClick={() => upload.mutate()} busy={upload.isPending} busyLabel={t('physio.patients_case_documents_page.uploading')}>{t('physio.patients_case_documents_page.upload')}</Button>
+                <Button variant="ghost" type="button" disabled={upload.isPending} onClick={closeUpload}>{t('physio.patients_case_documents_page.cancel')}</Button>
+                <Button variant="primary" type="button" disabled={upload.isPending} onClick={submitUpload} busy={upload.isPending} busyLabel={t('physio.patients_case_documents_page.uploading')}>{t('physio.patients_case_documents_page.upload')}</Button>
               </Cluster>
             </Stack>
           </Card>
@@ -266,7 +218,7 @@ export function CaseDocumentsPage(): ReactNode {
         open={deleting !== null}
         locked={remove.isPending}
         onClose={() => setDeleting(null)}
-        onConfirm={() => { if (deleting) remove.mutate(deleting.id); }}
+        onConfirm={() => { if (deleting) remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) }); }}
         confirmLabel={t('physio.patients_case_documents_page.delete')}
         busy={remove.isPending}
         busyLabel={t('physio.patients_case_documents_page.deleting')}

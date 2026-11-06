@@ -65,10 +65,11 @@ it('opens and removes an archived brief, for its own therapist only', function (
 
     $this->actingAs($owner)->getJson($url)
         ->assertOk()
+        ->assertJsonStructure(['data' => ['id', 'when', 'can_delete', 'sections' => [['heading', 'body', 'lines']]]])
         ->assertJsonPath('data.can_delete', true)
         ->assertJsonPath('data.sections.0.heading', 'Summary');
 
-    $this->deleteJson($url)->assertOk()->assertJsonPath('deleted', true);
+    $this->deleteJson($url)->assertOk()->assertJsonPath('data.deleted', true);
     expect($brief->fresh()->status)->toBe(CaseAgentBriefStatus::Discarded);
 });
 
@@ -131,7 +132,12 @@ it('counts the session exercises that have no dose', function (): void {
     $this->actingAs($owner)
         ->getJson('/api/physio/patients/'.parityEncoded((int) $patient->id).'/cases/'.parityEncoded((int) $case->id).'/sessions/'.parityEncoded((int) $session->id))
         ->assertOk()
-        ->assertJsonPath('exercises_without_dose', 1);
+        ->assertJsonStructure(['data' => [
+            'id', 'date', 'date_label', 'duration', 'pain_before', 'pain_after', 'progression', 'notes', 'feedback',
+            'treatment', 'closed', 'exercises_without_dose', 'exercises' => [['id', 'name', 'sets', 'reps', 'notes']],
+            'templates', 'payment' => ['total', 'count'],
+        ]])
+        ->assertJsonPath('data.exercises_without_dose', 1);
 });
 
 it('serves the case type-ahead lists to therapists only', function (): void {
@@ -140,7 +146,10 @@ it('serves the case type-ahead lists to therapists only', function (): void {
     $this->getJson('/api/physio/case-suggestions')->assertUnauthorized();
     $this->actingAs($patient->user)->getJson('/api/physio/case-suggestions')->assertForbidden();
 
-    $data = $this->actingAs($owner)->getJson('/api/physio/case-suggestions')->assertOk()->json('data');
+    $data = $this->actingAs($owner)->getJson('/api/physio/case-suggestions')
+        ->assertOk()
+        ->assertJsonStructure(['data' => ['titles', 'causes', 'injury_types']])
+        ->json('data');
     expect($data['titles'])->not->toBeEmpty()
         ->and($data['causes'])->not->toBeEmpty()
         ->and($data['injury_types'])->not->toBeEmpty();
@@ -162,7 +171,7 @@ it('saves the sleep pattern, validates it and refuses another therapist', functi
 
     $this->getJson('/api/physio/patients/'.parityEncoded((int) $patient->id).'/medical-history')
         ->assertOk()
-        ->assertJsonPath('sleep_pattern', 'Wakes twice a night');
+        ->assertJsonPath('data.sleep_pattern', 'Wakes twice a night');
 });
 
 it('resends a declined reports access request and refuses every other case', function (): void {
@@ -171,16 +180,16 @@ it('resends a declined reports access request and refuses every other case', fun
     $url = '/api/physio/patients/'.parityEncoded((int) $patient->id).'/reports-access/resend';
 
     $patient->forceFill(['reports_access_status' => PatientReportsAccessStatus::Pending->value])->save();
-    $this->actingAs($owner)->postJson($url)->assertUnprocessable();
+    $this->actingAs($owner)->postJson($url)->assertUnprocessable()->assertJsonValidationErrors(['reports_access']);
 
     $this->actingAs(parityOutsider())->postJson($url)->assertNotFound();
 
     $patient->forceFill(['reports_access_status' => PatientReportsAccessStatus::Declined->value])->save();
     $this->actingAs($owner)->getJson('/api/physio/patients/'.parityEncoded((int) $patient->id).'/subjective')
         ->assertOk()
-        ->assertJsonPath('reports_access.label', 'Declined')
-        ->assertJsonPath('reports_access.can_resend', true);
+        ->assertJsonPath('data.reports_access.label', 'Declined')
+        ->assertJsonPath('data.reports_access.can_resend', true);
 
-    $this->postJson($url)->assertOk()->assertJsonPath('sent', true);
+    $this->postJson($url)->assertOk()->assertJsonPath('data.sent', true);
     expect($patient->fresh()->reports_access_status)->toBe(PatientReportsAccessStatus::Pending);
 });

@@ -29,7 +29,7 @@ These are defects, not style preferences. All are confirmed in the code and list
 | Step | What happens | Why in this order |
 |---|---|---|
 | 0 ✅ | Baseline and test harness | Almost no page had a UI test |
-| 1 | Fix defects using the existing kit | Users benefit now, and no design decisions are needed |
+| 1 ✅ | Fix defects using the existing kit | Users benefit now, and no design decisions are needed |
 | 2 | Tokens and theme | Everything else inherits from them |
 | 3–4 | Upgrade the kit, then add the missing patterns | One change fixes many pages |
 | 5 | Shell and navigation | Shared by every panel page |
@@ -113,14 +113,14 @@ Counts are from the working tree at audit time, so treat them as measured but mo
 
 | # | Defect | Where | Effect | Fix in |
 |---|---|---|---|---|
-| 1 | **No selected state** on calendar view, AM/PM, appointment type and location. They are `variant="secondary"` with `aria-selected` or `aria-checked`, and `ui/button` has no matching style. | [AppointmentsPage.tsx](../../../resources/js/spa/pages/physio/AppointmentsPage.tsx) lines ~399, 506, 520, 524 | User can't see the current choice | Phase 1 |
-| 2 | **Failed load looked like empty data.** Mostly fixed while this audit ran: `ErrorState` now appears on 58 page modules, and `QueryErrorStateGuardTest` was added. `admin/SubscriptionPlans` and `admin/PlanDetails` still render no `ErrorState`. | Those 2 pages | Confirm whether they need one or the guard exempts them | Phase 1 |
-| 3 | **Stats show `0` or `—` while loading.** Only AiUsage (all) and Analytics (some) pass `loading` to `StatCard`. | 13 of 15 pages using `StatCard` | Zero patients, for a moment, is a real-looking number | Phase 1 |
+| 1 | **No selected state** on calendar view, AM/PM, appointment type and location. They are `variant="secondary"` with `aria-selected` or `aria-checked`, and `ui/button` has no matching style. | [AppointmentsPage.tsx](../../../resources/js/spa/pages/physio/AppointmentsPage.tsx) lines ~399, 506, 520, 524 | User can't see the current choice. Narrower than first reported: by the time of the fix, AM/PM, location and type already changed colour, and only the Month/Week/Day tabs showed nothing | Phase 1 ✅ |
+| 2 | **Failed load looked like empty data.** Mostly fixed while this audit ran: `ErrorState` now appears on 58 page modules, and `QueryErrorStateGuardTest` was added. `admin/SubscriptionPlans` and `admin/PlanDetails` did not, and both had real bugs: a failed list showed "No subscription plans yet", and any error on a plan showed "Plan not found". The guard could not see them because it only looks for a direct `useQuery(`. | Those 2 pages | Confirm whether they need one or the guard exempts them | Phase 1 ✅ |
+| 3 | **Stats show `0` or `—` while loading.** Only AiUsage (all) and Analytics (some) pass `loading` to `StatCard`. | 11 pages. The plan first said 13 of 15: patient Case, patient Home and admin Dashboard only draw their cards once the data exists, and Analytics has its own skeleton cards | Zero patients, for a moment, is a real-looking number | Phase 1 ✅ |
 | 4 | **Status colours fail AA.** White on `--success` is 3.44:1, on `--warning` 3.19:1. `text-success` and `text-warning` have the same problem as text. `Badge` uses them at `text-xs`. | `tokens.css`, `ui/badge.tsx`, `StatCard` | Hard to read, and the contrast guard doesn't catch it | Phase 2 |
 | 5 | **Refetching is invisible.** The rules require `TableOverlay`, but no page uses it. `DataTable` only shows a skeleton when there are no rows, so changing filter or page gives no feedback. | All 29 `DataTable` pages | Looks frozen on slow connections | Phase 3 |
-| 6 | **Physio pages with no page title.** Dashboard, Analysis, Income Statement and Appointments never call `usePageMeta`. | 4 pages | Browser tab says only "TheraLink". The header crumb says "Physio", or is hidden on Appointments | Phase 1 |
+| 6 | **Physio pages with no page title.** Dashboard, Analysis, Income Statement and Appointments never call `usePageMeta`. | 4 pages | Browser tab says only "TheraLink". The header crumb says "Physio", or is hidden on Appointments | Phase 1 ✅ |
 | 7 | **The patient record changes shape.** `CaseDetailPage` builds its own 3-tab row, so History, Intake and Visits disappear. The other record pages use `PatientRecordNav`. | `CaseDetailPage.tsx` | Navigation appears to break when opening a case | Phase 7 |
-| 8 | **Link wrapped around a button.** | `BlogPostForm.tsx` ~line 273 | Invalid nesting and a double tab stop | Phase 1 |
+| 8 | **Link wrapped around a button.** | `BlogPostForm.tsx`, and 8 more places in `BlogPosts`, `BlogCategories`, `SubscriptionPlans`, `Storage` | Invalid nesting and a double tab stop | Phase 1 ✅ |
 | 9 | **Filter rows misalign.** `FilterSelect` stacks a label above itself when given one, and `Toolbar` centres its row, so labelled filters sit lower than the search box. | physio Exercises, physio Patients, admin Exercises | Uneven rows | Phase 3 |
 | 10 | **Header and page content don't line up.** The header uses `px-4 md:px-6`, the body `p-3 sm:p-4`. | `AppShell.tsx` | Left edges differ on every panel page | Phase 5 |
 | 11 | **Dead guard.** `InlineStylesGuardTest` scans `resources/views`, which no longer exists. | 17 `style=` props remain in Analytics, Storage and Appointments | Inline styles are unprotected | Phase 8 |
@@ -356,7 +356,9 @@ The i18n JSON the tests read is generated, and root-owned files in it stop a hos
 - The profile's case form posts `{ caseForm }` with error keys like `caseForm.title`; the case page prefixes keys per form (`sessionForm_*`, `caseEdit_*`).
 - Search-then-create in physio Patients posts the whole form twice (search, then create or link).
 
-### Phase 1 — Fix defects with the existing kit
+### Phase 1 — Fix defects with the existing kit ✅
+
+**Status.** Done on 2026-11-06. See [Result](#phase-1-result) at the end of this phase.
 
 **Objective.** Fix what is wrong now, without waiting for the redesign.
 
@@ -367,11 +369,11 @@ The i18n JSON the tests read is generated, and root-owned files in it stop a hos
 **Pages affected.** Appointments, SubscriptionPlans, PlanDetails, the 13 stat pages, 4 page-meta pages, BlogPostForm.
 
 **Steps.**
-1. **Selected states:** use `SegmentedControl` for calendar view, AM/PM, type and location in AppointmentsPage. Keep every handler and value. Then AppointmentsChainPage and PatientProfilePage export scope.
-2. **Failure states:** check `SubscriptionPlans` and `PlanDetails` against `QueryErrorStateGuardTest`, and add `ErrorState` if they need it.
-3. **Stat loading:** pass `loading={query.isPending}` to `StatCard`.
-4. **Page meta:** add `usePageMeta` to the 4 physio pages.
-5. **Nesting:** replace the wrapped link with `ButtonLink`.
+1. ✅ **Selected states:** `SegmentedControl` for calendar view, AM/PM, type and location in AppointmentsPage, then the same for AppointmentsChainPage and the PatientProfilePage export scope. Every handler and value is kept.
+2. ✅ **Failure states:** `SubscriptionPlans` and `PlanDetails` now show a retryable `ErrorState`.
+3. ✅ **Stat loading:** `loading={query.isPending}` on the 11 pages that needed it.
+4. ✅ **Page meta:** `usePageMeta` on the 4 physio pages.
+5. ✅ **Nesting:** every link that wrapped a button now uses `ButtonLink` (9 places in 5 files).
 
 **Depends on.** Phase 0, steps 1 and 2.
 
@@ -380,6 +382,40 @@ The i18n JSON the tests read is generated, and root-owned files in it stop a hos
 **Expected outcome.** Selections are visible and loading never looks like zero.
 
 **Verification.** Vitest for each toggle. Human check of the appointment form.
+
+<a id="phase-1-result"></a>
+#### Phase 1 result
+
+**What changed.**
+
+| Defect | Change | Files |
+|---|---|---|
+| 1 Selected state | Month/Week/Day, AM/PM, location and appointment type are `SegmentedControl`s (radio items with `aria-checked` and a filled selected segment). Choosing Private still clears the clinic location | `physio/AppointmentsPage.tsx`, `physio/patients/AppointmentsChainPage.tsx`, `physio/patients/PatientProfilePage.tsx` (export scope) |
+| 2 Failure states | `SubscriptionPlans`: `ErrorState` on a failed load, and the empty states only when the load succeeded. `PlanDetails`: "Plan not found" only for a 404 or a missing id, `ErrorState` with retry for anything else | `admin/SubscriptionPlans.tsx`, `admin/PlanDetails.tsx` |
+| 3 Stat loading | Cards show a skeleton until the query has an answer | Billing, Exercises, Patients, Therapists, Storage, admin ExerciseDetails, TherapistDetails (header and activity cards), physio Dashboard, Analysis, Income statement |
+| 6 Page titles | `usePageMeta` with existing keys, plus one new key (`physio.dashboard_page.dashboard`) | physio `DashboardPage`, `AnalysisPage`, `IncomeStatementPage`, `AppointmentsPage` |
+| 8 Nesting | `ButtonLink` replaces `<PanelLink><Button>` | `BlogPostForm`, `BlogPosts` (2), `BlogCategories` (3), `SubscriptionPlans` (2), `Storage` |
+
+New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.appointments_page.month`, `week`, `day`, `am_or_pm`. The Month/Week/Day labels were built in code from English words before; they are translated now.
+
+**Where the findings differed from the plan.**
+- **Defect 1 was smaller.** Only the Month/Week/Day tabs showed nothing. The others already changed colour, so this part is mostly consistency and keyboard behaviour (arrow keys) rather than a visible fix.
+- **Defect 3 was 11 pages, not 13.** Patient Case, patient Home and admin Dashboard only draw their cards once data exists, and Analytics has its own skeleton cards. Admin Dashboard was changed first and reverted when the cards turned out to be in a child component with no query in scope.
+- **Defect 8 was 9 places, not 1.** All fixed.
+- **Defect 2 was a real bug on both pages**, and `QueryErrorStateGuardTest` cannot catch this kind (it looks for a direct `useQuery(`). Phase 8 should extend it to hook-based pages.
+- **One behaviour change, on purpose.** Clicking the already-selected calendar view or AM/PM no longer repeats the action. Before, each click on a calendar view sent `POST /physio/calendar/view` again.
+- **Left alone.** The accept-request choice buttons in the Appointments booking-requests dialog are still colour-toggled buttons (`aria-pressed`). They have no fixed option list, so they fit the `ChoiceGroup` in Phase 4.
+
+**Tests.** 14 new tests in 6 files: [DashboardPage.test.tsx](../../../resources/js/spa/pages/physio/DashboardPage.test.tsx) (title, loading cards, failure), [pageTitles.test.tsx](../../../resources/js/spa/pages/physio/pageTitles.test.tsx) (analysis, income), [SubscriptionPlans.test.tsx](../../../resources/js/spa/pages/admin/SubscriptionPlans.test.tsx) (failed list, empty list, one link for view mode, plan not found vs failed, missing id), [Therapists.test.tsx](../../../resources/js/spa/pages/admin/Therapists.test.tsx) (loading cards), and two more in [AppointmentsPage.test.tsx](../../../resources/js/spa/pages/physio/AppointmentsPage.test.tsx) (selected states and what they send, page title). Two Phase 0 tests changed because the role did: the calendar view is now a radio, not a tab, and the export scope is a radio, not a button. Their assertions got stricter, not looser (they now check which one is selected).
+
+**Verification.**
+- tsc clean, Oxlint 0 errors, `hardcoded_strings` and `hardcoded_props` at 0.
+- The whole SPA suite passes: 38 files, 266 tests.
+- The architecture guards and the language parity tests pass, except `ApiContractGuardTest`. That one belongs to the [other session](#81-work-already-in-progress)'s API-hook migration: its baseline still lists files that session has since migrated, so it needs lowering there.
+- **Not done:** the plan's human check of the appointment form. The segmented controls are written and tested for behaviour, but nobody has looked at them rendered (rule 10). Please check Month/Week/Day and the booking form on the Appointments page at phone and desktop width.
+- **Not done:** I did not run the new tests against the old code. The working tree is shared with a session that commits everything it sees, so a temporary revert could have been committed. The tests assert the former defects by construction (a skeleton instead of `0`, an alert instead of "no plans", a link with no button inside), but that is an argument, not a measurement.
+
+**Coordination note.** The other session rewrote two files after my edits (`PatientProfilePage.tsx` and `Billing.tsx`), and one of my changes was lost each time. I reapplied both and re-verified every Phase 1 edit at the end. If a later phase edits a page the other session is migrating, check that the change is still there before relying on it.
 
 ### Phase 2 — Tokens and theme
 

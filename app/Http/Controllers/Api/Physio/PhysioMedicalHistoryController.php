@@ -39,7 +39,9 @@ use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Storage\Models\FileUsage;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
-use Carbon\CarbonInterface;
+use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\Physio\Cases\DocumentUrlResource;
+use App\Http\Resources\Physio\PatientRecord\MedicalHistoryResource;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,7 +51,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Physio medical history (F9). Field names are kept stable for the React form.
- * Record ids in the JSON are EncryptedIds.
+ * Record ids in the JSON are EncryptedIds. Writes answer `{data: {id}}`, `{data: {updated: true}}`
+ * or `{data: {deleted: true}}`; the page refetches the history.
  */
 final class PhysioMedicalHistoryController
 {
@@ -70,7 +73,14 @@ final class PhysioMedicalHistoryController
         $record = $this->patient($patient);
         $userId = (int) $record->user_id;
 
-        return response()->json($this->payload($record, $userId));
+        return (new MedicalHistoryResource(
+            $record,
+            history: $this->history->listForPatient($userId),
+            rehab: $this->rehab->listForPatient($userId),
+            surgical: $this->surgical->listForPatient($userId),
+            medications: $this->medications->listForPatient($userId),
+            documents: $this->documents->listForPatientAndTherapist($userId, (int) auth()->id()),
+        ))->response();
     }
 
     public function storeChronic(Request $request, string $patient): JsonResponse
@@ -82,7 +92,7 @@ final class PhysioMedicalHistoryController
             StoreMedicalHistoryRecordRules::messages(),
         );
 
-        $this->createHistory(new CreateMedicalHistoryData(
+        $created = $this->createHistory(new CreateMedicalHistoryData(
             patientUserId: (int) $record->user_id,
             chronicDisease: trim((string) $data['form_chronic_disease']),
             allergies: null,
@@ -90,7 +100,7 @@ final class PhysioMedicalHistoryController
             notes: $this->emptyToNull($data['form_chronic_notes'] ?? null),
         ), 'form_chronic_disease');
 
-        return $this->show($patient);
+        return MutationResultResource::created((int) $created->id);
     }
 
     public function updateChronic(Request $request, string $patient, string $entry): JsonResponse
@@ -110,7 +120,7 @@ final class PhysioMedicalHistoryController
             notes: $this->emptyToNull($data['editForm_chronic_notes'] ?? null),
         ), 'editForm_chronic_disease');
 
-        return $this->show($patient);
+        return MutationResultResource::updated();
     }
 
     public function destroyChronic(string $patient, string $entry): JsonResponse
@@ -118,7 +128,7 @@ final class PhysioMedicalHistoryController
         $record = $this->patient($patient, true);
         $this->history->delete($this->ownedHistory($record, $entry, true));
 
-        return $this->show($patient);
+        return MutationResultResource::deleted();
     }
 
     public function storeAllergy(Request $request, string $patient): JsonResponse
@@ -130,7 +140,7 @@ final class PhysioMedicalHistoryController
             StoreMedicalHistoryRecordRules::messages(),
         );
 
-        $this->createHistory(new CreateMedicalHistoryData(
+        $created = $this->createHistory(new CreateMedicalHistoryData(
             patientUserId: (int) $record->user_id,
             chronicDisease: null,
             allergies: trim((string) $data['form_allergies']),
@@ -138,7 +148,7 @@ final class PhysioMedicalHistoryController
             notes: $this->emptyToNull($data['form_allergy_notes'] ?? null),
         ), 'form_allergies');
 
-        return $this->show($patient);
+        return MutationResultResource::created((int) $created->id);
     }
 
     public function updateAllergy(Request $request, string $patient, string $entry): JsonResponse
@@ -158,7 +168,7 @@ final class PhysioMedicalHistoryController
             notes: $this->emptyToNull($data['editForm_allergy_notes'] ?? null),
         ), 'editForm_allergies');
 
-        return $this->show($patient);
+        return MutationResultResource::updated();
     }
 
     public function destroyAllergy(string $patient, string $entry): JsonResponse
@@ -166,7 +176,7 @@ final class PhysioMedicalHistoryController
         $record = $this->patient($patient, true);
         $this->history->delete($this->ownedHistory($record, $entry, false));
 
-        return $this->show($patient);
+        return MutationResultResource::deleted();
     }
 
     public function storeRehab(Request $request, string $patient): JsonResponse
@@ -179,7 +189,7 @@ final class PhysioMedicalHistoryController
         );
 
         try {
-            $this->rehab->create(new CreateRehabilitationData(
+            $created = $this->rehab->create(new CreateRehabilitationData(
                 patientUserId: (int) $record->user_id,
                 condition: trim((string) $data['form_condition']),
                 treatmentType: $this->emptyToNull($data['form_treatment_type'] ?? null),
@@ -191,7 +201,7 @@ final class PhysioMedicalHistoryController
             throw ValidationException::withMessages(['form_condition' => $exception->getMessage()]);
         }
 
-        return $this->show($patient);
+        return MutationResultResource::created((int) $created->id);
     }
 
     public function updateRehab(Request $request, string $patient, string $entry): JsonResponse
@@ -219,7 +229,7 @@ final class PhysioMedicalHistoryController
             throw ValidationException::withMessages(['editForm_condition' => $exception->getMessage()]);
         }
 
-        return $this->show($patient);
+        return MutationResultResource::updated();
     }
 
     public function destroyRehab(string $patient, string $entry): JsonResponse
@@ -229,7 +239,7 @@ final class PhysioMedicalHistoryController
         abort_unless($row instanceof PreviousRehabilation, 404);
         $this->rehab->delete($row);
 
-        return $this->show($patient);
+        return MutationResultResource::deleted();
     }
 
     public function storeSurgical(Request $request, string $patient): JsonResponse
@@ -242,7 +252,7 @@ final class PhysioMedicalHistoryController
         );
 
         try {
-            $this->surgical->create(new CreateSurgicalHistoryData(
+            $created = $this->surgical->create(new CreateSurgicalHistoryData(
                 patientUserId: (int) $record->user_id,
                 surgeryName: trim((string) $data['form_surgery_name']),
                 surgeryDate: $this->emptyToNull($data['form_surgery_date'] ?? null),
@@ -254,7 +264,7 @@ final class PhysioMedicalHistoryController
             throw ValidationException::withMessages(['form_surgery_name' => $exception->getMessage()]);
         }
 
-        return $this->show($patient);
+        return MutationResultResource::created((int) $created->id);
     }
 
     public function updateSurgical(Request $request, string $patient, string $entry): JsonResponse
@@ -282,7 +292,7 @@ final class PhysioMedicalHistoryController
             throw ValidationException::withMessages(['editForm_surgery_name' => $exception->getMessage()]);
         }
 
-        return $this->show($patient);
+        return MutationResultResource::updated();
     }
 
     public function destroySurgical(string $patient, string $entry): JsonResponse
@@ -292,7 +302,7 @@ final class PhysioMedicalHistoryController
         abort_unless($row instanceof SurgicalHistory, 404);
         $this->surgical->delete($row);
 
-        return $this->show($patient);
+        return MutationResultResource::deleted();
     }
 
     public function storeMedication(Request $request, string $patient): JsonResponse
@@ -305,7 +315,7 @@ final class PhysioMedicalHistoryController
         );
 
         try {
-            $this->medications->create(new CreateMedicationData(
+            $created = $this->medications->create(new CreateMedicationData(
                 patientUserId: (int) $record->user_id,
                 medicationName: trim((string) $data['medForm_name']),
                 dosage: $this->emptyToNull($data['medForm_dosage'] ?? null),
@@ -317,7 +327,7 @@ final class PhysioMedicalHistoryController
             throw ValidationException::withMessages(['medForm_end_date' => $exception->getMessage()]);
         }
 
-        return $this->show($patient);
+        return MutationResultResource::created((int) $created->id);
     }
 
     public function updateMedication(Request $request, string $patient, string $entry): JsonResponse
@@ -345,7 +355,7 @@ final class PhysioMedicalHistoryController
             throw ValidationException::withMessages(['medEditForm_end_date' => $exception->getMessage()]);
         }
 
-        return $this->show($patient);
+        return MutationResultResource::updated();
     }
 
     public function destroyMedication(string $patient, string $entry): JsonResponse
@@ -355,7 +365,7 @@ final class PhysioMedicalHistoryController
         abort_unless($row instanceof MedicationHistory, 404);
         $this->medications->delete($row);
 
-        return $this->show($patient);
+        return MutationResultResource::deleted();
     }
 
     public function storeDocument(Request $request, string $patient): JsonResponse
@@ -373,7 +383,7 @@ final class PhysioMedicalHistoryController
         abort_unless($file instanceof UploadedFile, 422);
 
         try {
-            $this->uploadDocument->execute(
+            $created = $this->uploadDocument->execute(
                 file: $file,
                 therapistProfileId: (int) $profile->id,
                 patientId: (int) $record->id,
@@ -384,7 +394,7 @@ final class PhysioMedicalHistoryController
             throw ValidationException::withMessages(['uploadFile' => $exception->getMessage()]);
         }
 
-        return $this->show($patient);
+        return MutationResultResource::created((int) $created->id);
     }
 
     public function updateDocument(Request $request, string $patient, string $document): JsonResponse
@@ -404,7 +414,7 @@ final class PhysioMedicalHistoryController
             category: filled($data['editCategory'] ?? null) ? (string) $data['editCategory'] : null,
         );
 
-        return $this->show($patient);
+        return MutationResultResource::updated();
     }
 
     public function destroyDocument(string $patient, string $document): JsonResponse
@@ -415,7 +425,7 @@ final class PhysioMedicalHistoryController
         abort_if($profile === null, 403);
         $this->deleteDocument->execute((int) $row->id, (int) $profile->id);
 
-        return $this->show($patient);
+        return MutationResultResource::deleted();
     }
 
     public function documentUrl(string $patient, string $document): JsonResponse
@@ -423,78 +433,7 @@ final class PhysioMedicalHistoryController
         $record = $this->patient($patient);
         $row = $this->ownedDocument($record, $document);
 
-        return response()->json([
-            'url' => $this->documents->temporaryDownloadUrl($row),
-        ]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function payload(Patient $patient, int $userId): array
-    {
-        $history = $this->history->listForPatient($userId);
-
-        return [
-            'name' => $patient->fullName(),
-            'sleep_pattern' => $patient->sleep_pattern,
-            'categories' => PatientDocumentRecordRules::CATEGORIES,
-            'chronic' => $history
-                ->filter(static fn (MedicalHistory $row): bool => filled($row->chronic_disease))
-                ->map(fn (MedicalHistory $row): array => [
-                    'id' => EncryptedId::encode((int) $row->id),
-                    'name' => (string) $row->chronic_disease,
-                    'since' => $this->date($row->since),
-                    'since_label' => $this->label($row->since),
-                    'notes' => $row->notes,
-                ])->values()->all(),
-            'allergies' => $history
-                ->filter(static fn (MedicalHistory $row): bool => filled($row->allergies))
-                ->map(fn (MedicalHistory $row): array => [
-                    'id' => EncryptedId::encode((int) $row->id),
-                    'name' => (string) $row->allergies,
-                    'since' => $this->date($row->since),
-                    'since_label' => $this->label($row->since),
-                    'notes' => $row->notes,
-                ])->values()->all(),
-            'rehab' => $this->rehab->listForPatient($userId)->map(static fn (PreviousRehabilation $row): array => [
-                'id' => EncryptedId::encode((int) $row->id),
-                'condition' => (string) $row->condition,
-                'treatment_type' => $row->treatment_type,
-                'duration' => $row->duration,
-                'clinic' => $row->clinic,
-                'notes' => $row->notes,
-            ])->values()->all(),
-            'surgical' => $this->surgical->listForPatient($userId)->map(fn (SurgicalHistory $row): array => [
-                'id' => EncryptedId::encode((int) $row->id),
-                'name' => (string) $row->surgery_name,
-                'date' => $this->date($row->surgery_date),
-                'date_label' => $this->label($row->surgery_date),
-                'hospital' => $row->hospital,
-                'surgeon' => $row->surgeon,
-                'notes' => $row->notes,
-            ])->values()->all(),
-            'medications' => $this->medications->listForPatient($userId)->map(fn (MedicationHistory $row): array => [
-                'id' => EncryptedId::encode((int) $row->id),
-                'name' => (string) $row->medicationm_name,
-                'dosage' => $row->dosage,
-                'frequency' => $row->frequency,
-                'start_date' => $this->date($row->start_date),
-                'end_date' => $this->date($row->end_date),
-                'start_label' => $this->label($row->start_date),
-                'end_label' => $this->label($row->end_date),
-            ])->values()->all(),
-            'documents' => $this->documents->listForPatientAndTherapist($userId, (int) auth()->id())
-                ->map(static fn (PatientDocument $row): array => [
-                    'id' => EncryptedId::encode((int) $row->id),
-                    'file_name' => (string) $row->file_name,
-                    'stem' => pathinfo((string) $row->file_name, PATHINFO_FILENAME),
-                    'category' => $row->category,
-                    'file_type' => $row->file_type,
-                    'size' => $row->displayFileSize(),
-                    'date' => $row->created_at?->format('M d, Y'),
-                ])->values()->all(),
-        ];
+        return (new DocumentUrlResource($this->documents->temporaryDownloadUrl($row)))->response();
     }
 
     private function patient(string $encrypted, bool $update = false): Patient
@@ -534,10 +473,10 @@ final class PhysioMedicalHistoryController
         return $row;
     }
 
-    private function createHistory(CreateMedicalHistoryData $data, string $field): void
+    private function createHistory(CreateMedicalHistoryData $data, string $field): MedicalHistory
     {
         try {
-            $this->history->create($data);
+            return $this->history->create($data);
         } catch (ClinicalHistoryRequiredFieldException $exception) {
             throw ValidationException::withMessages([$field => $exception->getMessage()]);
         }
@@ -579,15 +518,5 @@ final class PhysioMedicalHistoryController
         $trimmed = trim($value);
 
         return $trimmed === '' ? null : $trimmed;
-    }
-
-    private function date(mixed $value): ?string
-    {
-        return $value instanceof CarbonInterface ? $value->format('Y-m-d') : null;
-    }
-
-    private function label(mixed $value): ?string
-    {
-        return $value instanceof CarbonInterface ? $value->format('M d, Y') : null;
     }
 }

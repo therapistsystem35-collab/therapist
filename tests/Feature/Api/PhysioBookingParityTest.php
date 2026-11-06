@@ -42,9 +42,10 @@ it('shows and resets a patient\'s no-shows for their own therapist only', functi
     $this->actingAs($therapist)->getJson($url)
         ->assertOk()
         ->assertJsonPath('data.available', true)
-        ->assertJsonPath('data.strikes', 1);
+        ->assertJsonPath('data.strikes', 1)
+        ->assertJsonStructure(['data' => ['available', 'strikes']]);
 
-    $this->postJson($url.'/reset')->assertOk()->assertJsonPath('removed', 1);
+    $this->postJson($url.'/reset')->assertOk()->assertJsonPath('data.removed', 1);
     expect(BookingStrike::query()->count())->toBe(0);
 });
 
@@ -65,13 +66,13 @@ it('resets no-shows from a request row and never another therapist\'s', function
     $url = '/api/physio/booking-requests/'.rawurlencode(EncryptedId::encode((int) $request->id)).'/reset-strikes';
 
     [$other] = acceptSetUp();
-    $this->actingAs($other)->postJson($url)->assertOk()->assertJsonPath('removed', 0);
+    $this->actingAs($other)->postJson($url)->assertOk()->assertJsonPath('data.removed', 0);
     expect(BookingStrike::query()->count())->toBe(1);
 
     $row = $this->actingAs($therapist)->getJson('/api/physio/booking-requests')->assertOk()->json('data.rows.0');
     expect($row['strikes'])->toBe(1);
 
-    $this->postJson($url)->assertOk()->assertJsonPath('removed', 1);
+    $this->postJson($url)->assertOk()->assertJsonPath('data.removed', 1);
 });
 
 it('previews what a block runs into without saving it', function (): void {

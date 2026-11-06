@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { DescriptionList } from '@/components/common/DescriptionList';
@@ -9,22 +8,15 @@ import { Cluster, Stack } from '@/components/common/layout/layout';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { Text } from '@/components/common/Text';
 import { t } from '@/lib/i18n/t';
-import { api } from '../../../lib/api/client';
-import { axiosMessage } from '../../../lib/api/errors';
-import { queryKeys } from '../../../lib/api/queryKeys';
-import { toast } from '../../../lib/toast/toast';
+import {
+  useCaseBriefDiff,
+  useCaseBriefEntry,
+  useRemoveBriefHistoryEntry,
+  type BriefHistoryItem,
+  type BriefSection,
+} from '../../../lib/api/physio/cases';
 
-type Section = { heading?: string; body?: string; lines?: string[] };
-export type BriefHistoryItem = { id: string; when: string; preview: string; canDelete: boolean };
-type HistoryEntry = { id: string; when: string; can_delete: boolean; sections: Section[] };
-type DiffRow = { path: string; kind: string; before: string | null; after: string | null };
-type DiffPayload = { has_snapshot: boolean; groups: Record<string, DiffRow[]> };
-
-function basePath(patientId: string, caseId: string): string {
-  return `/physio/patients/${encodeURIComponent(patientId)}/cases/${encodeURIComponent(caseId)}/brief`;
-}
-
-function SectionCards({ sections }: { sections: Section[] }) {
+function SectionCards({ sections }: { sections: BriefSection[] }) {
   return (
     <Stack gap="3">
       {sections.map((section, index) => (
@@ -39,10 +31,7 @@ function SectionCards({ sections }: { sections: Section[] }) {
 
 /** "Diff" tab: what changed in the case since the current brief was drafted. */
 export function BriefDiff({ patientId, caseId }: { patientId: string; caseId: string }) {
-  const diff = useQuery({
-    queryKey: queryKeys.physio.caseBriefDiff(patientId, caseId),
-    queryFn: async () => (await api.get<{ data: DiffPayload }>(`${basePath(patientId, caseId)}/diff`)).data.data,
-  });
+  const diff = useCaseBriefDiff(patientId, caseId);
 
   if (diff.isError && !diff.data) return <ErrorState size="compact" onRetry={() => void diff.refetch()} retrying={diff.isFetching} />;
   if (diff.isLoading || !diff.data) return <Text tone="muted">{t('physio.case_brief_history.comparing')}</Text>;
@@ -79,24 +68,15 @@ export function BriefDiff({ patientId, caseId }: { patientId: string; caseId: st
 
 /** "History" tab: open an older brief, or remove an archived one. */
 export function BriefHistory({ patientId, caseId, items }: { patientId: string; caseId: string; items: BriefHistoryItem[] }) {
-  const client = useQueryClient();
   const [openId, setOpenId] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const base = basePath(patientId, caseId);
-  const entry = useQuery({
-    queryKey: queryKeys.physio.caseBriefEntry(patientId, caseId, openId ?? ''),
-    enabled: openId !== null,
-    queryFn: async () => (await api.get<{ data: HistoryEntry }>(`${base}/history/${encodeURIComponent(openId ?? '')}`)).data.data,
-  });
-  const remove = useMutation({
-    mutationFn: async (id: string) => api.delete(`${base}/history/${encodeURIComponent(id)}`),
-    onSuccess: async () => {
+  const entry = useCaseBriefEntry(patientId, caseId, openId);
+  const remove = useRemoveBriefHistoryEntry(patientId, caseId);
+  const removeEntry = (id: string) => remove.mutate(id, {
+    onSuccess: () => {
       setRemoving(null);
       setOpenId(null);
-      toast({ title: t('physio.case_brief_history.removed'), status: 'success' });
-      await client.invalidateQueries({ queryKey: queryKeys.physio.caseBrief(patientId, caseId) });
     },
-    onError: (error) => toast({ title: axiosMessage(error), status: 'danger' }),
   });
 
   return (
@@ -146,7 +126,7 @@ export function BriefHistory({ patientId, caseId, items }: { patientId: string; 
         open={removing !== null}
         locked={remove.isPending}
         onClose={() => setRemoving(null)}
-        onConfirm={() => { if (removing) remove.mutate(removing); }}
+        onConfirm={() => { if (removing) removeEntry(removing); }}
         confirmLabel={t('physio.case_brief_history.remove')}
         busy={remove.isPending}
         busyLabel={t('physio.case_brief_history.removing')}

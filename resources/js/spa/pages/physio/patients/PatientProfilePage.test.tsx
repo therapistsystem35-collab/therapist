@@ -63,7 +63,7 @@ async function open(extra: Record<string, unknown> = {}, routes: Record<string, 
   const page = await renderPage(<PatientProfilePage />, {
     path: URL,
     routes: {
-      [PROFILE]: profile(extra),
+      [PROFILE]: { data: profile(extra) },
       'GET /physio/cases/suggestions': { titles: [], injury_types: [], causes: [] },
       ...routes,
     } as never,
@@ -214,7 +214,7 @@ describe('physio patient profile: more actions', () => {
 
   it('removes the patient only after DELETE is typed, and lists why when the server refuses', async () => {
     const page = await open();
-    page.api.on('POST /physio/patients/:id/unlink', reply(422, { reasons: ['Open case: Knee sprain', 'Unpaid balance'] }));
+    page.api.on('POST /physio/patients/:id/unlink', invalid({ reasons: ['Open case: Knee sprain', 'Unpaid balance'] }));
 
     await menu(page);
     await press(byRole(page.root, 'menuitem', 'Remove from list'));
@@ -244,8 +244,10 @@ describe('physio patient profile: schedule, export, documents', () => {
   it('books an appointment with the booking fields and the default clinic location', async () => {
     const page = await open({}, {
       'GET /physio/patients/:id/appointments': {
-        name: 'Ali Haddad', initials: 'AH', file_no: null, reminders_enabled: true,
-        locations: [{ id: 'L1', name: 'Hamra clinic' }], default_location_id: 'L1', durations: { '45': '45 min' }, types: { followup: 'Follow-up' },
+        data: {
+          name: 'Ali Haddad', initials: 'AH', file_no: null, reminders_enabled: true,
+          locations: [{ id: 'L1', name: 'Hamra clinic' }], default_location_id: 'L1', durations: { '45': '45 min' }, types: { followup: 'Follow-up' },
+        },
       },
       'POST /physio/patients/:id/appointments': {},
     });

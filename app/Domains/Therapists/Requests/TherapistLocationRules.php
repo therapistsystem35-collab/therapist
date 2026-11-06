@@ -40,6 +40,26 @@ final class TherapistLocationRules
     }
 
     /**
+     * The location form of the physio settings API (flat field names; a pin may come alone).
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function apiRules(): array
+    {
+        $rules = self::locationRules();
+
+        return [
+            'name' => $rules['formLocation.name'],
+            'address' => $rules['formLocation.address'],
+            'phone' => $rules['formLocation.phone'],
+            'maps_url' => $rules['formLocation.maps_url'],
+            'latitude' => ['nullable', 'numeric', 'between:'.self::LATITUDE_MIN.','.self::LATITUDE_MAX],
+            'longitude' => ['nullable', 'numeric', 'between:'.self::LONGITUDE_MIN.','.self::LONGITUDE_MAX],
+            'is_default' => ['boolean'],
+        ];
+    }
+
+    /**
      * @return array<string, array<int, mixed>>
      */
     public static function previewLocationRules(): array

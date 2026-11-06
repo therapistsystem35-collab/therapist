@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
-use App\Core\Spa\MapsExerciseDocumentRows;
 use App\Core\Support\EncryptedId;
 use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\Actions\DeleteExerciseAction;
@@ -21,25 +20,27 @@ use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Enums\ExerciseApiPanel;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Requests\ExerciseFormRules;
+use App\Domains\Exercises\Requests\ExerciseLibraryRules;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
 use App\Domains\Exercises\Support\AdminExerciseCreater;
-use App\Domains\Exercises\Support\ExerciseBodyAreas;
-use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
-use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Sessions\DTO\ListExerciseSessionUsageData;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
+use App\Http\Resources\Admin\Exercises\AdminExerciseDetailResource;
+use App\Http\Resources\Admin\Exercises\AdminExerciseOptionsResource;
+use App\Http\Resources\Admin\Exercises\AdminExerciseUsageResource;
+use App\Http\Resources\Exercises\ExerciseCardResource;
+use App\Http\Resources\MutationResultResource;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -47,20 +48,10 @@ use Illuminate\Validation\ValidationException;
  */
 final class AdminExerciseController
 {
-    use MapsExerciseDocumentRows;
-
     public function index(Request $request, ListExerciseLibraryAction $action): JsonResponse
     {
         Gate::authorize('viewAny', Exercise::class);
-
-        $validated = $request->validate([
-            'page' => ['sometimes', 'integer', 'min:1'],
-            'search' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'body_area' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'difficulty' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'active_status' => ['sometimes', 'string', 'in:all,active,inactive'],
-            'default_filter' => ['sometimes', 'string', 'in:all,default,custom'],
-        ]);
+        $validated = $request->validate(ExerciseLibraryRules::adminList());
 
         $result = $action->execute(new ListExerciseLibraryData(
             panel: ExerciseApiPanel::Admin,
@@ -76,24 +67,16 @@ final class AdminExerciseController
             includeStats: true,
         ));
 
-        $result['data'] = array_map(fn (array $row): array => $this->publicCard($row), $result['data']);
-
-        return response()->json($result);
+        return ExerciseCardResource::collection(collect($result['data']))
+            ->additional(Arr::except($result, 'data'))
+            ->response();
     }
 
     public function options(TherapistUserSelectRepository $therapists): JsonResponse
     {
         Gate::authorize('viewAny', Exercise::class);
 
-        return response()->json([
-            'data' => [
-                'therapists' => $this->publicTherapists($this->therapistOptions($therapists)),
-                'body_areas' => ExerciseBodyAreas::values(),
-                'difficulties' => ExerciseDifficultyLevels::values(),
-                'target_muscles' => ExerciseTargetMuscles::values(),
-                'not_specified' => ExerciseFormRules::NOT_SPECIFIED,
-            ],
-        ]);
+        return (new AdminExerciseOptionsResource($therapists->allTherapistsForAdminSelectOrderedByLabel()))->response();
     }
 
     public function store(Request $request, CreateExerciseAction $action): JsonResponse
@@ -101,43 +84,22 @@ final class AdminExerciseController
         Gate::authorize('create', Exercise::class);
         $this->guardRate('createExercise');
 
-        $resolved = $this->validatedWrite($request->all(), forUpdate: false);
+        $resolved = $this->validatedWrite($request, null);
         $exercise = $action->execute(ExercisePayloadNormalizer::toCreateData(
             $resolved['validated'],
             userId: $resolved['user_id'],
             isDefault: (bool) $resolved['validated']['is_default'],
         ));
 
-        return response()->json(['data' => ['id' => EncryptedId::encode((int) $exercise->id)]], 201);
+        return MutationResultResource::created((int) $exercise->id);
     }
 
     public function show(string $exercise, ExerciseRepository $exercises, TherapistUserSelectRepository $therapists): JsonResponse
     {
         $record = $this->exercise($exercise, $exercises);
         Gate::authorize('view', $record);
-        $row = ExerciseLibraryRowPresenter::toAdminDetailsArray($record);
-        $options = $this->therapistOptions($therapists);
 
-        return response()->json([
-            'data' => [
-                ...$this->publicCard($row),
-                'desc' => (string) ($row['desc'] ?? ''),
-                'instructions' => (string) ($row['instructions'] ?? ''),
-                'video_url' => (string) ($row['video_url'] ?? ''),
-                'created_at' => $row['created_at'] ?? null,
-                'updated_at' => $row['updated_at'] ?? null,
-                'owner_label' => $row['creater_owner_label'],
-                'documents' => $this->publicDocuments($record->documents),
-                'edit' => $this->editBag($row, $options),
-                'options' => [
-                    'therapists' => $this->publicTherapists($options),
-                    'body_areas' => ExerciseBodyAreas::mergeWithExtras($this->extra($row['body_area'] ?? null)),
-                    'difficulties' => ExerciseDifficultyLevels::mergeWithExtras($this->extra($row['difficulety_klevel'] ?? null)),
-                    'target_muscles' => ExerciseTargetMuscles::mergeWithExtras($this->extra($row['target_munscle'] ?? null)),
-                    'not_specified' => ExerciseFormRules::NOT_SPECIFIED,
-                ],
-            ],
-        ]);
+        return (new AdminExerciseDetailResource($record, $therapists->allTherapistsForAdminSelectOrderedByLabel()))->response();
     }
 
     public function update(Request $request, string $exercise, ExerciseRepository $exercises, UpdateExerciseAction $action): JsonResponse
@@ -146,7 +108,7 @@ final class AdminExerciseController
         Gate::authorize('update', $record);
         $this->guardRate('updateExercise');
 
-        $resolved = $this->validatedWrite($request->all(), forUpdate: true, current: $record);
+        $resolved = $this->validatedWrite($request, $record);
         $action->execute(ExercisePayloadNormalizer::toUpdateData(
             $resolved['validated'],
             id: (int) $record->id,
@@ -154,7 +116,7 @@ final class AdminExerciseController
             isDefault: (bool) $resolved['validated']['is_default'],
         ));
 
-        return response()->json(['data' => ['updated' => true]]);
+        return MutationResultResource::updated();
     }
 
     public function destroy(string $exercise, ExerciseRepository $exercises, DeleteExerciseAction $action): JsonResponse
@@ -170,20 +132,16 @@ final class AdminExerciseController
             abort(404);
         }
 
-        return response()->json(['data' => ['deleted' => true]]);
+        return MutationResultResource::deleted();
     }
 
     public function usage(Request $request, string $exercise, ExerciseRepository $exercises, ListExerciseSessionUsageAction $action): JsonResponse
     {
         $record = $this->exercise($exercise, $exercises);
         Gate::authorize('view', $record);
-        $validated = $request->validate([
-            'page' => ['sometimes', 'integer', 'min:1', 'max:100'],
-            'search' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'therapist_id' => ['sometimes', 'nullable', 'string'],
-        ]);
+        $validated = $request->validate(ExerciseLibraryRules::adminUsage());
         $therapistToken = trim((string) ($validated['therapist_id'] ?? ''));
-        $therapistId = $therapistToken !== '' ? EncryptedId::decode($therapistToken) : null;
+        $search = trim((string) ($validated['search'] ?? ''));
 
         $result = $action->execute(new ListExerciseSessionUsagePayloadData(
             panel: ExerciseApiPanel::Admin,
@@ -192,26 +150,12 @@ final class AdminExerciseController
                 page: (int) ($validated['page'] ?? 1),
                 perPage: 50,
                 maxPages: 100,
-                search: ($search = trim((string) ($validated['search'] ?? ''))) !== '' ? $search : null,
-                therapistId: $therapistId,
+                search: $search !== '' ? $search : null,
+                therapistId: $therapistToken !== '' ? EncryptedId::decode($therapistToken) : null,
             ),
         ));
 
-        $result['rows'] = array_map(static function (array $row): array {
-            return [
-                'therapist_name' => $row['therapist_name'],
-                'date' => $row['date'],
-            ];
-        }, $result['rows']);
-        $result['therapist_filter_options'] = array_map(static function (array $option): array {
-            return [
-                'id' => EncryptedId::encode((int) $option['user_id']),
-                'label' => $option['label'],
-            ];
-        }, $result['therapist_filter_options'] ?? []);
-        unset($result['patient_filter_options'], $result['injury_filter_options']);
-
-        return response()->json(['data' => $result]);
+        return (new AdminExerciseUsageResource($result))->response();
     }
 
     public function storeDocument(Request $request, string $exercise, ExerciseRepository $exercises, UploadExerciseDocumentFileAction $action): JsonResponse
@@ -220,9 +164,7 @@ final class AdminExerciseController
         Gate::authorize('update', $record);
         $this->guardRate('uploadExerciseDocument');
 
-        $validated = $request->validate([
-            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20480'],
-        ]);
+        $validated = $request->validate(ExerciseLibraryRules::document());
         /** @var UploadedFile $file */
         $file = $validated['file'];
 
@@ -234,7 +176,7 @@ final class AdminExerciseController
             uploaderIsAdmin: true,
         ));
 
-        return response()->json(['data' => ['uploaded' => true]], 201);
+        return MutationResultResource::of(['uploaded' => true], 201);
     }
 
     public function destroyDocument(string $exercise, string $document, ExerciseRepository $exercises, ExerciseDocumentService $documents, DeleteExerciseDocumentFileAction $action): JsonResponse
@@ -251,7 +193,7 @@ final class AdminExerciseController
             deletedBy: (int) auth()->id(),
         ));
 
-        return response()->json(['data' => ['deleted' => true]]);
+        return MutationResultResource::deleted();
     }
 
     private function exercise(string $encrypted, ExerciseRepository $exercises): Exercise
@@ -263,144 +205,22 @@ final class AdminExerciseController
     }
 
     /**
-     * @param  array<string, mixed>  $row
-     * @return array<string, mixed>
-     */
-    private function publicCard(array $row): array
-    {
-        $id = EncryptedId::encode((int) $row['id']);
-        unset($row['id'], $row['user_id'], $row['session_exercise_count']);
-        $row['id'] = $id;
-
-        return $row;
-    }
-
-    /**
-     * @param  iterable<int, mixed>  $documents
-     * @return list<array<string, mixed>>
-     */
-    private function publicDocuments(iterable $documents): array
-    {
-        return array_map(static function (array $row): array {
-            $row['id'] = EncryptedId::encode((int) $row['id']);
-
-            return $row;
-        }, $this->mapExerciseDocuments($documents));
-    }
-
-    /**
-     * @return list<array{id: string, label: string, user_id: int}>
-     */
-    private function therapistOptions(TherapistUserSelectRepository $therapists): array
-    {
-        return array_map(static function (array $row): array {
-            return [
-                'id' => EncryptedId::encode((int) $row['user_id']),
-                'label' => (string) $row['label'],
-                'user_id' => (int) $row['user_id'],
-            ];
-        }, $therapists->allTherapistsForAdminSelectOrderedByLabel());
-    }
-
-    /**
-     * @param  list<array{id: string, label: string, user_id: int}>  $therapists
-     * @return list<array{id: string, label: string}>
-     */
-    private function publicTherapists(array $therapists): array
-    {
-        return array_map(static fn (array $row): array => [
-            'id' => $row['id'],
-            'label' => $row['label'],
-        ], $therapists);
-    }
-
-    /**
-     * @param  array<string, mixed>  $row
-     * @param  list<array{id: string, label: string, user_id: int}>  $therapists
-     * @return array<string, mixed>
-     */
-    private function editBag(array $row, array $therapists): array
-    {
-        $ownerId = isset($row['user_id']) ? (int) $row['user_id'] : null;
-        $authId = auth()->id() !== null ? (int) auth()->id() : null;
-        $creater = AdminExerciseCreater::classify(
-            $ownerId,
-            $authId,
-            array_map(static fn (array $option): int => (int) $option['user_id'], $therapists),
-            (bool) ($row['is_default'] ?? false),
-        );
-        $type = $creater['type'];
-        $match = $creater['therapist_user_id'] !== null
-            ? collect($therapists)->firstWhere('user_id', $creater['therapist_user_id'])
-            : null;
-        $therapistId = is_array($match) ? (string) $match['id'] : '';
-        $other = $type === 'other' ? (string) ($row['creater_owner_label'] ?? '') : '';
-
-        $placeholder = static function (mixed $value): string {
-            $text = trim((string) ($value ?? ''));
-
-            return $text !== '' ? $text : ExerciseFormRules::NOT_SPECIFIED;
-        };
-
-        return [
-            'name' => (string) ($row['name'] ?? ''),
-            'desc' => (string) ($row['desc'] ?? ''),
-            'instructions' => (string) ($row['instructions'] ?? ''),
-            'video_url' => (string) ($row['video_url'] ?? ''),
-            'target_munscle' => $placeholder($row['target_munscle'] ?? null),
-            'body_area' => $placeholder($row['body_area'] ?? null),
-            'difficulety_klevel' => $placeholder($row['difficulety_klevel'] ?? null),
-            'equipment_needed' => (string) ($row['equipment_needed'] ?? ''),
-            'creater_type' => $type,
-            'creater_therapist_id' => $therapistId,
-            'creater_other_label' => $other,
-            'is_active' => (bool) ($row['is_active'] ?? true),
-            'is_default' => $creater['is_default'],
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
      * @return array{validated: array<string, mixed>, user_id: int|null}
      */
-    private function validatedWrite(array $payload, bool $forUpdate, ?Exercise $current = null): array
+    private function validatedWrite(Request $request, ?Exercise $current): array
     {
-        $payload = ExercisePayloadNormalizer::normalize($payload, mapChoicesToNull: true);
-        $payload['is_active'] = array_key_exists('is_active', $payload)
-            ? (bool) $payload['is_active']
-            : true;
-        $payload['is_default'] = array_key_exists('is_default', $payload)
-            ? (bool) $payload['is_default']
-            : true;
+        $therapistToken = trim((string) $request->input('creater_therapist_id', ''));
+        $request->merge(AdminExerciseCreater::payload(
+            $request->all(),
+            $therapistToken !== '' ? EncryptedId::decode($therapistToken) : null,
+        ));
 
-        $type = strtolower(trim((string) ($payload['creater_type'] ?? 'me')));
-        if ($type === 'therapist') {
-            $therapistToken = trim((string) ($payload['creater_therapist_id'] ?? ''));
-            $payload['creater_therapist_user_id'] = $therapistToken !== '' ? EncryptedId::decode($therapistToken) : null;
-        }
+        $validated = $request->validate(ExerciseLibraryRules::adminWrite(
+            $current?->only(ExerciseFormRules::CHOICE_COLUMNS) ?? [],
+            forUpdate: $current !== null,
+        ));
 
-        $payload = AdminExerciseCreater::prepare($payload);
-        $stored = $current?->only(ExerciseFormRules::CHOICE_COLUMNS) ?? [];
-        $validated = Validator::make($payload, array_merge(
-            ExerciseFormRules::adminPayloadRules($stored),
-            AdminExerciseCreater::rules($forUpdate),
-        ))->validate();
-        $resolved = AdminExerciseCreater::resolve(
-            $validated,
-            $current?->user_id !== null ? (int) $current->user_id : null,
-        );
-
-        return ['validated' => $resolved['validated'], 'user_id' => $resolved['user_id']];
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function extra(mixed $value): array
-    {
-        $text = trim((string) ($value ?? ''));
-
-        return $text !== '' ? [$text] : [];
+        return AdminExerciseCreater::resolve($validated, $current?->user_id !== null ? (int) $current->user_id : null);
     }
 
     private function guardRate(string $method): void
