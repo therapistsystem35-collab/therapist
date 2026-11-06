@@ -134,8 +134,8 @@ export function TherapistDetailsPage() {
       ) : (
         <>
           <StatGrid>
-            <StatCard label={t('admin.therapist_details.total_patients')} value={row?.total_patients ?? '—'} />
-            <StatCard label={t('admin.therapist_details.current_plan')} value={row?.subscription_plan || '—'} />
+            <StatCard loading={detail.isPending} label={t('admin.therapist_details.total_patients')} value={row?.total_patients ?? '—'} />
+            <StatCard loading={detail.isPending} label={t('admin.therapist_details.current_plan')} value={row?.subscription_plan || '—'} />
           </StatGrid>
 
           <Tabs
@@ -421,9 +421,9 @@ function ActivityPanel({ id, row }: { id: string; row: TherapistDetail }) {
           <ErrorState size="compact" onRetry={() => void query.refetch()} retrying={query.isFetching} />
         ) : (
           <StatGrid>
-            <StatCard label={t('admin.therapist_details.activation')} value={query.data?.activation ?? 0} />
-            <StatCard label={t('admin.therapist_details.reminders')} value={query.data?.reminders ?? 0} />
-            <StatCard label={t('admin.therapist_details.total')} value={query.data?.total ?? 0} />
+            <StatCard loading={query.isPending} label={t('admin.therapist_details.activation')} value={query.data?.activation ?? 0} />
+            <StatCard loading={query.isPending} label={t('admin.therapist_details.reminders')} value={query.data?.reminders ?? 0} />
+            <StatCard loading={query.isPending} label={t('admin.therapist_details.total')} value={query.data?.total ?? 0} />
           </StatGrid>
         )}
       </div>

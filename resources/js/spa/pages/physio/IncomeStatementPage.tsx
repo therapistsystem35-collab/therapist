@@ -16,6 +16,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { queuePanelExport } from '../../lib/api/queuePanelExport';
 import { incomeBreakdownChart, incomeSeriesChart } from './analysisCharts';
 import { DatePicker } from '@/components/common/DatePicker';
+import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
 type Statement = {
@@ -40,6 +41,7 @@ type IncomePayload = {
 };
 
 export function IncomeStatementPage() {
+  usePageMeta({ title: t('physio.income_statement_page.income_statement') });
   const queryClient = useQueryClient();
   const [view, setView] = useState('sessions');
   const [period, setPeriod] = useState('');
@@ -130,9 +132,9 @@ export function IncomeStatementPage() {
       {view === 'analytics' && !loadFailed ? (
         <>
           <StatGrid>
-            <StatCard label={t('physio.income_statement_page.total_revenue')} value={data?.statement.revenue ?? '—'} tone="success" />
-            <StatCard label={t('physio.income_statement_page.total_expenses')} value={data?.statement.expenses ?? '—'} tone="warning" />
-            <StatCard label={t('physio.income_statement_page.net_profit')} value={data?.statement.profit ?? '—'} delta={t('physio.income_statement_page.value_margin', { value: data?.statement.marginPercent ?? 0 })} tone={(data?.statement.netProfit ?? 0) >= 0 ? 'success' : 'danger'} />
+            <StatCard loading={income.isPending} label={t('physio.income_statement_page.total_revenue')} value={data?.statement.revenue ?? '—'} tone="success" />
+            <StatCard loading={income.isPending} label={t('physio.income_statement_page.total_expenses')} value={data?.statement.expenses ?? '—'} tone="warning" />
+            <StatCard loading={income.isPending} label={t('physio.income_statement_page.net_profit')} value={data?.statement.profit ?? '—'} delta={t('physio.income_statement_page.value_margin', { value: data?.statement.marginPercent ?? 0 })} tone={(data?.statement.netProfit ?? 0) >= 0 ? 'success' : 'danger'} />
           </StatGrid>
           <div className="grid gap-4 lg:grid-cols-2">
             <ChartCard title={t('physio.income_statement_page.revenue_vs_expenses')}>

@@ -7,11 +7,14 @@ namespace App\Http\Controllers\Api\Physio;
 use App\Core\Support\EncryptedId;
 use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Services\PatientService;
+use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 /**
  * "Resend access request" on the subjective overview, for a patient who declined sharing reports.
+ * Another therapist's patient answers 404, not 403.
  */
 final class PhysioReportsAccessController
 {
@@ -28,11 +31,11 @@ final class PhysioReportsAccessController
         Gate::authorize('update', $record);
 
         if (! $this->portal->resendReportsAccessRequest((int) $record->id, $therapistId)) {
-            return response()->json([
-                'message' => 'Reports access can only be resent after the patient has declined and logged into the portal.',
-            ], 422);
+            throw ValidationException::withMessages([
+                'reports_access' => 'Reports access can only be resent after the patient has declined and logged into the portal.',
+            ]);
         }
 
-        return response()->json(['sent' => true]);
+        return MutationResultResource::of(['sent' => true]);
     }
 }

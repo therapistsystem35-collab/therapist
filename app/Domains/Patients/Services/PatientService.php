@@ -14,7 +14,10 @@ use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
 use App\Domains\Patients\Events\PatientTherapistCountIncreased;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
+use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
+use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
@@ -585,6 +588,28 @@ class PatientService
     public function forgetFindForTherapistMemo(int $patientId, int $therapistUserId): void
     {
         RequestMemo::forget("patient.findForTherapist.{$patientId}.{$therapistUserId}");
+    }
+
+    public function nextUpcomingAppointment(Patient $patient): ?AppointmentSchedule
+    {
+        return $this->patientRepository->nextUpcomingAppointment($patient);
+    }
+
+    public function healthProfileRecordCount(Patient $patient): int
+    {
+        return $this->patientRepository->healthProfileRecordCount($patient);
+    }
+
+    /** False while clinical data or a claimed portal account keeps the patient on the therapist's list. */
+    public function canUnlinkFromTherapist(int $patientId): bool
+    {
+        try {
+            $this->guardRepository->assertUnlinkAllowed($patientId);
+        } catch (PatientHasClinicalDataException|PatientHasClaimedAccountException) {
+            return false;
+        }
+
+        return true;
     }
 
     public function deactivatePatient(int $patientId, int $therapistUserId): void

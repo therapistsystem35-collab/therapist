@@ -3,6 +3,7 @@ import { Textarea } from '@/components/common/Textarea';
 import { Select } from '@/components/common/Select';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Field } from '@/components/common/Field';
 import { Fieldset } from '@/components/common/Fieldset';
 import { useRef, useState, type ReactNode } from 'react';
@@ -43,6 +44,7 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
+import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
 const STATUS_ACTIONS: { status: AppointmentStatusChoice; label: string }[] = [
@@ -79,6 +81,7 @@ function blankBooking(date: string, locationId: string): CalendarBookingFields {
 }
 
 export function AppointmentsPage(): ReactNode {
+  usePageMeta({ title: t('physio.appointments_page.appointments') });
   const [params] = useSearchParams();
   const calendarRef = useRef<import('@fullcalendar/react').default>(null);
   const filters = useRef<CalendarFilters>({ status: 'all', location: 'all', source: 'all', patient: '', guest: '' });
@@ -235,13 +238,16 @@ export function AppointmentsPage(): ReactNode {
             <span>{title}</span>
           </div>
           <div>
-            <div role="tablist" aria-label={t('physio.appointments_page.calendar_view')}>
-              {(['month', 'week', 'day'] as const).map((item) => (
-                <Button variant="secondary" key={item} type="button" role="tab" aria-selected={view === item} onClick={() => changeView(item)}>
-                  {item[0].toUpperCase() + item.slice(1)}
-                </Button>
-              ))}
-            </div>
+            <SegmentedControl
+              label={t('physio.appointments_page.calendar_view')}
+              value={view}
+              onChange={(next) => changeView(next as CalendarView)}
+              options={[
+                { value: 'month', label: t('physio.appointments_page.month') },
+                { value: 'week', label: t('physio.appointments_page.week') },
+                { value: 'day', label: t('physio.appointments_page.day') },
+              ]}
+            />
           </div>
         </div>
       </div>
@@ -337,9 +343,12 @@ export function AppointmentsPage(): ReactNode {
                   <Input aria-label={t('physio.appointments_page.hour')} value={form.newTimeHour} onChange={(event) => booking.set({ newTimeHour: event.target.value })} />
                   <span aria-hidden="true">:</span>
                   <Input aria-label={t('physio.appointments_page.minute')} value={form.newTimeMinute} onChange={(event) => booking.set({ newTimeMinute: event.target.value })} />
-                  {(['AM', 'PM'] as const).map((period) => (
-                    <Button variant={form.newTimePeriod === period ? 'primary' : 'secondary'} key={period} type="button" aria-pressed={form.newTimePeriod === period} onClick={() => booking.set({ newTimePeriod: period })}>{period}</Button>
-                  ))}
+                  <SegmentedControl
+                    label={t('physio.appointments_page.am_or_pm')}
+                    value={form.newTimePeriod}
+                    onChange={(period) => booking.set({ newTimePeriod: period as 'AM' | 'PM' })}
+                    options={(['AM', 'PM'] as const).map((period) => ({ value: period, label: period }))}
+                  />
                 </Cluster>
               </Field>
               <Field id="new-dur" label={t('physio.appointments_page.duration')} error={errors.newDuration}>
@@ -348,17 +357,23 @@ export function AppointmentsPage(): ReactNode {
                 </Select>
               </Field>
               <Field id="new-location" label={t('physio.appointments_page.location')} error={errors.newLocationType ?? errors.newTherapistLocationId}>
-                <div role="group" aria-label={t('physio.appointments_page.location')} className="flex flex-wrap gap-2">
-                  <Button variant={form.newLocationType === 'clinic' ? 'primary' : 'secondary'} type="button" aria-pressed={form.newLocationType === 'clinic'} onClick={() => booking.set({ newLocationType: 'clinic' })}>{t('physio.appointments_page.clinic')}</Button>
-                  <Button variant={form.newLocationType === 'private' ? 'primary' : 'secondary'} type="button" aria-pressed={form.newLocationType === 'private'} onClick={() => booking.set({ newLocationType: 'private', newTherapistLocationId: '' })}>{t('physio.appointments_page.private')}</Button>
-                </div>
+                <SegmentedControl
+                  label={t('physio.appointments_page.location')}
+                  value={form.newLocationType}
+                  onChange={(next) => booking.set(next === 'private' ? { newLocationType: 'private', newTherapistLocationId: '' } : { newLocationType: 'clinic' })}
+                  options={[
+                    { value: 'clinic', label: t('physio.appointments_page.clinic') },
+                    { value: 'private', label: t('physio.appointments_page.private') },
+                  ]}
+                />
               </Field>
               <Field id="new-type" label={t('physio.appointments_page.appointment_type')} full error={errors.newType}>
-                <div role="radiogroup" aria-label={t('physio.appointments_page.appointment_type')} className="flex flex-wrap gap-2">
-                  {Object.entries(meta?.types ?? {}).map(([value, label]) => (
-                    <Button variant={form.newType === value ? 'primary' : 'secondary'} key={value} type="button" role="radio" aria-checked={form.newType === value} onClick={() => booking.set({ newType: value })}>{label}</Button>
-                  ))}
-                </div>
+                <SegmentedControl
+                  label={t('physio.appointments_page.appointment_type')}
+                  value={form.newType}
+                  onChange={(value) => booking.set({ newType: value })}
+                  options={Object.entries(meta?.types ?? {}).map(([value, label]) => ({ value, label }))}
+                />
               </Field>
               <Field id="new-notes" label={t('physio.appointments_page.notes')} full error={errors.newNotes}>
                 <Textarea id="new-notes" rows={3} value={form.newNotes} onChange={(event) => booking.set({ newNotes: event.target.value })} />

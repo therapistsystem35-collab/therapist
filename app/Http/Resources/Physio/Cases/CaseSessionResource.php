@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Physio\Cases;
+
+use App\Core\Support\EncryptedId;
+use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
+use App\Domains\Finance\Support\CurrencyHelper;
+use App\Domains\Sessions\Models\SessionExercise;
+use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Templates\Models\FormEntry;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
+
+/**
+ * The session panel of the physio case page: notes, treatment, exercise log, templates and payments.
+ *
+ * @mixin WorkoutSession
+ */
+final class CaseSessionResource extends JsonResource
+{
+    /**
+     * @param  Collection<int, SessionExercise>  $exercises
+     * @param  Collection<int, FormEntry>  $templates
+     * @param  array{total: float, count: int}  $payments
+     */
+    public function __construct(
+        WorkoutSession $session,
+        private readonly bool $closed,
+        private readonly Collection $exercises,
+        private readonly Collection $templates,
+        private readonly array $payments,
+    ) {
+        parent::__construct($session);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        /** @var WorkoutSession $session */
+        $session = $this->resource;
+
+        return [
+            'id' => EncryptedId::encode((int) $session->id),
+            'date' => $session->session_date->format('Y-m-d'),
+            'date_label' => $session->session_date->format('M d, Y'),
+            'duration' => $session->duration_minutes,
+            'pain_before' => $session->pain_level_before,
+            'pain_after' => $session->pain_level_after,
+            'progression' => $session->progression_evaluation,
+            'notes' => $session->notes,
+            'feedback' => $session->feedback,
+            'treatment' => $session->treatment,
+            'closed' => $this->closed,
+            'exercises_without_dose' => $this->exercises->reject(static fn (SessionExercise $row): bool => ExportExerciseProgramAction::hasDose($row))->count(),
+            'exercises' => $this->exercises->map(static fn (SessionExercise $row): array => [
+                'id' => EncryptedId::encode((int) $row->id),
+                'name' => (string) ($row->exercise?->name ?? 'Exercise'),
+                'sets' => $row->sets,
+                'reps' => $row->reps,
+                'notes' => $row->notes,
+            ])->values()->all(),
+            'templates' => CaseTemplateEntryRows::of($this->templates),
+            'payment' => [
+                'total' => CurrencyHelper::symbol('USD').number_format((float) $this->payments['total'], 2, '.', ','),
+                'count' => (int) $this->payments['count'],
+            ],
+        ];
+    }
+}

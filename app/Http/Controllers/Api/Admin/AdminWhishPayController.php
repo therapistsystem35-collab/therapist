@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Domains\Subscriptions\Requests\AdminWhishPayRules;
 use App\Domains\Subscriptions\Whish\DTO\StartWhishCheckoutData;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
-use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
+use App\Domains\Subscriptions\Whish\Repositories\WhishPaymentIntentRepository;
 use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
-use App\Domains\Subscriptions\Whish\Support\WhishUrlBuilder;
-use App\Domains\Subscriptions\Whish\WhishPayClient;
 use App\Domains\Users\Models\User;
+use App\Http\Resources\Admin\Billing\WhishPayPageResource;
+use App\Http\Resources\MutationResultResource;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -24,12 +25,12 @@ use Throwable;
  */
 final class AdminWhishPayController
 {
-    public function show(Request $request): JsonResponse
+    private const int RECENT_INTENTS = 15;
+
+    public function show(Request $request, WhishPaymentIntentRepository $intents): JsonResponse
     {
         $this->authorizeAdmin();
-        $validated = $request->validate([
-            'external_id' => ['sometimes', 'nullable', 'string', 'max:64'],
-        ]);
+        $validated = $request->validate(AdminWhishPayRules::show());
 
         $flash = $this->pullFlash();
         $requested = trim((string) ($validated['external_id'] ?? ''));
@@ -37,44 +38,14 @@ final class AdminWhishPayController
             $requested = trim((string) $flash['external_id']);
         }
 
-        $selected = $requested !== ''
-            ? WhishPaymentIntent::query()->where('external_id', $requested)->first()
-            : null;
+        $selected = $requested !== '' ? $intents->findByExternalId($requested) : $intents->latest();
 
-        if ($selected === null && $requested === '') {
-            $selected = WhishPaymentIntent::query()->latest('id')->first();
-        }
-
-        $client = app(WhishPayClient::class);
-        $publicBase = WhishUrlBuilder::publicBaseUrl();
-
-        return response()->json([
-            'data' => [
-                'config' => [
-                    'enabled' => (bool) config('services.whish.enabled'),
-                    'configured' => $client->isConfigured(),
-                    'base_url' => (string) config('services.whish.base_url'),
-                    'website_url' => (string) config('services.whish.website_url'),
-                    'public_base_url' => $publicBase,
-                    'currency' => (string) config('services.whish.currency', 'USD'),
-                    'success_callback_example' => $publicBase.'/whish/callback/success?externalId=EXAMPLE',
-                ],
-                'flash' => is_array($flash) ? [
-                    'type' => (string) ($flash['type'] ?? 'info'),
-                    'message' => (string) ($flash['message'] ?? ''),
-                ] : null,
-                'intents' => WhishPaymentIntent::query()
-                    ->latest('id')
-                    ->limit(15)
-                    ->get()
-                    ->map(fn (WhishPaymentIntent $intent): array => $this->listRow($intent))
-                    ->values()
-                    ->all(),
-                'selected' => $selected instanceof WhishPaymentIntent ? $this->detail($selected) : null,
-            ],
-        ]);
+        return (new WhishPayPageResource($intents->recent(self::RECENT_INTENTS), $selected, $flash))->response();
     }
 
+    /**
+     * A failed start answers 422 on `checkout`; the intent it recorded is the newest one.
+     */
     public function testCheckout(WhishCheckoutService $checkout): JsonResponse
     {
         $admin = $this->authorizeAdmin();
@@ -91,18 +62,16 @@ final class AdminWhishPayController
                 ],
             ));
         } catch (DomainException $exception) {
-            return $this->checkoutFailure($exception, reportError: false);
+            throw ValidationException::withMessages(['checkout' => $exception->getMessage()]);
         } catch (Throwable $exception) {
             report($exception);
 
-            return $this->checkoutFailure($exception, reportError: true);
+            throw ValidationException::withMessages(['checkout' => $exception->getMessage()]);
         }
 
-        return response()->json([
-            'data' => [
-                'external_id' => $result->intent->external_id,
-                'collect_url' => $result->collectUrl,
-            ],
+        return MutationResultResource::of([
+            'external_id' => (string) $result->intent->external_id,
+            'collect_url' => $result->collectUrl,
         ]);
     }
 
@@ -112,23 +81,22 @@ final class AdminWhishPayController
         $externalId = trim($externalId);
 
         if ($externalId === '') {
-            return response()->json(['message' => 'Select an intent first.'], 422);
+            throw ValidationException::withMessages(['external_id' => 'Select an intent first.']);
         }
 
         try {
             $intent = $checkout->refreshStatus($externalId);
         } catch (DomainException $exception) {
-            return response()->json(['message' => $exception->getMessage()], 422);
+            throw ValidationException::withMessages(['external_id' => $exception->getMessage()]);
         } catch (Throwable $exception) {
             report($exception);
 
-            return response()->json(['message' => $exception->getMessage()], 422);
+            throw ValidationException::withMessages(['external_id' => $exception->getMessage()]);
         }
 
-        return response()->json([
-            'message' => 'Status refresh OK — collect status processed. See event log below.',
-            'toast' => 'Intent '.$intent->external_id.' is now '.$intent->status->value.'.',
-            'data' => $this->detail($intent),
+        return MutationResultResource::of([
+            'external_id' => (string) $intent->external_id,
+            'status' => $intent->status->value,
         ]);
     }
 
@@ -153,66 +121,5 @@ final class AdminWhishPayController
         $flash = session('whish_flash');
 
         return is_array($flash) ? $flash : null;
-    }
-
-    private function checkoutFailure(Throwable $exception, bool $reportError): JsonResponse
-    {
-        $latest = WhishPaymentIntent::query()->latest('id')->first();
-
-        return response()->json([
-            'message' => $exception->getMessage(),
-            'data' => [
-                'external_id' => $reportError ? null : $latest?->external_id,
-            ],
-        ], 422);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function listRow(WhishPaymentIntent $intent): array
-    {
-        return [
-            'external_id' => (string) $intent->external_id,
-            'summary' => $intent->purpose->value.' · $'.number_format((float) $intent->amount, 2).' · '.$intent->status->value,
-            'last_error' => filled($intent->last_error) ? Str::limit((string) $intent->last_error, 120) : '',
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function detail(WhishPaymentIntent $intent): array
-    {
-        $events = [];
-        foreach (array_reverse($intent->event_log ?? []) as $event) {
-            if (! is_array($event)) {
-                continue;
-            }
-
-            $payload = $event['payload'] ?? null;
-            $events[] = [
-                'at' => (string) ($event['at'] ?? ''),
-                'type' => (string) ($event['type'] ?? 'event'),
-                'payload_json' => is_array($payload) && $payload !== []
-                    ? (string) json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
-                    : '',
-            ];
-        }
-
-        $provider = $intent->provider_response ?? new \stdClass;
-
-        return [
-            'external_id' => (string) $intent->external_id,
-            'status' => $intent->status->value,
-            'purpose' => $intent->purpose->value,
-            'amount_label' => '$'.number_format((float) $intent->amount, 2).' '.$intent->currency,
-            'collect_url' => filled($intent->collect_url) ? (string) $intent->collect_url : '',
-            'last_error' => filled($intent->last_error) ? (string) $intent->last_error : '',
-            'payer_phone' => filled($intent->payer_phone) ? (string) $intent->payer_phone : '',
-            'linked_records' => 'payment #'.($intent->payment_id ?: '—').' · subscription #'.($intent->subscription_id ?: '—'),
-            'events' => $events,
-            'provider_response_json' => (string) json_encode($provider, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
-        ];
     }
 }

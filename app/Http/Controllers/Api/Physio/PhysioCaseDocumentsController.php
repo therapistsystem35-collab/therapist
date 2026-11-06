@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Physio;
 
 use App\Core\Spa\DocumentFileUsageGuard;
-use App\Core\Spa\DocumentTablePreview;
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
 use App\Domains\Injuries\Actions\UploadInjuryDocumentFileAction;
@@ -14,17 +13,21 @@ use App\Domains\Injuries\Exceptions\InjuryDocumentFileNotFoundException;
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
+use App\Domains\Injuries\Requests\UpdateCaseRules;
 use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Storage\Models\FileUsage;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Resources\Physio\Cases\CaseDocumentsResource;
+use App\Http\Resources\Physio\Cases\DocumentUrlResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Physio case documents (F12). Uses the domain upload and delete actions.
- * Field names stay caseUploadFile / caseUploadCategory so a 422 matches the Blade form.
+ * Field names stay caseUploadFile / caseUploadCategory so a 422 matches the upload form.
+ * Upload and delete answer with the refreshed document list, which the page shows as it is.
  */
 final class PhysioCaseDocumentsController
 {
@@ -38,7 +41,7 @@ final class PhysioCaseDocumentsController
 
     public function show(string $patient, string $case): JsonResponse
     {
-        return response()->json($this->payload($this->records->case($patient, $case)));
+        return $this->list($this->records->case($patient, $case))->response();
     }
 
     public function store(Request $request, string $patient, string $case): JsonResponse
@@ -51,10 +54,7 @@ final class PhysioCaseDocumentsController
             $request->merge(['caseUploadCategory' => null]);
         }
 
-        $request->validate([
-            'caseUploadFile' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20480'],
-            'caseUploadCategory' => ['nullable', 'string', 'max:100'],
-        ]);
+        $request->validate(UpdateCaseRules::documentUploadRules());
 
         $file = $request->file('caseUploadFile');
         abort_if($file === null, 422);
@@ -68,7 +68,7 @@ final class PhysioCaseDocumentsController
 
         $record->unsetRelation('documents');
 
-        return response()->json($this->payload($record));
+        return $this->list($record)->response();
     }
 
     public function destroy(string $patient, string $case, string $document): JsonResponse
@@ -95,7 +95,7 @@ final class PhysioCaseDocumentsController
 
         $record->unsetRelation('documents');
 
-        return response()->json($this->payload($record));
+        return $this->list($record)->response();
     }
 
     public function download(string $patient, string $case, string $document): JsonResponse
@@ -109,45 +109,19 @@ final class PhysioCaseDocumentsController
             abort(404);
         }
 
-        return response()->json(['url' => $url]);
+        return (new DocumentUrlResource($url))->response();
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function payload(Injury $case): array
+    private function list(Injury $case): CaseDocumentsResource
     {
         $case->loadMissing('documents');
 
-        return [
-            'patient_id' => EncryptedId::encode((int) $case->patient?->id),
-            'case_id' => EncryptedId::encode((int) $case->id),
-            'title' => (string) ($case->title ?? ''),
-            'closed' => $this->guard->isCaseClosed($case),
-            'documents' => $case->documents->map(function (InjuryDocument $document): array {
-                $name = (string) ($document->file_name ?? '');
-                $category = $document->category;
-                $extension = (string) ($document->file_type ?: pathinfo($name, PATHINFO_EXTENSION));
-
-                return [
-                    'id' => EncryptedId::encode((int) $document->id),
-                    'file_name' => $name !== '' ? $name : 'Document',
-                    'file_name_preview' => DocumentTablePreview::fileName($name),
-                    'file_name_truncated' => DocumentTablePreview::isFileNameTruncated($name),
-                    'category' => filled($category) ? (string) $category : null,
-                    'category_preview' => filled($category) ? DocumentTablePreview::category((string) $category) : null,
-                    'category_truncated' => DocumentTablePreview::isCategoryTruncated(is_string($category) ? $category : null),
-                    'file_type' => $extension !== '' ? strtoupper($extension) : '—',
-                    'size' => $document->displayFileSize(),
-                    'date' => $document->created_at?->format('M d, Y') ?? '',
-                ];
-            })->values()->all(),
-        ];
+        return new CaseDocumentsResource($case, $this->guard->isCaseClosed($case));
     }
 
     private function document(Injury $case, string $encrypted): InjuryDocument
     {
-        $document = InjuryDocument::query()->find(EncryptedId::decode($encrypted));
+        $document = $this->documents->findById(EncryptedId::decode($encrypted));
         abort_if($document === null, 404);
         abort_unless((int) $document->injury_id === (int) $case->id, 403);
 

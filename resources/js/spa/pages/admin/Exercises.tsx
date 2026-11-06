@@ -107,12 +107,12 @@ export function ExercisesPage() {
       />
 
       <StatGrid>
-        <StatCard label={t('admin.exercises.total_exercises')} value={(stats?.total ?? 0).toLocaleString()} delta={t('admin.exercises.all_records_in_the_library')} />
-        <StatCard label={t('admin.exercises.active')} value={(stats?.active ?? 0).toLocaleString()} delta={t('admin.exercises.available_for_assignment')} tone="success" />
-        <StatCard label={t('admin.exercises.inactive')} value={(stats?.inactive ?? 0).toLocaleString()} delta={t('admin.exercises.hidden_from_active_use')} />
-        <StatCard label={t('admin.exercises.default_library')} value={(stats?.default_library ?? 0).toLocaleString()} delta={t('admin.exercises.marked_as_default_stock')} />
-        <StatCard label={t('admin.exercises.with_images')} value={(stats?.with_images ?? 0).toLocaleString()} delta={t('admin.exercises.at_least_one_image_attachment')} />
-        <StatCard label={t('admin.exercises.without_images')} value={(stats?.without_images ?? 0).toLocaleString()} delta={t('admin.exercises.no_cover_image_yet')} />
+        <StatCard loading={list.isPending} label={t('admin.exercises.total_exercises')} value={(stats?.total ?? 0).toLocaleString()} delta={t('admin.exercises.all_records_in_the_library')} />
+        <StatCard loading={list.isPending} label={t('admin.exercises.active')} value={(stats?.active ?? 0).toLocaleString()} delta={t('admin.exercises.available_for_assignment')} tone="success" />
+        <StatCard loading={list.isPending} label={t('admin.exercises.inactive')} value={(stats?.inactive ?? 0).toLocaleString()} delta={t('admin.exercises.hidden_from_active_use')} />
+        <StatCard loading={list.isPending} label={t('admin.exercises.default_library')} value={(stats?.default_library ?? 0).toLocaleString()} delta={t('admin.exercises.marked_as_default_stock')} />
+        <StatCard loading={list.isPending} label={t('admin.exercises.with_images')} value={(stats?.with_images ?? 0).toLocaleString()} delta={t('admin.exercises.at_least_one_image_attachment')} />
+        <StatCard loading={list.isPending} label={t('admin.exercises.without_images')} value={(stats?.without_images ?? 0).toLocaleString()} delta={t('admin.exercises.no_cover_image_yet')} />
       </StatGrid>
 
       <Toolbar

@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { ClipboardListIcon, EyeIcon, Icon, PlusIcon, SquarePenIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -15,6 +16,7 @@ import { Card } from '@/components/common/Card';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
@@ -73,8 +75,12 @@ export function PlanDetailsPage() {
     ? 'This discount has expired. Update its expiry date before activating it.'
     : 'Another discount is already active for this plan. Deactivate it first.';
 
-  if (planId === '' || (details.isError && !details.isLoading)) {
+  const notFound = planId === '' || (details.isError && !details.isLoading && isAxiosError(details.error) && details.error.response?.status === 404);
+  if (notFound) {
     return <Page><EmptyState icon={TagIcon} title={t('admin.plan_details.plan_not_found')} description={t('admin.plan_details.open_a_plan_from_subscription_plans')} /></Page>;
+  }
+  if (details.isError && plan === undefined) {
+    return <Page><ErrorState onRetry={() => void details.refetch()} retrying={details.isFetching} /></Page>;
   }
 
   const subscriptionColumns: DataTableColumn<SubscriptionRow>[] = [

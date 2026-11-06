@@ -84,10 +84,19 @@ describe('physio appointments: calendar feed', () => {
   it('tells the server which view was chosen, and moves the calendar to it', async () => {
     const page = await open();
 
-    await press(byRole(page.root, 'tab', 'Week'));
+    expect(byRole(page.root, 'radio', 'Day')?.getAttribute('aria-checked')).toBe('true');
+
+    await press(byRole(page.root, 'radio', 'Week'));
 
     expect(page.api.last('POST /physio/calendar/view')?.data).toEqual({ view: 'week' });
-    expect(byRole(page.root, 'tab', 'Week')?.getAttribute('aria-selected')).toBe('true');
+    expect(byRole(page.root, 'radio', 'Week')?.getAttribute('aria-checked')).toBe('true');
+    expect(byRole(page.root, 'radio', 'Day')?.getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('titles the page for the browser tab', async () => {
+    const page = await open();
+
+    expect(page.meta().title).toBe('Appointments');
   });
 
   it('keeps its filters in a panel the Filters button opens', async () => {
@@ -143,6 +152,30 @@ describe('physio appointments: new appointment', () => {
       confirm_capacity: false,
     });
     await waitFor(() => byRole(page.root, 'dialog') === null, 'the modal to close');
+  });
+
+  it('shows which time period, location and type are selected, and sends the changed choices', async () => {
+    const { page, dialog } = await openForm();
+    page.api.on('POST /physio/calendar/appointments', { saved: true });
+    const checked = (name: string) => byRole(dialog, 'radio', name)?.getAttribute('aria-checked');
+
+    expect([checked('AM'), checked('PM'), checked('Clinic'), checked('Private'), checked('Follow-up'), checked('Assessment')]).toEqual(['true', 'false', 'true', 'false', 'true', 'false']);
+
+    await press(byRole(dialog, 'radio', 'PM'));
+    await press(byRole(dialog, 'radio', 'Private'));
+    await press(byRole(dialog, 'radio', 'Assessment'));
+    expect([checked('AM'), checked('PM'), checked('Clinic'), checked('Private'), checked('Follow-up'), checked('Assessment')]).toEqual(['false', 'true', 'false', 'true', 'false', 'true']);
+
+    await typeInto(byLabel(dialog, /^Patient/), 'Walk-in Wael');
+    await press(byRole(dialog, 'button', 'Save appointment'));
+    await waitFor(() => page.api.last('POST /physio/calendar/appointments'));
+    // Choosing Private drops the clinic location that was preselected.
+    expect(page.api.last('POST /physio/calendar/appointments')?.data).toMatchObject({
+      newTimePeriod: 'PM',
+      newLocationType: 'private',
+      newTherapistLocationId: '',
+      newType: 'assessment',
+    });
   });
 
   it('keeps the modal open and shows the server message when the save fails', async () => {

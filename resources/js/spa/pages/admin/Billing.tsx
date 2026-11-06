@@ -1,9 +1,7 @@
-import { axiosMessage } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Button } from '@/components/common/Button';
 import { useEffect, useState } from 'react';
 import { BanknoteIcon, Icon, PencilIcon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { FormFieldError } from '@/components/common/FormFieldError';
@@ -20,41 +18,11 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
-import type { PageMeta } from '../../lib/api/types';
+import { usePayments, useUpdatePaymentAmount, type Payment } from '../../lib/api/admin/billing';
+import { useFormModal } from '@/lib/hooks/useFormModal';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
-
-type Payment = {
-  id: string;
-  therapist_id: string | null;
-  therapist_name: string;
-  therapist_name_title: string;
-  therapist_name_full: string;
-  therapist_email: string;
-  therapist_email_title: string;
-  therapist_initials: string;
-  plan_name: string;
-  plan_name_title: string;
-  plan_name_full: string;
-  amount: string;
-  amount_raw: string;
-  currency: string;
-  status_label: string;
-  status_variant: string;
-  billing_date: string;
-  invoice_number: string;
-  invoice_number_title: string;
-};
-type Payload = {
-  data: Payment[];
-  stats: { total_paid_formatted: string; paid_count: number; failed_count: number; outstanding_count: number };
-  meta: PageMeta & { unfiltered: number };
-  plans: Array<{ id: string; name: string }>;
-};
 
 function badgeTone(variant: string): BadgeTone {
   if (variant === 'success') return 'success';
@@ -65,14 +33,12 @@ function badgeTone(variant: string): BadgeTone {
 
 export function BillingPage() {
   usePageMeta({ title: t('admin.billing.billing'), breadcrumbs: [{ url: null, label: t('admin.billing.billing') }] });
-  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [status, setStatus] = useState('all');
   const [plan, setPlan] = useState('all');
   const [order, setOrder] = useState('newest');
   const [page, setPage] = useState(1);
-  const [editing, setEditing] = useState<Payment | null>(null);
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(search.trim()), 300);
     return () => window.clearTimeout(timer);
@@ -84,14 +50,16 @@ export function BillingPage() {
     setPage(1);
   }
 
-  const list = useQuery({
-    queryKey: queryKeys.admin.billing({ search: debounced, status, plan, order, page }),
-    queryFn: async () => (await api.get<Payload>('/admin/billing', { params: { search: debounced, status, plan, order, page } })).data,
-  });
+  const list = usePayments({ search: debounced, status, plan, order, page });
   const rows = list.data?.data ?? [];
   const stats = list.data?.stats;
   const meta = list.data?.meta;
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['admin', 'billing'] });
+
+  const edit = useFormModal(useUpdatePaymentAmount(), {
+    empty: () => ({ amount: '' }),
+    variables: (fields, payment: Payment | null) => ({ id: payment?.id ?? '', amount: fields.amount }),
+  });
+  const openEdit = (row: Payment) => edit.openWith({ amount: row.amount_raw }, row);
 
   const columns: DataTableColumn<Payment>[] = [
     {
@@ -116,7 +84,7 @@ export function BillingPage() {
       key: 'amount',
       header: t('admin.billing.amount'),
       render: (row) => (
-        <Button type="button" variant="secondary" size="sm" icon={<Icon icon={PencilIcon} />} aria-label={t('admin.billing.edit_amount_for_therapist_name_full', { therapist_name_full: row.therapist_name_full })} onClick={() => setEditing(row)}>
+        <Button type="button" variant="secondary" size="sm" icon={<Icon icon={PencilIcon} />} aria-label={t('admin.billing.edit_amount_for_therapist_name_full', { therapist_name_full: row.therapist_name_full })} onClick={() => openEdit(row)}>
           {row.amount}
         </Button>
       ),
@@ -133,7 +101,7 @@ export function BillingPage() {
       render: (row) => (
         <span className="flex flex-col gap-1">
           <span title={row.invoice_number_title || undefined}>{t('admin.billing.invoice')}{row.invoice_number}</span>
-          <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(row)}>{t('admin.billing.edit_amount')}</Button>
+          <Button type="button" variant="secondary" size="sm" onClick={() => openEdit(row)}>{t('admin.billing.edit_amount')}</Button>
           {row.therapist_id ? (
             <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist_id)}`}>{t('admin.billing.view_therapist')}</PanelLink>
           ) : (
@@ -143,6 +111,8 @@ export function BillingPage() {
       ),
     },
   ];
+
+  const payment = edit.target;
 
   return (
     <Page>
@@ -241,73 +211,33 @@ export function BillingPage() {
         />
       ) : null}
 
-      <AmountModal
-        payment={editing}
-        onClose={() => setEditing(null)}
-        onSaved={() => {
-          setEditing(null);
-          refresh();
-        }}
-      />
+      <FormModal
+        title={t('admin.billing.edit_amount')}
+        dialogId="edit-payment-amount"
+        submitLabel={t('admin.billing.save_changes')}
+        busyLabel={t('admin.billing.saving')}
+        size="narrow"
+        {...edit.modal}
+      >
+        <div className="flex flex-col gap-3">
+          <DescriptionList
+            items={[
+              { label: t('admin.billing.therapist'), value: payment?.therapist_name_full || '—' },
+              { label: t('admin.billing.plan'), value: payment?.plan_name_full || '—' },
+              { label: t('admin.billing.invoice_2'), value: payment?.invoice_number || '—' },
+            ]}
+          />
+          <Field id="payment-edit-amount" label={t('admin.billing.amount')} required error={edit.errors.amount ?? null}>
+            <span className="flex items-center gap-2">
+              <span aria-hidden="true">$</span>
+              <Input required inputMode="decimal" value={edit.fields.amount} onChange={(event) => edit.set({ amount: event.target.value })} />
+              <span>{payment?.currency || 'USD'}</span>
+            </span>
+          </Field>
+          <FormFieldError field="payment-edit-amount" error={edit.errors.amount ?? ''} />
+          <p>{t('admin.billing.updates_the_recorded_payment_only_not_the')}</p>
+        </div>
+      </FormModal>
     </Page>
   );
 }
-
-function AmountModal({ payment, onClose, onSaved }: { payment: Payment | null; onClose: () => void; onSaved: () => void }) {
-  const [amount, setAmount] = useState('');
-  const [error, setError] = useState('');
-  const [shownPayment, setShownPayment] = useState<Payment | null>(null);
-  if (payment !== shownPayment) {
-    setShownPayment(payment);
-    if (payment) {
-      setAmount(payment.amount_raw);
-      setError('');
-    }
-  }
-  const save = useMutation({
-    mutationFn: async () => api.put(`/admin/billing/payments/${encodeURIComponent(payment!.id)}`, { amount }),
-    onSuccess: () => {
-      toast({ title: t('admin.billing.payment_amount_updated'), status: 'success' });
-      onSaved();
-    },
-    onError: (reason) => {
-      const text = axiosMessage(reason);
-      setError(text);
-      toast({ title: t('admin.billing.please_fix_the_highlighted_fields'), body: text, status: 'danger' });
-    },
-  });
-  return (
-    <FormModal
-      title={t('admin.billing.edit_amount')}
-      dialogId="edit-payment-amount"
-      open={payment !== null}
-      locked={save.isPending}
-      busy={save.isPending}
-      submitLabel={t('admin.billing.save_changes')}
-      busyLabel={t('admin.billing.saving')}
-      onSubmit={() => save.mutate()}
-      onClose={onClose}
-      size="narrow"
-    >
-      <div className="flex flex-col gap-3">
-        <DescriptionList
-          items={[
-            { label: t('admin.billing.therapist'), value: payment?.therapist_name_full || '—' },
-            { label: t('admin.billing.plan'), value: payment?.plan_name_full || '—' },
-            { label: t('admin.billing.invoice_2'), value: payment?.invoice_number || '—' },
-          ]}
-        />
-        <Field id="payment-edit-amount" label={t('admin.billing.amount')} required error={error || null}>
-          <span className="flex items-center gap-2">
-            <span aria-hidden="true">$</span>
-            <Input required inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
-            <span>{payment?.currency || 'USD'}</span>
-          </span>
-        </Field>
-        <FormFieldError field="payment-edit-amount" error={error} />
-        <p>{t('admin.billing.updates_the_recorded_payment_only_not_the')}</p>
-      </div>
-    </FormModal>
-  );
-}
-

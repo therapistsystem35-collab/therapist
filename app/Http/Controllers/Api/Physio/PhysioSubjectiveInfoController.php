@@ -4,35 +4,31 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Physio;
 
-use App\Core\Support\EncryptedId;
-use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Support\TherapistTimezone;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Patients\Actions\Patient\SavePatientPortalIdentityWithHandoffAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\DTO\Patient\SavePatientPortalIdentityWithHandoffData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
-use App\Domains\Patients\Enums\NationalityPreset;
-use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Enums\PortalIdentitySaveMode;
-use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Patients\Services\PatientIdentityService;
-use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
-use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
-use App\Http\Resources\Physio\SubjectiveInfoResource;
+use App\Http\Resources\Physio\PatientRecord\SubjectiveHandoffResource;
+use App\Http\Resources\Physio\PatientRecord\SubjectiveInfoResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
  * Physio subjective info (F10). Uses the domain profile actions.
- * Field names stay profileForm.* so a 422 matches the Blade form.
+ * Field names stay profileForm.* so a 422 matches the form. A save answers with the refreshed
+ * page plus `saved`, or with the guardian handoff copy when that needs a confirmation first.
  */
 final class PhysioSubjectiveInfoController
 {
@@ -42,11 +38,13 @@ final class PhysioSubjectiveInfoController
         private readonly UpdatePatientProfileDetailsAction $profileDetails,
         private readonly SavePatientPortalIdentityWithHandoffAction $overviewSave,
         private readonly InjuryService $injuries,
+        private readonly AppointmentRepository $appointments,
+        private readonly PatientRepository $patients,
     ) {}
 
     public function show(string $patient): JsonResponse
     {
-        return $this->json($this->payload($this->records->patient($patient)));
+        return $this->page($this->records->patient($patient))->response();
     }
 
     public function updateOverview(Request $request, string $patient): JsonResponse
@@ -59,11 +57,10 @@ final class PhysioSubjectiveInfoController
         ]);
         $this->normalizePhones($request, ['phone', 'family_tel', 'insurance_phone']);
 
-        $request->validate(array_merge(
-            UpdatePhysioPatientProfileRules::patientContactRules(),
-            UpdatePhysioPatientProfileRules::insuranceRules(),
-            UpdatePhysioPatientProfileRules::portalPatientIdentityRules(),
-        ), UpdatePhysioPatientProfileRules::messages());
+        $request->validate(
+            UpdatePhysioPatientProfileRules::subjectiveOverviewRules(),
+            UpdatePhysioPatientProfileRules::messages(),
+        );
 
         $form = (array) $request->input('profileForm', []);
         $attributes = PatientProfileSectionAttributes::onlyAllowed([
@@ -79,7 +76,7 @@ final class PhysioSubjectiveInfoController
         if ($user === null) {
             $this->profileDetails->executeAttributes($record, $attributes);
 
-            return $this->json($this->payload($record->fresh('user') ?? $record) + ['saved' => true]);
+            return $this->page($record->fresh('user') ?? $record, ['saved' => true])->response();
         }
 
         $result = $this->overviewSave->execute(new SavePatientPortalIdentityWithHandoffData(
@@ -98,18 +95,14 @@ final class PhysioSubjectiveInfoController
         ));
 
         if ($result->requiresHandoffConfirmation) {
-            return response()->json([
-                'saved' => false,
-                'requires_handoff_confirmation' => true,
-                'handoff' => $this->handoffCopy($record),
-            ]);
+            return (new SubjectiveHandoffResource($record, $this->patients->firstActiveGuardianLinkForPatient((int) $record->id)))->response();
         }
 
-        return $this->json($this->payload($record->fresh('user') ?? $record) + [
+        return $this->page($record->fresh('user') ?? $record, [
             'saved' => true,
             'requires_handoff_confirmation' => false,
             'warning' => $result->activationRateLimitMessage,
-        ]);
+        ])->response();
     }
 
     public function updateClinical(Request $request, string $patient): JsonResponse
@@ -142,15 +135,26 @@ final class PhysioSubjectiveInfoController
             'clinical_note' => $form['clinical_note'] ?? null,
         ]));
 
-        return $this->json($this->payload($record->fresh('user') ?? $record) + ['saved' => true]);
+        return $this->page($record->fresh('user') ?? $record, ['saved' => true])->response();
     }
 
     /**
-     * @param  array<string, mixed>  $payload
+     * @param  array{saved?: bool, requires_handoff_confirmation?: bool, warning?: string|null}  $result
      */
-    private function json(array $payload): JsonResponse
+    private function page(Patient $patient, array $result = []): SubjectiveInfoResource
     {
-        return response()->json((new SubjectiveInfoResource($payload))->resolve(request()));
+        $user = $patient->user;
+
+        return new SubjectiveInfoResource(
+            $patient,
+            cases: $user === null ? collect() : $this->injuries->listForPatient((int) $user->id, (int) auth()->id()),
+            next: $this->appointments->nextForPatient((int) $patient->id),
+            editable: $user === null ? [] : array_values(array_filter(
+                PatientIdentityService::SHARED_IDENTITY_FIELDS,
+                fn (string $field): bool => $this->identity->canTherapistEditIdentityField($user, $field),
+            )),
+            result: $result,
+        );
     }
 
     /**
@@ -253,127 +257,5 @@ final class PhysioSubjectiveInfoController
             && $data->address === null;
 
         return $empty ? null : $data;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function payload(Patient $patient): array
-    {
-        $user = $patient->user;
-        $cases = $user === null
-            ? collect()
-            : $this->injuries->listForPatient((int) $user->id, (int) auth()->id());
-        $next = $patient->appointments()
-            ->where('status', '!=', AppointmentStatus::Cancelled->value)
-            ->whereDate('date', '>=', now()->toDateString())
-            ->orderBy('date')
-            ->orderBy('time')
-            ->first();
-        $age = (int) $patient->age;
-        $encrypted = EncryptedId::encode((int) $patient->id);
-
-        return [
-            'patient_id' => $encrypted,
-            'reports_access' => $this->reportsAccess($patient),
-            'name' => trim(implode(' ', array_filter([
-                $user?->first_name,
-                $user?->last_name,
-            ], static fn (?string $part): bool => filled($part)))),
-            'age' => $user?->date_of_birth && $age > 0 ? $age.' yrs' : null,
-            'gender' => match ($user?->gender) {
-                'male' => 'Male',
-                'female' => 'Female',
-                default => null,
-            },
-            'nationality' => NationalityPreset::displayFor($user?->nationality),
-            'active_cases' => $cases->filter(function (mixed $case): bool {
-                $status = $case->status ?? null;
-                $value = $status instanceof \BackedEnum ? $status->value : $status;
-
-                return (string) $value === 'active';
-            })->count(),
-            'total_cases' => $cases->count(),
-            'next_appointment' => $next === null ? null : [
-                'date' => $next->date?->toDateString(),
-                'time' => TherapistTimezone::formatTime($next),
-            ],
-            'links' => [
-                'profile' => '/physio-dashboard/patients/profile?patient_id='.rawurlencode($encrypted).'#section-cases',
-                'appointments' => '/physio-dashboard/patients/appointments?patient_id='.rawurlencode($encrypted),
-            ],
-            'profileForm' => [
-                'first_name' => (string) ($user?->first_name ?? ''),
-                'middle_name' => (string) ($user?->middle_name ?? ''),
-                'last_name' => (string) ($user?->last_name ?? ''),
-                'date_of_birth' => $user?->date_of_birth?->format('Y-m-d') ?? '',
-                'gender' => (string) ($user?->gender ?? ''),
-                'phone' => (string) ($user?->phone ?? ''),
-                'email' => (string) ($user?->email ?? ''),
-                'nationality' => (string) ($user?->nationality ?? ''),
-                'address' => (string) ($user?->address ?? ''),
-                'emergency_contact_name' => (string) ($patient->emergency_contact_name ?? ''),
-                'emergency_contact_relation' => (string) ($patient->emergency_contact_relation ?? ''),
-                'family_tel' => (string) ($patient->family_tel ?? ''),
-                'insurance_provider' => (string) ($patient->insurance_provider ?? ''),
-                'insurance_holder_name' => (string) ($patient->insurance_holder_name ?? ''),
-                'insurance_phone' => (string) ($patient->insurance_phone ?? ''),
-                'profession' => (string) ($patient->profession ?? ''),
-                'educational_level' => (string) ($patient->educational_level ?? ''),
-                'marital_status' => (string) ($patient->marital_status ?? ''),
-                'nb_children' => $patient->nb_children,
-                'mother_name' => (string) ($patient->mother_name ?? ''),
-                'father_name' => (string) ($patient->father_name ?? ''),
-                'first_visit_date' => $patient->first_visit_date?->format('Y-m-d') ?? '',
-                'workplace' => (string) ($patient->workplace ?? ''),
-                'work_phone' => (string) ($patient->work_phone ?? ''),
-                'clinical_note' => (string) ($patient->clinical_note ?? ''),
-            ],
-            'form_blood_type' => (string) ($user?->blood_type ?? ''),
-            'phone_countries' => PhoneCountryHelper::options(),
-            'nationalities' => NationalityHelper::options(),
-            'editable' => $user === null ? [] : array_values(array_filter(
-                PatientIdentityService::SHARED_IDENTITY_FIELDS,
-                fn (string $field): bool => $this->identity->canTherapistEditIdentityField($user, $field),
-            )),
-        ];
-    }
-
-    /**
-     * @return array{guardian_name: string, relationship: string, patient_name: string}
-     */
-    /**
-     * @return array{label: string, can_resend: bool}
-     */
-    private function reportsAccess(Patient $patient): array
-    {
-        return [
-            'label' => match ($patient->reports_access_status) {
-                PatientReportsAccessStatus::Approved => 'Accepted',
-                PatientReportsAccessStatus::Pending => 'Pending',
-                PatientReportsAccessStatus::Declined => 'Declined',
-                default => 'Not requested',
-            },
-            'can_resend' => $patient->reports_access_status === PatientReportsAccessStatus::Declined
-                && $patient->user?->hasClaimedAccount() === true,
-        ];
-    }
-
-    private function handoffCopy(Patient $patient): array
-    {
-        $link = GuardianPatient::query()->active()->where('patient_id', $patient->id)->with('guardianUser')->first();
-        $guardian = $link?->guardianUser;
-
-        return [
-            'guardian_name' => trim(implode(' ', array_filter([
-                $guardian?->first_name,
-                $guardian?->last_name,
-            ]))) ?: 'The guardian',
-            'relationship' => (string) ($link?->relationship ?? 'guardian'),
-            'patient_name' => trim(implode(' ', array_filter([
-                $patient->user?->first_name,
-                $patient->user?->last_name,
-            ]))) ?: 'This patient',
-        ];
     }
 }

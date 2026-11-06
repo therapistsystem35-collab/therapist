@@ -48,11 +48,15 @@ export const queryKeys = {
     subscriptionPlanPreview: ['admin', 'subscription-plans', 'preview'] as const,
     planDetails: (id: string, type: string, status: string, subscriptionsPage: number) =>
       ['admin', 'subscription-plans', 'details', id, type, status, subscriptionsPage] as const,
+    /** Prefix of every billing and Whish Pay key (lib/api/admin/billing.ts). */
+    billingRoot: ['admin', 'billing'] as const,
     billing: (filters: { search: string; status: string; plan: string; order: string; page: number }) =>
-      ['admin', 'billing', filters] as const,
-    whishPay: (externalId: string) => ['admin', 'whish-pay', externalId] as const,
+      ['admin', 'billing', 'list', filters] as const,
+    whishPay: (externalId: string) => ['admin', 'billing', 'whish-pay', externalId] as const,
+    /** Prefix of every company-expense key (lib/api/admin/companyExpenses.ts). */
+    companyExpensesRoot: ['admin', 'company-expenses'] as const,
     companyExpenses: (filters: { category: string; preset: string; dateFrom: string; dateTo: string; page: number }) =>
-      ['admin', 'company-expenses', filters] as const,
+      ['admin', 'company-expenses', 'list', filters] as const,
     analytics: (filters: { period: string; dateFrom: string; dateTo: string; compare: boolean; plan: string; therapist: string }) =>
       ['admin', 'analytics', filters] as const,
     aiUsage: (filters: { period: string; dateFrom: string; dateTo: string; label: string; status: string; page: number }) =>
@@ -69,12 +73,14 @@ export const queryKeys = {
     systemErrors: (filters: { search: string; page: number }) => ['admin', 'system-errors', filters] as const,
     settings: ['admin', 'settings'] as const,
     seeds: ['admin', 'seeds'] as const,
-    blogCategories: (search: string) => ['admin', 'blog-categories', search] as const,
-    blogCategory: (id: string) => ['admin', 'blog-categories', id] as const,
+    /** Prefix of every blog key (lib/api/admin/blog.ts): every blog write invalidates it. */
+    blogRoot: ['admin', 'blog'] as const,
+    blogCategories: (search: string) => ['admin', 'blog', 'categories', search] as const,
+    blogCategory: (id: string) => ['admin', 'blog', 'category', id] as const,
     blogPosts: (filters: { search: string; status: string; locale: string; category: string; page: number }) =>
-      ['admin', 'blog-posts', filters] as const,
-    blogPost: (id: string) => ['admin', 'blog-posts', id] as const,
-    blogPostOptions: ['admin', 'blog-posts', 'options'] as const,
+      ['admin', 'blog', 'posts', filters] as const,
+    blogPost: (id: string) => ['admin', 'blog', 'post', id] as const,
+    blogPostOptions: ['admin', 'blog', 'post-options'] as const,
   },
   physio: {
     briefUsage: ['physio', 'brief-usage'] as const,
@@ -83,8 +89,6 @@ export const queryKeys = {
     caseDocuments: (patientId: string, caseId: string) => ['physio', 'case-documents', patientId, caseId] as const,
     /** Prefix of every appointments key (lib/api/physio/appointments.ts): invalidating it refreshes the calendar search, the booking requests and every patient's visits. */
     appointmentsRoot: ['physio', 'appointments'] as const,
-    /** PatientProfilePage's booking modal; it still reads the unwrapped chain answer, so it keeps its own key. */
-    appointments: (patientId: string) => ['physio', 'appointments', patientId] as const,
     patientAppointments: (patientId: string) => ['physio', 'appointments', 'chain', patientId] as const,
     calendarPatients: (term: string) => ['physio', 'appointments', 'calendar-patients', term] as const,
     bookingRequests: ['physio', 'appointments', 'booking-requests'] as const,
@@ -112,14 +116,16 @@ export const queryKeys = {
     caseBriefDiff: (patientId: string, caseId: string) => ['physio', 'case-brief-diff', patientId, caseId] as const,
     caseBriefEntry: (patientId: string, caseId: string, briefId: string) => ['physio', 'case-brief-entry', patientId, caseId, briefId] as const,
     caseSuggestions: ['physio', 'case-suggestions'] as const,
-    bookingStrikes: (patientId: string) => ['physio', 'booking-strikes', patientId] as const,
     templateResponses: (templateId: string) => ['physio', 'template-responses', templateId] as const,
     templateResponse: (templateId: string, entryId: string) => ['physio', 'template-responses', templateId, entryId] as const,
     patients: (filters: { q: string; case: string; account: string; practice: string; cursor: string }) =>
       ['physio', 'patients', filters] as const,
+    /** Prefix of every patient profile key (lib/api/physio/patientProfile.ts): invalidating it refreshes the profile, its documents and no-shows. */
+    patientProfileRoot: ['physio', 'patient-profile'] as const,
     patientProfile: (patientId: string) => ['physio', 'patient-profile', patientId] as const,
+    patientDocuments: (patientId: string) => ['physio', 'patient-profile', patientId, 'documents'] as const,
+    bookingStrikes: (patientId: string) => ['physio', 'patient-profile', patientId, 'booking-strikes'] as const,
     medicalHistory: (patientId: string) => ['physio', 'medical-history', patientId] as const,
-    patientDocuments: (patientId: string) => ['physio', 'patient-documents', patientId] as const,
   },
   patient: {
     profile: (patientId: string | null) => ['patient', 'profile', patientId] as const,

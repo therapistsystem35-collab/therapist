@@ -124,9 +124,9 @@ export function TherapistsPage() {
       <PageHeader title={t('admin.therapists.therapists')} subtitle={t('admin.therapists.manage_therapist_accounts_subscriptions_and_platform_access')} />
 
       <StatGrid>
-        <StatCard label={t('admin.therapists.total_therapists')} value={(stats?.total ?? 0).toLocaleString()} delta={t('admin.therapists.all_therapists_on_the_platform')} icon={<Icon icon={UsersIcon} size="md" />} />
-        <StatCard label={t('admin.therapists.active_therapists')} value={(stats?.active ?? 0).toLocaleString()} delta={t('admin.therapists.accounts_currently_active')} tone="success" icon={<Icon icon={CircleCheckIcon} size="md" />} />
-        <StatCard label={t('admin.therapists.expiring_soon')} value={(stats?.expiring_soon ?? 0).toLocaleString()} delta={t('admin.therapists.subscriptions_expiring_within_30_days')} tone="warning" icon={<Icon icon={ClockIcon} size="md" />} />
+        <StatCard loading={list.isPending} label={t('admin.therapists.total_therapists')} value={(stats?.total ?? 0).toLocaleString()} delta={t('admin.therapists.all_therapists_on_the_platform')} icon={<Icon icon={UsersIcon} size="md" />} />
+        <StatCard loading={list.isPending} label={t('admin.therapists.active_therapists')} value={(stats?.active ?? 0).toLocaleString()} delta={t('admin.therapists.accounts_currently_active')} tone="success" icon={<Icon icon={CircleCheckIcon} size="md" />} />
+        <StatCard loading={list.isPending} label={t('admin.therapists.expiring_soon')} value={(stats?.expiring_soon ?? 0).toLocaleString()} delta={t('admin.therapists.subscriptions_expiring_within_30_days')} tone="warning" icon={<Icon icon={ClockIcon} size="md" />} />
       </StatGrid>
 
       <Toolbar

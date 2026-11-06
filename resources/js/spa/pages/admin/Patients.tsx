@@ -207,10 +207,10 @@ export function PatientsPage() {
 
       {listFailed ? null : (
         <StatGrid>
-          <StatCard label={t('admin.patients.total_patients')} value={(stats?.total ?? 0).toLocaleString()} delta={t('admin.patients.all_patients_on_the_platform')} icon={<Icon icon={UsersIcon} size="md" />} />
-          <StatCard label={t('admin.patients.active_accounts')} value={(stats?.active ?? 0).toLocaleString()} delta={t('admin.patients.can_log_in_to_the_portal')} tone="success" icon={<Icon icon={UsersIcon} size="md" />} />
-          <StatCard label={t('admin.patients.open_cases')} value={(stats?.open ?? 0).toLocaleString()} delta={t('admin.patients.at_least_one_active_injury')} tone="primary" icon={<Icon icon={UsersIcon} size="md" />} />
-          <StatCard label={t('admin.patients.closed_cases')} value={(stats?.closed ?? 0).toLocaleString()} delta={t('admin.patients.no_active_injuries')} icon={<Icon icon={UsersIcon} size="md" />} />
+          <StatCard loading={list.isPending} label={t('admin.patients.total_patients')} value={(stats?.total ?? 0).toLocaleString()} delta={t('admin.patients.all_patients_on_the_platform')} icon={<Icon icon={UsersIcon} size="md" />} />
+          <StatCard loading={list.isPending} label={t('admin.patients.active_accounts')} value={(stats?.active ?? 0).toLocaleString()} delta={t('admin.patients.can_log_in_to_the_portal')} tone="success" icon={<Icon icon={UsersIcon} size="md" />} />
+          <StatCard loading={list.isPending} label={t('admin.patients.open_cases')} value={(stats?.open ?? 0).toLocaleString()} delta={t('admin.patients.at_least_one_active_injury')} tone="primary" icon={<Icon icon={UsersIcon} size="md" />} />
+          <StatCard loading={list.isPending} label={t('admin.patients.closed_cases')} value={(stats?.closed ?? 0).toLocaleString()} delta={t('admin.patients.no_active_injuries')} icon={<Icon icon={UsersIcon} size="md" />} />
         </StatGrid>
       )}
 

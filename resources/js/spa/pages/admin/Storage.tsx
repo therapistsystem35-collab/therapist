@@ -7,7 +7,7 @@ import { SearchInput } from '@/components/common/SearchInput';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
-import { Button } from '@/components/common/Button';
+import { Button, ButtonLink } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
@@ -20,7 +20,6 @@ import { Toolbar } from '@/components/common/layout/Toolbar';
 import { api } from '../../lib/api/client';
 import { queryKeys } from '../../lib/api/queryKeys';
 import type { PageMeta } from '../../lib/api/types';
-import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
@@ -126,9 +125,7 @@ export function StoragePage() {
       key: 'actions',
       header: t('admin.storage.actions'),
       render: (row) => (
-        <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}`}>
-          <Button type="button" variant="secondary" size="sm">{t('admin.storage.view')}</Button>
-        </PanelLink>
+        <ButtonLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}`} variant="secondary" size="sm">{t('admin.storage.view')}</ButtonLink>
       ),
     },
   ];
@@ -139,9 +136,9 @@ export function StoragePage() {
 
       {listFailed ? null : (
         <StatGrid>
-          <StatCard label={t('admin.storage.total_used')} value={data?.total_used_label ?? '0 B'} delta={t('admin.storage.across_value_therapists', { value: data?.total_therapists ?? 0 })} icon={<Icon icon={ServerIcon} size="md" />} />
-          <StatCard label={t('admin.storage.near_limit')} value={String(data?.near_limit_count ?? 0)} delta={t('admin.storage.utilization_above_80')} tone="warning" />
-          <StatCard label={t('admin.storage.at_limit')} value={String(data?.at_limit_count ?? 0)} delta={t('admin.storage.utilization_above_95')} tone="danger" />
+          <StatCard loading={list.isPending} label={t('admin.storage.total_used')} value={data?.total_used_label ?? '0 B'} delta={t('admin.storage.across_value_therapists', { value: data?.total_therapists ?? 0 })} icon={<Icon icon={ServerIcon} size="md" />} />
+          <StatCard loading={list.isPending} label={t('admin.storage.near_limit')} value={String(data?.near_limit_count ?? 0)} delta={t('admin.storage.utilization_above_80')} tone="warning" />
+          <StatCard loading={list.isPending} label={t('admin.storage.at_limit')} value={String(data?.at_limit_count ?? 0)} delta={t('admin.storage.utilization_above_95')} tone="danger" />
         </StatGrid>
       )}
 

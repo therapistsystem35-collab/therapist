@@ -20,6 +20,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { countChart, openedClosedChart, peakChart, readPalette, remindersChart, statusChart } from './analysisCharts';
 import { DatePicker } from '@/components/common/DatePicker';
+import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
 type StatCards = {
@@ -90,6 +91,7 @@ function ChartContent({ config }: { config: ReturnType<typeof statusChart> | nul
 }
 
 export function PhysioAnalysisPage() {
+  usePageMeta({ title: t('physio.analysis_page.analytics') });
   const [period, setPeriod] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -163,11 +165,11 @@ export function PhysioAnalysisPage() {
       ) : (
         <>
           <StatGrid>
-            <StatCard label={t('physio.analysis_page.sessions_completed')} value={cards?.sessions_completed ?? 0} delta={cards?.sessions_completed_trend ?? '0'} tone={cards?.sessions_completed_trend_up ? 'success' : 'danger'} />
-            <StatCard label={t('physio.analysis_page.active_patients')} value={cards?.active_patients ?? 0} delta={cards?.active_patients_trend ?? '0'} tone={cards?.active_patients_trend_up ? 'success' : 'danger'} />
-            <StatCard label={t('physio.analysis_page.new_patients')} value={cards?.new_patients ?? 0} delta={cards?.new_patients_trend ?? '0'} tone={cards?.new_patients_trend_up ? 'success' : 'danger'} />
-            <StatCard label={t('physio.analysis_page.appointments_held')} value={cards?.sessions_in_period ?? 0} delta={cards?.sessions_in_period_trend ?? '0'} tone={cards?.sessions_in_period_trend_up ? 'success' : 'danger'} />
-            {data?.access.reminders_sent ? <StatCard label={t('physio.analysis_page.reminders_sent')} value={data.dashboard.remindersSent?.count ?? 0} delta={data.dashboard.remindersSent?.trend ?? '0'} /> : null}
+            <StatCard loading={analysis.isPending} label={t('physio.analysis_page.sessions_completed')} value={cards?.sessions_completed ?? 0} delta={cards?.sessions_completed_trend ?? '0'} tone={cards?.sessions_completed_trend_up ? 'success' : 'danger'} />
+            <StatCard loading={analysis.isPending} label={t('physio.analysis_page.active_patients')} value={cards?.active_patients ?? 0} delta={cards?.active_patients_trend ?? '0'} tone={cards?.active_patients_trend_up ? 'success' : 'danger'} />
+            <StatCard loading={analysis.isPending} label={t('physio.analysis_page.new_patients')} value={cards?.new_patients ?? 0} delta={cards?.new_patients_trend ?? '0'} tone={cards?.new_patients_trend_up ? 'success' : 'danger'} />
+            <StatCard loading={analysis.isPending} label={t('physio.analysis_page.appointments_held')} value={cards?.sessions_in_period ?? 0} delta={cards?.sessions_in_period_trend ?? '0'} tone={cards?.sessions_in_period_trend_up ? 'success' : 'danger'} />
+            {data?.access.reminders_sent ? <StatCard loading={analysis.isPending} label={t('physio.analysis_page.reminders_sent')} value={data.dashboard.remindersSent?.count ?? 0} delta={data.dashboard.remindersSent?.trend ?? '0'} /> : null}
           </StatGrid>
           {data?.dashboard.keyInsight.message ? <Card title={t('physio.analysis_page.key_insight')}>{data.dashboard.keyInsight.message}</Card> : null}
           {unbooked ? (
@@ -196,13 +198,13 @@ export function PhysioAnalysisPage() {
             <Card title={t('physio.analysis_page.pain_relief_vs_lasting_change')}>
               {pain === null || pain === undefined ? <LockedInsight plan={null} /> : pain.has_data ? (
                 <StatGrid>
-                  <StatCard label={t('physio.analysis_page.session_change')} value={pain.relief?.toFixed(1) ?? 'Not enough data'} delta={`${pain.relief_sessions ?? 0} sessions`} />
-                  <StatCard label={t('physio.analysis_page.case_change')} value={pain.lasting?.toFixed(1) ?? 'Not enough data'} delta={`${pain.lasting_cases ?? 0} cases`} />
+                  <StatCard loading={analysis.isPending} label={t('physio.analysis_page.session_change')} value={pain.relief?.toFixed(1) ?? 'Not enough data'} delta={`${pain.relief_sessions ?? 0} sessions`} />
+                  <StatCard loading={analysis.isPending} label={t('physio.analysis_page.case_change')} value={pain.lasting?.toFixed(1) ?? 'Not enough data'} delta={`${pain.lasting_cases ?? 0} cases`} />
                 </StatGrid>
               ) : <EmptyState title={t('physio.analysis_page.no_scored_sessions_in_this_period')} size="compact" />}
             </Card>
             <ChartCard title={t('physio.analysis_page.cases_opened_vs_closed')}>{charts?.locked.casesOpenedVsClosed ? <LockedInsight plan={null} /> : <ChartContent config={casesConfig} />}</ChartCard>
-            <Card title={t('physio.analysis_page.case_completion_rate')}>{completion ? <StatCard label={t('physio.analysis_page.completion_rate')} value={`${(completion.rate ?? 0).toFixed(1)}%`} delta={completion.trend_display ?? `${completion.closed_this_period ?? 0} of ${completion.caseload_in_period ?? 0} cases closed`} /> : <LockedInsight plan={null} />}</Card>
+            <Card title={t('physio.analysis_page.case_completion_rate')}>{completion ? <StatCard loading={analysis.isPending} label={t('physio.analysis_page.completion_rate')} value={`${(completion.rate ?? 0).toFixed(1)}%`} delta={completion.trend_display ?? `${completion.closed_this_period ?? 0} of ${completion.caseload_in_period ?? 0} cases closed`} /> : <LockedInsight plan={null} />}</Card>
             <ChartCard title={t('physio.analysis_page.peak_appointment_hours')}>{charts?.locked.peakHours ? <LockedInsight plan={null} /> : <ChartContent config={peakConfig} />}</ChartCard>
             <ChartCard title={t('physio.analysis_page.busiest_days')}><ChartContent config={busiestConfig} /></ChartCard>
             {data?.access.reminders_sent ? <ChartCard title={t('physio.analysis_page.whatsapp_reminders_sent')}><ChartContent config={remindersConfig} /></ChartCard> : null}

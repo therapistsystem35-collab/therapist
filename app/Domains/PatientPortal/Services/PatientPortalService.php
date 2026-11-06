@@ -11,6 +11,7 @@ use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\PatientPortal\Actions\QueuePatientCaseReportEmailAction;
+use App\Domains\PatientPortal\DTO\PatientActivationFlagsData;
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
@@ -21,6 +22,7 @@ use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserAccountStatusService;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,6 +37,7 @@ final class PatientPortalService
         private readonly AccountActivationService $accountActivationService,
         private readonly NotificationService $notificationService,
         private readonly QueuePatientCaseReportEmailAction $queueCaseReportEmail,
+        private readonly UserAccountStatusService $accountStatus,
     ) {}
 
     /**
@@ -293,6 +296,24 @@ final class PatientPortalService
         }
 
         return $this->activationService->resolvePortalAccessBadge($patientUser);
+    }
+
+    /** Nothing to offer once the patient (or the guardian holding the phone) has claimed the account. */
+    public function physioActivationFlags(Patient $patient): PatientActivationFlagsData
+    {
+        if ($patient->user === null || $this->activationTargetHasClaimedAccount((int) $patient->id)) {
+            return new PatientActivationFlagsData(canSend: false, canResend: false, phone: '');
+        }
+
+        $context = $this->activationContext((int) $patient->id);
+        $target = $this->accountActivationService->resolveActivationTargetUser($patient->user);
+        $pending = $this->accountStatus->canReceiveActivationResend($target);
+
+        return new PatientActivationFlagsData(
+            canSend: $context->showSection && trim($context->phone) !== '' && ! $pending,
+            canResend: trim((string) ($target->phone ?? '')) !== '' && $pending,
+            phone: $context->phone,
+        );
     }
 
     public function activationTargetHasClaimedAccount(int $patientId): bool

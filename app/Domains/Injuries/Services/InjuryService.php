@@ -76,6 +76,21 @@ class InjuryService
         return $this->injuryRepository->listForPatient($patientUserId, $therapistUserId);
     }
 
+    /**
+     * Every column of this therapist's cases for the patient profile, active first, then on hold, then closed.
+     */
+    public function listForPatientProfile(int $patientUserId, int $therapistUserId): Collection
+    {
+        return $this->injuryRepository->listForPatientProfile($patientUserId, $therapistUserId)
+            ->sortBy(static fn (Injury $case): int => match ($case->status) {
+                'active' => 0,
+                'on_hold' => 1,
+                'closed' => 2,
+                default => 3,
+            })
+            ->values();
+    }
+
     public function listCaseSummariesForPatient(int $patientUserId, int $therapistUserId): Collection
     {
         return $this->injuryRepository->listCaseSummariesForPatient($patientUserId, $therapistUserId);

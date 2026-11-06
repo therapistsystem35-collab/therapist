@@ -7,15 +7,15 @@ import { Input } from '@/components/common/Input';
 import { Textarea } from '@/components/common/Textarea';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge } from '@/components/common/Badge';
-import { Button } from '@/components/common/Button';
+import { Button, ButtonLink } from '@/components/common/Button';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { PricingCard } from '@/components/common/PricingCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { blankPlan, useSavePlan, useSubscriptionPlans, useUpdateAddon, type Addon, type AddonForm, type PlanCard, type PlanEdit } from '@/lib/api/admin/subscriptionPlans';
 import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
-import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
@@ -35,6 +35,7 @@ export function SubscriptionPlansPage() {
   const list = useSubscriptionPlans({ status, billing });
   const rows = list.data?.data ?? [];
   const hasAny = list.data?.meta.has_any ?? false;
+  const loadFailed = list.isError && list.data === undefined;
 
   return (
     <Page>
@@ -44,9 +45,7 @@ export function SubscriptionPlansPage() {
         actions={
           <span className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => plan.openWith()}>{t('admin.subscription_plans.add_plan')}</Button>
-            <PanelLink to="/admin-dashboard/subscription-plans/view-mode">
-              <Button type="button" variant="secondary" icon={<Icon icon={EyeIcon} />}>{t('admin.subscription_plans.view_mode')}</Button>
-            </PanelLink>
+            <ButtonLink to="/admin-dashboard/subscription-plans/view-mode" variant="secondary" icon={<Icon icon={EyeIcon} />}>{t('admin.subscription_plans.view_mode')}</ButtonLink>
           </span>
         }
       />
@@ -80,7 +79,9 @@ export function SubscriptionPlansPage() {
         />
       ) : null}
 
-      {!hasAny && !list.isLoading ? <EmptyState icon={LayersIcon} title={t('admin.subscription_plans.no_subscription_plans_yet')} description={t('admin.subscription_plans.click_add_plan_to_create_the_first_tier')} /> : null}
+      {loadFailed ? <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} /> : null}
+
+      {!loadFailed && !hasAny && !list.isLoading ? <EmptyState icon={LayersIcon} title={t('admin.subscription_plans.no_subscription_plans_yet')} description={t('admin.subscription_plans.click_add_plan_to_create_the_first_tier')} /> : null}
       {hasAny && rows.length === 0 && !list.isLoading ? <EmptyState icon={FunnelIcon} title={t('admin.subscription_plans.no_plans_match_this_filter')} description={t('admin.subscription_plans.adjust_the_filters_to_see_matching_plans')} /> : null}
 
       {rows.length > 0 ? (
@@ -105,9 +106,7 @@ export function SubscriptionPlansPage() {
               ]}
               action={
                 <span className="flex flex-wrap items-center gap-2">
-                  <PanelLink to={`/admin-dashboard/plan-details?plan_id=${encodeURIComponent(card.id)}`}>
-                    <Button type="button" variant="secondary" size="sm" icon={<Icon icon={EyeIcon} />}>{t('admin.subscription_plans.view')}</Button>
-                  </PanelLink>
+                  <ButtonLink to={`/admin-dashboard/plan-details?plan_id=${encodeURIComponent(card.id)}`} variant="secondary" size="sm" icon={<Icon icon={EyeIcon} />}>{t('admin.subscription_plans.view')}</ButtonLink>
                   <Button type="button" variant="secondary" size="sm" icon={<Icon icon={SquarePenIcon} />} onClick={() => plan.openWith(card.edit, card)}>{t('admin.subscription_plans.edit')}</Button>
                 </span>
               }
@@ -121,7 +120,7 @@ export function SubscriptionPlansPage() {
           <h2>{t('admin.subscription_plans.add_ons')}</h2>
           <p>{t('admin.subscription_plans.optional_products_billed_separately_from')}</p>
         </div>
-        {(list.data?.addons.length ?? 0) === 0 && !list.isLoading ? (
+        {!loadFailed && (list.data?.addons.length ?? 0) === 0 && !list.isLoading ? (
           <EmptyState icon={SparklesIcon} title={t('admin.subscription_plans.no_add_ons_configured')} description={t('admin.subscription_plans.seed_the_add_on_catalog_to_manage_pricing')} />
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

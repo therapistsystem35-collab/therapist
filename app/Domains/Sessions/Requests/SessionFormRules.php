@@ -45,6 +45,78 @@ final class SessionFormRules
     }
 
     /**
+     * Physio case page "add session" modal (`sessionForm_*`).
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function caseSessionStoreRules(Injury $case): array
+    {
+        return array_merge(
+            ['sessionForm_date' => self::sessionDateRules($case)],
+            self::sharedSessionFieldRules('sessionForm'),
+        );
+    }
+
+    /**
+     * Physio case page session edit (`sessionEdit_*`).
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function caseSessionUpdateRules(Injury $case, ?string $currentProgression): array
+    {
+        return array_merge(
+            ['sessionEdit_date' => self::sessionDateRules($case)],
+            self::sharedSessionFieldRules('sessionEdit', withTreatment: true, currentProgression: $currentProgression),
+        );
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    public static function caseSessionTreatmentRules(): array
+    {
+        return ['sessionTreatmentDraft' => self::treatmentRule()];
+    }
+
+    /**
+     * Physio case page "add exercise": the exercise id may be an EncryptedId.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function caseSessionExerciseRules(): array
+    {
+        $rules = self::exerciseFormRules('exerciseForm');
+        $rules['exerciseForm_exercise_id'] = ['required', 'string'];
+
+        return $rules;
+    }
+
+    /**
+     * Physio case page "record payment" modal (`paymentForm.*`).
+     *
+     * @return array<string, list<string>>
+     */
+    public static function caseSessionPaymentRules(): array
+    {
+        return [
+            'paymentForm.amount' => ['required', 'numeric', 'min:0.01'],
+            'paymentForm.transactionDate' => ['required', 'date'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function caseSessionPaymentMessages(): array
+    {
+        return [
+            'paymentForm.amount.required' => 'Amount is required.',
+            'paymentForm.amount.min' => 'Amount must be greater than zero.',
+            'paymentForm.transactionDate.required' => 'Payment date is required.',
+        ];
+    }
+
+    /**
      * @return array<string, list<mixed>>
      */
     public static function sharedSessionFieldRules(

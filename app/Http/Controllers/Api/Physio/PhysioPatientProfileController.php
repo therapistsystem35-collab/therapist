@@ -6,8 +6,6 @@ namespace App\Http\Controllers\Api\Physio;
 
 use App\Core\Spa\DocumentFileUsageGuard;
 use App\Core\Support\EncryptedId;
-use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Injuries\Actions\CreateCaseAction;
 use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
@@ -23,10 +21,8 @@ use App\Domains\Injuries\Requests\StoreCaseRules;
 use App\Domains\Injuries\Requests\UpdateCaseRules;
 use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Injuries\Services\InjuryService;
-use App\Domains\Injuries\Support\CaseBodyAreas;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
-use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\DeletePatientDocumentAction;
 use App\Domains\Patients\Actions\Patient\SetPatientAppointmentRemindersAction;
@@ -38,20 +34,22 @@ use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Exceptions\PatientRemindersTurnedOffByPatientException;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
-use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
-use App\Domains\Patients\Requests\PatientDocumentRecordRules;
+use App\Domains\Patients\Requests\PatientGlobalDocumentUploadRules;
+use App\Domains\Patients\Requests\UnlinkPatientRules;
 use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Storage\Models\FileUsage;
-use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
-use App\Domains\Users\Services\UserAccountStatusService;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\Physio\PatientProfile\PatientDocumentGroupResource;
+use App\Http\Resources\Physio\PatientProfile\PatientProfileResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Physio patient profile (F8): header, cases, reminders, activation, unlink, and global files.
@@ -64,11 +62,8 @@ final class PhysioPatientProfileController
         private readonly PhysioRecords $records,
         private readonly InjuryService $injuries,
         private readonly PatientPortalService $portal,
-        private readonly AccountActivationService $activation,
-        private readonly UserAccountStatusService $accountStatus,
         private readonly SetPatientAppointmentRemindersAction $reminders,
         private readonly UnlinkPatientFromTherapistAction $unlink,
-        private readonly PatientRelationshipGuardRepository $relationshipGuard,
         private readonly CreateCaseAction $createCase,
         private readonly PatientGlobalDocumentTreePresenter $documents,
         private readonly PatientDocumentService $patientDocuments,
@@ -81,7 +76,16 @@ final class PhysioPatientProfileController
 
     public function show(string $patient): JsonResponse
     {
-        return response()->json($this->payload($this->records->patient($patient)));
+        $record = $this->records->patient($patient);
+
+        return (new PatientProfileResource(
+            $record,
+            cases: $this->injuries->listForPatientProfile((int) $record->user_id, (int) auth()->id()),
+            nextAppointment: $this->patients->nextUpcomingAppointment($record),
+            healthRecords: $this->patients->healthProfileRecordCount($record),
+            canRemove: $this->patients->canUnlinkFromTherapist((int) $record->id),
+            activation: $this->portal->physioActivationFlags($record),
+        ))->response();
     }
 
     public function updateReminders(Request $request, string $patient): JsonResponse
@@ -96,31 +100,26 @@ final class PhysioPatientProfileController
                 enabled: $enabled,
             ));
         } catch (PatientRemindersTurnedOffByPatientException $exception) {
-            return response()->json(['message' => $exception->getMessage()], 422);
+            throw ValidationException::withMessages(['enabled' => $exception->getMessage()]);
         }
 
         $this->patients->forgetFindForTherapistMemo((int) $record->id, (int) auth()->id());
 
-        return response()->json([
-            'data' => [
-                'message' => $enabled
-                    ? 'Appointment reminders are back on for upcoming appointments.'
-                    : 'Appointment reminders are off. Scheduled reminders were cancelled.',
-            ],
+        return MutationResultResource::of([
+            'message' => $enabled
+                ? 'Appointment reminders are back on for upcoming appointments.'
+                : 'Appointment reminders are off. Scheduled reminders were cancelled.',
         ]);
     }
 
+    /**
+     * A refusal lists every reason under `errors.reasons`.
+     */
     public function destroy(Request $request, string $patient): JsonResponse
     {
         $record = $this->records->patient($patient);
         Gate::authorize('unlink', $record);
-
-        if ((string) $request->input('confirm') !== 'DELETE') {
-            return response()->json([
-                'message' => 'Type DELETE to remove this patient.',
-                'errors' => ['confirm' => ['Type DELETE to remove this patient.']],
-            ], 422);
-        }
+        $request->validate(UnlinkPatientRules::rules(), UnlinkPatientRules::messages());
 
         try {
             $this->unlink->execute((int) $record->id, (int) auth()->id());
@@ -129,13 +128,10 @@ final class PhysioPatientProfileController
                 ? ($exception->counts?->toReasonItems() ?? [])
                 : ['They have an active portal account'];
 
-            return response()->json([
-                'message' => $exception->getMessage(),
-                'reasons' => $reasons !== [] ? $reasons : [$exception->getMessage()],
-            ], 422);
+            throw ValidationException::withMessages(['reasons' => $reasons !== [] ? $reasons : [$exception->getMessage()]]);
         }
 
-        return response()->json(['data' => ['message' => 'Patient removed from your list.']]);
+        return MutationResultResource::of(['message' => 'Patient removed from your list.']);
     }
 
     public function sendActivation(string $patient): JsonResponse
@@ -144,13 +140,12 @@ final class PhysioPatientProfileController
         Gate::authorize('create', AccountActivationToken::class);
 
         if ($this->portal->activationTargetHasClaimedAccount((int) $record->id)) {
-            return response()->json(['message' => 'This patient has already logged in.'], 422);
+            throw ValidationException::withMessages(['activation' => 'This patient has already logged in.']);
         }
 
-        $context = $this->portal->activationContext((int) $record->id);
-        $phone = trim($context->phone);
+        $phone = trim($this->portal->activationContext((int) $record->id)->phone);
         if ($phone === '') {
-            return response()->json(['message' => 'Add a phone number before sending an activation link.'], 422);
+            throw ValidationException::withMessages(['activation' => 'Add a phone number before sending an activation link.']);
         }
 
         try {
@@ -160,18 +155,16 @@ final class PhysioPatientProfileController
                 ? 'Activation send limit reached'
                 : 'Patient activation limit reached';
 
-            return response()->json(['message' => $title, 'detail' => $exception->getMessage()], 422);
+            throw ValidationException::withMessages(['activation' => [$title, $exception->getMessage()]]);
         }
 
         if (! $sent) {
-            return response()->json(['message' => 'This patient has already logged in.'], 422);
+            throw ValidationException::withMessages(['activation' => 'This patient has already logged in.']);
         }
 
-        return response()->json([
-            'data' => [
-                'message' => 'Activation link sent',
-                'detail' => 'The patient will receive a WhatsApp message with a link to set their password.',
-            ],
+        return MutationResultResource::of([
+            'message' => 'Activation link sent',
+            'detail' => 'The patient will receive a WhatsApp message with a link to set their password.',
         ]);
     }
 
@@ -197,22 +190,18 @@ final class PhysioPatientProfileController
             status: 'active',
         ));
 
-        return response()->json([
-            'data' => [
-                'id' => EncryptedId::encode((int) $case->id),
-                'message' => 'Case created',
-            ],
+        return MutationResultResource::of([
+            'id' => EncryptedId::encode((int) $case->id),
+            'message' => 'Case created',
         ], 201);
     }
 
     public function updateCase(Request $request, string $patient, string $case): JsonResponse
     {
-        $record = $this->records->patient($patient, 'update');
-        $injury = $this->ownedCase($case, $record);
-        Gate::authorize('update', $injury);
+        $injury = $this->records->case($patient, $case, 'update');
 
         if (CaseMutationGuard::isClosed($injury)) {
-            return response()->json(['message' => 'This case is closed. Reopen the case to make changes.'], 422);
+            throw ValidationException::withMessages(['case' => 'This case is closed. Reopen the case to make changes.']);
         }
 
         $this->normalizeCaseForm($request, creating: false);
@@ -234,14 +223,16 @@ final class PhysioPatientProfileController
             dischargeSummary: $this->blank($form['discharge_summary'] ?? null),
         ));
 
-        return response()->json(['data' => ['message' => 'Case updated']]);
+        return MutationResultResource::of(['message' => 'Case updated']);
     }
 
     public function documents(string $patient): JsonResponse
     {
         $record = $this->records->patient($patient);
 
-        return response()->json(['data' => $this->documentGroups($record)]);
+        return PatientDocumentGroupResource::collection(
+            $this->documents->forPatient((int) $record->user_id, (int) auth()->id()),
+        )->response();
     }
 
     public function storeDocument(Request $request, string $patient): JsonResponse
@@ -251,26 +242,20 @@ final class PhysioPatientProfileController
         $profile = $request->user()?->therapistProfile;
         abort_if($profile === null, 403);
 
-        $validated = $request->validate([
-            'group' => ['required', 'string'],
-            'files' => ['required', 'array', 'min:1'],
-            'files.*' => ['file', 'mimes:'.PatientDocumentRecordRules::ALLOWED_MIMES, 'max:'.PatientDocumentRecordRules::MAX_FILE_SIZE_KB],
-        ], [
-            'group.required' => 'Pick a group, then add files.',
-            'files.required' => 'Please choose a file to upload.',
-            'files.*.mimes' => 'Only PDF, JPG, PNG, and WEBP files are allowed.',
-            'files.*.max' => 'File size may not exceed 20MB.',
-        ]);
-
+        $validated = $request->validate(PatientGlobalDocumentUploadRules::rules(), PatientGlobalDocumentUploadRules::messages());
         $group = (string) $validated['group'];
+        $case = $group === 'general' ? null : $this->records->case($patient, $group, 'update');
         $saved = 0;
 
         try {
+            if ($case !== null) {
+                CaseMutationGuard::assertOpen($case, 'Cannot modify documents on a closed case.');
+            }
             foreach ($request->file('files', []) as $file) {
                 if (! $file instanceof UploadedFile) {
                     continue;
                 }
-                if ($group === 'general') {
+                if ($case === null) {
                     $this->uploadPatientDocument->execute(
                         file: $file,
                         therapistProfileId: (int) $profile->id,
@@ -279,9 +264,6 @@ final class PhysioPatientProfileController
                         uploadedBy: (int) auth()->id(),
                     );
                 } else {
-                    $case = $this->ownedCase($group, $record);
-                    Gate::authorize('update', $case);
-                    CaseMutationGuard::assertOpen($case, 'Cannot modify documents on a closed case.');
                     $this->uploadCaseDocument->execute(new UploadInjuryDocumentFileData(
                         injuryId: (int) $case->id,
                         uploadedBy: (int) auth()->id(),
@@ -292,16 +274,14 @@ final class PhysioPatientProfileController
                 $saved++;
             }
         } catch (InvalidCaseStateException|StorageQuotaExceededException|UploadRateLimitException $exception) {
-            return response()->json(['message' => $exception->getMessage()], 422);
+            throw ValidationException::withMessages(['files' => $exception->getMessage()]);
         }
 
-        $label = $group === 'general' ? 'General' : 'the case';
+        $label = $case === null ? 'General' : 'the case';
 
-        return response()->json([
-            'data' => [
-                'message' => $saved === 1 ? '1 file added to '.$label : $saved.' files added to '.$label,
-                'groups' => $this->documentGroups($record),
-            ],
+        return MutationResultResource::of([
+            'saved' => $saved,
+            'message' => $saved === 1 ? '1 file added to '.$label : $saved.' files added to '.$label,
         ]);
     }
 
@@ -314,13 +294,13 @@ final class PhysioPatientProfileController
             $file = $this->ownedGeneral($record, $id);
             abort_if($file === null, 404);
 
-            return response()->json(['data' => ['url' => $this->patientDocuments->temporaryDownloadUrl($file)]]);
+            return MutationResultResource::of(['url' => $this->patientDocuments->temporaryDownloadUrl($file)]);
         }
 
         $file = $this->ownedCaseDocument($record, $id);
         abort_if($file === null, 404);
 
-        return response()->json(['data' => ['url' => $this->caseDocuments->temporaryDownloadUrl($id)]]);
+        return MutationResultResource::of(['url' => $this->caseDocuments->temporaryDownloadUrl($id)]);
     }
 
     public function destroyDocument(string $patient, string $kind, string $document): JsonResponse
@@ -338,228 +318,31 @@ final class PhysioPatientProfileController
                 static fn (string $ability, mixed $model): mixed => Gate::authorize($ability, $model),
             );
             $this->deletePatientDocument->execute($id, (int) $profile->id);
-        } else {
-            $file = $this->ownedCaseDocument($record, $id);
-            abort_if($file === null, 404);
-            $case = $this->injuries->findCaseSummaryForTherapist(
-                (int) $file->injury_id,
-                (int) $record->user_id,
-                (int) auth()->id(),
-            );
-            abort_if($case === null, 403);
-            Gate::authorize('update', $case);
-            try {
-                CaseMutationGuard::assertOpen($case, 'Cannot modify documents on a closed case.');
-            } catch (InvalidCaseStateException $exception) {
-                return response()->json(['message' => $exception->getMessage()], 422);
-            }
-            DocumentFileUsageGuard::authorizeDeleteIfPresent(
-                (string) $file->file_path,
-                static fn (string $ability, mixed $model): mixed => Gate::authorize($ability, $model),
-            );
-            $this->deleteCaseDocument->execute($id, (int) $profile->id);
+
+            return MutationResultResource::deleted();
         }
 
-        return response()->json(['data' => ['deleted' => true]]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function payload(Patient $patient): array
-    {
-        $patient->loadMissing(['user', 'appointments']);
-        $account = $patient->user;
-        $age = (int) ($patient->age ?? 0);
-        $gender = match ($account?->gender) {
-            'male' => 'Male',
-            'female' => 'Female',
-            default => null,
-        };
-        $next = $patient->appointments()
-            ->where('status', '!=', AppointmentStatus::Cancelled->value)
-            ->whereDate('date', '>=', now()->toDateString())
-            ->orderBy('date')
-            ->orderBy('time')
-            ->first();
-        $cases = $this->cases($patient);
-        $active = collect($cases)->where('status', 'active')->count();
-        $medical = $patient->medicalHistory()->count()
-            + $patient->previousRehabilation()->count()
-            + $patient->surgicalHistory()->count()
-            + $patient->documents()->count();
-        $id = EncryptedId::encode((int) $patient->id);
-        $remindersOn = (bool) ($patient->appointment_reminders_enabled ?? true);
-        $lockedBy = null;
-        if (! $remindersOn) {
-            $by = (string) $patient->appointment_reminders_disabled_by;
-            $lockedBy = in_array($by, [
-                SetPatientAppointmentRemindersAction::SOURCE_PATIENT,
-                SetPatientAppointmentRemindersAction::SOURCE_GUARDIAN,
-            ], true) ? $by : null;
-        }
-
-        $canRemove = true;
-        try {
-            $this->relationshipGuard->assertUnlinkAllowed((int) $patient->id);
-        } catch (PatientHasClinicalDataException|PatientHasClaimedAccountException) {
-            $canRemove = false;
-        }
-
-        return [
-            'patient_id' => $id,
-            'name' => $patient->fullName(),
-            'initials' => $account?->initials() ?? '',
-            'file_no' => $patient->file_no,
-            'reminders_enabled' => $remindersOn,
-            'reminders_locked_by' => $lockedBy,
-            'can_remove' => $canRemove,
-            'activation' => $this->activationFlags($patient),
-            'age' => $account?->date_of_birth !== null && $age > 0 ? $age.' yrs' : null,
-            'gender' => $gender,
-            'phone' => $account?->phone,
-            'email' => filled($account?->email) ? (string) $account->email : null,
-            'active_cases' => $active,
-            'total_cases' => count($cases),
-            'next_appointment' => $next === null ? null : [
-                'date' => (string) $next->date,
-                'time' => $next->time ? TherapistTimezone::formatTime($next) : null,
-            ],
-            'folders' => [
-                [
-                    'key' => 'subjective',
-                    'href' => '/physio-dashboard/patients/subjective-info?patient_id='.$id,
-                    'title' => 'Subjective Info',
-                    'count' => 'Intake forms',
-                    'filled' => true,
-                    'desc' => 'Overview and dymographic',
-                ],
-                [
-                    'key' => 'medical',
-                    'href' => '/physio-dashboard/patients/medical-history?patient_id='.$id,
-                    'title' => 'Health Profile',
-                    'count' => $medical > 0
-                        ? $medical.' '.($medical === 1 ? 'record' : 'records')
-                        : 'Not filled',
-                    'filled' => $medical > 0,
-                    'desc' => 'Conditions, rehab, surgery, files',
-                ],
-            ],
-            'links' => [
-                'appointments' => '/physio-dashboard/patients/appointments?patient_id='.$id,
-                'patients' => '/physio-dashboard/patients',
-            ],
-            'cases' => $cases,
-            'body_areas' => CaseBodyAreas::values(),
-        ];
-    }
-
-    /**
-     * @return array{can_send: bool, can_resend: bool, phone: string}
-     */
-    private function activationFlags(Patient $patient): array
-    {
-        $empty = ['can_send' => false, 'can_resend' => false, 'phone' => ''];
-        if ($patient->user === null || $this->portal->activationTargetHasClaimedAccount((int) $patient->id)) {
-            return $empty;
-        }
-
-        $context = $this->portal->activationContext((int) $patient->id);
-        $target = $this->activation->resolveActivationTargetUser($patient->user);
-        $canResend = trim((string) ($target->phone ?? '')) !== ''
-            && $this->accountStatus->canReceiveActivationResend($target);
-        $canSend = $context->showSection
-            && trim($context->phone) !== ''
-            && ! $this->accountStatus->canReceiveActivationResend($target);
-
-        return [
-            'can_send' => $canSend,
-            'can_resend' => $canResend,
-            'phone' => $context->phone,
-        ];
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function cases(Patient $patient): array
-    {
-        $cases = $this->injuries
-            ->listForPatient((int) $patient->user_id, (int) auth()->id())
-            ->loadMissing(['formEntries.template'])
-            ->sortBy(fn (Injury $case): int => match ($case->status) {
-                'active' => 0,
-                'on_hold' => 1,
-                'closed' => 2,
-                default => 3,
-            })
-            ->values();
-        $full = Injury::query()->whereIn('id', $cases->modelKeys())->get()->keyBy('id');
-
-        return $cases->map(function (Injury $case) use ($patient, $full): array {
-            $source = $full->get((int) $case->id) ?? $case;
-            $patientId = EncryptedId::encode((int) $patient->id);
-            $caseId = EncryptedId::encode((int) $case->id);
-
-            return [
-                'id' => $caseId,
-                'title' => $case->title ?? '',
-                'cause' => $case->cause,
-                'body_area' => $case->body_area,
-                'severity' => $case->severity,
-                'status' => (string) ($case->status ?? 'active'),
-                'injury_date' => $case->injury_date?->format('Y-m-d'),
-                'end_date' => $source->end_date?->format('Y-m-d'),
-                'diagnose' => $source->diagnose,
-                'injury_type' => $source->injury_type,
-                'notes' => $source->notes,
-                'discharge_summary' => $source->discharge_summary,
-                'assessment' => PhysicalExamSystemTemplates::isCompleted($case->formEntries) ? 'Done' : 'Pending',
-                'closed' => CaseMutationGuard::isClosed($case),
-                'href' => '/physio-dashboard/patients/case?patient_id='.$patientId.'&case_id='.$caseId,
-            ];
-        })->all();
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function documentGroups(Patient $patient): array
-    {
-        return array_map(function (array $group): array {
-            $caseId = isset($group['case_id']) && $group['case_id'] !== null
-                ? EncryptedId::encode((int) $group['case_id'])
-                : null;
-
-            return [
-                'key' => ($group['kind'] ?? '') === 'general' ? 'general' : (string) $caseId,
-                'title' => (string) ($group['title'] ?? ''),
-                'open' => (bool) ($group['open'] ?? true),
-                'files' => array_map(static function (array $file): array {
-                    return [
-                        'id' => EncryptedId::encode((int) $file['id']),
-                        'kind' => (string) $file['kind'],
-                        'name' => (string) $file['name'],
-                        'category' => $file['category'],
-                        'size' => (string) $file['size'],
-                        'date' => (string) $file['date'],
-                        'can_delete' => (bool) $file['can_delete'],
-                    ];
-                }, $group['files'] ?? []),
-            ];
-        }, $this->documents->forPatient((int) $patient->user_id, (int) auth()->id()));
-    }
-
-    private function ownedCase(string $encrypted, Patient $patient): Injury
-    {
-        $case = $this->injuries->findOwnedCaseForTherapist(
-            EncryptedId::decode($encrypted),
-            (int) $patient->user_id,
+        $file = $this->ownedCaseDocument($record, $id);
+        abort_if($file === null, 404);
+        $case = $this->injuries->findCaseSummaryForTherapist(
+            (int) $file->injury_id,
+            (int) $record->user_id,
             (int) auth()->id(),
         );
-        abort_if($case === null, 404);
+        abort_if($case === null, 403);
+        Gate::authorize('update', $case);
+        try {
+            CaseMutationGuard::assertOpen($case, 'Cannot modify documents on a closed case.');
+        } catch (InvalidCaseStateException $exception) {
+            throw ValidationException::withMessages(['document' => $exception->getMessage()]);
+        }
+        DocumentFileUsageGuard::authorizeDeleteIfPresent(
+            (string) $file->file_path,
+            static fn (string $ability, mixed $model): mixed => Gate::authorize($ability, $model),
+        );
+        $this->deleteCaseDocument->execute($id, (int) $profile->id);
 
-        return $case;
+        return MutationResultResource::deleted();
     }
 
     private function ownedGeneral(Patient $patient, int $documentId): ?PatientDocument

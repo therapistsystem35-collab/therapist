@@ -212,6 +212,20 @@ final class UpdatePhysioPatientProfileRules
     }
 
     /**
+     * Subjective info Overview tab: identity, emergency contact and insurance.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function subjectiveOverviewRules(): array
+    {
+        return array_merge(
+            self::patientContactRules(),
+            self::insuranceRules(),
+            self::portalPatientIdentityRules(),
+        );
+    }
+
+    /**
      * @return array<string, array<int, mixed>>
      */
     public static function referralRules(): array

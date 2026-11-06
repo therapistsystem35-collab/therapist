@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { NewspaperIcon } from '@/components/common/icons';
-import { useQuery } from '@tanstack/react-query';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { SearchInput } from '@/components/common/SearchInput';
 import { Badge } from '@/components/common/Badge';
-import { Button } from '@/components/common/Button';
+import { Button, ButtonLink } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
@@ -12,34 +11,10 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
-import type { RangePageMeta } from '../../lib/api/types';
+import { useBlogPosts, type BlogPostRow as PostRow } from '../../lib/api/admin/blog';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
-
-type PostRow = {
-  id: string;
-  title: string;
-  locale: string;
-  category: string;
-  status: string;
-  published_at: string | null;
-  updated_at: string | null;
-  updated_exact: string | null;
-  thumbnail: string | null;
-  view_url: string | null;
-  preview_url: string;
-};
-
-type Option = { id: string; name: string };
-
-type ListPayload = {
-  data: PostRow[];
-  meta: RangePageMeta & { blog_url: string };
-  options: { arabic_enabled: boolean; categories: Option[] };
-};
 
 export function BlogPostsPage() {
   usePageMeta({ title: t('admin.blog_posts.blog_posts'), breadcrumbs: [{ url: null, label: t('admin.blog_posts.blog_posts') }] });
@@ -63,12 +38,7 @@ export function BlogPostsPage() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  const list = useQuery({
-    queryKey: queryKeys.admin.blogPosts({ search: debounced, status, locale, category, page }),
-    queryFn: async () => (await api.get<ListPayload>('/admin/blog-posts', {
-      params: { search: debounced || undefined, status: status || undefined, locale: locale || undefined, category: category || undefined, page },
-    })).data,
-  });
+  const list = useBlogPosts({ search: debounced, status, locale, category, page });
 
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
@@ -116,7 +86,7 @@ export function BlogPostsPage() {
         actions={
           <span className="flex flex-wrap items-center gap-2">
             {meta?.blog_url ? <a href={meta.blog_url} target="_blank" rel="noreferrer"><Button type="button" variant="secondary">{t('admin.blog_posts.view_blog')}</Button></a> : null}
-            <PanelLink to="/admin-dashboard/blog-posts/create"><Button type="button" variant="primary">{t('admin.blog_posts.write_a_post')}</Button></PanelLink>
+            <ButtonLink to="/admin-dashboard/blog-posts/create" variant="primary">{t('admin.blog_posts.write_a_post')}</ButtonLink>
           </span>
         }
       />
@@ -170,7 +140,7 @@ export function BlogPostsPage() {
               icon={NewspaperIcon}
               title={filtered ? t('admin.blog_posts.no_matching_blog_posts') : t('admin.blog_posts.no_blog_posts_yet')}
               description={filtered ? t('admin.blog_posts.try_a_different_search_or_filter') : t('admin.blog_posts.posts_appear_on_the_public_blog_at_en')}
-              actions={filtered ? undefined : <PanelLink to="/admin-dashboard/blog-posts/create"><Button type="button" variant="primary">{t('admin.blog_posts.write_your_first_post')}</Button></PanelLink>}
+              actions={filtered ? undefined : <ButtonLink to="/admin-dashboard/blog-posts/create" variant="primary">{t('admin.blog_posts.write_your_first_post')}</ButtonLink>}
             />
           }
         />

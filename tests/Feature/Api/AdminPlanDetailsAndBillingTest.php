@@ -110,6 +110,56 @@ it('lists billing payments for an admin and hides numeric ids', function (): voi
         ->and($response->json('data.0'))->not->toHaveKey('therapist_profile_id');
 });
 
+it('answers the billing table in the shape the page reads', function (): void {
+    $admin = User::factory()->admin()->create();
+    Payment::factory()->create();
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/billing?status=all&order=oldest&page=1')
+        ->assertOk()
+        ->assertJsonStructure([
+            'data' => [[
+                'id', 'therapist_id', 'therapist_name', 'therapist_name_title', 'therapist_name_full', 'therapist_email',
+                'therapist_email_title', 'therapist_initials', 'plan_name', 'plan_name_title', 'plan_name_full', 'amount',
+                'amount_raw', 'currency', 'status_label', 'status_variant', 'billing_date', 'invoice_number', 'invoice_number_title',
+            ]],
+            'stats' => ['total_paid_formatted', 'paid_count', 'failed_count', 'outstanding_count'],
+            'meta' => ['total', 'per_page', 'current_page', 'has_more', 'unfiltered'],
+            'plans' => [['id', 'name']],
+        ])
+        ->assertJsonPath('meta.unfiltered', 1);
+});
+
+it('refuses billing to a therapist', function (): void {
+    $therapist = User::factory()->therapist()->create();
+    $payment = Payment::factory()->create();
+
+    $this->actingAs($therapist)->getJson('/api/admin/billing')->assertForbidden();
+    $this->putJson('/api/admin/billing/payments/'.rawurlencode(EncryptedId::encode((int) $payment->id)), ['amount' => 5])
+        ->assertForbidden();
+});
+
+it('rejects an unknown billing status filter', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/billing?status=lost')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['status']);
+});
+
+it('updates a payment amount', function (): void {
+    $admin = User::factory()->admin()->create();
+    $payment = Payment::factory()->create(['amount' => 10]);
+
+    $this->actingAs($admin)
+        ->putJson('/api/admin/billing/payments/'.rawurlencode(EncryptedId::encode((int) $payment->id)), ['amount' => '12.50'])
+        ->assertOk()
+        ->assertExactJson(['data' => ['updated' => true]]);
+
+    expect((float) $payment->refresh()->amount)->toBe(12.5);
+});
+
 it('rejects a negative payment amount', function (): void {
     $admin = User::factory()->admin()->create();
     $payment = Payment::factory()->create();

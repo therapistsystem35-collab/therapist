@@ -9,19 +9,22 @@ use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Str;
 
+const BLOG_CATEGORY_JSON = ['id', 'name_en', 'name_ar', 'slug', 'description_en', 'description_ar', 'is_active', 'sort_order', 'posts_count'];
+
 it('creates, updates, toggles, reorders, and deletes a category', function (): void {
     $admin = User::factory()->admin()->create();
 
     $created = $this->actingAs($admin)
         ->postJson('/api/admin/blog-categories', ['name_en' => 'Shoulder care'])
         ->assertCreated()
-        ->assertJsonPath('title', 'Category created')
-        ->assertJsonPath('data.name_en', 'Shoulder care')
-        ->assertJsonPath('data.slug', 'shoulder-care')
-        ->assertJsonPath('data.name_ar', 'Shoulder care');
+        ->assertJsonStructure(['data' => ['id']]);
 
     $id = (int) EncryptedId::decode((string) $created->json('data.id'));
-    expect(BlogCategory::query()->find($id)?->name_en)->toBe('Shoulder care');
+    $category = BlogCategory::query()->findOrFail($id);
+    expect($category->name_en)->toBe('Shoulder care')
+        ->and($category->slug)->toBe('shoulder-care')
+        ->and($category->name_ar)->toBe('Shoulder care')
+        ->and($category->is_active)->toBeTrue();
 
     $second = $this->actingAs($admin)
         ->postJson('/api/admin/blog-categories', ['name_en' => 'Knee care'])
@@ -40,9 +43,14 @@ it('creates, updates, toggles, reorders, and deletes a category', function (): v
             'sort_order' => 4,
         ])
         ->assertOk()
-        ->assertJsonPath('title', 'Category saved')
-        ->assertJsonPath('data.slug', 'shoulder-care')
-        ->assertJsonPath('data.is_active', false);
+        ->assertExactJson(['data' => ['updated' => true]]);
+
+    $category->refresh();
+    expect($category->slug)->toBe('shoulder-care')
+        ->and($category->name_en)->toBe('Shoulder recovery')
+        ->and($category->name_ar)->toBe('Shoulder recovery')
+        ->and($category->is_active)->toBeFalse()
+        ->and($category->sort_order)->toBe(4);
 
     $this->actingAs($admin)
         ->patchJson('/api/admin/blog-categories/'.rawurlencode((string) $created->json('data.id')).'/active', [
@@ -56,7 +64,7 @@ it('creates, updates, toggles, reorders, and deletes a category', function (): v
             'ids' => [$second->json('data.id'), $created->json('data.id')],
         ])
         ->assertOk()
-        ->assertJsonPath('title', 'Order saved');
+        ->assertExactJson(['data' => ['updated' => true]]);
 
     expect(BlogCategory::query()->find(EncryptedId::decode((string) $second->json('data.id')))?->sort_order)->toBe(0)
         ->and(BlogCategory::query()->find($id)?->sort_order)->toBe(1);
@@ -64,9 +72,44 @@ it('creates, updates, toggles, reorders, and deletes a category', function (): v
     $this->actingAs($admin)
         ->deleteJson('/api/admin/blog-categories/'.rawurlencode((string) $created->json('data.id')))
         ->assertOk()
-        ->assertJsonPath('title', 'Category deleted');
+        ->assertExactJson(['data' => ['deleted' => true]]);
 
     expect(BlogCategory::query()->find($id))->toBeNull();
+});
+
+it('lists categories and shows one with the delete notice', function (): void {
+    $admin = User::factory()->admin()->create();
+    $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'Care', 'is_active' => true]);
+    BlogCategory::query()->create(['slug' => 'knees', 'name_en' => 'Knees', 'name_ar' => 'Knees', 'is_active' => true]);
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/blog-categories?search=car')
+        ->assertOk()
+        ->assertJsonStructure(['data' => ['*' => BLOG_CATEGORY_JSON], 'meta' => ['arabic_enabled']])
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.slug', 'care');
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/blog-categories/'.rawurlencode(EncryptedId::encode((int) $category->id)))
+        ->assertOk()
+        ->assertJsonStructure(['data' => BLOG_CATEGORY_JSON, 'meta' => ['arabic_enabled', 'delete_blocked', 'delete_message']])
+        ->assertJsonPath('data.name_en', 'Care')
+        ->assertJsonPath('meta.delete_blocked', false)
+        ->assertJsonPath('meta.delete_message', 'This cannot be undone.');
+});
+
+it('rejects an invalid category with stable field names', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/blog-categories', ['name_en' => '', 'sort_order' => -1])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['name_en', 'sort_order']);
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/blog-categories/reorder', ['ids' => []])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['ids']);
 });
 
 it('refuses to delete a category that still has posts', function (): void {
@@ -95,18 +138,31 @@ it('refuses to delete a category that still has posts', function (): void {
     ]);
 
     $this->actingAs($admin)
+        ->getJson('/api/admin/blog-categories/'.rawurlencode(EncryptedId::encode((int) $category->id)))
+        ->assertOk()
+        ->assertJsonPath('meta.delete_blocked', true)
+        ->assertJsonPath('meta.delete_message', 'This category is used by 1 post, so it cannot be deleted.');
+
+    $this->actingAs($admin)
         ->deleteJson('/api/admin/blog-categories/'.rawurlencode(EncryptedId::encode((int) $category->id)))
         ->assertUnprocessable()
-        ->assertJsonPath('title', 'Category not deleted')
-        ->assertJsonPath('body', 'This category is used by 1 post and cannot be deleted. Move or delete those posts first.');
+        ->assertJsonValidationErrors(['category' => 'This category is used by 1 post and cannot be deleted. Move or delete those posts first.']);
 
     expect(BlogCategory::query()->find($category->id))->not->toBeNull();
 });
 
 it('forbids a therapist from the blog categories api', function (): void {
     $therapist = User::factory()->therapist()->create();
+    $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'Care', 'is_active' => true]);
+    $id = rawurlencode(EncryptedId::encode((int) $category->id));
 
     $this->actingAs($therapist)->getJson('/api/admin/blog-categories')->assertForbidden();
+    $this->actingAs($therapist)->getJson('/api/admin/blog-categories/'.$id)->assertForbidden();
+    $this->actingAs($therapist)->postJson('/api/admin/blog-categories', ['name_en' => 'Mine'])->assertForbidden();
+    $this->actingAs($therapist)->putJson('/api/admin/blog-categories/'.$id, ['name_en' => 'Mine'])->assertForbidden();
+    $this->actingAs($therapist)->deleteJson('/api/admin/blog-categories/'.$id)->assertForbidden();
+
+    expect(BlogCategory::query()->find($category->id)?->name_en)->toBe('Care');
 });
 
 it('sends the blog categories page to the React shell while the preview is on', function (): void {

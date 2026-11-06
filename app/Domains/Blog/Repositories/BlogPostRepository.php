@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Blog\Repositories;
 
 use App\Domains\Blog\Models\BlogPost;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
 final class BlogPostRepository
@@ -26,6 +27,28 @@ final class BlogPostRepository
     public function delete(BlogPost $post): void
     {
         $post->deleteOrFail();
+    }
+
+    /**
+     * The admin list, newest edit first, ten per page.
+     *
+     * @return LengthAwarePaginator<int, BlogPost>
+     */
+    public function adminPage(?string $search, ?string $status, ?string $locale, ?int $categoryId, int $page): LengthAwarePaginator
+    {
+        return BlogPost::query()
+            ->with(['featuredImage', 'category'])
+            ->orderByDesc('updated_at')
+            ->when($search !== null && $search !== '', fn (Builder $query) => $query->where('title', 'ilike', '%'.addcslashes((string) $search, '%_\\').'%'))
+            ->when(filled($status), fn (Builder $query) => $query->where('status', $status))
+            ->when(filled($locale), fn (Builder $query) => $query->where('locale', $locale))
+            ->when($categoryId !== null, fn (Builder $query) => $query->where('blog_category_id', $categoryId))
+            ->paginate(perPage: 10, page: $page);
+    }
+
+    public function findForEditor(int $id): BlogPost
+    {
+        return BlogPost::query()->with(['featuredImage', 'category', 'images'])->findOrFail($id);
     }
 
     /** @return Builder<BlogPost> */

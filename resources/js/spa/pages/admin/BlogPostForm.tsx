@@ -1,7 +1,5 @@
 import { ErrorState } from '@/components/common/ErrorState';
 import { useMemo, useState, type FormEvent } from 'react';
-import { isAxiosError } from 'axios';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
@@ -12,52 +10,27 @@ import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
 import { Badge } from '@/components/common/Badge';
-import { Button } from '@/components/common/Button';
+import { Button, ButtonLink } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import {
+  useBlogPost,
+  useBlogPostOptions,
+  useDeleteBlogPost,
+  useImportBlogArticle,
+  useSaveBlogPost,
+  useUnpublishBlogPost,
+  type BlogFaq as Faq,
+  type BlogPostFields as PostForm,
+  type BlogPostIntent,
+} from '../../lib/api/admin/blog';
+import { useFormModal } from '@/lib/hooks/useFormModal';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
-
-type ChecklistItem = { key: string; label: string };
-type CategoryOption = { id: string; name: string };
-type Options = { arabic_enabled: boolean; categories: CategoryOption[]; checklist: ChecklistItem[]; host: string; media_template: string };
-type Faq = { question: string; answer: string };
-type InlineImage = { id?: string; uuid: string; alt: string; preview?: string | null; file?: File | null };
-
-type PostForm = {
-  id?: string;
-  uuid: string;
-  translation_group_id: string;
-  locale: string;
-  blog_category_id: string;
-  title: string;
-  slug: string;
-  slug_locked: boolean;
-  excerpt: string;
-  summary: string;
-  body: string;
-  faqs: Faq[];
-  reviewer_name: string;
-  reviewer_credentials: string;
-  meta_title: string;
-  meta_description: string;
-  hide_from_search: boolean;
-  status: 'Draft' | 'Published';
-  published_at: string | null;
-  content_updated_at: string | null;
-  featured_existing: boolean;
-  featured_alt: string;
-  featured_url: string | null;
-  inline_images: InlineImage[];
-  view_url: string | null;
-  preview_url: string | null;
-};
 
 const EMPTY: PostForm = {
   uuid: '',
@@ -87,9 +60,6 @@ const EMPTY: PostForm = {
   preview_url: null,
 };
 
-type ShowPayload = { data: PostForm; options: Options };
-type ListPayload = { options: Options };
-
 /**
  * Write / edit a blog post. Layout uses blog-form so the publish card sits in the sidebar.
  * The body is Markdown in a textarea; there is no rich-text editor yet.
@@ -102,25 +72,13 @@ export function BlogPostFormPage() {
     breadcrumbs: [{ url: '/admin-dashboard/blog-posts', label: t('admin.blog_post_form.blog_posts') }, { url: null, label: editing ? t('admin.blog_post_form.edit') : t('admin.blog_post_form.write') }],
   });
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const existing = useQuery({
-    queryKey: queryKeys.admin.blogPost(postId ?? ''),
-    enabled: editing,
-    queryFn: async () => (await api.get<ShowPayload>(`/admin/blog-posts/${encodeURIComponent(postId ?? '')}`)).data,
-  });
-  const createdOptions = useQuery({
-    queryKey: queryKeys.admin.blogPostOptions,
-    enabled: !editing,
-    queryFn: async () => (await api.get<ListPayload>('/admin/blog-posts', { params: { page: 1 } })).data.options,
-  });
+  const existing = useBlogPost(postId ?? '');
+  const createdOptions = useBlogPostOptions(!editing);
   const options = existing.data?.options ?? createdOptions.data;
   const [form, setForm] = useState<PostForm>(EMPTY);
   const [featuredFile, setFeaturedFile] = useState<File | null>(null);
   const [replacing, setReplacing] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirm, setConfirm] = useState<'publish' | 'unpublish' | 'delete' | null>(null);
-  const [importOpen, setImportOpen] = useState(false);
-  const [markdown, setMarkdown] = useState('');
   const [ready, setReady] = useState(!editing);
 
   const [formSource, setFormSource] = useState<typeof existing.data>(undefined);
@@ -148,81 +106,30 @@ export function BlogPostFormPage() {
   const hint = missing.length ? `Still needed: ${missing.map((item) => item.label.toLowerCase()).join(', ')}.` : 'Everything is ready to publish.';
   const published = form.status === 'Published';
 
-  const save = useMutation({
-    mutationFn: async (intent: 'draft' | 'publish' | 'save') => {
-      const body = new FormData();
-      body.append('intent', intent === 'save' ? 'save' : intent);
-      appendData(body, 'data', {
-        title: form.title,
-        body: form.body,
-        blog_category_id: form.blog_category_id,
-        slug: form.slug,
-        excerpt: form.excerpt,
-        summary: form.summary,
-        faqs: form.faqs,
-        locale: form.locale,
-        meta_title: form.meta_title,
-        meta_description: form.meta_description,
-        hide_from_search: form.hide_from_search,
-        reviewer_name: form.reviewer_name,
-        reviewer_credentials: form.reviewer_credentials,
-        uuid: form.uuid || undefined,
-        translation_group_id: form.translation_group_id || undefined,
-        featured_alt: form.featured_alt,
-        featured_existing: form.featured_existing && !replacing,
-        inline_images: form.inline_images.map((item) => ({ id: item.id, uuid: item.uuid, alt: item.alt })),
-      });
-      if (featuredFile) {
-        body.append('featured_image', featuredFile);
-      }
-      form.inline_images.forEach((item) => {
-        if (item.file) {
-          body.append(`inline_files[${item.uuid}]`, item.file);
-        }
-      });
-      const url = editing ? `/admin/blog-posts/${encodeURIComponent(postId ?? '')}` : '/admin/blog-posts';
-      const response = await api.post<{ title: string; data: PostForm }>(url, body);
-      return response.data;
-    },
-    onSuccess: async (payload) => {
-      toast({ title: payload.title, status: 'success' });
-      setConfirm(null);
+  const save = useSaveBlogPost(postId ?? '');
+  const unpublish = useUnpublishBlogPost(postId ?? '');
+  const remove = useDeleteBlogPost(postId ?? '');
+  const errors = save.fieldErrors;
+
+  /** An update refreshes the post query, which reloads the form from the server. */
+  const submitPost = (intent: BlogPostIntent) => save.mutate({ intent, fields: form, featuredFile, replacing }, {
+    onSettled: () => setConfirm(null),
+    onSuccess: (payload) => {
       setFeaturedFile(null);
       setReplacing(false);
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'blog-posts'] });
-      if (!editing && payload.data.id) {
+      if (!editing && 'id' in payload.data) {
         navigate(`/admin-dashboard/blog-posts/${encodeURIComponent(payload.data.id)}/edit`);
-      } else {
-        setForm({ ...EMPTY, ...payload.data, faqs: payload.data.faqs ?? [], inline_images: payload.data.inline_images ?? [] });
       }
     },
-    onError: (error) => {
-      setConfirm(null);
-      applyErrors(error, setErrors);
-    },
   });
 
-  const unpublish = useMutation({
-    mutationFn: async () => (await api.post<{ title: string; data: PostForm }>(`/admin/blog-posts/${encodeURIComponent(postId ?? '')}/unpublish`)).data,
-    onSuccess: (payload) => {
-      toast({ title: payload.title, status: 'success' });
-      setConfirm(null);
-      setForm({ ...EMPTY, ...payload.data, faqs: payload.data.faqs ?? [], inline_images: payload.data.inline_images ?? [] });
-    },
-  });
+  const unpublishPost = () => unpublish.mutate(undefined, { onSettled: () => setConfirm(null) });
+  const removePost = () => remove.mutate(undefined, { onSuccess: () => navigate('/admin-dashboard/blog-posts') });
 
-  const remove = useMutation({
-    mutationFn: async () => (await api.delete<{ title: string }>(`/admin/blog-posts/${encodeURIComponent(postId ?? '')}`)).data,
-    onSuccess: (payload) => {
-      toast({ title: payload.title, status: 'success' });
-      navigate('/admin-dashboard/blog-posts');
-    },
-  });
-
-  const importer = useMutation({
-    mutationFn: async () => (await api.post<{ title: string; body?: string; data: { values: Record<string, unknown>; filled: string[] } }>('/admin/blog-posts/import', { markdown })).data,
-    onSuccess: (payload) => {
-      const values = payload.data.values;
+  const importer = useFormModal(useImportBlogArticle(), {
+    empty: () => ({ markdown: '' }),
+    variables: (fields) => fields.markdown,
+    onSaved: ({ values }) => {
       patch({
         title: String(values.title ?? form.title),
         slug: String(values.slug ?? form.slug),
@@ -238,11 +145,7 @@ export function BlogPostFormPage() {
         featured_alt: form.featured_alt || String(values.title ?? ''),
         faqs: Array.isArray(values.faqs) ? values.faqs as Faq[] : form.faqs,
       });
-      setImportOpen(false);
-      setMarkdown('');
-      toast({ title: payload.title, body: t('admin.blog_post_form.filled_value_nothing_has_been_saved_yet', { value: (payload.data.filled ?? []).join(', ') || 'no supported fields' }), status: 'success' });
     },
-    onError: (error) => applyErrors(error, setErrors),
   });
 
   const source = editing ? existing : createdOptions;
@@ -281,12 +184,12 @@ export function BlogPostFormPage() {
         subtitle={t('admin.blog_post_form.write_in_markdown_add_pictures_from_the_inline')}
         actions={(
           <span className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="secondary" onClick={() => setImportOpen(true)}>{t('admin.blog_post_form.import_article')}</Button>
-            <PanelLink to="/admin-dashboard/blog-posts"><Button type="button" variant="secondary">{t('admin.blog_post_form.back_to_posts')}</Button></PanelLink>
+            <Button type="button" variant="secondary" onClick={() => importer.openWith()}>{t('admin.blog_post_form.import_article')}</Button>
+            <ButtonLink to="/admin-dashboard/blog-posts" variant="secondary">{t('admin.blog_post_form.back_to_posts')}</ButtonLink>
           </span>
         )}
       />
-      <form className="flex flex-col gap-4" onSubmit={(event: FormEvent) => { event.preventDefault(); save.mutate(published ? 'save' : 'draft'); }}>
+      <form className="flex flex-col gap-4" onSubmit={(event: FormEvent) => { event.preventDefault(); submitPost(published ? 'save' : 'draft'); }}>
         <div className="flex flex-col gap-4">
           <Card title={t('admin.blog_post_form.publish')}>
             <div className="flex flex-col gap-3">
@@ -458,9 +361,9 @@ export function BlogPostFormPage() {
         </div>
       </form>
       <ConfirmModal title={confirm === null ? '' : confirmTitles[confirm]} dialogId="post-confirm" open={confirm !== null} locked={save.isPending || unpublish.isPending || remove.isPending} onClose={() => setConfirm(null)} onConfirm={() => {
-            if (confirm === 'publish') save.mutate('publish');
-            if (confirm === 'unpublish') unpublish.mutate();
-            if (confirm === 'delete') remove.mutate();
+            if (confirm === 'publish') submitPost('publish');
+            if (confirm === 'unpublish') unpublishPost();
+            if (confirm === 'delete') removePost();
           }} confirmLabel={t('admin.blog_post_form.confirm')} busy={save.isPending || unpublish.isPending || remove.isPending} busyLabel={t('admin.blog_post_form.working')} variant={confirm === 'delete' ? 'danger' : 'confirm'}>
         <p>
           {confirm === 'delete' && t('admin.blog_post_form.this_deletes_the_post_and_every_image_it')}
@@ -468,50 +371,12 @@ export function BlogPostFormPage() {
           {confirm === 'publish' && t('admin.blog_post_form.it_becomes_visible_on_the_blog')}
         </p>
       </ConfirmModal>
-      <FormModal title={t('admin.blog_post_form.import_article')} subtitle={t('admin.blog_post_form.paste_markdown_with_yaml_front_matter_this_fills')} dialogId="post-import" open={importOpen} locked={importer.isPending} busy={importer.isPending} busyLabel={t('admin.blog_post_form.reading')} submitLabel={t('admin.blog_post_form.fill_form')} onClose={() => { if (!importer.isPending) setImportOpen(false); }} onSubmit={() => importer.mutate()}>
-        <Field id="post-import" label={t('admin.blog_post_form.markdown_with_yaml_front_matter')} required hint={t('admin.blog_post_form.maximum_200_kb_images_are_not_imported')} error={errors.markdown}>
-          <Textarea id="post-import" rows={6} dir="ltr" required value={markdown} onChange={(event) => setMarkdown(event.target.value)} />
+      <FormModal title={t('admin.blog_post_form.import_article')} subtitle={t('admin.blog_post_form.paste_markdown_with_yaml_front_matter_this_fills')} dialogId="post-import" busyLabel={t('admin.blog_post_form.reading')} submitLabel={t('admin.blog_post_form.fill_form')} {...importer.modal}>
+        <Field id="post-import" label={t('admin.blog_post_form.markdown_with_yaml_front_matter')} required hint={t('admin.blog_post_form.maximum_200_kb_images_are_not_imported')} error={importer.errors.markdown}>
+          <Textarea id="post-import" rows={6} dir="ltr" required value={importer.fields.markdown} onChange={(event) => importer.set({ markdown: event.target.value })} />
         </Field>
       </FormModal>
     </Page>
   );
 
-}
-
-function appendData(form: FormData, prefix: string, value: unknown): void {
-  if (value === undefined || value === null || value === '') {
-    return;
-  }
-  if (Array.isArray(value)) {
-    value.forEach((item, index) => {
-      if (item && typeof item === 'object') {
-        Object.entries(item).forEach(([key, child]) => appendData(form, `${prefix}[${index}][${key}]`, child));
-      }
-    });
-    return;
-  }
-  if (typeof value === 'boolean') {
-    form.append(prefix, value ? '1' : '0');
-    return;
-  }
-  if (typeof value === 'object') {
-    Object.entries(value).forEach(([key, child]) => appendData(form, `${prefix}[${key}]`, child));
-    return;
-  }
-  form.append(prefix, String(value));
-}
-
-function applyErrors(error: unknown, setErrors: (errors: Record<string, string>) => void): void {
-  if (!isAxiosError(error) || !error.response?.data?.errors) {
-    toast({ title: t('admin.blog_post_form.save_failed'), body: t('admin.blog_post_form.something_went_wrong_please_try_again'), status: 'danger' });
-    return;
-  }
-  const mapped: Record<string, string> = {};
-  Object.entries(error.response.data.errors as Record<string, unknown>).forEach(([key, messages]) => {
-    if (Array.isArray(messages) && typeof messages[0] === 'string') {
-      mapped[key] = messages[0];
-    }
-  });
-  setErrors(mapped);
-  toast({ title: t('admin.blog_post_form.please_fix_the_invalid_fields'), body: Object.values(mapped).slice(0, 4).join('\n'), status: 'danger' });
 }

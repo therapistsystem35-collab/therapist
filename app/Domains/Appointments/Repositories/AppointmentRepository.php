@@ -155,6 +155,20 @@ class AppointmentRepository
     }
 
     /**
+     * The patient's next visit from today on, cancelled ones skipped.
+     */
+    public function nextForPatient(int $patientId): ?AppointmentSchedule
+    {
+        return AppointmentSchedule::query()
+            ->where('patient_id', $patientId)
+            ->where('status', '!=', AppointmentStatus::Cancelled->value)
+            ->whereDate('date', '>=', now()->toDateString())
+            ->orderBy('date')
+            ->orderBy('time')
+            ->first();
+    }
+
+    /**
      * Distinct walk-in names the therapist has booked, matching $term.
      * Walk-ins have no patient row, so they can only be filtered by the
      * free-text name stored on the appointment itself.

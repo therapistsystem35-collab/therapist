@@ -1,9 +1,6 @@
-import { axiosMessage } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Button } from '@/components/common/Button';
 import { BanknoteIcon, InboxIcon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/common/Alert';
 import { Card } from '@/components/common/Card';
@@ -12,51 +9,18 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import { axiosMessage } from '@/lib/api/errors';
+import { useRefreshWhishIntent, useStartWhishTestCheckout, useWhishPay } from '../../lib/api/admin/billing';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
 
-type Intent = { external_id: string; summary: string; last_error: string };
-type EventRow = { at: string; type: string; payload_json: string };
-type Detail = {
-  external_id: string;
-  status: string;
-  purpose: string;
-  amount_label: string;
-  collect_url: string;
-  last_error: string;
-  payer_phone: string;
-  linked_records: string;
-  events: EventRow[];
-  provider_response_json: string;
-};
-type PageData = {
-  config: {
-    enabled: boolean;
-    configured: boolean;
-    base_url: string;
-    website_url: string;
-    public_base_url: string;
-    currency: string;
-    success_callback_example: string;
-  };
-  flash: { type: string; message: string } | null;
-  intents: Intent[];
-  selected: Detail | null;
-};
-
 export function WhishPayPage() {
   usePageMeta({ title: t('admin.whish_pay.whish_pay'), breadcrumbs: [{ url: null, label: t('admin.whish_pay.whish_pay') }] });
-  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const externalId = params.get('external_id') ?? '';
 
-  const page = useQuery({
-    queryKey: queryKeys.admin.whishPay(externalId),
-    queryFn: async () => (await api.get<{ data: PageData }>('/admin/whish-pay', { params: externalId !== '' ? { external_id: externalId } : {} })).data.data,
-  });
+  const page = useWhishPay(externalId);
   const data = page.data;
   const selected = data?.selected ?? null;
 
@@ -66,8 +30,19 @@ export function WhishPayPage() {
     setParams(next);
   };
 
-  const pay = useMutation({
-    mutationFn: async () => (await api.post<{ data: { external_id: string; collect_url: string } }>('/admin/whish-pay/test-checkout')).data.data,
+  /** A failed checkout still records an intent; with no `external_id` the page shows the newest one. */
+  const showNewest = () => {
+    if (externalId === '') {
+      void page.refetch();
+      return;
+    }
+    const next = new URLSearchParams(params);
+    next.delete('external_id');
+    setParams(next);
+  };
+
+  const pay = useStartWhishTestCheckout();
+  const startCheckout = () => pay.mutate(undefined, {
     onSuccess: (result) => {
       if (result.collect_url !== '') {
         window.location.assign(result.collect_url);
@@ -75,23 +50,10 @@ export function WhishPayPage() {
       }
       toast({ title: t('admin.whish_pay.whish_checkout_failed'), body: t('admin.whish_pay.whish_did_not_return_a_collect_url'), status: 'danger' });
     },
-    onError: (error) => {
-      const body = axiosMessage(error);
-      const id = externalIdOf(error);
-      if (id) select(id);
-      else void queryClient.invalidateQueries({ queryKey: ['admin', 'whish-pay'] });
-      toast({ title: t('admin.whish_pay.whish_checkout_failed'), body, status: 'danger' });
-    },
+    onError: showNewest,
   });
 
-  const refresh = useMutation({
-    mutationFn: async () => (await api.post<{ message: string; toast: string; data: Detail }>(`/admin/whish-pay/intents/${encodeURIComponent(selected!.external_id)}/refresh`)).data,
-    onSuccess: (result) => {
-      toast({ title: t('admin.whish_pay.status_refreshed'), body: result.toast, status: 'success' });
-      void queryClient.invalidateQueries({ queryKey: ['admin', 'whish-pay'] });
-    },
-    onError: (error) => toast({ title: t('admin.whish_pay.status_refresh_failed'), body: axiosMessage(error), status: 'danger' }),
-  });
+  const refresh = useRefreshWhishIntent();
 
   const flash = data?.flash && data.flash.message !== '' ? data.flash : null;
 
@@ -122,8 +84,8 @@ export function WhishPayPage() {
       </Card>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary" type="button" disabled={pay.isPending} onClick={() => pay.mutate()} busy={pay.isPending} busyLabel={t('admin.whish_pay.starting_whish')}>{t('admin.whish_pay.pay_1_test')}</Button>
-        <Button variant="secondary" type="button" disabled={selected === null || refresh.isPending} onClick={() => refresh.mutate()} busy={refresh.isPending} busyLabel={t('admin.whish_pay.checking')}>{t('admin.whish_pay.check_status')}</Button>
+        <Button variant="primary" type="button" disabled={pay.isPending} onClick={startCheckout} busy={pay.isPending} busyLabel={t('admin.whish_pay.starting_whish')}>{t('admin.whish_pay.pay_1_test')}</Button>
+        <Button variant="secondary" type="button" disabled={selected === null || refresh.isPending} onClick={() => selected && refresh.mutate(selected.external_id)} busy={refresh.isPending} busyLabel={t('admin.whish_pay.checking')}>{t('admin.whish_pay.check_status')}</Button>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -193,10 +155,4 @@ export function WhishPayPage() {
       </div>
     </Page>
   );
-}
-
-function externalIdOf(error: unknown): string {
-  if (!isAxiosError(error)) return '';
-  const id = error.response?.data?.data?.external_id;
-  return typeof id === 'string' ? id : '';
 }

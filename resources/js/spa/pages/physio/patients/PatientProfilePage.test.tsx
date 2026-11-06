@@ -275,7 +275,9 @@ describe('physio patient profile: schedule, export, documents', () => {
     await menu(page);
     await press(byRole(page.root, 'menuitem', 'Export record'));
     const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Export patient record'));
-    await press(byRole(dialog, 'button', 'Cases only'));
+    expect(byRole(dialog, 'radio', 'Full record')?.getAttribute('aria-checked')).toBe('true');
+    await press(byRole(dialog, 'radio', 'Cases only'));
+    expect(byRole(dialog, 'radio', 'Cases only')?.getAttribute('aria-checked')).toBe('true');
     await press(byRole(dialog, 'button', 'Generate PDF'));
 
     await waitFor(() => page.api.last('POST /physio-dashboard/exports/patient-record'));

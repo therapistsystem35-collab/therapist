@@ -14,6 +14,9 @@ use App\Core\AgenticAi\Services\CaseAgentBriefSheetQuery;
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\Physio\Cases\CaseBriefDiffResource;
+use App\Http\Resources\Physio\Cases\CaseBriefHistoryEntryResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
@@ -35,12 +38,7 @@ final class PhysioCaseBriefHistoryController
         $row = $this->historyBrief($record, $brief);
         Gate::authorize('view', $row);
 
-        return response()->json(['data' => [
-            'id' => EncryptedId::encode((int) $row->id),
-            'when' => $row->created_at?->timezone((string) config('app.timezone'))->format('j M Y H:i') ?? '',
-            'can_delete' => $row->status === CaseAgentBriefStatus::Archived,
-            'sections' => $this->sheet->historyCards($row),
-        ]]);
+        return (new CaseBriefHistoryEntryResource($row, $this->sheet->historyCards($row)))->response();
     }
 
     public function destroy(string $patient, string $case, string $brief): JsonResponse
@@ -51,7 +49,7 @@ final class PhysioCaseBriefHistoryController
         Gate::authorize('delete', $row);
         $this->briefs->discard($row);
 
-        return response()->json(['deleted' => true]);
+        return MutationResultResource::deleted();
     }
 
     public function diff(string $patient, string $case, CompareCaseAgentBriefAction $compare): JsonResponse
@@ -61,14 +59,14 @@ final class PhysioCaseBriefHistoryController
         $brief = $this->briefs->findOwnedRequestContext((int) $record->id, $therapistId);
 
         if (! $brief instanceof CaseAgentBrief) {
-            return response()->json(['data' => ['has_snapshot' => false, 'groups' => (object) []]]);
+            return CaseBriefDiffResource::empty()->response();
         }
 
         Gate::authorize('view', $brief);
         $snapshot = is_array($brief->request_context) ? $brief->request_context : [];
 
         if ($snapshot === []) {
-            return response()->json(['data' => ['has_snapshot' => false, 'groups' => (object) []]]);
+            return CaseBriefDiffResource::empty()->response();
         }
 
         try {
@@ -78,13 +76,10 @@ final class PhysioCaseBriefHistoryController
                 actingTherapistId: $therapistId,
             ), $snapshot);
         } catch (CaseAgentBriefCannotGenerateException) {
-            return response()->json(['message' => 'The case could not be loaded for comparison.'], 422);
+            abort(422, 'The case could not be loaded for comparison.');
         }
 
-        return response()->json(['data' => [
-            'has_snapshot' => $result->hasSnapshot,
-            'groups' => (object) $result->groups,
-        ]]);
+        return (new CaseBriefDiffResource($result->hasSnapshot, $result->groups))->response();
     }
 
     private function historyBrief(Injury $case, string $brief): CaseAgentBrief

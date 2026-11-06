@@ -57,6 +57,10 @@ return [
         'share' => 'Share',
     ],
     'appointments_page' => [
+        'month' => 'شهر',
+        'week' => 'أسبوع',
+        'day' => 'يوم',
+        'am_or_pm' => 'صباحًا أو مساءً',
         'appointments' => 'Appointments',
         'appointment_summary' => 'Appointment summary',
         'today' => 'Today',
@@ -145,6 +149,7 @@ return [
         ],
     ],
     'dashboard_page' => [
+        'dashboard' => 'لوحة التحكم',
         'today_s_appointments' => 'Today\'s appointments',
         'upcoming_sessions' => 'Upcoming sessions',
         'open_cases' => 'Open cases',
@@ -868,6 +873,11 @@ return [
         'opening_cases' => 'Opening cases…',
     ],
     'patients_patient_profile_page' => [
+        'could_not_save_the_case' => 'تعذر حفظ الحالة.',
+        'reminders_turned_on' => 'عادت تذكيرات المواعيد للعمل للمواعيد القادمة.',
+        'reminders_turned_off' => 'تم إيقاف تذكيرات المواعيد. أُلغيت التذكيرات المجدولة.',
+        'activation_link_sent' => 'تم إرسال رابط التفعيل',
+        'file_deleted' => 'تم حذف الملف',
         'active' => 'Active',
         'on_hold' => 'On Hold',
         'closed' => 'Closed',
@@ -1351,6 +1361,8 @@ return [
         'some' => '{1} حجز واحد فائت عبر الإنترنت.|[2,*] :count حجوزات فائتة عبر الإنترنت.',
         'reset' => 'إعادة ضبط حالات عدم الحضور',
         'resetting' => 'جارٍ إعادة الضبط…',
+        'reset_done' => 'تمت إعادة ضبط حالات عدم الحضور.',
+        'reset_failed' => 'تعذرت إعادة ضبط حالات عدم الحضور.',
     ],
     'case_export' => [
         'export_case' => 'تصدير الحالة',
@@ -1416,10 +1428,12 @@ return [
         'placeholder' => 'كيف ينام المريض وما الذي يزعج نومه.',
         'save' => 'حفظ',
         'saved' => 'تم حفظ نمط النوم.',
+        'save_failed' => 'تعذر حفظ نمط النوم.',
     ],
     'reports_access' => [
         'label' => 'الوصول إلى الملفات: :status',
         'resend' => 'إعادة إرسال طلب الوصول',
+        'resend_failed' => 'تعذرت إعادة إرسال طلب الوصول.',
         'sent' => 'تم إرسال طلب الوصول',
         'sent_body' => 'سيرى المريض خياري الموافقة والرفض في صفحة ملفاتي.',
     ],

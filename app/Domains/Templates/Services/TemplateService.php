@@ -52,6 +52,19 @@ class TemplateService
         return $this->templateRepository->listVisibleToTherapist($therapistId);
     }
 
+    /**
+     * Active templates the therapist may assign to a case (`$forCase`) or to a session.
+     *
+     * @return Collection<int, Template>
+     */
+    public function listAssignableToTherapist(int $therapistId, bool $forCase): Collection
+    {
+        return $this->listVisibleToTherapist($therapistId)
+            ->filter(static fn (Template $template): bool => $template->isActive()
+                && ($forCase ? (bool) $template->applies_to_case : (bool) $template->applies_to_session))
+            ->values();
+    }
+
     public function listAllForAdmin(): Collection
     {
         return $this->templateRepository->listAllForAdmin();

@@ -42,6 +42,13 @@ it('shows whish configuration for an admin and hides the secret', function (): v
         ->assertJsonPath('data.selected.linked_records', 'payment #— · subscription #—')
         ->assertJsonPath('data.intents.0.summary', 'admin_test · $1.00 · pending');
 
+    $response->assertJsonStructure(['data' => [
+        'config' => ['enabled', 'configured', 'base_url', 'website_url', 'public_base_url', 'currency', 'success_callback_example'],
+        'flash',
+        'intents' => [['external_id', 'summary', 'last_error']],
+        'selected' => ['external_id', 'status', 'purpose', 'amount_label', 'collect_url', 'last_error', 'payer_phone', 'linked_records', 'events', 'provider_response_json'],
+    ]]);
+
     expect($response->json('data.config'))->not->toHaveKey('secret')
         ->and($response->json('data.config'))->not->toHaveKey('channel')
         ->and($response->getContent())->not->toContain('test-secret');
@@ -53,6 +60,8 @@ it('refuses whish pay to a therapist', function (): void {
     $this->actingAs($therapist)
         ->getJson('/api/admin/whish-pay')
         ->assertForbidden();
+    $this->postJson('/api/admin/whish-pay/test-checkout')->assertForbidden();
+    $this->postJson('/api/admin/whish-pay/intents/tl_any/refresh')->assertForbidden();
 });
 
 it('keeps a failed one dollar test on the page and records the intent', function (): void {
@@ -68,10 +77,11 @@ it('keeps a failed one dollar test on the page and records the intent', function
 
     $response = $this->actingAs($admin)
         ->postJson('/api/admin/whish-pay/test-checkout')
-        ->assertUnprocessable();
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['checkout']);
 
     expect($response->json('message'))->toContain('auth.session_not_exist')
-        ->and($response->json('data'))->not->toHaveKey('collect_url')
+        ->and($response->json())->not->toHaveKey('data')
         ->and(WhishPaymentIntent::query()->count())->toBe(1)
         ->and(WhishPaymentIntent::query()->first()?->status->value)->toBe('error')
         ->and(WhishPaymentIntent::query()->first()?->amount)->toBe(1.0);
@@ -122,9 +132,21 @@ it('refreshes the selected intent through the existing status check', function (
     $this->actingAs($admin)
         ->postJson('/api/admin/whish-pay/intents/tl_refresh_ok/refresh')
         ->assertOk()
-        ->assertJsonPath('data.status', 'success')
-        ->assertJsonPath('data.payer_phone', '96170123456')
-        ->assertJsonPath('toast', 'Intent tl_refresh_ok is now success.');
+        ->assertExactJson(['data' => ['external_id' => 'tl_refresh_ok', 'status' => 'success']]);
+
+    $this->getJson('/api/admin/whish-pay?external_id=tl_refresh_ok')
+        ->assertOk()
+        ->assertJsonPath('data.selected.status', 'success')
+        ->assertJsonPath('data.selected.payer_phone', '96170123456');
+});
+
+it('reports an unknown intent on refresh as a field error', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/whish-pay/intents/tl_missing/refresh')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['external_id']);
 });
 
 it('redirects the whish page to the react preview and keeps the return flash', function (): void {

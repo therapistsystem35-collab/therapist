@@ -6,8 +6,7 @@ namespace App\Http\Controllers\Api\Physio;
 
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Exceptions\DuplicatePaymentMutationException;
-use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
-use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Finance\Actions\RecordSessionPaymentAction;
 use App\Domains\Finance\DTO\RecordSessionPaymentData;
 use App\Domains\Finance\Models\Transaction;
@@ -20,17 +19,18 @@ use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\DTO\UpdateSessionData;
 use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
-use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Domains\Sessions\Services\SessionExerciseService;
 use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Templates\DTO\AssignTemplateToSessionData;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
-use App\Domains\Templates\Models\FormEntry;
+use App\Domains\Templates\Requests\AssignTemplateRules;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Services\TemplateService;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\Physio\Cases\CaseSessionResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -39,14 +39,18 @@ use Illuminate\Validation\ValidationException;
 /**
  * Session panel on the physio case page (F19). The /patients/session URL redirects here.
  * Field names stay sessionForm_*, sessionEdit_*, exerciseForm_*, and paymentForm.*.
+ * Writes answer `{data: {id}}` (new session) or `{data: {updated: true}}`; the page refetches.
  */
 final class PhysioCaseSessionController
 {
+    private const CLOSED = 'This case is closed. Reopen the case to make changes.';
+
     public function __construct(
         private readonly PhysioRecords $records,
         private readonly PhysioCaseSessionGuard $guard,
         private readonly SessionService $sessions,
         private readonly SessionExerciseService $exercises,
+        private readonly ExerciseRepository $exerciseLibrary,
         private readonly FormEntryService $entries,
         private readonly TemplateService $templates,
         private readonly TransactionService $transactions,
@@ -57,21 +61,28 @@ final class PhysioCaseSessionController
     {
         $record = $this->records->case($patient, $case);
         $row = $this->records->session($record, $session);
+        $owner = $record->patient;
 
-        return response()->json($this->payload($record, $row));
+        return (new CaseSessionResource(
+            $row,
+            closed: $this->guard->isCaseClosed($record),
+            exercises: $this->exercises->listForSession((int) $row->id),
+            templates: $this->entries->listForSession((int) $row->id),
+            payments: $owner === null
+                ? ['total' => 0.0, 'count' => 0]
+                : $this->transactions->sumSessionPayments((int) auth()->id(), (int) $owner->id, $row->session_date->format('Y-m-d')),
+        ))->response();
     }
 
     public function store(Request $request, string $patient, string $case): JsonResponse
     {
         $record = $this->open($patient, $case, 'Cannot add sessions to a closed case.');
         Gate::authorize('create', WorkoutSession::class);
-        if ($request->input('sessionForm_duration') === 0 || $request->input('sessionForm_duration') === '0') {
-            $request->merge(['sessionForm_duration' => null]);
-        }
-        $validated = $request->validate(array_merge(
-            ['sessionForm_date' => SessionFormRules::sessionDateRules($record)],
-            SessionFormRules::sharedSessionFieldRules('sessionForm'),
-        ), SessionFormRules::sharedSessionFieldMessages('sessionForm'));
+        $this->zeroDurationToNull($request, 'sessionForm_duration');
+        $validated = $request->validate(
+            SessionFormRules::caseSessionStoreRules($record),
+            SessionFormRules::sharedSessionFieldMessages('sessionForm'),
+        );
 
         $session = $this->sessions->createForCase(new CreateSessionData(
             injuryId: (int) $record->id,
@@ -85,31 +96,20 @@ final class PhysioCaseSessionController
             feedback: $this->blank($validated['sessionForm_feedback'] ?? null),
         ));
 
-        return response()->json([
-            'data' => [
-                'id' => EncryptedId::encode((int) $session->id),
-                'message' => 'Session added successfully.',
-            ],
-        ], 201);
+        return MutationResultResource::created((int) $session->id);
     }
 
     public function update(Request $request, string $patient, string $case, string $session): JsonResponse
     {
-        $record = $this->open($patient, $case, 'This case is closed. Reopen the case to make changes.');
+        $record = $this->open($patient, $case, self::CLOSED);
         $row = $this->records->session($record, $session, 'update');
-        if ($request->input('sessionEdit_duration') === 0 || $request->input('sessionEdit_duration') === '0') {
-            $request->merge(['sessionEdit_duration' => null]);
-        }
-        $validated = $request->validate(array_merge(
-            ['sessionEdit_date' => SessionFormRules::sessionDateRules($record)],
-            SessionFormRules::sharedSessionFieldRules(
-                'sessionEdit',
-                withTreatment: true,
-                currentProgression: $this->blank($request->input('sessionEdit_progression')),
-            ),
-        ), SessionFormRules::sharedSessionFieldMessages('sessionEdit'));
+        $this->zeroDurationToNull($request, 'sessionEdit_duration');
+        $validated = $request->validate(
+            SessionFormRules::caseSessionUpdateRules($record, $this->blank($request->input('sessionEdit_progression'))),
+            SessionFormRules::sharedSessionFieldMessages('sessionEdit'),
+        );
 
-        $saved = $this->sessions->updateSession($row, new UpdateSessionData(
+        $this->sessions->updateSession($row, new UpdateSessionData(
             sessionDate: (string) $validated['sessionEdit_date'],
             durationMinutes: $this->intOrNull($validated['sessionEdit_duration'] ?? null),
             painLevelBefore: $this->intOrNull($validated['sessionEdit_pain_before'] ?? null),
@@ -120,37 +120,29 @@ final class PhysioCaseSessionController
             treatment: $this->blank($validated['sessionEdit_treatment'] ?? null),
         ));
 
-        return response()->json([
-            'data' => ['message' => 'Session updated successfully.'],
-            'session' => $this->payload($record, $saved),
-        ]);
+        return MutationResultResource::updated();
     }
 
     public function destroy(Request $request, string $patient, string $case, string $session): JsonResponse
     {
-        $record = $this->open($patient, $case, 'This case is closed. Reopen the case to make changes.');
+        $record = $this->open($patient, $case, self::CLOSED);
         $row = $this->records->session($record, $session, 'update');
         if ((string) $request->input('confirm') !== 'DELETE') {
-            return response()->json([
-                'message' => 'Type DELETE to confirm.',
-                'errors' => ['confirm' => ['Type DELETE to confirm.']],
-            ], 422);
+            throw ValidationException::withMessages(['confirm' => 'Type DELETE to confirm.']);
         }
         $this->guard->authorizeSessionBelongsToCase((int) $row->id, (int) $record->id);
         Gate::authorize('delete', $row);
         $this->sessions->deleteSession($row);
 
-        return response()->json(['data' => ['message' => 'Session deleted successfully.']]);
+        return MutationResultResource::deleted();
     }
 
     public function saveTreatment(Request $request, string $patient, string $case, string $session): JsonResponse
     {
-        $record = $this->open($patient, $case, 'This case is closed. Reopen the case to make changes.');
+        $record = $this->open($patient, $case, self::CLOSED);
         $row = $this->records->session($record, $session, 'update');
-        $validated = $request->validate([
-            'sessionTreatmentDraft' => SessionFormRules::treatmentRule(),
-        ]);
-        $saved = $this->sessions->updateSession($row, new UpdateSessionData(
+        $validated = $request->validate(SessionFormRules::caseSessionTreatmentRules());
+        $this->sessions->updateSession($row, new UpdateSessionData(
             sessionDate: $row->session_date->format('Y-m-d'),
             durationMinutes: $row->duration_minutes,
             painLevelBefore: $row->pain_level_before,
@@ -161,23 +153,21 @@ final class PhysioCaseSessionController
             treatment: $this->blank($validated['sessionTreatmentDraft'] ?? null),
         ));
 
-        return response()->json([
-            'data' => ['message' => 'Treatment notes saved.'],
-            'session' => $this->payload($record, $saved),
-        ]);
+        return MutationResultResource::updated();
     }
 
     public function storeExercise(Request $request, string $patient, string $case, string $session): JsonResponse
     {
-        $record = $this->open($patient, $case, 'This case is closed. Reopen the case to make changes.');
+        $record = $this->open($patient, $case, self::CLOSED);
         $row = $this->records->session($record, $session, 'update');
-        $rules = SessionFormRules::exerciseFormRules('exerciseForm');
-        $rules['exerciseForm_exercise_id'] = ['required', 'string'];
-        $validated = $request->validate($rules, SessionFormRules::exerciseFormMessages('exerciseForm'));
+        $validated = $request->validate(
+            SessionFormRules::caseSessionExerciseRules(),
+            SessionFormRules::exerciseFormMessages('exerciseForm'),
+        );
         $exerciseId = $this->exerciseId((string) $validated['exerciseForm_exercise_id']);
 
         try {
-            $this->exercises->add(new AddExerciseToSessionData(
+            $added = $this->exercises->add(new AddExerciseToSessionData(
                 sessionId: (int) $row->id,
                 exerciseId: $exerciseId,
                 sets: $this->intOrNull($validated['exerciseForm_sets'] ?? null),
@@ -196,27 +186,20 @@ final class PhysioCaseSessionController
             ]);
         }
 
-        return response()->json([
-            'data' => ['message' => 'Exercise added.'],
-            'session' => $this->payload($record, $row->fresh() ?? $row),
-        ], 201);
+        return MutationResultResource::created((int) $added->id);
     }
 
     public function storePayment(Request $request, string $patient, string $case, string $session): JsonResponse
     {
-        $record = $this->open($patient, $case, 'This case is closed. Reopen the case to make changes.');
+        $record = $this->open($patient, $case, self::CLOSED);
         $row = $this->records->session($record, $session, 'update');
         Gate::authorize('create', Transaction::class);
         $owner = $record->patient;
         abort_if($owner === null, 404);
-        $validated = $request->validate([
-            'paymentForm.amount' => ['required', 'numeric', 'min:0.01'],
-            'paymentForm.transactionDate' => ['required', 'date'],
-        ], [
-            'paymentForm.amount.required' => 'Amount is required.',
-            'paymentForm.amount.min' => 'Amount must be greater than zero.',
-            'paymentForm.transactionDate.required' => 'Payment date is required.',
-        ]);
+        $validated = $request->validate(
+            SessionFormRules::caseSessionPaymentRules(),
+            SessionFormRules::caseSessionPaymentMessages(),
+        );
         $storageAmount = round((float) CurrencyHelper::normalizeAmountInput((string) $validated['paymentForm']['amount']), 2);
         if ($storageAmount < 0.01) {
             throw ValidationException::withMessages([
@@ -234,22 +217,17 @@ final class PhysioCaseSessionController
                 therapistId: (int) auth()->id(),
             ));
         } catch (DuplicatePaymentMutationException $exception) {
-            return response()->json(['message' => $exception->getMessage()], 422);
+            abort(422, $exception->getMessage());
         }
 
-        return response()->json([
-            'data' => ['message' => 'Payment recorded successfully.'],
-            'session' => $this->payload($record, $row),
-        ], 201);
+        return MutationResultResource::of(['recorded' => true], 201);
     }
 
     public function assignTemplate(Request $request, string $patient, string $case, string $session): JsonResponse
     {
-        $record = $this->open($patient, $case, 'This case is closed. Reopen the case to make changes.');
+        $record = $this->open($patient, $case, self::CLOSED);
         $row = $this->records->session($record, $session, 'update');
-        $validated = $request->validate([
-            'template_id' => ['required', 'string'],
-        ]);
+        $validated = $request->validate(AssignTemplateRules::rules());
         $template = $this->templates->findVisibleToTherapist(
             EncryptedId::decode($validated['template_id']),
             (int) auth()->id(),
@@ -263,61 +241,10 @@ final class PhysioCaseSessionController
                 therapistUserId: (int) auth()->id(),
             ));
         } catch (TemplateCannotBeAssignedException $exception) {
-            return response()->json(['message' => $exception->getMessage()], 422);
+            throw ValidationException::withMessages(['template_id' => $exception->getMessage()]);
         }
 
-        return response()->json([
-            'data' => ['message' => 'Template assigned.'],
-            'session' => $this->payload($record, $row),
-        ]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function payload(Injury $case, WorkoutSession $session): array
-    {
-        $owner = $case->patient;
-        $summary = $owner === null
-            ? ['total' => 0.0, 'count' => 0]
-            : $this->transactions->sumSessionPayments(
-                (int) auth()->id(),
-                (int) $owner->id,
-                $session->session_date->format('Y-m-d'),
-            );
-        $log = $this->exercises->listForSession((int) $session->id);
-
-        return [
-            'id' => EncryptedId::encode((int) $session->id),
-            'date' => $session->session_date->format('Y-m-d'),
-            'date_label' => $session->session_date->format('M d, Y'),
-            'duration' => $session->duration_minutes,
-            'pain_before' => $session->pain_level_before,
-            'pain_after' => $session->pain_level_after,
-            'progression' => $session->progression_evaluation,
-            'notes' => $session->notes,
-            'feedback' => $session->feedback,
-            'treatment' => $session->treatment,
-            'closed' => $this->guard->isCaseClosed($case),
-            'exercises_without_dose' => $log->reject(static fn (SessionExercise $row): bool => ExportExerciseProgramAction::hasDose($row))->count(),
-            'exercises' => $log->map(static fn ($row): array => [
-                'id' => EncryptedId::encode((int) $row->id),
-                'name' => (string) ($row->exercise?->name ?? 'Exercise'),
-                'sets' => $row->sets,
-                'reps' => $row->reps,
-                'notes' => $row->notes,
-            ])->values()->all(),
-            'templates' => $this->entries->listForSession((int) $session->id)
-                ->map(static fn (FormEntry $entry): array => [
-                    'id' => EncryptedId::encode((int) $entry->id),
-                    'name' => (string) ($entry->template?->name ?? 'Template'),
-                    'filled' => $entry->filled_at !== null,
-                ])->values()->all(),
-            'payment' => [
-                'total' => CurrencyHelper::symbol('USD').number_format((float) $summary['total'], 2, '.', ','),
-                'count' => (int) $summary['count'],
-            ],
-        ];
+        return MutationResultResource::updated();
     }
 
     private function open(string $patient, string $case, string $message): Injury
@@ -335,13 +262,20 @@ final class PhysioCaseSessionController
     private function exerciseId(string $value): int
     {
         $id = ctype_digit($value) ? (int) $value : EncryptedId::decode($value);
-        if (! Exercise::query()->whereKey($id)->exists()) {
+        if ($this->exerciseLibrary->findById($id) === null) {
             throw ValidationException::withMessages([
                 'exerciseForm_exercise_id' => 'The selected exercise is invalid.',
             ]);
         }
 
         return $id;
+    }
+
+    private function zeroDurationToNull(Request $request, string $field): void
+    {
+        if ($request->input($field) === 0 || $request->input($field) === '0') {
+            $request->merge([$field => null]);
+        }
     }
 
     private function intOrNull(mixed $value): ?int

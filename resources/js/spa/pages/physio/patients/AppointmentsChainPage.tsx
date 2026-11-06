@@ -13,6 +13,7 @@ import { LegendGroup } from '@/components/common/LegendGroup';
 import { MetaItem } from '@/components/common/MetaItem';
 import { Popover } from '@/components/common/Popover';
 import { Button } from '@/components/common/Button';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Building2Icon, CalendarDaysIcon, ClockIcon, FileTextIcon, HouseIcon, Icon, InfoIcon } from '@/components/common/icons';
@@ -324,18 +325,12 @@ export function AppointmentsChainPage(): ReactNode {
                     <Input id="booking-time-hour" type="text" inputMode="numeric" maxLength={2} placeholder="9" required aria-label={t('physio.patients_appointments_chain_page.hour')} value={form.bookingTimeHour} onChange={(event) => booking.set({ bookingTimeHour: event.target.value })} />
                     <span aria-hidden="true">:</span>
                     <Input id="booking-time-minute" type="text" inputMode="numeric" maxLength={2} placeholder="00" required aria-label={t('physio.patients_appointments_chain_page.minute')} value={form.bookingTimeMinute} onChange={(event) => booking.set({ bookingTimeMinute: event.target.value })} />
-                    <div role="group" aria-label={t('physio.patients_appointments_chain_page.am_or_pm')} className="flex gap-1">
-                      {(['AM', 'PM'] as const).map((period) => (
-                        <Button
-                          key={period}
-                          variant={form.bookingTimePeriod === period ? 'primary' : 'secondary'}
-                          type="button"
-                          onClick={() => booking.set({ bookingTimePeriod: period })}
-                        >
-                          {period}
-                        </Button>
-                      ))}
-                    </div>
+                    <SegmentedControl
+                      label={t('physio.patients_appointments_chain_page.am_or_pm')}
+                      value={form.bookingTimePeriod}
+                      onChange={(period) => booking.set({ bookingTimePeriod: period as 'AM' | 'PM' })}
+                      options={(['AM', 'PM'] as const).map((period) => ({ value: period, label: period }))}
+                    />
                   </Cluster>
                 </Field>
                 <Field id="booking-dur" label={t('physio.patients_appointments_chain_page.duration')} required error={errors.bookingDuration}>
@@ -345,10 +340,15 @@ export function AppointmentsChainPage(): ReactNode {
                 </Field>
                 <Field id="booking-location" label={t('physio.patients_appointments_chain_page.location')} required error={errors.bookingLocationType ?? errors.bookingTherapistLocationId}>
                   <Stack gap="2">
-                    <div role="group" aria-label={t('physio.patients_appointments_chain_page.location')} className="flex flex-wrap gap-2">
-                      <Button variant={form.bookingLocationType === 'clinic' ? 'primary' : 'secondary'} type="button" onClick={() => booking.set({ bookingLocationType: 'clinic' })}>{t('physio.patients_appointments_chain_page.clinic_2')}</Button>
-                      <Button variant={form.bookingLocationType === 'private' ? 'primary' : 'secondary'} type="button" onClick={() => booking.set({ bookingLocationType: 'private', bookingTherapistLocationId: '' })}>{t('physio.patients_appointments_chain_page.private_2')}</Button>
-                    </div>
+                    <SegmentedControl
+                      label={t('physio.patients_appointments_chain_page.location')}
+                      value={form.bookingLocationType}
+                      onChange={(next) => booking.set(next === 'private' ? { bookingLocationType: 'private', bookingTherapistLocationId: '' } : { bookingLocationType: 'clinic' })}
+                      options={[
+                        { value: 'clinic', label: t('physio.patients_appointments_chain_page.clinic_2') },
+                        { value: 'private', label: t('physio.patients_appointments_chain_page.private_2') },
+                      ]}
+                    />
                     {form.bookingLocationType === 'clinic' && (data.locations.length > 1 || data.requires_clinic_location) ? (
                       <Select id="booking-location-id" aria-label={t('physio.patients_appointments_chain_page.clinic_location')} value={form.bookingTherapistLocationId} onChange={(event) => booking.set({ bookingTherapistLocationId: event.target.value })}>
                         <option value="">{t('physio.patients_appointments_chain_page.select')}</option>
@@ -358,20 +358,12 @@ export function AppointmentsChainPage(): ReactNode {
                   </Stack>
                 </Field>
                 <Field id="booking-type" label={t('physio.patients_appointments_chain_page.appointment_type')} full error={errors.bookingType}>
-                  <div role="radiogroup" aria-label={t('physio.patients_appointments_chain_page.appointment_type')} className="flex flex-wrap gap-2">
-                    {Object.entries(data.types).map(([value, label]) => (
-                      <Button
-                        key={value}
-                        variant={form.bookingType === value ? 'primary' : 'secondary'}
-                        type="button"
-                        role="radio"
-                        aria-checked={form.bookingType === value}
-                        onClick={() => booking.set({ bookingType: value })}
-                      >
-                        {label}
-                      </Button>
-                    ))}
-                  </div>
+                  <SegmentedControl
+                    label={t('physio.patients_appointments_chain_page.appointment_type')}
+                    value={form.bookingType}
+                    onChange={(value) => booking.set({ bookingType: value })}
+                    options={Object.entries(data.types).map(([value, label]) => ({ value, label }))}
+                  />
                 </Field>
                 <Field id="booking-notes" label={t('physio.patients_appointments_chain_page.pre_session_notes')} full error={errors.bookingNotes}>
                   <Textarea id="booking-notes" rows={3} maxLength={5000} placeholder={t('physio.patients_appointments_chain_page.pre_session_notes_or_reminders')} value={form.bookingNotes} onChange={(event) => booking.set({ bookingNotes: event.target.value })} />

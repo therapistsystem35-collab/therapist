@@ -56,6 +56,10 @@ return [
         'share' => 'Share',
     ],
     'appointments_page' => [
+        'month' => 'Month',
+        'week' => 'Week',
+        'day' => 'Day',
+        'am_or_pm' => 'AM or PM',
         'appointments' => 'Appointments',
         'appointment_summary' => 'Appointment summary',
         'today' => 'Today',
@@ -144,6 +148,7 @@ return [
         ],
     ],
     'dashboard_page' => [
+        'dashboard' => 'Dashboard',
         'today_s_appointments' => 'Today\'s appointments',
         'upcoming_sessions' => 'Upcoming sessions',
         'open_cases' => 'Open cases',
@@ -867,6 +872,11 @@ return [
         'opening_cases' => 'Opening cases…',
     ],
     'patients_patient_profile_page' => [
+        'could_not_save_the_case' => 'Could not save the case.',
+        'reminders_turned_on' => 'Appointment reminders are back on for upcoming appointments.',
+        'reminders_turned_off' => 'Appointment reminders are off. Scheduled reminders were cancelled.',
+        'activation_link_sent' => 'Activation link sent',
+        'file_deleted' => 'File deleted',
         'active' => 'Active',
         'on_hold' => 'On Hold',
         'closed' => 'Closed',
@@ -1350,6 +1360,8 @@ return [
         'some' => '{1} :count missed online booking.|[2,*] :count missed online bookings.',
         'reset' => 'Reset no-shows',
         'resetting' => 'Resetting…',
+        'reset_done' => 'No-shows reset.',
+        'reset_failed' => 'Could not reset the no-shows.',
     ],
     'case_export' => [
         'export_case' => 'Export case',
@@ -1415,10 +1427,12 @@ return [
         'placeholder' => 'How the patient sleeps, and anything that disturbs it.',
         'save' => 'Save',
         'saved' => 'Sleep pattern saved.',
+        'save_failed' => 'Could not save the sleep pattern.',
     ],
     'reports_access' => [
         'label' => 'Files access: :status',
         'resend' => 'Resend access request',
+        'resend_failed' => 'Could not resend the access request.',
         'sent' => 'Access request sent',
         'sent_body' => 'The patient will see Approve and Decline on their My Files page.',
     ],

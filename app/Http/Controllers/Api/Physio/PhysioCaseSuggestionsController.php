@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Physio;
 
-use App\Domains\Injuries\Support\PhysiotherapyCaseCauses;
-use App\Domains\Injuries\Support\PhysiotherapyCaseTitles;
-use App\Domains\Injuries\Support\PhysiotherapyInjuryTypes;
+use App\Http\Resources\Physio\Cases\CaseSuggestionsResource;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -18,10 +16,6 @@ final class PhysioCaseSuggestionsController
     {
         abort_unless(auth()->user()?->isPhysioTherapist() ?? false, 403);
 
-        return response()->json(['data' => [
-            'titles' => PhysiotherapyCaseTitles::values(),
-            'causes' => PhysiotherapyCaseCauses::values(),
-            'injury_types' => PhysiotherapyInjuryTypes::values(),
-        ]]);
+        return (new CaseSuggestionsResource)->response();
     }
 }

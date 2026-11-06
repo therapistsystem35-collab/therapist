@@ -18,16 +18,16 @@ use App\Domains\CompanyExpenses\Models\CompanyExpense;
 use App\Domains\CompanyExpenses\Models\ExpenseCategory;
 use App\Domains\CompanyExpenses\Repositories\CompanyExpenseRepository;
 use App\Domains\CompanyExpenses\Repositories\ExpenseCategoryRepository;
+use App\Domains\CompanyExpenses\Requests\CompanyExpenseRules;
 use App\Domains\CompanyExpenses\Support\CompanyExpenseDateWindow;
-use App\Domains\Finance\Support\CurrencyFormatter;
-use Closure;
-use Illuminate\Contracts\Encryption\DecryptException;
+use App\Domains\CompanyExpenses\Support\ExpenseCategoryId;
+use App\Http\Resources\Admin\CompanyExpenses\CompanyExpenseListResource;
+use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
@@ -62,33 +62,16 @@ final class AdminCompanyExpenseController extends Controller
             max(1, (int) $request->query('page', 1)),
         );
 
-        $all = $this->categories->listAllOrdered();
-
-        return response()->json([
-            'data' => [
-                'expenses' => collect($paginator->items())
-                    ->map(fn (CompanyExpense $expense): array => $this->expensePayload($expense))
-                    ->values()
-                    ->all(),
-                'categories' => $all
-                    ->map(fn (ExpenseCategory $category): array => $this->categoryPayload($category))
-                    ->values()
-                    ->all(),
-                'filters' => [
-                    'category' => $categoryId === null ? 'all' : EncryptedId::encode($categoryId),
-                    'preset' => $preset,
-                    'date_from' => $preset === 'custom' ? (string) ($from ?? '') : '',
-                    'date_to' => $preset === 'custom' ? (string) ($to ?? '') : '',
-                    'has_active_filters' => $categoryId !== null || ($preset !== 'all' && $from !== null && $to !== null),
-                ],
-            ],
-            'meta' => [
-                'current_page' => $paginator->currentPage(),
-                'last_page' => $paginator->lastPage(),
-                'per_page' => $paginator->perPage(),
-                'total' => $paginator->total(),
-            ],
-        ]);
+        return (new CompanyExpenseListResource(
+            collect($paginator->items()),
+            $this->categories->listAllOrdered(),
+            $categoryId,
+            $preset,
+            $from,
+            $to,
+        ))
+            ->additional(['meta' => NumberedPageMeta::of($paginator)])
+            ->response();
     }
 
     public function store(Request $request): JsonResponse
@@ -105,10 +88,7 @@ final class AdminCompanyExpenseController extends Controller
             ]);
         }
 
-        return response()->json([
-            'message' => 'Expense recorded',
-            'data' => $this->expensePayload($expense),
-        ]);
+        return MutationResultResource::created((int) $expense->id);
     }
 
     public function update(Request $request, string $expense): JsonResponse
@@ -125,17 +105,14 @@ final class AdminCompanyExpenseController extends Controller
         $data = $this->validatedExpense($request, $allowed);
 
         try {
-            $updated = $this->updateExpense->execute($model->id, $data);
+            $this->updateExpense->execute($model->id, $data);
         } catch (InvalidArgumentException $exception) {
             throw ValidationException::withMessages([
                 'expense_category_id' => $exception->getMessage(),
             ]);
         }
 
-        return response()->json([
-            'message' => 'Expense updated',
-            'data' => $this->expensePayload($updated),
-        ]);
+        return MutationResultResource::updated();
     }
 
     public function destroy(string $expense): JsonResponse
@@ -144,20 +121,14 @@ final class AdminCompanyExpenseController extends Controller
         Gate::authorize('delete', $model);
         $this->deleteExpense->execute($model->id);
 
-        return response()->json([
-            'message' => 'Expense deleted',
-        ]);
+        return MutationResultResource::deleted();
     }
 
     public function storeCategory(Request $request): JsonResponse
     {
         Gate::authorize('create', ExpenseCategory::class);
 
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'min:1', 'max:255'],
-        ], [
-            'name.required' => 'Category name is required.',
-        ]);
+        $validated = $request->validate(CompanyExpenseRules::category(), CompanyExpenseRules::categoryMessages());
 
         try {
             $category = $this->createCategory->execute(ExpenseCategoryData::fromArray($validated));
@@ -167,10 +138,7 @@ final class AdminCompanyExpenseController extends Controller
             ]);
         }
 
-        return response()->json([
-            'message' => 'Category created',
-            'data' => $this->categoryPayload($category),
-        ]);
+        return MutationResultResource::created((int) $category->id);
     }
 
     public function updateCategory(Request $request, string $category): JsonResponse
@@ -178,28 +146,17 @@ final class AdminCompanyExpenseController extends Controller
         $model = $this->findCategory($category);
         Gate::authorize('update', $model);
 
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'min:1', 'max:255'],
-            'is_active' => ['boolean'],
-        ], [
-            'name.required' => 'Category name is required.',
-        ]);
+        $validated = $request->validate(CompanyExpenseRules::categoryUpdate(), CompanyExpenseRules::categoryMessages());
 
         try {
-            $updated = $this->updateCategory->execute(
-                $model->id,
-                ExpenseCategoryData::fromArray($validated),
-            );
+            $this->updateCategory->execute($model->id, ExpenseCategoryData::fromArray($validated));
         } catch (InvalidArgumentException $exception) {
             throw ValidationException::withMessages([
                 'name' => $exception->getMessage(),
             ]);
         }
 
-        return response()->json([
-            'message' => 'Category updated',
-            'data' => $this->categoryPayload($updated),
-        ]);
+        return MutationResultResource::updated();
     }
 
     public function deactivateCategory(string $category): JsonResponse
@@ -207,15 +164,12 @@ final class AdminCompanyExpenseController extends Controller
         $model = $this->findCategory($category);
         Gate::authorize('update', $model);
 
-        $updated = $this->updateCategory->execute(
+        $this->updateCategory->execute(
             $model->id,
             new ExpenseCategoryData(name: $model->name, isActive: false),
         );
 
-        return response()->json([
-            'message' => 'Category deactivated',
-            'data' => $this->categoryPayload($updated),
-        ]);
+        return MutationResultResource::of(['is_active' => false]);
     }
 
     /**
@@ -223,46 +177,16 @@ final class AdminCompanyExpenseController extends Controller
      */
     private function validatedExpense(Request $request, array $categoryIds): CompanyExpenseData
     {
-        $validated = $request->validate([
-            'expense_category_id' => ['required', 'string', function (string $attribute, mixed $value, Closure $fail) use ($categoryIds): void {
-                if (! is_string($value) || ! $this->categoryIsAllowed($value, $categoryIds)) {
-                    $fail('Please select a valid category.');
-                }
-            }],
-            'payee' => ['required', 'string', 'min:1', 'max:255'],
-            'description' => ['nullable', 'string', 'max:5000'],
-            'amount' => ['required', 'numeric', 'min:0.01', 'max:99999999.99'],
-            'paid_at' => ['required', 'date'],
-        ], [
-            'expense_category_id.required' => 'Category is required.',
-            'payee.required' => 'Payee is required.',
-            'amount.required' => 'Amount is required.',
-            'paid_at.required' => 'Paid date is required.',
-        ]);
-
+        $validated = $request->validate(CompanyExpenseRules::expense($categoryIds), CompanyExpenseRules::expenseMessages());
         $description = trim((string) ($validated['description'] ?? ''));
 
         return new CompanyExpenseData(
-            expenseCategoryId: $this->decodeCategoryId((string) $validated['expense_category_id']),
+            expenseCategoryId: (int) ExpenseCategoryId::tryDecode((string) $validated['expense_category_id']),
             payee: trim((string) $validated['payee']),
             description: $description === '' ? null : $description,
             amount: (float) $validated['amount'],
             paidAt: (string) $validated['paid_at'],
         );
-    }
-
-    /**
-     * @param  list<int>  $allowed
-     */
-    private function categoryIsAllowed(string $encrypted, array $allowed): bool
-    {
-        try {
-            $id = $this->decodeCategoryId($encrypted);
-        } catch (ValidationException) {
-            return false;
-        }
-
-        return in_array($id, $allowed, true);
     }
 
     /**
@@ -299,32 +223,9 @@ final class AdminCompanyExpenseController extends Controller
             return null;
         }
 
-        try {
-            return $this->decodeCategoryId($value);
-        } catch (ValidationException) {
-            throw ValidationException::withMessages([
-                'category' => 'Please select a valid category.',
-            ]);
-        }
-    }
-
-    private function decodeCategoryId(string $encrypted): int
-    {
-        try {
-            $value = Crypt::decryptString($encrypted);
-        } catch (DecryptException) {
-            throw ValidationException::withMessages([
-                'expense_category_id' => 'Please select a valid category.',
-            ]);
-        }
-
-        if (! ctype_digit($value) || (int) $value <= 0) {
-            throw ValidationException::withMessages([
-                'expense_category_id' => 'Please select a valid category.',
-            ]);
-        }
-
-        return (int) $value;
+        return ExpenseCategoryId::tryDecode($value) ?? throw ValidationException::withMessages([
+            'category' => 'Please select a valid category.',
+        ]);
     }
 
     private function findExpense(string $encrypted): CompanyExpense
@@ -347,39 +248,5 @@ final class AdminCompanyExpenseController extends Controller
         }
 
         return $category;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function expensePayload(CompanyExpense $expense): array
-    {
-        $expense->loadMissing('category');
-        $description = $expense->description;
-
-        return [
-            'id' => EncryptedId::encode((int) $expense->id),
-            'category_id' => EncryptedId::encode((int) $expense->expense_category_id),
-            'category_name' => $expense->category?->name ?? '—',
-            'payee' => (string) $expense->payee,
-            'description' => $description,
-            'description_short' => filled($description) ? Str::limit((string) $description, 60) : null,
-            'amount' => number_format((float) $expense->amount, 2, '.', ''),
-            'amount_label' => CurrencyFormatter::format((float) $expense->amount, 'USD'),
-            'paid_at' => $expense->paid_at?->toDateString() ?? '',
-            'paid_at_label' => $expense->paid_at?->format('M j, Y') ?? '—',
-        ];
-    }
-
-    /**
-     * @return array{id: string, name: string, is_active: bool}
-     */
-    private function categoryPayload(ExpenseCategory $category): array
-    {
-        return [
-            'id' => EncryptedId::encode((int) $category->id),
-            'name' => (string) $category->name,
-            'is_active' => (bool) $category->is_active,
-        ];
     }
 }

@@ -1,7 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { isAxiosError } from 'axios';
 import { TagIcon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
@@ -11,38 +9,29 @@ import { Switch } from '@/components/common/Switch';
 import { Textarea } from '@/components/common/Textarea';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
-import { Button } from '@/components/common/Button';
+import { Button, ButtonLink } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import {
+  useBlogCategories,
+  useBlogCategory,
+  useDeleteBlogCategory,
+  useReorderBlogCategories,
+  useSaveBlogCategory,
+  useSetBlogCategoryActive,
+  type BlogCategory as Category,
+  type BlogCategoryDetail,
+} from '../../lib/api/admin/blog';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
-
-type Category = {
-  id: string;
-  name_en: string;
-  name_ar: string;
-  slug: string;
-  description_en: string | null;
-  description_ar: string | null;
-  is_active: boolean;
-  sort_order: number;
-  posts_count: number;
-};
-
-type ListPayload = { data: Category[]; meta: { arabic_enabled: boolean } };
-type ShowPayload = { data: Category; meta: { arabic_enabled: boolean; delete_message: string } };
 
 export function BlogCategoriesPage() {
   usePageMeta({ title: t('admin.blog_categories.blog_categories'), breadcrumbs: [{ url: null, label: t('admin.blog_categories.blog_categories') }] });
-  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [pendingDelete, setPendingDelete] = useState<Category | null>(null);
@@ -52,34 +41,10 @@ export function BlogCategoriesPage() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  const list = useQuery({
-    queryKey: queryKeys.admin.blogCategories(debounced),
-    queryFn: async () => (await api.get<ListPayload>('/admin/blog-categories', { params: { search: debounced || undefined } })).data,
-  });
-
-  const toggle = useMutation({
-    mutationFn: async (category: Category) => api.patch(`/admin/blog-categories/${encodeURIComponent(category.id)}/active`, { is_active: !category.is_active }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.blogCategories('').slice(0, 2) }),
-  });
-
-  const reorder = useMutation({
-    mutationFn: async (ids: string[]) => api.post('/admin/blog-categories/reorder', { ids }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.blogCategories('').slice(0, 2) }),
-  });
-
-  const remove = useMutation({
-    mutationFn: async (id: string) => (await api.delete<{ title: string; body?: string }>(`/admin/blog-categories/${encodeURIComponent(id)}`)).data,
-    onSuccess: async (payload) => {
-      setPendingDelete(null);
-      toast({ title: payload.title, status: 'success' });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.admin.blogCategories('').slice(0, 2) });
-    },
-    onError: (error) => {
-      setPendingDelete(null);
-      const data = isAxiosError(error) ? error.response?.data as { title?: string; body?: string } : undefined;
-      toast({ title: data?.title || t('admin.blog_categories.category_not_deleted'), body: data?.body, status: 'danger' });
-    },
-  });
+  const list = useBlogCategories(debounced);
+  const toggle = useSetBlogCategoryActive();
+  const reorder = useReorderBlogCategories();
+  const remove = useDeleteBlogCategory();
 
   const rows = list.data?.data ?? [];
   const arabic = list.data?.meta.arabic_enabled ?? false;
@@ -104,7 +69,7 @@ export function BlogCategoriesPage() {
     {
       key: 'active',
       header: t('admin.blog_categories.active'),
-      render: (row) => <Checkbox aria-label={t('admin.blog_categories.active_name_en', { name_en: row.name_en })} checked={row.is_active} onCheckedChange={() => toggle.mutate(row)} />,
+      render: (row) => <Checkbox aria-label={t('admin.blog_categories.active_name_en', { name_en: row.name_en })} checked={row.is_active} onCheckedChange={() => toggle.mutate({ id: row.id, active: !row.is_active })} />,
     },
     {
       key: 'order',
@@ -141,7 +106,7 @@ export function BlogCategoriesPage() {
       <PageHeader
         title={t('admin.blog_categories.blog_categories')}
         subtitle={t('admin.blog_categories.categories_group_posts_on_the_blog_and_appear')}
-        actions={<PanelLink to="/admin-dashboard/blog-categories/create"><Button type="button" variant="primary">{t('admin.blog_categories.create_category')}</Button></PanelLink>}
+        actions={<ButtonLink to="/admin-dashboard/blog-categories/create" variant="primary">{t('admin.blog_categories.create_category')}</ButtonLink>}
       />
       <Toolbar search={<SearchInput value={search} placeholder={t('admin.blog_categories.search')} onChange={setSearch} />} />
       {list.isError && list.data === undefined ? (
@@ -157,12 +122,12 @@ export function BlogCategoriesPage() {
               icon={TagIcon}
               title={filtered ? t('admin.blog_categories.no_matching_categories') : t('admin.blog_categories.no_categories_yet')}
               description={filtered ? t('admin.blog_categories.try_a_different_search') : t('admin.blog_categories.categories_group_your_posts_on_the_blog_so')}
-              actions={filtered ? undefined : <PanelLink to="/admin-dashboard/blog-categories/create"><Button type="button" variant="primary">{t('admin.blog_categories.create_category')}</Button></PanelLink>}
+              actions={filtered ? undefined : <ButtonLink to="/admin-dashboard/blog-categories/create" variant="primary">{t('admin.blog_categories.create_category')}</ButtonLink>}
             />
           }
         />
       )}
-      <ConfirmModal title={t('admin.blog_categories.permanently_delete_category')} dialogId="category-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel={t('admin.blog_categories.delete')} busy={remove.isPending} busyLabel={t('admin.blog_categories.deleting')} confirmDisabled={remove.isPending || pendingDelete === null}>
+      <ConfirmModal title={t('admin.blog_categories.permanently_delete_category')} dialogId="category-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id, { onSettled: () => setPendingDelete(null) })} confirmLabel={t('admin.blog_categories.delete')} busy={remove.isPending} busyLabel={t('admin.blog_categories.deleting')} confirmDisabled={remove.isPending || pendingDelete === null}>
         <p>{pendingDelete ? (pendingDelete.posts_count > 0 ? t('admin.blog_categories.this_category_is_used_by_posts_count_value', { posts_count: pendingDelete.posts_count, value: pendingDelete.posts_count === 1 ? 'post' : 'posts' }) : t('admin.blog_categories.this_cannot_be_undone')) : ''}</p>
       </ConfirmModal>
     </Page>
@@ -174,26 +139,17 @@ export function BlogCategoryFormPage() {
   const editing = Boolean(categoryId);
   usePageMeta({ title: editing ? t('admin.blog_categories.edit_category') : t('admin.blog_categories.create_category'), breadcrumbs: [{ url: '/admin-dashboard/blog-categories', label: t('admin.blog_categories.blog_categories') }, { url: null, label: editing ? t('admin.blog_categories.edit') : t('admin.blog_categories.create') }] });
   const navigate = useNavigate();
-  const existing = useQuery({
-    queryKey: queryKeys.admin.blogCategory(categoryId ?? ''),
-    enabled: editing,
-    queryFn: async () => (await api.get<ShowPayload>(`/admin/blog-categories/${encodeURIComponent(categoryId ?? '')}`)).data,
-  });
-  const catalog = useQuery({
-    queryKey: queryKeys.admin.blogCategories(''),
-    enabled: !editing,
-    queryFn: async () => (await api.get<ListPayload>('/admin/blog-categories')).data,
-  });
+  const existing = useBlogCategory(categoryId ?? '');
+  const catalog = useBlogCategories('', !editing);
   const [nameEn, setNameEn] = useState('');
   const [nameAr, setNameAr] = useState('');
   const [descriptionEn, setDescriptionEn] = useState('');
   const [descriptionAr, setDescriptionAr] = useState('');
   const [active, setActive] = useState(true);
   const [order, setOrder] = useState(0);
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [ready, setReady] = useState(!editing);
 
-  const [loaded, setLoaded] = useState<ShowPayload | undefined>(undefined);
+  const [loaded, setLoaded] = useState<BlogCategoryDetail | undefined>(undefined);
   if (existing.data && existing.data !== loaded) {
     const row = existing.data.data;
     setLoaded(existing.data);
@@ -206,34 +162,8 @@ export function BlogCategoryFormPage() {
     setReady(true);
   }
 
-  const save = useMutation({
-    mutationFn: async () => {
-      const body = { name_en: nameEn, name_ar: nameAr, description_en: descriptionEn, description_ar: descriptionAr, is_active: active, sort_order: order };
-      const response = editing
-        ? await api.put(`/admin/blog-categories/${encodeURIComponent(categoryId ?? '')}`, body)
-        : await api.post('/admin/blog-categories', body);
-      return response.data as { title: string };
-    },
-    onSuccess: (payload) => {
-      toast({ title: payload.title, status: 'success' });
-      navigate('/admin-dashboard/blog-categories');
-    },
-    onError: (error) => {
-      if (!isAxiosError(error) || error.response?.status !== 422) {
-        toast({ title: t('admin.blog_categories.save_failed'), status: 'danger' });
-        return;
-      }
-      const bag = error.response.data?.errors ?? {};
-      const mapped: Record<string, string> = {};
-      Object.entries(bag).forEach(([key, messages]) => {
-        if (Array.isArray(messages) && typeof messages[0] === 'string') {
-          mapped[key] = messages[0];
-        }
-      });
-      setErrors(mapped);
-      toast({ title: t('admin.blog_categories.please_fix_the_invalid_fields'), body: Object.values(mapped).slice(0, 4).join('\n'), status: 'danger' });
-    },
-  });
+  const save = useSaveBlogCategory(categoryId ?? '');
+  const errors = save.fieldErrors;
 
   const arabic = existing.data?.meta.arabic_enabled ?? catalog.data?.meta.arabic_enabled ?? false;
   const submit = (event: FormEvent) => {
@@ -241,7 +171,10 @@ export function BlogCategoryFormPage() {
     if (!(event.currentTarget as HTMLFormElement).reportValidity()) {
       return;
     }
-    save.mutate();
+    save.mutate(
+      { name_en: nameEn, name_ar: nameAr, description_en: descriptionEn, description_ar: descriptionAr, is_active: active, sort_order: order },
+      { onSuccess: () => navigate('/admin-dashboard/blog-categories') },
+    );
   };
 
   const header = <PageHeader title={editing ? t('admin.blog_categories.edit_category') : t('admin.blog_categories.create_category')} subtitle={t('admin.blog_categories.categories_group_posts_on_the_blog_and_appear')} />;
@@ -290,7 +223,7 @@ export function BlogCategoryFormPage() {
         </details>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('admin.blog_categories.saving')}>{editing ? t('admin.blog_categories.save_changes') : t('admin.blog_categories.create')}</Button>
-          <PanelLink to="/admin-dashboard/blog-categories"><Button type="button" variant="secondary">{t('admin.blog_categories.cancel')}</Button></PanelLink>
+          <ButtonLink to="/admin-dashboard/blog-categories" variant="secondary">{t('admin.blog_categories.cancel')}</ButtonLink>
         </div>
       </form>
     </Page>

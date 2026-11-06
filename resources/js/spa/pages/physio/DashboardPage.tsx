@@ -21,6 +21,7 @@ import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
+import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
 type ScheduleRow = {
@@ -56,6 +57,7 @@ type DashboardPayload = {
 };
 
 export function PhysioDashboardPage() {
+  usePageMeta({ title: t('physio.dashboard_page.dashboard') });
   const dashboard = useQuery({
     queryKey: queryKeys.physio.dashboard,
     queryFn: async () => (await api.get<DashboardPayload>('/physio/dashboard')).data,
@@ -76,9 +78,9 @@ export function PhysioDashboardPage() {
     <Page>
       {header}
       <StatGrid>
-        <StatCard label={t('physio.dashboard_page.today_s_appointments')} value={(data?.stats.today ?? 0).toLocaleString()} delta={t('physio.dashboard_page.all_statuses')} icon={<CalendarDaysIcon />} />
-        <StatCard label={t('physio.dashboard_page.upcoming_sessions')} value={(data?.stats.remaining_week ?? 0).toLocaleString()} delta={t('physio.dashboard_page.this_week')} tone="success" icon={<ClockIcon />} />
-        <StatCard label={t('physio.dashboard_page.open_cases')} value={(data?.stats.open_cases ?? 0).toLocaleString()} delta={t('physio.dashboard_page.under_your_care')} icon={<UsersIcon />} />
+        <StatCard loading={dashboard.isPending} label={t('physio.dashboard_page.today_s_appointments')} value={(data?.stats.today ?? 0).toLocaleString()} delta={t('physio.dashboard_page.all_statuses')} icon={<CalendarDaysIcon />} />
+        <StatCard loading={dashboard.isPending} label={t('physio.dashboard_page.upcoming_sessions')} value={(data?.stats.remaining_week ?? 0).toLocaleString()} delta={t('physio.dashboard_page.this_week')} tone="success" icon={<ClockIcon />} />
+        <StatCard loading={dashboard.isPending} label={t('physio.dashboard_page.open_cases')} value={(data?.stats.open_cases ?? 0).toLocaleString()} delta={t('physio.dashboard_page.under_your_care')} icon={<UsersIcon />} />
       </StatGrid>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card

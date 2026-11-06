@@ -161,8 +161,8 @@ export function ExerciseDetailsPage() {
           <Card title={t('admin.exercise_details.session_usage')} subtitle={t('admin.exercise_details.workout_sessions_where_this_exercise_is_assigned_results')}>
             <div className="flex flex-col gap-3">
               <StatGrid>
-                <StatCard label={t('admin.exercise_details.matching_records')} value={usage.data?.stats.total ?? 0} />
-                <StatCard label={t('admin.exercise_details.unique_sessions')} value={usage.data?.stats.unique_sessions ?? 0} delta={t('admin.exercise_details.across_value_patient_accounts', { value: usage.data?.stats.unique_patients ?? 0 })} />
+                <StatCard loading={usage.isPending} label={t('admin.exercise_details.matching_records')} value={usage.data?.stats.total ?? 0} />
+                <StatCard loading={usage.isPending} label={t('admin.exercise_details.unique_sessions')} value={usage.data?.stats.unique_sessions ?? 0} delta={t('admin.exercise_details.across_value_patient_accounts', { value: usage.data?.stats.unique_patients ?? 0 })} />
               </StatGrid>
               <Toolbar
                 search={<SearchInput value={search} placeholder={t('admin.exercise_details.search_patient_or_therapist_name')} onChange={(value) => { setSearch(value); setPage(1); }} />}
