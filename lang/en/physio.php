@@ -236,6 +236,8 @@ return [
         'remove_name_from_your_library' => 'Remove :name from your library.',
         'delete_exercise_2' => 'Delete exercise',
         'deleting' => 'Deleting…',
+        'name_removed_from_library' => ':name was removed from your library.',
+        'could_not_delete_exercise' => 'Could not delete the exercise',
     ],
     'exercise_form' => [
         'attachments' => 'Attachments',
@@ -304,6 +306,14 @@ return [
         'saving' => 'Saving…',
         'update_this_exercise_in_your_library' => 'Update this exercise in your library.',
         'save_changes' => 'Save changes',
+        'name_was_saved' => ':name was saved.',
+        'exercise_pinned' => 'Exercise pinned',
+        'exercise_unpinned' => 'Exercise unpinned',
+        'could_not_update_pin' => 'Could not update the pin',
+        'hide_default_title' => 'Hide from your library and the assign picker. Existing sessions are not affected.',
+        'show_default_title' => 'Show in your library and the assign picker again.',
+        'mark_inactive_title' => 'Mark inactive. Existing sessions are not affected.',
+        'mark_active_title' => 'Mark active again.',
     ],
     'income_statement_page' => [
         'income_statement' => 'Income statement',
@@ -1121,6 +1131,7 @@ return [
         'saving' => 'Saving…',
         'the_current_link_will_stop_working' => 'The current link will stop working.',
         'resetting' => 'Resetting…',
+        'could_not_reset_the_booking_link' => 'Could not reset the booking link',
     ],
     'settings_categories_tab' => [
         'categories' => 'Categories',
@@ -1152,6 +1163,8 @@ return [
         'edit_category' => 'Edit category',
         'saving' => 'Saving…',
         'deleting' => 'Deleting…',
+        'could_not_save_the_category' => 'Could not save the category',
+        'could_not_delete_the_category' => 'Could not delete the category',
     ],
     'settings_exercises_tab' => [
         'exercise_library' => 'Exercise library',
@@ -1202,6 +1215,8 @@ return [
         'this_only_works_when_the_location_is_safe' => 'This only works when the location is safe to remove.',
         'delete_location_2' => 'Delete location',
         'deleting' => 'Deleting…',
+        'could_not_save_the_location' => 'Could not save the location',
+        'could_not_update_the_default_location' => 'Could not update the default location',
     ],
     'settings_practice_tab' => [
         'currency' => 'Currency',
@@ -1227,6 +1242,8 @@ return [
         'currency_saved' => 'Currency saved',
         'practice_time_zone_saved' => 'Practice time zone saved',
         'saving' => 'Saving…',
+        'could_not_save_the_currency' => 'Could not save the currency',
+        'could_not_save_the_time_zone' => 'Could not save the time zone',
     ],
     'settings_profile_tab' => [
         'profile' => 'Profile',
@@ -1257,6 +1274,7 @@ return [
         'saving' => 'Saving…',
         'change_photo' => 'Change photo',
         'upload_photo' => 'Upload photo',
+        'could_not_save_the_profile' => 'Could not save the profile',
     ],
     'settings_reminders_tab' => [
         'whatsapp_reminders' => 'WhatsApp reminders',
@@ -1269,6 +1287,7 @@ return [
         'save' => 'Save',
         'reminder_settings_saved' => 'Reminder settings saved',
         'saving' => 'Saving…',
+        'could_not_save_reminder_settings' => 'Could not save reminder settings',
     ],
     'settings_security_tab' => [
         'change_password' => 'Change password',
@@ -1291,6 +1310,7 @@ return [
         'length_active_value_sign_out_devices_you_no' => ':length active :value — sign out devices you no longer use.',
         'browsers_and_devices_currently_signed_in_to_your' => 'Browsers and devices currently signed in to your account.',
         'signing_out' => 'Signing out…',
+        'could_not_change_the_password' => 'Could not change the password',
     ],
     'settings_fields' => [
 

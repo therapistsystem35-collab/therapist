@@ -7,6 +7,7 @@ namespace App\Domains\Patients\Repositories;
 use App\Core\Support\NameSearchService;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -67,6 +68,23 @@ class AdminPatientRepository
             'open' => $open,
             'closed' => $closed,
         ];
+    }
+
+    /**
+     * The patient record behind an admin URL; `withTrashed` also finds a soft-deleted one (permanent delete).
+     */
+    public function findRecord(int $patientId, bool $withTrashed = false): ?Patient
+    {
+        $query = $withTrashed ? Patient::withTrashed() : Patient::query();
+
+        return $query->find($patientId);
+    }
+
+    public function latestRecordIdForUser(int $userId): ?int
+    {
+        $id = Patient::query()->where('user_id', $userId)->latest('id')->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 
     public function findWithIdentity(int $patientId): ?User

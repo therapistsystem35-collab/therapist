@@ -50,7 +50,7 @@ import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
 import { usePageMeta } from '@/lib/shell/pageMeta';
 import { Page } from '@/components/common/layout/Page';
 import { BookingStrikesCard } from './BookingStrikesCard';
-import { useCaseSuggestions } from './caseSuggestions';
+import { useCaseSuggestions } from '@/lib/api/physio/cases';
 import { PatientRecordNav } from './PatientRecordNav';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';

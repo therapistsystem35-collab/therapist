@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
-import axios, { isAxiosError } from 'axios';
 import { DownloadIcon, Icon, InboxIcon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
 import { SearchInput } from '@/components/common/SearchInput';
@@ -18,39 +16,24 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
 import { SettingsSection } from '@/components/common/SettingsSection';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
-import type { RangePageMeta } from '../../lib/api/types';
+import {
+  useContactSubmissions,
+  useDeleteContactSubmission,
+  useExportContactSubmissions,
+  useOpenContactSubmission,
+  type ContactSubmissionDetail,
+  type ContactSubmissionRow,
+} from '../../lib/api/admin/contactSubmissions';
+import type { Option } from '../../lib/api/types';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
-import { clientToast, toast } from '../../lib/toast/toast';
+import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
-type EnquiryOption = { value: string; label: string };
-
-type Row = {
-  id: string;
-  name: string;
-  enquiry_type: string;
-  enquiry_type_badge_variant: string;
-  subject: string;
-};
-
-type Detail = Row & {
-  email: string;
-  phone: string;
-  message: string;
-  ip_address: string;
-  user_agent: string;
-  submitted_at: string;
-};
-
-type ListPayload = {
-  data: Row[];
-  meta: RangePageMeta;
-  enquiry_types: EnquiryOption[];
-};
+type EnquiryOption = Option;
+type Row = ContactSubmissionRow;
+type Detail = ContactSubmissionDetail;
 
 const ENQUIRY_TYPES: EnquiryOption[] = [
   { value: 'request_access', get label() { return t('admin.contact_submissions.request_access'); } },
@@ -73,7 +56,6 @@ function badgeTone(variant: string): BadgeTone {
 export function ContactSubmissionsPage() {
   usePageMeta({ title: t('admin.contact_submissions.contact_submissions'), breadcrumbs: [{ url: null, label: t('admin.contact_submissions.contact_submissions') }] });
 
-  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [enquiry, setEnquiry] = useState('all');
@@ -86,7 +68,6 @@ export function ContactSubmissionsPage() {
   const [open, setOpen] = useState(false);
   const [viewing, setViewing] = useState<Detail | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -104,57 +85,23 @@ export function ContactSubmissionsPage() {
   const dateActive = datePreset !== 'all' && (datePreset !== 'custom' || (appliedFrom !== '' && appliedTo !== ''));
   const filtered = debounced !== '' || enquiry !== 'all' || dateActive;
 
-  const list = useQuery({
-    queryKey: queryKeys.admin.contactSubmissions({
-      search: debounced,
-      enquiry,
-      datePreset,
-      dateFrom: appliedFrom,
-      dateTo: appliedTo,
-      page,
-    }),
-    queryFn: async () => (await api.get<ListPayload>('/admin/contact-submissions', {
-      params: {
-        page,
-        search: debounced || undefined,
-        enquiry_type: enquiry,
-        date_preset: datePreset,
-        date_from: datePreset === 'custom' ? appliedFrom || undefined : undefined,
-        date_to: datePreset === 'custom' ? appliedTo || undefined : undefined,
-      },
-    })).data,
-  });
+  const list = useContactSubmissions({ search: debounced, enquiry, datePreset, dateFrom: appliedFrom, dateTo: appliedTo, page });
 
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const enquiryTypes = list.data?.enquiry_types?.length ? list.data.enquiry_types : ENQUIRY_TYPES;
   const total = meta?.total ?? 0;
 
-  const view = useMutation({
-    mutationFn: async (id: string) => (await api.get<{ data: Detail }>(`/admin/contact-submissions/${encodeURIComponent(id)}`)).data.data,
-    onSuccess: async (detail) => {
-      setViewing(detail);
-      setOpen(true);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.admin.contactSubmissionsUnviewed });
-    },
-    onError: () => {
-      toast({ title: t('admin.contact_submissions.contact_submission_not_found'), status: 'danger' });
-    },
-  });
+  const openSubmission = useOpenContactSubmission();
+  const remove = useDeleteContactSubmission();
+  const exporter = useExportContactSubmissions();
+  const exporting = exporter.isPending;
 
-  const remove = useMutation({
-    mutationFn: async (id: string) => api.delete(`/admin/contact-submissions/${encodeURIComponent(id)}`),
-    onSuccess: async () => {
-      toast({ title: t('admin.contact_submissions.contact_submission_deleted'), status: 'success' });
-      setConfirmingDelete(false);
-      setOpen(false);
-      setViewing(null);
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'contact-submissions'] });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.admin.contactSubmissionsUnviewed });
-    },
-    onError: () => {
-      toast({ title: t('admin.contact_submissions.could_not_delete_this_submission'), status: 'danger' });
-    },
+  const view = (id: string) => openSubmission.mutate(id, {
+    onSuccess: (detail) => { setViewing(detail); setOpen(true); },
+  });
+  const confirmDelete = (id: string) => remove.mutate(id, {
+    onSuccess: () => { setConfirmingDelete(false); setOpen(false); setViewing(null); },
   });
 
   function selectPreset(value: string): void {
@@ -210,51 +157,11 @@ export function ContactSubmissionsPage() {
     setViewing(null);
   }
 
-  async function exportCsv(): Promise<void> {
+  function exportCsv(): void {
     if (exporting) {
       return;
     }
-    setExporting(true);
-    const fields: Record<string, string> = {};
-    if (debounced !== '') {
-      fields.search = debounced;
-    }
-    if (datePreset !== 'all') {
-      fields.date_preset = datePreset;
-    }
-    if (datePreset === 'custom' && appliedFrom !== '') {
-      fields.date_from = appliedFrom;
-    }
-    if (datePreset === 'custom' && appliedTo !== '') {
-      fields.date_to = appliedTo;
-    }
-    if (enquiry !== 'all') {
-      fields.enquiry_type = enquiry;
-    }
-    clientToast(t('admin.contact_submissions.export_csv_queued'), t('admin.contact_submissions.we_ll_add_a_download_notification_to_your'), 'pending');
-    try {
-      const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
-      const response = await axios.post<{ status?: string; title?: string; body?: string }>(
-        '/admin-dashboard/exports/contact-submissions',
-        fields,
-        {
-          withCredentials: true,
-          headers: {
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-CSRF-TOKEN': token,
-          },
-        },
-      );
-      if (response.data.status === 'already_in_progress') {
-        clientToast(response.data.title || t('admin.contact_submissions.export_already_in_progress'), response.data.body || '', 'pending');
-      }
-    } catch (error) {
-      const data = isAxiosError(error) ? error.response?.data as { title?: string; body?: string } | undefined : undefined;
-      clientToast(data?.title || t('admin.contact_submissions.export_failed'), data?.body || t('admin.contact_submissions.please_try_again'));
-    } finally {
-      setExporting(false);
-    }
+    exporter.mutate({ search: debounced, enquiry, datePreset, dateFrom: appliedFrom, dateTo: appliedTo });
   }
 
   const columns: DataTableColumn<Row>[] = [
@@ -269,7 +176,7 @@ export function ContactSubmissionsPage() {
       key: 'actions',
       header: t('admin.contact_submissions.actions'),
       render: (row) => (
-        <Button type="button" variant="secondary" size="sm" aria-label={t('admin.contact_submissions.view_details_for_name', { name: row.name })} onClick={() => view.mutate(row.id)}>{t('admin.contact_submissions.view_details')}</Button>
+        <Button type="button" variant="secondary" size="sm" aria-label={t('admin.contact_submissions.view_details_for_name', { name: row.name })} onClick={() => view(row.id)}>{t('admin.contact_submissions.view_details')}</Button>
       ),
     },
   ];
@@ -280,7 +187,7 @@ export function ContactSubmissionsPage() {
         title={t('admin.contact_submissions.contact_submissions')}
         subtitle={t('admin.contact_submissions.review_enquiries_received_through_the_public_contact_form')}
         actions={
-          <Button type="button" variant="secondary" disabled={exporting} busy={exporting} busyLabel={t('admin.contact_submissions.queuing')} icon={<Icon icon={DownloadIcon} />} onClick={() => void exportCsv()}>{t('admin.contact_submissions.export_csv')}</Button>
+          <Button type="button" variant="secondary" disabled={exporting} busy={exporting} busyLabel={t('admin.contact_submissions.queuing')} icon={<Icon icon={DownloadIcon} />} onClick={exportCsv}>{t('admin.contact_submissions.export_csv')}</Button>
         }
       />
 
@@ -416,7 +323,7 @@ export function ContactSubmissionsPage() {
         open={confirmingDelete}
         locked={remove.isPending}
         onClose={() => setConfirmingDelete(false)}
-        onConfirm={() => { if (viewing) remove.mutate(viewing.id); }}
+        onConfirm={() => { if (viewing) confirmDelete(viewing.id); }}
         confirmLabel={t('admin.contact_submissions.delete_submission')}
         busy={remove.isPending}
         busyLabel={t('admin.contact_submissions.deleting')}

@@ -33,6 +33,38 @@ final class BroadcastNotificationRules
     }
 
     /**
+     * The audience alone: read first, because the other rules depend on it.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function audienceField(): array
+    {
+        return ['audience' => self::audience()];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function audienceMessages(): array
+    {
+        return ['audience.required' => self::AUDIENCE_REQUIRED];
+    }
+
+    /**
+     * The recipient search of the specific-user audience.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function users(): array
+    {
+        return [
+            'q' => ['nullable', 'string', 'max:100'],
+            'exclude' => ['sometimes', 'array', 'max:50'],
+            'exclude.*' => ['string'],
+        ];
+    }
+
+    /**
      * @return list<string>
      */
     public static function title(): array

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/common/Input';
 import { Select } from '@/components/common/Select';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -11,54 +10,29 @@ import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { SettingsSection } from '@/components/common/SettingsSection';
 import { Text } from '@/components/common/Text';
 import { Cluster } from '@/components/common/layout/layout';
-import { api } from '../../../lib/api/client';
-import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
-import { queryKeys } from '../../../lib/api/queryKeys';
-import { toast } from '../../../lib/toast/toast';
+import { useDeleteCategory, useSaveCategory, useSettingsCategories, type SettingsCategory, type SettingsCategoryType } from '../../../lib/api/physio/settings';
+import { useFormModal } from '@/lib/hooks/useFormModal';
 import { Field } from './fields';
-import type { Category } from './types';
 import { t } from '@/lib/i18n/t';
 
 export function CategoriesPanel() {
-  const client = useQueryClient();
-  const [type, setType] = useState<'income' | 'expense'>('income');
+  const [type, setType] = useState<SettingsCategoryType>('income');
   const [showLocked, setShowLocked] = useState(false);
-  const [draft, setDraft] = useState<{ id: string; name: string } | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<Category | null>(null);
-  const [error, setError] = useState('');
-  const categories = useQuery({
-    queryKey: queryKeys.physio.settingsCategories(type),
-    queryFn: async () => (await api.get<{ data: { rows: Category[] } }>(`/physio/settings/categories?type=${type}`)).data.data.rows,
-  });
+  const [pendingDelete, setPendingDelete] = useState<SettingsCategory | null>(null);
+  const categories = useSettingsCategories(type);
   const rows = categories.data ?? [];
   const custom = rows.filter((row) => !row.isSystem);
   const system = rows.filter((row) => row.isSystem);
   const preview = system.slice(0, 4);
   const overflow = system.slice(4);
-  const save = useMutation({
-    mutationFn: async () => draft?.id
-      ? api.put(`/physio/settings/categories/${draft.id}`, { name: draft.name })
-      : api.post('/physio/settings/categories', { name: draft?.name ?? '', type }),
-    onSuccess: async () => {
-      setDraft(null);
-      setError('');
-      toast({ title: draft?.id ? t('physio.settings_categories_tab.category_updated') : t('physio.settings_categories_tab.category_added'), status: 'success' });
-      await client.invalidateQueries({ queryKey: queryKeys.physio.settingsCategories(type) });
-    },
-    onError: (error) => setError(axiosFieldErrors(error).name || axiosMessage(error)),
+  const form = useFormModal(useSaveCategory(type), {
+    empty: () => ({ name: '' }),
+    variables: (fields, category: SettingsCategory | null) => ({ id: category?.id ?? '', name: fields.name }),
   });
-  const remove = useMutation({
-    mutationFn: async (row: Category) => api.delete(`/physio/settings/categories/${row.id}`),
-    onSuccess: async () => {
-      setPendingDelete(null);
-      toast({ title: t('physio.settings_categories_tab.category_deleted'), status: 'success' });
-      await client.invalidateQueries({ queryKey: queryKeys.physio.settingsCategories(type) });
-    },
-    onError: (error) => toast({ title: axiosMessage(error) || t('physio.settings_categories_tab.cannot_be_deleted_this_category_has_transactions'), status: 'danger' }),
-  });
+  const remove = useDeleteCategory();
   const columns = categoryColumns(
     type,
-    (row) => { setError(''); setDraft({ id: row.id, name: row.name }); },
+    (row) => form.openWith({ name: row.name }, row),
     (row) => setPendingDelete(row),
   );
 
@@ -70,7 +44,7 @@ export function CategoriesPanel() {
             <option value="income">{t('physio.settings_categories_tab.income')}</option>
             <option value="expense">{t('physio.settings_categories_tab.expense')}</option>
           </Select>
-          <Button variant="secondary" type="button" onClick={() => { setError(''); setDraft({ id: '', name: '' }); }}>
+          <Button variant="secondary" type="button" onClick={() => form.openWith()}>
             {t('physio.settings_categories_tab.add_category')}
           </Button>
         </div>
@@ -89,17 +63,18 @@ export function CategoriesPanel() {
             <Button variant="secondary" type="button" onClick={() => setShowLocked((current) => !current)}>{showLocked ? t('physio.settings_categories_tab.show_fewer') : t('physio.settings_categories_tab.show_length_more', { length: overflow.length })}</Button>
           </Cluster>
         )}
-      <FormModal title={draft?.id ? t('physio.settings_categories_tab.edit_category') : t('physio.settings_categories_tab.add_category')} dialogId="category-form" open={draft !== null} locked={save.isPending} onClose={() => { if (!save.isPending) setDraft(null); }}>
-        <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) save.mutate(); }}>
-          <Field id="category-name" label={t('physio.settings_categories_tab.name')} required error={error}>
-            <Input id="category-name" required maxLength={100} value={draft?.name ?? ''} onChange={(event) => setDraft((current) => current ? { ...current, name: event.target.value } : current)} />
-          </Field>
-          <Cluster>
-            <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('physio.settings_categories_tab.saving')}>{t('physio.settings_categories_tab.save_category')}</Button>
-          </Cluster>
-        </form>
+      <FormModal
+        title={form.target ? t('physio.settings_categories_tab.edit_category') : t('physio.settings_categories_tab.add_category')}
+        dialogId="category-form"
+        submitLabel={t('physio.settings_categories_tab.save_category')}
+        busyLabel={t('physio.settings_categories_tab.saving')}
+        {...form.modal}
+      >
+        <Field id="category-name" label={t('physio.settings_categories_tab.name')} required error={form.errors.name}>
+          <Input id="category-name" required maxLength={100} value={form.fields.name} onChange={(event) => form.set({ name: event.target.value })} />
+        </Field>
       </FormModal>
-      <ConfirmModal title={t('physio.settings_categories_tab.delete_category')} variant="alert" dialogId="category-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} confirmLabel={t('physio.settings_categories_tab.delete_2')} busy={remove.isPending} busyLabel={t('physio.settings_categories_tab.deleting')} confirmDisabled={remove.isPending}>
+      <ConfirmModal title={t('physio.settings_categories_tab.delete_category')} variant="alert" dialogId="category-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id, { onSuccess: () => setPendingDelete(null) })} confirmLabel={t('physio.settings_categories_tab.delete_2')} busy={remove.isPending} busyLabel={t('physio.settings_categories_tab.deleting')} confirmDisabled={remove.isPending}>
         <p>{t('physio.settings_categories_tab.delete')}<strong>{pendingDelete?.name}</strong>?</p>
       </ConfirmModal>
     </div>
@@ -107,7 +82,7 @@ export function CategoriesPanel() {
   );
 }
 
-function categoryColumns(type: string, onEdit: (row: Category) => void, onDelete: (row: Category) => void): DataTableColumn<Category>[] {
+function categoryColumns(type: string, onEdit: (row: SettingsCategory) => void, onDelete: (row: SettingsCategory) => void): DataTableColumn<SettingsCategory>[] {
   return [
     {
       key: 'name',

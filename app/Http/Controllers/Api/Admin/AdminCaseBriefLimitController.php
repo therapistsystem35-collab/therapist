@@ -8,7 +8,6 @@ use App\Core\AgenticAi\Actions\CreateCaseAgentBriefLimitAction;
 use App\Core\AgenticAi\Actions\ToggleCaseAgentBriefLimitStatusAction;
 use App\Core\AgenticAi\Actions\UpdateCaseAgentBriefLimitAction;
 use App\Core\AgenticAi\DTO\CaseAgentBriefLimitFilterData;
-use App\Core\AgenticAi\DTO\CaseAgentBriefLimitRowData;
 use App\Core\AgenticAi\DTO\CreateCaseAgentBriefLimitData;
 use App\Core\AgenticAi\DTO\UpdateCaseAgentBriefLimitData;
 use App\Core\AgenticAi\Enums\CaseAgentBriefLimitStatus;
@@ -16,8 +15,12 @@ use App\Core\AgenticAi\Exceptions\CaseAgentBriefLimitBelowUsageException;
 use App\Core\AgenticAi\Models\CaseAgentBriefLimit;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefLimitRepository;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefUsageRepository;
+use App\Core\AgenticAi\Requests\CreateCaseAgentBriefLimitRules;
 use App\Core\AgenticAi\Requests\UpdateCaseAgentBriefLimitRules;
 use App\Core\Support\EncryptedId;
+use App\Http\Resources\Admin\CaseBriefLimits\CaseBriefLimitListResource;
+use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -45,66 +48,33 @@ final class AdminCaseBriefLimitController
         $status = (string) $request->query('status', 'all');
         $status = CaseAgentBriefLimitStatus::tryFrom($status) !== null ? $status : 'all';
         $page = max(1, (int) $request->query('page', 1));
-
-        $paginator = $this->limits->paginate(
-            new CaseAgentBriefLimitFilterData(
-                search: $search !== '' ? $search : null,
-                status: CaseAgentBriefLimitStatus::tryFrom($status),
-            ),
-            $page,
-            self::PER_PAGE,
+        $filters = new CaseAgentBriefLimitFilterData(
+            search: $search !== '' ? $search : null,
+            status: CaseAgentBriefLimitStatus::tryFrom($status),
         );
 
+        $paginator = $this->limits->paginate($filters, $page, self::PER_PAGE);
+
         if ($paginator->isEmpty() && $paginator->total() > 0 && $page > 1) {
-            $page = 1;
-            $paginator = $this->limits->paginate(
-                new CaseAgentBriefLimitFilterData(
-                    search: $search !== '' ? $search : null,
-                    status: CaseAgentBriefLimitStatus::tryFrom($status),
-                ),
-                $page,
-                self::PER_PAGE,
-            );
+            $paginator = $this->limits->paginate($filters, 1, self::PER_PAGE);
         }
 
-        return response()->json([
-            'data' => [
-                'rows' => collect($paginator->items())
-                    ->map(fn (CaseAgentBriefLimitRowData $row): array => $row->toArray())
-                    ->values()
-                    ->all(),
-                'eligible_therapists' => $this->limits->eligibleTherapistOptions(),
-                'default_limit' => $this->usage->defaultLimit(),
-                'max_limit' => CaseAgentBriefLimit::MAX_LIMIT,
-                'filters' => [
-                    'search' => $search,
-                    'status' => $status,
-                    'has_active_filters' => $search !== '' || $status !== 'all',
-                ],
-            ],
-            'meta' => [
-                'current_page' => $paginator->currentPage(),
-                'last_page' => $paginator->lastPage(),
-                'per_page' => $paginator->perPage(),
-                'total' => $paginator->total(),
-            ],
-        ]);
+        return (new CaseBriefLimitListResource(
+            rows: collect($paginator->items()),
+            eligibleTherapists: $this->limits->eligibleTherapistOptions(),
+            defaultLimit: $this->usage->defaultLimit(),
+            search: $search,
+            status: $status,
+        ))
+            ->additional(['meta' => NumberedPageMeta::of($paginator)])
+            ->response();
     }
 
     public function store(Request $request): JsonResponse
     {
         Gate::authorize('create', CaseAgentBriefLimit::class);
 
-        $validated = $request->validate([
-            'therapist_id' => ['required', 'string'],
-            'request_limit' => ['required', 'integer', 'min:1', 'max:'.CaseAgentBriefLimit::MAX_LIMIT],
-        ], [
-            'therapist_id.required' => 'Select a therapist.',
-            'request_limit.required' => 'Enter a request limit.',
-            'request_limit.integer' => 'Limit must be a whole number.',
-            'request_limit.min' => 'Limit must be at least 1.',
-            'request_limit.max' => 'Limit must not exceed '.CaseAgentBriefLimit::MAX_LIMIT.'.',
-        ]);
+        $validated = $request->validate(CreateCaseAgentBriefLimitRules::rules(), CreateCaseAgentBriefLimitRules::messages());
 
         $therapistUserId = EncryptedId::decode((string) $validated['therapist_id']);
 
@@ -121,19 +91,10 @@ final class AdminCaseBriefLimitController
                 actorId: (int) $request->user()?->id,
             ));
         } catch (InvalidArgumentException $exception) {
-            throw ValidationException::withMessages([
-                'therapist_id' => $exception->getMessage(),
-            ]);
+            throw ValidationException::withMessages(['therapist_id' => $exception->getMessage()]);
         }
 
-        return response()->json([
-            'message' => 'Case brief access added.',
-            'data' => [
-                'id' => EncryptedId::encode((int) $limit->id),
-                'request_limit' => (int) $limit->request_limit,
-                'status' => $limit->status->value,
-            ],
-        ]);
+        return MutationResultResource::created((int) $limit->id);
     }
 
     public function update(Request $request, string $limit): JsonResponse
@@ -142,38 +103,21 @@ final class AdminCaseBriefLimitController
         Gate::authorize('update', $model);
 
         $used = $this->usage->usedCount((int) $model->therapist_id);
-        $messages = UpdateCaseAgentBriefLimitRules::messages($used);
-
-        $validated = $request->validate([
-            'request_limit' => UpdateCaseAgentBriefLimitRules::rules($used)['editData.requestLimit'],
-        ], [
-            'request_limit.required' => $messages['editData.requestLimit.required'],
-            'request_limit.integer' => $messages['editData.requestLimit.integer'],
-            'request_limit.min' => $messages['editData.requestLimit.min'],
-            'request_limit.max' => $messages['editData.requestLimit.max'],
-        ]);
+        $validated = $request->validate(UpdateCaseAgentBriefLimitRules::api($used), UpdateCaseAgentBriefLimitRules::apiMessages($used));
 
         try {
-            $updated = $this->updateLimit->execute(new UpdateCaseAgentBriefLimitData(
+            $this->updateLimit->execute(new UpdateCaseAgentBriefLimitData(
                 limitId: (int) $model->id,
                 requestLimit: (int) $validated['request_limit'],
                 actorId: (int) $request->user()?->id,
             ));
         } catch (CaseAgentBriefLimitBelowUsageException $exception) {
-            throw ValidationException::withMessages([
-                'request_limit' => $exception->getMessage(),
-            ]);
+            throw ValidationException::withMessages(['request_limit' => $exception->getMessage()]);
         } catch (ModelNotFoundException) {
             abort(404, 'That limit could not be found.');
         }
 
-        return response()->json([
-            'message' => 'Request limit updated.',
-            'data' => [
-                'id' => EncryptedId::encode((int) $updated->id),
-                'request_limit' => (int) $updated->request_limit,
-            ],
-        ]);
+        return MutationResultResource::updated();
     }
 
     public function toggle(Request $request, string $limit): JsonResponse
@@ -187,14 +131,9 @@ final class AdminCaseBriefLimitController
             abort(404, 'That limit could not be found.');
         }
 
-        return response()->json([
-            'message' => $updated->status === CaseAgentBriefLimitStatus::Active
-                ? 'Case brief access is active.'
-                : 'Case brief access is inactive.',
-            'data' => [
-                'id' => EncryptedId::encode((int) $updated->id),
-                'status' => $updated->status->value,
-            ],
+        return MutationResultResource::of([
+            'id' => EncryptedId::encode((int) $updated->id),
+            'status' => $updated->status->value,
         ]);
     }
 

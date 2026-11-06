@@ -24,10 +24,92 @@ it('returns the therapist settings and rejects another role', function (): void 
         ->assertJsonPath('data.section', 'exercises')
         ->assertJsonPath('data.profile.first_name', 'Nora')
         ->assertJsonPath('data.currency', 'USD')
-        ->assertJsonPath('data.lbp_rate', '89,500');
+        ->assertJsonPath('data.lbp_rate', '89,500')
+        ->assertJsonStructure(['data' => [
+            'section',
+            'tabs' => ['*' => ['key', 'label', 'hint']],
+            'profile' => ['first_name', 'middle_name', 'last_name', 'email', 'phone', 'gender'],
+            'photo_url', 'initials', 'currency', 'lbp_rate', 'timezone', 'timezones', 'storage',
+            'locations', 'devices', 'library_enabled', 'reminders_enabled', 'reminders', 'booking_enabled', 'phone_countries',
+        ]]);
 
     $patient = User::factory()->patient()->create();
     $this->actingAs($patient)->getJson('/api/physio/settings')->assertForbidden();
+    $this->actingAs($patient)->putJson('/api/physio/settings/currency', ['lbp_rate' => '1'])->assertForbidden();
+    $this->actingAs($patient)->getJson('/api/physio/settings/categories')->assertForbidden();
+});
+
+it('signs a suspended physio out of the settings API', function (): void {
+    $user = User::factory()->therapist()->create(['is_active' => false]);
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+
+    $this->actingAs($user)->getJson('/api/physio/settings')->assertUnauthorized();
+});
+
+it('rejects a bad profile, time zone and password with the form field names', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+    $this->actingAs($user);
+
+    $this->putJson('/api/physio/settings/profile', ['email' => $user->email])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['first_name', 'last_name', 'gender']);
+
+    $this->putJson('/api/physio/settings/timezone', ['timezone' => 'Mars/Olympus'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('timezone');
+
+    $this->putJson('/api/physio/settings/timezone', ['timezone' => 'Asia/Beirut'])
+        ->assertOk()
+        ->assertJsonPath('data.timezone', 'Asia/Beirut')
+        ->assertJsonStructure(['data' => ['timezone', 'reminders_rearmed']]);
+
+    $this->putJson('/api/physio/settings/password', [
+        'current_password' => 'not-the-password',
+        'password' => 'N3w-Passw0rd!',
+        'password_confirmation' => 'something else',
+    ])->assertUnprocessable()->assertJsonValidationErrors(['current_password', 'password_confirmation']);
+
+    $this->putJson('/api/physio/settings/library', ['enabled' => false])
+        ->assertOk()
+        ->assertJsonPath('data.library_enabled', false);
+});
+
+it('manages own categories and keeps another therapist out', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+    $other = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($other)->create();
+
+    $this->actingAs($user)->getJson('/api/physio/settings/categories?type=expense')
+        ->assertOk()
+        ->assertJsonPath('data.type', 'expense')
+        ->assertJsonStructure(['data' => ['type', 'rows' => ['*' => ['id', 'name', 'isSystem', 'transactionCount']]]]);
+
+    $this->postJson('/api/physio/settings/categories', [])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['name', 'type']);
+
+    $id = $this->postJson('/api/physio/settings/categories', ['name' => 'Rent', 'type' => 'expense'])
+        ->assertCreated()
+        ->assertJsonPath('data.type', 'expense')
+        ->assertJsonPath('data.rows.0.name', 'Rent')
+        ->json('data.rows.0.id');
+
+    $this->actingAs($other)->putJson('/api/physio/settings/categories/'.$id, ['name' => 'Mine'])->assertForbidden();
+    $this->actingAs($other)->deleteJson('/api/physio/settings/categories/'.$id)->assertForbidden();
+
+    $this->actingAs($user)->putJson('/api/physio/settings/categories/'.$id, ['name' => ''])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('name');
+
+    $this->putJson('/api/physio/settings/categories/'.$id, ['name' => 'Office rent'])
+        ->assertOk()
+        ->assertJsonPath('data.rows.0.name', 'Office rent');
+
+    $this->deleteJson('/api/physio/settings/categories/'.$id)
+        ->assertOk()
+        ->assertJsonStructure(['data' => ['type', 'rows']]);
 });
 
 it('saves the profile and rejects a rate below 1 without changing the currency', function (): void {
@@ -56,7 +138,9 @@ it('saves the profile and rejects a rate below 1 without changing the currency',
     expect($profile->fresh()->currency)->toBe('USD')
         ->and((float) $profile->fresh()->lbp_rate)->toBe(89500.0);
 
-    $this->actingAs($user)->putJson('/api/physio/settings/currency', ['lbp_rate' => '90,000'])->assertOk();
+    $this->actingAs($user)->putJson('/api/physio/settings/currency', ['lbp_rate' => '90,000'])
+        ->assertOk()
+        ->assertJsonPath('data.lbp_rate', '90,000');
     expect((float) $profile->fresh()->lbp_rate)->toBe(90000.0);
 });
 
@@ -66,13 +150,29 @@ it('keeps a location on this therapist and hides it from another', function (): 
     $other = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->for($other)->create();
 
+    $this->actingAs($user)->postJson('/api/physio/settings/locations', ['name' => 'H', 'maps_url' => 'not a url'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['name', 'maps_url']);
+
     $created = $this->actingAs($user)->postJson('/api/physio/settings/locations', [
         'name' => 'Hamra clinic',
         'address' => 'Hamra',
         'phone' => '',
         'maps_url' => '',
         'is_default' => true,
-    ])->assertCreated()->json('data.locations.0.id');
+    ])->assertCreated()
+        ->assertJsonStructure(['data' => ['locations' => ['*' => [
+            'id', 'name', 'address', 'phone', 'maps_url', 'latitude', 'longitude', 'is_default', 'map_url',
+        ]]]])
+        ->json('data.locations.0.id');
+
+    $this->postJson('/api/physio/settings/locations/pin', ['maps_url' => ''])
+        ->assertOk()
+        ->assertJsonPath('data.pin', null);
+
+    $this->deleteJson('/api/physio/settings/locations/'.$created)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('location');
 
     expect(EncryptedId::decode($created))->toBe(TherapistLocation::query()->where('name', 'Hamra clinic')->value('id'));
 
@@ -83,6 +183,8 @@ it('keeps a location on this therapist and hides it from another', function (): 
         'maps_url' => '',
         'is_default' => false,
     ])->assertNotFound();
+    $this->deleteJson('/api/physio/settings/locations/'.$created)->assertNotFound();
+    $this->postJson('/api/physio/settings/locations/'.$created.'/default')->assertNotFound();
 
     expect(TherapistLocation::query()->where('name', 'Hamra clinic')->exists())->toBeTrue();
 });

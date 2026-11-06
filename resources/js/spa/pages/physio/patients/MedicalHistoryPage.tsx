@@ -1,6 +1,5 @@
 import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
@@ -19,32 +18,32 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { api } from '../../../lib/api/client';
-import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
-import { queryKeys } from '../../../lib/api/queryKeys';
+import {
+  useDeleteHistoryRecord,
+  useDeletePatientDocument,
+  useMedicalHistory,
+  usePatientDocumentUrl,
+  useSaveHistoryRecord,
+  useUpdatePatientDocument,
+  useUploadPatientDocument,
+  type HistoryMedication,
+  type HistoryNamed,
+  type HistoryRehab,
+  type HistorySection,
+  type HistorySurgery,
+  type PatientDocumentRow,
+} from '../../../lib/api/physio/patientRecord';
+import { useFormModal } from '../../../lib/hooks/useFormModal';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
-import { toast } from '../../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
 import { PatientRecordNav } from './PatientRecordNav';
 import { SleepPatternCard } from './SleepPatternCard';
 
-type Named = { id: string; name: string; since: string | null; since_label: string | null; notes: string | null };
-type Rehab = { id: string; condition: string; treatment_type: string | null; duration: string | null; clinic: string | null; notes: string | null };
-type Surgery = { id: string; name: string; date: string | null; date_label: string | null; hospital: string | null; surgeon: string | null; notes: string | null };
-type Medication = { id: string; name: string; dosage: string | null; frequency: string | null; start_date: string | null; end_date: string | null; start_label: string | null; end_label: string | null };
-type DocumentRow = { id: string; file_name: string; stem: string; category: string | null; file_type: string | null; size: string; date: string | null };
-
-type HistoryPayload = {
-  name: string;
-  sleep_pattern: string | null;
-  categories: string[];
-  chronic: Named[];
-  allergies: Named[];
-  rehab: Rehab[];
-  surgical: Surgery[];
-  medications: Medication[];
-  documents: DocumentRow[];
-};
+type Named = HistoryNamed;
+type Rehab = HistoryRehab;
+type Surgery = HistorySurgery;
+type Medication = HistoryMedication;
+type DocumentRow = PatientDocumentRow;
 
 type Tab = 'chronic' | 'allergy' | 'rehab' | 'surgical' | 'medications' | 'documents';
 
@@ -65,7 +64,7 @@ type RecordField<Row> = {
 
 type RecordConfig<Row> = {
   tab: Tab;
-  path: string;
+  path: HistorySection;
   addLabel: string;
   empty: string;
   emptyHint?: string;
@@ -157,24 +156,11 @@ function medicationConfig(): RecordConfig<Medication> {
   };
 }
 
-function saveFailed(error: unknown, setErrors: (errors: Record<string, string>) => void) {
-  const fieldErrors = axiosFieldErrors(error);
-  setErrors(fieldErrors);
-  if (Object.keys(fieldErrors).length === 0) {
-    toast({ title: axiosMessage(error) || tr('could_not_save'), status: 'danger' });
-  }
-}
-
 export function MedicalHistoryPage() {
   const [params] = useSearchParams();
   const patientId = params.get('patient_id') ?? '';
-  const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>('chronic');
-  const history = useQuery({
-    queryKey: queryKeys.physio.medicalHistory(patientId),
-    queryFn: async () => (await api.get<HistoryPayload>(`/physio/patients/${encodeURIComponent(patientId)}/medical-history`)).data,
-    enabled: patientId !== '',
-  });
+  const history = useMedicalHistory(patientId);
   const data = history.data;
   usePageMeta({
     title: tr('health_profile'),
@@ -184,8 +170,6 @@ export function MedicalHistoryPage() {
       { url: null, label: tr('health_profile') },
     ],
   });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.physio.medicalHistory(patientId) });
-
   if (patientId === '') {
     return <EmptyState title={tr('choose_a_patient')} />;
   }
@@ -210,12 +194,12 @@ export function MedicalHistoryPage() {
           <ErrorState onRetry={() => void history.refetch()} retrying={history.isFetching} />
         ) : (
         <Tabs tabs={tabs} value={tab} onChange={(id) => setTab(id as Tab)} label={tr('medical_history_sections')}>
-          {tab === 'chronic' && <RecordSection config={chronicConfig()} rows={data?.chronic ?? []} loading={loading} patientId={patientId} onSaved={refresh} />}
-          {tab === 'allergy' && <RecordSection config={allergyConfig()} rows={data?.allergies ?? []} loading={loading} patientId={patientId} onSaved={refresh} />}
-          {tab === 'rehab' && <RecordSection config={rehabConfig()} rows={data?.rehab ?? []} loading={loading} patientId={patientId} onSaved={refresh} />}
-          {tab === 'surgical' && <RecordSection config={surgicalConfig()} rows={data?.surgical ?? []} loading={loading} patientId={patientId} onSaved={refresh} />}
-          {tab === 'medications' && <RecordSection config={medicationConfig()} rows={data?.medications ?? []} loading={loading} patientId={patientId} onSaved={refresh} />}
-          {tab === 'documents' && <DocumentsSection rows={data?.documents ?? []} categories={data?.categories ?? []} loading={loading} patientId={patientId} onSaved={refresh} />}
+          {tab === 'chronic' && <RecordSection config={chronicConfig()} rows={data?.chronic ?? []} loading={loading} patientId={patientId} />}
+          {tab === 'allergy' && <RecordSection config={allergyConfig()} rows={data?.allergies ?? []} loading={loading} patientId={patientId} />}
+          {tab === 'rehab' && <RecordSection config={rehabConfig()} rows={data?.rehab ?? []} loading={loading} patientId={patientId} />}
+          {tab === 'surgical' && <RecordSection config={surgicalConfig()} rows={data?.surgical ?? []} loading={loading} patientId={patientId} />}
+          {tab === 'medications' && <RecordSection config={medicationConfig()} rows={data?.medications ?? []} loading={loading} patientId={patientId} />}
+          {tab === 'documents' && <DocumentsSection rows={data?.documents ?? []} categories={data?.categories ?? []} loading={loading} patientId={patientId} />}
         </Tabs>
         )}
       </Stack>
@@ -228,49 +212,30 @@ function RecordSection<Row extends { id: string }>({
   rows,
   loading,
   patientId,
-  onSaved,
 }: {
   config: RecordConfig<Row>;
   rows: Row[];
   loading: boolean;
   patientId: string;
-  onSaved: () => void;
 }) {
-  const [editing, setEditing] = useState<Row | 'new' | null>(null);
   const [initial, setInitial] = useState<Record<string, string>>({});
-  const [form, setForm] = useState<Record<string, string>>({});
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [deleting, setDeleting] = useState<Row | null>(null);
-  const base = `/physio/patients/${encodeURIComponent(patientId)}/medical-history/${config.path}`;
-  const creating = editing === 'new';
+  const form = useFormModal<Record<string, string>, { section: HistorySection; id: string | null; fields: Record<string, string> }, unknown, Row>(useSaveHistoryRecord(patientId), {
+    empty: () => ({}),
+    variables: (fields, row) => ({
+      section: config.path,
+      id: row?.id ?? null,
+      fields: Object.fromEntries(config.fields.map((field) => [row === null ? field.store : field.edit, fields[field.key] ?? ''])),
+    }),
+  });
+  const remove = useDeleteHistoryRecord(patientId);
+  const creating = form.target === null;
 
-  function openForm(row: Row | 'new') {
-    const values = Object.fromEntries(config.fields.map((field) => [field.key, row === 'new' ? '' : (field.value(row) ?? '')]));
-    setEditing(row);
+  function openForm(row: Row | null) {
+    const values = Object.fromEntries(config.fields.map((field) => [field.key, row === null ? '' : (field.value(row) ?? '')]));
     setInitial(values);
-    setForm(values);
-    setErrors({});
+    form.openWith(values, row ?? undefined);
   }
-
-  const save = useMutation({
-    mutationFn: async () => {
-      const body = Object.fromEntries(config.fields.map((field) => [creating ? field.store : field.edit, form[field.key] ?? '']));
-
-      return editing === null || editing === 'new' ? api.post(base, body) : api.put(`${base}/${encodeURIComponent(editing.id)}`, body);
-    },
-    onSuccess: () => {
-      setEditing(null);
-      onSaved();
-    },
-    onError: (error) => saveFailed(error, setErrors),
-  });
-  const remove = useMutation({
-    mutationFn: async (row: Row) => api.delete(`${base}/${encodeURIComponent(row.id)}`),
-    onSuccess: () => {
-      setDeleting(null);
-      onSaved();
-    },
-  });
 
   const columns: DataTableColumn<Row>[] = [
     ...config.fields.map((field): DataTableColumn<Row> => ({
@@ -300,7 +265,7 @@ function RecordSection<Row extends { id: string }>({
     <Stack gap="4">
       <Toolbar
         actions={
-          <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} size="sm" />} onClick={() => openForm('new')}>
+          <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} size="sm" />} onClick={() => openForm(null)}>
             {config.addLabel}
           </Button>
         }
@@ -316,23 +281,20 @@ function RecordSection<Row extends { id: string }>({
       <FormModal
         title={creating ? config.addLabel : tr('edit_record')}
         dialogId={`history-${config.path}-form`}
-        open={editing !== null}
-        onClose={() => setEditing(null)}
-        busy={save.isPending}
         submitLabel={tr('save')}
         busyLabel={tr('saving')}
-        onSubmit={() => save.mutate()}
-        dirty={config.fields.some((field) => (form[field.key] ?? '') !== (initial[field.key] ?? ''))}
+        dirty={config.fields.some((field) => (form.fields[field.key] ?? '') !== (initial[field.key] ?? ''))}
         size="wide"
+        {...form.modal}
       >
         <Grid>
           {config.fields.map((field) => {
             const id = `history-${config.path}-${field.key}`;
-            const value = form[field.key] ?? '';
-            const update = (next: string) => setForm((current) => ({ ...current, [field.key]: next }));
+            const value = form.fields[field.key] ?? '';
+            const update = (next: string) => form.set({ [field.key]: next });
 
             return (
-              <Field key={field.key} id={id} label={field.label} required={field.required} error={errors[creating ? field.store : field.edit]} full={field.kind === 'textarea'}>
+              <Field key={field.key} id={id} label={field.label} required={field.required} error={form.errors[creating ? field.store : field.edit]} full={field.kind === 'textarea'}>
                 {field.kind === 'date' ? (
                   <DatePicker id={id} value={value} onChange={update} />
                 ) : field.kind === 'textarea' ? (
@@ -353,10 +315,11 @@ function RecordSection<Row extends { id: string }>({
         onClose={() => setDeleting(null)}
         onConfirm={() => {
           if (deleting !== null) {
-            remove.mutate(deleting);
+            remove.mutate({ section: config.path, id: deleting.id }, { onSuccess: () => setDeleting(null) });
           }
         }}
         confirmLabel={tr('delete')}
+        locked={remove.isPending}
         busy={remove.isPending}
         busyLabel={tr('deleting')}
         variant="danger"
@@ -372,78 +335,23 @@ function DocumentsSection({
   categories,
   loading,
   patientId,
-  onSaved,
 }: {
   rows: DocumentRow[];
   categories: string[];
   loading: boolean;
   patientId: string;
-  onSaved: () => void;
 }) {
-  const [uploading, setUploading] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [category, setCategory] = useState('');
-  const [editing, setEditing] = useState<DocumentRow | null>(null);
-  const [stem, setStem] = useState('');
-  const [editCategory, setEditCategory] = useState('');
   const [deleting, setDeleting] = useState<DocumentRow | null>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const base = `/physio/patients/${encodeURIComponent(patientId)}/medical-history/documents`;
-
-  const upload = useMutation({
-    mutationFn: async () => {
-      const body = new FormData();
-      if (file) {
-        body.append('uploadFile', file);
-      }
-      if (category) {
-        body.append('uploadCategory', category);
-      }
-
-      return api.post(base, body);
-    },
-    onSuccess: () => {
-      setUploading(false);
-      onSaved();
-    },
-    onError: (error) => saveFailed(error, setErrors),
+  const upload = useFormModal(useUploadPatientDocument(patientId), {
+    empty: () => ({ file: null as File | null, category: '' }),
+    variables: (fields) => fields,
   });
-  const save = useMutation({
-    mutationFn: async () => api.put(`${base}/${encodeURIComponent(editing?.id ?? '')}`, { editFileName: stem, editCategory }),
-    onSuccess: () => {
-      setEditing(null);
-      onSaved();
-    },
-    onError: (error) => saveFailed(error, setErrors),
+  const edit = useFormModal<{ editFileName: string; editCategory: string }, { id: string; editFileName: string; editCategory: string }, unknown, DocumentRow>(useUpdatePatientDocument(patientId), {
+    empty: () => ({ editFileName: '', editCategory: '' }),
+    variables: (fields, row) => ({ id: row?.id ?? '', ...fields }),
   });
-  const remove = useMutation({
-    mutationFn: async (row: DocumentRow) => api.delete(`${base}/${encodeURIComponent(row.id)}`),
-    onSuccess: () => {
-      setDeleting(null);
-      onSaved();
-    },
-  });
-  const download = useMutation({
-    mutationFn: async (row: DocumentRow) => (await api.get<{ url: string }>(`${base}/${encodeURIComponent(row.id)}/url`)).data.url,
-    onSuccess: (url) => {
-      window.open(url, '_blank', 'noopener');
-    },
-    onError: () => toast({ title: tr('could_not_open_document'), status: 'danger' }),
-  });
-
-  function openUpload() {
-    setFile(null);
-    setCategory('');
-    setErrors({});
-    setUploading(true);
-  }
-
-  function openEdit(row: DocumentRow) {
-    setStem(row.stem);
-    setEditCategory(row.category ?? '');
-    setErrors({});
-    setEditing(row);
-  }
+  const remove = useDeletePatientDocument(patientId);
+  const download = usePatientDocumentUrl(patientId);
 
   const categoryOptions = categories.map((item) => <option key={item} value={item}>{item}</option>);
 
@@ -465,12 +373,12 @@ function DocumentsSection({
             iconOnly
             type="button"
             icon={<Icon icon={DownloadIcon} size="md" />}
-            busy={download.isPending && download.variables?.id === row.id}
-            onClick={() => download.mutate(row)}
+            busy={download.isPending && download.variables === row.id}
+            onClick={() => download.mutate(row.id, { onSuccess: (url) => window.open(url, '_blank', 'noopener') })}
           >
             {tr('download_label', { name: row.file_name })}
           </Button>
-          <Button variant="ghost" size="sm" iconOnly type="button" icon={<Icon icon={PencilIcon} size="md" />} onClick={() => openEdit(row)}>
+          <Button variant="ghost" size="sm" iconOnly type="button" icon={<Icon icon={PencilIcon} size="md" />} onClick={() => edit.openWith({ editFileName: row.stem, editCategory: row.category ?? '' }, row)}>
             {tr('edit_label', { name: row.file_name })}
           </Button>
           <Button variant="danger" size="sm" iconOnly type="button" icon={<Icon icon={Trash2Icon} size="md" />} onClick={() => setDeleting(row)}>
@@ -485,7 +393,7 @@ function DocumentsSection({
     <Stack gap="4">
       <Toolbar
         actions={
-          <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} size="sm" />} onClick={openUpload}>
+          <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} size="sm" />} onClick={() => upload.openWith()}>
             {tr('upload_document')}
           </Button>
         }
@@ -501,19 +409,16 @@ function DocumentsSection({
       <FormModal
         title={tr('upload_document')}
         dialogId="history-documents-upload"
-        open={uploading}
-        onClose={() => setUploading(false)}
-        busy={upload.isPending}
         submitLabel={tr('upload_2')}
         busyLabel={tr('uploading')}
-        onSubmit={() => upload.mutate()}
-        dirty={file !== null || category !== ''}
+        dirty={upload.fields.file !== null || upload.fields.category !== ''}
+        {...upload.modal}
       >
-        <Field id="history-upload-file" label={tr('file')} required error={errors.uploadFile}>
-          <Input id="history-upload-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+        <Field id="history-upload-file" label={tr('file')} required error={upload.errors.uploadFile}>
+          <Input id="history-upload-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(event) => upload.set({ file: event.target.files?.[0] ?? null })} />
         </Field>
-        <Field id="history-upload-category" label={tr('category')} error={errors.uploadCategory}>
-          <Select id="history-upload-category" value={category} onChange={(event) => setCategory(event.target.value)}>
+        <Field id="history-upload-category" label={tr('category')} error={upload.errors.uploadCategory}>
+          <Select id="history-upload-category" value={upload.fields.category} onChange={(event) => upload.set({ category: event.target.value })}>
             <option value="">—</option>
             {categoryOptions}
           </Select>
@@ -523,18 +428,15 @@ function DocumentsSection({
       <FormModal
         title={tr('edit_document')}
         dialogId="history-documents-edit"
-        open={editing !== null}
-        onClose={() => setEditing(null)}
-        busy={save.isPending}
         submitLabel={tr('save')}
         busyLabel={tr('saving')}
-        onSubmit={() => save.mutate()}
+        {...edit.modal}
       >
-        <Field id="history-document-name" label={tr('file_name')} required error={errors.editFileName}>
-          <Input id="history-document-name" value={stem} onChange={(event) => setStem(event.target.value)} />
+        <Field id="history-document-name" label={tr('file_name')} required error={edit.errors.editFileName}>
+          <Input id="history-document-name" value={edit.fields.editFileName} onChange={(event) => edit.set({ editFileName: event.target.value })} />
         </Field>
-        <Field id="history-document-category" label={tr('category')} error={errors.editCategory}>
-          <Select id="history-document-category" value={editCategory} onChange={(event) => setEditCategory(event.target.value)}>
+        <Field id="history-document-category" label={tr('category')} error={edit.errors.editCategory}>
+          <Select id="history-document-category" value={edit.fields.editCategory} onChange={(event) => edit.set({ editCategory: event.target.value })}>
             <option value="">—</option>
             {categoryOptions}
           </Select>
@@ -548,10 +450,11 @@ function DocumentsSection({
         onClose={() => setDeleting(null)}
         onConfirm={() => {
           if (deleting !== null) {
-            remove.mutate(deleting);
+            remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) });
           }
         }}
         confirmLabel={tr('delete')}
+        locked={remove.isPending}
         busy={remove.isPending}
         busyLabel={tr('deleting')}
         variant="danger"

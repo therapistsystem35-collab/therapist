@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { QueryKey } from '@tanstack/react-query';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -13,7 +12,7 @@ import {
   useUploadExerciseAttachment,
   type ExerciseAttachment,
   type ExercisePanel,
-} from '@/lib/api/shared/exerciseAttachments';
+} from '@/lib/api/shared/exercises';
 import { t } from '@/lib/i18n/t';
 
 /** The server keeps at most this many attachments per exercise. */
@@ -27,19 +26,17 @@ export function ExerciseAttachments({
   exerciseId,
   documents,
   canEdit,
-  invalidates,
 }: {
   panel: ExercisePanel;
   exerciseId: string;
   documents: ExerciseAttachment[];
   canEdit: boolean;
-  invalidates: QueryKey;
 }) {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [removing, setRemoving] = useState<ExerciseAttachment | null>(null);
-  const upload = useUploadExerciseAttachment(panel, exerciseId, invalidates);
-  const remove = useRemoveExerciseAttachment(panel, exerciseId, invalidates);
+  const upload = useUploadExerciseAttachment(panel, exerciseId);
+  const remove = useRemoveExerciseAttachment(panel, exerciseId);
 
   const closeUpload = () => {
     if (upload.isPending) return;

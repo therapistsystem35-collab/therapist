@@ -1,8 +1,6 @@
-import { axiosFieldError, axiosMessageOr } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
 import { Icon, PencilIcon, PhoneOutgoingIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -21,50 +19,16 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
-import type { NumberedPageMeta } from '../../lib/api/types';
+import { useCreateLead, useDeleteLead, useLeads, useUpdateLead, type Lead, type LeadFields } from '../../lib/api/admin/leads';
+import type { FieldErrors } from '../../lib/api/mutation';
+import type { Option } from '../../lib/api/types';
+import { useFormModal } from '../../lib/hooks/useFormModal';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
-type Option = { value: string; label: string };
-type Row = {
-  id: string;
-  name: string;
-  phone: string;
-  phone_display: string;
-  status: string;
-  status_label: string;
-  badge: string;
-  source: string;
-  source_label: string | null;
-  follow_up_date: string;
-  follow_up_label: string | null;
-  overdue: boolean;
-  notes: string;
-  notes_preview: string | null;
-};
-type Payload = {
-  data: {
-    rows: Row[];
-    status_options: Option[];
-    source_options: Option[];
-    phone_countries: PhoneCountryOption[];
-    filters: { has_active_filters: boolean };
-  };
-  meta: NumberedPageMeta;
-};
-type LeadFields = {
-  name: string;
-  phone: string;
-  status: string;
-  source: string;
-  follow_up_date: string;
-  notes: string;
-};
+type Row = Lead;
 
 const emptyLead = (): LeadFields => ({
   name: '',
@@ -75,16 +39,14 @@ const emptyLead = (): LeadFields => ({
   notes: '',
 });
 
-function payloadOf(fields: LeadFields) {
-  return {
-    name: fields.name,
-    phone: fields.phone,
-    status: fields.status,
-    source: fields.source || null,
-    follow_up_date: fields.follow_up_date || null,
-    notes: fields.notes || null,
-  };
-}
+const fieldsOf = (lead: Lead): LeadFields => ({
+  name: lead.name,
+  phone: lead.phone,
+  status: lead.status,
+  source: lead.source,
+  follow_up_date: lead.follow_up_date,
+  notes: lead.notes,
+});
 
 function badgeTone(badge: string): BadgeTone {
   if (badge === 'success') return 'success';
@@ -95,7 +57,6 @@ function badgeTone(badge: string): BadgeTone {
 
 export function LeadsPage() {
   usePageMeta({ title: t('admin.leads.leads'), breadcrumbs: [{ url: null, label: t('admin.leads.leads') }] });
-  const queryClient = useQueryClient();
   const [draftSearch, setDraftSearch] = useState('');
   const [draftStatus, setDraftStatus] = useState('all');
   const [draftSource, setDraftSource] = useState('all');
@@ -105,18 +66,16 @@ export function LeadsPage() {
   const [source, setSource] = useState('all');
   const [overdue, setOverdue] = useState(false);
   const [page, setPage] = useState(1);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createFields, setCreateFields] = useState<LeadFields>(emptyLead);
-  const [editing, setEditing] = useState<Row | null>(null);
-  const [editFields, setEditFields] = useState<LeadFields>(emptyLead);
   const [deleting, setDeleting] = useState<Row | null>(null);
 
-  const query = useQuery({
-    queryKey: queryKeys.admin.leads({ search, status, source, overdue, page }),
-    queryFn: async () => (await api.get<Payload>('/admin/leads', { params: { search, status, source, overdue: overdue ? 1 : 0, page } })).data,
+  const query = useLeads({ search, status, source, overdue, page });
+  const create = useFormModal(useCreateLead(), { empty: emptyLead, variables: (fields) => fields, onSaved: () => setPage(1) });
+  const edit = useFormModal(useUpdateLead(), {
+    empty: emptyLead,
+    variables: (fields, lead: Lead | null) => ({ ...fields, id: lead?.id ?? '' }),
   });
+  const remove = useDeleteLead();
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['admin', 'leads'] });
   const rows = query.data?.data.rows ?? [];
   const meta = query.data?.meta;
   const statusOptions = query.data?.data.status_options ?? [];
@@ -124,21 +83,6 @@ export function LeadsPage() {
   const countries = query.data?.data.phone_countries ?? [];
   const filtered = query.data?.data.filters.has_active_filters ?? (search !== '' || status !== 'all' || source !== 'all' || overdue);
   const total = meta?.total ?? 0;
-
-  const [editingShown, setEditingShown] = useState<Row | null>(null);
-  if (editing !== editingShown) {
-    setEditingShown(editing);
-    if (editing !== null) {
-      setEditFields({
-        name: editing.name,
-        phone: editing.phone,
-        status: editing.status,
-        source: editing.source,
-        follow_up_date: editing.follow_up_date,
-        notes: editing.notes,
-      });
-    }
-  }
 
   const apply = () => {
     setSearch(draftSearch.trim());
@@ -160,41 +104,10 @@ export function LeadsPage() {
     setPage(1);
   };
 
-  const openCreate = () => {
-    setCreateFields(emptyLead());
-    setCreateOpen(true);
-  };
+  const openCreate = () => create.openWith();
 
-  const create = useMutation({
-    mutationFn: async () => (await api.post('/admin/leads', payloadOf(createFields))).data,
-    onSuccess: (body) => {
-      toast({ title: body.message ?? t('admin.leads.lead_created'), status: 'success' });
-      setCreateOpen(false);
-      setPage(1);
-      refresh();
-    },
-    onError: (error) => toast({ title: t('admin.leads.could_not_create_lead'), body: axiosMessageOr(error, 'An unexpected error occurred while creating the lead. Please try again.'), status: 'danger' }),
-  });
-
-  const update = useMutation({
-    mutationFn: async () => (await api.put(`/admin/leads/${editing?.id}`, payloadOf(editFields))).data,
-    onSuccess: (body) => {
-      toast({ title: body.message ?? t('admin.leads.lead_updated'), status: 'success' });
-      setEditing(null);
-      refresh();
-    },
-    onError: (error) => toast({ title: t('admin.leads.could_not_update_lead'), body: axiosMessageOr(error, 'An unexpected error occurred while updating the lead. Please try again.'), status: 'danger' }),
-  });
-
-  const remove = useMutation({
-    mutationFn: async (id: string) => (await api.delete(`/admin/leads/${id}`)).data,
-    onSuccess: (body) => {
-      toast({ title: body.message ?? t('admin.leads.lead_deleted'), status: 'success' });
-      setDeleting(null);
-      setPage(1);
-      refresh();
-    },
-    onError: (error) => toast({ title: t('admin.leads.could_not_delete_lead'), body: axiosMessageOr(error, 'That lead is no longer available.'), status: 'danger' }),
+  const confirmDelete = (id: string) => remove.mutate(id, {
+    onSuccess: () => { setDeleting(null); setPage(1); },
   });
 
   const summary = `${total.toLocaleString('en-US')} ${total === 1 ? 'lead' : 'leads'}${search !== '' ? ` matching “${search}”` : ''}${filtered ? ' with active filters' : ''}`;
@@ -231,7 +144,7 @@ export function LeadsPage() {
       header: t('admin.leads.actions'),
       render: (row) => (
         <span className="flex items-center gap-2" role="group" aria-label={t('admin.leads.actions_for_name', { name: row.name })}>
-          <Button variant="ghost" type="button" size="sm" iconOnly icon={<Icon icon={PencilIcon} />} aria-label={t('admin.leads.edit_name', { name: row.name })} onClick={() => setEditing(row)} />
+          <Button variant="ghost" type="button" size="sm" iconOnly icon={<Icon icon={PencilIcon} />} aria-label={t('admin.leads.edit_name', { name: row.name })} onClick={() => edit.openWith(fieldsOf(row), row)} />
           <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={Trash2Icon} />} aria-label={t('admin.leads.delete_name', { name: row.name })} onClick={() => setDeleting(row)} />
         </span>
       ),
@@ -315,30 +228,22 @@ export function LeadsPage() {
         title={t('admin.leads.add_lead')}
         subtitle={t('admin.leads.track_a_therapist_you_have_spoken_to_or')}
         dialogId="create-lead-modal"
-        open={createOpen}
-        locked={create.isPending}
-        busy={create.isPending}
         busyLabel={t('admin.leads.adding')}
         submitLabel={t('admin.leads.add_lead')}
-        onClose={() => { if (!create.isPending) setCreateOpen(false); }}
-        onSubmit={() => create.mutate()}
+        {...create.modal}
       >
-        <LeadForm fields={createFields} setFields={setCreateFields} countries={countries} statusOptions={statusOptions} sourceOptions={sourceOptions} error={create.error} idPrefix="cl" />
+        <LeadForm fields={create.fields} set={create.set} countries={countries} statusOptions={statusOptions} sourceOptions={sourceOptions} errors={create.errors} idPrefix="cl" />
       </FormModal>
 
       <FormModal
         title={t('admin.leads.edit_lead')}
         subtitle={t('admin.leads.update_contact_details_status_and_follow_up_information')}
         dialogId="edit-lead-modal"
-        open={editing !== null}
-        locked={update.isPending}
-        busy={update.isPending}
         busyLabel={t('admin.leads.saving')}
         submitLabel={t('admin.leads.save_changes')}
-        onClose={() => { if (!update.isPending) setEditing(null); }}
-        onSubmit={() => update.mutate()}
+        {...edit.modal}
       >
-        <LeadForm fields={editFields} setFields={setEditFields} countries={countries} statusOptions={statusOptions} sourceOptions={sourceOptions} error={update.error} idPrefix="el" phoneAsInput />
+        <LeadForm fields={edit.fields} set={edit.set} countries={countries} statusOptions={statusOptions} sourceOptions={sourceOptions} errors={edit.errors} idPrefix="el" phoneAsInput />
       </FormModal>
 
       <ConfirmModal
@@ -348,7 +253,7 @@ export function LeadsPage() {
         open={deleting !== null}
         locked={remove.isPending}
         onClose={() => { if (!remove.isPending) setDeleting(null); }}
-        onConfirm={() => deleting && remove.mutate(deleting.id)}
+        onConfirm={() => deleting && confirmDelete(deleting.id)}
         confirmLabel={t('admin.leads.delete_lead_2')}
         busy={remove.isPending}
         busyLabel={t('admin.leads.deleting')}
@@ -364,51 +269,51 @@ export function LeadsPage() {
 
 function LeadForm({
   fields,
-  setFields,
+  set,
   countries,
   statusOptions,
   sourceOptions,
-  error,
+  errors,
   idPrefix,
   phoneAsInput = false,
 }: {
   fields: LeadFields;
-  setFields: (fields: LeadFields) => void;
+  set: (patch: Partial<LeadFields>) => void;
   countries: PhoneCountryOption[];
   statusOptions: Option[];
   sourceOptions: Option[];
-  error: unknown;
+  errors: FieldErrors;
   idPrefix: string;
   phoneAsInput?: boolean;
 }) {
   return (
     <div className="grid gap-3 md:grid-cols-2">
-      <Field id={`${idPrefix}-name`} label={t('admin.leads.name')} required error={axiosFieldError(error, 'name')}>
-        <Input id={`${idPrefix}-name`} name="name" type="text" invalid={axiosFieldError(error, 'name') !== ''} placeholder={t('admin.leads.dr_jane_smith')} required minLength={1} maxLength={255} autoComplete="name" value={fields.name} onChange={(event) => setFields({ ...fields, name: event.target.value })} />
+      <Field id={`${idPrefix}-name`} label={t('admin.leads.name')} required error={errors.name}>
+        <Input id={`${idPrefix}-name`} name="name" type="text" invalid={errors.name !== undefined} placeholder={t('admin.leads.dr_jane_smith')} required minLength={1} maxLength={255} autoComplete="name" value={fields.name} onChange={(event) => set({ name: event.target.value })} />
       </Field>
-      <Field id={`${idPrefix}-phone`} label={t('admin.leads.phone')} required hint={t('admin.leads.e_164_e_g_96170123456')} error={axiosFieldError(error, 'phone')}>
+      <Field id={`${idPrefix}-phone`} label={t('admin.leads.phone')} required hint={t('admin.leads.e_164_e_g_96170123456')} error={errors.phone}>
         {phoneAsInput ? (
-          <Input id={`${idPrefix}-phone`} name="phone" type="tel" invalid={axiosFieldError(error, 'phone') !== ''} required pattern="\+[1-9]\d{6,14}" value={fields.phone} onChange={(event) => setFields({ ...fields, phone: event.target.value })} />
+          <Input id={`${idPrefix}-phone`} name="phone" type="tel" invalid={errors.phone !== undefined} required pattern="\+[1-9]\d{6,14}" value={fields.phone} onChange={(event) => set({ phone: event.target.value })} />
         ) : (
-          <PhoneCountryInput id={`${idPrefix}-phone`} name="phone" options={countries} value={fields.phone} blurSync errorKey="phone" error={axiosFieldError(error, 'phone')} onChange={(phone) => setFields({ ...fields, phone })} />
+          <PhoneCountryInput id={`${idPrefix}-phone`} name="phone" options={countries} value={fields.phone} blurSync errorKey="phone" error={errors.phone ?? ''} onChange={(phone) => set({ phone })} />
         )}
       </Field>
-      <Field id={`${idPrefix}-status`} label={t('admin.leads.status')} required error={axiosFieldError(error, 'status')}>
-        <Select id={`${idPrefix}-status`} name="status" required value={fields.status} onChange={(event) => setFields({ ...fields, status: event.target.value })}>
+      <Field id={`${idPrefix}-status`} label={t('admin.leads.status')} required error={errors.status}>
+        <Select id={`${idPrefix}-status`} name="status" required value={fields.status} onChange={(event) => set({ status: event.target.value })}>
           {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </Select>
       </Field>
-      <Field id={`${idPrefix}-source`} label={t('admin.leads.source')} hint={t('admin.leads.optional')} error={axiosFieldError(error, 'source')}>
-        <Select id={`${idPrefix}-source`} name="source" value={fields.source} onChange={(event) => setFields({ ...fields, source: event.target.value })}>
+      <Field id={`${idPrefix}-source`} label={t('admin.leads.source')} hint={t('admin.leads.optional')} error={errors.source}>
+        <Select id={`${idPrefix}-source`} name="source" value={fields.source} onChange={(event) => set({ source: event.target.value })}>
           <option value="">{t('admin.leads.not_specified')}</option>
           {sourceOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </Select>
       </Field>
-      <Field id={`${idPrefix}-follow-up`} label={t('admin.leads.follow_up_date')} hint={t('admin.leads.optional')} error={axiosFieldError(error, 'follow_up_date')}>
-        <DatePicker id={`${idPrefix}-follow-up`} name="follow_up_date" invalid={axiosFieldError(error, 'follow_up_date') !== ''} value={fields.follow_up_date} onChange={(value) => setFields({ ...fields, follow_up_date: value })} />
+      <Field id={`${idPrefix}-follow-up`} label={t('admin.leads.follow_up_date')} hint={t('admin.leads.optional')} error={errors.follow_up_date}>
+        <DatePicker id={`${idPrefix}-follow-up`} name="follow_up_date" invalid={errors.follow_up_date !== undefined} value={fields.follow_up_date} onChange={(value) => set({ follow_up_date: value })} />
       </Field>
-      <Field id={`${idPrefix}-notes`} label={t('admin.leads.notes')} hint={t('admin.leads.optional')} error={axiosFieldError(error, 'notes')}>
-        <Textarea id={`${idPrefix}-notes`} name="notes" rows={3} maxLength={5000} placeholder={t('admin.leads.conversation_summary_next_steps')} value={fields.notes} onChange={(event) => setFields({ ...fields, notes: event.target.value })} />
+      <Field id={`${idPrefix}-notes`} label={t('admin.leads.notes')} hint={t('admin.leads.optional')} error={errors.notes}>
+        <Textarea id={`${idPrefix}-notes`} name="notes" rows={3} maxLength={5000} placeholder={t('admin.leads.conversation_summary_next_steps')} value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
       </Field>
     </div>
   );

@@ -1,11 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Tabs } from '@/components/common/Tabs';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import { useSettings, type SettingsPayload } from '../../lib/api/physio/settings';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { BookingPanel } from './settings/BookingTab';
 import { CategoriesPanel } from './settings/CategoriesTab';
@@ -15,14 +13,11 @@ import { PracticeForm } from './settings/PracticeTab';
 import { ProfileForm } from './settings/ProfileTab';
 import { RemindersForm } from './settings/RemindersTab';
 import { DevicesPanel, PasswordForm } from './settings/SecurityTab';
-import { resolveTab, type SettingsPayload } from './settings/types';
+import { resolveTab } from './settings/types';
 import { t } from '@/lib/i18n/t';
 
 export function SettingsPage() {
-  const settings = useQuery({
-    queryKey: queryKeys.physio.settings,
-    queryFn: async () => (await api.get<{ data: SettingsPayload }>('/physio/settings')).data.data,
-  });
+  const settings = useSettings();
   usePageMeta({ title: t('physio.settings.settings') });
 
   if (settings.isError && settings.data === undefined) {

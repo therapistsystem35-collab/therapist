@@ -7,6 +7,7 @@ namespace App\Domains\Patients\Services;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
+use App\Domains\Patients\Support\PatientPinOrder;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
@@ -62,5 +63,21 @@ final class PhysioPatientListService
     public function countClosedCasesForTherapist(int $therapistUserId): int
     {
         return $this->metricsRepository->countClosedCasesForTherapist($therapistUserId);
+    }
+
+    /**
+     * The caseload line above the physio patients list.
+     *
+     * @return array{caseload: int, open_cases: int, closed_cases: int, pinned_count: int, pin_limit: int}
+     */
+    public function summaryForTherapist(int $therapistUserId): array
+    {
+        return [
+            'caseload' => $this->countCaseloadForTherapist($therapistUserId),
+            'open_cases' => $this->countOpenCasesForTherapist($therapistUserId),
+            'closed_cases' => $this->countClosedCasesForTherapist($therapistUserId),
+            'pinned_count' => PatientPinOrder::countForTherapist($therapistUserId),
+            'pin_limit' => PatientPinOrder::MAX_PINNED,
+        ];
     }
 }

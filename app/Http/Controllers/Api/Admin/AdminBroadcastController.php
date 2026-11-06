@@ -11,10 +11,12 @@ use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Requests\BroadcastNotificationRules;
 use App\Domains\Notifications\Services\NotificationService;
-use App\Domains\Patients\Support\PhoneDisplayFormatter;
-use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Users\Models\User;
+use App\Http\Resources\Admin\Broadcast\BroadcastOptionsResource;
+use App\Http\Resources\Admin\Broadcast\BroadcastPreviewResource;
+use App\Http\Resources\Admin\Broadcast\BroadcastUserResource;
+use App\Http\Resources\MutationResultResource;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,25 +38,14 @@ final class AdminBroadcastController
     {
         $this->authorizeBroadcast($request);
 
-        return response()->json([
-            'data' => [
-                'plans' => $plans->listAll(isActive: true)->map(static fn ($plan): array => [
-                    'id' => EncryptedId::encode((int) $plan->id),
-                    'name' => (string) $plan->name,
-                ])->values()->all(),
-            ],
-        ]);
+        return (new BroadcastOptionsResource($plans->listAll(isActive: true)))->response();
     }
 
     public function users(Request $request, NotificationService $notifications): JsonResponse
     {
         $this->authorizeBroadcast($request);
 
-        $validated = $request->validate([
-            'q' => ['nullable', 'string', 'max:100'],
-            'exclude' => ['sometimes', 'array', 'max:50'],
-            'exclude.*' => ['string'],
-        ]);
+        $validated = $request->validate(BroadcastNotificationRules::users());
 
         $rows = $notifications->searchBroadcastUsers(
             (string) ($validated['q'] ?? ''),
@@ -62,20 +53,7 @@ final class AdminBroadcastController
             $this->decodeIds($validated['exclude'] ?? []),
         );
 
-        $phones = app(PhoneDisplayFormatter::class);
-
-        return response()->json([
-            'data' => array_map(static function (array $row) use ($phones): array {
-                return [
-                    'id' => EncryptedId::encode((int) $row['id']),
-                    'name' => $row['name'],
-                    'role' => $row['role'],
-                    'phone' => $row['phone'],
-                    'phone_display' => $phones->format($row['phone']),
-                    'email' => $row['email'],
-                ];
-            }, $rows),
-        ]);
+        return BroadcastUserResource::collection(collect($rows))->response();
     }
 
     public function preview(Request $request, NotificationService $notifications): JsonResponse
@@ -85,25 +63,23 @@ final class AdminBroadcastController
         $audience = $this->audience($request);
         $userIds = $audience === BroadcastAudience::SpecificUser ? $this->decodeIds($request->input('user_ids', [])) : [];
         $planId = $audience === BroadcastAudience::TherapistsByPlan ? $this->planId($request) : null;
+        $count = 0;
 
-        if ($audience === BroadcastAudience::SpecificUser && $userIds === []) {
-            return response()->json(['data' => ['count' => 0]]);
+        $ready = ! ($audience === BroadcastAudience::SpecificUser && $userIds === [])
+            && ! ($audience === BroadcastAudience::TherapistsByPlan && $planId === null);
+
+        if ($ready) {
+            try {
+                $count = count($notifications->resolveBroadcastRecipientIds($audience, $userIds, $planId));
+            } catch (InvalidArgumentException) {
+                $count = 0;
+            }
         }
 
-        if ($audience === BroadcastAudience::TherapistsByPlan && $planId === null) {
-            return response()->json(['data' => ['count' => 0]]);
-        }
-
-        try {
-            $count = count($notifications->resolveBroadcastRecipientIds($audience, $userIds, $planId));
-        } catch (InvalidArgumentException) {
-            $count = 0;
-        }
-
-        return response()->json(['data' => ['count' => $count]]);
+        return (new BroadcastPreviewResource($count))->response();
     }
 
-    public function store(Request $request, BroadcastNotificationAction $action): JsonResponse
+    public function store(Request $request, BroadcastNotificationAction $action, SubscriptionPlanRepository $plans): JsonResponse
     {
         $actor = $this->authorizeBroadcast($request);
         $audience = $this->audience($request);
@@ -114,8 +90,8 @@ final class AdminBroadcastController
         $planId = $audience === BroadcastAudience::TherapistsByPlan ? $this->planId($request) : null;
 
         if ($audience === BroadcastAudience::TherapistsByPlan
-            && ($planId === null || ! SubscriptionPlan::query()->whereKey($planId)->exists())) {
-            throw ValidationException::withMessages(['plan_id' => 'Selected plan is invalid.']);
+            && ($planId === null || $plans->find($planId) === null)) {
+            throw ValidationException::withMessages(['plan_id' => BroadcastNotificationRules::PLAN_INVALID]);
         }
 
         try {
@@ -127,15 +103,11 @@ final class AdminBroadcastController
                 specificUserIds: $userIds,
                 subscriptionPlanId: $planId,
             ));
-        } catch (AuthorizationException $exception) {
-            throw ValidationException::withMessages(['audience' => $exception->getMessage()]);
-        } catch (InvalidArgumentException $exception) {
+        } catch (AuthorizationException|InvalidArgumentException $exception) {
             throw ValidationException::withMessages(['audience' => $exception->getMessage()]);
         }
 
-        return response()->json([
-            'data' => ['recipient_count' => $result['recipient_count']],
-        ]);
+        return MutationResultResource::of(['recipient_count' => (int) $result['recipient_count']]);
     }
 
     private function authorizeBroadcast(Request $request): User
@@ -149,11 +121,7 @@ final class AdminBroadcastController
 
     private function audience(Request $request): BroadcastAudience
     {
-        $validated = $request->validate([
-            'audience' => BroadcastNotificationRules::audience(),
-        ], [
-            'audience.required' => BroadcastNotificationRules::AUDIENCE_REQUIRED,
-        ]);
+        $validated = $request->validate(BroadcastNotificationRules::audienceField(), BroadcastNotificationRules::audienceMessages());
 
         return BroadcastAudience::from((string) $validated['audience']);
     }

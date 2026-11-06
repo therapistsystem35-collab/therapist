@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Physio;
 use App\Core\Support\CustomDateRange;
 use App\Core\Support\CustomDateRangeException;
 use App\Core\Support\PhysioUiPrefs;
+use App\Domains\Finance\Requests\StatementPeriodRules;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -26,11 +27,7 @@ final class PhysioPeriodInput
             'dateTo' => $request->input('dateTo') ?: null,
         ]);
 
-        $data = $request->validate([
-            'period' => ['nullable', 'in:weekly,monthly,yearly'],
-            'dateFrom' => ['nullable', 'date_format:Y-m-d'],
-            'dateTo' => ['nullable', 'date_format:Y-m-d'],
-        ]);
+        $data = $request->validate(StatementPeriodRules::rules());
 
         $period = (string) ($data['period'] ?? PhysioUiPrefs::defaultPeriod('monthly'));
 

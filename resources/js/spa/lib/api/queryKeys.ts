@@ -8,6 +8,8 @@ export const queryKeys = {
   notifications: (filters: { tab: string; range: string; from: string; to: string; search: string; page: number }) =>
     ['notifications', 'inbox', filters] as const,
   admin: {
+    /** Prefix of every contact-submission key (lib/api/admin/contactSubmissions.ts); the sidebar badge count is under it. */
+    contactSubmissionsRoot: ['admin', 'contact-submissions'] as const,
     contactSubmissionsUnviewed: ['admin', 'contact-submissions', 'unviewed-count'] as const,
     dashboard: ['admin', 'dashboard'] as const,
     onlineAccounts: (adminIds: number[], therapistIds: number[]) =>
@@ -15,6 +17,8 @@ export const queryKeys = {
     /** Prefix of every admin-account key: invalidating it refreshes every page of the list. */
     adminsRoot: ['admin', 'admins'] as const,
     admins: (page: number) => ['admin', 'admins', page] as const,
+    /** Prefix of every broadcast key (lib/api/admin/broadcast.ts). */
+    broadcastRoot: ['admin', 'broadcast'] as const,
     broadcastPlans: ['admin', 'broadcast', 'plans'] as const,
     broadcastUsers: (term: string, exclude: string[]) => ['admin', 'broadcast', 'users', term, exclude] as const,
     broadcastPreview: (audience: string, planId: string, userIds: string[]) =>
@@ -30,16 +34,22 @@ export const queryKeys = {
     therapistQuota: (id: string, page: number) => ['admin', 'therapists', 'detail', id, 'quota', page] as const,
     therapistActivity: (id: string, period: string, from: string, to: string) =>
       ['admin', 'therapists', 'detail', id, 'activity', period, from, to] as const,
+    /** Prefix of every patient key (lib/api/admin/patients.ts): the directory, the add-patient lookups and every detail. */
+    patientsRoot: ['admin', 'patients'] as const,
     patients: (filters: { search: string; therapist: string; caseStatus: string; accountStatus: string; page: number }) =>
-      ['admin', 'patients', filters] as const,
-    patient: (id: string) => ['admin', 'patient', id] as const,
+      ['admin', 'patients', 'list', filters] as const,
+    patientTherapists: (term: string) => ['admin', 'patients', 'therapists', term] as const,
+    patient: (id: string) => ['admin', 'patients', 'detail', id] as const,
+    patientDeletion: (id: string) => ['admin', 'patients', 'deletion', id] as const,
+    /** Prefix of every exercise key (lib/api/admin/exercises.ts), the library import page included. */
+    exercisesRoot: ['admin', 'exercises-area'] as const,
     exercises: (filters: { search: string; bodyArea: string; difficulty: string; activeStatus: string; defaultFilter: string; page: number }) =>
-      ['admin', 'exercises', filters] as const,
-    exerciseOptions: ['admin', 'exercises', 'options'] as const,
-    exercise: (id: string) => ['admin', 'exercise', id] as const,
-    exerciseUsage: (id: string, page: number, search: string, therapist: string) =>
-      ['admin', 'exercise', id, 'usage', page, search, therapist] as const,
-    exerciseImport: (search: string) => ['admin', 'exercise-import', search] as const,
+      ['admin', 'exercises-area', 'list', filters] as const,
+    exerciseOptions: ['admin', 'exercises-area', 'options'] as const,
+    exercise: (id: string) => ['admin', 'exercises-area', 'detail', id] as const,
+    exerciseUsage: (id: string, filters: { page: number; search: string; therapist: string }) =>
+      ['admin', 'exercises-area', 'detail', id, 'usage', filters] as const,
+    exerciseImport: (search: string) => ['admin', 'exercises-area', 'import', search] as const,
     templates: ['admin', 'templates'] as const,
     templateOptions: ['admin', 'templates', 'options'] as const,
     /** Prefix of every subscription-plan key: invalidating it refreshes the list, the preview and plan details. */
@@ -61,17 +71,23 @@ export const queryKeys = {
       ['admin', 'analytics', filters] as const,
     aiUsage: (filters: { period: string; dateFrom: string; dateTo: string; label: string; status: string; page: number }) =>
       ['admin', 'ai-usage', filters] as const,
+    /** Prefix of every AI brief limit key (lib/api/admin/caseBriefLimits.ts). */
+    aiBriefLimitsRoot: ['admin', 'ai-brief-limits'] as const,
     aiBriefLimits: (filters: { search: string; status: string; page: number }) =>
-      ['admin', 'ai-brief-limits', filters] as const,
+      ['admin', 'ai-brief-limits', 'list', filters] as const,
+    /** Prefix of every lead key (lib/api/admin/leads.ts). */
+    leadsRoot: ['admin', 'leads'] as const,
     leads: (filters: { search: string; status: string; source: string; overdue: boolean; page: number }) =>
-      ['admin', 'leads', filters] as const,
+      ['admin', 'leads', 'list', filters] as const,
     contactSubmissions: (filters: { search: string; enquiry: string; datePreset: string; dateFrom: string; dateTo: string; page: number }) =>
-      ['admin', 'contact-submissions', filters] as const,
+      ['admin', 'contact-submissions', 'list', filters] as const,
     storage: (search: string, page: number) => ['admin', 'storage', search, page] as const,
     systemActivity: (filters: { search: string; panel: string; action: string; actor: string; entity: string; datePreset: string; dateFrom: string; dateTo: string; perPage: number; cursor: string }) =>
       ['admin', 'system-activity', filters] as const,
     systemErrors: (filters: { search: string; page: number }) => ['admin', 'system-errors', filters] as const,
-    settings: ['admin', 'settings'] as const,
+    /** Prefix of every system settings key (lib/api/admin/systemSettings.ts). */
+    settingsRoot: ['admin', 'settings'] as const,
+    settings: ['admin', 'settings', 'form'] as const,
     seeds: ['admin', 'seeds'] as const,
     /** Prefix of every blog key (lib/api/admin/blog.ts): every blog write invalidates it. */
     blogRoot: ['admin', 'blog'] as const,
@@ -91,16 +107,20 @@ export const queryKeys = {
     calendarPatients: (term: string) => ['physio', 'appointments', 'calendar-patients', term] as const,
     bookingRequests: ['physio', 'appointments', 'booking-requests'] as const,
     subscription: ['physio', 'subscription'] as const,
-    settings: ['physio', 'settings'] as const,
+    /** Prefix of every settings key (lib/api/physio/settings.ts): every settings write invalidates it. */
+    settingsRoot: ['physio', 'settings'] as const,
+    settings: ['physio', 'settings', 'overview'] as const,
     settingsCategories: (type: string) => ['physio', 'settings', 'categories', type] as const,
     settingsBooking: ['physio', 'settings', 'booking'] as const,
     subscriptionHistory: (page: number, order: string, date: string, recordType: string) =>
       ['physio', 'subscription', 'history', page, order, date, recordType] as const,
+    /** Prefix of every exercise key (lib/api/physio/exercises.ts): invalidating it refreshes the library, details and usage. */
+    exercisesRoot: ['physio', 'exercises-area'] as const,
     exercises: (filters: { page: number; q: string; library_source: string; body_area: string; target_muscle: string; difficulty: string; active_status: string; sort: string }) =>
-      ['physio', 'exercises', filters] as const,
-    exercise: (id: string) => ['physio', 'exercise', id] as const,
-    exerciseUsage: (id: string, page: number, search: string, patientId: string, injuryId: string, preset: string, from: string, to: string) =>
-      ['physio', 'exercise', id, 'usage', page, search, patientId, injuryId, preset, from, to] as const,
+      ['physio', 'exercises-area', 'list', filters] as const,
+    exercise: (id: string) => ['physio', 'exercises-area', 'detail', id] as const,
+    exerciseUsage: (id: string, filters: { page: number; search: string; patientId: string; injuryId: string; preset: string; from: string; to: string }) =>
+      ['physio', 'exercises-area', 'detail', id, 'usage', filters] as const,
     dashboard: ['physio', 'dashboard'] as const,
     income: (filters: { period: string; dateFrom: string; dateTo: string; cursor: string }) =>
       ['physio', 'income', filters] as const,

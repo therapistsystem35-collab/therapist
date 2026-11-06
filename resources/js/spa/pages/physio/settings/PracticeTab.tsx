@@ -1,14 +1,9 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/common/Input';
 import { Select } from '@/components/common/Select';
 import { Button } from '@/components/common/Button';
 import { SettingsSection } from '@/components/common/SettingsSection';
-import { api } from '../../../lib/api/client';
-import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
-import { queryKeys } from '../../../lib/api/queryKeys';
-import { toast } from '../../../lib/toast/toast';
-import type { SettingsPayload } from './types';
+import { useSaveCurrency, useSaveTimezone, type SettingsPayload } from '../../../lib/api/physio/settings';
 import { Alert } from '@/components/common/Alert';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { DescriptionList } from '@/components/common/DescriptionList';
@@ -19,42 +14,23 @@ import { Cluster, Stack } from '@/components/common/layout/layout';
 import { t } from '@/lib/i18n/t';
 
 export function PracticeForm({ payload }: { payload: SettingsPayload }) {
-  const client = useQueryClient();
   const [rate, setRate] = useState(payload.lbp_rate);
   const [timezone, setTimezone] = useState(payload.timezone);
-  const [rateError, setRateError] = useState('');
-  const [zoneError, setZoneError] = useState('');
-  const saveRate = useMutation({
-    mutationFn: async () => api.put('/physio/settings/currency', { lbp_rate: rate }),
-    onSuccess: async () => {
-      setRateError('');
-      toast({ title: t('physio.settings_practice_tab.currency_saved'), status: 'success' });
-      await client.invalidateQueries({ queryKey: queryKeys.physio.settings });
-    },
-    onError: (error) => setRateError(axiosFieldErrors(error).lbp_rate || axiosMessage(error)),
-  });
-  const saveZone = useMutation({
-    mutationFn: async () => api.put('/physio/settings/timezone', { timezone }),
-    onSuccess: async () => {
-      setZoneError('');
-      toast({ title: t('physio.settings_practice_tab.practice_time_zone_saved'), status: 'success' });
-      await client.invalidateQueries({ queryKey: queryKeys.physio.settings });
-    },
-    onError: (error) => setZoneError(axiosFieldErrors(error).timezone || axiosMessage(error)),
-  });
+  const saveRate = useSaveCurrency();
+  const saveZone = useSaveTimezone();
 
   const storage = payload.storage;
 
   return (
     <>
       <SettingsSection title={t('physio.settings_practice_tab.currency')} description={t('physio.settings_practice_tab.used_to_convert_usd_amounts_to_lebanese')}>
-        <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveRate.mutate(); }}>
+        <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveRate.mutate(rate); }}>
           <KitField
             id="settings-lbp-rate"
             label={t('physio.settings_practice_tab.lbp_rate')}
             required
             hint={`${t('physio.settings_practice_tab.n1_usd')} ${rate || '…'} ${t('physio.settings_practice_tab.l_l')}`}
-            error={rateError || null}
+            error={saveRate.fieldErrors.lbp_rate || null}
           >
             <Input id="settings-lbp-rate" required inputMode="numeric" placeholder={t('physio.settings_practice_tab.e_g_89_500')} value={rate} onChange={(event) => setRate(event.target.value)} />
           </KitField>
@@ -64,13 +40,13 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
         </form>
       </SettingsSection>
       <SettingsSection title={t('physio.settings_practice_tab.time_zone')} description={t('physio.settings_practice_tab.sets_when_reminders_are_sent')}>
-        <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveZone.mutate(); }}>
+        <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveZone.mutate(timezone); }}>
           <KitField
             id="settings-timezone"
             label={t('physio.settings_practice_tab.practice_time_zone')}
             required
             hint={t('physio.settings_practice_tab.appointments_and_reminders_are_scheduled_in')}
-            error={zoneError || null}
+            error={saveZone.fieldErrors.timezone || null}
           >
             <Select id="settings-timezone" required value={timezone} onChange={(event) => setTimezone(event.target.value)}>
               {Object.entries(payload.timezones).map(([id, label]) => <option key={id} value={id}>{label}</option>)}

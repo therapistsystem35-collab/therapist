@@ -1,8 +1,6 @@
-import { axiosFieldError, axiosMessageOr } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
 import { Icon, PlusIcon, SparklesIcon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { Input } from '@/components/common/Input';
@@ -18,98 +16,46 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
-import type { NumberedPageMeta } from '../../lib/api/types';
+import {
+  useCaseBriefLimits,
+  useCreateCaseBriefLimit,
+  useToggleCaseBriefLimit,
+  useUpdateCaseBriefLimit,
+  type CaseBriefLimit,
+} from '../../lib/api/admin/caseBriefLimits';
+import { useFormModal } from '../../lib/hooks/useFormModal';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
 
-type Row = {
-  id: string;
-  therapist_name: string;
-  therapist_email: string;
-  used: number;
-  request_limit: number;
-  status: string;
-  status_label: string;
-  min_limit: number;
-};
-type Option = { id: string; label: string };
-type Payload = {
-  data: {
-    rows: Row[];
-    eligible_therapists: Option[];
-    default_limit: number;
-    max_limit: number;
-    filters: { has_active_filters: boolean };
-  };
-  meta: NumberedPageMeta;
-};
+type Row = CaseBriefLimit;
 
 export function CaseBriefLimitsPage() {
   usePageMeta({ title: t('admin.case_brief_limits.ai_brief_limits'), breadcrumbs: [{ url: null, label: t('admin.case_brief_limits.ai_brief_limits') }] });
-  const queryClient = useQueryClient();
   const [draftSearch, setDraftSearch] = useState('');
   const [draftStatus, setDraftStatus] = useState('all');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(1);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [therapistId, setTherapistId] = useState('');
-  const [requestLimit, setRequestLimit] = useState('');
-  const [editing, setEditing] = useState<Row | null>(null);
-  const [editLimit, setEditLimit] = useState('');
   const [toggling, setToggling] = useState<Row | null>(null);
 
-  const query = useQuery({
-    queryKey: queryKeys.admin.aiBriefLimits({ search, status, page }),
-    queryFn: async () => (await api.get<Payload>('/admin/ai-brief-limits', { params: { search, status, page } })).data,
+  const query = useCaseBriefLimits({ search, status, page });
+  const create = useFormModal(useCreateCaseBriefLimit(), {
+    empty: () => ({ therapist_id: '', request_limit: '' }),
+    variables: (fields) => fields,
+    onSaved: () => setPage(1),
   });
-
-  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.aiBriefLimits({ search: '', status: 'all', page: 1 }).slice(0, 2) });
+  const edit = useFormModal(useUpdateCaseBriefLimit(), {
+    empty: () => ({ request_limit: '' }),
+    variables: (fields, row: Row | null) => ({ id: row?.id ?? '', request_limit: fields.request_limit }),
+  });
+  const toggle = useToggleCaseBriefLimit();
   const rows = query.data?.data.rows ?? [];
   const meta = query.data?.meta;
   const maxLimit = query.data?.data.max_limit ?? 500;
   const filtered = query.data?.data.filters.has_active_filters ?? (search !== '' || status !== 'all');
   const total = meta?.total ?? 0;
 
-  const openCreate = () => {
-    setTherapistId('');
-    setRequestLimit(String(query.data?.data.default_limit ?? 40));
-    setCreateOpen(true);
-  };
-
-  const create = useMutation({
-    mutationFn: async () => (await api.post('/admin/ai-brief-limits', { therapist_id: therapistId, request_limit: Number(requestLimit) })).data,
-    onSuccess: (body) => {
-      toast({ title: body.message ?? t('admin.case_brief_limits.case_brief_access_added'), status: 'success' });
-      setCreateOpen(false);
-      setPage(1);
-      refresh();
-    },
-    onError: (error) => toast({ title: t('admin.case_brief_limits.could_not_add_access'), body: axiosMessageOr(error, 'Please correct the errors and try again.'), status: 'danger' }),
-  });
-
-  const update = useMutation({
-    mutationFn: async () => (await api.put(`/admin/ai-brief-limits/${editing?.id}`, { request_limit: Number(editLimit) })).data,
-    onSuccess: (body) => {
-      toast({ title: body.message ?? t('admin.case_brief_limits.request_limit_updated'), status: 'success' });
-      setEditing(null);
-      refresh();
-    },
-    onError: (error) => toast({ title: t('admin.case_brief_limits.could_not_update_the_limit'), body: axiosMessageOr(error, 'Please correct the errors and try again.'), status: 'danger' }),
-  });
-
-  const toggle = useMutation({
-    mutationFn: async (id: string) => (await api.post(`/admin/ai-brief-limits/${id}/toggle`)).data,
-    onSuccess: (body) => {
-      toast({ title: body.message ?? t('admin.case_brief_limits.case_brief_access_updated'), status: 'success' });
-      setToggling(null);
-      refresh();
-    },
-    onError: (error) => toast({ title: t('admin.case_brief_limits.could_not_change_access'), body: axiosMessageOr(error, 'That limit could not be found.'), status: 'danger' }),
-  });
+  const openCreate = () => create.openWith({ therapist_id: '', request_limit: String(query.data?.data.default_limit ?? 40) });
 
   const apply = () => {
     setSearch(draftSearch.trim());
@@ -139,7 +85,7 @@ export function CaseBriefLimitsPage() {
       header: t('admin.case_brief_limits.actions'),
       render: (row) => (
         <span className="flex items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={() => { setEditing(row); setEditLimit(String(row.request_limit)); }}>{t('admin.case_brief_limits.edit')}</Button>
+          <Button type="button" variant="secondary" size="sm" onClick={() => edit.openWith({ request_limit: String(row.request_limit) }, row)}>{t('admin.case_brief_limits.edit')}</Button>
           <Button type="button" variant="secondary" size="sm" onClick={() => setToggling(row)}>{row.status === 'active' ? t('admin.case_brief_limits.deactivate') : t('admin.case_brief_limits.activate')}</Button>
         </span>
       ),
@@ -222,23 +168,19 @@ export function CaseBriefLimitsPage() {
         title={t('admin.case_brief_limits.add_case_brief_access')}
         subtitle={t('admin.case_brief_limits.choose_a_therapist_and_how_many_case_brief')}
         dialogId="create-brief-limit-modal"
-        open={createOpen}
-        locked={create.isPending}
-        busy={create.isPending}
         busyLabel={t('admin.case_brief_limits.adding')}
         submitLabel={t('admin.case_brief_limits.add_access')}
-        onClose={() => { if (!create.isPending) setCreateOpen(false); }}
-        onSubmit={() => create.mutate()}
+        {...create.modal}
       >
         <div className="grid gap-3 md:grid-cols-2">
-          <Field id="cbl-clinician" label={t('admin.case_brief_limits.therapist')} required error={axiosFieldError(create.error, 'therapist_id')}>
-            <Select id="cbl-clinician" invalid={axiosFieldError(create.error, 'therapist_id') !== ''} required value={therapistId} onChange={(event) => setTherapistId(event.target.value)}>
+          <Field id="cbl-clinician" label={t('admin.case_brief_limits.therapist')} required error={create.errors.therapist_id}>
+            <Select id="cbl-clinician" invalid={create.errors.therapist_id !== undefined} required value={create.fields.therapist_id} onChange={(event) => create.set({ therapist_id: event.target.value })}>
               <option value="">{t('admin.case_brief_limits.select_a_therapist')}</option>
               {(query.data?.data.eligible_therapists ?? []).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
             </Select>
           </Field>
-          <Field id="cbl-limit" label={t('admin.case_brief_limits.request_limit')} required error={axiosFieldError(create.error, 'request_limit')}>
-            <Input id="cbl-limit" type="number" inputMode="numeric" min={1} max={maxLimit} step={1} required invalid={axiosFieldError(create.error, 'request_limit') !== ''} value={requestLimit} onChange={(event) => setRequestLimit(event.target.value)} />
+          <Field id="cbl-limit" label={t('admin.case_brief_limits.request_limit')} required error={create.errors.request_limit}>
+            <Input id="cbl-limit" type="number" inputMode="numeric" min={1} max={maxLimit} step={1} required invalid={create.errors.request_limit !== undefined} value={create.fields.request_limit} onChange={(event) => create.set({ request_limit: event.target.value })} />
           </Field>
         </div>
       </FormModal>
@@ -247,18 +189,14 @@ export function CaseBriefLimitsPage() {
         title={t('admin.case_brief_limits.update_request_limit')}
         subtitle={t('admin.case_brief_limits.the_new_limit_cannot_be_below_requests_already')}
         dialogId="edit-brief-limit-modal"
-        open={editing !== null}
-        locked={update.isPending}
-        busy={update.isPending}
         busyLabel={t('admin.case_brief_limits.saving')}
         submitLabel={t('admin.case_brief_limits.save_changes')}
-        onClose={() => { if (!update.isPending) setEditing(null); }}
-        onSubmit={() => update.mutate()}
+        {...edit.modal}
       >
         <div className="flex flex-col gap-3">
-          <p>{editing?.therapist_name}</p>
-          <Field id="ebl-limit" label={t('admin.case_brief_limits.request_limit')} required hint={t('admin.case_brief_limits.cannot_be_below_the_value_requests_already_used', { value: editing?.min_limit ?? 1 })} error={axiosFieldError(update.error, 'request_limit')}>
-            <Input id="ebl-limit" type="number" inputMode="numeric" min={editing?.min_limit ?? 1} max={maxLimit} step={1} required invalid={axiosFieldError(update.error, 'request_limit') !== ''} value={editLimit} onChange={(event) => setEditLimit(event.target.value)} />
+          <p>{edit.target?.therapist_name}</p>
+          <Field id="ebl-limit" label={t('admin.case_brief_limits.request_limit')} required hint={t('admin.case_brief_limits.cannot_be_below_the_value_requests_already_used', { value: edit.target?.min_limit ?? 1 })} error={edit.errors.request_limit}>
+            <Input id="ebl-limit" type="number" inputMode="numeric" min={edit.target?.min_limit ?? 1} max={maxLimit} step={1} required invalid={edit.errors.request_limit !== undefined} value={edit.fields.request_limit} onChange={(event) => edit.set({ request_limit: event.target.value })} />
           </Field>
         </div>
       </FormModal>
@@ -269,7 +207,7 @@ export function CaseBriefLimitsPage() {
         open={toggling !== null}
         locked={toggle.isPending}
         onClose={() => { if (!toggle.isPending) setToggling(null); }}
-        onConfirm={() => toggling && toggle.mutate(toggling.id)}
+        onConfirm={() => toggling && toggle.mutate(toggling, { onSuccess: () => setToggling(null) })}
         confirmLabel={t('admin.case_brief_limits.confirm')}
         busy={toggle.isPending}
         busyLabel={t('admin.case_brief_limits.saving')}

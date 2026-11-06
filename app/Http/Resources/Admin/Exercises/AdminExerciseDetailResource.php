@@ -9,6 +9,7 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Requests\ExerciseFormRules;
 use App\Domains\Exercises\Support\AdminExerciseCreater;
+use App\Domains\Exercises\Support\ExerciseInstructionSteps;
 use App\Http\Resources\Exercises\ExerciseCardResource;
 use App\Http\Resources\Exercises\ExerciseDocumentResource;
 use Illuminate\Http\Request;
@@ -41,6 +42,7 @@ final class AdminExerciseDetailResource extends JsonResource
             ...ExerciseCardResource::card($row),
             'desc' => (string) ($row['desc'] ?? ''),
             'instructions' => (string) ($row['instructions'] ?? ''),
+            'instruction_steps' => ExerciseInstructionSteps::split((string) ($row['instructions'] ?? '')),
             'video_url' => (string) ($row['video_url'] ?? ''),
             'created_at' => $row['created_at'] ?? null,
             'updated_at' => $row['updated_at'] ?? null,

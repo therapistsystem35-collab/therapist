@@ -7,8 +7,8 @@ import { CaseDetailPage } from './CaseDetailPage';
 
 /*
  * Characterisation test (UI standardization, Phase 0) for the Physio case page: ids from the URL, the
- * header and tab rules for open and closed cases, and every write the page sends (all go through one
- * mutation, so the paths and payload names are what matters). Modals are found by their title.
+ * header and tab rules for open and closed cases, and every write the page sends (the paths and payload
+ * names are what matters). Reads answer inside `data`, as the Resources do. Modals are found by their title.
  */
 
 const PID = 'pat/1';
@@ -79,9 +79,9 @@ async function open(payload: Record<string, unknown> = {}, path = URL, routes: R
   const page = await renderPage(<CaseDetailPage />, {
     path,
     routes: {
-      [CASE]: casePayload(payload),
-      'GET /physio/patients/:id/cases/:case/sessions/:session': sessionPayload(),
-      'GET /physio/cases/suggestions': { titles: [], injury_types: [], causes: [] },
+      [CASE]: { data: casePayload(payload) },
+      'GET /physio/patients/:id/cases/:case/sessions/:session': { data: sessionPayload() },
+      'GET /physio/case-suggestions': { data: { titles: [], injury_types: [], causes: [] } },
       ...routes,
     } as never,
   });
@@ -114,7 +114,7 @@ describe('physio case: loading', () => {
     const page = await renderPage(<CaseDetailPage />, { path: URL, routes: { [CASE]: reply(500, {}) } });
 
     await waitFor(() => byRole(page.root, 'alert'));
-    page.api.on(CASE, casePayload());
+    page.api.on(CASE, { data: casePayload() });
     await press(byRole(page.root, 'button', 'Try again'));
     await waitFor(() => byRole(page.root, 'heading', 'Knee sprain'));
   });
@@ -132,7 +132,7 @@ describe('physio case: open and closed', () => {
 
   it('locks a closed case: no new session, close or delete, and the reopen action takes over', async () => {
     const page = await open({ closed: true, status: 'closed', status_label: 'Closed', end_date_label: 'May 20, 2026' });
-    page.api.on('POST /physio/patients/:id/cases/:case/reopen', { data: { message: 'Reopened.' } });
+    page.api.on('POST /physio/patients/:id/cases/:case/reopen', { data: { updated: true } });
 
     expect(byRole(page.root, 'button', 'Add session')?.hasAttribute('disabled')).toBe(true);
     expect(byRole(page.root, 'button', 'Close case')).toBeNull();
@@ -149,8 +149,8 @@ describe('physio case: open and closed', () => {
     off.unmount();
 
     const on = await open({ brief_enabled: true }, URL, {
-      'GET /physio/patients/:id/cases/:case/brief': { status: 'none', failed_message: '', can_generate: true, generate_label: 'Generate', generate_busy_label: 'Generating…', sections_en: [], at_limit: false, usage: casePayload().usage, history: [] },
-      'POST /physio/patients/:id/cases/:case/brief': { data: { message: 'Generating.' } },
+      'GET /physio/patients/:id/cases/:case/brief': { data: { status: 'none', failed_message: '', can_generate: true, generate_label: 'Generate', generate_busy_label: 'Generating…', sections_en: [], at_limit: false, usage: casePayload().usage, history: [] } },
+      'POST /physio/patients/:id/cases/:case/brief': { data: { status: 'pending' } },
     });
     expect(on.api.calls('GET /physio/patients/:id/cases/:case/brief')).toHaveLength(0);
     await press(byRole(on.root, 'button', 'Case brief'));
@@ -170,7 +170,7 @@ describe('physio case: open and closed', () => {
 
 describe('physio case: case writes', () => {
   it('closes the case with an end date', async () => {
-    const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/close': { data: { message: 'Closed.' } } });
+    const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/close': { data: { updated: true } } });
 
     await press(byRole(page.root, 'button', 'Close case'));
     const dialog = await dialogTitled(page, 'Close case');
@@ -182,7 +182,7 @@ describe('physio case: case writes', () => {
   });
 
   it('deletes the case only once DELETE is typed exactly, and follows the redirect', async () => {
-    const page = await open({}, URL, { 'DELETE /physio/patients/:id/cases/:case': { data: { message: 'Deleted.', redirect: '/physio-dashboard/patients' } } });
+    const page = await open({}, URL, { 'DELETE /physio/patients/:id/cases/:case': { data: { deleted: true, redirect: '/physio-dashboard/patients' } } });
 
     await press(byRole(page.root, 'button', 'Delete case'));
     const ask = await dialogTitled(page, 'Delete case?');
@@ -202,7 +202,7 @@ describe('physio case: case writes', () => {
 
 describe('physio case: sessions', () => {
   it('adds a session with the form fields, then selects it in the URL and opens the sessions tab', async () => {
-    const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/sessions': { data: { id: 's9', message: 'Session added.' } } });
+    const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/sessions': { data: { id: 's9' } } });
 
     await press(byRole(page.root, 'button', 'Add session'));
     const dialog = await dialogTitled(page, 'Add session');
@@ -234,11 +234,11 @@ describe('physio case: sessions', () => {
 
   async function openSession() {
     const page = await open({}, `${URL}&session_id=s1`, {
-      'PUT /physio/patients/:id/cases/:case/sessions/:session/treatment': { data: { message: 'Saved.' } },
-      'POST /physio/patients/:id/cases/:case/sessions/:session/payment': { data: { message: 'Recorded.' } },
-      'DELETE /physio/patients/:id/cases/:case/sessions/:session': { data: { message: 'Deleted.' } },
+      'PUT /physio/patients/:id/cases/:case/sessions/:session/treatment': { data: { updated: true } },
+      'POST /physio/patients/:id/cases/:case/sessions/:session/payment': { data: { recorded: true } },
+      'DELETE /physio/patients/:id/cases/:case/sessions/:session': { data: { deleted: true } },
       'GET /physio/exercises': { data: [{ id: 'e1', name: 'Wall squat' }] },
-      'POST /physio/patients/:id/cases/:case/sessions/:session/exercises': { data: { message: 'Added.' } },
+      'POST /physio/patients/:id/cases/:case/sessions/:session/exercises': { data: { id: 'x1' } },
     });
     await press(byRole(page.root, 'tab', /Sessions/));
     await waitFor(() => hasText(page.root, 'Ice and mobilisation'), 'the session details');
@@ -283,7 +283,7 @@ describe('physio case: sessions', () => {
   });
 
   it('hides every session edit on a closed case', async () => {
-    const page = await open({ closed: true, status: 'closed', status_label: 'Closed' }, `${URL}&session_id=s1`, { 'GET /physio/patients/:id/cases/:case/sessions/:session': sessionPayload({ closed: true }) });
+    const page = await open({ closed: true, status: 'closed', status_label: 'Closed' }, `${URL}&session_id=s1`, { 'GET /physio/patients/:id/cases/:case/sessions/:session': { data: sessionPayload({ closed: true }) } });
     await press(byRole(page.root, 'tab', /Sessions/));
     await waitFor(() => hasText(page.root, 'Ice and mobilisation'));
 

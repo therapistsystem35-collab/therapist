@@ -7,8 +7,13 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Core\Support\EncryptedId;
 use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
 use App\Domains\PublicIntake\Submissions\Models\ContactSubmission;
+use App\Domains\PublicIntake\Submissions\Requests\ContactSubmissionAdminRules;
 use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
 use App\Domains\Users\Models\User;
+use App\Http\Resources\Admin\ContactSubmissions\ContactSubmissionDetailResource;
+use App\Http\Resources\Admin\ContactSubmissions\ContactSubmissionRowResource;
+use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -29,14 +34,7 @@ final class AdminContactSubmissionController
     {
         $this->ensureAdmin($request);
 
-        $validated = $request->validate([
-            'page' => ['sometimes', 'integer', 'min:1'],
-            'search' => ['sometimes', 'nullable', 'string', 'max:254'],
-            'date_preset' => ['sometimes', 'string', 'in:all,last_7,last_30,last_90,custom'],
-            'date_from' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
-            'date_to' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
-            'enquiry_type' => ['sometimes', 'nullable', 'string', 'max:64'],
-        ]);
+        $validated = $request->validate(ContactSubmissionAdminRules::list());
 
         $preset = (string) ($validated['date_preset'] ?? 'all');
         $enquiry = (string) ($validated['enquiry_type'] ?? 'all');
@@ -56,28 +54,19 @@ final class AdminContactSubmissionController
         $paginator = $submissions->paginate($filters, self::PER_PAGE, $page);
 
         if ($paginator->isEmpty() && $paginator->total() > 0 && $page > 1) {
-            $page = 1;
-            $paginator = $submissions->paginate($filters, self::PER_PAGE, $page);
+            $paginator = $submissions->paginate($filters, self::PER_PAGE, 1);
         }
 
-        return response()->json([
-            'data' => array_map($this->listRow(...), $paginator->items()),
-            'meta' => [
-                'total' => $paginator->total(),
-                'per_page' => $paginator->perPage(),
-                'current_page' => $paginator->currentPage(),
-                'last_page' => $paginator->lastPage(),
-                'from' => $paginator->firstItem(),
-                'to' => $paginator->lastItem(),
-            ],
-            'enquiry_types' => array_map(
-                static fn (ContactEnquiryType $type): array => [
-                    'value' => $type->value,
-                    'label' => $type->label(),
+        return ContactSubmissionRowResource::collection(collect($paginator->items()))
+            ->additional([
+                'meta' => [
+                    ...NumberedPageMeta::of($paginator),
+                    'from' => $paginator->firstItem(),
+                    'to' => $paginator->lastItem(),
                 ],
-                ContactEnquiryType::cases(),
-            ),
-        ]);
+                'enquiry_types' => ContactSubmissionRowResource::enquiryTypes(),
+            ])
+            ->response();
     }
 
     public function show(Request $request, string $submission, ContactSubmissionAdminService $submissions): JsonResponse
@@ -92,7 +81,7 @@ final class AdminContactSubmissionController
         $presented = $submissions->findPresented((int) $model->getKey());
         abort_if($presented === null, 404);
 
-        return response()->json(['data' => $this->detailRow($presented)]);
+        return (new ContactSubmissionDetailResource($presented))->response();
     }
 
     public function destroy(Request $request, string $submission, ContactSubmissionAdminService $submissions): JsonResponse
@@ -106,7 +95,7 @@ final class AdminContactSubmissionController
 
         $submissions->delete($id);
 
-        return response()->json(['data' => ['deleted' => true]]);
+        return MutationResultResource::deleted();
     }
 
     private function ensureAdmin(Request $request): void
@@ -125,41 +114,5 @@ final class AdminContactSubmissionController
     {
         $user = $request->user();
         abort_unless($user instanceof User && $user->can('delete', $model), 403);
-    }
-
-    /**
-     * @param  array<string, mixed>  $row
-     * @return array<string, mixed>
-     */
-    private function listRow(array $row): array
-    {
-        return [
-            'id' => EncryptedId::encode((int) $row['id']),
-            'name' => (string) $row['name'],
-            'enquiry_type' => (string) $row['enquiry_type'],
-            'enquiry_type_badge_variant' => (string) $row['enquiry_type_badge_variant'],
-            'subject' => (string) $row['subject'],
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $row
-     * @return array<string, mixed>
-     */
-    private function detailRow(array $row): array
-    {
-        return [
-            'id' => EncryptedId::encode((int) $row['id']),
-            'name' => (string) $row['name'],
-            'email' => (string) $row['email'],
-            'phone' => (string) $row['phone'],
-            'enquiry_type' => (string) $row['enquiry_type'],
-            'enquiry_type_badge_variant' => (string) $row['enquiry_type_badge_variant'],
-            'subject' => (string) $row['subject'],
-            'message' => (string) $row['message'],
-            'ip_address' => (string) $row['ip_address'],
-            'user_agent' => (string) $row['user_agent'],
-            'submitted_at' => (string) $row['submitted_at'],
-        ];
     }
 }

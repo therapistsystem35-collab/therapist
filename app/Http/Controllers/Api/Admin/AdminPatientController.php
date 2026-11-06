@@ -17,27 +17,29 @@ use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\DTO\Patient\AdminUpdateGuardianContactData;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
-use App\Domains\Patients\Enums\BloodType;
-use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Presenters\AdminPatientListStatus;
+use App\Domains\Patients\Repositories\AdminPatientRepository;
 use App\Domains\Patients\Requests\AdminPatientIdentityRules;
+use App\Domains\Patients\Requests\AdminPatientRules;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Patients\Support\PhoneCountryHelper;
-use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
-use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\NameCasing;
-use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\PhoneE164Normalizer;
-use App\Domains\Users\Support\PhoneNumberRules;
+use App\Http\Resources\Admin\Patients\AdminPatientDeletionResource;
+use App\Http\Resources\Admin\Patients\AdminPatientDetailResource;
+use App\Http\Resources\Admin\Patients\AdminPatientRowResource;
+use App\Http\Resources\Admin\Patients\AdminPatientSearchResource;
+use App\Http\Resources\Admin\Patients\AdminPatientTherapistOptionResource;
+use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -49,23 +51,23 @@ use RuntimeException;
  */
 final class AdminPatientController
 {
+    private const string SEARCH_THROTTLED = 'Please wait a moment before searching again.';
+
+    public function __construct(
+        private readonly AdminPatientRepository $records,
+    ) {}
+
     public function index(Request $request, AdminPatientService $patients): JsonResponse
     {
         Gate::authorize('viewAny', Patient::class);
 
-        $validated = $request->validate([
-            'page' => ['sometimes', 'integer', 'min:1'],
-            'search' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'therapist_search' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'case_status' => ['sometimes', 'string', 'in:all,open,closed'],
-            'account_status' => ['sometimes', 'string', 'in:all,active,disabled'],
-        ]);
+        $validated = $request->validate(AdminPatientRules::list());
 
         $search = $this->text($validated['search'] ?? null);
         $therapistSearch = $this->text($validated['therapist_search'] ?? null);
 
         if (($search !== null || $therapistSearch !== null) && ! AdminPatientSearchRateLimiter::attempt()) {
-            return response()->json(['message' => 'Please wait a moment before searching again.'], 429);
+            abort(429, self::SEARCH_THROTTLED);
         }
 
         $case = (string) ($validated['case_status'] ?? 'all');
@@ -77,62 +79,22 @@ final class AdminPatientController
             accountStatusFilter: in_array($account, ['active', 'disabled'], true) ? $account : null,
         ), 25, (int) ($validated['page'] ?? 1));
 
-        $phones = app(PhoneDisplayFormatter::class);
-
-        return response()->json([
-            'data' => collect($page->items())->map(function (User $user) use ($phones): array {
-                $record = $user->patients->first();
-                $therapist = $record?->therapist;
-                $profile = $therapist?->therapistProfile;
-                $status = AdminPatientListStatus::fromUser($user);
-                $name = trim(($user->first_name ?? '').' '.($user->last_name ?? ''));
-
-                return [
-                    'id' => $record !== null ? EncryptedId::encode((int) $record->id) : null,
-                    'name' => $name !== '' ? $name : '—',
-                    'initials' => $user->initials() !== '' ? $user->initials() : '—',
-                    'file_no' => $record?->file_no ?? '—',
-                    'email' => $user->email ?? '—',
-                    'phone_display' => $phones->format($status->contactPhone, '—'),
-                    'phone_kind' => $status->phoneKind,
-                    'case_status' => $status->caseStatus,
-                    'case_variant' => $status->caseVariant,
-                    'is_active' => (bool) $user->is_active,
-                    'relationship_count' => $user->patients->count(),
-                    'therapist' => $therapist === null ? null : [
-                        'id' => $profile !== null ? EncryptedId::encode((int) $profile->id) : null,
-                        'name' => trim(($therapist->first_name ?? '').' '.($therapist->last_name ?? '')),
-                        'type' => $profile?->type?->value,
-                    ],
-                ];
-            })->values()->all(),
-            'meta' => [
-                'total' => $page->total(),
-                'per_page' => $page->perPage(),
-                'current_page' => $page->currentPage(),
-                'last_page' => $page->lastPage(),
-            ],
-            'stats' => $patients->stats(),
-            'phone_countries' => PhoneCountryHelper::options(),
-        ]);
+        return AdminPatientRowResource::collection(collect($page->items()))
+            ->additional([
+                'meta' => NumberedPageMeta::of($page),
+                'stats' => $patients->stats(),
+                'phone_countries' => PhoneCountryHelper::options(),
+            ])
+            ->response();
     }
 
     public function therapists(Request $request, TherapistUserSelectRepository $therapists): JsonResponse
     {
         Gate::authorize('viewAny', Patient::class);
-        $validated = $request->validate(['q' => ['required', 'string', 'max:100']]);
+        $validated = $request->validate(AdminPatientRules::therapists());
 
-        $rows = collect($therapists->suggestTherapistsForAdminFilter($validated['q']))
-            ->map(static function (array $row): array {
-                return [
-                    'id' => EncryptedId::encode((int) $row['profile_id']),
-                    'name' => $row['name'],
-                    'type' => $row['type'] ?? null,
-                ];
-            })
-            ->all();
-
-        return response()->json(['data' => $rows]);
+        return AdminPatientTherapistOptionResource::collection(collect($therapists->suggestTherapistsForAdminFilter($validated['q'])))
+            ->response();
     }
 
     public function search(Request $request, AdminPatientService $patients): JsonResponse
@@ -140,18 +102,10 @@ final class AdminPatientController
         Gate::authorize('create', Patient::class);
 
         if (! AdminPatientSearchRateLimiter::attempt()) {
-            return response()->json(['message' => 'Please wait a moment before searching again.'], 429);
+            abort(429, self::SEARCH_THROTTLED);
         }
 
-        $validated = $request->validate([
-            'phone' => ['nullable', 'string', 'min:4'],
-            'first_name' => ['nullable', 'string', 'max:100'],
-            'last_name' => ['nullable', 'string', 'max:100'],
-            'date_of_birth' => ['nullable', 'date'],
-            'email' => ['nullable', 'string', 'max:255'],
-        ], [
-            'phone.min' => 'Enter at least 4 digits of phone number to search.',
-        ]);
+        $validated = $request->validate(AdminPatientRules::search(), AdminPatientRules::searchMessages());
 
         $criteria = [
             'phone' => (string) ($validated['phone'] ?? ''),
@@ -165,25 +119,7 @@ final class AdminPatientController
             throw ValidationException::withMessages(['phone' => $patients->insufficientSearchCriteriaMessage()]);
         }
 
-        $result = $patients->searchUsersForCreate($criteria);
-
-        return response()->json([
-            'data' => [
-                'state' => $result['state'],
-                'results' => array_map(static function (array $row): array {
-                    unset($row['user_id']);
-
-                    return [
-                        'id' => $row['encrypted_user_id'],
-                        'name' => $row['full_name'],
-                        'initials' => $row['initials'],
-                        'phone' => $row['phone'],
-                        'email' => $row['email'],
-                        'dob' => $row['dob'],
-                    ];
-                }, $result['results']),
-            ],
-        ]);
+        return (new AdminPatientSearchResource($patients->searchUsersForCreate($criteria)))->response();
     }
 
     public function store(Request $request, AdminCreatePatientAction $action): JsonResponse
@@ -194,23 +130,7 @@ final class AdminPatientController
 
         Gate::authorize($existing !== null ? 'link' : 'create', Patient::class);
 
-        $validated = $request->validate([
-            'first_name' => PersonNameRules::required(),
-            'last_name' => PersonNameRules::required(),
-            'middle_name' => PersonNameRules::optional(),
-            'date_of_birth' => ['required', 'date', 'before:today'],
-            'gender' => ['required', 'in:male,female'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'phone' => PhoneNumberRules::optional(),
-            'therapist_id' => ['required', 'string'],
-            'is_clinic_patient' => ['sometimes', 'boolean'],
-            'is_private_patient' => ['sometimes', 'boolean'],
-            'guardian_first_name' => PersonNameRules::optional(),
-            'guardian_last_name' => PersonNameRules::optional(),
-            'guardian_phone' => PhoneNumberRules::optional(),
-            'guardian_relationship' => ['nullable', 'string', 'max:100'],
-            'password' => ['nullable', 'string', 'min:8'],
-        ]);
+        $validated = $request->validate(AdminPatientRules::store());
 
         $clinic = (bool) ($validated['is_clinic_patient'] ?? true);
         $private = (bool) ($validated['is_private_patient'] ?? false);
@@ -244,86 +164,24 @@ final class AdminPatientController
             throw ValidationException::withMessages(['phone' => $exception->getMessage()]);
         }
 
-        $created = Patient::query()->where('user_id', $user->id)->latest('id')->first();
+        $created = $this->records->latestRecordIdForUser((int) $user->id);
         abort_if($created === null, 500);
 
-        return response()->json(['data' => ['id' => EncryptedId::encode((int) $created->id)]], 201);
+        return MutationResultResource::created($created);
     }
 
     public function show(string $patient, AdminPatientService $patients, PatientPortalService $portal): JsonResponse
     {
         $record = $this->patient($patient);
         Gate::authorize('view', $record);
-        $user = $patients->find((int) $record->id);
-        $badge = $portal->resolvePortalAccessBadge((int) $record->id);
-        $context = $portal->activationContext((int) $record->id);
-        $phones = app(PhoneDisplayFormatter::class);
-        $therapist = $record->therapist;
-        $profile = $therapist?->therapistProfile;
 
-        return response()->json([
-            'data' => [
-                'id' => EncryptedId::encode((int) $record->id),
-                'name' => trim(($user->first_name ?? '').' '.($user->last_name ?? '')) ?: '—',
-                'initials' => $user->initials() !== '' ? $user->initials() : '—',
-                'file_no' => $record->file_no ?? '—',
-                'is_active' => (bool) $user->is_active,
-                'date_of_birth' => $user->date_of_birth?->format('M d, Y'),
-                'age' => $user->date_of_birth?->age,
-                'gender' => match (strtolower((string) ($user->gender ?? ''))) {
-                    'male' => 'Male',
-                    'female' => 'Female',
-                    default => $user->gender ?: '—',
-                },
-                'phone_display' => $phones->format($user->phone, '—'),
-                'email' => $user->email,
-                'nationality' => NationalityPreset::displayFor($user->nationality) ?? '—',
-                'blood_type' => $user->blood_type ?: '—',
-                'address' => $user->address ?: '—',
-                'created_on' => $record->created_at?->format('M d, Y'),
-                'last_login_at' => $user->last_login_at?->format('M j, Y · g:i A') ?? '—',
-                'discipline' => $profile?->type?->value,
-                'therapist' => $therapist === null ? null : [
-                    'id' => $profile !== null ? EncryptedId::encode((int) $profile->id) : null,
-                    'name' => trim(($therapist->first_name ?? '').' '.($therapist->last_name ?? '')),
-                ],
-                'portal' => [
-                    'badge' => $badge->value,
-                    'can_send' => $context !== null && $context->showSection && trim($context->phone) !== '',
-                    'phone' => $context?->phone ?? '',
-                ],
-                'edit' => [
-                    'first_name' => (string) ($user->first_name ?? ''),
-                    'last_name' => (string) ($user->last_name ?? ''),
-                    'middle_name' => (string) ($user->middle_name ?? ''),
-                    'date_of_birth' => $user->date_of_birth?->format('Y-m-d') ?? '',
-                    'gender' => strtolower((string) ($user->gender ?? '')),
-                    'email' => (string) ($user->email ?? ''),
-                    'phone' => (string) ($user->phone ?? ''),
-                    'nationality' => (string) ($user->nationality ?? ''),
-                    'blood_type' => (string) ($user->blood_type ?? ''),
-                    'address' => (string) ($user->address ?? ''),
-                ],
-                'guardians' => $patients->listGuardianLinks((int) $record->id)->map(static function ($link) use ($phones): array {
-                    $guardian = $link->guardianUser;
-
-                    return [
-                        'id' => EncryptedId::encode((int) $link->id),
-                        'name' => trim((string) ($guardian?->first_name ?? '').' '.(string) ($guardian?->last_name ?? '')),
-                        'phone_display' => $phones->format($guardian?->phone, '—'),
-                        'relationship' => (string) $link->relationship,
-                        'edit' => [
-                            'first_name' => (string) ($guardian?->first_name ?? ''),
-                            'last_name' => (string) ($guardian?->last_name ?? ''),
-                            'phone' => (string) ($guardian?->phone ?? ''),
-                            'relationship' => (string) $link->relationship,
-                        ],
-                    ];
-                })->values()->all(),
-                'phone_countries' => PhoneCountryHelper::options(),
-                'blood_types' => BloodType::values(),
-            ],
-        ]);
+        return (new AdminPatientDetailResource(
+            record: $record,
+            user: $patients->find((int) $record->id),
+            badge: $portal->resolvePortalAccessBadge((int) $record->id),
+            activation: $portal->activationContext((int) $record->id),
+            guardians: $patients->listGuardianLinks((int) $record->id),
+        ))->response();
     }
 
     public function update(Request $request, string $patient, AdminPatientService $patients, AdminResetUserPasswordAction $passwords): JsonResponse
@@ -369,24 +227,24 @@ final class AdminPatientController
             $passwords->execute($user, $password);
         }
 
-        return response()->json(['data' => ['updated' => true, 'password_reset' => $password !== '']]);
+        return MutationResultResource::of(['updated' => true, 'password_reset' => $password !== '']);
     }
 
     public function active(Request $request, string $patient, AdminPatientService $patients): JsonResponse
     {
         $record = $this->patient($patient);
         Gate::authorize('update', $record);
-        $validated = $request->validate(['is_active' => ['required', 'boolean']]);
+        $validated = $request->validate(AdminPatientRules::active());
         $patients->setActiveStatus((int) $record->id, (bool) $validated['is_active']);
 
-        return response()->json(['data' => ['is_active' => (bool) $validated['is_active']]]);
+        return MutationResultResource::of(['is_active' => (bool) $validated['is_active']]);
     }
 
     public function unlink(Request $request, string $patient, AdminPatientService $patients): JsonResponse
     {
         $record = $this->patient($patient);
         Gate::authorize('unlink', $record);
-        $request->validate(['confirm' => ['required', 'in:DELETE']]);
+        $request->validate(AdminPatientRules::unlink());
 
         try {
             $patients->unlinkPatientRelationship((int) $record->id, (int) auth()->id());
@@ -394,34 +252,22 @@ final class AdminPatientController
             throw ValidationException::withMessages(['confirm' => $exception->getMessage()]);
         }
 
-        return response()->json(['data' => ['unlinked' => true]]);
+        return MutationResultResource::of(['unlinked' => true]);
     }
 
     public function deletion(string $patient, AdminPatientService $patients): JsonResponse
     {
         $record = $this->patient($patient, withTrashed: true);
         Gate::authorize('forceDelete', $record);
-        $summary = $patients->describeHardDeleteImpact((int) $record->id);
-        $payload = $summary->toArray();
-        unset($payload['user_id']);
 
-        return response()->json([
-            'data' => [
-                'lines' => $summary->toSummaryLines(),
-                'requires_guardian_ack' => $summary->isGuardianOfOthers(),
-                'summary' => $payload,
-            ],
-        ]);
+        return (new AdminPatientDeletionResource($patients->describeHardDeleteImpact((int) $record->id)))->response();
     }
 
     public function destroy(Request $request, string $patient, AdminPatientService $patients): JsonResponse
     {
         $record = $this->patient($patient, withTrashed: true);
         Gate::authorize('forceDelete', $record);
-        $validated = $request->validate([
-            'confirm' => ['required', 'in:DELETE'],
-            'guardian_ack' => ['sometimes', 'boolean'],
-        ]);
+        $validated = $request->validate(AdminPatientRules::destroy());
         $summary = $patients->describeHardDeleteImpact((int) $record->id);
 
         if ($summary->isGuardianOfOthers() && ! ($validated['guardian_ack'] ?? false)) {
@@ -430,7 +276,7 @@ final class AdminPatientController
 
         $patients->hardDeletePatient((int) $record->id, (int) auth()->id());
 
-        return response()->json(['data' => ['deleted' => true]]);
+        return MutationResultResource::deleted();
     }
 
     public function activation(Request $request, string $patient, PatientPortalService $portal): JsonResponse
@@ -438,7 +284,7 @@ final class AdminPatientController
         $record = $this->patient($patient);
         Gate::authorize('update', $record);
         Gate::authorize('create', AccountActivationToken::class);
-        $validated = $request->validate(['phone' => PhoneNumberRules::required()]);
+        $validated = $request->validate(AdminPatientRules::activation());
 
         if ($portal->activationTargetHasClaimedAccount((int) $record->id)) {
             throw ValidationException::withMessages(['phone' => 'This account has already been activated.']);
@@ -454,21 +300,15 @@ final class AdminPatientController
             throw ValidationException::withMessages(['phone' => 'This account has already been activated.']);
         }
 
-        return response()->json(['data' => ['sent' => true]]);
+        return MutationResultResource::of(['sent' => true]);
     }
 
     public function updateGuardian(Request $request, string $patient, string $guardian, UpdateGuardianContactAction $action): JsonResponse
     {
         $record = $this->patient($patient);
         Gate::authorize('update', $record);
-        $payload = $request->all();
-        $payload['phone'] = app(PhoneE164Normalizer::class)->format((string) ($payload['phone'] ?? '')) ?? '';
-        $validated = validator($payload, [
-            'first_name' => PersonNameRules::required(),
-            'last_name' => PersonNameRules::required(),
-            'phone' => PhoneNumberRules::required(),
-            'relationship' => ['required', 'string', 'max:100'],
-        ], ['phone.regex' => PhoneNumberRules::invalidMessage()])->validate();
+        $phone = app(PhoneE164Normalizer::class)->format((string) $request->input('phone', '')) ?? '';
+        $validated = $request->merge(['phone' => $phone])->validate(AdminPatientRules::guardian(), AdminPatientRules::guardianMessages());
 
         try {
             $action->execute(new AdminUpdateGuardianContactData(
@@ -482,7 +322,7 @@ final class AdminPatientController
             throw ValidationException::withMessages(['phone' => $exception->getMessage()]);
         }
 
-        return response()->json(['data' => ['updated' => true]]);
+        return MutationResultResource::updated();
     }
 
     public function destroyGuardian(string $patient, string $guardian, RemoveGuardianRelationshipAction $action): JsonResponse
@@ -494,13 +334,12 @@ final class AdminPatientController
             actorUserId: (int) auth()->id(),
         ));
 
-        return response()->json(['data' => ['removed' => true]]);
+        return MutationResultResource::of(['removed' => true]);
     }
 
     private function patient(string $encrypted, bool $withTrashed = false): Patient
     {
-        $query = $withTrashed ? Patient::withTrashed() : Patient::query();
-        $record = $query->find(EncryptedId::decode($encrypted));
+        $record = $this->records->findRecord(EncryptedId::decode($encrypted), $withTrashed);
         abort_if($record === null, 404);
 
         return $record;

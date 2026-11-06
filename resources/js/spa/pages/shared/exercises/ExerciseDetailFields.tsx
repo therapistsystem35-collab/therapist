@@ -4,25 +4,14 @@ import { Select } from '@/components/common/Select';
 import { Text } from '@/components/common/Text';
 import { Textarea } from '@/components/common/Textarea';
 import { Grid } from '@/components/common/layout/layout';
+import type {
+  ExerciseChoiceKey,
+  ExerciseChoiceOptions,
+  ExerciseDetailValues,
+  ExerciseLegacyChoices,
+  ExerciseOption,
+} from '@/lib/api/shared/exercises';
 import { t } from '@/lib/i18n/t';
-
-/** The exercise fields admin and physio edit alike; field names are the API's (and its 422 keys). */
-export type ExerciseDetailValues = {
-  name: string;
-  desc: string;
-  instructions: string;
-  video_url: string;
-  target_munscle: string;
-  body_area: string;
-  difficulety_klevel: string;
-  equipment_needed: string;
-};
-
-export type ExerciseOption = { value: string; label: string };
-
-export type ExerciseChoiceOptions = { body_areas: ExerciseOption[]; target_muscles: ExerciseOption[]; difficulties: ExerciseOption[] };
-
-type ChoiceKey = 'target_munscle' | 'body_area' | 'difficulety_klevel';
 
 export const NOT_SPECIFIED = 'Not specified';
 
@@ -58,11 +47,11 @@ export function ExerciseDetailFields<F extends ExerciseDetailValues>({
   options: ExerciseChoiceOptions;
   errors: Record<string, string>;
   onChange: (next: F) => void;
-  legacy?: Partial<Record<ChoiceKey, string>>;
+  legacy?: ExerciseLegacyChoices;
   notSpecified?: string;
 }) {
   const set = (patch: Partial<ExerciseDetailValues>) => onChange({ ...fields, ...patch });
-  const choice = (name: ChoiceKey, values: ExerciseOption[]) => (
+  const choice = (name: ExerciseChoiceKey, values: ExerciseOption[]) => (
     <Select id={`${idPrefix}-${name}`} value={fields[name]} invalid={errors[name] !== undefined} onChange={(event) => set({ [name]: event.target.value })}>
       <option value={notSpecified}>{t('portal.pages_shared_exercises_exercise_detail_fields.not_specified')}</option>
       {values.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}

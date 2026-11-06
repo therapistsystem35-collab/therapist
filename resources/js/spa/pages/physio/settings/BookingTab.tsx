@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Input } from '@/components/common/Input';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -7,27 +6,31 @@ import { FormModal } from '@/components/common/modal/FormModal';
 import { Button } from '@/components/common/Button';
 import { ErrorState } from '@/components/common/ErrorState';
 import { SettingsSection } from '@/components/common/SettingsSection';
-import { api } from '../../../lib/api/client';
-import { axiosMessage } from '../../../lib/api/errors';
-import { queryKeys } from '../../../lib/api/queryKeys';
-import { toast } from '../../../lib/toast/toast';
+import {
+  BOOKING_QR_PNG_URL,
+  useAddBlockAndRejectRequests,
+  useAddBookingBlock,
+  useBookingSettings,
+  usePreviewBookingBlock,
+  useRemoveBookingBlock,
+  useResetBookingLink,
+  useSaveBookingSettings,
+  type BookingBlock,
+  type BookingBlockFields,
+  type BookingBlockPreview,
+  type BookingSettingsPayload,
+} from '../../../lib/api/physio/settings';
 import { Field } from './fields';
-import { WEEKDAYS, type BookingPayload } from './types';
+import { WEEKDAYS } from './types';
 import { DatePicker } from '@/components/common/DatePicker';
-import { t, tChoice } from '@/lib/i18n/t';
+import { t } from '@/lib/i18n/t';
 import { Alert } from '@/components/common/Alert';
 import { InlineLink } from '@/components/common/InlineLink';
 import { Cluster } from '@/components/common/layout/layout';
 import { Select } from '@/components/common/Select';
 import { Text } from '@/components/common/Text';
 
-type BlockForm = { kind: string; start_date: string; end_date: string; start_time: string; end_time: string; location_id: string; label: string };
-type BlockPreview = {
-  appointments: { date: string; time: string; patient: string }[];
-  requests: { id: string; date: string; time: string; patient: string }[];
-};
-
-const BLANK_BLOCK: BlockForm = { kind: 'full_day', start_date: '', end_date: '', start_time: '', end_time: '', location_id: '', label: '' };
+const BLANK_BLOCK: BookingBlockFields = { kind: 'full_day', start_date: '', end_date: '', start_time: '', end_time: '', location_id: '', label: '' };
 const WORKDAYS = new Set(['1', '2', '3', '4', '5']);
 const STATUS_LINKS: Record<string, string> = {
   switched_off: '#booking-enabled',
@@ -42,82 +45,39 @@ function blockStartKey(kind: string): string {
 }
 
 export function BookingPanel() {
-  const booking = useQuery({
-    queryKey: queryKeys.physio.settingsBooking,
-    queryFn: async () => (await api.get<{ data: BookingPayload }>('/physio/settings/booking')).data.data,
-  });
-  const client = useQueryClient();
-  const [form, setForm] = useState<BookingPayload | null>(null);
+  const booking = useBookingSettings();
+  const [form, setForm] = useState<BookingSettingsPayload | null>(null);
   const [blockOpen, setBlockOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
-  const [removingBlock, setRemovingBlock] = useState<BookingPayload['blocks'][number] | null>(null);
+  const [removingBlock, setRemovingBlock] = useState<BookingBlock | null>(null);
   const [copied, setCopied] = useState(false);
-  const [blockForm, setBlockForm] = useState<BlockForm>(BLANK_BLOCK);
-  const [blockPreview, setBlockPreview] = useState<BlockPreview | null>(null);
-  const [formSource, setFormSource] = useState<BookingPayload | undefined>(undefined);
+  const [blockForm, setBlockForm] = useState<BookingBlockFields>(BLANK_BLOCK);
+  const [blockPreview, setBlockPreview] = useState<BookingBlockPreview | null>(null);
+  const [formSource, setFormSource] = useState<BookingSettingsPayload | undefined>(undefined);
   if (booking.data !== formSource) {
     setFormSource(booking.data);
     if (booking.data) setForm(booking.data);
   }
-  const save = useMutation({
-    mutationFn: async () => api.put('/physio/settings/booking', { form: form?.form, locations: form?.locations, hours: form?.hours }),
-    onSuccess: async () => {
-      toast({ title: t('physio.settings_booking_tab.booking_settings_saved'), status: 'success' });
-      await client.invalidateQueries({ queryKey: queryKeys.physio.settingsBooking });
-    },
-    onError: (error) => toast({ title: axiosMessage(error) || t('physio.settings_booking_tab.could_not_save_booking_settings'), status: 'danger' }),
-  });
-  const reset = useMutation({
-    mutationFn: async () => api.post<{ data: { url: string; display: string } }>('/physio/settings/booking/link/reset'),
-    onSuccess: async (response) => {
-      setResetOpen(false);
-      setForm((current) => current ? { ...current, link: response.data.data } : current);
-      toast({ title: t('physio.settings_booking_tab.booking_link_reset'), status: 'success' });
-    },
-  });
+  const save = useSaveBookingSettings();
+  const reset = useResetBookingLink();
+  const addBlock = useAddBookingBlock();
+  const previewBlock = usePreviewBookingBlock();
+  const rejectAll = useAddBlockAndRejectRequests();
+  const removeBlock = useRemoveBookingBlock();
   const closeBlock = () => {
     setBlockOpen(false);
     setBlockPreview(null);
     setBlockForm(BLANK_BLOCK);
   };
-  const addBlock = useMutation({
-    mutationFn: async () => api.post('/physio/settings/booking/blocks', blockForm),
-    onSuccess: async () => {
-      closeBlock();
-      toast({ title: t('physio.booking_block.block_added'), status: 'success' });
-      await client.invalidateQueries({ queryKey: queryKeys.physio.settingsBooking });
-    },
-    onError: (error) => toast({ title: axiosMessage(error) || t('physio.settings_booking_tab.could_not_add_time_off'), status: 'danger' }),
-  });
-  const previewBlock = useMutation({
-    mutationFn: async () => (await api.post<{ data: BlockPreview }>('/physio/settings/booking/blocks/preview', blockForm)).data.data,
+  const saveBlock = () => addBlock.mutate(blockForm, { onSuccess: closeBlock });
+  const checkBlock = () => previewBlock.mutate(blockForm, {
     onSuccess: (preview) => {
       if (preview.appointments.length === 0 && preview.requests.length === 0) {
-        addBlock.mutate();
+        saveBlock();
         return;
       }
       setBlockPreview(preview);
     },
-    onError: (error) => toast({ title: axiosMessage(error) || t('physio.settings_booking_tab.could_not_add_time_off'), status: 'danger' }),
-  });
-  const rejectAll = useMutation({
-    mutationFn: async () => (await api.post<{ rejected: number }>('/physio/settings/booking/blocks/reject-all', blockForm)).data,
-    onSuccess: async (result) => {
-      closeBlock();
-      toast({ title: tChoice('physio.booking_block.block_added_rejected', result.rejected, { count: result.rejected }), status: 'success' });
-      await client.invalidateQueries({ queryKey: queryKeys.physio.settingsBooking });
-      await client.invalidateQueries({ queryKey: queryKeys.physio.bookingRequests });
-    },
-    onError: () => toast({ title: t('physio.booking_block.nothing_saved'), body: t('physio.booking_block.nothing_saved_body'), status: 'danger' }),
-  });
-  const removeBlock = useMutation({
-    mutationFn: async (id: string) => api.delete(`/physio/settings/booking/blocks/${id}`),
-    onSuccess: async () => {
-      setRemovingBlock(null);
-      toast({ title: t('physio.settings_booking_tab.time_off_removed'), status: 'success' });
-      await client.invalidateQueries({ queryKey: queryKeys.physio.settingsBooking });
-    },
-    onError: (error) => toast({ title: axiosMessage(error) || t('physio.settings_booking_tab.could_not_remove_time_off'), status: 'danger' }),
   });
 
   if (!form) return booking.isError ? <ErrorState size="compact" onRetry={() => void booking.refetch()} retrying={booking.isFetching} /> : null;
@@ -152,7 +112,7 @@ export function BookingPanel() {
             <Button variant="secondary" type="button" onClick={() => { void navigator.clipboard.writeText(form.link.url); setCopied(true); window.setTimeout(() => setCopied(false), 2000); }}>{copied ? t('physio.settings_booking_tab.copied') : t('physio.settings_booking_tab.copy')}</Button>
             <a href={form.link.url} target="_blank" rel="noopener noreferrer">{t('physio.settings_booking_tab.open')}</a>
             <Button variant="secondary" type="button" onClick={() => setResetOpen(true)}>{t('physio.settings_booking_tab.reset_link')}</Button>
-            <a href="/api/physio/settings/booking/qr?format=png">{t('physio.settings_booking_tab.png')}</a>
+            <a href={BOOKING_QR_PNG_URL}>{t('physio.settings_booking_tab.png')}</a>
           </div>
         </div>
       </div>
@@ -214,16 +174,21 @@ export function BookingPanel() {
         </ul>
       </div>
       <div id="booking-savebar">
-        <Button variant="primary" type="button" disabled={save.isPending} onClick={() => save.mutate()} busy={save.isPending} busyLabel={t('physio.settings_booking_tab.saving')}>{t('physio.settings_booking_tab.save_changes')}</Button>
+        <Button variant="primary" type="button" disabled={save.isPending} onClick={() => save.mutate({ form: form.form, locations: form.locations, hours: form.hours })} busy={save.isPending} busyLabel={t('physio.settings_booking_tab.saving')}>{t('physio.settings_booking_tab.save_changes')}</Button>
       </div>
-      <ConfirmModal title={t('physio.settings_booking_tab.reset_booking_link')} subtitle={t('physio.settings_booking_tab.the_current_link_will_stop_working')} variant="alert" dialogId="booking-reset" open={resetOpen} onClose={() => setResetOpen(false)}  onConfirm={() => reset.mutate()} confirmLabel={t('physio.settings_booking_tab.reset_link')} busy={reset.isPending} busyLabel={t('physio.settings_booking_tab.resetting')} confirmDisabled={reset.isPending} />
+      <ConfirmModal title={t('physio.settings_booking_tab.reset_booking_link')} subtitle={t('physio.settings_booking_tab.the_current_link_will_stop_working')} variant="alert" dialogId="booking-reset" open={resetOpen} onClose={() => setResetOpen(false)}  onConfirm={() => reset.mutate(undefined, {
+        onSuccess: (link) => {
+          setResetOpen(false);
+          setForm((current) => current ? { ...current, link } : current);
+        },
+      })} confirmLabel={t('physio.settings_booking_tab.reset_link')} busy={reset.isPending} busyLabel={t('physio.settings_booking_tab.resetting')} confirmDisabled={reset.isPending} />
       <ConfirmModal
         title={t('physio.settings_booking_tab.remove_time_off')}
         dialogId="booking-block-remove"
         open={removingBlock !== null}
         locked={removeBlock.isPending}
         onClose={() => setRemovingBlock(null)}
-        onConfirm={() => { if (removingBlock) removeBlock.mutate(removingBlock.id); }}
+        onConfirm={() => { if (removingBlock) removeBlock.mutate(removingBlock.id, { onSuccess: () => setRemovingBlock(null) }); }}
         confirmLabel={t('physio.settings_booking_tab.remove')}
         busy={removeBlock.isPending}
         busyLabel={t('physio.settings_booking_tab.removing')}
@@ -236,7 +201,7 @@ export function BookingPanel() {
           event.preventDefault();
           if (!event.currentTarget.reportValidity()) return;
           setBlockPreview(null);
-          previewBlock.mutate();
+          checkBlock();
         }}>
           <fieldset disabled={blockBusy}>
             <Field id="block-kind" label={t('physio.booking_block.block_type')}>
@@ -291,9 +256,9 @@ export function BookingPanel() {
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="secondary" type="button" disabled={blockBusy} onClick={() => setBlockPreview(null)}>{t('physio.booking_block.go_back')}</Button>
                 {blockPreview.requests.length > 0 ? (
-                  <Button variant="danger" type="button" disabled={blockBusy} busy={rejectAll.isPending} onClick={() => rejectAll.mutate()}>{t('physio.booking_block.reject_all')}</Button>
+                  <Button variant="danger" type="button" disabled={blockBusy} busy={rejectAll.isPending} onClick={() => rejectAll.mutate(blockForm, { onSuccess: closeBlock })}>{t('physio.booking_block.reject_all')}</Button>
                 ) : null}
-                <Button variant="primary" type="button" disabled={blockBusy} busy={addBlock.isPending} onClick={() => addBlock.mutate()}>{t(blockPreview.requests.length > 0 ? 'physio.booking_block.keep_and_add' : 'physio.booking_block.add_anyway')}</Button>
+                <Button variant="primary" type="button" disabled={blockBusy} busy={addBlock.isPending} onClick={saveBlock}>{t(blockPreview.requests.length > 0 ? 'physio.booking_block.keep_and_add' : 'physio.booking_block.add_anyway')}</Button>
               </div>
             </div>
           ) : (

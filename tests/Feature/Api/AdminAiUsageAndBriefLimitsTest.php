@@ -112,15 +112,24 @@ it('stores the case brief limit the admin enters and refuses a limit below usage
             'therapist_id' => EncryptedId::encode((int) $therapist->id),
             'request_limit' => 40,
         ])
-        ->assertOk()
-        ->assertJsonPath('data.request_limit', 40)
-        ->assertJsonPath('message', 'Case brief access added.');
+        ->assertCreated()
+        ->assertJsonStructure(['data' => ['id']]);
 
     expect(CaseAgentBriefLimit::query()->where('therapist_id', $therapist->id)->value('request_limit'))->toBe(40)
         ->and(EncryptedId::decode($created->json('data.id')))->toBe((int) CaseAgentBriefLimit::query()->where('therapist_id', $therapist->id)->value('id'));
 
     $this->getJson('/api/admin/ai-brief-limits')
         ->assertOk()
+        ->assertJsonStructure([
+            'data' => [
+                'rows' => [['id', 'therapist_name', 'therapist_email', 'used', 'request_limit', 'status', 'status_label', 'min_limit']],
+                'eligible_therapists',
+                'default_limit',
+                'max_limit',
+                'filters' => ['search', 'status', 'has_active_filters'],
+            ],
+            'meta' => ['total', 'per_page', 'current_page', 'last_page'],
+        ])
         ->assertJsonPath('data.rows.0.therapist_name', 'Lina Haddad')
         ->assertJsonPath('data.rows.0.used', 0)
         ->assertJsonPath('data.rows.0.request_limit', 40)
@@ -140,20 +149,20 @@ it('stores the case brief limit the admin enters and refuses a limit below usage
 
     $this->putJson('/api/admin/ai-brief-limits/'.$id, ['request_limit' => 5])
         ->assertStatus(422)
-        ->assertJsonValidationErrors('request_limit');
+        ->assertJsonPath('errors.request_limit.0', 'Limit cannot be below the 8 requests already used.');
 
     expect(CaseAgentBriefLimit::query()->where('therapist_id', $therapist->id)->value('request_limit'))->toBe(40);
 
     $this->putJson('/api/admin/ai-brief-limits/'.$id, ['request_limit' => 12])
         ->assertOk()
-        ->assertJsonPath('data.request_limit', 12);
+        ->assertJsonPath('data.updated', true);
 
     expect(CaseAgentBriefLimit::query()->where('therapist_id', $therapist->id)->value('request_limit'))->toBe(12);
 
     $this->postJson('/api/admin/ai-brief-limits/'.$id.'/toggle')
         ->assertOk()
-        ->assertJsonPath('data.status', 'inactive')
-        ->assertJsonPath('message', 'Case brief access is inactive.');
+        ->assertJsonPath('data.id', $id)
+        ->assertJsonPath('data.status', 'inactive');
 });
 
 it('forbids a therapist from ai usage and brief limits', function (): void {
@@ -161,6 +170,7 @@ it('forbids a therapist from ai usage and brief limits', function (): void {
 
     $this->actingAs($therapist)->getJson('/api/admin/ai-usage')->assertForbidden();
     $this->getJson('/api/admin/ai-brief-limits')->assertForbidden();
+    $this->postJson('/api/admin/ai-brief-limits', ['therapist_id' => 'x', 'request_limit' => 5])->assertForbidden();
 });
 
 it('redirects ai usage and brief limits to the react preview', function (): void {

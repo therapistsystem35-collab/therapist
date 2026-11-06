@@ -15,11 +15,14 @@ use App\Domains\Exercises\DTO\WipeExercisesData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Exceptions\ExerciseLibraryBatchAlreadyRunning;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Presenters\ExerciseLibraryBatchPresenter;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
-use App\Domains\Exercises\Support\ExerciseBodyAreas;
+use App\Domains\Exercises\Requests\ExerciseLibraryImportRules;
 use App\Domains\Exercises\Support\ExerciseLibraryBatchGuard;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
-use App\Domains\Exercises\Support\ExerciseTargetMuscles;
+use App\Http\Resources\Admin\Exercises\ExerciseLibraryImportResource;
+use App\Http\Resources\Admin\Exercises\ExerciseWipePreviewResource;
+use App\Http\Resources\MutationResultResource;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,6 +33,7 @@ use Throwable;
 
 /**
  * Admin exercise library import, cover backfill, and wipe.
+ * A batch already running is a 409; a job that could not be queued is a 500 with a readable `message`.
  */
 final class AdminExerciseLibraryImportController
 {
@@ -38,31 +42,16 @@ final class AdminExerciseLibraryImportController
         Gate::authorize('create', Exercise::class);
         $search = trim((string) $request->query('q', ''));
 
-        return response()->json([
-            'data' => [
-                'progress' => $this->progress(),
-                'body_areas' => ExerciseBodyAreas::values(),
-                'target_muscles' => ExerciseTargetMuscles::values(),
-                'exercises' => array_map(static function (array $row): array {
-                    return [
-                        'id' => EncryptedId::encode((int) $row['id']),
-                        'name' => $row['name'],
-                    ];
-                }, $exercises->searchForAdminWipePicker($search, 40)),
-            ],
-        ]);
+        return (new ExerciseLibraryImportResource(
+            ExerciseLibraryBatchGuard::latestUnfinishedBatchForAdmin((int) auth()->id()),
+            $exercises->searchForAdminWipePicker($search, 40),
+        ))->response();
     }
 
     public function import(Request $request, ImportExerciseLibraryAction $action): JsonResponse
     {
         Gate::authorize('create', Exercise::class);
-        $validated = $request->validate([
-            'from_source_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
-            'to_source_id' => ['sometimes', 'nullable', 'integer', 'min:1', 'gte:from_source_id'],
-        ], [], [
-            'from_source_id' => 'from exercise id',
-            'to_source_id' => 'to exercise id',
-        ]);
+        $validated = $request->validate(ExerciseLibraryImportRules::range(), [], ExerciseLibraryImportRules::rangeAttributes());
         $this->guardOps();
 
         try {
@@ -72,16 +61,15 @@ final class AdminExerciseLibraryImportController
                 toSourceId: isset($validated['to_source_id']) ? (int) $validated['to_source_id'] : null,
             ));
         } catch (ExerciseLibraryBatchAlreadyRunning $exception) {
-            return response()->json(['message' => $exception->getMessage()], 409);
+            abort(409, $exception->getMessage());
         } catch (InvalidArgumentException $exception) {
             throw ValidationException::withMessages(['from_source_id' => $exception->getMessage()]);
         } catch (Throwable $exception) {
             report($exception);
-
-            return response()->json(['message' => 'Could not queue the exercise library import. Please try again.'], 500);
+            abort(500, 'Could not queue the exercise library import. Please try again.');
         }
 
-        return response()->json(['data' => $this->queued('import', $result['queued_source_ids'], $result['queued_jobs'])], 202);
+        return MutationResultResource::of(ExerciseLibraryBatchPresenter::queued('import', $result['queued_source_ids'], $result['queued_jobs']), 202);
     }
 
     public function backfill(BackfillExerciseLibraryImagesAction $action): JsonResponse
@@ -92,14 +80,13 @@ final class AdminExerciseLibraryImportController
         try {
             $result = $action->execute(new BackfillExerciseLibraryImagesData(adminUserId: (int) auth()->id()));
         } catch (ExerciseLibraryBatchAlreadyRunning $exception) {
-            return response()->json(['message' => $exception->getMessage()], 409);
+            abort(409, $exception->getMessage());
         } catch (Throwable $exception) {
             report($exception);
-
-            return response()->json(['message' => 'Could not queue the missing cover backfill. Please try again.'], 500);
+            abort(500, 'Could not queue the missing cover backfill. Please try again.');
         }
 
-        return response()->json(['data' => $this->queued('backfill', $result['queued_exercise_ids'], $result['queued_jobs'])], 202);
+        return MutationResultResource::of(ExerciseLibraryBatchPresenter::queued('backfill', $result['queued_exercise_ids'], $result['queued_jobs']), 202);
     }
 
     public function wipePreview(Request $request, ExerciseRepository $exercises): JsonResponse
@@ -107,16 +94,12 @@ final class AdminExerciseLibraryImportController
         Gate::authorize('create', Exercise::class);
         $filters = $this->wipeFilters($request);
 
-        return response()->json([
-            'data' => [
-                'count' => count($exercises->idsForAdminWipe(
-                    wipeAll: $request->boolean('wipe_all'),
-                    activeStatus: $filters['active'],
-                    bodyArea: $filters['body'],
-                    targetMuscle: $filters['muscle'],
-                )),
-            ],
-        ]);
+        return (new ExerciseWipePreviewResource(count($exercises->idsForAdminWipe(
+            wipeAll: $request->boolean('wipe_all'),
+            activeStatus: $filters['active'],
+            bodyArea: $filters['body'],
+            targetMuscle: $filters['muscle'],
+        ))))->response();
     }
 
     public function wipe(Request $request, WipeExercisesAction $action): JsonResponse
@@ -134,20 +117,19 @@ final class AdminExerciseLibraryImportController
                 targetMuscle: $filters['muscle'],
             ));
         } catch (ExerciseLibraryBatchAlreadyRunning $exception) {
-            return response()->json(['message' => $exception->getMessage()], 409);
+            abort(409, $exception->getMessage());
         } catch (Throwable $exception) {
             report($exception);
-
-            return response()->json(['message' => 'Could not queue the exercise wipe. Please try again.'], 500);
+            abort(500, 'Could not queue the exercise wipe. Please try again.');
         }
 
-        return response()->json(['data' => $this->queued('wipe', $result['queued_exercise_ids'], $result['queued_jobs'])], 202);
+        return MutationResultResource::of(ExerciseLibraryBatchPresenter::queued('wipe', $result['queued_exercise_ids'], $result['queued_jobs']), 202);
     }
 
     public function destroy(Request $request, ExerciseRepository $exercises, DeleteExerciseAction $action): JsonResponse
     {
         Gate::authorize('create', Exercise::class);
-        $validated = $request->validate(['exercise_id' => ['required', 'string']]);
+        $validated = $request->validate(ExerciseLibraryImportRules::destroy());
         $exercise = $exercises->findById(EncryptedId::decode($validated['exercise_id']));
         abort_if($exercise === null, 404);
         Gate::authorize('delete', $exercise);
@@ -164,37 +146,7 @@ final class AdminExerciseLibraryImportController
             abort(404);
         }
 
-        return response()->json(['data' => ['deleted' => true, 'name' => $exercise->name]]);
-    }
-
-    /**
-     * @return array{active: bool, percent: int, processed: int, total: int, label: string, kind: string}
-     */
-    private function progress(): array
-    {
-        $row = ExerciseLibraryBatchGuard::latestUnfinishedBatchForAdmin((int) auth()->id());
-        if ($row === null) {
-            return ['active' => false, 'percent' => 0, 'processed' => 0, 'total' => 0, 'label' => '', 'kind' => ''];
-        }
-
-        $total = max(0, (int) $row->total_jobs);
-        $processed = max(0, $total - max(0, (int) $row->pending_jobs));
-        $kind = str_contains((string) $row->name, 'images-backfill')
-            ? 'backfill'
-            : (str_contains((string) $row->name, 'wipe') ? 'wipe' : 'import');
-
-        return [
-            'active' => true,
-            'percent' => $total > 0 ? (int) min(100, round(($processed / $total) * 100)) : 0,
-            'processed' => $processed,
-            'total' => $total,
-            'label' => match ($kind) {
-                'backfill' => 'Attaching missing covers',
-                'wipe' => 'Deleting exercises',
-                default => 'Importing exercise library',
-            },
-            'kind' => $kind,
-        ];
+        return MutationResultResource::of(['deleted' => true, 'name' => (string) $exercise->name]);
     }
 
     /**
@@ -202,11 +154,7 @@ final class AdminExerciseLibraryImportController
      */
     private function wipeFilters(Request $request): array
     {
-        $validated = $request->validate([
-            'active_status' => ['sometimes', 'nullable', 'string', 'in:active,inactive'],
-            'body_area' => ['sometimes', 'nullable', 'string', 'max:120'],
-            'target_muscle' => ['sometimes', 'nullable', 'string', 'max:120'],
-        ]);
+        $validated = $request->validate(ExerciseLibraryImportRules::wipeFilters());
         $active = trim((string) ($validated['active_status'] ?? ''));
         $body = trim((string) ($validated['body_area'] ?? ''));
         $muscle = trim((string) ($validated['target_muscle'] ?? ''));
@@ -216,26 +164,6 @@ final class AdminExerciseLibraryImportController
             'body' => $body !== '' ? $body : null,
             'muscle' => $muscle !== '' ? $muscle : null,
         ];
-    }
-
-    /**
-     * @return array{kind: string, queued: int, jobs: int, message: string}
-     */
-    private function queued(string $kind, int $count, int $jobs): array
-    {
-        $message = match ($kind) {
-            'backfill' => $count === 0
-                ? 'No imported exercises are missing cover images.'
-                : "Queued cover attach for {$count} exercise(s) across {$jobs} job(s).",
-            'wipe' => $count === 0
-                ? 'No matching exercises available to delete (session-linked rows are kept).'
-                : "Queued delete for {$count} exercise(s) across {$jobs} job(s).",
-            default => $count === 0
-                ? 'No matching rows found for that selection.'
-                : "Queued {$count} exercises across {$jobs} job(s). Already imported rows will be skipped.",
-        };
-
-        return ['kind' => $kind, 'queued' => $count, 'jobs' => $jobs, 'message' => $message];
     }
 
     private function guardOps(): void

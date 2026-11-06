@@ -1,23 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SettingsSection } from '@/components/common/SettingsSection';
-import { api } from '../../../lib/api/client';
-import { axiosMessage } from '../../../lib/api/errors';
-import { queryKeys } from '../../../lib/api/queryKeys';
+import { useSetDefaultLibrary } from '../../../lib/api/physio/settings';
 import { PanelLink } from '../../../lib/navigation/PanelLink';
-import { toast } from '../../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
 
 export function LibraryPanel({ enabled }: { enabled: boolean }) {
-  const client = useQueryClient();
-  const toggle = useMutation({
-    mutationFn: async (next: boolean) => api.put('/physio/settings/library', { enabled: next }),
-    onSuccess: async (_result, next) => {
-      toast({ title: next ? t('physio.settings_exercises_tab.default_exercise_library_turned_on') : t('physio.settings_exercises_tab.default_exercise_library_turned_off'), status: 'success' });
-      await client.invalidateQueries({ queryKey: queryKeys.physio.settings });
-    },
-    onError: (error) => toast({ title: axiosMessage(error) || t('physio.settings_exercises_tab.could_not_update_the_library'), status: 'danger' }),
-  });
+  const toggle = useSetDefaultLibrary();
 
   return (
     <>

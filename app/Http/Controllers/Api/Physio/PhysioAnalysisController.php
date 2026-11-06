@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Physio;
 
 use App\Domains\Analytics\Physio\Presenters\PhysioAnalysisPresenter;
 use App\Domains\Patients\Models\Patient;
+use App\Http\Resources\Physio\Analysis\PhysioAnalysisResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -25,11 +26,11 @@ final class PhysioAnalysisController
 
         [$period, $dateFrom, $dateTo] = PhysioPeriodInput::read($request);
 
-        return response()->json($this->payload->show(
+        return (new PhysioAnalysisResource($this->payload->show(
             (int) auth()->id(),
             $period,
             $dateFrom,
             $dateTo,
-        ));
+        )))->response();
     }
 }

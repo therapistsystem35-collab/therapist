@@ -25,8 +25,8 @@ it('stores the submitted lead and lists the formatted phone', function (): void 
             'follow_up_date' => '2026-10-01',
             'notes' => 'Called about the clinic plan.',
         ])
-        ->assertOk()
-        ->assertJsonPath('message', 'Lead created');
+        ->assertCreated()
+        ->assertJsonStructure(['data' => ['id']]);
 
     $lead = TherapistLead::query()->where('name', 'Dr. Jane Smith')->firstOrFail();
 
@@ -35,11 +35,20 @@ it('stores the submitted lead and lists the formatted phone', function (): void 
         ->and($lead->follow_up_date?->toDateString())->toBe('2026-10-01')
         ->and($lead->notes)->toBe('Called about the clinic plan.');
 
-    $created->assertJsonPath('data.phone', '+96170123456');
     expect(EncryptedId::decode((string) $created->json('data.id')))->toBe((int) $lead->id);
 
     $this->getJson('/api/admin/leads?overdue=1')
         ->assertOk()
+        ->assertJsonStructure([
+            'data' => [
+                'rows' => [['id', 'name', 'phone', 'phone_display', 'status', 'status_label', 'badge', 'source', 'source_label', 'follow_up_date', 'follow_up_label', 'overdue', 'notes', 'notes_preview']],
+                'status_options' => [['value', 'label']],
+                'source_options' => [['value', 'label']],
+                'phone_countries',
+                'filters' => ['search', 'status', 'source', 'overdue_only', 'has_active_filters'],
+            ],
+            'meta' => ['total', 'per_page', 'current_page', 'last_page'],
+        ])
         ->assertJsonPath('meta.total', 1)
         ->assertJsonPath('data.rows.0.name', 'Dr. Jane Smith')
         ->assertJsonPath('data.rows.0.phone_display', app(PhoneDisplayFormatter::class)->format('+96170123456'))
@@ -77,13 +86,13 @@ it('rejects a phone already used by another lead and leaves the stored number', 
         'name' => 'First',
         'phone' => '+96170111111',
         'status' => 'not_contacted',
-    ])->assertOk();
+    ])->assertCreated();
 
     $second = $this->postJson('/api/admin/leads', [
         'name' => 'Second',
         'phone' => '+96170222222',
         'status' => 'not_contacted',
-    ])->assertOk();
+    ])->assertCreated();
 
     $id = $second->json('data.id');
 
@@ -106,14 +115,13 @@ it('rejects a phone already used by another lead and leaves the stored number', 
         'follow_up_date' => null,
         'notes' => null,
     ])->assertOk()
-        ->assertJsonPath('message', 'Lead updated')
-        ->assertJsonPath('data.phone', '+96170333333');
+        ->assertJsonPath('data.updated', true);
 
     expect(TherapistLead::query()->where('name', 'Second updated')->value('phone'))->toBe('+96170333333');
 
     $this->deleteJson('/api/admin/leads/'.$id)
         ->assertOk()
-        ->assertJsonPath('message', 'Lead deleted');
+        ->assertJsonPath('data.deleted', true);
 
     expect(TherapistLead::query()->where('phone_digits', '96170333333')->exists())->toBeFalse();
 });

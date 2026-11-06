@@ -6,13 +6,11 @@ import { Fieldset } from '@/components/common/Fieldset';
 import { LockedValue } from '@/components/common/LockedValue';
 import { Button } from '@/components/common/Button';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileTextIcon } from '@/components/common/icons';
 import { useSearchParams } from 'react-router-dom';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { NationalitySelect } from '@/components/common/NationalitySelect';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
-import { Alert } from '@/components/common/Alert';
 import { Badge } from '@/components/common/Badge';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -22,40 +20,22 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Tabs } from '@/components/common/Tabs';
 import { Text } from '@/components/common/Text';
-import { api } from '../../../lib/api/client';
-import { axiosFieldErrors, axiosMessage } from '../../../lib/api/errors';
 import { httpStatus } from '../../../lib/api/errorPolicy';
-import { queryKeys } from '../../../lib/api/queryKeys';
+import {
+  useResendReportsAccess,
+  useSaveSubjectiveInfo,
+  useSubjectiveInfo,
+  type ProfileForm,
+  type SubjectiveHandoff,
+  type SubjectiveTab,
+} from '../../../lib/api/physio/patientRecord';
 import { formatTelInputDisplay, type PhoneCountryOption } from '../../../lib/phone';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
-import { toast } from '../../../lib/toast/toast';
 import { PatientRecordNav } from './PatientRecordNav';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
-type ProfileForm = Record<string, string | number | null>;
-type NationalityOption = { iso: string; name: string; label: string; flag: string; pinned?: boolean };
-type SubjectivePayload = {
-  patient_id: string;
-  reports_access: { label: string; can_resend: boolean };
-  name: string;
-  age: string | null;
-  gender: string | null;
-  nationality: string | null;
-  active_cases: number;
-  total_cases: number;
-  next_appointment: { date: string | null; time: string | null } | null;
-  links: { profile: string; appointments: string };
-  profileForm: ProfileForm;
-  form_blood_type: string;
-  editable: string[];
-  phone_countries: PhoneCountryOption[];
-  nationalities: NationalityOption[];
-  saved?: boolean;
-  warning?: string | null;
-};
-type Handoff = { guardian_name: string; relationship: string; patient_name: string };
-type Tab = 'overview' | 'clinical';
+type Tab = SubjectiveTab;
 
 const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'];
 const EDUCATION = [
@@ -94,27 +74,16 @@ function lockedDob(value: string, age: string | null): string {
 export function SubjectiveInfoPage(): ReactNode {
   const [params] = useSearchParams();
   const patientId = params.get('patient_id') ?? '';
-  const queryClient = useQueryClient();
-  const query = useQuery({
-    queryKey: queryKeys.physio.subjective(patientId),
-    enabled: patientId !== '',
-    queryFn: async () => (await api.get<SubjectivePayload>(`/physio/patients/${encodeURIComponent(patientId)}/subjective`)).data,
-  });
-  const resendAccess = useMutation({
-    mutationFn: async () => api.post(`/physio/patients/${encodeURIComponent(patientId)}/reports-access/resend`),
-    onSuccess: async () => {
-      toast({ title: t('physio.reports_access.sent'), body: t('physio.reports_access.sent_body'), status: 'success' });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.physio.subjective(patientId) });
-    },
-    onError: (error) => toast({ title: axiosMessage(error), status: 'danger' }),
-  });
+  const query = useSubjectiveInfo(patientId);
+  const resendAccess = useResendReportsAccess(patientId);
+  const save = useSaveSubjectiveInfo(patientId);
   const [tab, setTab] = useState<Tab>('overview');
   const [draft, setDraft] = useState<ProfileForm | null>(null);
   const [blood, setBlood] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
-  const [error, setError] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [handoff, setHandoff] = useState<Handoff | null>(null);
+  /** 422 fields the user changed since the failed save: their message goes away. */
+  const [fixed, setFixed] = useState<ReadonlySet<string>>(new Set());
+  const [handoff, setHandoff] = useState<SubjectiveHandoff | null>(null);
 
   const data = query.data;
   usePageMeta({
@@ -131,57 +100,41 @@ export function SubjectiveInfoPage(): ReactNode {
   const countries = data?.phone_countries ?? [];
   const nationalities: PhoneCountryOption[] = (data?.nationalities ?? []).map((option) => ({ ...option, dial: '' }));
 
-  const save = useMutation({
-    mutationFn: async (confirmHandoff: boolean) => {
-      const path = tab === 'clinical' ? 'clinical' : 'overview';
-      const response = await api.put<SubjectivePayload & { requires_handoff_confirmation?: boolean; handoff?: Handoff }>(
-        `/physio/patients/${encodeURIComponent(patientId)}/subjective/${path}`,
-        { profileForm: form, form_blood_type: bloodType, confirm_handoff: confirmHandoff },
-      );
-      return response.data;
-    },
-    onSuccess: async (result) => {
-      if (result.requires_handoff_confirmation && result.handoff) {
-        setHandoff(result.handoff);
-        return;
-      }
-      setHandoff(null);
-      setDirty(false);
-      setDraft(null);
-      setBlood(null);
-      setError('');
-      setFieldErrors({});
-      await queryClient.invalidateQueries({ queryKey: queryKeys.physio.subjective(patientId) });
-    },
-    onError: (reason: unknown) => {
-      const bag = axiosFieldErrors(reason);
-      setFieldErrors(bag);
-      setError(Object.keys(bag).length > 0 ? '' : (axiosMessage(reason) || 'Could not save.'));
-    },
-  });
+  const fieldErrors = Object.fromEntries(Object.entries(save.fieldErrors).filter(([key]) => !fixed.has(key)));
+
+  const send = (confirmHandoff: boolean): void => {
+    setFixed(new Set());
+    save.mutate({ tab, profileForm: form, form_blood_type: bloodType, confirm_handoff: confirmHandoff }, {
+      onSuccess: (result) => {
+        if (!result.saved) {
+          setHandoff(result.handoff);
+          return;
+        }
+        setHandoff(null);
+        setDirty(false);
+        setDraft(null);
+        setBlood(null);
+        save.reset();
+      },
+    });
+  };
 
   const change = (key: string, value: string): void => {
     setDraft({ ...form, [key]: value });
     setDirty(true);
-    setFieldErrors((current) => {
-      if (!current[`profileForm.${key}`]) return current;
-      const next = { ...current };
-      delete next[`profileForm.${key}`];
-      return next;
-    });
+    setFixed((current) => new Set(current).add(`profileForm.${key}`));
   };
 
   const submit = (event: FormEvent): void => {
     event.preventDefault();
-    save.mutate(false);
+    send(false);
   };
 
   const discard = (): void => {
     setDraft(null);
     setBlood(null);
     setDirty(false);
-    setError('');
-    setFieldErrors({});
+    save.reset();
   };
 
   if (patientId === '') {
@@ -280,11 +233,7 @@ export function SubjectiveInfoPage(): ReactNode {
                             onChange={(event) => {
                               setBlood(event.target.value);
                               setDirty(true);
-                              setFieldErrors((current) => {
-                                const next = { ...current };
-                                delete next.form_blood_type;
-                                return next;
-                              });
+                              setFixed((current) => new Set(current).add('form_blood_type'));
                             }}
                           >
                             <option value="">{t('physio.patients_subjective_info_page.select')}</option>
@@ -368,8 +317,6 @@ export function SubjectiveInfoPage(): ReactNode {
               )}
             </Fieldset>
 
-            {error ? <Alert tone="danger">{error}</Alert> : null}
-            {data.warning ? <Alert tone="warning">{data.warning}</Alert> : null}
 
             <Card>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -389,7 +336,7 @@ export function SubjectiveInfoPage(): ReactNode {
           title={t('physio.patients_subjective_info_page.transfer_portal_access_to_patient')}
           onClose={() => setHandoff(null)}
           locked={save.isPending}
-          onConfirm={() => save.mutate(true)}
+          onConfirm={() => send(true)}
           confirmLabel={t('physio.patients_subjective_info_page.confirm_transfer')}
           busy={save.isPending}
           busyLabel={t('physio.patients_subjective_info_page.saving')}

@@ -20,8 +20,8 @@ The result is that **most of this work belongs in the kit, not in the pages.** F
 
 These are defects, not style preferences. All are confirmed in the code and listed in [section 4.1](#41-confirmed-defects).
 
-- **The Appointments page does not show what is selected.** Month/Week/Day, AM/PM, appointment type and Clinic/Private all render the same whether chosen or not, because `Button` has no selected style. A therapist cannot see what they picked before saving.
-- **13 of the 15 pages with stat cards show `0` or `—` while loading,** which reads as real data.
+- ✅ **The Appointments page does not show what is selected.** Month/Week/Day, AM/PM, appointment type and Clinic/Private all render the same whether chosen or not, because `Button` has no selected style. A therapist cannot see what they picked before saving. *Fixed in Phase 1.*
+- ✅ **11 pages with stat cards show `0` or `—` while loading,** which reads as real data. *Fixed in Phase 1.*
 - **`--success` and `--warning` fail WCAG AA** with white text (3.44:1 and 3.19:1). The contrast guard only checks `--primary`.
 
 ### Approach
@@ -39,7 +39,8 @@ These are defects, not style preferences. All are confirmed in the code and list
 
 The estimate is roughly 40 small PRs. Backend logic and APIs do not change, and no new dependencies are needed.
 
-## 2. Decisions
+<a id="2-decisions"></a>
+## 2. Decisions ✅
 
 All five were approved on 2026-11-06, following the recommendations below. They are now requirements for Phase 3 onward.
 
@@ -113,14 +114,14 @@ Counts are from the working tree at audit time, so treat them as measured but mo
 
 | # | Defect | Where | Effect | Fix in |
 |---|---|---|---|---|
-| 1 | **No selected state** on calendar view, AM/PM, appointment type and location. They are `variant="secondary"` with `aria-selected` or `aria-checked`, and `ui/button` has no matching style. | [AppointmentsPage.tsx](../../../resources/js/spa/pages/physio/AppointmentsPage.tsx) lines ~399, 506, 520, 524 | User can't see the current choice. Narrower than first reported: by the time of the fix, AM/PM, location and type already changed colour, and only the Month/Week/Day tabs showed nothing | Phase 1 ✅ |
-| 2 | **Failed load looked like empty data.** Mostly fixed while this audit ran: `ErrorState` now appears on 58 page modules, and `QueryErrorStateGuardTest` was added. `admin/SubscriptionPlans` and `admin/PlanDetails` did not, and both had real bugs: a failed list showed "No subscription plans yet", and any error on a plan showed "Plan not found". The guard could not see them because it only looks for a direct `useQuery(`. | Those 2 pages | Confirm whether they need one or the guard exempts them | Phase 1 ✅ |
-| 3 | **Stats show `0` or `—` while loading.** Only AiUsage (all) and Analytics (some) pass `loading` to `StatCard`. | 11 pages. The plan first said 13 of 15: patient Case, patient Home and admin Dashboard only draw their cards once the data exists, and Analytics has its own skeleton cards | Zero patients, for a moment, is a real-looking number | Phase 1 ✅ |
+| 1 ✅ | **No selected state** on calendar view, AM/PM, appointment type and location. They are `variant="secondary"` with `aria-selected` or `aria-checked`, and `ui/button` has no matching style. | [AppointmentsPage.tsx](../../../resources/js/spa/pages/physio/AppointmentsPage.tsx) lines ~399, 506, 520, 524 | User can't see the current choice. Narrower than first reported: by the time of the fix, AM/PM, location and type already changed colour, and only the Month/Week/Day tabs showed nothing | Phase 1 ✅ |
+| 2 ✅ | **Failed load looked like empty data.** Mostly fixed while this audit ran: `ErrorState` now appears on 58 page modules, and `QueryErrorStateGuardTest` was added. `admin/SubscriptionPlans` and `admin/PlanDetails` did not, and both had real bugs: a failed list showed "No subscription plans yet", and any error on a plan showed "Plan not found". The guard could not see them because it only looks for a direct `useQuery(`. | Those 2 pages | Confirm whether they need one or the guard exempts them | Phase 1 ✅ |
+| 3 ✅ | **Stats show `0` or `—` while loading.** Only AiUsage (all) and Analytics (some) pass `loading` to `StatCard`. | 11 pages. The plan first said 13 of 15: patient Case, patient Home and admin Dashboard only draw their cards once the data exists, and Analytics has its own skeleton cards | Zero patients, for a moment, is a real-looking number | Phase 1 ✅ |
 | 4 | **Status colours fail AA.** White on `--success` is 3.44:1, on `--warning` 3.19:1. `text-success` and `text-warning` have the same problem as text. `Badge` uses them at `text-xs`. | `tokens.css`, `ui/badge.tsx`, `StatCard` | Hard to read, and the contrast guard doesn't catch it | Phase 2 |
 | 5 | **Refetching is invisible.** The rules require `TableOverlay`, but no page uses it. `DataTable` only shows a skeleton when there are no rows, so changing filter or page gives no feedback. | All 29 `DataTable` pages | Looks frozen on slow connections | Phase 3 |
-| 6 | **Physio pages with no page title.** Dashboard, Analysis, Income Statement and Appointments never call `usePageMeta`. | 4 pages | Browser tab says only "TheraLink". The header crumb says "Physio", or is hidden on Appointments | Phase 1 ✅ |
+| 6 ✅ | **Physio pages with no page title.** Dashboard, Analysis, Income Statement and Appointments never call `usePageMeta`. | 4 pages | Browser tab says only "TheraLink". The header crumb says "Physio", or is hidden on Appointments | Phase 1 ✅ |
 | 7 | **The patient record changes shape.** `CaseDetailPage` builds its own 3-tab row, so History, Intake and Visits disappear. The other record pages use `PatientRecordNav`. | `CaseDetailPage.tsx` | Navigation appears to break when opening a case | Phase 7 |
-| 8 | **Link wrapped around a button.** | `BlogPostForm.tsx`, and 8 more places in `BlogPosts`, `BlogCategories`, `SubscriptionPlans`, `Storage` | Invalid nesting and a double tab stop | Phase 1 ✅ |
+| 8 ✅ | **Link wrapped around a button.** | `BlogPostForm.tsx`, and 8 more places in `BlogPosts`, `BlogCategories`, `SubscriptionPlans`, `Storage` | Invalid nesting and a double tab stop | Phase 1 ✅ |
 | 9 | **Filter rows misalign.** `FilterSelect` stacks a label above itself when given one, and `Toolbar` centres its row, so labelled filters sit lower than the search box. | physio Exercises, physio Patients, admin Exercises | Uneven rows | Phase 3 |
 | 10 | **Header and page content don't line up.** The header uses `px-4 md:px-6`, the body `p-3 sm:p-4`. | `AppShell.tsx` | Left edges differ on every panel page | Phase 5 |
 | 11 | **Dead guard.** `InlineStylesGuardTest` scans `resources/views`, which no longer exists. | 17 `style=` props remain in Analytics, Storage and Appointments | Inline styles are unprotected | Phase 8 |

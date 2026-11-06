@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { CircleXIcon, EyeIcon, Icon, PlusIcon, SquarePenIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -21,44 +20,30 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { axiosMessage } from '../../lib/api/errors';
-import { queryKeys } from '../../lib/api/queryKeys';
-import type { NumberedPageMeta } from '../../lib/api/types';
+import {
+  useAdminPatientDeletion,
+  useAdminPatients,
+  useAdminPatientTherapists,
+  useCreateAdminPatient,
+  useDeleteAdminPatient,
+  useSearchPatientsForCreate,
+  useUnlinkAdminPatient,
+  type AdminPatientFilters,
+  type AdminPatientRow,
+  type AdminPatientSearchResult,
+} from '../../lib/api/admin/patients';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
-type Row = {
-  id: string | null;
-  name: string;
-  initials: string;
-  file_no: string;
-  email: string;
-  phone_display: string;
-  phone_kind: string | null;
-  case_status: string;
-  case_variant: 'warning' | 'neutral';
-  is_active: boolean;
-  relationship_count: number;
-  therapist: { id: string | null; name: string; type: string | null } | null;
-};
+type Row = AdminPatientRow;
 
-type List = {
-  data: Row[];
-  meta: NumberedPageMeta;
-  stats: { total: number; active: number; open: number; closed: number };
-};
-
-type Filters = { search: string; therapist: string; caseStatus: string; accountStatus: string; page: number };
-const EMPTY: Filters = { search: '', therapist: '', caseStatus: 'all', accountStatus: 'all', page: 1 };
+const EMPTY: AdminPatientFilters = { search: '', therapist: '', caseStatus: 'all', accountStatus: 'all', page: 1 };
 
 export function PatientsPage() {
   usePageMeta({ title: t('admin.patients.patients'), breadcrumbs: [{ url: null, label: t('admin.patients.patients') }] });
 
-  const queryClient = useQueryClient();
   const [draft, setDraft] = useState(EMPTY);
   const [applied, setApplied] = useState(EMPTY);
   const [addOpen, setAddOpen] = useState(false);
@@ -68,39 +53,16 @@ export function PatientsPage() {
   const [hardText, setHardText] = useState('');
   const [guardianAck, setGuardianAck] = useState(false);
 
-  const list = useQuery({
-    queryKey: queryKeys.admin.patients(applied),
-    queryFn: async () =>
-      (await api.get<List>('/admin/patients', {
-        params: {
-          page: applied.page,
-          search: applied.search,
-          therapist_search: applied.therapist,
-          case_status: applied.caseStatus,
-          account_status: applied.accountStatus,
-        },
-      })).data,
+  const list = useAdminPatients(applied);
+  const deletion = useAdminPatientDeletion(hard?.id ?? null);
+  const unlinkMutation = useUnlinkAdminPatient();
+  const hardMutation = useDeleteAdminPatient();
+
+  const confirmUnlink = (id: string) => unlinkMutation.mutate(id, {
+    onSuccess: () => { setUnlink(null); setUnlinkText(''); },
   });
-
-  const deletion = useQuery({
-    queryKey: ['admin', 'patient-deletion', hard?.id],
-    enabled: hard?.id != null,
-    queryFn: async () =>
-      (await api.get<{ data: { lines: string[]; requires_guardian_ack: boolean } }>(`/admin/patients/${encodeURIComponent(hard!.id!)}/deletion`)).data.data,
-  });
-
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['admin', 'patients'] });
-
-  const unlinkMutation = useMutation({
-    mutationFn: async (id: string) => api.post(`/admin/patients/${encodeURIComponent(id)}/unlink`, { confirm: 'DELETE' }),
-    onSuccess: () => { toast({ title: t('admin.patients.patient_unlinked'), body: t('admin.patients.the_patient_was_removed_from_this_therapist_relationship'), status: 'success' }); setUnlink(null); setUnlinkText(''); refresh(); },
-    onError: (error) => toast({ title: t('admin.patients.cannot_unlink_patient'), body: axiosMessage(error), status: 'danger' }),
-  });
-
-  const hardMutation = useMutation({
-    mutationFn: async (id: string) => api.delete(`/admin/patients/${encodeURIComponent(id)}`, { data: { confirm: 'DELETE', guardian_ack: guardianAck } }),
-    onSuccess: () => { toast({ title: t('admin.patients.patient_deleted'), status: 'success' }); setHard(null); setHardText(''); setGuardianAck(false); refresh(); },
-    onError: (error) => toast({ title: t('admin.patients.cannot_delete_patient'), body: axiosMessage(error), status: 'danger' }),
+  const confirmHardDelete = (id: string) => hardMutation.mutate({ id, guardianAck }, {
+    onSuccess: () => { setHard(null); setHardText(''); setGuardianAck(false); },
   });
 
   const rows = list.data?.data ?? [];
@@ -290,7 +252,7 @@ export function PatientsPage() {
         />
       ) : null}
 
-      <AddPatientModal open={addOpen} onClose={() => setAddOpen(false)} onCreated={refresh} />
+      <AddPatientModal open={addOpen} onClose={() => setAddOpen(false)} />
 
       <ConfirmModal
         title={t('admin.patients.unlink_patient')}
@@ -299,7 +261,7 @@ export function PatientsPage() {
         open={unlink !== null}
         locked={unlinkMutation.isPending}
         onClose={() => setUnlink(null)}
-        onConfirm={() => unlink?.id && unlinkMutation.mutate(unlink.id)}
+        onConfirm={() => unlink?.id && confirmUnlink(unlink.id)}
         confirmLabel={t('admin.patients.unlink')}
         busy={unlinkMutation.isPending}
         busyLabel={t('admin.patients.unlinking')}
@@ -317,7 +279,7 @@ export function PatientsPage() {
         open={hard !== null}
         locked={hardMutation.isPending}
         onClose={() => setHard(null)}
-        onConfirm={() => hard?.id && hardMutation.mutate(hard.id)}
+        onConfirm={() => hard?.id && confirmHardDelete(hard.id)}
         confirmLabel={t('admin.patients.delete_account')}
         busy={hardMutation.isPending}
         busyLabel={t('admin.patients.deleting')}
@@ -339,7 +301,7 @@ export function PatientsPage() {
   );
 }
 
-function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: () => void }) {
+function AddPatientModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [phone, setPhone] = useState('');
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
@@ -349,28 +311,20 @@ function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose:
   const [therapistQuery, setTherapistQuery] = useState('');
   const [therapistId, setTherapistId] = useState('');
   const [existingId, setExistingId] = useState('');
-  const [results, setResults] = useState<Array<{ id: string; name: string; phone: string | null; email: string | null }>>([]);
+  const [results, setResults] = useState<AdminPatientSearchResult['results']>([]);
   const [state, setState] = useState<'idle' | 'results' | 'notfound'>('idle');
 
-  const suggestions = useQuery({
-    queryKey: ['admin', 'patient-therapists', therapistQuery],
-    enabled: open && therapistQuery.trim().length > 1,
-    queryFn: async () => (await api.get<{ data: Array<{ id: string; name: string; type: string | null }> }>('/admin/patients/therapists', { params: { q: therapistQuery } })).data.data,
-  });
+  const suggestions = useAdminPatientTherapists(therapistQuery, open);
+  const search = useSearchPatientsForCreate();
+  const create = useCreateAdminPatient();
+  const errors = create.fieldErrors;
 
-  const search = useMutation({
-    mutationFn: async () => (await api.post<{ data: { state: 'results' | 'notfound'; results: Array<{ id: string; name: string; phone: string | null; email: string | null }> } }>('/admin/patients/search', { phone, first_name: first, last_name: last, date_of_birth: dob, email })).data.data,
+  const runSearch = () => search.mutate({ phone, first_name: first, last_name: last, date_of_birth: dob, email }, {
     onSuccess: (data) => { setState(data.state); setResults(data.results); setExistingId(''); },
-    onError: (error) => toast({ title: t('admin.patients.search_failed'), body: axiosMessage(error), status: 'danger' }),
   });
-
-  const create = useMutation({
-    mutationFn: async () => api.post('/admin/patients', {
-      first_name: first, last_name: last, date_of_birth: dob, gender, email, phone, therapist_id: therapistId, existing_user_id: existingId || null, is_clinic_patient: true, is_private_patient: false,
-    }),
-    onSuccess: () => { toast({ title: t('admin.patients.patient_created'), status: 'success' }); onClose(); onCreated(); },
-    onError: (error) => toast({ title: t('admin.patients.could_not_create_patient'), body: axiosMessage(error), status: 'danger' }),
-  });
+  const runCreate = () => create.mutate({
+    first_name: first, last_name: last, date_of_birth: dob, gender, email, phone, therapist_id: therapistId, existing_user_id: existingId || null, is_clinic_patient: true, is_private_patient: false,
+  }, { onSuccess: onClose });
 
   const busy = search.isPending || create.isPending;
   const submitLabel = state === 'idle' ? 'Search' : existingId ? 'Link patient' : 'Create patient';
@@ -390,23 +344,23 @@ function AddPatientModal({ open, onClose, onCreated }: { open: boolean; onClose:
       onClose={onClose}
       onSubmit={() => {
         if (!canSubmit) return;
-        if (state === 'idle') search.mutate();
-        else create.mutate();
+        if (state === 'idle') runSearch();
+        else runCreate();
       }}
     >
       <div className="flex flex-col gap-3">
-        <Field id="add-phone" label={t('admin.patients.phone')}><Input id="add-phone" value={phone} onChange={(event) => setPhone(event.target.value)} /></Field>
-        <Field id="add-first" label={t('admin.patients.first_name')}><Input id="add-first" value={first} onChange={(event) => setFirst(event.target.value)} /></Field>
-        <Field id="add-last" label={t('admin.patients.last_name')}><Input id="add-last" value={last} onChange={(event) => setLast(event.target.value)} /></Field>
-        <Field id="add-dob" label={t('admin.patients.date_of_birth')}><DatePicker id="add-dob" value={dob} onChange={(value) => setDob(value)} /></Field>
-        <Field id="add-email" label={t('admin.patients.email')}><Input id="add-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></Field>
-        <Field id="add-gender" label={t('admin.patients.gender')}>
+        <Field id="add-phone" label={t('admin.patients.phone')} error={errors.phone}><Input id="add-phone" value={phone} onChange={(event) => setPhone(event.target.value)} /></Field>
+        <Field id="add-first" label={t('admin.patients.first_name')} error={errors.first_name}><Input id="add-first" value={first} onChange={(event) => setFirst(event.target.value)} /></Field>
+        <Field id="add-last" label={t('admin.patients.last_name')} error={errors.last_name}><Input id="add-last" value={last} onChange={(event) => setLast(event.target.value)} /></Field>
+        <Field id="add-dob" label={t('admin.patients.date_of_birth')} error={errors.date_of_birth}><DatePicker id="add-dob" value={dob} onChange={(value) => setDob(value)} /></Field>
+        <Field id="add-email" label={t('admin.patients.email')} error={errors.email}><Input id="add-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></Field>
+        <Field id="add-gender" label={t('admin.patients.gender')} error={errors.gender}>
           <Select id="add-gender" value={gender} onChange={(event) => setGender(event.target.value)}>
             <option value="male">{t('admin.patients.male')}</option>
             <option value="female">{t('admin.patients.female')}</option>
           </Select>
         </Field>
-        <Field id="add-therapist" label={t('admin.patients.therapist')}>
+        <Field id="add-therapist" label={t('admin.patients.therapist')} error={errors.therapist_id}>
           <Input id="add-therapist" value={therapistQuery} onChange={(event) => { setTherapistQuery(event.target.value); setTherapistId(''); }} placeholder={t('admin.patients.search_by_name')} />
         </Field>
         {suggestions.isError && suggestions.data === undefined && therapistId === '' ? (

@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Icon, XIcon } from '@/components/common/icons';
-import { isAxiosError } from 'axios';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
 import { RadioGroup } from '@/components/common/RadioGroup';
@@ -13,10 +11,13 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { ErrorState } from '@/components/common/ErrorState';
 import { SettingsSection } from '@/components/common/SettingsSection';
-import { api } from '../../lib/api/client';
-import { axiosFieldErrors } from '../../lib/api/errors';
-import { queryKeys } from '../../lib/api/queryKeys';
-import { toast } from '../../lib/toast/toast';
+import {
+  useBroadcastPlans,
+  useBroadcastPreview,
+  useBroadcastUsers,
+  useSendBroadcast,
+  type BroadcastAudience,
+} from '../../lib/api/admin/broadcast';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
 import { t } from '@/lib/i18n/t';
 
@@ -24,10 +25,8 @@ import { t } from '@/lib/i18n/t';
  * Admin broadcast notification modal. Specific-user sends go out immediately. Every other audience opens the confirm modal first.
  */
 
-type Audience = 'all_users' | 'all_therapists' | 'therapists_by_plan' | 'all_patients' | 'specific_user';
+type Audience = BroadcastAudience;
 
-type Plan = { id: string; name: string };
-type Suggestion = { id: string; name: string; role: string; phone_display: string; email: string | null };
 type SelectedUser = { id: string; name: string; role: string };
 
 const AUDIENCES: { value: Audience; label: string }[] = [
@@ -41,7 +40,6 @@ const AUDIENCES: { value: Audience; label: string }[] = [
 const EMPTY_ERRORS: Record<string, string> = {};
 
 export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const queryClient = useQueryClient();
   const [audience, setAudience] = useState<Audience>('all_users');
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
@@ -49,73 +47,19 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selected, setSelected] = useState<SelectedUser[]>([]);
-  const [errors, setErrors] = useState<Record<string, string>>(EMPTY_ERRORS);
+  const [localErrors, setLocalErrors] = useState<Record<string, string>>(EMPTY_ERRORS);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const plans = useQuery({
-    queryKey: queryKeys.admin.broadcastPlans,
-    enabled: open,
-    queryFn: async () => (await api.get<{ data: { plans: Plan[] } }>('/admin/notifications/broadcast')).data.data.plans,
-  });
-
+  const plans = useBroadcastPlans(open);
   const userIds = selected.map((user) => user.id);
+  const preview = useBroadcastPreview(audience, planId, userIds, open);
+  const suggestions = useBroadcastUsers(debouncedSearch, userIds, open && audience === 'specific_user');
+  const send = useSendBroadcast();
+  const errors = { ...send.fieldErrors, ...localErrors };
 
-  const preview = useQuery({
-    queryKey: queryKeys.admin.broadcastPreview(audience, planId, userIds),
-    enabled: open,
-    queryFn: async () =>
-      (
-        await api.post<{ data: { count: number } }>('/admin/notifications/broadcast/preview', {
-          audience,
-          plan_id: planId || null,
-          user_ids: userIds,
-        })
-      ).data.data.count,
-  });
-
-  const suggestions = useQuery({
-    queryKey: queryKeys.admin.broadcastUsers(debouncedSearch, userIds),
-    enabled: open && audience === 'specific_user' && debouncedSearch.trim() !== '',
-    queryFn: async () =>
-      (
-        await api.get<{ data: Suggestion[] }>('/admin/notifications/broadcast/users', {
-          params: { q: debouncedSearch, exclude: userIds },
-        })
-      ).data.data,
-  });
-
-  const send = useMutation({
-    mutationFn: async () =>
-      (
-        await api.post<{ data: { recipient_count: number } }>('/admin/notifications/broadcast', {
-          audience,
-          title: title.trim(),
-          message: message.trim(),
-          plan_id: audience === 'therapists_by_plan' ? planId : null,
-          user_ids: audience === 'specific_user' ? userIds : [],
-        })
-      ).data.data.recipient_count,
-    onSuccess: (count) => {
-      toast({
-        title: t('admin.broadcast_modal.broadcast_queued'),
-        body: count === 1 ? t('admin.broadcast_modal.sending_to_1_recipient') : t('admin.broadcast_modal.sending_to_count_recipients', { count }),
-        status: 'success',
-      });
-      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      reset();
-      onClose();
-    },
-    onError: (error) => {
-      const fields = axiosFieldErrors(error);
-      if (Object.keys(fields).length > 0) {
-        setErrors(fields);
-        setConfirmOpen(false);
-        toast({ title: t('admin.broadcast_modal.please_fix_the_highlighted_fields'), status: 'danger' });
-        return;
-      }
-      const body = isAxiosError(error) ? String(error.response?.data?.message ?? 'Broadcast failed') : 'Broadcast failed';
-      toast({ title: t('admin.broadcast_modal.broadcast_failed'), body, status: 'danger' });
-    },
+  const sendNow = () => send.mutate({ audience, title, message, planId, userIds }, {
+    onSuccess: () => { reset(); onClose(); },
+    onError: () => setConfirmOpen(false),
   });
 
   useEffect(() => {
@@ -131,7 +75,8 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
     setSearch('');
     setDebouncedSearch('');
     setSelected([]);
-    setErrors(EMPTY_ERRORS);
+    setLocalErrors(EMPTY_ERRORS);
+    send.reset();
     setConfirmOpen(false);
   };
 
@@ -143,7 +88,8 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
 
   const changeAudience = (next: Audience) => {
     setAudience(next);
-    setErrors(EMPTY_ERRORS);
+    setLocalErrors(EMPTY_ERRORS);
+    send.reset();
     if (next !== 'specific_user') {
       setSearch('');
       setDebouncedSearch('');
@@ -158,10 +104,11 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
     if (message.trim() === '') next.message = 'Enter a message.';
     if (audience === 'specific_user' && selected.length === 0) next.user_ids = 'Select at least one user.';
     if (audience === 'therapists_by_plan' && planId === '') next.plan_id = 'Select a subscription plan.';
-    setErrors(next);
+    setLocalErrors(next);
+    send.reset();
     if (Object.keys(next).length > 0) return;
     if (audience === 'specific_user') {
-      send.mutate();
+      sendNow();
       return;
     }
     setConfirmOpen(true);
@@ -304,7 +251,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
         onClose={() => {
           if (!send.isPending) setConfirmOpen(false);
         }}
-        onConfirm={() => send.mutate()}
+        onConfirm={sendNow}
         confirmLabel={t('admin.broadcast_modal.send_broadcast_2')}
         busy={send.isPending}
         busyLabel={t('admin.broadcast_modal.sending')}

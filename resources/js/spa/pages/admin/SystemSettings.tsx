@@ -1,9 +1,6 @@
-import { axiosFieldErrors } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { isAxiosError } from 'axios';
 import { EyeIcon, EyeOffIcon, Icon } from '@/components/common/icons';
-import { useMutation, useQuery } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
@@ -15,31 +12,22 @@ import { Button } from '@/components/common/Button';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { SettingsSection } from '@/components/common/SettingsSection';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import {
+  useChangeAdminPassword,
+  useDownloadDatabaseBackup,
+  useSaveActivationLimits,
+  useSaveAdminProfile,
+  useSaveGeneralSettings,
+  useSaveNotificationSettings,
+  useSystemSettings,
+  type GeneralSettings,
+  type NotificationSettings,
+} from '../../lib/api/admin/systemSettings';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
-import type { PhoneCountryOption } from '../../lib/phone';
 import { t } from '@/lib/i18n/t';
 
-type GeneralForm = {
-  maintenance_mode: boolean;
-  plans_purchase_enabled: boolean;
-  waiting_list_enabled: boolean;
-  whatsapp_reminders_enabled: boolean;
-};
-
-type NotificationsForm = { payment_reminder: boolean; expiry_reminders: boolean };
-
-type SettingsPayload = {
-  data: {
-    formGeneral: GeneralForm;
-    formNotifications: NotificationsForm;
-    formActivationLimits: { activation_sends_per_therapist_per_hour: number; activation_sends_per_patient_per_15min: number };
-    formProfile: { email: string; phone: string };
-    phone_countries: PhoneCountryOption[];
-  };
-};
+type GeneralForm = GeneralSettings;
+type NotificationsForm = NotificationSettings;
 
 type SaveTarget = 'general' | 'notifications' | 'profile' | 'activation';
 
@@ -56,10 +44,7 @@ const SECTION_LABEL: Record<SaveTarget, string> = {
 export function SystemSettingsPage() {
   usePageMeta({ title: t('admin.system_settings.settings'), breadcrumbs: [{ url: null, label: t('admin.system_settings.settings') }] });
 
-  const settings = useQuery({
-    queryKey: queryKeys.admin.settings,
-    queryFn: async () => (await api.get<SettingsPayload>('/admin/settings')).data,
-  });
+  const settings = useSystemSettings();
 
   const loaded = useRef(false);
   const [general, setGeneral] = useState<GeneralForm | null>(null);
@@ -70,7 +55,6 @@ export function SystemSettingsPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState<SaveTarget | null>(null);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
@@ -80,120 +64,30 @@ export function SystemSettingsPage() {
       return;
     }
     loaded.current = true;
-    setGeneral(settings.data.data.formGeneral);
-    setNotifications(settings.data.data.formNotifications);
-    setProfile(settings.data.data.formProfile);
-    setLimits(settings.data.data.formActivationLimits);
+    setGeneral(settings.data.formGeneral);
+    setNotifications(settings.data.formNotifications);
+    setProfile(settings.data.formProfile);
+    setLimits(settings.data.formActivationLimits);
   }, [settings.data]);
 
-  const saveGeneral = useMutation({
-    mutationFn: async () => (await api.put('/admin/settings/general', { formGeneral: general })).data as { title: string; data: { formGeneral: GeneralForm } },
-    onSuccess: (payload) => {
-      setGeneral(payload.data.formGeneral);
-      setErrors({});
-      setPending(null);
-      toast({ title: payload.title, status: 'success' });
-    },
-    onError: (error) => {
-      setErrors(axiosFieldErrors(error));
-      failureToast(error);
-      setPending(null);
-    },
-  });
-
-  const saveNotifications = useMutation({
-    mutationFn: async () => (await api.put('/admin/settings/notifications', { formNotifications: notifications })).data as { title: string; data: NotificationsForm },
-    onSuccess: (payload) => {
-      setNotifications(payload.data);
-      setErrors({});
-      setPending(null);
-      toast({ title: payload.title, status: 'success' });
-    },
-    onError: (error) => {
-      setErrors(axiosFieldErrors(error));
-      failureToast(error);
-      setPending(null);
-    },
-  });
-
-  const saveProfile = useMutation({
-    mutationFn: async () => (await api.put('/admin/settings/profile', { formProfile: profile })).data as { title: string; data: { formProfile: { email: string; phone: string } } },
-    onSuccess: (payload) => {
-      setProfile(payload.data.formProfile);
-      setErrors({});
-      setPending(null);
-      toast({ title: payload.title, status: 'success' });
-    },
-    onError: (error) => {
-      setErrors(axiosFieldErrors(error));
-      failureToast(error);
-      setPending(null);
-    },
-  });
-
-  const saveLimits = useMutation({
-    mutationFn: async () => (await api.put('/admin/settings/activation-limits', { formActivationLimits: limits })).data as { title: string; data: { formActivationLimits: typeof limits } },
-    onSuccess: (payload) => {
-      setLimits(payload.data.formActivationLimits);
-      setErrors({});
-      setPending(null);
-      toast({ title: payload.title, status: 'success' });
-    },
-    onError: (error) => {
-      setErrors(axiosFieldErrors(error));
-      failureToast(error);
-      setPending(null);
-    },
-  });
-
-  const savePassword = useMutation({
-    mutationFn: async () => (await api.put('/admin/settings/password', { formPassword: { password, confirm_password: confirmPassword } })).data as { title: string; body?: string },
-    onSuccess: (payload) => {
-      setPassword('');
-      setConfirmPassword('');
-      setErrors({});
-      setPasswordOpen(false);
-      toast({ title: payload.title, body: payload.body, status: 'success' });
-    },
-    onError: (error) => {
-      setErrors(axiosFieldErrors(error));
-      failureToast(error);
-      setPasswordOpen(false);
-    },
-  });
-
-  const backup = useMutation({
-    mutationFn: async () => api.post('/admin/settings/database-backup', {}, { responseType: 'blob' }),
-    onSuccess: (response) => {
-      const header = response.headers['content-disposition'] as string | undefined;
-      const match = header?.match(/filename="?([^"]+)"?/);
-      const filename = match?.[1] ?? 'theralink-backup-manual.sql.gz.gpg';
-      const url = URL.createObjectURL(response.data as Blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      link.click();
-      URL.revokeObjectURL(url);
-      setBackupOpen(false);
-    },
-    onError: async (error) => {
-      setBackupOpen(false);
-      if (isAxiosError(error) && error.response?.data instanceof Blob) {
-        try {
-          const payload = JSON.parse(await error.response.data.text()) as { title?: string; body?: string };
-          toast({ title: payload.title || t('admin.system_settings.database_backup_failed'), body: payload.body, status: 'danger' });
-          return;
-        } catch {
-          // Fall through to the generic toast.
-        }
-      }
-      toast({ title: t('admin.system_settings.database_backup_failed'), body: t('admin.system_settings.something_went_wrong_while_generating_the_backup_please'), status: 'danger' });
-    },
-  });
+  const saveGeneral = useSaveGeneralSettings();
+  const saveNotifications = useSaveNotificationSettings();
+  const saveProfile = useSaveAdminProfile();
+  const saveLimits = useSaveActivationLimits();
+  const savePassword = useChangeAdminPassword();
+  const backup = useDownloadDatabaseBackup();
+  const errors = {
+    ...saveGeneral.fieldErrors,
+    ...saveNotifications.fieldErrors,
+    ...saveProfile.fieldErrors,
+    ...saveLimits.fieldErrors,
+    ...savePassword.fieldErrors,
+  };
+  const done = { onSettled: () => setPending(null) };
 
   const saving = saveGeneral.isPending || saveNotifications.isPending || saveProfile.isPending || saveLimits.isPending;
   const loading = settings.isPending || general === null || notifications === null;
-  const countries = settings.data?.data.phone_countries ?? [];
+  const countries = settings.data?.phone_countries ?? [];
 
   const requestSave = (event: FormEvent<HTMLFormElement>, target: SaveTarget) => {
     event.preventDefault();
@@ -204,14 +98,14 @@ export function SystemSettingsPage() {
   };
 
   const confirmSave = () => {
-    if (pending === 'general') {
-      saveGeneral.mutate();
-    } else if (pending === 'notifications') {
-      saveNotifications.mutate();
+    if (pending === 'general' && general !== null) {
+      saveGeneral.mutate(general, { ...done, onSuccess: setGeneral });
+    } else if (pending === 'notifications' && notifications !== null) {
+      saveNotifications.mutate(notifications, { ...done, onSuccess: setNotifications });
     } else if (pending === 'profile') {
-      saveProfile.mutate();
+      saveProfile.mutate(profile, { ...done, onSuccess: setProfile });
     } else if (pending === 'activation') {
-      saveLimits.mutate();
+      saveLimits.mutate(limits, { ...done, onSuccess: setLimits });
     }
   };
 
@@ -327,7 +221,10 @@ export function SystemSettingsPage() {
         open={passwordOpen}
         locked={savePassword.isPending}
         onClose={() => { if (!savePassword.isPending) setPasswordOpen(false); }}
-        onConfirm={() => savePassword.mutate()}
+        onConfirm={() => savePassword.mutate({ password, confirm_password: confirmPassword }, {
+          onSuccess: () => { setPassword(''); setConfirmPassword(''); },
+          onSettled: () => setPasswordOpen(false),
+        })}
         confirmLabel={t('admin.system_settings.confirm_change')}
         busy={savePassword.isPending}
         busyLabel={t('admin.system_settings.changing')}
@@ -343,7 +240,7 @@ export function SystemSettingsPage() {
         open={backupOpen}
         locked={backup.isPending}
         onClose={() => { if (!backup.isPending) setBackupOpen(false); }}
-        onConfirm={() => backup.mutate()}
+        onConfirm={() => backup.mutate(undefined, { onSettled: () => setBackupOpen(false) })}
         confirmLabel={t('admin.system_settings.download_backup')}
         busy={backup.isPending}
         busyLabel={t('admin.system_settings.preparing')}
@@ -369,22 +266,4 @@ function PasswordField({ id, label, value, shown, error, onChange, onToggle }: {
       </span>
     </Field>
   );
-}
-
-function failureToast(error: unknown): void {
-  if (!isAxiosError(error)) {
-    toast({ title: t('admin.system_settings.save_failed'), body: t('admin.system_settings.something_went_wrong_while_saving_please_try_again'), status: 'danger' });
-    return;
-  }
-  if (error.response?.status === 422) {
-    const messages = Object.values(axiosFieldErrors(error)).slice(0, 4);
-    toast({ title: t('admin.system_settings.please_fix_the_invalid_fields'), body: messages.join('\n') || null, status: 'danger' });
-    return;
-  }
-  const data = error.response?.data as { title?: string; body?: string } | undefined;
-  toast({
-    title: data?.title || t('admin.system_settings.save_failed'),
-    body: data?.body || t('admin.system_settings.something_went_wrong_while_saving_please_try_again'),
-    status: 'danger',
-  });
 }

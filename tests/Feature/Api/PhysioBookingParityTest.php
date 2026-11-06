@@ -87,6 +87,7 @@ it('previews what a block runs into without saving it', function (): void {
         ->assertOk()
         ->assertJsonCount(1, 'data.requests')
         ->assertJsonPath('data.appointments', [])
+        ->assertJsonStructure(['data' => ['appointments', 'requests' => ['*' => ['id', 'date', 'time', 'patient']]]])
         ->json('data.requests.0.id');
 
     expect(EncryptedId::decode((string) $id))->toBe((int) $request->id)
@@ -101,7 +102,7 @@ it('adds the block and rejects its waiting requests together', function (): void
     $this->actingAs($therapist)->postJson('/api/physio/settings/booking/blocks/reject-all', [
         'kind' => 'full_day',
         'start_date' => $request->date->toDateString(),
-    ])->assertCreated()->assertJsonPath('rejected', 1);
+    ])->assertCreated()->assertJsonPath('data.rejected', 1);
 
     expect(BookingBlock::query()->where('therapist_id', $therapist->id)->count())->toBe(1)
         ->and($request->fresh()->status)->toBe(BookingRequestStatus::Rejected);
@@ -112,6 +113,9 @@ it('rejects a client that is not a therapist on the block routes', function (): 
 
     $this->actingAs($patientUser)->postJson('/api/physio/settings/booking/blocks/preview', ['kind' => 'full_day', 'start_date' => '2026-11-04'])
         ->assertForbidden();
+    $this->postJson('/api/physio/settings/booking/blocks/reject-all', ['kind' => 'full_day', 'start_date' => '2026-11-04'])
+        ->assertForbidden();
+    $this->getJson('/api/physio/settings/booking')->assertForbidden();
 });
 
 it('sends the page status and monthly line on the booking tab', function (): void {
@@ -121,5 +125,42 @@ it('sends the page status and monthly line on the booking tab', function (): voi
         ->assertOk()
         ->assertJsonPath('data.page_status.state', 'live')
         ->assertJsonPath('data.page_status.tone', 'success')
-        ->assertJsonStructure(['data' => ['page_status' => ['state', 'tone', 'text', 'link_label', 'month_line']]]);
+        ->assertJsonStructure(['data' => [
+            'form' => [
+                'enabled', 'new_duration_min', 'returning_duration_min', 'buffer_min', 'min_notice_hours',
+                'horizon_days', 'cancel_cutoff_hours', 'max_upcoming_per_phone', 'notify_email',
+            ],
+            'link' => ['url', 'display'],
+            'locations' => ['*' => ['id', 'name', 'address', 'offered', 'capacity']],
+            'hours',
+            'blocks',
+            'page_status' => ['state', 'tone', 'text', 'link_label', 'month_line'],
+        ]]);
+});
+
+it('adds and removes time off, resets the link and rejects a bad settings form', function (): void {
+    [$therapist] = acceptSetUp();
+    $date = now()->addDays(10)->toDateString();
+
+    $this->actingAs($therapist)->putJson('/api/physio/settings/booking', ['locations' => [], 'hours' => []])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['form']);
+
+    $this->postJson('/api/physio/settings/booking/blocks', ['start_date' => $date])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['kind']);
+
+    $id = $this->postJson('/api/physio/settings/booking/blocks', ['kind' => 'full_day', 'start_date' => $date, 'label' => 'Holiday'])
+        ->assertCreated()
+        ->assertJsonPath('data.blocks.0.label', 'Holiday')
+        ->assertJsonStructure(['data' => ['blocks' => ['*' => ['id', 'label', 'start_date', 'end_date', 'start_time', 'end_time']]]])
+        ->json('data.blocks.0.id');
+
+    $this->deleteJson('/api/physio/settings/booking/blocks/'.$id)
+        ->assertOk()
+        ->assertJsonPath('data.blocks', []);
+
+    $this->postJson('/api/physio/settings/booking/link/reset')
+        ->assertOk()
+        ->assertJsonStructure(['data' => ['url', 'display']]);
 });

@@ -237,6 +237,8 @@ return [
         'remove_name_from_your_library' => 'Remove :name from your library.',
         'delete_exercise_2' => 'Delete exercise',
         'deleting' => 'Deleting…',
+        'name_removed_from_library' => 'تمت إزالة :name من مكتبتك.',
+        'could_not_delete_exercise' => 'تعذّر حذف التمرين',
     ],
     'exercise_form' => [
         'attachments' => 'Attachments',
@@ -1122,6 +1124,7 @@ return [
         'saving' => 'Saving…',
         'the_current_link_will_stop_working' => 'The current link will stop working.',
         'resetting' => 'Resetting…',
+        'could_not_reset_the_booking_link' => 'تعذّرت إعادة تعيين رابط الحجز',
     ],
     'settings_categories_tab' => [
         'categories' => 'Categories',
@@ -1153,6 +1156,8 @@ return [
         'edit_category' => 'Edit category',
         'saving' => 'Saving…',
         'deleting' => 'Deleting…',
+        'could_not_save_the_category' => 'تعذّر حفظ الفئة',
+        'could_not_delete_the_category' => 'تعذّر حذف الفئة',
     ],
     'settings_exercises_tab' => [
         'exercise_library' => 'Exercise library',
@@ -1203,6 +1208,8 @@ return [
         'this_only_works_when_the_location_is_safe' => 'This only works when the location is safe to remove.',
         'delete_location_2' => 'Delete location',
         'deleting' => 'Deleting…',
+        'could_not_save_the_location' => 'تعذّر حفظ الموقع',
+        'could_not_update_the_default_location' => 'تعذّر تحديث الموقع الافتراضي',
     ],
     'settings_practice_tab' => [
         'currency' => 'Currency',
@@ -1228,6 +1235,8 @@ return [
         'currency_saved' => 'Currency saved',
         'practice_time_zone_saved' => 'Practice time zone saved',
         'saving' => 'Saving…',
+        'could_not_save_the_currency' => 'تعذّر حفظ العملة',
+        'could_not_save_the_time_zone' => 'تعذّر حفظ المنطقة الزمنية',
     ],
     'settings_profile_tab' => [
         'profile' => 'Profile',
@@ -1258,6 +1267,7 @@ return [
         'saving' => 'Saving…',
         'change_photo' => 'Change photo',
         'upload_photo' => 'Upload photo',
+        'could_not_save_the_profile' => 'تعذّر حفظ الملف الشخصي',
     ],
     'settings_reminders_tab' => [
         'whatsapp_reminders' => 'WhatsApp reminders',
@@ -1270,6 +1280,7 @@ return [
         'save' => 'Save',
         'reminder_settings_saved' => 'Reminder settings saved',
         'saving' => 'Saving…',
+        'could_not_save_reminder_settings' => 'تعذّر حفظ إعدادات التذكير',
     ],
     'settings_security_tab' => [
         'change_password' => 'Change password',
@@ -1292,6 +1303,7 @@ return [
         'length_active_value_sign_out_devices_you_no' => ':length active :value — sign out devices you no longer use.',
         'browsers_and_devices_currently_signed_in_to_your' => 'Browsers and devices currently signed in to your account.',
         'signing_out' => 'Signing out…',
+        'could_not_change_the_password' => 'تعذّر تغيير كلمة المرور',
     ],
     'settings_fields' => [
 
