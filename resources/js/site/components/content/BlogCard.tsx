@@ -23,7 +23,7 @@ export function BlogCard({ post }: { post: BlogCardPost }) {
         <div className="grid gap-2">
           {post.category ? <span className="text-label font-semibold uppercase tracking-wide text-primary">{post.category}</span> : null}
           <h3 className="text-lg font-semibold">{post.title}</h3>
-          <p className="text-control text-muted-foreground">{post.excerpt}</p>
+          <p className="text-sm text-muted-foreground">{post.excerpt}</p>
           <span className="flex gap-2 text-label text-muted-foreground">
             <time dateTime={post.published.iso}>{post.published.label}</time>
             <span aria-hidden="true">·</span>

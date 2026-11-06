@@ -27,7 +27,7 @@ const MODAL_BODY = [
   '[&_form]:flex [&_form]:min-w-0 [&_form]:flex-col [&_form]:gap-4',
   '[&_fieldset:not(.contents)]:m-0 [&_fieldset:not(.contents)]:flex [&_fieldset:not(.contents)]:min-w-0 [&_fieldset:not(.contents)]:flex-col [&_fieldset:not(.contents)]:gap-4 [&_fieldset:not(.contents)]:border-0 [&_fieldset:not(.contents)]:p-0',
   '[&_label:not([class])]:flex [&_label:not([class])]:flex-col [&_label:not([class])]:gap-1.5 [&_label:not([class])]:text-label [&_label:not([class])]:font-medium',
-  '[&_table]:w-full [&_table]:border-collapse [&_table]:text-control',
+  '[&_table]:w-full [&_table]:border-collapse [&_table]:text-sm',
   '[&_:is(th,td)]:border-b [&_:is(th,td)]:px-0 [&_:is(th,td)]:py-3 [&_:is(th,td)]:text-start [&_:is(th,td)]:align-top',
   '[&_th]:w-32 [&_th]:text-label [&_th]:font-medium [&_th]:text-muted-foreground',
 ].join(' ');
@@ -175,10 +175,10 @@ export function FormModal({
               </div>
               {hasHelp ? (
                 <div id={helpId} role="region" aria-label={t('kit.form_guidance')} hidden={!helpOpen}>
-                  <p className="mt-1 text-control text-muted-foreground">{titleHelp}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{titleHelp}</p>
                 </div>
               ) : (
-                hasSubtitle && <DialogDescription className="mt-1 text-control">{subtitle}</DialogDescription>
+                hasSubtitle && <DialogDescription className="mt-1 text-sm">{subtitle}</DialogDescription>
               )}
             </div>
             <div className="flex items-center gap-2">

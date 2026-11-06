@@ -16,6 +16,12 @@
     --border: var(--dark-line);
     --input: var(--dark-line);
     --muted-foreground: var(--dark-muted);
+    --destructive: var(--dark-destructive);
+    --destructive-foreground: var(--dark-page);
+    --success: var(--dark-success);
+    --success-foreground: var(--dark-page);
+    --warning: var(--dark-warning);
+    --warning-foreground: var(--dark-page);
     --sidebar: var(--dark-rail);
     --sidebar-border: var(--dark-rail-line);
     --sidebar-foreground: var(--dark-text);

@@ -69,7 +69,7 @@ export function AuthFrame({
         </div>
       </Card>
       {footer !== undefined && footer !== null && footer !== false ? (
-        <div className="w-full text-center text-control text-muted-foreground">{footer}</div>
+        <div className="w-full text-center text-sm text-muted-foreground">{footer}</div>
       ) : null}
     </div>
   );

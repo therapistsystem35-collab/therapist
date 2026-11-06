@@ -5,7 +5,7 @@ export function Subsection({ title, actions, children }: { title: ReactNode; act
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-control font-semibold text-foreground">{title}</h3>
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
         {actions}
       </div>
       {children}

@@ -15,7 +15,7 @@ export function Toaster() {
       toastOptions={{
         classNames: {
           toast: 'shadow-overlay!',
-          title: cn('text-control font-semibold'),
+          title: cn('text-sm font-semibold'),
           description: cn('text-label text-muted-foreground!'),
           success: 'border-success!',
           error: 'border-destructive!',

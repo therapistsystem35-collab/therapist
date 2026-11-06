@@ -5,8 +5,10 @@ import { extendTailwindMerge } from 'tailwind-merge';
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ['control', 'label', 'error'],
+      text: ['label', 'error', 'page-title', 'section-title'],
       shadow: ['card', 'overlay', 'focus'],
+      spacing: ['page-gutter'],
+      container: ['content'],
     },
   },
 });

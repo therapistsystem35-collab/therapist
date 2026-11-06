@@ -249,7 +249,7 @@ function InfoBlock({ icon, title, children }: { icon: Parameters<typeof Icon>[0]
         <Icon icon={icon} size="sm" />
       </span>
       <div className="min-w-0">
-        <h3 className="m-0 mb-1 text-control font-bold text-foreground">{title}</h3>
+        <h3 className="m-0 mb-1 text-sm font-bold text-foreground">{title}</h3>
         {children}
       </div>
     </div>
@@ -267,13 +267,13 @@ export function ContactAside({ email }: { email: string }) {
         <h2 id="contact-details-heading" className="m-0 text-[1.05rem] font-bold leading-tight tracking-[-0.02em] text-primary">{t('marketing.contact.aside_heading')}</h2>
       </div>
       <InfoBlock icon={MailIcon} title={t('marketing.contact.aside_email_title')}>
-        <a href={`mailto:${email}`} className="text-control font-semibold text-primary"><span dir="ltr">{email}</span></a>
+        <a href={`mailto:${email}`} className="text-sm font-semibold text-primary"><span dir="ltr">{email}</span></a>
       </InfoBlock>
       <InfoBlock icon={UserPlusIcon} title={t('marketing.contact.aside_access_title')}>
-        <p className="m-0 text-control leading-normal text-muted-foreground">{t('marketing.contact.aside_access_copy')}</p>
+        <p className="m-0 text-sm leading-normal text-muted-foreground">{t('marketing.contact.aside_access_copy')}</p>
       </InfoBlock>
       <InfoBlock icon={ClockIcon} title={t('marketing.contact.aside_response_title')}>
-        <p className="m-0 text-control leading-normal text-muted-foreground">{t('marketing.contact.aside_response_copy')}</p>
+        <p className="m-0 text-sm leading-normal text-muted-foreground">{t('marketing.contact.aside_response_copy')}</p>
       </InfoBlock>
     </aside>
   );

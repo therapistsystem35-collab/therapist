@@ -19,7 +19,7 @@ export function FeatureGrid({ items, columns = 3 }: { items: FeatureItem[]; colu
             </span>
           ) : null}
           <h3 className="text-lg font-semibold">{item.title}</h3>
-          <p className="text-control text-muted-foreground">{item.copy}</p>
+          <p className="text-sm text-muted-foreground">{item.copy}</p>
         </li>
       ))}
     </ul>

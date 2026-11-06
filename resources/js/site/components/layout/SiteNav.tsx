@@ -24,7 +24,7 @@ function NavLinks({ links, current, onNavigate }: Pick<SiteChrome, 'links' | 'cu
             href={href}
             aria-current={current === page ? 'page' : undefined}
             onClick={onNavigate}
-            className="rounded-md px-3 py-2 text-control font-medium text-foreground hover:bg-accent aria-[current=page]:text-primary"
+            className="rounded-md px-3 py-2 text-sm font-medium text-foreground hover:bg-accent aria-[current=page]:text-primary"
           >
             {t(`site.nav.${page}`)}
           </a>

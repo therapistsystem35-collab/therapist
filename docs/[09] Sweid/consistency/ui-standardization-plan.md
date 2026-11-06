@@ -22,7 +22,7 @@ These are defects, not style preferences. All are confirmed in the code and list
 
 - ✅ **The Appointments page does not show what is selected.** Month/Week/Day, AM/PM, appointment type and Clinic/Private all render the same whether chosen or not, because `Button` has no selected style. A therapist cannot see what they picked before saving. *Fixed in Phase 1.*
 - ✅ **11 pages with stat cards show `0` or `—` while loading,** which reads as real data. *Fixed in Phase 1.*
-- **`--success` and `--warning` fail WCAG AA** with white text (3.44:1 and 3.19:1). The contrast guard only checks `--primary`.
+- ✅ **`--success` and `--warning` fail WCAG AA** with white text (3.44:1 and 3.19:1). The contrast guard only checks `--primary`. *Fixed in Phase 2, and the guard now checks them.*
 
 ### Approach
 
@@ -30,7 +30,7 @@ These are defects, not style preferences. All are confirmed in the code and list
 |---|---|---|
 | 0 ✅ | Baseline and test harness | Almost no page had a UI test |
 | 1 ✅ | Fix defects using the existing kit | Users benefit now, and no design decisions are needed |
-| 2 | Tokens and theme | Everything else inherits from them |
+| 2 ✅ | Tokens and theme | Everything else inherits from them |
 | 3–4 | Upgrade the kit, then add the missing patterns | One change fixes many pages |
 | 5 | Shell and navigation | Shared by every panel page |
 | 6 | One pilot per page template | Proves each pattern on a small page first |
@@ -117,7 +117,7 @@ Counts are from the working tree at audit time, so treat them as measured but mo
 | 1 ✅ | **No selected state** on calendar view, AM/PM, appointment type and location. They are `variant="secondary"` with `aria-selected` or `aria-checked`, and `ui/button` has no matching style. | [AppointmentsPage.tsx](../../../resources/js/spa/pages/physio/AppointmentsPage.tsx) lines ~399, 506, 520, 524 | User can't see the current choice. Narrower than first reported: by the time of the fix, AM/PM, location and type already changed colour, and only the Month/Week/Day tabs showed nothing | Phase 1 ✅ |
 | 2 ✅ | **Failed load looked like empty data.** Mostly fixed while this audit ran: `ErrorState` now appears on 58 page modules, and `QueryErrorStateGuardTest` was added. `admin/SubscriptionPlans` and `admin/PlanDetails` did not, and both had real bugs: a failed list showed "No subscription plans yet", and any error on a plan showed "Plan not found". The guard could not see them because it only looks for a direct `useQuery(`. | Those 2 pages | Confirm whether they need one or the guard exempts them | Phase 1 ✅ |
 | 3 ✅ | **Stats show `0` or `—` while loading.** Only AiUsage (all) and Analytics (some) pass `loading` to `StatCard`. | 11 pages. The plan first said 13 of 15: patient Case, patient Home and admin Dashboard only draw their cards once the data exists, and Analytics has its own skeleton cards | Zero patients, for a moment, is a real-looking number | Phase 1 ✅ |
-| 4 | **Status colours fail AA.** White on `--success` is 3.44:1, on `--warning` 3.19:1. `text-success` and `text-warning` have the same problem as text. `Badge` uses them at `text-xs`. | `tokens.css`, `ui/badge.tsx`, `StatCard` | Hard to read, and the contrast guard doesn't catch it | Phase 2 |
+| 4 ✅ | **Status colours fail AA.** White on `--success` is 3.44:1, on `--warning` 3.19:1. `text-success` and `text-warning` have the same problem as text. `Badge` uses them at `text-xs`. | `tokens.css`, `ui/badge.tsx`, `StatCard` | Hard to read, and the contrast guard doesn't catch it | Phase 2 ✅ |
 | 5 | **Refetching is invisible.** The rules require `TableOverlay`, but no page uses it. `DataTable` only shows a skeleton when there are no rows, so changing filter or page gives no feedback. | All 29 `DataTable` pages | Looks frozen on slow connections | Phase 3 |
 | 6 ✅ | **Physio pages with no page title.** Dashboard, Analysis, Income Statement and Appointments never call `usePageMeta`. | 4 pages | Browser tab says only "TheraLink". The header crumb says "Physio", or is hidden on Appointments | Phase 1 ✅ |
 | 7 | **The patient record changes shape.** `CaseDetailPage` builds its own 3-tab row, so History, Intake and Visits disappear. The other record pages use `PatientRecordNav`. | `CaseDetailPage.tsx` | Navigation appears to break when opening a case | Phase 7 |
@@ -418,7 +418,9 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 
 **Coordination note.** The other session rewrote two files after my edits (`PatientProfilePage.tsx` and `Billing.tsx`), and one of my changes was lost each time. I reapplied both and re-verified every Phase 1 edit at the end. If a later phase edits a page the other session is migrating, check that the change is still there before relying on it.
 
-### Phase 2 — Tokens and theme
+### Phase 2 — Tokens and theme ✅
+
+**Status.** Done on 2026-11-07. See [Result](#phase-2-result) at the end of this phase.
 
 **Objective.** Make tokens complete enough that kit components stop hardcoding values.
 
@@ -429,14 +431,14 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 **Components affected.** Everything, by inheritance, including site, mail and print.
 
 **Steps.**
-1. Change `--success` and `--warning`, with separate dark values chosen by a measured contrast check. Also check `--destructive` as text on the dark page (3.7:1 today) and `--muted-foreground` on `--muted` (4.39:1, and `#667085` reaches 4.52:1).
-2. Extend the contrast guard to success, warning and destructive, on every background they appear on.
-3. Add `--text-page-title` and `--text-section-title`, avoiding the marketing `--text-title`. Use them in `PageHeader`, `DetailHeader`, `Card`, `ChartCard`, `SettingsSection`.
-4. Merge `text-control` into `text-sm`, in its own mechanical PR.
-5. Add `--page-gutter` and `--content-max`.
-6. Add dark values for chart tokens, and make `--chart-1` follow `--primary`.
-7. Move shared dark surfaces into one selector for Physio and Patient. Update the guards to match.
-8. Decide whether Patient `colored` needs a block or should be removed from the picker. Removing it changes a stored preference, so raise it first.
+1. ✅ Change `--success` and `--warning`, with separate dark values chosen by a measured contrast check. Also check `--destructive` as text on the dark page (3.7:1 today) and `--muted-foreground` on `--muted` (4.39:1, and `#667085` reaches 4.52:1).
+2. ✅ Extend the contrast guard to success, warning and destructive, on every background they appear on.
+3. ✅ Add `--text-page-title` and `--text-section-title`, avoiding the marketing `--text-title`. Use them in `PageHeader`, `DetailHeader`, `Card`, `ChartCard`, `SettingsSection`.
+4. ✅ Merge `text-control` into `text-sm`, in its own mechanical PR.
+5. ✅ Add `--page-gutter` and `--content-max`.
+6. ✅ Add dark values for chart tokens, and make `--chart-1` follow `--primary`.
+7. ✅ Move shared dark surfaces into one selector for Physio and Patient. Update the guards to match. *Already done before this phase, in `styles/dark-theme.css`.*
+8. ✅ Decide whether Patient `colored` needs a block or should be removed from the picker. Removing it changes a stored preference, so raise it first. *Decided: keep it, and it stays the same as Light.*
 
 **Depends on.** Nothing further (decision 5 is approved).
 
@@ -445,6 +447,43 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 **Expected outcome.** No kit component hardcodes a title size, and status colours pass AA.
 
 **Verification.** Tier for CSS changes, plus `npm run test:renderer` and the real-renderer group, since rendered mail and PDF change. Review each Physio and Patient theme by eye.
+
+<a id="phase-2-result"></a>
+#### Phase 2 result
+
+**What changed.**
+
+| Step | Change | Files |
+|---|---|---|
+| 1 Status colours | Light: `--success #4d7c0f`, `--warning #b45309`, `--muted-foreground #667085` (also in the Physio colored and white blocks and the critical Physio CSS). Dark (Physio and Patient): `--dark-success #84cc16`, `--dark-warning #f59e0b`, `--dark-destructive #f87171`, each with `--*-foreground: var(--dark-page)`. Badge and destructive Button fills are solid and use their `-foreground` token (`// app:` edits; the `dark:bg-*/60` fills are gone) | `palette.css`, `tokens.css`, `dark-theme.css`, `physio.css`, `documents/critical/physio-theme.css`, `ui/badge.tsx`, `ui/button.tsx` |
+| 2 Contrast guard | New test: in light, Physio colored, Physio white and dark, each status fill with its text, each status as text on `--background` and `--card`, and muted text on `--muted` and `--background`, all at 4.5:1. Dark has no fallback to `:root`, so a missing dark value fails | `DesignSystemTokenGuardTest.php` |
+| 3 Title tokens | `text-page-title` (1.25rem / 1.75rem) and `text-section-title` (1rem / 1.5rem), the same sizes as before, so nothing moves. Registered in `lib/cn.ts` so `tailwind-merge` treats them as sizes | `tokens.css`, `PageHeader`, `DetailHeader`, `Card`, `ChartCard`, `SettingsSection`, `lib/cn.ts` |
+| 4 `text-control` | Renamed to `text-sm` in 40 files across `spa/` and `site/`; the token is deleted and the guard now forbids it. `Text`'s `size` loses `control` (no caller used it) and defaults to `sm` | many; `Text.tsx`, `lib/cn.ts`, `tokens.css` |
+| 5 Layout tokens | `--page-gutter` (1rem, 1.5rem from `md`) and `--content-max` (80rem), as `px-page-gutter` and `max-w-content`. Not used yet: Phase 5 adopts them | `tokens.css`, `lib/cn.ts` |
+| 6 Charts | `--chart-1` is `var(--primary)`, so it follows the portal (`data-portal` is on `<html>`). AiUsage reads `--chart-1`; `--chart-panel-primary` is gone. A dark block sets the chart chrome: grid, ticks, tooltip, track, border, ink, muted text and the empty heat and cohort cells | `tokens.css`, `chart-palette.css`, `admin/AiUsage.tsx` |
+| 7 Shared dark block | Already done before this phase | `dark-theme.css` |
+| 8 Patient Colored | Kept, and the same as Light on purpose; noted in `patient.css`. No stored preference changes | `patient.css` |
+
+**Measured contrast (WCAG 2.x).**
+
+| Pair | Ratio |
+|---|---|
+| White on `#4d7c0f` success / `#b45309` warning / `#dc2626` destructive | 4.99 / 5.02 / 4.83 |
+| `#667085` muted text on `--muted` / on white | 4.52 / 4.97 |
+| Dark page `#0f172a` on, and as text against: `#84cc16` / `#f59e0b` / `#f87171` | 9.04 / 8.31 / 6.45 |
+| Dark muted `#94a3b8` on the dark page / raised surface | 6.96 / 5.71 |
+
+**Where the result differed from the plan.**
+- **Step 7 was already done.** `dark-theme.css` held the shared surfaces, and `PortalTokenGuardTest` already handled it.
+- **Dark status colours flip their text.** No colour gives 4.5:1 both with white text and as text on `#0f172a`: white text needs luminance at most 0.18, text on the dark page needs at least 0.21. So dark mode uses light fills with dark text. This was decided before starting. Light mode keeps white text.
+- **Destructive badges and buttons now use `--destructive-foreground`** instead of a hardcoded white. In light this is still white.
+
+**Verification.**
+- tsc clean, Oxlint 0 errors (90 warnings, the existing baseline), build and budget OK, `test:renderer` and the SPA suite green (59 files, 421 tests).
+- Full Pest in parallel, Unit and Feature: 5097 passed, 0 failed, including `tests/Feature/Mail` and `tests/Feature/Site`.
+- Real-renderer group: 77 passed. `generated/tokens.json` carries the new values, so mail now inlines the new success colour.
+- **Not done:** the human review. Nobody has looked at the new colours rendered (rule 10). Please check badges, alerts, stat-card tones and destructive buttons in Admin, Physio colored, white and dark, and Patient light and dark, plus one email with a success colour.
+- **Known limit, not fixed:** charts read their colours once with `getComputedStyle`, so a chart that is already drawn keeps the old theme's colours until it redraws (reload or navigate).
 
 ### Phase 3 — Upgrade existing kit components
 

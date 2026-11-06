@@ -8,7 +8,7 @@ export function BoxList({ children }: { children?: ReactNode }) {
 /** One bordered row. A trailing node (badge, action) sits on the right. */
 export function BoxRow({ children, trailing }: { children?: ReactNode; trailing?: ReactNode }) {
   return (
-    <li className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-control text-foreground">
+    <li className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm text-foreground">
       <span className="min-w-0">{children}</span>
       {trailing}
     </li>

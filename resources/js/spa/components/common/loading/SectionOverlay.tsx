@@ -20,7 +20,7 @@ export function SectionOverlay({ show, variant = 'spinner', message, role = 'sta
   const pulse = variant === 'pulse' ? 'animate-pulse' : '';
 
   return (
-    <div className={`absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-card/80 p-4 text-control font-semibold text-foreground backdrop-blur-[2px] ${pulse}`} role={role} aria-live="polite">
+    <div className={`absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-card/80 p-4 text-sm font-semibold text-foreground backdrop-blur-[2px] ${pulse}`} role={role} aria-live="polite">
       {variant === 'spinner' && (
         <>
           <BrandMark size="sm" />

@@ -32,7 +32,7 @@ export function DevicesRevokeConfirmModal({
       busyLabel={t('kit.modal_devices_revoke_confirm_modal.logging_out')}
       onConfirm={onConfirm}
     >
-      <p className="text-control text-foreground">{t('kit.app.common_modal_devices_revoke_confirm_modal.log_out')}<strong className="font-semibold">{pendingRevokeLabel || t('kit.modal_devices_revoke_confirm_modal.this_device')}</strong>?
+      <p className="text-sm text-foreground">{t('kit.app.common_modal_devices_revoke_confirm_modal.log_out')}<strong className="font-semibold">{pendingRevokeLabel || t('kit.modal_devices_revoke_confirm_modal.this_device')}</strong>?
       </p>
       <p className="mt-2 text-label text-muted-foreground">{t('kit.app.common_modal_devices_revoke_confirm_modal.this_immediately_ends_that_device_s_session')}</p>
     </ConfirmModal>

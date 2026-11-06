@@ -345,7 +345,7 @@ test('tokens.css defines the shadcn tokens and the theme scale without an import
         '--background:', '--foreground:', '--card:', '--popover:',
         '--primary:', '--primary-foreground:', '--secondary:', '--muted:', '--muted-foreground:',
         '--accent:', '--destructive:', '--border:', '--input:', '--ring:', '--radius:',
-        '--success: #639922;', '--warning:',
+        '--success: #4d7c0f;', '--warning: #b45309;',
     ] as $raw) {
         expect($css)->toContain($raw);
     }
@@ -364,9 +364,13 @@ test('tokens.css defines the shadcn tokens and the theme scale without an import
         ->and($css)->not->toContain('--radius-card')
         ->and($css)->not->toContain('tl-shell-content')
         ->and($css)->not->toContain('--spacing-control:')
-        ->and($css)->toContain('--text-control:')
+        ->and($css)->not->toContain('--text-control')
         ->and($css)->toContain('--text-label:')
         ->and($css)->toContain('--text-error:')
+        ->and($css)->toContain('--text-page-title:')
+        ->and($css)->toContain('--text-section-title:')
+        ->and($css)->toContain('--spacing-page-gutter: var(--page-gutter);')
+        ->and($css)->toContain('--container-content: var(--content-max);')
         ->and($css)->toContain('--shadow-card:')
         ->and($css)->toContain('--shadow-focus:')
         ->and($css)->not->toMatch('/--color-(primary|surface|border|muted|danger):\s*#/')
@@ -572,6 +576,61 @@ test('text on the primary color meets WCAG AA in every portal and theme (Q6)', f
     foreach (['patient', 'physio'] as $sheet) {
         $overrides = preg_match_all('/--primary-foreground:/', $css($sheet));
         expect($overrides)->toBe($sheet === 'physio' ? 1 : 0);
+    }
+
+    expect($failures)->toBe([]);
+});
+
+test('status and muted colors meet WCAG AA in every theme, as fills and as text', function (): void {
+    $root = dirname(__DIR__, 3).'/resources/js/spa/styles';
+    $css = fn (string $sheet): string => (string) file_get_contents("{$root}/{$sheet}.css");
+    $light = ['tokens', ':root'];
+
+    // [sheet, selector] blocks, most specific first. Dark has no fallback: it must declare every color it uses.
+    $themes = [
+        'light' => [$light],
+        'physio colored' => [['physio', '[data-portal="physio"][data-theme="colored"]'], $light],
+        'physio white' => [['physio', '[data-portal="physio"][data-theme="white"]'], $light],
+        'dark' => [['dark-theme', '[data-portal="patient"][data-theme="dark"]']],
+    ];
+
+    // [text, background]: each status fill with its own text, each status as text on the page and on a card, muted text.
+    $pairs = [];
+    foreach (['success', 'warning', 'destructive'] as $status) {
+        $pairs[] = ["--{$status}-foreground", "--{$status}"];
+        $pairs[] = ["--{$status}", '--background'];
+        $pairs[] = ["--{$status}", '--card'];
+    }
+    $pairs[] = ['--muted-foreground', '--muted'];
+    $pairs[] = ['--muted-foreground', '--background'];
+
+    $failures = [];
+    foreach ($themes as $label => $layers) {
+        $value = function (string $name) use ($layers, $css): ?string {
+            foreach ($layers as [$sheet, $selector]) {
+                $found = designSystemTokenValue($css($sheet), $selector, $name);
+                if ($found !== null) {
+                    return $found;
+                }
+            }
+
+            return null;
+        };
+
+        foreach ($pairs as [$text, $background]) {
+            $textValue = $value($text);
+            $backgroundValue = $value($background);
+            if ($textValue === null || $backgroundValue === null) {
+                $failures[] = "{$label}: {$text} or {$background} not found";
+
+                continue;
+            }
+
+            $ratio = designSystemContrast($textValue, $backgroundValue);
+            if ($ratio < 4.5) {
+                $failures[] = sprintf('%s: %s (%s) on %s (%s) is %.2f:1', $label, $text, $textValue, $background, $backgroundValue, $ratio);
+            }
+        }
     }
 
     expect($failures)->toBe([]);

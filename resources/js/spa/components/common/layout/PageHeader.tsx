@@ -22,10 +22,10 @@ export function PageHeader({ title = '', heading, subtitle, leading, meta, actio
         <div className="min-w-0">
           {breadcrumb !== undefined && <div className="mb-1">{breadcrumb}</div>}
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold text-foreground">{heading !== undefined ? heading : title}</h1>
+            <h1 className="text-page-title font-semibold text-foreground">{heading !== undefined ? heading : title}</h1>
             {meta !== undefined && <div className="flex flex-wrap items-center gap-2">{meta}</div>}
           </div>
-          {hasSubtitle && <p className="mt-1 text-control text-muted-foreground">{subtitle}</p>}
+          {hasSubtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
         </div>
       </div>
       {actions !== undefined && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

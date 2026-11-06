@@ -35,7 +35,7 @@ function trendTone(up: boolean, label: string): 'success' | 'danger' | 'neutral'
 
 function chartTheme() {
   return {
-    primary: cssVar('--chart-panel-primary'),
+    primary: cssVar('--chart-1'),
     success: cssVar('--chart-panel-success'),
     border: cssVar('--chart-border'),
   };

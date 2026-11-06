@@ -27,7 +27,6 @@
     --chart-amber-soft: #f1cf8a;
     --chart-track: #e2e8f0;
     --chart-danger: #c0392b;
-    --chart-panel-primary: var(--brand-admin);
     --chart-panel-success: #4caf93;
     --chart-border: #e5e7eb;
 
@@ -50,4 +49,21 @@
     --chart-tooltip-border: #e5e7eb;
 
     --chart-ink: #334155;
+}
+
+/* Physio and Patient dark: chart chrome (grid, ticks, tooltip, empty cells) on the dark surfaces. Series colors stay. */
+[data-portal="physio"][data-theme="dark"],
+[data-portal="patient"][data-theme="dark"] {
+    --chart-heat-0: var(--dark-raised);
+    --chart-cohort-0: var(--dark-raised);
+    --chart-track: var(--dark-raised);
+    --chart-border: var(--dark-line);
+    --chart-grid: var(--dark-rail-line);
+    --chart-tick: var(--dark-muted);
+    --chart-tick-soft: #64748b;
+    --chart-text-muted: var(--dark-muted);
+    --chart-tooltip-bg: var(--dark-raised);
+    --chart-tooltip-text: var(--dark-text);
+    --chart-tooltip-border: var(--dark-line);
+    --chart-ink: #cbd5e1;
 }

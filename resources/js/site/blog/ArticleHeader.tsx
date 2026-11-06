@@ -12,11 +12,11 @@ export function ArticleHeader({ article }: { article: BlogArticleProps }) {
     <header className="bg-primary/5 py-section-sm">
       <div className="mx-auto grid w-site gap-4">
         {article.preview ? (
-          <p role="note" className="rounded-md border border-warning bg-warning/10 px-3 py-2 text-control text-foreground">
+          <p role="note" className="rounded-md border border-warning bg-warning/10 px-3 py-2 text-sm text-foreground">
             {t('blog.preview_notice')}
           </p>
         ) : null}
-        <nav aria-label={t('blog.breadcrumb_label')} className="flex flex-wrap items-center gap-2 text-control text-muted-foreground">
+        <nav aria-label={t('blog.breadcrumb_label')} className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           {article.breadcrumbs.map((crumb, index) => (
             <Fragment key={crumb.url}>
               {index > 0 ? <span aria-hidden="true">/</span> : null}

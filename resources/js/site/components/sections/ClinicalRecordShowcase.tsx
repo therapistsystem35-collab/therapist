@@ -39,7 +39,7 @@ export function ClinicalRecordShowcase({
             <article key={stage.key} className="grid content-start gap-3 rounded-xl border border-border bg-card p-section-sm shadow-card">
               <p className="text-label font-semibold tracking-widest text-primary">{stage.number}</p>
               <h3 className="text-lg font-semibold">{stage.title}</h3>
-              <p className="text-control text-muted-foreground">{stage.copy}</p>
+              <p className="text-sm text-muted-foreground">{stage.copy}</p>
               {stage.art !== undefined ? (
                 <div className="mt-2 text-primary" aria-hidden="true">
                   {stage.art}

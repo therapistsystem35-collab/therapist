@@ -21,7 +21,7 @@
     --background: #ffffff;
     --foreground: #0f172a;
     --border: #e5e7eb;
-    --muted-foreground: #6b7280;
+    --muted-foreground: #667085;
     --sidebar: var(--brand-rail);
     --sidebar-border: rgba(255, 255, 255, 0.18);
     --sidebar-foreground: #ffffff;
@@ -43,7 +43,7 @@
     --background: #ffffff;
     --foreground: #0f172a;
     --border: #e5e7eb;
-    --muted-foreground: #6b7280;
+    --muted-foreground: #667085;
     --sidebar: #ffffff;
     --sidebar-border: #e5e7eb;
     --sidebar-foreground: #0f172a;

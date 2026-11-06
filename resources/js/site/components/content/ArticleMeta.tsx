@@ -28,7 +28,7 @@ export function ArticleMeta({
   const { t } = useT();
 
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-control text-muted-foreground">
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
       <span>{t('blog.by', { name: author })}</span>
       {reviewer ? <span>{t('blog.reviewed_by', { name: reviewer })}</span> : null}
       <time dateTime={published.iso}>{draft ? t('blog.draft_label') : t('blog.published', { date: published.label })}</time>

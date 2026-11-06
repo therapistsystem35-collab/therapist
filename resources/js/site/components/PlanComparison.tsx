@@ -71,7 +71,7 @@ export function PlanComparison({
       <>
         {period.originalPrice ? <span className="me-2 text-base font-normal text-muted-foreground line-through">{period.originalPrice}</span> : null}
         <span>{period.price}</span>
-        <span className="ms-1 text-control font-normal text-muted-foreground">{t('marketing.features.price_per_month')}</span>
+        <span className="ms-1 text-sm font-normal text-muted-foreground">{t('marketing.features.price_per_month')}</span>
       </>
     );
   };

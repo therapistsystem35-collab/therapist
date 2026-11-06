@@ -10,7 +10,6 @@ const TONE = {
 
 const SIZE = {
   label: 'text-label',
-  control: 'text-control',
   sm: 'text-sm',
   base: 'text-base',
 } as const;
@@ -26,7 +25,7 @@ const WEIGHT = {
 export function Text({
   as: Tag = 'p',
   tone = 'default',
-  size = 'control',
+  size = 'sm',
   weight = 'normal',
   truncate = false,
   preWrap = false,

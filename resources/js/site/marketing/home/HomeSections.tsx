@@ -162,7 +162,7 @@ export function ProblemSolution() {
               key={swap.problem}
               className="group grid grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)] items-center gap-3 border-b border-foreground/10 px-1 py-[1.05rem] transition-colors duration-200 hover:bg-linear-to-r hover:from-destructive/3 hover:via-transparent hover:to-site-accent/6 motion-reduce:transition-none max-tablet:grid-cols-1 max-tablet:gap-[0.55rem] max-tablet:py-[1.15rem]"
             >
-              <div className="flex min-w-0 items-start gap-3 text-body-sm font-semibold leading-[1.45] text-foreground/80 max-tablet:flex-wrap max-tablet:items-center max-tablet:gap-x-3 max-tablet:gap-y-[0.45rem] max-tablet-sm:text-control">
+              <div className="flex min-w-0 items-start gap-3 text-body-sm font-semibold leading-[1.45] text-foreground/80 max-tablet:flex-wrap max-tablet:items-center max-tablet:gap-x-3 max-tablet:gap-y-[0.45rem] max-tablet-sm:text-sm">
                 <span className={`${TAG} bg-destructive/8 text-destructive`}>{before}</span>
                 <span aria-hidden="true" className="inline-flex size-8 flex-none items-center justify-center rounded-[0.625rem] bg-destructive/8 text-destructive">
                   <Icon icon={swap.from} size="sm" />
@@ -172,7 +172,7 @@ export function ProblemSolution() {
               <span aria-hidden="true" className="inline-flex items-center justify-center text-primary opacity-70 transition duration-200 group-hover:translate-x-0.5 group-hover:opacity-100 max-tablet:hidden">
                 <Icon icon={ArrowRightIcon} size="sm" />
               </span>
-              <div className="flex min-w-0 items-start gap-3 text-body-sm font-semibold leading-[1.45] text-foreground max-tablet:flex-wrap max-tablet:items-center max-tablet:gap-x-3 max-tablet:gap-y-[0.45rem] max-tablet:rounded-xl max-tablet:border max-tablet:border-site-accent/25 max-tablet:bg-site-accent/10 max-tablet:px-[0.8rem] max-tablet:py-[0.7rem] max-tablet-sm:text-control">
+              <div className="flex min-w-0 items-start gap-3 text-body-sm font-semibold leading-[1.45] text-foreground max-tablet:flex-wrap max-tablet:items-center max-tablet:gap-x-3 max-tablet:gap-y-[0.45rem] max-tablet:rounded-xl max-tablet:border max-tablet:border-site-accent/25 max-tablet:bg-site-accent/10 max-tablet:px-[0.8rem] max-tablet:py-[0.7rem] max-tablet-sm:text-sm">
                 <span className={`${TAG} bg-site-accent/15 text-foreground`}>{after}</span>
                 <span aria-hidden="true" className="inline-flex size-8 flex-none items-center justify-center rounded-[0.625rem] bg-site-accent/16 text-site-accent brightness-75">
                   <Icon icon={swap.to} size="sm" />

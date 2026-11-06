@@ -92,7 +92,7 @@ export function ConfirmModal({
             )}
             <div>
               <AlertDialogTitle className="text-base font-semibold text-foreground">{title}</AlertDialogTitle>
-              {hasSubtitle && <AlertDialogDescription className="mt-1 text-control">{subtitle}</AlertDialogDescription>}
+              {hasSubtitle && <AlertDialogDescription className="mt-1 text-sm">{subtitle}</AlertDialogDescription>}
             </div>
           </div>
           <Button variant="ghost" size="sm" iconOnly disabled={pending} onClick={requestClose} icon={<XIcon size={18} aria-hidden="true" />}>
@@ -100,7 +100,7 @@ export function ConfirmModal({
           </Button>
         </div>
         {(hasBody || body) && (
-          <div className="overflow-y-auto px-5 py-4 text-control text-foreground">
+          <div className="overflow-y-auto px-5 py-4 text-sm text-foreground">
             {body}
             {children}
           </div>

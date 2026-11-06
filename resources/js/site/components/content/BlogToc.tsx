@@ -11,7 +11,7 @@ const MIN_ITEMS = 3;
 
 function TocList({ items }: { items: TocItem[] }) {
   return (
-    <ol className="grid gap-2 text-control">
+    <ol className="grid gap-2 text-sm">
       {items.map((item) => (
         <li key={item.id}>
           <a href={`#${item.id}`} className="text-muted-foreground hover:text-primary">

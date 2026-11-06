@@ -18,7 +18,7 @@ export function DetailHeader({
     <header className="flex flex-wrap items-start gap-4">
       {avatar !== undefined && avatar !== null ? <div className="shrink-0">{avatar}</div> : null}
       <div className="grid min-w-0 flex-1 gap-2">
-        <h1 className="text-xl font-semibold">{title}</h1>
+        <h1 className="text-page-title font-semibold">{title}</h1>
         {meta !== undefined && meta !== null && meta !== '' ? <p className="text-sm text-muted-foreground">{meta}</p> : null}
         {badges !== undefined && badges !== null ? <div className="flex flex-wrap items-center gap-2">{badges}</div> : null}
       </div>

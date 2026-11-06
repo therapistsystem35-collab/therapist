@@ -39,7 +39,7 @@ export function MonthGrid({
         <Button variant="secondary" type="button" aria-label={t('kit.calendar.previous_month')} onClick={onPrevious}>
           <Icon icon={ChevronLeftIcon} />
         </Button>
-        <p className="text-control font-semibold text-foreground">{title}</p>
+        <p className="text-sm font-semibold text-foreground">{title}</p>
         <Button variant="secondary" type="button" aria-label={t('kit.calendar.next_month')} onClick={onNext}>
           <Icon icon={ChevronRightIcon} />
         </Button>

@@ -3,7 +3,7 @@ import type { SiteChrome, SitePage } from '../types';
 
 const PAGES: SitePage[] = ['home', 'about', 'blog', 'policies', 'contact'];
 
-const LINK = 'text-control text-site-on-solid/80 hover:text-site-on-solid aria-[current=page]:text-site-on-solid aria-[current=page]:underline';
+const LINK = 'text-sm text-site-on-solid/80 hover:text-site-on-solid aria-[current=page]:text-site-on-solid aria-[current=page]:underline';
 
 /** Site footer (partials/public-footer): brand, explore links, reach us, copyright. */
 export function SiteFooter({ links, contact, current }: Pick<SiteChrome, 'links' | 'contact' | 'current'>) {
@@ -17,7 +17,7 @@ export function SiteFooter({ links, contact, current }: Pick<SiteChrome, 'links'
             <a href={links.home} className="w-44">
               <img className="h-auto w-full" src="/Images/Logo-dashboards.svg" alt={t('site.nav.logo_alt')} width={1400} height={371} decoding="async" />
             </a>
-            <p className="text-control text-site-on-solid/80">{t('site.footer.tagline')}</p>
+            <p className="text-sm text-site-on-solid/80">{t('site.footer.tagline')}</p>
           </div>
 
           <nav className="grid content-start gap-2" aria-label={t('site.footer.nav_aria_label')}>

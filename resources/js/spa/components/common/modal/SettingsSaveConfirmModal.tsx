@@ -45,7 +45,7 @@ export function SettingsSaveConfirmModal({
       busyLabel={t('kit.modal_settings_save_confirm_modal.saving')}
       onConfirm={onConfirm}
     >
-      <p className="text-control text-foreground">{t('kit.app.common_modal_settings_save_confirm_modal.apply_changes_to')}<strong className="font-semibold">{pendingSectionLabel || t('kit.modal_settings_save_confirm_modal.this_section')}</strong>?
+      <p className="text-sm text-foreground">{t('kit.app.common_modal_settings_save_confirm_modal.apply_changes_to')}<strong className="font-semibold">{pendingSectionLabel || t('kit.modal_settings_save_confirm_modal.this_section')}</strong>?
       </p>
       <p className="mt-2 text-label text-muted-foreground">{hint}</p>
       {timezoneHint && isTimezoneSave && upcomingScheduledCount > 0 && (

@@ -39,7 +39,7 @@ export function SettingsPasswordConfirmModal({
       busyLabel={t('kit.modal_settings_password_confirm_modal.changing')}
       onConfirm={onConfirm}
     >
-      <p className="text-control text-foreground">{body}</p>
+      <p className="text-sm text-foreground">{body}</p>
       <p className="mt-2 text-label text-muted-foreground">{hint}</p>
     </ConfirmModal>
   );

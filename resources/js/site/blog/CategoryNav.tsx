@@ -3,7 +3,7 @@ import { useT } from '@/lib/i18n/I18nProvider';
 import type { BlogIndexProps } from './schema';
 
 const CHIP =
-  'inline-flex h-9 shrink-0 items-center rounded-full border border-border bg-card px-4 text-control font-medium text-foreground hover:border-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground';
+  'inline-flex h-9 shrink-0 items-center rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground';
 
 /**
  * The category row. On a phone it scrolls sideways; the current chip is scrolled to the middle once.

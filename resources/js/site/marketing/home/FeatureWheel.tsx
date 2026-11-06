@@ -372,7 +372,7 @@ export function FeatureWheel() {
         <div className="mt-4 hidden rounded-2xl border border-foreground/10 bg-linear-165 from-site-accent/10 to-background/90 to-60% px-4 pt-[0.95rem] pb-4 shadow-card max-tablet:block">
           <p className="m-0 mb-[0.45rem] text-micro font-extrabold uppercase tracking-[0.12em] text-primary">{t('marketing.features.selected_feature_kicker')}</p>
           <h3 className="m-0 mb-[0.3rem] text-[0.95rem] font-bold leading-tight text-foreground">{title(active)}</h3>
-          <p className="m-0 text-control leading-[1.55] text-muted-foreground">{copy(active)}</p>
+          <p className="m-0 text-sm leading-[1.55] text-muted-foreground">{copy(active)}</p>
         </div>
 
         <p className="mt-[0.85rem] mb-0 text-center text-xs text-muted-foreground">{t('marketing.features.wheel_hint')}</p>

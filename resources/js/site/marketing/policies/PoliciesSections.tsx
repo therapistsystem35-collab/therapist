@@ -70,7 +70,7 @@ export function PoliciesGlance({ contactUrl, email }: { contactUrl: string; emai
               <span>{t('marketing.policies.last_updated_label')}:</span>{' '}
               <time dateTime={updated} className="tabular-nums">{updated}</time>
             </p>
-            <p className="mx-auto mt-[0.4rem] mb-0 max-w-[48ch] text-control leading-normal text-muted-foreground">
+            <p className="mx-auto mt-[0.4rem] mb-0 max-w-[48ch] text-sm leading-normal text-muted-foreground">
               <RichText text={t('marketing.policies.glance_lead')} />
             </p>
           </GlanceHeading>
@@ -116,7 +116,7 @@ export function PoliciesLegal() {
     <section aria-labelledby="security-privacy-title" className="relative z-1 bg-background pt-[clamp(2rem,4vw,3rem)] pb-[clamp(2.5rem,5vw,3.5rem)]">
       <div className={CONTAINER}>
         <GlanceHeading id="security-privacy-title" eyebrow={t('marketing.policies.security_eyebrow')} heading={t('marketing.policies.security_heading')} legal>
-          <p className="mx-auto mt-[0.4rem] mb-0 max-w-[62ch] text-control leading-normal text-muted-foreground">{t('marketing.policies.security_lead')}</p>
+          <p className="mx-auto mt-[0.4rem] mb-0 max-w-[62ch] text-sm leading-normal text-muted-foreground">{t('marketing.policies.security_lead')}</p>
         </GlanceHeading>
 
         <section id="security-and-privacy" aria-labelledby="security-privacy-title" className="scroll-mt-24 max-md:pt-5">

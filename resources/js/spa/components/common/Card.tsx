@@ -19,7 +19,7 @@ export function Card({
         <CardHeader className="gap-1 border-b px-4 py-3 [.border-b]:pb-3">
           {title !== undefined && (
             <CardTitle>
-              <h2 className="text-base leading-snug">{title}</h2>
+              <h2 className="text-section-title leading-snug">{title}</h2>
             </CardTitle>
           )}
           {subtitle !== undefined && <CardDescription>{subtitle}</CardDescription>}

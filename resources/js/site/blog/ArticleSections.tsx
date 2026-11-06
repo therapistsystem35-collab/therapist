@@ -25,8 +25,8 @@ export function ArticleFaq({ faqs }: { faqs: BlogArticleProps['faqs'] }) {
       <h2 id="faq-heading" className="text-title font-bold tracking-tight">{t('blog.faq')}</h2>
       {faqs.map((faq, index) => (
         <details key={index} className="rounded-lg border border-border bg-card p-4 open:shadow-card">
-          <summary className="cursor-pointer text-control font-semibold">{faq.question}</summary>
-          <p className="mt-2 text-control text-muted-foreground">{faq.answer}</p>
+          <summary className="cursor-pointer text-sm font-semibold">{faq.question}</summary>
+          <p className="mt-2 text-sm text-muted-foreground">{faq.answer}</p>
         </details>
       ))}
     </section>
@@ -41,7 +41,7 @@ export function AuthorBox({ author }: { author: string }) {
     <section aria-labelledby="author-heading" className={BOX}>
       <h2 id="author-heading" className="text-lg font-semibold">{t('blog.about_author')}</h2>
       <p className="font-medium">{author}</p>
-      <p className="text-control text-muted-foreground">{t('blog.platform_sentence')}</p>
+      <p className="text-sm text-muted-foreground">{t('blog.platform_sentence')}</p>
     </section>
   );
 }

@@ -20,14 +20,16 @@
     --secondary: #f3f4f6;
     --secondary-foreground: #0f172a;
     --muted: #f3f4f6;
-    --muted-foreground: #6b7280;
+    /* 4.52:1 on --muted, 4.97:1 on white (#6b7280 was 4.39:1 on --muted). */
+    --muted-foreground: #667085;
     --accent: #f3f4f6;
     --accent-foreground: #0f172a;
+    /* White text on the status fills, and each fill as text on white, pass WCAG AA (DesignSystemTokenGuardTest). */
     --destructive: #dc2626;
     --destructive-foreground: #ffffff;
-    --success: #639922;
+    --success: #4d7c0f;
     --success-foreground: #ffffff;
-    --warning: #d97706;
+    --warning: #b45309;
     --warning-foreground: #ffffff;
     --border: #e5e7eb;
     --input: #e5e7eb;
@@ -47,11 +49,22 @@
     /* shadcn base radius. rounded-sm/md/lg/xl and the control/card radii derive from it. */
     --radius: 0.75rem;
 
-    --chart-1: var(--chart-panel-primary);
+    /* The portal accent; data-portal sits on <html>, so this resolves per portal. */
+    --chart-1: var(--primary);
     --chart-2: var(--chart-panel-success);
     --chart-3: var(--chart-amber);
     --chart-4: var(--chart-slate);
     --chart-5: var(--chart-danger);
+
+    /* Panel page frame: the shell header and body share the gutter; Admin and Patient cap the body width. */
+    --page-gutter: 1rem;
+    --content-max: 80rem;
+}
+
+@media (width >= 48rem) {
+    :root {
+        --page-gutter: 1.5rem;
+    }
 }
 
 @theme inline {
@@ -91,6 +104,9 @@
     --color-sidebar-accent: var(--sidebar-accent);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-ring: var(--sidebar-ring);
+    /* px-page-gutter, max-w-content. */
+    --spacing-page-gutter: var(--page-gutter);
+    --container-content: var(--content-max);
     /* Site-only colors (marketing, blog, site errors): declared in styles/site.css on [data-portal='site']. */
     --color-site-accent: var(--site-accent);
     --color-site-accent-bright: var(--site-accent-bright);
@@ -108,12 +124,16 @@
     --radius-lg: var(--radius);
     --radius-xl: calc(var(--radius) + 4px);
 
-    --text-control: 0.875rem;
-    --text-control--line-height: 1.25rem;
     --text-label: 0.78rem;
     --text-label--line-height: 1.1rem;
     --text-error: 0.73rem;
     --text-error--line-height: 1rem;
+
+    /* Portal headings: the page title (PageHeader, DetailHeader) and a section title (Card, ChartCard, SettingsSection). */
+    --text-page-title: 1.25rem;
+    --text-page-title--line-height: 1.75rem;
+    --text-section-title: 1rem;
+    --text-section-title--line-height: 1.5rem;
 
     /* Marketing and blog type scale. */
     --text-display: clamp(2.2rem, 4vw, 3.6rem);

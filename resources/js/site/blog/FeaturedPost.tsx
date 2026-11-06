@@ -16,7 +16,7 @@ export function FeaturedPost({ post }: { post: BlogCardProps }) {
             {post.category ? ` · ${post.category}` : null}
           </p>
           <h2 id="featured-heading" className="text-title font-bold tracking-tight">{post.title}</h2>
-          <p className="text-control text-muted-foreground">{post.excerpt}</p>
+          <p className="text-sm text-muted-foreground">{post.excerpt}</p>
           <p className="flex flex-wrap gap-2 text-label text-muted-foreground">
             <span>{t('blog.by', { name: post.author })}</span>
             <span aria-hidden="true">·</span>

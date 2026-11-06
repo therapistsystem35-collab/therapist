@@ -25,7 +25,7 @@ export function BlogPagination({
   }
 
   const pages = visiblePageWindow(currentPage, lastPage, maxVisible);
-  const step = 'inline-flex h-9 items-center gap-1 rounded-md px-3 text-control text-muted-foreground';
+  const step = 'inline-flex h-9 items-center gap-1 rounded-md px-3 text-sm text-muted-foreground';
 
   return (
     <nav aria-label={t('blog.pagination_label')}>
@@ -49,7 +49,7 @@ export function BlogPagination({
           <li key={page}>
             {page === currentPage ? (
               <span
-                className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-background text-control font-semibold text-foreground"
+                className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-background text-sm font-semibold text-foreground"
                 aria-current="page"
                 aria-label={t('blog.current_page', { page })}
               >

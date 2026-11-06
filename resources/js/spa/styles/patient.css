@@ -7,6 +7,7 @@
 @source not '../../print';
 @source not '../../renderer';
 
+/* Patient "colored" (the stored default) and "light"/"white" share these base tokens on purpose; only dark has a block. */
 [data-portal="patient"] {
     /* a deeper sky so white text on it passes WCAG AA (5.9:1; #0ea5e9 was 2.8:1). */
     --primary: var(--brand-patient);

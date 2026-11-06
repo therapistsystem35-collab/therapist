@@ -27,7 +27,7 @@
         --sidebar-foreground: #0f172a;
         --sidebar-primary: color-mix(in srgb, var(--brand) 12%, #ffffff);
         --sidebar-primary-foreground: var(--brand);
-        --sidebar-accent: color-mix(in srgb, #6b7280 12%, transparent);
+        --sidebar-accent: color-mix(in srgb, #667085 12%, transparent);
         --sidebar-accent-foreground: #0f172a;
         --sidebar-ring: var(--brand);
         --background: #ffffff;

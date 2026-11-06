@@ -5,8 +5,8 @@ const PROSE = [
   '[&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2',
   '[&_ul]:grid [&_ul]:list-disc [&_ul]:gap-2 [&_ul]:ps-6 [&_ol]:grid [&_ol]:list-decimal [&_ol]:gap-2 [&_ol]:ps-6',
   '[&_blockquote]:border-s-4 [&_blockquote]:border-primary [&_blockquote]:ps-4 [&_blockquote]:text-muted-foreground',
-  '[&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-lg [&_figcaption]:text-control [&_figcaption]:text-muted-foreground',
-  '[&_table]:w-full [&_table]:border-collapse [&_table]:text-control [&_th]:border-b [&_th]:border-border [&_th]:p-2 [&_th]:text-start [&_td]:border-b [&_td]:border-border [&_td]:p-2',
+  '[&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-lg [&_figcaption]:text-sm [&_figcaption]:text-muted-foreground',
+  '[&_table]:w-full [&_table]:border-collapse [&_table]:text-sm [&_th]:border-b [&_th]:border-border [&_th]:p-2 [&_th]:text-start [&_td]:border-b [&_td]:border-border [&_td]:p-2',
   '[&_hr]:border-border [&_code]:rounded-sm [&_code]:bg-muted [&_code]:px-1',
 ].join(' ');
 

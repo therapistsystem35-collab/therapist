@@ -31,7 +31,7 @@ export function DropdownMenu({
   return (
     <MenuRoot modal={false}>
       <MenuTrigger asChild>{trigger}</MenuTrigger>
-      <MenuContent align={align} aria-label={label} className="min-w-56 rounded-md text-control shadow-card">
+      <MenuContent align={align} aria-label={label} className="min-w-56 rounded-md text-sm shadow-card">
         {children}
       </MenuContent>
     </MenuRoot>

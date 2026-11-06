@@ -17,7 +17,7 @@ export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
       <Avatar shape="rounded" src={user.avatar_url} fallback={fallback} />
       {collapsed ? null : (
         <div className="min-w-0 flex-1">
-          <p className="truncate text-control text-foreground">{user.name}</p>
+          <p className="truncate text-sm text-foreground">{user.name}</p>
           {user.email !== '' ? <p className="truncate text-label text-muted-foreground">{user.email}</p> : null}
         </div>
       )}
