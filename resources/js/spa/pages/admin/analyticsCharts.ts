@@ -2,7 +2,7 @@ import type { ChartConfiguration, ChartType, Plugin, TooltipItem } from 'chart.j
 import { t } from '@/lib/i18n/t';
 import { cssVar, withHexAlpha } from '../../lib/theme/cssVar';
 import { formatCount, formatMoney } from './analyticsFormat';
-import type * as Payload from './analyticsTypes';
+import type * as Payload from '@/lib/api/admin/analytics';
 
 /** Chart.js configs for the Admin Analytics page, one builder per chart, from the section payloads. */
 export type AnalyticsChartConfig = ChartConfiguration<ChartType, (number | null)[], string>;

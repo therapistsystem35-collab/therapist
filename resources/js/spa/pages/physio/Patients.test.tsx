@@ -29,11 +29,13 @@ const row = (id: string, name: string, extra: Partial<Row> = {}): Row => ({
 
 function list(rows: Row[], extra: Record<string, unknown> = {}) {
   return {
-    data: rows,
+    data: {
+      rows,
+      stats: { caseload: rows.length, open_cases: rows.length, closed_cases: 0, pinned_count: rows.filter((r) => r.is_pinned).length, pin_limit: 2 },
+      pin_sort: true,
+      phone_countries: [],
+    },
     meta: { per_page: 20, total: rows.length, next_cursor: null, prev_cursor: null, has_more: false, has_prev: false },
-    stats: { caseload: rows.length, open_cases: rows.length, closed_cases: 0, pinned_count: rows.filter((r) => r.is_pinned).length, pin_limit: 2 },
-    pin_sort: true,
-    phone_countries: [],
     ...extra,
   };
 }
@@ -145,7 +147,7 @@ describe('physio patients: add patient', () => {
 
   it('searches with the whole form, then creates a new patient and opens the profile', async () => {
     const { page, dialog } = await open();
-    page.api.on('POST /physio/patients/search', { state: 'notfound', results: [] });
+    page.api.on('POST /physio/patients/search', { data: { state: 'notfound', results: [] } });
     page.api.on('POST /physio/patients', { data: { id: 'new1', message: 'Patient created.' } });
 
     await typeInto(byLabel(dialog, 'First name'), 'Noor');
@@ -170,8 +172,10 @@ describe('physio patients: add patient', () => {
   it('links an existing record instead of creating one', async () => {
     const { page, dialog } = await open();
     page.api.on('POST /physio/patients/search', {
-      state: 'results',
-      results: [{ encrypted_user_id: 'U9', full_name: 'Noor Saab', initials: 'NS', phone: '+961 3 000 000', email: null, already_mine: false, profile_url: null }],
+      data: {
+        state: 'results',
+        results: [{ encrypted_user_id: 'U9', full_name: 'Noor Saab', initials: 'NS', phone: '+961 3 000 000', email: null, already_mine: false, profile_url: null }],
+      },
     });
     page.api.on('POST /physio/patients/link', { data: { id: 'linked1', message: 'Added.' } });
 

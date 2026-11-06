@@ -92,6 +92,11 @@ final class PatientPortalRepository
         return $injury;
     }
 
+    public function findSessionWithInjury(int $sessionId): ?WorkoutSession
+    {
+        return WorkoutSession::query()->with('injury')->find($sessionId);
+    }
+
     /**
      * Full session + exercises + docs for the portal exercises modal only.
      */

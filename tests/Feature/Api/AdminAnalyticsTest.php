@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Support\EncryptedId;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+
+it('answers the analytics filter meta in its shape', function (): void {
+    $admin = User::factory()->admin()->create();
+    $therapist = User::factory()->therapist()->create(['first_name' => 'Rana', 'middle_name' => null, 'last_name' => 'Filter']);
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/analytics?'.http_build_query([
+            'period' => '30_days',
+            'compare' => 1,
+            'therapist' => EncryptedId::encode((int) $therapist->id),
+        ]))
+        ->assertOk()
+        ->assertJsonStructure([
+            'data' => ['summary', 'cache' => ['seconds', 'label'], 'plans', 'selected_therapist', 'sections'],
+        ])
+        ->assertJsonPath('data.selected_therapist', 'Rana Filter');
+});
+
+it('suggests therapists for the analytics filter with encrypted user ids', function (): void {
+    $admin = User::factory()->admin()->create();
+    $therapist = User::factory()->therapist()->create(['first_name' => 'Zeina', 'last_name' => 'Suggest']);
+    TherapistProfile::factory()->create(['user_id' => $therapist->id]);
+
+    $response = $this->actingAs($admin)
+        ->getJson('/api/admin/analytics/therapists?q=zeina')
+        ->assertOk()
+        ->assertJsonStructure(['data' => [['id', 'name']]])
+        ->assertJsonPath('data.0.name', 'Zeina Suggest');
+
+    expect(EncryptedId::decode((string) $response->json('data.0.id')))->toBe((int) $therapist->id);
+
+    $this->getJson('/api/admin/analytics/therapists?q=')
+        ->assertOk()
+        ->assertExactJson(['data' => []]);
+});
+
+it('rejects a tampered analytics plan or therapist id with the field name', function (): void {
+    $this->actingAs(User::factory()->admin()->create());
+
+    $this->getJson('/api/admin/analytics?plan=not-encrypted')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['planId']);
+    $this->getJson('/api/admin/analytics/sections/kpi_primary?therapist=not-encrypted')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['therapistId']);
+});
+
+it('refuses analytics therapist suggestions to a therapist', function (): void {
+    $this->actingAs(User::factory()->therapist()->create())
+        ->getJson('/api/admin/analytics/therapists?q=a')
+        ->assertForbidden();
+});

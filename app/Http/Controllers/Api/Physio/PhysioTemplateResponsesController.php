@@ -11,6 +11,7 @@ use App\Domains\Templates\Presenters\TemplateResponsePresenter;
 use App\Domains\Templates\Services\TemplateResponseService;
 use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Users\Models\User;
+use App\Http\Resources\Physio\Templates\TemplateResponsesResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -33,15 +34,15 @@ final class PhysioTemplateResponsesController
         $record = $this->template($template, $therapistId);
 
         if (! $this->collecting($record)) {
-            return response()->json(['data' => ['collecting' => false, 'total' => 0, 'filled' => 0, 'questions' => [], 'first_entry_id' => null]]);
+            return TemplateResponsesResource::notCollecting()->response();
         }
 
         $id = (int) $record->id;
 
-        return response()->json(['data' => $this->presenter->overview(
+        return (new TemplateResponsesResource($this->presenter->overview(
             $this->responses->overview($id, $therapistId),
             $this->responses->firstSubmissionId($id, $therapistId),
-        )]);
+        )))->response();
     }
 
     public function show(Request $request, string $template, string $entry): JsonResponse
@@ -55,11 +56,11 @@ final class PhysioTemplateResponsesController
         $row = $this->responses->findSubmission($entryId, $id, $therapistId);
         abort_if($row === null, 404);
 
-        return response()->json(['data' => $this->presenter->submission(
+        return (new TemplateResponsesResource($this->presenter->submission(
             $row,
             $this->responses->submissionCursor($entryId, $id, $therapistId),
             $this->responses->submissionLines($row),
-        )]);
+        )))->response();
     }
 
     private function collecting(Template $template): bool

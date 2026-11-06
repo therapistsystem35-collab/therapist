@@ -17,7 +17,6 @@ import {
   UsersIcon,
   UsersRoundIcon,
 } from '@/components/common/icons';
-import { useQuery } from '@tanstack/react-query';
 import { Page } from '@/components/common/layout/Page';
 import { Button } from '@/components/common/Button';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
@@ -31,41 +30,18 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
 import { PanelLink } from '../../lib/navigation/PanelLink';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import {
+  useAdminDashboard,
+  useOnlineAccounts,
+  type AdminDashboard as DashboardPayload,
+  type DashboardActivity as Activity,
+  type DashboardAttention as Attention,
+  type OnlineAccount,
+} from '../../lib/api/admin/dashboard';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
-type Stats = { total: number; active: number; expiring_soon: number };
-type PatientStats = { total: number; active: number; disabled: number };
-type SubscriptionStats = { active_count: number; expiring_seven_days: number };
-type Revenue = {
-  current_label: string;
-  prior_label: string;
-  has_prior_data: boolean;
-  change_label: string | null;
-  change_positive: boolean;
-};
-type Attention = {
-  expired_subscriptions: number;
-  payment_alerts: number;
-  high_storage_users: number;
-  pending_activations: number;
-};
-type Whatsapp = { activation: number; reminders: number; total: number };
-type Activity = { text: string; meta: string; time: string; badge_label: string; badge_variant: string };
-type DashboardPayload = {
-  therapist_stats: Stats;
-  patient_stats: PatientStats;
-  subscription_stats: SubscriptionStats;
-  monthly_revenue: Revenue;
-  attention_stats: Attention;
-  whatsapp_stats: Whatsapp;
-  recent_activity: Activity[];
-  storage_labels: { total: string; average: string };
-  storage_therapist_count: number;
-};
-type OnlineAccount = { name: string; role: string; is_you: boolean; nb: number };
+type AccountRow = OnlineAccount & { nb: number };
 type Presence = {
   total: number;
   therapists: number;
@@ -104,10 +80,7 @@ function usePresence(): Presence | null {
 export function AdminDashboard() {
   usePageMeta({ title: t('admin.dashboard.admin_dashboard'), breadcrumbs: [{ url: null, label: t('admin.dashboard.dashboard') }] });
 
-  const dashboard = useQuery({
-    queryKey: queryKeys.admin.dashboard,
-    queryFn: async () => (await api.get<{ data: DashboardPayload }>('/admin/dashboard')).data.data,
-  });
+  const dashboard = useAdminDashboard();
 
   const presence = usePresence();
   const connected = presence !== null;
@@ -115,20 +88,11 @@ export function AdminDashboard() {
 
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const accounts = useQuery({
-    queryKey: queryKeys.admin.onlineAccounts(online.adminIds, online.therapistIds),
-    enabled: sheetOpen,
-    queryFn: async () =>
-      (
-        await api.post<{ data: OnlineAccount[] }>('/admin/dashboard/online-accounts', {
-          ids: [...online.adminIds, ...online.therapistIds],
-        })
-      ).data.data,
-  });
+  const accounts = useOnlineAccounts(online.adminIds, online.therapistIds, sheetOpen);
 
   const data = dashboard.data;
   const loading = dashboard.isPending;
-  const accountRows: OnlineAccount[] = (accounts.data ?? []).map((row, index) => ({ ...row, nb: index + 1 }));
+  const accountRows: AccountRow[] = (accounts.data ?? []).map((row, index) => ({ ...row, nb: index + 1 }));
   const accountsFailed = accounts.isError && accounts.data === undefined;
 
   const header = (

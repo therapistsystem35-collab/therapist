@@ -6,6 +6,7 @@ namespace App\Domains\Therapists\Repositories;
 
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
+use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -113,6 +114,34 @@ class TherapistUserSelectRepository
         $resolved = (int) $userId;
 
         return $resolved > 0 ? $resolved : null;
+    }
+
+    /**
+     * The full name of the therapist user `$userId` (`Therapist #id` when it is blank); null when no such therapist.
+     */
+    public function therapistNameForUserId(int $userId): ?string
+    {
+        $user = User::query()
+            ->whereKey($userId)
+            ->where('role', UserRole::Therapist->value)
+            ->first(['id', 'first_name', 'middle_name', 'last_name']);
+
+        if ($user === null) {
+            return null;
+        }
+
+        $name = trim($user->fullName());
+
+        return $name !== '' ? $name : 'Therapist #'.$userId;
+    }
+
+    public function isActiveTherapistUser(int $userId): bool
+    {
+        return $userId > 0 && User::query()
+            ->whereKey($userId)
+            ->where('is_active', true)
+            ->where('role', UserRole::Therapist->value)
+            ->exists();
     }
 
     public function suggestTherapistsForAdminFilter(string $term, int $limit = 8): array

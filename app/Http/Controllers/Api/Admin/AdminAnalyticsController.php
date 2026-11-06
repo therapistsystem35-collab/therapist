@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
-use App\Core\Support\EncryptedId;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
-use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Models\User;
-use Carbon\CarbonInterface;
+use App\Http\Resources\Admin\Analytics\AnalyticsMetaResource;
+use App\Http\Resources\Admin\Analytics\AnalyticsSectionResource;
+use App\Http\Resources\Admin\Analytics\AnalyticsTherapistOptionResource;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,26 +29,15 @@ final class AdminAnalyticsController extends Controller
         abort_unless($request->user()?->isAdmin(), 403);
 
         $period = $this->period($request);
-        $options = $this->analytics->getFilterOptions();
-        $seconds = $this->analytics->cacheTtl('kpi_primary', $period)[0];
 
-        return response()->json([
-            'data' => [
-                'summary' => $this->summarize($period),
-                'cache' => [
-                    'seconds' => $seconds,
-                    'label' => $this->analytics->isPastPeriod($period)
-                        ? 'Past period: figures are kept for a day'
-                        : 'Key metrics refresh every '.max(1, (int) round($seconds / 60)).' minutes, charts every 5 to 15',
-                ],
-                'plans' => array_map(static fn (array $plan): array => [
-                    'id' => EncryptedId::encode((int) $plan['id']),
-                    'name' => (string) $plan['name'],
-                ], $options['plans']),
-                'selected_therapist' => $this->therapistLabel($period->therapistId),
-                'sections' => AdminAnalyticsService::SECTIONS,
-            ],
-        ]);
+        return (new AnalyticsMetaResource(
+            period: $period,
+            cacheSeconds: $this->analytics->cacheTtl('kpi_primary', $period)[0],
+            pastPeriod: $this->analytics->isPastPeriod($period),
+            plans: $this->analytics->getFilterOptions()['plans'],
+            selectedTherapist: $period->therapistId !== null ? ($this->therapists->therapistNameForUserId($period->therapistId) ?? '') : '',
+            sections: AdminAnalyticsService::SECTIONS,
+        ))->response();
     }
 
     public function section(Request $request, string $section): JsonResponse
@@ -57,11 +45,7 @@ final class AdminAnalyticsController extends Controller
         abort_unless($request->user()?->isAdmin(), 403);
         abort_unless(in_array($section, AdminAnalyticsService::SECTIONS, true), 404);
 
-        $view = $this->analytics->section($section, $this->period($request))['view'];
-
-        return response()->json([
-            'data' => $this->present($view),
-        ]);
+        return (new AnalyticsSectionResource($this->analytics->section($section, $this->period($request))['view']))->response();
     }
 
     public function suggestTherapists(Request $request): JsonResponse
@@ -69,23 +53,10 @@ final class AdminAnalyticsController extends Controller
         abort_unless($request->user()?->isAdmin(), 403);
 
         $rows = collect($this->therapists->suggestTherapistsForAdminFilter(trim((string) $request->query('q', ''))))
-            ->map(static function (array $row): ?array {
-                $id = (int) ($row['user_id'] ?? 0);
+            ->filter(static fn (array $row): bool => (int) ($row['user_id'] ?? 0) > 0)
+            ->values();
 
-                if ($id <= 0) {
-                    return null;
-                }
-
-                return [
-                    'id' => EncryptedId::encode($id),
-                    'name' => (string) ($row['name'] ?? '—'),
-                ];
-            })
-            ->filter()
-            ->values()
-            ->all();
-
-        return response()->json(['data' => $rows]);
+        return AnalyticsTherapistOptionResource::collection($rows)->response();
     }
 
     private function period(Request $request): AnalyticsPeriod
@@ -109,11 +80,7 @@ final class AdminAnalyticsController extends Controller
         try {
             $decoded = Crypt::decryptString($value);
         } catch (DecryptException) {
-            throw ValidationException::withMessages([
-                $field => $field === 'planId'
-                    ? 'Choose a valid current plan.'
-                    : 'Choose a valid therapist.',
-            ]);
+            $decoded = '';
         }
 
         if (! ctype_digit($decoded) || (int) $decoded <= 0) {
@@ -125,58 +92,5 @@ final class AdminAnalyticsController extends Controller
         }
 
         return (int) $decoded;
-    }
-
-    private function therapistLabel(?int $id): string
-    {
-        if ($id === null) {
-            return '';
-        }
-
-        $user = User::query()
-            ->whereKey($id)
-            ->where('role', UserRole::Therapist->value)
-            ->first(['id', 'first_name', 'middle_name', 'last_name']);
-
-        if ($user === null) {
-            return '';
-        }
-
-        $name = trim($user->fullName());
-
-        return $name !== '' ? $name : 'Therapist #'.$id;
-    }
-
-    private function summarize(AnalyticsPeriod $period): string
-    {
-        $format = static fn (CarbonInterface $date): string => $date->format('M j, Y');
-        $last = $period->effectiveTo()->equalTo($period->to) ? $period->to->copy()->subDay() : $period->now;
-        $text = $format($period->from).' to '.$format($last);
-
-        if ($period->compare) {
-            $text .= ' compared with '.$format($period->previousFrom).' to '.$format($period->previousTo->copy()->subDay());
-        }
-
-        return $text;
-    }
-
-    private function present(mixed $value): mixed
-    {
-        if (! is_array($value)) {
-            return $value;
-        }
-
-        if (isset($value['profile_id']) && is_numeric($value['profile_id'])) {
-            $value['therapist_id'] = EncryptedId::encode((int) $value['profile_id']);
-            unset($value['profile_id']);
-        }
-
-        foreach ($value as $key => $item) {
-            if (is_array($item)) {
-                $value[$key] = $this->present($item);
-            }
-        }
-
-        return $value;
     }
 }

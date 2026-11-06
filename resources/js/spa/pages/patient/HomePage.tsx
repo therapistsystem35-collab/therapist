@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { FileTextIcon, MailIcon, PhoneIcon, UsersRoundIcon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Alert } from '@/components/common/Alert';
 import { Badge } from '@/components/common/Badge';
@@ -12,86 +11,31 @@ import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import {
+  useApproveReportsAccess,
+  useDeclineReportsAccess,
+  useDismissCareTeamNotice,
+  usePatientHome,
+  type HomeRelationship,
+} from '../../lib/api/patient/home';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
 
 /**
  * Patient home ("Your treatment"). Kit components own the look.
  */
 
-type Relationship = {
-  encryptedId: string;
-  status: 'approved' | 'pending' | 'declined' | 'not_applicable';
-  therapist: {
-    name: string;
-    type: string | null;
-    phone: string | null;
-    phoneDisplay: string;
-    email: string | null;
-  };
-  isActive: boolean;
-  caseCount: number;
-  countdown: string | null;
-  expired: boolean;
-};
-
-type Notice = { patientId: string; title: string; message: string };
-
-type HomePayload = {
-  guardian: { firstName: string } | null;
-  notices: Notice[];
-  canBook: boolean;
-  stats: { therapists: number; active: number; files: number };
-  relationships: Relationship[];
-};
-
 export function HomePage() {
   usePageMeta({ title: t('patient.home_page.home') });
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const homeQuery = useQuery({
-    queryKey: queryKeys.patient.home,
-    queryFn: async () => (await api.get<{ data: HomePayload }>('/patient/home')).data.data,
-  });
+  const homeQuery = usePatientHome();
   const home = homeQuery.data;
   const [pendingAction, setPendingAction] = useState<string | null>(null);
 
-  const approve = useMutation({
-    mutationFn: async (id: string) => (await api.post<{ data: HomePayload }>(`/patient/relationships/${encodeURIComponent(id)}/approve`)).data.data,
-    onSuccess: (data) => {
-      queryClient.setQueryData(queryKeys.patient.home, data);
-      toast({ title: t('patient.home_page.reports_access_approved'), status: 'success' });
-    },
-    onSettled: () => setPendingAction(null),
-  });
-
-  const decline = useMutation({
-    mutationFn: async (id: string) => {
-      await api.post(`/patient/relationships/${encodeURIComponent(id)}/decline`);
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.patient.home });
-      toast({
-        title: t('patient.home_page.reports_access_declined'),
-        body: t('patient.home_page.reports_from_this_therapist_will_not_appear_in'),
-        status: 'warning',
-      });
-    },
-    onSettled: () => setPendingAction(null),
-  });
-
-  const dismiss = useMutation({
-    mutationFn: async (id: string) => {
-      await api.post(`/patient/relationships/${encodeURIComponent(id)}/dismiss-notice`);
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.patient.home });
-    },
-    onSettled: () => setPendingAction(null),
-  });
+  const approve = useApproveReportsAccess();
+  const decline = useDeclineReportsAccess();
+  const dismiss = useDismissCareTeamNotice();
+  const settled = { onSettled: () => setPendingAction(null) };
 
   const run = (key: string, action: () => void) => {
     setPendingAction(key);
@@ -127,7 +71,7 @@ export function HomePage() {
                   size="sm"
                   busy={pendingAction === `dismiss:${notice.patientId}`}
                   aria-label={t('patient.home_page.dismiss_notice')}
-                  onClick={() => run(`dismiss:${notice.patientId}`, () => dismiss.mutate(notice.patientId))}
+                  onClick={() => run(`dismiss:${notice.patientId}`, () => dismiss.mutate(notice.patientId, settled))}
                 >{t('patient.home_page.got_it')}</Button>
               }
             />
@@ -166,8 +110,8 @@ export function HomePage() {
                 key={relationship.encryptedId}
                 relationship={relationship}
                 busy={pendingAction === `approve:${relationship.encryptedId}` || pendingAction === `decline:${relationship.encryptedId}`}
-                onApprove={() => run(`approve:${relationship.encryptedId}`, () => approve.mutate(relationship.encryptedId))}
-                onDecline={() => run(`decline:${relationship.encryptedId}`, () => decline.mutate(relationship.encryptedId))}
+                onApprove={() => run(`approve:${relationship.encryptedId}`, () => approve.mutate(relationship.encryptedId, settled))}
+                onDecline={() => run(`decline:${relationship.encryptedId}`, () => decline.mutate(relationship.encryptedId, settled))}
               />
             ))}
           </div>
@@ -192,7 +136,7 @@ function TherapistCard({
   onApprove,
   onDecline,
 }: {
-  relationship: Relationship;
+  relationship: HomeRelationship;
   busy: boolean;
   onApprove: () => void;
   onDecline: () => void;

@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from '@/components/common/Alert';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -24,90 +23,18 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { api } from '../../lib/api/client';
-import { axiosMessage } from '../../lib/api/errors';
-import { queryKeys } from '../../lib/api/queryKeys';
-import type { NumberedPageMeta } from '../../lib/api/types';
+import {
+  useCancelSubscription,
+  useSubscribeToPlan,
+  useSubscriptionHistory,
+  useSubscriptionOverview,
+  type PlanPeriod as Period,
+  type SubscriptionHistoryRow,
+  type SubscriptionPlan as Plan,
+  type ThankYou,
+} from '@/lib/api/physio/subscription';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
-
-type Period = {
-  available?: boolean;
-  has_discount?: boolean;
-  discount?: { label?: string; expiry_label?: string } | null;
-  base_total_label?: string;
-  discounted_total_label?: string;
-  base_display_label?: string;
-  discounted_display_label?: string;
-  base_display_total?: number;
-  discounted_display_total?: number;
-  base_total?: number;
-  discounted_total?: number;
-  supporting_price_label?: string;
-};
-
-type Plan = {
-  id: string;
-  name: string;
-  desc?: string | null;
-  tier: 'starter' | 'basic' | 'other';
-  max_patients: number;
-  max_storage_label: string;
-  periods: Record<string, Period>;
-  active_discount?: { label?: string; periods_label?: string } | null;
-  features: { text: string; tone: 'ok' | 'unavailable' | 'highlight' }[];
-};
-
-type Account = {
-  has_active_subscription: boolean;
-  subscription_ends_at_label: string | null;
-  days_remaining: number | null;
-  can_cancel_subscription: boolean;
-  is_cancelled_grace_period: boolean;
-  cancellation_grace_ends_at_label: string;
-  current_plan_id: string | null;
-  current_plan_name: string | null;
-  current_plan: {
-    plan_name: string;
-    duration_months: number | null;
-    display_price_label: string;
-    supporting_price_label: string;
-  } | null;
-};
-
-type UsageSide = { summary_label: string; percent: number | null; is_unlimited: boolean; used_label: string; used?: number; used_bytes?: number };
-type PageData = {
-  plans_purchase_enabled: boolean;
-  subscribe_locked: boolean;
-  subscribe_locked_message: string;
-  account: Account;
-  usage: { patients: UsageSide; storage: UsageSide };
-  trends: { patients: { values: number[] } };
-  patient_capacity: { base: number | null; extra: number };
-  periods: number[];
-  plans: Plan[];
-  maximum_yearly_saving: number;
-  contact_url: string;
-  whish_flash: { type: string; message: string } | null;
-};
-
-type HistoryRow = {
-  id: string;
-  record_type: string;
-  plan_name: { text: string; title: string };
-  duration: string;
-  total_price: string;
-  discount: { text: string; title: string };
-  status_label: string;
-  status_variant: string;
-  has_notes: boolean;
-  notes_full: string;
-  date_label: string | null;
-  time_label: string | null;
-};
-
-type ThankYou = { planName: string; periodLabel: string; totalLabel: string; endsAtLabel: string };
 
 function periodOf(plan: Plan | null, months: number): Period | null {
   return plan?.periods?.[String(months)] ?? null;
@@ -142,7 +69,6 @@ function newAccessEnds(months: number): string {
 
 export function SubscriptionPage() {
   usePageMeta({ title: t('physio.subscription.subscription'), breadcrumbs: [{ url: null, label: t('physio.subscription.subscription') }] });
-  const queryClient = useQueryClient();
   const [tab, setTab] = useState<'plan' | 'history'>('plan');
   const [months, setMonths] = useState(1);
   const [plansOpen, setPlansOpen] = useState(false);
@@ -155,42 +81,12 @@ export function SubscriptionPage() {
   const [page, setPage] = useState(1);
   const [note, setNote] = useState<string | null>(null);
 
-  const account = useQuery({
-    queryKey: queryKeys.physio.subscription,
-    queryFn: async () => (await api.get<{ data: PageData }>('/physio/subscription')).data.data,
-  });
-  const history = useQuery({
-    queryKey: queryKeys.physio.subscriptionHistory(page, order, date, recordType),
-    queryFn: async () => (await api.get<{ data: { rows: HistoryRow[]; history_total: number; dates: { value: string; label: string }[]; meta: NumberedPageMeta } }>('/physio/subscription/history', { params: { page, order, date, record_type: recordType } })).data.data,
-    enabled: tab === 'history',
-  });
+  const account = useSubscriptionOverview();
+  const history = useSubscriptionHistory({ page, order, date, recordType }, tab === 'history');
 
   const data = account.data;
-  const subscribe = useMutation({
-    mutationFn: async (plan: Plan) => (await api.post<{ data: { redirect?: string; thank_you?: ThankYou } }>('/physio/subscription', { plan_id: plan.id, duration_months: months })).data.data,
-    onSuccess: (result) => {
-      if (result.redirect) {
-        window.location.assign(result.redirect);
-        return;
-      }
-      setPending(null);
-      setThankYou(result.thank_you ?? null);
-      toast({ title: t('physio.subscription.subscription_active'), body: t('physio.subscription.your_value_plan_is_now_active', { value: result.thank_you?.planName ?? 'plan' }), status: 'success' });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.physio.subscription });
-      void queryClient.invalidateQueries({ queryKey: ['physio', 'subscription', 'history'] });
-    },
-    onError: (error) => toast({ title: t('physio.subscription.unable_to_complete_subscription'), body: axiosMessage(error), status: 'danger' }),
-  });
-  const cancel = useMutation({
-    mutationFn: async () => (await api.post<{ data: { message: string } }>('/physio/subscription/cancel')).data.data,
-    onSuccess: (result) => {
-      setCancelOpen(false);
-      toast({ title: t('physio.subscription.subscription_cancelled'), body: result.message, status: 'success' });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.physio.subscription });
-      void queryClient.invalidateQueries({ queryKey: ['physio', 'subscription', 'history'] });
-    },
-    onError: (error) => toast({ title: t('physio.subscription.unable_to_cancel_subscription'), body: axiosMessage(error), status: 'danger' }),
-  });
+  const subscribe = useSubscribeToPlan();
+  const cancel = useCancelSubscription();
 
   const current = data?.account.current_plan ?? null;
   const days = data?.account.days_remaining ?? null;
@@ -203,7 +99,7 @@ export function SubscriptionPage() {
 
   const statusTone = (variant: string): BadgeTone => (variant === 'success' ? 'success' : variant === 'danger' ? 'danger' : 'neutral');
   const accountStatus = data?.account.is_cancelled_grace_period ? 'Cancelled' : data?.account.has_active_subscription ? 'Current plan' : 'Expired';
-  const historyColumns: DataTableColumn<HistoryRow>[] = [
+  const historyColumns: DataTableColumn<SubscriptionHistoryRow>[] = [
     { key: 'plan', header: t('physio.subscription.plan'), render: (row) => <span title={row.plan_name.title || undefined}>{row.record_type === 'validity_days' ? t('physio.subscription.bonus_days') : row.plan_name.text}</span> },
     { key: 'duration', header: t('physio.subscription.duration') },
     { key: 'total_price', header: t('physio.subscription.total_price'), align: 'end' },
@@ -453,7 +349,11 @@ export function SubscriptionPage() {
         busyLabel={t('physio.subscription.processing')}
         submitLabel={t('physio.subscription.confirm_subscribe')}
         cancelLabel={t('physio.subscription.cancel')}
-        onSubmit={() => { if (pending) subscribe.mutate(pending); }}
+        onSubmit={() => {
+          if (pending) {
+            subscribe.mutate({ plan: pending, months }, { onSuccess: (thanks) => { setPending(null); setThankYou(thanks); } });
+          }
+        }}
         onClose={() => { if (!subscribe.isPending) setPending(null); }}
       >
         {pending && data ? (
@@ -493,7 +393,7 @@ export function SubscriptionPage() {
         busyLabel={t('physio.subscription.cancelling')}
         confirmLabel={t('physio.subscription.confirm_cancellation')}
         cancelLabel={t('physio.subscription.keep_subscription')}
-        onConfirm={() => cancel.mutate()}
+        onConfirm={() => cancel.mutate(undefined, { onSuccess: () => setCancelOpen(false) })}
         onClose={() => { if (!cancel.isPending) setCancelOpen(false); }}
       >
         <Alert tone="danger" title={t('physio.subscription.what_happens_when_you_cancel')}>

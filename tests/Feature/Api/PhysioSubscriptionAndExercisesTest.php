@@ -146,7 +146,9 @@ it('creates updates and deletes an owned exercise', function (): void {
             'equipment_needed' => '',
             'is_active' => true,
         ])
-        ->assertCreated();
+        ->assertCreated()
+        ->assertJsonPath('data.name', 'New Bridge')
+        ->assertJsonPath('data.warning', null);
 
     $id = EncryptedId::decode((string) $created->json('data.id'));
     expect(Exercise::query()->whereKey($id)->where('user_id', $user->id)->exists())->toBeTrue();
@@ -164,13 +166,16 @@ it('creates updates and deletes an owned exercise', function (): void {
             'is_active' => true,
         ])
         ->assertOk()
-        ->assertJsonPath('data.name', 'Updated Bridge');
+        ->assertJsonPath('data.name', 'Updated Bridge')
+        ->assertJsonMissingPath('data.exercise');
 
     expect(Exercise::query()->whereKey($id)->value('name'))->toBe('Updated Bridge');
 
     $this->actingAs($user)
         ->deleteJson('/api/physio/exercises/'.EncryptedId::encode($id))
-        ->assertOk();
+        ->assertOk()
+        ->assertJsonPath('data.deleted', true)
+        ->assertJsonPath('data.name', 'Updated Bridge');
 
     expect(Exercise::query()->whereKey($id)->exists())->toBeFalse();
 });
@@ -213,4 +218,87 @@ it('returns exercise details and only this therapist session rows', function ():
         ->and(EncryptedId::decode((string) $usage->json('data.patient_filter_options.0.id')))->toBe((int) $patient->id);
 
     $this->actingAs($other)->getJson('/api/physio/exercises/'.$token.'/usage')->assertNotFound();
+});
+
+it('answers the library list, details and usage in their documented shape', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+    $exercise = Exercise::query()->create(['user_id' => $user->id, 'name' => 'Shape Bridge', 'is_default' => false, 'is_active' => true]);
+    $token = EncryptedId::encode((int) $exercise->id);
+
+    $this->actingAs($user)
+        ->getJson('/api/physio/exercises')
+        ->assertOk()
+        ->assertJsonStructure([
+            'data' => [['id', 'name', 'is_active', 'is_default', 'can_edit', 'can_pin', 'can_toggle_active', 'is_pinned', 'body_area', 'target_munscle', 'difficulety_klevel', 'cover_url']],
+            'meta' => ['current_page', 'last_page', 'per_page', 'total', 'has_more'],
+            'stats' => ['total', 'myCustom', 'defaultLibrary'],
+            'pinned_count',
+            'catalog' => ['body_areas', 'target_muscles', 'difficulties', 'legacy', 'not_specified'],
+            'filterOptions' => ['target_muscles_by_body_area'],
+        ])
+        ->assertJsonMissingPath('data.0.session_exercise_count');
+
+    $this->getJson('/api/physio/exercises/'.$token)
+        ->assertOk()
+        ->assertJsonStructure([
+            'data' => [
+                'id', 'name', 'can_edit', 'can_delete', 'desc', 'video_url', 'equipment_needed', 'body_area_label', 'difficulty_label',
+                'target_muscle_label', 'instruction_steps', 'documents', 'legacy', 'catalog',
+                'edit' => ['name', 'desc', 'instructions', 'video_url', 'target_munscle', 'body_area', 'difficulety_klevel', 'equipment_needed', 'is_active'],
+            ],
+        ]);
+
+    $this->getJson('/api/physio/exercises/'.$token.'/usage')
+        ->assertOk()
+        ->assertJsonStructure([
+            'data' => [
+                'rows',
+                'pagination' => ['current_page', 'last_page', 'per_page', 'total', 'from', 'to'],
+                'stats' => ['total', 'unique_patients', 'unique_sessions'],
+                'patient_filter_options',
+                'injury_filter_options',
+            ],
+        ]);
+});
+
+it('keeps the exercise form field names and messages on a 422', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+    $exercise = Exercise::query()->create(['user_id' => $user->id, 'name' => 'Own Row', 'is_default' => false, 'is_active' => true]);
+    $token = EncryptedId::encode((int) $exercise->id);
+
+    $this->actingAs($user)
+        ->postJson('/api/physio/exercises', ['name' => '', 'body_area' => 'Moon', 'is_active' => true])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['name' => 'Exercise name is required.', 'body_area' => 'Invalid body area.']);
+
+    $this->postJson('/api/physio/exercises/'.$token.'/documents', [])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['file' => 'Please choose a file to upload.']);
+
+    $this->postJson('/api/physio/exercises/active', ['ids' => [], 'is_active' => true])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['ids']);
+});
+
+it('pins an own exercise and refuses another therapist', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+    $other = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($other)->create();
+    $exercise = Exercise::query()->create(['user_id' => $user->id, 'name' => 'Pinned Row', 'is_default' => false, 'is_active' => true]);
+    $token = EncryptedId::encode((int) $exercise->id);
+
+    $this->actingAs($user)
+        ->postJson('/api/physio/exercises/'.$token.'/pin')
+        ->assertOk()
+        ->assertJsonPath('data.is_pinned', true)
+        ->assertJsonPath('data.pinned_count', 1);
+
+    $this->actingAs($other)->postJson('/api/physio/exercises/'.$token.'/pin')->assertForbidden();
+    $this->getJson('/api/physio/exercises/'.$token)->assertNotFound();
+    $this->deleteJson('/api/physio/exercises/'.$token)->assertForbidden();
+
+    expect(Exercise::query()->whereKey($exercise->id)->exists())->toBeTrue();
 });

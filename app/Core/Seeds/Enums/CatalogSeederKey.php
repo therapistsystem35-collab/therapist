@@ -74,22 +74,4 @@ enum CatalogSeederKey: string
             self::AdminAccounts => 'Seed admin accounts',
         };
     }
-
-    /**
-     * @return list<array{key: string, label: string, description: string, confirm_title: string, confirm_body: string, button_label: string}>
-     */
-    public static function catalog(): array
-    {
-        return array_map(
-            static fn (self $key): array => [
-                'key' => $key->value,
-                'label' => $key->label(),
-                'description' => $key->description(),
-                'confirm_title' => $key->confirmTitle(),
-                'confirm_body' => $key->confirmBody(),
-                'button_label' => $key->buttonLabel(),
-            ],
-            self::cases(),
-        );
-    }
 }

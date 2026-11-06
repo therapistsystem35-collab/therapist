@@ -90,7 +90,17 @@ describe('patient case detail API', function (): void {
             ->assertJsonPath('data.sessions.0.painDot', 'green')
             ->assertJsonPath('data.sessions.0.paid', false)
             ->assertJsonPath('data.pain.sessionsWithPainData', 1)
-            ->assertJsonPath('data.pain.hasChart', false);
+            ->assertJsonPath('data.pain.hasChart', false)
+            ->assertJsonStructure(['data' => [
+                'case' => ['title', 'pageTitle', 'status', 'subtitle'],
+                'therapist' => ['name', 'encryptedPatientId'],
+                'totalSessions',
+                'shownSessions',
+                'capped',
+                'latestSession',
+                'sessions' => [['encryptedId', 'ordinal', 'date', 'durationMinutes', 'exercises', 'paid', 'painDot', 'viewPath']],
+                'pain' => ['hasChart', 'points', 'totalSessions', 'sessionsWithPainData'],
+            ]]);
 
         expect(EncryptedId::decode($response->json('data.sessions.0.encryptedId')))->toBe((int) $session->id)
             ->and(EncryptedId::decode($response->json('data.therapist.encryptedPatientId')))->toBe((int) $patient->id)
@@ -102,7 +112,14 @@ describe('patient case detail API', function (): void {
             ->assertJsonPath('data.date', 'Mar 02, 2026')
             ->assertJsonPath('data.notes', 'Sore after')
             ->assertJsonPath('data.exercises.0.name', $exercise->exercise->name)
-            ->assertJsonPath('data.exercises.0.sets', $exercise->sets);
+            ->assertJsonPath('data.exercises.0.sets', $exercise->sets)
+            ->assertJsonStructure(['data' => [
+                'date',
+                'notes',
+                'feedback',
+                'treatment',
+                'exercises' => [['name', 'sets', 'reps', 'durationSeconds', 'weight', 'equipment', 'notes', 'videoUrl', 'documents']],
+            ]]);
 
         $other = WorkoutSession::factory()->create();
         $this->actingAs($patientUser)
@@ -195,13 +212,18 @@ describe('patient case detail API', function (): void {
 
         $this->postJson('/api/patient/exports/case/'.rawurlencode(EncryptedId::encode((int) $closed->id)))
             ->assertStatus(202)
-            ->assertJsonPath('title', 'Preparing your PDF');
+            ->assertJsonPath('data.queued', true)
+            ->assertJsonPath('data.title', 'Preparing your PDF')
+            ->assertJsonStructure(['data' => ['queued', 'title', 'message']]);
 
         $this->postJson('/api/patient/exports/case/'.rawurlencode(EncryptedId::encode((int) $closed->id)))
             ->assertStatus(409)
-            ->assertJsonPath('title', 'Export already in progress');
+            ->assertJsonStructure(['message']);
 
         $this->postJson('/api/patient/exports/case/'.rawurlencode(EncryptedId::encode((int) $active->id)))
+            ->assertForbidden();
+
+        $this->postJson('/api/patient/exports/session/'.rawurlencode(EncryptedId::encode((int) $session->id)))
             ->assertForbidden();
 
         $this->actingAs($sessionUser)

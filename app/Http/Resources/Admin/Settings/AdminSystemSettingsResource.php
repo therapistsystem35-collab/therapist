@@ -20,7 +20,8 @@ final class AdminSystemSettingsResource extends JsonResource
         private readonly AdminSetting $row,
         private readonly User $admin,
     ) {
-        parent::__construct($row);
+        // Not the row: a row created by this request would turn the answer into a 201.
+        parent::__construct(null);
     }
 
     /**

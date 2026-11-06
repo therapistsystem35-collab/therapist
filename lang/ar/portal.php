@@ -236,6 +236,14 @@ return [
         'all_2' => 'all ',
         'notification' => 'Notification',
         'no_additional_message_provided' => 'No additional message provided.',
+        'toasts' => [
+            'marked_read' => 'تم التعليم كمقروء',
+            'mark_read_failed' => 'تعذّر التعليم كمقروء',
+            'all_marked_read' => 'تم تعليم كل الإشعارات كمقروءة',
+            'deleted' => 'تم حذف الإشعارات',
+            'delete_failed' => 'تعذّر حذف الإشعارات',
+            'open_failed' => 'تعذّر فتح الإشعار',
+        ],
     ],
     'patient_shell' => [
         'treatment' => 'Treatment',

@@ -4,51 +4,27 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Patient;
 
-use App\Domains\Users\Models\User;
+use App\Domains\PatientPortal\Requests\PatientPortalRules;
+use App\Domains\PatientPortal\Services\PatientPortalService;
+use App\Http\Controllers\Api\Patient\Support\PatientRecords;
+use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /**
  * PUT /api/patient/theme — saves the patient panel theme.
- * Saves panel_theme on the logged-in user's own patients row, not the selected ward.
+ * Saves panel_theme on the logged-in user's own patients row, not the selected ward. Answers the theme read back.
  */
 final class PatientThemeController
 {
-    /** @var list<string> */
-    public const array ALLOWED_THEMES = ['colored', 'white', 'dark', 'system', 'light'];
-
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, PatientPortalService $portal): JsonResponse
     {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->isPatient(), 403);
+        $user = PatientRecords::viewer();
+        $validated = $request->validate(PatientPortalRules::theme());
 
-        $validated = $request->validate([
-            'theme' => ['required', 'string', Rule::in(self::ALLOWED_THEMES)],
-        ]);
+        $theme = $portal->savePanelTheme($user, (string) $validated['theme']);
+        abort_if($theme === null, 404);
 
-        $patient = $user->patient()->first();
-        abort_if($patient === null, 404);
-
-        $stored = (string) $validated['theme'];
-        if ($stored === 'light') {
-            $stored = 'white';
-        }
-
-        $patient->forceFill([
-            'panel_theme' => $stored,
-        ])->save();
-
-        return response()->json(['data' => ['theme' => self::preference((string) $patient->panel_theme)]]);
-    }
-
-    public static function preference(string $stored): string
-    {
-        return match (strtolower(trim($stored))) {
-            'white', 'light' => 'light',
-            'dark' => 'dark',
-            'system' => 'system',
-            default => 'colored',
-        };
+        return MutationResultResource::of(['theme' => $theme]);
     }
 }

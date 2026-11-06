@@ -1,6 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { FolderIcon } from '@/components/common/icons';
-import { useQuery } from '@tanstack/react-query';
 import { Badge } from '@/components/common/Badge';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { Button } from '@/components/common/Button';
@@ -10,38 +9,13 @@ import { DetailHeader } from '@/components/common/layout/DetailHeader';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import { useTherapistDetail } from '../../lib/api/patient/home';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
 /**
  * Patient therapist detail. Kit components own the look.
  */
-
-type CaseCard = {
-  encryptedId: string;
-  title: string;
-  status: 'active' | 'closed';
-  injuryDate: string | null;
-  endDate: string | null;
-  sessionCount: number;
-  latestSessionDate: string | null;
-};
-
-type TherapistDetail = {
-  pageTitle: string;
-  therapist: {
-    name: string;
-    type: string;
-    phone: string | null;
-    phoneDisplay: string | null;
-    email: string | null;
-  };
-  fileNo: string | null;
-  isActive: boolean;
-  cases: CaseCard[];
-};
 
 function sessionLabel(count: number): string {
   if (count === 0) {
@@ -53,12 +27,7 @@ function sessionLabel(count: number): string {
 export function TherapistDetailPage() {
   const navigate = useNavigate();
   const { encryptedPatientId = '' } = useParams();
-  const detailQuery = useQuery({
-    queryKey: queryKeys.patient.therapist(encryptedPatientId),
-    enabled: encryptedPatientId !== '',
-    queryFn: async () =>
-      (await api.get<{ data: TherapistDetail }>(`/patient/relationships/${encodeURIComponent(encryptedPatientId)}`)).data.data,
-  });
+  const detailQuery = useTherapistDetail(encryptedPatientId);
   const detail = detailQuery.data;
 
   usePageMeta({

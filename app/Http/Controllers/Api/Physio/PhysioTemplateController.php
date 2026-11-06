@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Physio;
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Services\TemplateService;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\Physio\Templates\PhysioTemplateCardResource;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -21,9 +22,12 @@ use Throwable;
 /**
  * Physio template library (F6). List and the one contextual action
  * (activate, deactivate, hide, restore, or delete) use TemplateService.
+ * The action answers `{data: {message}}`; a refused one is a 422 with the reason.
  */
 final class PhysioTemplateController
 {
+    private const NO_FLAGS = ['isActive' => false, 'canHardDelete' => false];
+
     public function index(Request $request, TemplateService $templates): JsonResponse
     {
         $user = PhysioRecords::therapist();
@@ -32,12 +36,11 @@ final class PhysioTemplateController
         $rows = $templates->listVisibleToTherapist((int) $user->id);
         $flags = $templates->templateRowFlags((int) $user->id, $rows);
 
-        return response()->json([
-            'data' => $rows->map(fn (Template $template): array => $this->card($template, $flags[(int) $template->id] ?? [
-                'isActive' => false,
-                'canHardDelete' => false,
-            ], $templates, (int) $user->id))->values()->all(),
-        ]);
+        return PhysioTemplateCardResource::collection($rows->map(static fn (Template $template): PhysioTemplateCardResource => new PhysioTemplateCardResource(
+            $template,
+            $flags[(int) $template->id] ?? self::NO_FLAGS,
+            $templates->canEditCustomTemplateMetadata($template, (int) $user->id),
+        ))->values())->response();
     }
 
     public function action(Request $request, string $template, TemplateService $templates): JsonResponse
@@ -51,7 +54,7 @@ final class PhysioTemplateController
             (int) $user->id,
             new Collection([$record]),
         );
-        $row = $flags[(int) $record->id] ?? ['isActive' => false, 'canHardDelete' => false];
+        $row = $flags[(int) $record->id] ?? self::NO_FLAGS;
         $active = (bool) $row['isActive'];
 
         try {
@@ -80,44 +83,9 @@ final class PhysioTemplateController
             throw $exception;
         } catch (Throwable $throwable) {
             $text = trim($throwable->getMessage());
-
-            return response()->json([
-                'message' => $text !== '' ? $text : 'Template action could not be completed.',
-            ], 422);
+            abort(422, $text !== '' ? $text : 'Template action could not be completed.');
         }
 
-        return response()->json(['data' => ['message' => $message]]);
-    }
-
-    /**
-     * @param  array{isActive: bool, canHardDelete: bool}  $flags
-     * @return array<string, mixed>
-     */
-    private function card(Template $template, array $flags, TemplateService $templates, int $therapistId): array
-    {
-        $isSystem = $template->type === TemplateType::System || (bool) $template->is_default;
-        $active = (bool) $flags['isActive'];
-        $canDelete = (bool) $flags['canHardDelete'];
-        $publication = $template->status instanceof TemplatePublicationStatus
-            ? $template->status
-            : TemplatePublicationStatus::Published;
-        $action = ! $active
-            ? 'Activate'
-            : ($template->type === TemplateType::System ? 'Deactivate' : ($canDelete ? 'Delete' : 'Deactivate'));
-
-        return [
-            'id' => EncryptedId::encode((int) $template->id),
-            'name' => (string) $template->name,
-            'description' => (string) ($template->desc ?? ''),
-            'is_system' => $isSystem,
-            'is_active' => $active,
-            'publication' => $isSystem ? null : $publication->value,
-            'publication_label' => $isSystem ? null : $publication->label(),
-            'icon' => (bool) $template->applies_to_session && ! (bool) $template->applies_to_case
-                ? 'chart-bar'
-                : 'document-text',
-            'action' => $action,
-            'can_edit' => $templates->canEditCustomTemplateMetadata($template, $therapistId),
-        ];
+        return MutationResultResource::of(['message' => $message]);
     }
 }

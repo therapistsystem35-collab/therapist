@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Core\Support\EncryptedId;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 
 beforeEach(function (): void {
@@ -32,12 +33,154 @@ it('lists exercises for an admin and hides numeric ids', function (): void {
         ->and($response->json('data.0'))->not->toHaveKey('user_id');
 });
 
+it('answers the library list in its documented shape', function (): void {
+    $admin = User::factory()->admin()->create();
+    Exercise::query()->create(['user_id' => $admin->id, 'name' => 'Shape row', 'is_default' => true, 'is_active' => true]);
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/exercises?active_status=active&default_filter=default')
+        ->assertOk()
+        ->assertJsonStructure([
+            'data' => [['id', 'name', 'is_active', 'is_default', 'body_area', 'target_munscle', 'difficulety_klevel', 'equipment_needed', 'images_count', 'cover_url', 'can_delete']],
+            'meta' => ['current_page', 'last_page', 'per_page', 'total', 'has_more'],
+            'stats' => ['total', 'active', 'inactive', 'default_library', 'with_images', 'without_images'],
+            'filterOptions' => ['body_areas', 'difficulties', 'target_muscles'],
+        ])
+        ->assertJsonMissingPath('data.0.session_exercise_count');
+});
+
+it('rejects an unknown list filter on its field', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/exercises?active_status=maybe')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['active_status']);
+});
+
+it('answers the form options', function (): void {
+    $admin = User::factory()->admin()->create();
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
+
+    $response = $this->actingAs($admin)
+        ->getJson('/api/admin/exercises/options')
+        ->assertOk()
+        ->assertJsonStructure(['data' => ['therapists', 'body_areas', 'difficulties', 'target_muscles', 'not_specified']])
+        ->assertJsonPath('data.not_specified', 'Not specified');
+
+    $ids = collect($response->json('data.therapists'))->pluck('id')->map(fn (string $id): int => EncryptedId::decode($id));
+    expect($ids)->toContain((int) $therapist->id);
+});
+
 it('refuses the exercise library to a therapist', function (): void {
     $therapist = User::factory()->therapist()->create();
+    $exercise = Exercise::query()->create(['user_id' => $therapist->id, 'name' => 'Not yours', 'is_default' => false, 'is_active' => true]);
+    $id = rawurlencode(EncryptedId::encode((int) $exercise->id));
 
-    $this->actingAs($therapist)
-        ->getJson('/api/admin/exercises')
-        ->assertForbidden();
+    $this->actingAs($therapist)->getJson('/api/admin/exercises')->assertForbidden();
+    $this->getJson('/api/admin/exercises/options')->assertForbidden();
+    $this->getJson('/api/admin/exercises/'.$id)->assertForbidden();
+    $this->getJson('/api/admin/exercises/'.$id.'/usage')->assertForbidden();
+    $this->getJson('/api/admin/exercise-library-import')->assertForbidden();
+});
+
+it('creates updates and deletes an exercise', function (): void {
+    $admin = User::factory()->admin()->create();
+    $fields = [
+        'name' => 'Admin Bridge',
+        'desc' => '',
+        'instructions' => "1. Lie back.\n2. Lift.",
+        'video_url' => '',
+        'target_munscle' => 'Not specified',
+        'body_area' => 'Not specified',
+        'difficulety_klevel' => 'Not specified',
+        'equipment_needed' => '',
+        'creater_type' => 'me',
+        'is_active' => true,
+    ];
+
+    $created = $this->actingAs($admin)
+        ->postJson('/api/admin/exercises', $fields)
+        ->assertCreated()
+        ->assertJsonStructure(['data' => ['id']]);
+    $id = EncryptedId::decode((string) $created->json('data.id'));
+    expect(Exercise::query()->whereKey($id)->value('is_default'))->toBeTrue();
+
+    $this->putJson('/api/admin/exercises/'.rawurlencode((string) $created->json('data.id')), [...$fields, 'name' => 'Renamed Bridge'])
+        ->assertOk()
+        ->assertJsonPath('data.updated', true);
+    expect(Exercise::query()->whereKey($id)->value('name'))->toBe('Renamed Bridge');
+
+    $this->getJson('/api/admin/exercises/'.rawurlencode((string) $created->json('data.id')))
+        ->assertOk()
+        ->assertJsonPath('data.instruction_steps', ['Lie back.', 'Lift.']);
+
+    $this->deleteJson('/api/admin/exercises/'.rawurlencode((string) $created->json('data.id')))
+        ->assertOk()
+        ->assertJsonPath('data.deleted', true);
+    expect(Exercise::query()->whereKey($id)->exists())->toBeFalse();
+});
+
+it('requires a therapist when the creater is a therapist', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/exercises', ['name' => 'Owned', 'creater_type' => 'therapist', 'creater_therapist_id' => '', 'is_active' => true])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['creater_therapist_user_id']);
+});
+
+it('answers session usage with the therapist filter only', function (): void {
+    $admin = User::factory()->admin()->create();
+    $exercise = Exercise::query()->create(['user_id' => $admin->id, 'name' => 'Usage row', 'is_default' => true, 'is_active' => true]);
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/exercises/'.rawurlencode(EncryptedId::encode((int) $exercise->id)).'/usage')
+        ->assertOk()
+        ->assertJsonStructure([
+            'data' => [
+                'rows',
+                'pagination' => ['current_page', 'last_page', 'per_page', 'total', 'from', 'to'],
+                'stats' => ['total', 'unique_sessions', 'unique_patients'],
+                'therapist_filter_options',
+            ],
+        ])
+        ->assertJsonMissingPath('data.patient_filter_options');
+});
+
+it('answers the library import page in its documented shape', function (): void {
+    $admin = User::factory()->admin()->create();
+    Exercise::query()->create(['user_id' => $admin->id, 'name' => 'Pickable', 'is_default' => true, 'is_active' => true]);
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/exercise-library-import?q=Pick')
+        ->assertOk()
+        ->assertJsonStructure([
+            'data' => [
+                'progress' => ['active', 'percent', 'processed', 'total', 'label', 'kind'],
+                'body_areas',
+                'target_muscles',
+                'exercises' => [['id', 'name']],
+            ],
+        ])
+        ->assertJsonPath('data.progress.active', false);
+});
+
+it('deletes an exercise by name and rejects a missing choice', function (): void {
+    $admin = User::factory()->admin()->create();
+    $exercise = Exercise::query()->create(['user_id' => $admin->id, 'name' => 'Doomed', 'is_default' => true, 'is_active' => true]);
+
+    $this->actingAs($admin)
+        ->deleteJson('/api/admin/exercise-library-import/exercises', [])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['exercise_id']);
+
+    $this->deleteJson('/api/admin/exercise-library-import/exercises', ['exercise_id' => EncryptedId::encode((int) $exercise->id)])
+        ->assertOk()
+        ->assertJsonPath('data.deleted', true)
+        ->assertJsonPath('data.name', 'Doomed');
+    expect(Exercise::query()->whereKey($exercise->id)->exists())->toBeFalse();
 });
 
 it('shows an exercise', function (): void {
@@ -55,7 +198,16 @@ it('shows an exercise', function (): void {
         ->assertOk()
         ->assertJsonPath('data.name', 'Clam shell')
         ->assertJsonPath('data.edit.name', 'Clam shell')
-        ->assertJsonMissingPath('data.user_id');
+        ->assertJsonPath('data.edit.creater_type', 'me')
+        ->assertJsonMissingPath('data.user_id')
+        ->assertJsonStructure([
+            'data' => [
+                'id', 'name', 'is_active', 'is_default', 'can_delete', 'documents_count', 'desc', 'instructions', 'instruction_steps',
+                'video_url', 'created_at', 'updated_at', 'owner_label', 'documents',
+                'edit' => ['name', 'desc', 'instructions', 'video_url', 'target_munscle', 'body_area', 'difficulety_klevel', 'equipment_needed', 'creater_type', 'creater_therapist_id', 'creater_other_label', 'is_active', 'is_default'],
+                'options' => ['therapists', 'body_areas', 'difficulties', 'target_muscles', 'not_specified'],
+            ],
+        ]);
 });
 
 it('rejects an exercise create with no name', function (): void {

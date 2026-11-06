@@ -82,7 +82,24 @@ describe('patient profile API', function (): void {
             ->assertJsonPath('data.showPassword', true)
             ->assertJsonPath('data.isGuardian', false)
             ->assertJsonPath('data.identities.0.isSelf', true)
-            ->assertJsonMissingPath('data.identities.0.id');
+            ->assertJsonMissingPath('data.identities.0.id')
+            ->assertJsonStructure(['data' => [
+                'identities' => [['patientId', 'userId', 'name', 'initials', 'isSelf']],
+                'selectedPatientId',
+                'selectedUserId',
+                'form' => ['firstName', 'lastName', 'middleName', 'dateOfBirth', 'gender', 'phone', 'email', 'nationality', 'bloodType', 'address'],
+                'isGuardian',
+                'guardedName',
+                'showPassword',
+                'guardianLink',
+                'canEndGuardianAccess',
+                'remindersEnabled',
+                'theme',
+                'actorPhone',
+                'phoneCountries',
+                'nationalities',
+                'bloodTypes',
+            ]]);
 
         $encoded = $this->actingAs($patientUser)->getJson('/api/patient/profile')->json('data.selectedPatientId');
 
@@ -115,6 +132,8 @@ describe('patient profile API', function (): void {
             ]))
             ->assertOk()
             ->assertJsonPath('status', 'saved')
+            ->assertJsonPath('otherFieldsSaved', true)
+            ->assertJsonPath('phoneTransfer', null)
             ->assertJsonPath('data.form.firstName', 'Alexander')
             ->assertJsonPath('data.form.email', 'keep@example.com');
 
@@ -258,7 +277,8 @@ describe('patient profile API', function (): void {
             ->postJson(patientProfileUrl((int) $patient->id).'/transfer-access', [
                 'phone' => '+96171234567',
             ])
-            ->assertNoContent();
+            ->assertOk()
+            ->assertJsonPath('data.updated', true);
 
         expect($childUser->fresh()->phone)->toBe('+96171234567');
     });

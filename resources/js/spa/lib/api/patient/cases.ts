@@ -1,0 +1,121 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
+import { t } from '../../i18n/t';
+import { toast } from '../../toast/toast';
+import { api } from '../client';
+import { isSessionError } from '../errorPolicy';
+import { axiosMessage } from '../errors';
+import { queryKeys } from '../queryKeys';
+
+/**
+ * Patient case page: /api/patient/cases/{injury}/*, /api/patient/exports/* (PatientCaseController,
+ * PatientExportsController; Resources in app/Http/Resources/Patient/Cases). Only the viewer's own cases
+ * (or a ward's) with reports access approved; anything else is 403 / 404. Read only: the PDF exports
+ * are queued and arrive as a Download notification.
+ */
+
+export type PainChartPoint = { label: string; ordinal: number; before: number | null; after: number | null; progression: string | null };
+export type PainChart = { hasChart: boolean; points: PainChartPoint[]; totalSessions: number; sessionsWithPainData: number };
+
+export type CaseSessionRow = {
+  encryptedId: string;
+  ordinal: number;
+  date: string;
+  durationMinutes: number | null;
+  exercises: string[];
+  paid: boolean;
+  painDot: 'neutral' | 'red' | 'amber' | 'green';
+  viewPath: string;
+};
+
+/** PatientCaseDetailResource. */
+export type PatientCaseDetail = {
+  case: { title: string; pageTitle: string; status: 'active' | 'closed'; subtitle: string };
+  therapist: { name: string; encryptedPatientId: string };
+  totalSessions: number;
+  shownSessions: number;
+  capped: boolean;
+  latestSession: string;
+  sessions: CaseSessionRow[];
+  pain: PainChart;
+};
+
+export type ExerciseDocument = { id: string; name: string; isImage: boolean };
+
+export type SessionExercise = {
+  name: string;
+  sets: number | null;
+  reps: number | null;
+  durationSeconds: number | null;
+  weight: string | null;
+  equipment: string | null;
+  notes: string | null;
+  videoUrl: string | null;
+  documents: ExerciseDocument[];
+};
+
+/** PatientSessionExercisesResource. */
+export type SessionExercises = { date: string; notes: string | null; feedback: string | null; treatment: string | null; exercises: SessionExercise[] };
+
+const caseUrl = (injuryId: string) => `/patient/cases/${encodeURIComponent(injuryId)}`;
+const exercisesUrl = (injuryId: string, sessionId: string) => `${caseUrl(injuryId)}/sessions/${encodeURIComponent(sessionId)}/exercises`;
+
+export function usePatientCase(injuryId: string) {
+  return useQuery({
+    queryKey: queryKeys.patient.case(injuryId),
+    enabled: injuryId !== '',
+    queryFn: async () => (await api.get<{ data: PatientCaseDetail }>(caseUrl(injuryId))).data.data,
+  });
+}
+
+/** The exercises of the open session (`null` when the modal is closed). */
+export function useSessionExercises(injuryId: string, sessionId: string | null) {
+  return useQuery({
+    queryKey: queryKeys.patient.caseExercises(injuryId, sessionId ?? ''),
+    enabled: sessionId !== null,
+    queryFn: async () => (await api.get<{ data: SessionExercises }>(exercisesUrl(injuryId, sessionId ?? ''))).data.data,
+  });
+}
+
+/** Loads a session's exercises before the modal opens, so it never opens empty. Rejects when the load fails. */
+export function useLoadSessionExercises(injuryId: string) {
+  const queryClient = useQueryClient();
+  return (sessionId: string) =>
+    queryClient.fetchQuery({
+      queryKey: queryKeys.patient.caseExercises(injuryId, sessionId),
+      queryFn: async () => (await api.get<{ data: SessionExercises }>(exercisesUrl(injuryId, sessionId))).data.data,
+    });
+}
+
+/** A short-lived link to an exercise attachment. Not an edit: no success toast, nothing to refresh. */
+export function useExerciseDocumentUrl(injuryId: string) {
+  return useMutation({
+    mutationFn: async ({ documentId, download }: { documentId: string; download: boolean }) =>
+      (await api.post<{ data: { url: string } }>(`${caseUrl(injuryId)}/documents/${encodeURIComponent(documentId)}/url`, { download })).data.data.url,
+    onError: (error) => {
+      if (!isSessionError(error)) toast({ title: t('patient.case_detail_page.could_not_open_document'), status: 'danger' });
+    },
+  });
+}
+
+/**
+ * Queues the case report (closed cases only) or one session report. Not `useApiMutation`: the toast copy
+ * comes from the server, and an export already running (409) is a warning, not a failure.
+ */
+export function useQueueCaseExport() {
+  return useMutation({
+    mutationFn: async (target: { case: string } | { session: string }) =>
+      (await api.post<{ data: { queued: true; title: string; message: string } }>(
+        'case' in target ? `/patient/exports/case/${encodeURIComponent(target.case)}` : `/patient/exports/session/${encodeURIComponent(target.session)}`,
+      )).data.data,
+    onSuccess: ({ title, message }) => toast({ title, body: message, status: 'success' }),
+    onError: (error) => {
+      if (isSessionError(error)) return;
+      if (isAxiosError(error) && error.response?.status === 409) {
+        toast({ title: t('patient.case_detail_page.export_already_in_progress'), body: axiosMessage(error), status: 'warning' });
+        return;
+      }
+      toast({ title: t('patient.case_detail_page.export_failed'), body: axiosMessage(error), status: 'danger' });
+    },
+  });
+}

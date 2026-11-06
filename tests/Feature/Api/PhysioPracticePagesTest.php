@@ -38,9 +38,16 @@ it('shows the therapist dashboard without another therapist patients', function 
 
     $listed = $this->actingAs($owner)->getJson('/api/physio/dashboard')
         ->assertOk()
-        ->assertJsonPath('greeting', 'Welcome back, Dr. Haddad')
-        ->assertJsonPath('schedule.rows.0.name', trim($patient->user->first_name.' '.$patient->user->last_name))
-        ->json('recent_patients.rows.0.id');
+        ->assertJsonStructure(['data' => [
+            'greeting',
+            'stats' => ['today', 'remaining_week', 'open_cases'],
+            'schedule' => ['has_more', 'next', 'done_for_today', 'rows' => [['id', 'time', 'name', 'type_label', 'status', 'status_label']]],
+            'follow_ups',
+            'recent_patients' => ['has_more', 'rows' => [['id', 'name', 'initials']]],
+        ]])
+        ->assertJsonPath('data.greeting', 'Welcome back, Dr. Haddad')
+        ->assertJsonPath('data.schedule.rows.0.name', trim($patient->user->first_name.' '.$patient->user->last_name))
+        ->json('data.recent_patients.rows.0.id');
 
     expect(EncryptedId::decode((string) $listed))->toBe((int) $patient->id);
 });
@@ -54,7 +61,7 @@ it('hides the owner schedule from another therapist', function (): void {
 
     $this->actingAs($other)->getJson('/api/physio/dashboard')
         ->assertOk()
-        ->assertJsonPath('recent_patients.rows', [])
+        ->assertJsonPath('data.recent_patients.rows', [])
         ->assertJsonMissing(['name' => $patient->fullName()]);
 });
 
@@ -84,8 +91,19 @@ it('lists income for the owner and rejects a bad period or currency', function (
 
     $listed = $this->getJson('/api/physio/income-statement?period=monthly')
         ->assertOk()
-        ->assertJsonPath('transactions.rows.0.description', 'Clinic rent F15')
-        ->json('transactions.rows.0.id');
+        ->assertJsonStructure(['data' => [
+            'period',
+            'date_from',
+            'date_to',
+            'period_label',
+            'currency',
+            'symbol',
+            'lbp_rate',
+            'statement' => ['totalRevenue', 'totalExpenses', 'netProfit', 'marginPercent', 'expenseBreakdown', 'series', 'revenue', 'expenses', 'profit'],
+            'transactions' => ['total', 'per_page', 'next_cursor', 'prev_cursor', 'rows' => [['id', 'type', 'description', 'category', 'date', 'amount']]],
+        ]])
+        ->assertJsonPath('data.transactions.rows.0.description', 'Clinic rent F15')
+        ->json('data.transactions.rows.0.id');
 
     expect(EncryptedId::decode((string) $listed))->toBe(
         (int) Transaction::query()->where('description', 'Clinic rent F15')->value('id'),
@@ -97,13 +115,18 @@ it('lists income for the owner and rejects a bad period or currency', function (
 
     $this->putJson('/api/physio/income-statement/currency', ['currency' => 'LBP'])
         ->assertOk()
-        ->assertJsonPath('currency', 'LBP');
+        ->assertJsonStructure(['data' => ['currency', 'symbol']])
+        ->assertJsonPath('data.currency', 'LBP');
 
     expect($owner->therapistProfile->fresh()->currency)->toBe('LBP');
 
     $this->postJson('/api/physio/ui-prefs/period', ['period' => 'weekly'])
         ->assertOk()
-        ->assertJsonPath('period', 'weekly');
+        ->assertJsonPath('data.period', 'weekly');
+
+    $this->postJson('/api/physio/ui-prefs/period', ['period' => 'daily'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['period']);
 });
 
 it('does not show another therapist income rows', function (): void {
@@ -126,7 +149,7 @@ it('does not show another therapist income rows', function (): void {
 
     $this->actingAs($other)->getJson('/api/physio/income-statement')
         ->assertOk()
-        ->assertJsonPath('transactions.rows', [])
+        ->assertJsonPath('data.transactions.rows', [])
         ->assertJsonMissing(['description' => 'Clinic rent F15']);
 });
 
@@ -142,11 +165,20 @@ it('returns the analysis bag and rejects an incomplete date range', function ():
 
     $this->getJson('/api/physio/analysis?period=monthly')
         ->assertOk()
-        ->assertJsonStructure([
+        ->assertJsonStructure(['data' => [
             'period',
             'access',
             'exports_enabled',
+            'exports_upgrade_plan',
             'dashboard' => ['statCards', 'keyInsight'],
             'charts' => ['appointmentsByStatus', 'locked'],
-        ]);
+        ]]);
+});
+
+it('rejects a patient from the income statement and the analysis', function (): void {
+    $patient = User::factory()->patient()->create();
+
+    $this->actingAs($patient)->getJson('/api/physio/income-statement')->assertForbidden();
+    $this->putJson('/api/physio/income-statement/currency', ['currency' => 'USD'])->assertForbidden();
+    $this->getJson('/api/physio/analysis')->assertForbidden();
 });

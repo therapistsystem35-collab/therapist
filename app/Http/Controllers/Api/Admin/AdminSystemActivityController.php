@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Core\Audit\Requests\SystemActivityListRules;
 use App\Core\Audit\Services\SystemActivityAdminService;
-use App\Core\Audit\Support\SystemActivityDetailsPayload;
-use App\Core\Support\EncryptedId;
-use Carbon\Carbon;
+use App\Http\Resources\Admin\System\SystemActivityRowResource;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Cursor;
@@ -28,18 +28,7 @@ final class AdminSystemActivityController
 
     public function index(Request $request, SystemActivityAdminService $activity): JsonResponse
     {
-        $validated = $request->validate([
-            'search' => ['sometimes', 'nullable', 'string', 'max:254'],
-            'panel' => ['sometimes', 'nullable', 'string', 'max:32'],
-            'action' => ['sometimes', 'nullable', 'string', 'max:254'],
-            'actor' => ['sometimes', 'nullable', 'string', 'max:2048'],
-            'entity' => ['sometimes', 'nullable', 'string', 'max:254'],
-            'date_preset' => ['sometimes', 'nullable', 'string', 'max:16'],
-            'date_from' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
-            'date_to' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
-            'per_page' => ['sometimes', 'nullable', 'integer'],
-            'cursor' => ['sometimes', 'nullable', 'string', 'max:2048'],
-        ]);
+        $validated = $request->validate(SystemActivityListRules::rules());
 
         $panels = $activity->panelCategoryOptions();
         $panel = (string) ($validated['panel'] ?? 'all');
@@ -61,85 +50,34 @@ final class AdminSystemActivityController
             $preset = 'all';
         }
 
-        $dateFrom = $preset === 'custom' ? ($validated['date_from'] ?? null) : null;
-        $dateTo = $preset === 'custom' ? ($validated['date_to'] ?? null) : null;
         $perPage = $this->perPage($validated['per_page'] ?? null);
         $cursor = $this->cursor(isset($validated['cursor']) ? (string) $validated['cursor'] : null);
 
-        $page = $activity->paginate(
+        $load = fn (?Cursor $at): CursorPaginator => $activity->paginate(
             perPage: $perPage,
-            cursor: $cursor,
+            cursor: $at,
             search: trim((string) ($validated['search'] ?? '')),
             panelCategory: $panel,
             action: $action,
             actorId: $actorId,
             entityType: $entity,
             datePreset: $preset,
-            dateFrom: $dateFrom,
-            dateTo: $dateTo,
+            dateFrom: $preset === 'custom' ? ($validated['date_from'] ?? null) : null,
+            dateTo: $preset === 'custom' ? ($validated['date_to'] ?? null) : null,
         );
 
-        $fellBack = false;
-        if ($page->isEmpty() && $cursor !== null) {
-            $fellBack = true;
-            $page = $activity->paginate(
-                perPage: $perPage,
-                cursor: null,
-                search: trim((string) ($validated['search'] ?? '')),
-                panelCategory: $panel,
-                action: $action,
-                actorId: $actorId,
-                entityType: $entity,
-                datePreset: $preset,
-                dateFrom: $dateFrom,
-                dateTo: $dateTo,
-            );
+        $page = $load($cursor);
+        $fellBack = $page->isEmpty() && $cursor !== null;
+        if ($fellBack) {
+            $page = $load(null);
         }
 
-        return response()->json([
-            'data' => collect($page->items())->map(fn (array $row): array => $this->publicRow($row))->values()->all(),
-            'meta' => [
-                'per_page' => $perPage,
-                'count' => $page->count(),
-                'next_cursor' => $page->nextCursor()?->encode(),
-                'prev_cursor' => $page->previousCursor()?->encode(),
-                'has_more' => $page->hasMorePages(),
-                'fell_back' => $fellBack,
-                'timezone' => (string) config('app.timezone'),
-            ],
-            'options' => [
-                'panels' => $this->optionList($panels),
-                'actions' => $this->optionList($actions),
-                'actors' => $this->actorList($actors),
-                'entities' => $this->optionList($entities),
-            ],
-        ]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $row
-     * @return array<string, mixed>
-     */
-    private function publicRow(array $row): array
-    {
-        $payload = SystemActivityDetailsPayload::fromPresentedRow($row);
-        $payload['id'] = EncryptedId::encode((int) ($row['id'] ?? 0));
-
-        $timestamp = (string) ($payload['timestamp'] ?? '-');
-        $payload['time_ago'] = null;
-        $payload['time_exact'] = null;
-        $payload['time_iso'] = null;
-
-        if ($timestamp !== '-' && $timestamp !== '') {
-            $eventTime = Carbon::createFromFormat('!Y-m-d H:i', $timestamp, (string) config('app.timezone'));
-            if ($eventTime !== false) {
-                $payload['time_ago'] = $eventTime->diffForHumans();
-                $payload['time_exact'] = $eventTime->format('M j, g:i A');
-                $payload['time_iso'] = $eventTime->toIso8601String();
-            }
-        }
-
-        return $payload;
+        return SystemActivityRowResource::collection(collect($page->items()))
+            ->additional([
+                'meta' => SystemActivityRowResource::meta($page, $perPage, $fellBack),
+                'options' => SystemActivityRowResource::options($panels, $actions, $actors, $entities),
+            ])
+            ->response();
     }
 
     /**
@@ -162,38 +100,6 @@ final class AdminSystemActivityController
         }
 
         return array_key_exists($plain, $actors) ? $plain : 'all';
-    }
-
-    /**
-     * @param  array<string|int, string>  $options
-     * @return list<array{value: string, label: string}>
-     */
-    private function optionList(array $options): array
-    {
-        $list = [];
-        foreach ($options as $value => $label) {
-            $list[] = ['value' => (string) $value, 'label' => (string) $label];
-        }
-
-        return $list;
-    }
-
-    /**
-     * @param  array<string|int, string>  $actors
-     * @return list<array{value: string, label: string}>
-     */
-    private function actorList(array $actors): array
-    {
-        $list = [];
-        foreach ($actors as $value => $label) {
-            $key = (string) $value;
-            $list[] = [
-                'value' => ctype_digit($key) ? EncryptedId::encode((int) $key) : $key,
-                'label' => (string) $label,
-            ];
-        }
-
-        return $list;
     }
 
     private function perPage(mixed $value): int

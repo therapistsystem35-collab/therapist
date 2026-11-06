@@ -17,6 +17,15 @@ it('creates the settings row and returns the admin profile', function (): void {
     $this->actingAs($admin)
         ->getJson('/api/admin/settings')
         ->assertOk()
+        ->assertJsonStructure([
+            'data' => [
+                'formGeneral' => ['maintenance_mode', 'plans_purchase_enabled', 'waiting_list_enabled', 'whatsapp_reminders_enabled'],
+                'formNotifications' => ['payment_reminder', 'expiry_reminders'],
+                'formActivationLimits' => ['activation_sends_per_therapist_per_hour', 'activation_sends_per_patient_per_15min'],
+                'formProfile' => ['email', 'phone'],
+                'phone_countries',
+            ],
+        ])
         ->assertJsonPath('data.formGeneral.maintenance_mode', false)
         ->assertJsonPath('data.formGeneral.plans_purchase_enabled', true)
         ->assertJsonPath('data.formGeneral.whatsapp_reminders_enabled', true)
@@ -46,8 +55,8 @@ it('saves general settings, profile, activation limits, and the password', funct
             ],
         ])
         ->assertOk()
-        ->assertJsonPath('title', 'General settings saved successfully')
-        ->assertJsonPath('data.formGeneral.maintenance_mode', true);
+        ->assertJsonPath('data.maintenance_mode', true)
+        ->assertJsonPath('data.plans_purchase_enabled', false);
 
     expect(AdminSetting::query()->find(1)?->maintenance_mode)->toBeTrue()
         ->and(AdminSetting::query()->find(1)?->plans_purchase_enabled)->toBeFalse();
@@ -60,7 +69,8 @@ it('saves general settings, profile, activation limits, and the password', funct
             ],
         ])
         ->assertOk()
-        ->assertJsonPath('title', 'Profile saved successfully');
+        ->assertJsonPath('data.email', 'after.admin@example.test')
+        ->assertJsonPath('data.phone', '+96170111222');
 
     expect($admin->refresh()->email)->toBe('after.admin@example.test');
 
@@ -72,7 +82,8 @@ it('saves general settings, profile, activation limits, and the password', funct
             ],
         ])
         ->assertOk()
-        ->assertJsonPath('title', 'Activation limits saved successfully');
+        ->assertJsonPath('data.activation_sends_per_therapist_per_hour', 12)
+        ->assertJsonPath('data.activation_sends_per_patient_per_15min', 2);
 
     expect(AdminSetting::query()->find(1)?->activation_sends_per_therapist_per_hour)->toBe(12);
 
@@ -84,7 +95,7 @@ it('saves general settings, profile, activation limits, and the password', funct
             ],
         ])
         ->assertOk()
-        ->assertJsonPath('title', 'Password changed successfully');
+        ->assertJsonPath('data.updated', true);
 
     expect(Hash::check('first-new-password', (string) $admin->refresh()->password))->toBeTrue();
 });
@@ -101,7 +112,6 @@ it('saves the notification settings that the expiry reminders read', function ()
         ])
         ->assertOk()
         ->assertExactJson([
-            'title' => 'Notification settings saved successfully',
             'data' => [
                 'payment_reminder' => true,
                 'expiry_reminders' => false,
@@ -168,6 +178,8 @@ it('refuses settings and the database backup to a therapist', function (): void 
     $this->actingAs($therapist)->getJson('/api/admin/settings')->assertForbidden();
     $this->actingAs($therapist)->putJson('/api/admin/settings/general', [])->assertForbidden();
     $this->actingAs($therapist)->putJson('/api/admin/settings/notifications', [])->assertForbidden();
+    $this->actingAs($therapist)->putJson('/api/admin/settings/profile', [])->assertForbidden();
+    $this->actingAs($therapist)->putJson('/api/admin/settings/activation-limits', [])->assertForbidden();
     $this->actingAs($therapist)->postJson('/api/admin/settings/database-backup')->assertForbidden();
 });
 

@@ -77,7 +77,14 @@ describe('patient therapist detail API', function (): void {
             ->assertJsonPath('data.cases.0.status', 'active')
             ->assertJsonPath('data.cases.0.injuryDate', 'Jan 15, 2026')
             ->assertJsonPath('data.cases.0.sessionCount', 1)
-            ->assertJsonPath('data.cases.0.latestSessionDate', 'Mar 2, 2026');
+            ->assertJsonPath('data.cases.0.latestSessionDate', 'Mar 2, 2026')
+            ->assertJsonStructure(['data' => [
+                'pageTitle',
+                'therapist' => ['name', 'type', 'phone', 'phoneDisplay', 'email'],
+                'fileNo',
+                'isActive',
+                'cases' => [['encryptedId', 'title', 'status', 'injuryDate', 'endDate', 'sessionCount', 'latestSessionDate']],
+            ]]);
 
         expect(EncryptedId::decode($response->json('data.cases.0.encryptedId')))->toBe((int) $case->id)
             ->and($response->json('data.cases.0'))->not->toHaveKey('id');

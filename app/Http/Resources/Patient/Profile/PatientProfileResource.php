@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Api\Patient;
+namespace App\Http\Resources\Patient\Profile;
 
 use App\Core\Support\EncryptedId;
+use App\Domains\PatientPortal\Support\PatientPanelTheme;
 use App\Domains\Patients\Enums\BloodType;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -13,33 +14,52 @@ use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * GET /api/patient/profile body. Ids are EncryptedId. Lookups come from the same helpers as the Blade selects.
+ * The patient profile page: whose profile (own or a ward's), its form, the guardian access state and the
+ * select lookups. Ids are EncryptedId. `formPhone` replaces the phone shown in the form (a save waiting
+ * for the phone transfer keeps the submitted number).
+ *
+ * @property Collection<int, Patient> $resource
  */
-final class PatientProfilePayload
+final class PatientProfileResource extends JsonResource
 {
     /**
      * @param  Collection<int, Patient>  $visible
+     */
+    public function __construct(
+        Collection $visible,
+        private readonly User $viewer,
+        private readonly ?Patient $selected,
+        private readonly ?GuardianPatient $guardianLink,
+        private readonly ?string $formPhone = null,
+    ) {
+        parent::__construct($visible);
+    }
+
+    /**
      * @return array<string, mixed>
      */
-    public static function make(User $viewer, Collection $visible, ?Patient $selected, ?GuardianPatient $guardianLink): array
+    public function toArray(Request $request): array
     {
+        $visible = $this->resource;
         $visible->loadMissing('user');
+        $viewer = $this->viewer;
 
         $targets = $visible
             ->groupBy(static fn (Patient $patient): int => (int) $patient->user_id)
-            ->map(static function ($group): Patient {
-                /** @var Patient $patient */
-                $patient = $group->first();
-
-                return $patient;
-            })
+            ->map(static fn ($group): Patient => $group->first())
             ->values();
 
-        $targetUser = $selected?->user;
+        $targetUser = $this->selected?->user;
         $isGuardian = $targetUser !== null && (int) $targetUser->id !== (int) $viewer->id;
-        $guardedName = self::displayName($targetUser);
+        $form = self::form($targetUser);
+
+        if ($this->formPhone !== null) {
+            $form['phone'] = $this->formPhone;
+        }
 
         return [
             'identities' => $targets->map(static function (Patient $patient) use ($viewer): array {
@@ -54,16 +74,16 @@ final class PatientProfilePayload
                     'isSelf' => (int) $patient->user_id === (int) $viewer->id,
                 ];
             })->all(),
-            'selectedPatientId' => $selected !== null ? EncryptedId::encode((int) $selected->id) : null,
+            'selectedPatientId' => $this->selected !== null ? EncryptedId::encode((int) $this->selected->id) : null,
             'selectedUserId' => $targetUser !== null ? EncryptedId::encode((int) $targetUser->id) : null,
-            'form' => self::form($targetUser),
+            'form' => $form,
             'isGuardian' => $isGuardian,
-            'guardedName' => $isGuardian ? $guardedName : null,
+            'guardedName' => $isGuardian ? self::displayName($targetUser) : null,
             'showPassword' => ! $isGuardian && $targetUser !== null,
-            'guardianLink' => $guardianLink !== null,
-            'canEndGuardianAccess' => self::canEndGuardianAccess($isGuardian, $guardianLink, (string) ($targetUser?->phone ?? '')),
-            'remindersEnabled' => (bool) ($selected?->appointment_reminders_enabled ?? true),
-            'theme' => self::theme($viewer),
+            'guardianLink' => $this->guardianLink !== null,
+            'canEndGuardianAccess' => self::canEndGuardianAccess($isGuardian, $this->guardianLink, (string) ($targetUser?->phone ?? '')),
+            'remindersEnabled' => (bool) ($this->selected?->appointment_reminders_enabled ?? true),
+            'theme' => PatientPanelTheme::preference(strtolower(trim((string) ($viewer->patient?->panel_theme ?? 'colored')))),
             'actorPhone' => trim((string) ($viewer->phone ?? '')),
             'phoneCountries' => PhoneCountryHelper::options(),
             'nationalities' => NationalityHelper::options(),
@@ -71,6 +91,7 @@ final class PatientProfilePayload
         ];
     }
 
+    /** A guardian may hand the login over only to a complete Lebanese patient phone. */
     public static function canEndGuardianAccess(bool $isGuardian, ?GuardianPatient $link, string $phone): bool
     {
         if (! $isGuardian || $link === null) {
@@ -138,12 +159,5 @@ final class PatientProfilePayload
         $name = trim(collect([$user->first_name, $user->last_name])->filter()->implode(' '));
 
         return $name !== '' ? $name : null;
-    }
-
-    private static function theme(User $viewer): string
-    {
-        $theme = strtolower(trim((string) ($viewer->patient?->panel_theme ?? 'colored')));
-
-        return PatientThemeController::preference($theme);
     }
 }

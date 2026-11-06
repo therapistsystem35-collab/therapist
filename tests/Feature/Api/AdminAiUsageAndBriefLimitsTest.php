@@ -68,6 +68,19 @@ it('reports the stored token totals and hides the clinical payload', function ()
     $response = $this->actingAs($admin)
         ->getJson('/api/admin/ai-usage?period=monthly')
         ->assertOk()
+        ->assertJsonStructure([
+            'data' => [
+                'summary' => ['request_count', 'success_count', 'failed_count', 'prompt_tokens', 'completion_tokens', 'total_tokens', 'therapist_count'],
+                'charts' => ['daily_tokens' => ['has_data', 'labels'], 'label_split' => ['has_data']],
+                'requests' => [['id', 'created_at', 'therapist_name', 'status', 'model', 'total_tokens']],
+                'has_any_requests',
+                'cache' => ['seconds', 'label'],
+                'filters' => ['period', 'date_from', 'date_to', 'label', 'status', 'has_active_filters'],
+                'period_label',
+            ],
+            'meta' => ['current_page', 'last_page', 'per_page', 'total'],
+        ])
+        ->assertJsonPath('data.filters.has_active_filters', false)
         ->assertJsonPath('data.summary.request_count', 2)
         ->assertJsonPath('data.summary.prompt_tokens', 25400)
         ->assertJsonPath('data.summary.completion_tokens', 2300)
@@ -159,10 +172,11 @@ it('stores the case brief limit the admin enters and refuses a limit below usage
 
     expect(CaseAgentBriefLimit::query()->where('therapist_id', $therapist->id)->value('request_limit'))->toBe(12);
 
-    $this->postJson('/api/admin/ai-brief-limits/'.$id.'/toggle')
+    $toggled = $this->postJson('/api/admin/ai-brief-limits/'.$id.'/toggle')
         ->assertOk()
-        ->assertJsonPath('data.id', $id)
         ->assertJsonPath('data.status', 'inactive');
+
+    expect(EncryptedId::decode((string) $toggled->json('data.id')))->toBe(EncryptedId::decode($id));
 });
 
 it('forbids a therapist from ai usage and brief limits', function (): void {

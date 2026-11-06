@@ -1230,6 +1230,8 @@ return [
         'loading_seeds' => 'Loading seeds…',
         'run_seeder' => 'Run seeder',
         'seeding' => 'Seeding…',
+        'label_seeded_successfully' => ':label seeded successfully.',
+        'seed_run_failed' => 'Seed run failed',
     ],
     'storage' => [
         'view' => 'View',
@@ -1409,6 +1411,8 @@ return [
         'clear_all_errors' => 'Clear all errors?',
         'delete_every_system_error_record_scheduled' => 'Delete every system error record? Scheduled prune also removes rows older than the retention window.',
         'delete_failed' => 'Delete failed',
+        'error_deleted' => 'Error deleted.',
+        'errors_cleared' => 'System errors cleared.',
         'something_went_wrong_while_deleting_please_try_again' => 'Something went wrong while deleting. Please try again.',
         'clear_failed' => 'Clear failed',
         'something_went_wrong_while_clearing_errors_please_try' => 'Something went wrong while clearing errors. Please try again.',

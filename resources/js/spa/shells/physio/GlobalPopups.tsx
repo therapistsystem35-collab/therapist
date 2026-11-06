@@ -1,15 +1,13 @@
 import { Button } from '@/components/common/Button';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarIcon, CircleCheckIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { Card } from '@/components/common/Card';
 import { Drawer } from '@/components/common/Drawer';
 import { EmptyState } from '@/components/common/EmptyState';
 import { List, ListRow } from '@/components/common/List';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import { useDailyBriefing, useDismissExpiryNotice, useDismissReferralGift, usePhysioPopups } from '../../lib/api/shared/shell';
 import { isMigrated } from '../../lib/shell/paths';
 import { ShellLink } from '../shared/ShellLink';
 import { t } from '@/lib/i18n/t';
@@ -20,12 +18,6 @@ import { t } from '@/lib/i18n/t';
  * Briefing auto-opens once a day on desktop (≥ 1024px) after the others are dismissed;
  * the header sparkles button opens it any time via openDailyBriefing().
  */
-type PopupState = {
-  referral_gift: boolean;
-  expiry_notice: { show_plan_grace: boolean; plan_grace_days_remaining: number; subscription_path: string } | null;
-  daily_briefing_seen_today: boolean;
-};
-
 const OPEN_BRIEFING_EVENT = 'theralink:open-daily-briefing';
 
 export function openDailyBriefing(): void {
@@ -33,25 +25,14 @@ export function openDailyBriefing(): void {
 }
 
 export function GlobalPopups() {
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { data } = useQuery({
-    queryKey: queryKeys.physio.popups,
-    queryFn: async (): Promise<PopupState> => (await api.get<{ data: PopupState }>('/physio/popups')).data.data,
-    staleTime: Infinity,
-  });
+  const { data } = usePhysioPopups();
 
   const [giftClosed, setGiftClosed] = useState(false);
   const [expiryClosed, setExpiryClosed] = useState(false);
 
-  const dismissGift = useMutation({
-    mutationFn: () => api.post('/physio/popups/referral-gift/dismiss'),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.physio.popups }),
-  });
-  const dismissExpiry = useMutation({
-    mutationFn: () => api.post('/physio/popups/expiry-notice/dismiss'),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.physio.popups }),
-  });
+  const dismissGift = useDismissReferralGift();
+  const dismissExpiry = useDismissExpiryNotice();
 
   const giftOpen = Boolean(data?.referral_gift) && !giftClosed;
   const expiryOpen = Boolean(data?.expiry_notice) && !giftOpen && !expiryClosed;
@@ -113,28 +94,12 @@ export function GlobalPopups() {
   );
 }
 
-type Briefing = {
-  greeting: string;
-  date_label: string;
-  today_appointment_count: number;
-  today_appointments: { time_label: string; patient_name: string; type_label: string; status: string }[];
-  follow_ups: { patient_name: string; case_title: string; days_since_last_session: number | null; case_url: string | null }[];
-  follow_up_total: number;
-  open_case_count: number;
-  unread_notification_count: number;
-  upcoming_week_count: number;
-  missed_week_count: number;
-  insight_message: string;
-  month_revenue_formatted: string;
-  month_expenses_formatted: string;
-  month_net_formatted: string;
-  urls: { appointments: string; patients: string; notifications: string; analysis: string; income_statement: string };
-};
-
 function DailyBriefing({ autoOpen }: { autoOpen: boolean }) {
   const [open, setOpen] = useState(false);
-  const [briefing, setBriefing] = useState<Briefing | null>(null);
-  const [loadingBrief, setLoadingBrief] = useState(false);
+  const load = useDailyBriefing();
+  const briefing = load.data ?? null;
+  const loadingBrief = load.isPending;
+  const loadBriefing = load.mutate;
   const autoTried = useRef(false);
 
   const openSheet = useCallback(() => {
@@ -142,13 +107,8 @@ function DailyBriefing({ autoOpen }: { autoOpen: boolean }) {
     if (briefing || loadingBrief) {
       return;
     }
-    setLoadingBrief(true);
-    api
-      .post<{ data: Briefing }>('/physio/daily-briefing')
-      .then((response) => setBriefing(response.data.data))
-      .catch(() => undefined)
-      .finally(() => setLoadingBrief(false));
-  }, [briefing, loadingBrief]);
+    loadBriefing();
+  }, [briefing, loadingBrief, loadBriefing]);
 
   const closeSheet = useCallback(() => setOpen(false), []);
 

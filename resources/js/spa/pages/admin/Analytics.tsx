@@ -39,13 +39,12 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Skeleton } from '@/components/common/Skeleton';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { queuePanelExport } from '../../lib/api/queuePanelExport';
+import { queueAnalyticsExport, useAnalyticsMeta, useAnalyticsSections, useAnalyticsTherapists, type AnalyticsFilters } from '../../lib/api/admin/analytics';
+import type * as Payload from '../../lib/api/admin/analytics';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { formatCount, formatMoney, formatPrevious, formatRevenueCard, people } from './analyticsFormat';
-import type * as Payload from './analyticsTypes';
 import { aiChart, funnelChart, growthChart, histogramChart, mrrChart, segmentsChart, sessionsChart, sliceToken, sparkChart, statusChart, usageDaysChart, usageHoursChart, weeklyChart, whatsappChart, type AnalyticsChartConfig } from './analyticsCharts';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Combobox } from '@/components/common/Combobox';
@@ -85,28 +84,14 @@ const NAV = [
 ] as const;
 
 const ATTENTION_PREVIEW = 8;
-type Filters = { period: string; dateFrom: string; dateTo: string; compare: boolean; plan: string; therapist: string };
-type Plan = { id: string; name: string };
-type Meta = { summary: string; cache: { label: string }; plans: Plan[]; selected_therapist: string; sections: string[] };
-type Suggestion = { id: string; name: string };
+const NO_SECTIONS: string[] = [];
 
-const initialFilters: Filters = { period: '30_days', dateFrom: '', dateTo: '', compare: true, plan: '', therapist: '' };
+const initialFilters: AnalyticsFilters = { period: '30_days', dateFrom: '', dateTo: '', compare: true, plan: '', therapist: '' };
 
 function errorText(error: unknown): string {
   if (!isAxiosError(error) || error.code === 'ERR_CANCELED') return '';
 
   return axiosMessageOr(error, t('admin.analytics.check_the_analytics_filters'));
-}
-
-function paramsOf(filters: Filters) {
-  return {
-    period: filters.period,
-    date_from: filters.dateFrom,
-    date_to: filters.dateTo,
-    compare: filters.compare ? 1 : 0,
-    plan: filters.plan || undefined,
-    therapist: filters.therapist || undefined,
-  };
 }
 
 function AnalyticsChart<Data>({ build, data, label, height }: { build: (data: Data) => AnalyticsChartConfig; data: Data; label: string; height?: ChartHeight }) {
@@ -195,69 +180,28 @@ function useActiveSection(): string {
 
 export function AnalyticsPage() {
   usePageMeta({ title: t('admin.analytics.analytics'), breadcrumbs: [{ url: null, label: t('admin.analytics.analytics') }] });
-  const [draft, setDraft] = useState<Filters>(initialFilters);
-  const [applied, setApplied] = useState<Filters>(initialFilters);
-  const [meta, setMeta] = useState<Meta | null>(null);
-  const [sections, setSections] = useState<Payload.AnalyticsSections>({});
-  const [loadError, setLoadError] = useState('');
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [draft, setDraft] = useState<AnalyticsFilters>(initialFilters);
+  const [applied, setApplied] = useState<AnalyticsFilters>(initialFilters);
   const [slice, setSlice] = useState<Payload.Slice | null>(null);
   const [query, setQuery] = useState('');
+  const [term, setTerm] = useState('');
   const [therapistName, setTherapistName] = useState('');
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [exporting, setExporting] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const params = useMemo(() => paramsOf(applied), [applied]);
-  const [loadedFor, setLoadedFor] = useState({ params, attempt });
-  if (loadedFor.params !== params || loadedFor.attempt !== attempt) {
-    setLoadedFor({ params, attempt });
-    setSections({});
-    setMeta(null);
-    setLoadError('');
-    setLoadFailed(false);
-  }
-  const visibleSuggestions = query.trim() === '' ? [] : suggestions;
+  const metaQuery = useAnalyticsMeta(applied);
+  const meta = metaQuery.data ?? null;
+  const { sections, error: sectionError } = useAnalyticsSections(applied, meta?.sections ?? NO_SECTIONS);
+  const loadError = errorText(metaQuery.error ?? sectionError);
+  const therapists = useAnalyticsTherapists(term);
+  const visibleSuggestions = query.trim() === '' ? [] : therapists.data ?? [];
   const activeSection = useActiveSection();
   const toggleSlice = useCallback((next: Payload.Slice) => setSlice((current) => (current?.key === next.key ? null : next)), []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    (async () => {
-      try {
-        const response = await api.get<{ data: Meta }>('/admin/analytics', { params, signal: controller.signal });
-        if (controller.signal.aborted) return;
-        setMeta(response.data.data);
-        const queue = [...response.data.data.sections];
-        const workers = Array.from({ length: Math.min(4, queue.length) }, async () => {
-          while (queue.length > 0 && !controller.signal.aborted) {
-            const key = queue.shift();
-            if (key === undefined) return;
-            const section = await api.get(`/admin/analytics/sections/${key}`, { params, signal: controller.signal });
-            if (controller.signal.aborted) return;
-            setSections((current) => ({ ...current, [key]: section.data.data }));
-          }
-        });
-        await Promise.all(workers);
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        const text = errorText(error);
-        setLoadError(text);
-        setLoadFailed(true);
-        if (text) toast({ title: t('admin.analytics.check_the_analytics_filters'), body: text, status: 'warning' });
-      }
-    })();
-    return () => controller.abort();
-  }, [params, attempt]);
+    if (loadError) toast({ title: t('admin.analytics.check_the_analytics_filters'), body: loadError, status: 'warning' });
+  }, [loadError]);
 
   useEffect(() => {
-    const term = query.trim();
-    if (term.length < 1) {
-      return;
-    }
-    const timer = window.setTimeout(async () => {
-      const response = await api.get<{ data: Suggestion[] }>('/admin/analytics/therapists', { params: { q: term } });
-      setSuggestions(response.data.data);
-    }, 250);
+    const timer = window.setTimeout(() => setTerm(query.trim()), 250);
     return () => window.clearTimeout(timer);
   }, [query]);
 
@@ -269,14 +213,7 @@ export function AnalyticsPage() {
 
   const exportCsv = async () => {
     setExporting(true);
-    await queuePanelExport('/admin-dashboard/exports/analytics', {
-      period: applied.period,
-      date_from: applied.dateFrom || undefined,
-      date_to: applied.dateTo || undefined,
-      compare: applied.compare ? '1' : '0',
-      plan_id: applied.plan || undefined,
-      therapist_id: applied.therapist || undefined,
-    });
+    await queueAnalyticsExport(applied);
     setExporting(false);
   };
 
@@ -335,7 +272,7 @@ export function AnalyticsPage() {
                       aria-label={t('admin.analytics.filter_by_therapist')}
                     />
                     {draft.therapist !== '' && (
-                      <Button type="button" variant="secondary" size="sm" onClick={() => { setDraft({ ...draft, therapist: '' }); setTherapistName(''); setQuery(''); setSuggestions([]); }}>{t('admin.analytics.clear_therapist')}</Button>
+                      <Button type="button" variant="secondary" size="sm" onClick={() => { setDraft({ ...draft, therapist: '' }); setTherapistName(''); setQuery(''); }}>{t('admin.analytics.clear_therapist')}</Button>
                     )}
                   </div>
                   <Checkbox checked={draft.compare} label={t('admin.analytics.compare_with_previous')} onCheckedChange={(checked) => setDraft({ ...draft, compare: checked })} />
@@ -347,7 +284,7 @@ export function AnalyticsPage() {
           </div>
         </Card>
 
-        {loadFailed && meta === null ? <ErrorState onRetry={() => setAttempt((count) => count + 1)} /> : null}
+        {metaQuery.isError && meta === null ? <ErrorState onRetry={() => void metaQuery.refetch()} retrying={metaQuery.isFetching} /> : null}
 
         <nav className="flex flex-wrap gap-2" aria-label={t('admin.analytics.analytics_sections')}>
           {NAV.map(([anchor, text]) => (

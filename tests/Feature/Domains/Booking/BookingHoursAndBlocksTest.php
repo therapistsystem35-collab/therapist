@@ -312,4 +312,3 @@ it('only lists appointments that overlap a partial day block', function (): void
 
     expect(array_column($preview['appointments'], 'time'))->toBe(['13:30']);
 });
-

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Physio;
 
 use App\Core\AgenticAi\Repositories\CaseAgentBriefUsageRepository;
 use App\Domains\Users\Models\User;
+use App\Http\Resources\Physio\Shell\BriefUsageResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,13 +20,6 @@ final class BriefUsageController
         $user = $request->user();
         abort_unless($user instanceof User && $user->isPhysioTherapist(), 403);
 
-        $snapshot = $usage->snapshot((int) $user->id);
-
-        return response()->json(['data' => [
-            'enabled' => $snapshot->enabled,
-            'used' => $snapshot->used,
-            'limit' => $snapshot->limit,
-            'percent' => $snapshot->percent,
-        ]]);
+        return (new BriefUsageResource($usage->snapshot((int) $user->id)))->response();
     }
 }

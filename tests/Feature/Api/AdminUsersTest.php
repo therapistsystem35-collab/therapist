@@ -23,6 +23,11 @@ it('lists administrator accounts for an admin', function (): void {
     $response = $this->actingAs($admin)
         ->getJson('/api/admin/admins')
         ->assertOk()
+        ->assertJsonStructure([
+            'data' => [['id', 'first_name', 'middle_name', 'last_name', 'name', 'initials', 'email', 'phone', 'phone_display', 'created_at']],
+            'meta' => ['total', 'per_page', 'current_page', 'last_page'],
+            'phone_countries',
+        ])
         ->assertJsonPath('meta.per_page', 10)
         ->assertJsonPath('meta.current_page', 1)
         ->assertJsonPath('data.0.email', 'vera.admin@theralink.test')

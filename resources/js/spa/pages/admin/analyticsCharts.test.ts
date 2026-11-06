@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { funnelText, niceCeil, sliceToken, sparkValues, whatsappChart } from './analyticsCharts';
-import type { FunnelStep, WhatsAppSeries } from './analyticsTypes';
+import type { FunnelStep, WhatsAppSeries } from '@/lib/api/admin/analytics';
 
 const STEPS: FunnelStep[] = [
   { label: 'Leads', value: 100, conversion: null, of_first: null },

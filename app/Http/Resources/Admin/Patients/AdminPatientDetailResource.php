@@ -19,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 
 /**
- * The admin patient detail page: identity (decrypted by the User casts), the owning therapist,
+ * The admin patient detail page: identity, the owning therapist,
  * portal activation, guardian links and the identity form values.
  */
 final class AdminPatientDetailResource extends JsonResource

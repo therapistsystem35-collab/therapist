@@ -9,9 +9,9 @@ use App\Domains\Subscriptions\DTO\CreateDiscountSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Exceptions\SubscriptionPlanCannotBeDeleted;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Subscriptions\Presenters\SubscriptionPlanLabels;
 use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
+use App\Domains\Subscriptions\Requests\AdminSubscriptionPlanRules;
 use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\Support\PlanDiscountActivation;
 use App\Http\Resources\Admin\SubscriptionPlans\SubscriptionPlanDetailsResource;
@@ -19,7 +19,6 @@ use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -32,11 +31,7 @@ final class AdminPlanDetailsController
         $record = $this->plan($plan, $plans);
         Gate::authorize('view', $record);
 
-        $filters = $request->validate([
-            'type' => ['sometimes', 'string', 'in:all,percentage,fixed'],
-            'status' => ['sometimes', 'string', 'in:all,active,inactive'],
-            'subscriptions_page' => ['sometimes', 'integer', 'min:1'],
-        ]);
+        $filters = $request->validate(AdminSubscriptionPlanRules::detailFilters());
         $planId = (int) $record->id;
 
         return (new SubscriptionPlanDetailsResource(
@@ -94,9 +89,7 @@ final class AdminPlanDetailsController
         $row = $discounts->findById(EncryptedId::decode($discount));
         abort_unless((int) $row->subscription_plan_id === (int) $record->id, 404);
 
-        $validated = $request->validate([
-            'is_active' => ['required', 'boolean'],
-        ]);
+        $validated = $request->validate(AdminSubscriptionPlanRules::discountToggle());
         $active = (bool) $validated['is_active'];
 
         if ($active) {
@@ -127,26 +120,11 @@ final class AdminPlanDetailsController
      */
     private function validatedDiscount(Request $request, float $planPrice): array
     {
-        $isPercentage = ($request->input('discount_type') ?? 'percentage') === DiscountType::Percentage->value;
-        $valueMax = $isPercentage ? 100 : min(100000, $planPrice);
-        $maxMessage = $isPercentage
-            ? 'The percentage cannot exceed 100.'
-            : 'The fixed amount cannot exceed the plan price ('.SubscriptionPlanLabels::money($planPrice).').';
-
-        $validated = $request->validate([
-            'discount_type' => ['required', 'string', Rule::in(DiscountType::values())],
-            'discount_value' => ['required', 'numeric', 'min:0.01', 'max:'.$valueMax],
-            'is_active' => ['boolean'],
-            'expiry_date' => ['nullable', 'date', 'after:today'],
-            'has_1_month' => ['boolean'],
-            'has_12_month' => ['boolean'],
-        ], [
-            'discount_type.required' => 'Choose a discount type.',
-            'discount_value.required' => 'Enter a discount value.',
-            'discount_value.min' => 'The discount value must be greater than zero.',
-            'discount_value.max' => $maxMessage,
-            'expiry_date.after' => 'The expiry date must be in the future.',
-        ]);
+        $type = (string) ($request->input('discount_type') ?? DiscountType::Percentage->value);
+        $validated = $request->validate(
+            AdminSubscriptionPlanRules::discount($type, $planPrice),
+            AdminSubscriptionPlanRules::discountMessages($type, $planPrice),
+        );
 
         if (! ($validated['has_1_month'] ?? false) && ! ($validated['has_12_month'] ?? false)) {
             throw ValidationException::withMessages([

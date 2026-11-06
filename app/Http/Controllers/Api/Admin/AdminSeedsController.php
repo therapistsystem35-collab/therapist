@@ -6,6 +6,9 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Core\Seeds\Actions\RunCatalogSeederAction;
 use App\Core\Seeds\Enums\CatalogSeederKey;
+use App\Core\Seeds\Requests\RunCatalogSeederRules;
+use App\Http\Resources\Admin\System\CatalogSeederResource;
+use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +21,7 @@ use Throwable;
  * Admin catalog seeds.
  *
  * GET  /api/admin/seeds
- * POST /api/admin/seeds
+ * POST /api/admin/seeds   answers `data.seeded` = the key; 429 when run too often, 500 when the seeder fails
  */
 final class AdminSeedsController
 {
@@ -30,18 +33,14 @@ final class AdminSeedsController
     {
         Gate::authorize('runCatalogSeeder');
 
-        return response()->json([
-            'data' => CatalogSeederKey::catalog(),
-        ]);
+        return CatalogSeederResource::collection(collect(CatalogSeederKey::cases()))->response();
     }
 
     public function store(Request $request, RunCatalogSeederAction $action): JsonResponse
     {
         Gate::authorize('runCatalogSeeder');
 
-        $validated = $request->validate([
-            'key' => ['required', 'string', 'max:64'],
-        ]);
+        $validated = $request->validate(RunCatalogSeederRules::rules());
 
         $catalogKey = CatalogSeederKey::tryFrom($validated['key']);
         if ($catalogKey === null) {
@@ -51,26 +50,20 @@ final class AdminSeedsController
         }
 
         $adminId = (int) Auth::id();
-        $rateKey = 'admin-catalog-seeder:'.$adminId;
 
-        if (! RateLimiter::attempt($rateKey, self::RATE_LIMIT_MAX, static fn (): true => true, self::RATE_LIMIT_DECAY_SECONDS)) {
-            return response()->json([
-                'title' => 'Too many seed runs. Please wait a minute and try again.',
-            ], 429);
-        }
+        abort_unless(
+            RateLimiter::attempt('admin-catalog-seeder:'.$adminId, self::RATE_LIMIT_MAX, static fn (): true => true, self::RATE_LIMIT_DECAY_SECONDS),
+            429,
+            'Too many seed runs. Please wait a minute and try again.',
+        );
 
         try {
             $action->execute($catalogKey, $adminId);
         } catch (Throwable $e) {
             report($e);
-
-            return response()->json([
-                'title' => 'Could not run '.$catalogKey->label().'. Check logs and try again.',
-            ], 500);
+            abort(500, 'Could not run '.$catalogKey->label().'. Check logs and try again.');
         }
 
-        return response()->json([
-            'title' => $catalogKey->label().' seeded successfully.',
-        ]);
+        return MutationResultResource::of(['seeded' => $catalogKey->value]);
     }
 }

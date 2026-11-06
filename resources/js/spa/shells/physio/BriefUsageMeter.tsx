@@ -1,21 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import { useBriefUsage } from '../../lib/api/shared/shell';
 import { Meter } from '@/components/common/Meter';
 import { t } from '@/lib/i18n/t';
 
-/**
- * Case-brief usage for the signed-in therapist. Pages that create a brief invalidate
- * queryKeys.physio.briefUsage.
- */
-type Usage = { enabled: boolean; used: number; limit: number; percent: number };
-
+/** Case-brief usage for the signed-in therapist. */
 export function BriefUsageMeter() {
-  const { data } = useQuery({
-    queryKey: queryKeys.physio.briefUsage,
-    queryFn: async (): Promise<Usage> => (await api.get<{ data: Usage }>('/physio/brief-usage')).data.data,
-    staleTime: 60_000,
-  });
+  const { data } = useBriefUsage();
 
   if (!data?.enabled) {
     return null;

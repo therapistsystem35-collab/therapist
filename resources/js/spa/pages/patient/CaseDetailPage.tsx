@@ -1,9 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CalendarDaysIcon, HeartIcon } from '@/components/common/icons';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ChartConfiguration } from 'chart.js';
-import axios from 'axios';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge } from '@/components/common/Badge';
@@ -18,74 +16,21 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import {
+  useExerciseDocumentUrl,
+  useLoadSessionExercises,
+  usePatientCase,
+  useQueueCaseExport,
+  useSessionExercises,
+  type CaseSessionRow as SessionRow,
+  type PainChartPoint as PainPoint,
+} from '../../lib/api/patient/cases';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
 
 /**
  * Patient case detail. Kit components own the look; the pain chart is a Chart.js canvas.
  */
-
-type PainPoint = {
-  label: string;
-  ordinal: number;
-  before: number | null;
-  after: number | null;
-  progression: string | null;
-};
-
-type PainPayload = {
-  hasChart: boolean;
-  points: PainPoint[];
-  totalSessions: number;
-  sessionsWithPainData: number;
-};
-
-type SessionRow = {
-  encryptedId: string;
-  ordinal: number;
-  date: string;
-  durationMinutes: number | null;
-  exercises: string[];
-  paid: boolean;
-  painDot: 'neutral' | 'red' | 'amber' | 'green';
-  viewPath: string;
-};
-
-type CaseDetail = {
-  case: { title: string; pageTitle: string; status: 'active' | 'closed'; subtitle: string };
-  therapist: { name: string; encryptedPatientId: string };
-  totalSessions: number;
-  shownSessions: number;
-  capped: boolean;
-  latestSession: string;
-  sessions: SessionRow[];
-  pain: PainPayload;
-};
-
-type ExerciseDocument = { id: string; name: string; isImage: boolean };
-
-type ExerciseRow = {
-  name: string;
-  sets: number | null;
-  reps: number | null;
-  durationSeconds: number | null;
-  weight: string | null;
-  equipment: string | null;
-  notes: string | null;
-  videoUrl: string | null;
-  documents: ExerciseDocument[];
-};
-
-type ExercisesPayload = {
-  date: string;
-  notes: string | null;
-  feedback: string | null;
-  treatment: string | null;
-  exercises: ExerciseRow[];
-};
 
 type ChartTheme = {
   before: string;
@@ -246,29 +191,15 @@ function plural(count: number, word: string): string {
   return count === 1 ? word : `${word}s`;
 }
 
-async function queueExport(url: string): Promise<void> {
-  try {
-    const { data } = await api.post<{ title: string; message: string }>(url);
-    toast({ title: data.title, body: data.message, status: 'success' });
-  } catch (error) {
-    if (axios.isAxiosError(error) && error.response?.status === 409) {
-      const body = error.response.data as { title?: string; message?: string };
-      toast({ title: body.title ?? t('patient.case_detail_page.export_already_in_progress'), body: body.message, status: 'warning' });
-      return;
-    }
-    throw error;
-  }
-}
-
 export function CaseDetailPage() {
   const navigate = useNavigate();
   const { encryptedInjuryId = '' } = useParams();
-  const queryClient = useQueryClient();
-  const detailQuery = useQuery({
-    queryKey: queryKeys.patient.case(encryptedInjuryId),
-    enabled: encryptedInjuryId !== '',
-    queryFn: async () => (await api.get<{ data: CaseDetail }>(`/patient/cases/${encodeURIComponent(encryptedInjuryId)}`)).data.data,
-  });
+  const detailQuery = usePatientCase(encryptedInjuryId);
+  const queueExport = useQueueCaseExport();
+  const exportTarget = queueExport.isPending ? queueExport.variables : undefined;
+  const exportingCase = exportTarget !== undefined && 'case' in exportTarget;
+  const exportingSession = exportTarget !== undefined && 'session' in exportTarget ? exportTarget.session : null;
+  const exportSession = (sessionId: string) => queueExport.mutate({ session: sessionId });
   const detail = detailQuery.data;
   const active = detail?.case.status === 'active';
   const therapistHref = detail ? `/patient-dashboard/therapist/${encodeURIComponent(detail.therapist.encryptedPatientId)}` : '/patient-dashboard';
@@ -310,16 +241,9 @@ export function CaseDetailPage() {
   const [exercisesOpen, setExercisesOpen] = useState(false);
   const [viewingSession, setViewingSession] = useState<string | null>(null);
   const opening = useRef(false);
-  const exercisesQuery = useQuery({
-    queryKey: queryKeys.patient.caseExercises(encryptedInjuryId, viewingSession ?? ''),
-    enabled: viewingSession !== null,
-    queryFn: async () =>
-      (
-        await api.get<{ data: ExercisesPayload }>(
-          `/patient/cases/${encodeURIComponent(encryptedInjuryId)}/sessions/${encodeURIComponent(viewingSession ?? '')}/exercises`,
-        )
-      ).data.data,
-  });
+  const exercisesQuery = useSessionExercises(encryptedInjuryId, viewingSession);
+  const loadExercises = useLoadSessionExercises(encryptedInjuryId);
+  const documentUrl = useExerciseDocumentUrl(encryptedInjuryId);
 
   const openExercises = async (sessionId: string) => {
     if (opening.current) {
@@ -327,15 +251,7 @@ export function CaseDetailPage() {
     }
     opening.current = true;
     try {
-      await queryClient.fetchQuery({
-        queryKey: queryKeys.patient.caseExercises(encryptedInjuryId, sessionId),
-        queryFn: async () =>
-          (
-            await api.get<{ data: ExercisesPayload }>(
-              `/patient/cases/${encodeURIComponent(encryptedInjuryId)}/sessions/${encodeURIComponent(sessionId)}/exercises`,
-            )
-          ).data.data,
-      });
+      await loadExercises(sessionId);
       setViewingSession(sessionId);
       setExercisesOpen(true);
     } finally {
@@ -343,14 +259,14 @@ export function CaseDetailPage() {
     }
   };
 
-  const openDocument = async (documentId: string, download: boolean) => {
-    const { data } = await api.post<{ data: { url: string } }>(
-      `/patient/cases/${encodeURIComponent(encryptedInjuryId)}/documents/${encodeURIComponent(documentId)}/url`,
-      { download },
-    );
-    if (data.data.url) {
-      window.open(data.data.url, '_blank', 'noopener,noreferrer');
-    }
+  const openDocument = (documentId: string, download: boolean) => {
+    documentUrl.mutate({ documentId, download }, {
+      onSuccess: (url) => {
+        if (url) {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+      },
+    });
   };
 
   const exercises = exercisesQuery.data;
@@ -383,7 +299,14 @@ export function CaseDetailPage() {
     {
       key: 'actions',
       header: t('patient.case_detail_page.actions'),
-      render: (session) => <SessionActions session={session} onExercises={() => void openExercises(session.encryptedId)} />,
+      render: (session) => (
+        <SessionActions
+          session={session}
+          exporting={exportingSession === session.encryptedId}
+          onExport={() => exportSession(session.encryptedId)}
+          onExercises={() => void openExercises(session.encryptedId)}
+        />
+      ),
     },
   ];
 
@@ -411,7 +334,7 @@ export function CaseDetailPage() {
             badges={<Badge tone={active ? 'success' : 'neutral'}>{active ? t('patient.case_detail_page.active') : t('patient.case_detail_page.closed')}</Badge>}
             actions={
               !active ? (
-                <Button variant="secondary" type="button" title={t('patient.case_detail_page.download_full_case_report_pdf')} onClick={() => void queueExport(`/patient/exports/case/${encodeURIComponent(encryptedInjuryId)}`)}>{t('patient.case_detail_page.download_case_report')}</Button>
+                <Button variant="secondary" type="button" title={t('patient.case_detail_page.download_full_case_report_pdf')} busy={exportingCase} busyLabel={t('patient.case_detail_page.generating')} onClick={() => queueExport.mutate({ case: encryptedInjuryId })}>{t('patient.case_detail_page.download_case_report')}</Button>
               ) : undefined
             }
           />
@@ -450,7 +373,14 @@ export function CaseDetailPage() {
                       key={session.encryptedId}
                       title={t('patient.case_detail_page.session_ordinalvalue', { ordinal: session.ordinal, value: index === 0 ? ' · Latest' : '' })}
                       subtitle={session.date}
-                      actions={<SessionActions session={session} onExercises={() => void openExercises(session.encryptedId)} />}
+                      actions={
+                        <SessionActions
+                          session={session}
+                          exporting={exportingSession === session.encryptedId}
+                          onExport={() => exportSession(session.encryptedId)}
+                          onExercises={() => void openExercises(session.encryptedId)}
+                        />
+                      }
                     >
                       <div className="flex flex-col gap-2">
                         <Badge tone={session.paid ? 'success' : 'warning'}>{session.paid ? t('patient.case_detail_page.paid') : t('patient.case_detail_page.not_paid')}</Badge>
@@ -520,7 +450,7 @@ export function CaseDetailPage() {
                           <a href={exercise.videoUrl} target="_blank" rel="noopener noreferrer">{t('patient.case_detail_page.watch_video')}</a>
                         ) : null}
                         {exercise.documents.map((document) => (
-                          <Button key={document.id} variant="secondary" type="button" onClick={() => void openDocument(document.id, !document.isImage)}>
+                          <Button key={document.id} variant="secondary" type="button" onClick={() => openDocument(document.id, !document.isImage)}>
                             {document.name}
                           </Button>
                         ))}
@@ -547,11 +477,21 @@ export function CaseDetailPage() {
   );
 }
 
-function SessionActions({ session, onExercises }: { session: SessionRow; onExercises: () => void }) {
+function SessionActions({
+  session,
+  exporting,
+  onExport,
+  onExercises,
+}: {
+  session: SessionRow;
+  exporting: boolean;
+  onExport: () => void;
+  onExercises: () => void;
+}) {
   return (
     <div className="flex flex-wrap gap-2" aria-label={t('patient.case_detail_page.session_actions')}>
       <Button variant="secondary" type="button" onClick={() => window.open(session.viewPath, '_blank', 'noopener,noreferrer')}>{t('patient.case_detail_page.view_report')}</Button>
-      <Button variant="secondary" type="button" onClick={() => void queueExport(`/patient/exports/session/${encodeURIComponent(session.encryptedId)}`)}>{t('patient.case_detail_page.download_pdf')}</Button>
+      <Button variant="secondary" type="button" busy={exporting} busyLabel={t('patient.case_detail_page.generating')} onClick={onExport}>{t('patient.case_detail_page.download_pdf')}</Button>
       <Button variant="secondary" type="button" onClick={onExercises}>{t('patient.case_detail_page.exercises')}</Button>
     </div>
   );

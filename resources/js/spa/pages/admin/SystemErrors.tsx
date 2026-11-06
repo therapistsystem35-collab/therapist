@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { TriangleAlertIcon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SearchInput } from '@/components/common/SearchInput';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
@@ -13,32 +12,13 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
-import type { RangePageMeta } from '../../lib/api/types';
+import { useClearSystemErrors, useDeleteSystemError, useSystemErrors, type SystemErrorRow as ErrorRow } from '../../lib/api/admin/system';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
-
-type ErrorRow = {
-  id: string;
-  datetime_full: string;
-  url: string;
-  url_preview: string;
-  user: string;
-  message_stack_trace: string;
-  preview: string;
-};
-
-type ErrorPayload = {
-  data: ErrorRow[];
-  meta: RangePageMeta;
-};
 
 export function SystemErrorsPage() {
   usePageMeta({ title: t('admin.system_errors.system_errors'), breadcrumbs: [{ url: null, label: t('admin.system_errors.system_errors') }] });
 
-  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [page, setPage] = useState(1);
@@ -59,37 +39,29 @@ export function SystemErrorsPage() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  const list = useQuery({
-    queryKey: queryKeys.admin.systemErrors({ search: debounced, page }),
-    queryFn: async () => (await api.get<ErrorPayload>('/admin/system-errors', { params: { search: debounced || undefined, page } })).data,
-  });
+  const list = useSystemErrors({ search: debounced, page });
 
   const serverPage = list.data?.meta.current_page;
   if (serverPage !== undefined && serverPage !== page) {
     setPage(serverPage);
   }
 
-  const remove = useMutation({
-    mutationFn: async (id: string) => (await api.delete<{ title: string }>(`/admin/system-errors/${encodeURIComponent(id)}`)).data,
-    onSuccess: async (payload, id) => {
-      toast({ title: payload.title, status: 'success' });
+  const remove = useDeleteSystemError();
+  const clearAll = useClearSystemErrors();
+
+  const deleteError = (id: string) => remove.mutate(id, {
+    onSuccess: () => {
       setPendingDelete(null);
       setViewing((current) => (current?.id === id ? null : current));
-      await queryClient.invalidateQueries({ queryKey: queryKeys.admin.systemErrors({ search: '', page: 1 }).slice(0, 2) });
     },
-    onError: () => toast({ title: t('admin.system_errors.delete_failed'), body: t('admin.system_errors.something_went_wrong_while_deleting_please_try_again'), status: 'danger' }),
   });
 
-  const clearAll = useMutation({
-    mutationFn: async () => (await api.post<{ title: string }>('/admin/system-errors/clear')).data,
-    onSuccess: async (payload) => {
-      toast({ title: payload.title, status: 'success' });
+  const clearErrors = () => clearAll.mutate(undefined, {
+    onSuccess: () => {
       setClearOpen(false);
       setViewing(null);
       setPage(1);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.admin.systemErrors({ search: '', page: 1 }).slice(0, 2) });
     },
-    onError: () => toast({ title: t('admin.system_errors.clear_failed'), body: t('admin.system_errors.something_went_wrong_while_clearing_errors_please_try'), status: 'danger' }),
   });
 
   const rows = list.data?.data ?? [];
@@ -184,11 +156,11 @@ export function SystemErrorsPage() {
         ) : null}
       </FormModal>
 
-      <ConfirmModal title={t('admin.system_errors.delete_this_error')} dialogId="ops-fault-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} confirmLabel={t('admin.system_errors.delete')} busy={remove.isPending} busyLabel={t('admin.system_errors.deleting')} confirmDisabled={remove.isPending || pendingDelete === null}>
+      <ConfirmModal title={t('admin.system_errors.delete_this_error')} dialogId="ops-fault-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && deleteError(pendingDelete.id)} confirmLabel={t('admin.system_errors.delete')} busy={remove.isPending} busyLabel={t('admin.system_errors.deleting')} confirmDisabled={remove.isPending || pendingDelete === null}>
         <p>{t('admin.system_errors.remove_this_system_error_record_this_cannot')}</p>
       </ConfirmModal>
 
-      <ConfirmModal title={t('admin.system_errors.clear_all_errors')} dialogId="ops-fault-clear-all" variant="alert" open={clearOpen} locked={clearAll.isPending} onClose={() => { if (!clearAll.isPending) setClearOpen(false); }} onConfirm={() => clearAll.mutate()} confirmLabel={t('admin.system_errors.clear_all')} busy={clearAll.isPending} busyLabel={t('admin.system_errors.clearing')} confirmDisabled={clearAll.isPending}>
+      <ConfirmModal title={t('admin.system_errors.clear_all_errors')} dialogId="ops-fault-clear-all" variant="alert" open={clearOpen} locked={clearAll.isPending} onClose={() => { if (!clearAll.isPending) setClearOpen(false); }} onConfirm={clearErrors} confirmLabel={t('admin.system_errors.clear_all')} busy={clearAll.isPending} busyLabel={t('admin.system_errors.clearing')} confirmDisabled={clearAll.isPending}>
         <p>{t('admin.system_errors.delete_every_system_error_record_scheduled')}</p>
       </ConfirmModal>
     </Page>

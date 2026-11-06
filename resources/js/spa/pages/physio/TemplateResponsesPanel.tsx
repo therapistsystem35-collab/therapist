@@ -1,6 +1,5 @@
 import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -12,36 +11,7 @@ import { Cluster, Stack } from '@/components/common/layout/layout';
 import { Meter } from '@/components/common/Meter';
 import { Text } from '@/components/common/Text';
 import { t, tChoice } from '@/lib/i18n/t';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
-
-type Question = {
-  number: number;
-  label: string;
-  type_label: string;
-  response_count: number;
-  deactivated: boolean;
-  kind: string;
-  buckets: { label: string; count: number; percent: number }[];
-  average: string | null;
-  minimum: string | null;
-  maximum: string | null;
-  samples: { patient: string; value: string }[];
-  sample_total: number;
-};
-type Overview = { collecting: boolean; total: number; filled: number; first_entry_id: string | null; questions: Question[] };
-type Line = { kind: string; label: string; value: string; deactivated: boolean };
-type Submission = {
-  id: string;
-  patient: string;
-  context: string;
-  filled_at: string | null;
-  index: number | null;
-  total: number | null;
-  previous_id: string | null;
-  next_id: string | null;
-  lines: Line[];
-};
+import { useTemplateResponses, useTemplateSubmission, type TemplateQuestionSummary as Question } from '@/lib/api/physio/templates';
 
 function QuestionCard({ question }: { question: Question }) {
   return (
@@ -75,17 +45,8 @@ function QuestionCard({ question }: { question: Question }) {
 /** Responses tab of the template editor: Overview first, then one submission at a time with the arrows. */
 export function TemplateResponsesPanel({ templateId }: { templateId: string }) {
   const [entryId, setEntryId] = useState<string | null>(null);
-  const base = `/physio/templates/${encodeURIComponent(templateId)}/responses`;
-  const overview = useQuery({
-    queryKey: queryKeys.physio.templateResponses(templateId),
-    queryFn: async () => (await api.get<{ data: Overview }>(base)).data.data,
-  });
-  const submission = useQuery({
-    queryKey: queryKeys.physio.templateResponse(templateId, entryId ?? ''),
-    enabled: entryId !== null,
-    retry: false,
-    queryFn: async () => (await api.get<{ data: Submission }>(`${base}/${encodeURIComponent(entryId ?? '')}`)).data.data,
-  });
+  const overview = useTemplateResponses(templateId);
+  const submission = useTemplateSubmission(templateId, entryId);
 
   if (overview.isError && overview.data === undefined) return <ErrorState size="compact" onRetry={() => void overview.refetch()} retrying={overview.isFetching} />;
   if (overview.isLoading || !overview.data) return <Text tone="muted">{t('physio.template_responses.loading')}</Text>;

@@ -70,6 +70,24 @@ final class BookingPortalService
         return $options;
     }
 
+    /** Whether `$locationId` is an offered location of `$therapistId`, one of the viewer's bookable therapists. */
+    public function offers(User $viewer, int $therapistId, int $locationId): bool
+    {
+        foreach ($this->bookableTherapists($viewer) as $option) {
+            if ((int) $option['therapist']->id !== $therapistId) {
+                continue;
+            }
+
+            foreach ($option['locations'] as $location) {
+                if ((int) $location->id === $locationId) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /**
      * "Your bookings" (spec 8.6), newest first: the online bookings whose appointment belongs to a patient the
      * viewer can see (their own file and their active dependents), and the requests sent from the viewer's

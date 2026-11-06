@@ -28,6 +28,11 @@ it('lists contact submissions for an admin without the private fields', function
     $response = $this->actingAs($admin)
         ->getJson('/api/admin/contact-submissions')
         ->assertOk()
+        ->assertJsonStructure([
+            'data' => [['id', 'name', 'enquiry_type', 'enquiry_type_badge_variant', 'subject']],
+            'meta' => ['total', 'per_page', 'current_page', 'last_page', 'from', 'to'],
+            'enquiry_types' => [['value', 'label']],
+        ])
         ->assertJsonPath('data.0.name', 'Maya Contact')
         ->assertJsonPath('data.0.enquiry_type', 'Product question')
         ->assertJsonPath('data.0.subject', 'Question about patient reporting')
@@ -103,6 +108,7 @@ it('shows a submission, marks it viewed, and deletes it', function (): void {
     $this->actingAs($admin)
         ->getJson('/api/admin/contact-submissions/'.rawurlencode($id))
         ->assertOk()
+        ->assertJsonStructure(['data' => ['id', 'name', 'email', 'phone', 'enquiry_type', 'enquiry_type_badge_variant', 'subject', 'message', 'ip_address', 'user_agent', 'submitted_at']])
         ->assertJsonPath('data.email', 'maya.contact@example.com')
         ->assertJsonPath('data.phone', '+961 70 555 444')
         ->assertJsonPath('data.message', 'This is the complete private contact message.')

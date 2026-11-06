@@ -155,4 +155,3 @@ it('lists what the whole stretch runs into, and nothing outside it', function ()
 });
 
 // ─── Booking tab ───────────────────────────────────────────────────────────
-

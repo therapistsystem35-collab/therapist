@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Core\Analytics\Services\AdminDashboardHome;
 use App\Domains\Users\Repositories\AdminUserRepository;
+use App\Domains\Users\Requests\OnlineAccountsRules;
+use App\Http\Resources\Admin\Dashboard\OnlineAccountResource;
 use App\Http\Resources\AdminDashboardResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,19 +39,10 @@ final class DashboardController
 
     public function onlineAccounts(Request $request, AdminUserRepository $users): JsonResponse
     {
-        $validated = $request->validate([
-            'ids' => ['present', 'array', 'max:500'],
-            'ids.*' => ['integer', 'min:1'],
-        ]);
+        $validated = $request->validate(OnlineAccountsRules::rules());
 
         $rows = $users->listOnlineAccountsByIds($validated['ids'], (int) $request->user()?->id);
 
-        return response()->json([
-            'data' => array_map(static fn (array $row): array => [
-                'name' => $row['name'],
-                'role' => $row['role'],
-                'is_you' => $row['is_you'],
-            ], $rows),
-        ]);
+        return OnlineAccountResource::collection(collect($rows))->response();
     }
 }

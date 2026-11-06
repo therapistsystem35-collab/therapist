@@ -12,7 +12,6 @@ import {
   UploadIcon,
   UserPlusIcon,
 } from '@/components/common/icons';
-import { useQuery } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
@@ -29,52 +28,14 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import { useSystemActivity, type ActivityRow } from '../../lib/api/admin/system';
+import type { Option } from '../../lib/api/types';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Combobox } from '@/components/common/Combobox';
 import { t } from '@/lib/i18n/t';
-
-type Option = { value: string; label: string };
-type DetailField = { label: string; value: string };
-type ChangeField = { label: string; before: string; after: string };
-
-type ActivityRow = {
-  id: string;
-  timestamp: string;
-  time_ago: string | null;
-  time_exact: string | null;
-  time_iso: string | null;
-  actor: string;
-  actor_role: string;
-  action: string;
-  action_label: string;
-  description: string;
-  about: string;
-  category: string;
-  entity_type: string;
-  entity_id: string;
-  entity_url: string | null;
-  details: DetailField[];
-  changes: ChangeField[];
-};
-
-type ActivityPayload = {
-  data: ActivityRow[];
-  meta: {
-    per_page: number;
-    count: number;
-    next_cursor: string | null;
-    prev_cursor: string | null;
-    has_more: boolean;
-    fell_back: boolean;
-    timezone: string;
-  };
-  options: { panels: Option[]; actions: Option[]; actors: Option[]; entities: Option[] };
-};
 
 const DATE_PRESETS: Option[] = [
   { value: 'all', get label() { return t('admin.system_activity.all_time'); } },
@@ -141,33 +102,17 @@ export function SystemActivityPage() {
     return () => document.removeEventListener('click', close);
   }, []);
 
-  const list = useQuery({
-    queryKey: queryKeys.admin.systemActivity({
-      search: debounced,
-      panel,
-      action,
-      actor,
-      entity,
-      datePreset,
-      dateFrom: datePreset === 'custom' ? appliedFrom : '',
-      dateTo: datePreset === 'custom' ? appliedTo : '',
-      perPage,
-      cursor: cursor ?? '',
-    }),
-    queryFn: async () => (await api.get<ActivityPayload>('/admin/system-activity', {
-      params: {
-        search: debounced || undefined,
-        panel,
-        action,
-        actor,
-        entity,
-        date_preset: datePreset,
-        date_from: datePreset === 'custom' && appliedFrom ? appliedFrom : undefined,
-        date_to: datePreset === 'custom' && appliedTo ? appliedTo : undefined,
-        per_page: perPage,
-        cursor: cursor || undefined,
-      },
-    })).data,
+  const list = useSystemActivity({
+    search: debounced,
+    panel,
+    action,
+    actor,
+    entity,
+    datePreset,
+    dateFrom: datePreset === 'custom' ? appliedFrom : '',
+    dateTo: datePreset === 'custom' ? appliedTo : '',
+    perPage,
+    cursor: cursor ?? '',
   });
 
   const [fellBackAt, setFellBackAt] = useState(0);

@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
 import { CalendarDaysIcon, LockIcon } from '@/components/common/icons';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
@@ -14,64 +13,14 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
-import { api } from '../../lib/api/client';
+import { usePhysioAnalysis } from '@/lib/api/physio/analysis';
+import { useRememberPeriod } from '@/lib/api/physio/income';
 import { queuePanelExport } from '../../lib/api/queuePanelExport';
-import { queryKeys } from '../../lib/api/queryKeys';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { countChart, openedClosedChart, peakChart, readPalette, remindersChart, statusChart } from './analysisCharts';
 import { DatePicker } from '@/components/common/DatePicker';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
-
-type StatCards = {
-  sessions_completed: number;
-  sessions_completed_trend: string;
-  sessions_completed_trend_up: boolean;
-  active_patients: number;
-  active_patients_trend: string;
-  active_patients_trend_up: boolean;
-  new_patients: number;
-  new_patients_trend: string;
-  new_patients_trend_up: boolean;
-  sessions_in_period: number;
-  sessions_in_period_trend: string;
-  sessions_in_period_trend_up: boolean;
-};
-
-type UnbookedPatient = {
-  patient_id: string;
-  full_name: string;
-  initials: string;
-  last_session_date: string | null;
-  days_inactive: number;
-  open_cases_count: number;
-};
-
-type AnalysisPayload = {
-  period: string;
-  exports_enabled: boolean;
-  exports_upgrade_plan: string | null;
-  access: Record<string, boolean>;
-  dashboard: {
-    statCards: StatCards | null;
-    caseCompletionRate: { rate?: number; closed_this_period?: number; caseload_in_period?: number; trend_display?: string } | null;
-    clinicalPainChange: { has_data?: boolean; relief?: number | null; lasting?: number | null; relief_sessions?: number; lasting_cases?: number } | null;
-    unbookedPatients: { patients: UnbookedPatient[]; flagged_count: number; truncated: boolean } | null;
-    remindersSent: { count: number; trend: string; trend_up: boolean } | null;
-    exerciseUsage: { has_data: boolean; rows: { exercise_id: string; name: string; times_prescribed: number; patients: number; share: number }[] } | null;
-    bodyAreas: { has_data: boolean; rows: { body_area: string; count: number; share: number }[] } | null;
-    keyInsight: { message?: string };
-  };
-  charts: {
-    appointmentsByStatus: { has_data?: boolean; labels?: string[]; completed?: number[]; missed?: number[]; cancelled?: number[]; totals?: Record<string, number>; sparse?: boolean };
-    casesOpenedVsClosed: { has_data?: boolean; labels?: string[]; opened?: number[]; closed?: number[]; sparse?: boolean };
-    peakHours: { has_data?: boolean; labels?: string[]; counts?: number[] };
-    busiestDays: { has_data?: boolean; labels?: string[]; counts?: number[] };
-    remindersSent: { has_data?: boolean; labels?: string[]; sent?: number[] };
-    bookingLeadTime: { has_data?: boolean; labels?: string[]; counts?: number[] };
-    locked: Record<string, boolean>;
-  };
-};
 
 function LockedInsight({ plan }: { plan: string | null }) {
   return (
@@ -98,13 +47,8 @@ export function PhysioAnalysisPage() {
   const [appliedFrom, setAppliedFrom] = useState('');
   const [appliedTo, setAppliedTo] = useState('');
   const [exporting, setExporting] = useState<string | null>(null);
-  const analysis = useQuery({
-    queryKey: queryKeys.physio.analysis({ period, dateFrom: appliedFrom, dateTo: appliedTo }),
-    queryFn: async () => (await api.get<AnalysisPayload>('/physio/analysis', {
-      params: { period: period || undefined, dateFrom: appliedFrom || undefined, dateTo: appliedTo || undefined },
-    })).data,
-  });
-  const remember = useMutation({ mutationFn: async (next: string) => api.post('/physio/ui-prefs/period', { period: next }) });
+  const analysis = usePhysioAnalysis({ period, dateFrom: appliedFrom, dateTo: appliedTo });
+  const remember = useRememberPeriod();
   const data = analysis.data;
   const activePeriod = data?.period ?? 'monthly';
   const palette = useMemo(() => (data ? readPalette(document.documentElement) : null), [data]);

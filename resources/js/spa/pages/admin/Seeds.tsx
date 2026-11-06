@@ -2,25 +2,13 @@ import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { ErrorState } from '@/components/common/ErrorState';
-import { useMutation, useQuery } from '@tanstack/react-query';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import { useCatalogSeeders, useRunCatalogSeeder, type CatalogSeeder } from '../../lib/api/admin/system';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
-
-type SeedItem = {
-  key: string;
-  label: string;
-  description: string;
-  confirm_title: string;
-  confirm_body: string;
-  button_label: string;
-};
 
 /**
  * Catalog seeds. Kit components own the look.
@@ -28,24 +16,9 @@ type SeedItem = {
 export function SeedsPage() {
   usePageMeta({ title: t('admin.seeds.seeds'), breadcrumbs: [{ url: null, label: t('admin.seeds.seeds') }] });
 
-  const catalog = useQuery({
-    queryKey: queryKeys.admin.seeds,
-    queryFn: async () => (await api.get<{ data: SeedItem[] }>('/admin/seeds')).data.data,
-  });
-  const [pending, setPending] = useState<SeedItem | null>(null);
-
-  const run = useMutation({
-    mutationFn: async (key: string) => (await api.post<{ title: string }>('/admin/seeds', { key })).data,
-    onSuccess: (payload) => {
-      setPending(null);
-      toast({ title: payload.title, status: 'success' });
-    },
-    onError: (error) => {
-      setPending(null);
-      const data = (error as { response?: { data?: { title?: string } } }).response?.data;
-      toast({ title: data?.title || t('admin.seeds.could_not_run_the_seeder_check_logs_and'), status: 'danger' });
-    },
-  });
+  const catalog = useCatalogSeeders();
+  const [pending, setPending] = useState<CatalogSeeder | null>(null);
+  const run = useRunCatalogSeeder();
 
   const loading = catalog.isPending;
 
@@ -89,7 +62,7 @@ export function SeedsPage() {
         onClose={() => {
           if (!run.isPending) setPending(null);
         }}
-        onConfirm={() => pending && run.mutate(pending.key)}
+        onConfirm={() => pending && run.mutate(pending, { onSettled: () => setPending(null) })}
         confirmLabel={t('admin.seeds.run_seeder')}
         busy={run.isPending}
         busyLabel={t('admin.seeds.seeding')}

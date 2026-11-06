@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { MapPinIcon, MapPinSolidIcon, PlusIcon, UsersIcon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
@@ -24,64 +23,24 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { axiosFieldErrors, axiosMessage } from '../../lib/api/errors';
-import { queryKeys } from '../../lib/api/queryKeys';
+import {
+  useCreatePatient,
+  useLinkPatient,
+  usePhysioPatients,
+  useReorderPinnedPatients,
+  useSearchPatients,
+  useTogglePatientPin,
+  type AddPatientFields,
+  type PatientRow,
+  type PatientSearchHit,
+} from '@/lib/api/physio/patients';
+import { useFormModal } from '@/lib/hooks/useFormModal';
 import { formatNumber } from '../../lib/format';
-import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
-type PatientRow = {
-  id: string;
-  name: string;
-  initials: string;
-  phone: string;
-  email: string | null;
-  portal_label: string;
-  portal_variant: string;
-  has_open_case: boolean;
-  is_pinned: boolean;
-};
-
-type ListResponse = {
-  data: PatientRow[];
-  meta: { per_page: number; total: number; next_cursor: string | null; prev_cursor: string | null; has_more: boolean; has_prev: boolean };
-  stats: { caseload: number; open_cases: number; closed_cases: number; pinned_count: number; pin_limit: number };
-  pin_sort: boolean;
-  phone_countries: PhoneCountryOption[];
-};
-
-type SearchHit = {
-  encrypted_user_id: string;
-  full_name: string;
-  initials: string;
-  phone: string | null;
-  email: string | null;
-  already_mine: boolean;
-  profile_url: string | null;
-};
-
-type AddForm = {
-  addForm_phone: string;
-  addForm_email: string;
-  addForm_firstName: string;
-  addForm_middleName: string;
-  addForm_lastName: string;
-  addForm_dob: string;
-  addForm_gender: string;
-  addForm_isClinicPatient: boolean;
-  addForm_isPrivatePatient: boolean;
-  addForm_hasGuardian: boolean;
-  addForm_guardianFirstName: string;
-  addForm_guardianLastName: string;
-  addForm_guardianPhone: string;
-  addForm_guardianRelationship: string;
-};
-
-const blankForm = (): AddForm => ({
+const blankForm = (): AddPatientFields => ({
   addForm_phone: '',
   addForm_email: '',
   addForm_firstName: '',
@@ -111,7 +70,6 @@ function portalTone(variant: string): BadgeTone {
 export function PhysioPatientsPage() {
   usePageMeta({ title: t('physio.patients.patients'), breadcrumbs: [{ url: null, label: t('physio.patients.patients') }] });
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const applied = {
     q: params.get('q') ?? '',
@@ -122,28 +80,23 @@ export function PhysioPatientsPage() {
   const [draft, setDraft] = useState(applied);
   const [cursor, setCursor] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState<AddForm>(blankForm());
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [searchState, setSearchState] = useState<'idle' | 'results' | 'toomany' | 'notfound'>('idle');
-  const [hits, setHits] = useState<SearchHit[]>([]);
+  const [hits, setHits] = useState<PatientSearchHit[]>([]);
 
-  const list = useQuery({
-    queryKey: queryKeys.physio.patients({ ...applied, cursor: cursor ?? '' }),
-    queryFn: async () => (await api.get<ListResponse>('/physio/patients', {
-      params: {
-        q: applied.q,
-        case: applied.case,
-        account: applied.account,
-        practice: applied.practice,
-        cursor: cursor ?? undefined,
-      },
-    })).data,
-  });
+  const list = usePhysioPatients(applied, cursor);
+  const pin = useTogglePatientPin();
+  const reorder = useReorderPinnedPatients();
+  const search = useSearchPatients();
+  const link = useLinkPatient();
+  const openCreated = (added: { data: { id: string } }) => navigate(`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(added.data.id)}`);
+  const modal = useFormModal(useCreatePatient(), { empty: blankForm, variables: (fields) => fields, onSaved: openCreated });
+  const form = modal.fields;
+  const setForm = (next: AddPatientFields) => modal.set(next);
+  const errors = { ...search.fieldErrors, ...link.fieldErrors, ...modal.errors };
 
   const loadFailed = list.isError && list.data === undefined;
   const { pinned, ordered } = useMemo(() => {
-    const rows = list.data?.data ?? [];
+    const rows = list.data?.rows ?? [];
     const pinnedRows = list.data?.pin_sort ? rows.filter((row) => row.is_pinned) : [];
     const rest = list.data?.pin_sort ? rows.filter((row) => !row.is_pinned) : rows;
     return { pinned: pinnedRows, ordered: [...pinnedRows, ...rest] };
@@ -152,46 +105,21 @@ export function PhysioPatientsPage() {
   const pinLimit = list.data?.stats.pin_limit ?? 10;
   const pinnedCount = list.data?.stats.pinned_count ?? 0;
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['physio', 'patients'] });
-
-  const pin = useMutation({
-    mutationFn: async (id: string) => api.post(`/physio/patients/${encodeURIComponent(id)}/pin`),
-    onSuccess: refresh,
-    onError: (error) => toast({ title: axiosMessage(error) || t('physio.patients.could_not_update_the_pin'), status: 'danger' }),
-  });
-
-  const reorder = useMutation({
-    mutationFn: async (ids: string[]) => api.post('/physio/patients/pins', { ids }),
-    onSuccess: refresh,
-    onError: (error) => toast({ title: axiosMessage(error) || t('physio.patients.could_not_save_pinned_order_refreshing_the_list'), status: 'danger' }),
-  });
-
-  const search = useMutation({
-    mutationFn: async () => (await api.post<{ state: 'results' | 'toomany' | 'notfound'; results: SearchHit[] }>('/physio/patients/search', form)).data,
-    onSuccess: (data) => {
-      setErrors({});
-      setSearchState(data.state);
-      setHits(data.results ?? []);
-    },
-    onError: (error) => setErrors(axiosFieldErrors(error)),
-  });
-
-  const create = useMutation({
-    mutationFn: async (input: { path: '/physio/patients' | '/physio/patients/link'; userId?: string }) => (await api.post<{ data: { id: string; message: string } }>(input.path, input.userId ? { ...form, encrypted_user_id: input.userId } : form)).data,
-    onSuccess: (data) => {
-      toast({ title: data.data.message, status: 'success' });
-      setModalOpen(false);
-      refresh();
-      navigate(`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(data.data.id)}`);
-    },
-    onError: (error) => {
-      setErrors(axiosFieldErrors(error));
-      const message = axiosMessage(error);
-      if (message) toast({ title: message, status: 'danger' });
+  const runSearch = () => search.mutate(form, {
+    onSuccess: (result) => {
+      setSearchState(result.state);
+      setHits(result.results ?? []);
     },
   });
 
-  const busy = search.isPending || create.isPending;
+  const linkHit = (userId: string) => link.mutate({ userId, fields: form }, {
+    onSuccess: (added) => {
+      modal.close();
+      openCreated(added);
+    },
+  });
+
+  const busy = search.isPending || modal.pending || link.isPending;
   const offset = (page - 1) * (list.data?.meta.per_page ?? 20);
 
   function apply() {
@@ -243,7 +171,7 @@ export function PhysioPatientsPage() {
         icon={row.is_pinned ? <MapPinSolidIcon aria-hidden="true" /> : <MapPinIcon aria-hidden="true" />}
         onClick={(event) => {
           event.stopPropagation();
-          pin.mutate(row.id);
+          pin.mutate(row);
         }}
       >{t('physio.patients.pin')}</Button>
     );
@@ -316,11 +244,11 @@ export function PhysioPatientsPage() {
               type="button"
               icon={<PlusIcon aria-hidden="true" />}
               onClick={() => {
-                setForm(blankForm());
-                setErrors({});
+                search.reset();
+                link.reset();
                 setSearchState('idle');
                 setHits([]);
-                setModalOpen(true);
+                modal.openWith();
               }}
             >{t('physio.patients.add_patient')}</Button>
           )}
@@ -469,9 +397,9 @@ export function PhysioPatientsPage() {
         title={t('physio.patients.add_patient')}
         titleHelp="Search needs a phone or any 2 fields. To create, enter first name, last name, and phone — or a complete guardian set when guardian is enabled."
         dialogId="ap"
-        open={modalOpen}
+        open={modal.open}
         locked={busy}
-        onClose={() => setModalOpen(false)}
+        onClose={() => { if (!busy) modal.close(); }}
       >
         <fieldset disabled={busy}>
           <Stack gap="4">
@@ -615,7 +543,7 @@ export function PhysioPatientsPage() {
                           variant="primary"
                           size="sm"
                           type="button"
-                          onClick={() => create.mutate({ path: '/physio/patients/link', userId: hit.encrypted_user_id })}
+                          onClick={() => linkHit(hit.encrypted_user_id)}
                         >{t('physio.patients.add_to_my_list')}</Button>
                       )}
                     />
@@ -630,7 +558,7 @@ export function PhysioPatientsPage() {
 
             <div className="flex flex-wrap items-center justify-end gap-2">
               {searchState === 'idle' || searchState === 'toomany' ? (
-                <Button variant="primary" type="button" disabled={busy} onClick={() => search.mutate()} busy={search.isPending} busyLabel={t('physio.patients.searching')}>{t('physio.patients.search')}</Button>
+                <Button variant="primary" type="button" disabled={busy} onClick={runSearch} busy={search.isPending} busyLabel={t('physio.patients.searching')}>{t('physio.patients.search')}</Button>
               ) : (
                 <Button
                   variant="secondary"
@@ -647,8 +575,8 @@ export function PhysioPatientsPage() {
                   variant="primary"
                   type="button"
                   disabled={busy}
-                  onClick={() => create.mutate({ path: '/physio/patients' })}
-                  busy={create.isPending}
+                  onClick={modal.submit}
+                  busy={modal.pending}
                   busyLabel={t('physio.patients.creating')}
                 >{t('physio.patients.create_new_patient')}</Button>
               ) : null}

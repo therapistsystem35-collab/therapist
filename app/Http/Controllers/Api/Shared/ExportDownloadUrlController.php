@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Shared;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Notifications\Support\ExportReadyDownloadGate;
 use App\Domains\Users\Models\User;
+use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -26,8 +27,6 @@ final class ExportDownloadUrlController
 
         $record = $notification > 0 ? $notifications->findForUser($notification, (int) $user->id) : null;
 
-        return response()->json([
-            'data' => ['url' => $record === null ? null : ExportReadyDownloadGate::actionUrl($record)],
-        ]);
+        return MutationResultResource::of(['url' => $record === null ? null : ExportReadyDownloadGate::actionUrl($record)]);
     }
 }

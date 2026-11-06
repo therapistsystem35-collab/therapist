@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { BellIcon, DownloadIcon, Icon, MegaphoneIcon, SlidersHorizontalIcon, TriangleAlertIcon } from '@/components/common/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '@/components/common/Checkbox';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
 import { SearchInput } from '@/components/common/SearchInput';
@@ -18,10 +17,21 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
 import { Tabs } from '@/components/common/Tabs';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import {
+  useDeleteNotifications,
+  useMarkAllNotificationsRead,
+  useMarkNotificationsRead,
+  useNotificationInbox,
+  useOpenNotification,
+  useRefreshOnInboxUpdate,
+  type NotificationFilters,
+  type NotificationRange,
+  type NotificationRow,
+  type NotificationSelection,
+  type NotificationTab,
+} from '../../lib/api/shared/notifications';
 import { useClickOutside, useEscapeKey } from '../../lib/overlay';
-import { INBOX_UPDATED_WINDOW_EVENT, openExportDownloadUrl } from '../../lib/realtime/useRealtime';
+import { openExportDownloadUrl } from '../../lib/realtime/useRealtime';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { spaConfig } from '../../lib/spaConfig';
 import { BroadcastModal } from '../admin/BroadcastModal';
@@ -53,33 +63,10 @@ const SUBTITLES = {
   patient: 'Your notifications and activity updates.',
 } as const;
 
-type Tab = (typeof TABS)[number]['key'];
-type Range = (typeof RANGES)[number]['key'];
-type Filters = { tab: Tab; range: Range; from: string; to: string; search: string; page: number };
-
-type Row = {
-  id: string;
-  title: string;
-  preview: string;
-  from: string;
-  type: string;
-  unread: boolean;
-  createdAt: string;
-  dateLabel: string;
-  fullDate: string;
-  group: 'TODAY' | 'THIS WEEK' | 'EARLIER';
-  exportReady: boolean;
-  exportFailed: boolean;
-};
-
-type Inbox = {
-  rows: Row[];
-  total: number;
-  page: number;
-  lastPage: number;
-  counts: { total: number; unread: number; system: number; activity: number };
-  globalUnread: number;
-};
+type Tab = NotificationTab;
+type Range = NotificationRange;
+type Filters = NotificationFilters;
+type Row = NotificationRow;
 
 type Detail = {
   title: string;
@@ -96,7 +83,6 @@ export function NotificationsPage() {
   const panel = spaConfig().panel ?? 'patient';
   usePageMeta({ title: t('portal.notifications_page.notifications') });
 
-  const queryClient = useQueryClient();
   const [filters, setFilters] = useState<Filters>({ tab: 'all', range: 'all_time', from: '', to: '', search: '', page: 1 });
   const [searchInput, setSearchInput] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -126,37 +112,9 @@ export function NotificationsPage() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  const inboxQuery = useQuery({
-    queryKey: queryKeys.notifications(filters),
-    queryFn: async () => {
-      const response = await api.get<{ data: Inbox }>('/me/notifications', {
-        params: {
-          tab: filters.tab,
-          range: filters.range,
-          from: filters.from || undefined,
-          to: filters.to || undefined,
-          search: filters.search || undefined,
-          page: filters.page,
-        },
-      });
-      return response.data.data;
-    },
-  });
+  const inboxQuery = useNotificationInbox(filters);
   const inbox = inboxQuery.data;
-
-  useEffect(() => {
-    const refresh = () => {
-      void queryClient.invalidateQueries({ queryKey: ['notifications', 'inbox'] });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.unreadCount(panel) });
-    };
-    window.addEventListener(INBOX_UPDATED_WINDOW_EVENT, refresh);
-    return () => window.removeEventListener(INBOX_UPDATED_WINDOW_EVENT, refresh);
-  }, [queryClient, panel]);
-
-  const refreshInbox = async () => {
-    await queryClient.invalidateQueries({ queryKey: ['notifications', 'inbox'] });
-    await queryClient.invalidateQueries({ queryKey: queryKeys.unreadCount(panel) });
-  };
+  useRefreshOnInboxUpdate();
 
   const clearSelection = () => {
     setSelected([]);
@@ -168,69 +126,52 @@ export function NotificationsPage() {
     setFilters((current) => ({ ...current, ...partial, page: partial.page ?? 1 }));
   };
 
-  const filteredPayload = {
-    tab: filters.tab,
-    range: filters.range,
-    from: filters.from || null,
-    to: filters.to || null,
-    search: filters.search,
-  };
+  const selection: NotificationSelection = selectAll ? { all: true, filters } : { all: false, ids: selected };
 
-  const markRead = useMutation({
-    mutationFn: async () => {
-      await api.post('/me/notifications/read', selectAll ? { allFiltered: filteredPayload } : { ids: selected });
-    },
-    onSuccess: async () => {
-      clearSelection();
-      await refreshInbox();
-    },
-  });
+  const markRead = useMarkNotificationsRead();
+  const markAll = useMarkAllNotificationsRead();
+  const remove = useDeleteNotifications();
+  const openMutation = useOpenNotification();
 
-  const markAll = useMutation({
-    mutationFn: async () => {
-      await api.post('/me/notifications/read-all');
-    },
-    onSuccess: async () => {
-      setMarkAllOpen(false);
-      clearSelection();
-      await refreshInbox();
-    },
-  });
+  const markSelectedRead = () => markRead.mutate(selection, { onSuccess: clearSelection });
 
-  const remove = useMutation({
-    mutationFn: async () => {
-      await api.delete('/me/notifications', { data: selectAll ? { allFiltered: filteredPayload } : { ids: selected } });
-    },
-    onSuccess: async () => {
-      setDeleteOpen(false);
-      clearSelection();
-      changeFilters({ page: 1 });
-      await refreshInbox();
-    },
-  });
+  const confirmMarkAll = () =>
+    markAll.mutate(undefined, {
+      onSuccess: () => {
+        setMarkAllOpen(false);
+        clearSelection();
+      },
+    });
 
-  const openRow = async (row: Row) => {
-    const response = await api.get<{
-      data: { notification: { title: string; body: string; subtitle: string; type: string }; downloadUrl: string | null; actionUrl: string | null; actionExpired: boolean };
-    }>(`/me/notifications/${encodeURIComponent(row.id)}`);
-    const payload = response.data.data;
-    if (payload.downloadUrl) {
-      openExportDownloadUrl(payload.downloadUrl);
-      setViewingId(null);
-      setDetail(null);
-    } else {
-      setViewingId(row.id);
-      setDetail({
-        title: payload.notification.title,
-        body: payload.notification.body,
-        subtitle: payload.notification.subtitle,
-        actionUrl: payload.actionUrl,
-        actionExpired: payload.actionExpired,
-        exportReady: payload.notification.type === 'export_ready',
-      });
-    }
-    void refreshInbox();
-  };
+  const confirmDelete = () =>
+    remove.mutate(selection, {
+      onSuccess: () => {
+        setDeleteOpen(false);
+        clearSelection();
+        changeFilters({ page: 1 });
+      },
+    });
+
+  const openRow = (row: Row) =>
+    openMutation.mutate(row.id, {
+      onSuccess: (payload) => {
+        if (payload.downloadUrl) {
+          openExportDownloadUrl(payload.downloadUrl);
+          setViewingId(null);
+          setDetail(null);
+          return;
+        }
+        setViewingId(row.id);
+        setDetail({
+          title: payload.notification.title,
+          body: payload.notification.body,
+          subtitle: payload.notification.subtitle,
+          actionUrl: payload.actionUrl,
+          actionExpired: payload.actionExpired,
+          exportReady: payload.notification.type === 'export_ready',
+        });
+      },
+    });
 
   const rows = inbox?.rows ?? [];
   const pinned = rows.filter((row) => row.type === 'security' && row.unread);
@@ -333,7 +274,7 @@ export function NotificationsPage() {
           }
           actions={
             <>
-              <Button variant="secondary" type="button" disabled={!hasSelection || markRead.isPending} onClick={() => markRead.mutate()}>{t('portal.pages_shared_notifications_page.mark_read')}</Button>
+              <Button variant="secondary" type="button" disabled={!hasSelection || markRead.isPending} onClick={markSelectedRead}>{t('portal.pages_shared_notifications_page.mark_read')}</Button>
               {hasSelection ? (
                 <>
                   <Badge tone="neutral">{selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.total ?? 0 }) : `${selected.length} selected`}</Badge>
@@ -356,7 +297,7 @@ export function NotificationsPage() {
             <h2>{t('portal.pages_shared_notifications_page.security_alerts')}</h2>
             <List label={t('portal.pages_shared_notifications_page.security_alerts')}>
               {pinned.map((row) => (
-                <NotificationRow key={row.id} row={row} picked={selected.includes(row.id)} viewing={viewingId === row.id} onToggle={() => toggleRow(row.id)} onOpen={() => void openRow(row)} />
+                <NotificationRow key={row.id} row={row} picked={selected.includes(row.id)} viewing={viewingId === row.id} onToggle={() => toggleRow(row.id)} onOpen={() => openRow(row)} />
               ))}
             </List>
           </div>
@@ -373,7 +314,7 @@ export function NotificationsPage() {
             ) : null}
             <List label={group.label}>
               {group.rows.map((row) => (
-                <NotificationRow key={row.id} row={row} picked={selected.includes(row.id)} viewing={viewingId === row.id} onToggle={() => toggleRow(row.id)} onOpen={() => void openRow(row)} />
+                <NotificationRow key={row.id} row={row} picked={selected.includes(row.id)} viewing={viewingId === row.id} onToggle={() => toggleRow(row.id)} onOpen={() => openRow(row)} />
               ))}
             </List>
           </div>
@@ -407,7 +348,7 @@ export function NotificationsPage() {
         open={markAllOpen}
         locked={markAll.isPending}
         onClose={() => setMarkAllOpen(false)}
-        onConfirm={() => markAll.mutate()}
+        onConfirm={confirmMarkAll}
         confirmLabel={t('portal.notifications_page.mark_all_as_read')}
         busy={markAll.isPending}
         busyLabel={t('portal.notifications_page.marking')}
@@ -423,7 +364,7 @@ export function NotificationsPage() {
         open={deleteOpen}
         locked={remove.isPending}
         onClose={() => setDeleteOpen(false)}
-        onConfirm={() => remove.mutate()}
+        onConfirm={confirmDelete}
         confirmLabel={t('portal.notifications_page.delete')}
         busy={remove.isPending}
         busyLabel={t('portal.notifications_page.deleting')}

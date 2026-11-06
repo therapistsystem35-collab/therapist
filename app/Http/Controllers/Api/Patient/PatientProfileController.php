@@ -5,23 +5,24 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Patient;
 
 use App\Core\Support\EncryptedId;
+use App\Domains\PatientPortal\Requests\PatientPortalRules;
 use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\Patient\SetPatientAppointmentRemindersAction;
 use App\Domains\Patients\Actions\TransferGuardianPortalAccessAction;
 use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
 use App\Domains\Patients\DTO\Patient\SetPatientAppointmentRemindersData;
-use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\DTO\TransferGuardianPortalAccessData;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Patients\Services\PatientIdentityService;
-use App\Domains\Patients\Support\NationalityHelper;
+use App\Domains\Patients\Support\PortalIdentityChanges;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
-use App\Domains\Users\Support\PhoneNumberRules;
-use DateTimeInterface;
+use App\Http\Controllers\Api\Patient\Support\PatientRecords;
+use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\Patient\Profile\PatientProfileResource;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -31,24 +32,29 @@ use Illuminate\Support\Facades\Gate;
 /**
  * Patient profile. Authorize, validate, then the existing actions.
  * Only fields that differ from the user row are passed to UpdateSharedPatientIdentityAction.
+ * A save answers the refreshed profile with `status` (saved / no_changes / needs_phone_transfer),
+ * `otherFieldsSaved` and `phoneTransfer` next to `data`.
  */
 final class PatientProfileController
 {
-    public function show(Request $request, PatientPortalService $portal): JsonResponse
+    public function __construct(
+        private readonly PatientPortalService $portal,
+        private readonly PhoneE164Normalizer $phones,
+    ) {}
+
+    public function show(Request $request): JsonResponse
     {
-        $viewer = $this->viewer($request);
-        $visible = $this->visible($portal, $viewer);
+        $viewer = PatientRecords::viewer();
+        $visible = $this->visible($viewer);
         $selected = $this->selected($visible, $request->query('patientId'), required: false);
 
-        return response()->json([
-            'data' => PatientProfilePayload::make($viewer, $visible, $selected, $this->guardianLink($portal, $viewer, $selected)),
-        ]);
+        return $this->profile($viewer, $visible, $selected)->response();
     }
 
-    public function update(Request $request, string $patient, PatientPortalService $portal): JsonResponse
+    public function update(Request $request, string $patient, UpdateSharedPatientIdentityAction $identities, PatientIdentityService $identityService): JsonResponse
     {
-        $viewer = $this->viewer($request);
-        $visible = $this->visible($portal, $viewer);
+        $viewer = PatientRecords::viewer();
+        $visible = $this->visible($viewer);
         $selected = $this->selected($visible, $patient, required: true);
         $targetUser = $selected?->user;
 
@@ -59,131 +65,97 @@ final class PatientProfileController
         Gate::authorize('update', $selected);
 
         $isGuardian = (int) $targetUser->id !== (int) $viewer->id;
-        $input = $request->all();
-        $input['phone'] = app(PhoneE164Normalizer::class)->formatOrBlank(
-            is_string($input['phone'] ?? null) ? $input['phone'] : null,
-        ) ?? '';
+        $request->merge([
+            'phone' => $this->phones->formatOrBlank(is_string($request->input('phone')) ? $request->input('phone') : null) ?? '',
+        ]);
+        $validated = $request->validate(
+            UpdatePhysioPatientProfileRules::patientPortalRules((int) $targetUser->id, ! $isGuardian),
+            UpdatePhysioPatientProfileRules::patientPortalMessages(),
+        );
 
-        $validated = validator(
-            $input,
-            array_merge(
-                UpdatePhysioPatientProfileRules::patientPortalIdentityRules((int) $targetUser->id, ! $isGuardian),
-                UpdatePhysioPatientProfileRules::patientPortalContactRules(),
-            ),
-            ['phone.regex' => PhoneNumberRules::invalidMessage()],
-        )->validate();
+        $identity = PortalIdentityChanges::between($targetUser, $validated);
 
-        $identity = $this->changedIdentity($targetUser, $validated);
-
-        if ($this->identityIsEmpty($identity)) {
-            return $this->saved($viewer, $visible, $selected, $portal, 'no_changes', false, null);
+        if (PortalIdentityChanges::isEmpty($identity)) {
+            return $this->saved($this->profile($viewer, $visible, $selected), 'no_changes', false, null);
         }
 
         $oldPhone = trim((string) ($targetUser->phone ?? ''));
         $submittedPhone = trim((string) ($validated['phone'] ?? ''));
         $needsPhoneTransfer = $identity->phone !== null
-            && app(PatientIdentityService::class)->requiresGuardianPhoneTransferConfirmation(
+            && $identityService->requiresGuardianPhoneTransferConfirmation(
                 $targetUser,
                 (int) $viewer->id,
                 $oldPhone !== '' ? $oldPhone : null,
                 $submittedPhone !== '' ? $submittedPhone : null,
             );
 
-        $toSave = $needsPhoneTransfer ? $this->withoutPhone($identity) : $identity;
-        $otherFieldsSaved = ! $this->identityIsEmpty($toSave);
+        $toSave = $needsPhoneTransfer ? PortalIdentityChanges::withoutPhone($identity) : $identity;
+        $otherFieldsSaved = ! PortalIdentityChanges::isEmpty($toSave);
 
         if ($otherFieldsSaved) {
-            app(UpdateSharedPatientIdentityAction::class)->execute(
-                (int) $targetUser->id,
-                $toSave,
-                (int) $viewer->id,
-                UserRole::Patient->value,
-            );
+            $identities->execute((int) $targetUser->id, $toSave, (int) $viewer->id, UserRole::Patient->value);
         }
 
-        $visible = $this->visible($portal, $viewer);
+        $visible = $this->visible($viewer);
         $selected = $visible->firstWhere('id', $selected->id) ?? $selected;
-        $payload = PatientProfilePayload::make($viewer, $visible, $selected, $this->guardianLink($portal, $viewer, $selected));
 
         if ($needsPhoneTransfer) {
-            $payload['form']['phone'] = $submittedPhone;
-
-            return response()->json([
-                'status' => 'needs_phone_transfer',
-                'otherFieldsSaved' => $otherFieldsSaved,
-                'phoneTransfer' => [
-                    'old' => trim((string) ($viewer->phone ?? '')),
-                    'new' => $submittedPhone,
-                ],
-                'data' => $payload,
-            ]);
+            return $this->saved(
+                $this->profile($viewer, $visible, $selected, formPhone: $submittedPhone),
+                'needs_phone_transfer',
+                $otherFieldsSaved,
+                ['old' => trim((string) ($viewer->phone ?? '')), 'new' => $submittedPhone],
+            );
         }
 
-        return response()->json([
-            'status' => 'saved',
-            'otherFieldsSaved' => true,
-            'phoneTransfer' => null,
-            'data' => $payload,
-        ]);
+        return $this->saved($this->profile($viewer, $visible, $selected), 'saved', true, null);
     }
 
-    public function reminders(Request $request, string $patient, PatientPortalService $portal): JsonResponse
+    public function reminders(Request $request, string $patient, SetPatientAppointmentRemindersAction $reminders): JsonResponse
     {
-        $viewer = $this->viewer($request);
-        $selected = $this->selected($this->visible($portal, $viewer), $patient, required: true);
+        $viewer = PatientRecords::viewer();
+        $selected = $this->selected($this->visible($viewer), $patient, required: true);
         abort_if($selected === null, 404);
 
-        $validated = $request->validate([
-            'enabled' => ['required', 'boolean'],
-        ]);
+        $validated = $request->validate(PatientPortalRules::reminders());
 
         try {
-            app(SetPatientAppointmentRemindersAction::class)->execute(
-                new SetPatientAppointmentRemindersData((int) $selected->id, (int) $viewer->id, (bool) $validated['enabled']),
-            );
+            $reminders->execute(new SetPatientAppointmentRemindersData((int) $selected->id, (int) $viewer->id, (bool) $validated['enabled']));
         } catch (AuthorizationException) {
             abort(403);
         }
 
-        return response()->json(['data' => ['enabled' => (bool) $validated['enabled']]]);
+        return MutationResultResource::of(['enabled' => (bool) $validated['enabled']]);
     }
 
-    public function transfer(Request $request, string $patient, PatientPortalService $portal): JsonResponse
+    public function transfer(Request $request, string $patient, TransferGuardianPortalAccessAction $transfer): JsonResponse
     {
-        $viewer = $this->viewer($request);
-        $selected = $this->selected($this->visible($portal, $viewer), $patient, required: true);
+        $viewer = PatientRecords::viewer();
+        $selected = $this->selected($this->visible($viewer), $patient, required: true);
         abort_if($selected === null, 404);
 
         Gate::authorize('update', $selected);
 
-        $link = $this->guardianLink($portal, $viewer, $selected);
-        $phone = app(PhoneE164Normalizer::class)->formatOrBlank($request->string('phone')->toString()) ?? '';
+        $link = $this->guardianLink($viewer, $selected);
+        $phone = $this->phones->formatOrBlank($request->string('phone')->toString()) ?? '';
 
-        abort_unless($link !== null && PatientProfilePayload::canEndGuardianAccess(true, $link, $phone), 403);
+        abort_unless($link !== null && PatientProfileResource::canEndGuardianAccess(true, $link, $phone), 403);
 
-        app(TransferGuardianPortalAccessAction::class)->execute(new TransferGuardianPortalAccessData(
+        $transfer->execute(new TransferGuardianPortalAccessData(
             guardianPatientId: (int) $link->id,
             actorUserId: (int) $viewer->id,
             patientPhone: $phone,
         ));
 
-        return response()->json(null, 204);
-    }
-
-    private function viewer(Request $request): User
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->isPatient(), 403);
-
-        return $user;
+        return MutationResultResource::updated();
     }
 
     /**
      * @return Collection<int, Patient>
      */
-    private function visible(PatientPortalService $portal, User $viewer): Collection
+    private function visible(User $viewer): Collection
     {
-        return $portal->listVisiblePatientsForViewer((int) $viewer->id);
+        return $this->portal->listVisiblePatientsForViewer((int) $viewer->id);
     }
 
     /**
@@ -206,116 +178,32 @@ final class PatientProfileController
         return $patient;
     }
 
-    private function guardianLink(PatientPortalService $portal, User $viewer, ?Patient $selected): ?GuardianPatient
+    private function guardianLink(User $viewer, ?Patient $selected): ?GuardianPatient
     {
         if ($selected === null || (int) $selected->user_id === (int) $viewer->id) {
             return null;
         }
 
-        return $portal->findActiveGuardianLink((int) $viewer->id, (int) $selected->id);
+        return $this->portal->findActiveGuardianLink((int) $viewer->id, (int) $selected->id);
     }
 
     /**
      * @param  Collection<int, Patient>  $visible
-     * @param  array{old: string, new: string}|null  $transfer
      */
-    private function saved(
-        User $viewer,
-        Collection $visible,
-        ?Patient $selected,
-        PatientPortalService $portal,
-        string $status,
-        bool $otherFieldsSaved,
-        ?array $transfer,
-    ): JsonResponse {
-        return response()->json([
-            'status' => $status,
-            'otherFieldsSaved' => $otherFieldsSaved,
-            'phoneTransfer' => $transfer,
-            'data' => PatientProfilePayload::make($viewer, $visible, $selected, $this->guardianLink($portal, $viewer, $selected)),
-        ]);
+    private function profile(User $viewer, Collection $visible, ?Patient $selected, ?string $formPhone = null): PatientProfileResource
+    {
+        return new PatientProfileResource($visible, $viewer, $selected, $this->guardianLink($viewer, $selected), $formPhone);
     }
 
     /**
-     * @param  array<string, mixed>  $input
+     * @param  array{old: string, new: string}|null  $transfer
      */
-    private function changedIdentity(User $user, array $input): UpdateSharedPatientIdentityData
+    private function saved(PatientProfileResource $profile, string $status, bool $otherFieldsSaved, ?array $transfer): JsonResponse
     {
-        $first = (string) ($input['firstName'] ?? '');
-        $last = (string) ($input['lastName'] ?? '');
-        $middle = (string) ($input['middleName'] ?? '');
-        $dob = (string) ($input['dateOfBirth'] ?? '');
-        $gender = (string) ($input['gender'] ?? '');
-        $phone = (string) ($input['phone'] ?? '');
-        $email = (string) ($input['email'] ?? '');
-        $blood = (string) ($input['bloodType'] ?? '');
-        $address = (string) ($input['address'] ?? '');
-        $nationality = $this->resolvedNationality($input['nationality'] ?? null);
-
-        return new UpdateSharedPatientIdentityData(
-            firstName: $this->changed($user->first_name, $first) ? $first : null,
-            lastName: $this->changed($user->last_name, $last) ? $last : null,
-            middleName: $this->changed($user->middle_name, $middle) ? $middle : null,
-            dateOfBirth: $this->dateChanged($user->date_of_birth, $dob) ? $dob : null,
-            gender: $this->changed($user->gender, $gender) ? $gender : null,
-            phone: $this->changed($user->phone, $phone) ? $phone : null,
-            email: $this->changed($user->email, $email) ? $email : null,
-            nationality: $this->changed($user->nationality, $nationality ?? '') ? $nationality : null,
-            bloodType: $this->changed($user->blood_type, $blood) ? $blood : null,
-            address: $this->changed($user->address, $address) ? $address : null,
-        );
-    }
-
-    private function withoutPhone(UpdateSharedPatientIdentityData $data): UpdateSharedPatientIdentityData
-    {
-        return new UpdateSharedPatientIdentityData(
-            firstName: $data->firstName,
-            lastName: $data->lastName,
-            middleName: $data->middleName,
-            dateOfBirth: $data->dateOfBirth,
-            gender: $data->gender,
-            phone: null,
-            email: $data->email,
-            nationality: $data->nationality,
-            bloodType: $data->bloodType,
-            address: $data->address,
-        );
-    }
-
-    private function identityIsEmpty(UpdateSharedPatientIdentityData $data): bool
-    {
-        return $data->firstName === null
-            && $data->lastName === null
-            && $data->middleName === null
-            && $data->dateOfBirth === null
-            && $data->gender === null
-            && $data->phone === null
-            && $data->email === null
-            && $data->nationality === null
-            && $data->bloodType === null
-            && $data->address === null;
-    }
-
-    private function resolvedNationality(mixed $value): ?string
-    {
-        $preset = trim((string) ($value ?? ''));
-
-        if ($preset === '') {
-            return null;
-        }
-
-        return NationalityHelper::normalizeForStorage($preset);
-    }
-
-    private function changed(mixed $original, string $submitted): bool
-    {
-        return trim((string) ($original ?? '')) !== trim($submitted);
-    }
-
-    private function dateChanged(mixed $original, string $submitted): bool
-    {
-        $formatted = $original instanceof DateTimeInterface ? $original->format('Y-m-d') : trim((string) ($original ?? ''));
-
-        return $formatted !== trim($submitted);
+        return $profile->additional([
+            'status' => $status,
+            'otherFieldsSaved' => $otherFieldsSaved,
+            'phoneTransfer' => $transfer,
+        ])->response();
     }
 }

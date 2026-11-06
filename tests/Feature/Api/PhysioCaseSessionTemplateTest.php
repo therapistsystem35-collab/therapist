@@ -188,7 +188,14 @@ it('creates a template and reopens the same questions', function (): void {
     $owner = caseDetailTherapist();
     $this->actingAs($owner);
 
-    $this->getJson('/api/physio/templates/editor')->assertOk()->assertJsonPath('id', null);
+    $this->getJson('/api/physio/templates/editor')
+        ->assertOk()
+        ->assertJsonStructure(['data' => [
+            'id', 'read_only', 'can_save_draft', 'status', 'status_label', 'newTemplate_name', 'newTemplate_desc',
+            'newTemplate_appliesToCase', 'newTemplate_appliesToSession', 'newTemplate_allowsRepeat', 'newTemplate_fields',
+            'locked_field_ids', 'empty_field', 'type_options', 'option_types', 'scale_type', 'preview', 'links' => ['library'],
+        ]])
+        ->assertJsonPath('data.id', null);
 
     $saved = $this->postJson('/api/physio/templates/editor', [
         'publication' => 'draft',
@@ -213,12 +220,17 @@ it('creates a template and reopens the same questions', function (): void {
         ]],
     ])->assertCreated()
         ->assertJsonPath('data.message', 'Draft saved.')
-        ->assertJsonPath('template.newTemplate_name', 'Ankle Check');
+        ->assertJsonPath('data.template.newTemplate_name', 'Ankle Check');
 
-    $id = (string) $saved->json('template.id');
+    $id = (string) $saved->json('data.template.id');
     $this->getJson('/api/physio/templates/editor?template_id='.rawurlencode($id))
         ->assertOk()
-        ->assertJsonPath('newTemplate_fields.0.label', 'Pain today');
+        ->assertJsonPath('data.newTemplate_fields.0.label', 'Pain today');
+
+    $other = caseDetailTherapist();
+    $this->actingAs($other)->getJson('/api/physio/templates/editor?template_id='.rawurlencode($id))->assertNotFound();
+    $this->actingAs(User::factory()->admin()->create())->getJson('/api/physio/templates/editor')->assertForbidden();
+    $this->actingAs($owner);
 
     expect(Template::query()->where('name', 'Ankle Check')->where('user_id', $owner->id)->exists())->toBeTrue();
 

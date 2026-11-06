@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import {
   BellIcon,
   CalendarDaysIcon,
@@ -16,52 +15,16 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { List, ListRow } from '@/components/common/List';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import { usePhysioDashboard } from '@/lib/api/physio/dashboard';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
-type ScheduleRow = {
-  id: string;
-  time: string;
-  name: string;
-  type_label: string;
-  status: string;
-  status_label: string;
-};
-
-type FollowUp = {
-  patient_id: string;
-  case_id: string;
-  patient_name: string;
-  initials: string;
-  case_title: string;
-  last_session_date: string | null;
-  days_since_last_session: number | null;
-};
-
-type DashboardPayload = {
-  greeting: string;
-  stats: { today: number; remaining_week: number; open_cases: number };
-  schedule: {
-    has_more: boolean;
-    next: { time: string; name: string } | null;
-    done_for_today: boolean;
-    rows: ScheduleRow[];
-  };
-  follow_ups: FollowUp[];
-  recent_patients: { has_more: boolean; rows: { id: string; name: string; initials: string }[] };
-};
-
 export function PhysioDashboardPage() {
   usePageMeta({ title: t('physio.dashboard_page.dashboard') });
-  const dashboard = useQuery({
-    queryKey: queryKeys.physio.dashboard,
-    queryFn: async () => (await api.get<DashboardPayload>('/physio/dashboard')).data,
-  });
+  const dashboard = usePhysioDashboard();
   const data = dashboard.data;
   const header = <PageHeader title={data?.greeting ?? t('physio.dashboard_page.welcome_back')} subtitle={t('physio.dashboard_page.ready_to_help_your_patients_today')} />;
 

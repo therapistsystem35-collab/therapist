@@ -15,7 +15,7 @@ const payload = {
 
 describe('physio dashboard', () => {
   it('titles the page for the browser tab', async () => {
-    const page = await renderPage(<PhysioDashboardPage />, { path: '/physio-dashboard', routes: { 'GET /physio/dashboard': payload } });
+    const page = await renderPage(<PhysioDashboardPage />, { path: '/physio-dashboard', routes: { 'GET /physio/dashboard': { data: payload } } });
 
     expect(page.meta().title).toBe('Dashboard');
   });
@@ -33,7 +33,7 @@ describe('physio dashboard', () => {
       expect(card.textContent).not.toMatch(/\d/);
     }
 
-    release(payload);
+    release({ data: payload });
     await waitFor(() => hasText(page.root, '17'), 'the open cases number');
     expect(page.root.querySelectorAll('[aria-busy="true"]').length).toBe(0);
   });

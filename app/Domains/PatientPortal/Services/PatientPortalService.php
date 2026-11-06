@@ -12,9 +12,12 @@ use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\PatientPortal\Actions\QueuePatientCaseReportEmailAction;
 use App\Domains\PatientPortal\DTO\PatientActivationFlagsData;
+use App\Domains\PatientPortal\DTO\PatientHomeData;
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
+use App\Domains\PatientPortal\Support\PatientPanelTheme;
+use App\Domains\PatientPortal\Support\ReportsAccessCountdown;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -81,6 +84,11 @@ final class PatientPortalService
     public function findInjuryForPortalCaseDetail(int $injuryId): Injury
     {
         return $this->repository->findInjuryForPortalCaseDetail($injuryId);
+    }
+
+    public function findSessionWithInjury(int $sessionId): ?WorkoutSession
+    {
+        return $this->repository->findSessionWithInjury($sessionId);
     }
 
     public function findSessionForPortalExercisesModal(int $sessionId, int $injuryId): ?WorkoutSession
@@ -348,6 +356,46 @@ final class PatientPortalService
         );
 
         return true;
+    }
+
+    public function home(int $viewerUserId): PatientHomeData
+    {
+        $visible = $this->listVisiblePatientsForViewer($viewerUserId);
+        $visible->loadMissing(['user', 'therapist.therapistProfile']);
+
+        $countdowns = [];
+        foreach ($visible as $patient) {
+            if ($patient->reports_access_status !== PatientReportsAccessStatus::Pending) {
+                continue;
+            }
+
+            $countdowns[(int) $patient->id] = $patient->pending_since !== null && $this->repository->userOwnsPatient($viewerUserId, (int) $patient->id)
+                ? ReportsAccessCountdown::label($patient->pending_since)
+                : null;
+        }
+
+        return new PatientHomeData(
+            visible: $visible,
+            activeIds: $this->activeRelationshipPatientIds($visible),
+            caseCounts: $this->injuryCountsByPatientId($visible),
+            countdowns: $countdowns,
+            notices: $this->pendingCareTeamNoticesForPatients($visible, $viewerUserId),
+            files: $this->totalFilesCountForPatients($visible),
+        );
+    }
+
+    /** Saves the theme on the user's own patients row; null when they have none. Answers the theme read back. */
+    public function savePanelTheme(User $user, string $theme): ?string
+    {
+        $patient = $user->patient()->first();
+
+        if ($patient === null) {
+            return null;
+        }
+
+        $patient->forceFill(['panel_theme' => PatientPanelTheme::stored($theme)])->save();
+
+        return PatientPanelTheme::preference((string) $patient->panel_theme);
     }
 
     public function promoteNotApplicableReportsAccessForPortalViewer(int $viewerUserId): void

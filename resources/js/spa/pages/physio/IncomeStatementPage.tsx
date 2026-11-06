@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
 import { Button } from '@/components/common/Button';
@@ -11,38 +10,15 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import { useIncomeStatement, useRememberPeriod, useUpdateIncomeCurrency } from '@/lib/api/physio/income';
 import { queuePanelExport } from '../../lib/api/queuePanelExport';
 import { incomeBreakdownChart, incomeSeriesChart } from './analysisCharts';
 import { DatePicker } from '@/components/common/DatePicker';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
-type Statement = {
-  totalRevenue: number;
-  totalExpenses: number;
-  netProfit: number;
-  marginPercent: number;
-  expenseBreakdown: { category: string; total: number }[];
-  series: { label: string; income: number; expense: number }[];
-  revenue: string;
-  expenses: string;
-  profit: string;
-};
-
-type Transaction = { id: string; type: string; description: string; category: string | null; date: string; amount: string };
-type IncomePayload = {
-  period: string;
-  period_label: string;
-  currency: string;
-  statement: Statement;
-  transactions: { total: number; next_cursor: string | null; prev_cursor: string | null; rows: Transaction[] };
-};
-
 export function IncomeStatementPage() {
   usePageMeta({ title: t('physio.income_statement_page.income_statement') });
-  const queryClient = useQueryClient();
   const [view, setView] = useState('sessions');
   const [period, setPeriod] = useState('');
   const [dateFrom, setDateFrom] = useState('');
@@ -51,21 +27,13 @@ export function IncomeStatementPage() {
   const [appliedTo, setAppliedTo] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
-  const income = useQuery({
-    queryKey: queryKeys.physio.income({ period, dateFrom: appliedFrom, dateTo: appliedTo, cursor: cursor ?? '' }),
-    queryFn: async () => (await api.get<IncomePayload>('/physio/income-statement', {
-      params: { period: period || undefined, dateFrom: appliedFrom || undefined, dateTo: appliedTo || undefined, cursor: cursor || undefined },
-    })).data,
-  });
+  const income = useIncomeStatement({ period, dateFrom: appliedFrom, dateTo: appliedTo }, cursor);
   const data = income.data;
   const loadFailed = income.isError && data === undefined;
   const activePeriod = data?.period ?? 'monthly';
   const custom = appliedFrom !== '' && appliedTo !== '';
-  const remember = useMutation({ mutationFn: async (next: string) => api.post('/physio/ui-prefs/period', { period: next }) });
-  const saveCurrency = useMutation({
-    mutationFn: async (currency: string) => api.put('/physio/income-statement/currency', { currency }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['physio', 'income'] }),
-  });
+  const remember = useRememberPeriod();
+  const saveCurrency = useUpdateIncomeCurrency();
   const seriesConfig = useMemo(
     () => data && data.statement.series.some((row) => row.income + row.expense > 0) ? incomeSeriesChart(data.statement.series) : null,
     [data],

@@ -1,7 +1,5 @@
-import { axiosFieldErrors } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
 import { NationalitySelect } from '@/components/common/NationalitySelect';
@@ -18,11 +16,17 @@ import { Card } from '@/components/common/Card';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { SettingsSection } from '@/components/common/SettingsSection';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import {
+  useChangeMyPassword,
+  usePatientProfile,
+  useSavePatientProfile,
+  useSetAppointmentReminders,
+  useTransferPortalAccess,
+  type PhoneTransfer,
+  type ProfileForm,
+} from '../../lib/api/patient/profile';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { ThemeSelector } from '../../shells/shared/ThemeSelector';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
@@ -30,54 +34,6 @@ import { t } from '@/lib/i18n/t';
 /**
  * Patient profile, including the theme selector. Kit components own the look.
  */
-
-type ProfileForm = {
-  firstName: string;
-  lastName: string;
-  middleName: string;
-  dateOfBirth: string;
-  gender: string;
-  phone: string;
-  email: string;
-  nationality: string | null;
-  bloodType: string;
-  address: string;
-};
-
-type Identity = {
-  patientId: string;
-  userId: string;
-  name: string;
-  initials: string;
-  isSelf: boolean;
-};
-
-type NationalityOption = { iso: string; name: string; label?: string; flag: string; pinned?: boolean };
-
-type ProfilePayload = {
-  identities: Identity[];
-  selectedPatientId: string | null;
-  selectedUserId: string | null;
-  form: ProfileForm;
-  isGuardian: boolean;
-  guardedName: string | null;
-  showPassword: boolean;
-  guardianLink: boolean;
-  remindersEnabled: boolean;
-  actorPhone: string;
-  phoneCountries: PhoneCountryOption[];
-  nationalities: NationalityOption[];
-  bloodTypes: string[];
-};
-
-type SaveResponse = {
-  status: 'saved' | 'no_changes' | 'needs_phone_transfer';
-  otherFieldsSaved: boolean;
-  phoneTransfer: { old: string; new: string } | null;
-  data: ProfilePayload;
-};
-
-type FieldErrors = Record<string, string>;
 
 const LEBANON_PHONE = /^\+961[0-9]{6,10}$/;
 
@@ -132,29 +88,26 @@ function PasswordField({
 
 export function ProfilePage() {
   usePageMeta({ title: t('patient.profile_page.profile') });
-  const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const profileQuery = useQuery({
-    queryKey: queryKeys.patient.profile(selectedId),
-    queryFn: async () => {
-      const response = await api.get<{ data: ProfilePayload }>('/patient/profile', {
-        params: selectedId ? { patientId: selectedId } : undefined,
-      });
-      return response.data.data;
-    },
-  });
+  const profileQuery = usePatientProfile(selectedId);
   const profile = profileQuery.data;
 
   const [form, setForm] = useState<ProfileForm | null>(null);
-  const [errors, setErrors] = useState<FieldErrors>({});
   const [identityOpen, setIdentityOpen] = useState(true);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordErrors, setPasswordErrors] = useState<FieldErrors>({});
-  const [transfer, setTransfer] = useState<{ old: string; new: string } | null>(null);
+  const [transfer, setTransfer] = useState<PhoneTransfer | null>(null);
   const appliedSelection = useRef<string | null>(null);
+
+  const saveProfile = useSavePatientProfile(selectedId);
+  const savePassword = useChangeMyPassword();
+  const saveReminders = useSetAppointmentReminders(selectedId);
+  const confirmTransfer = useTransferPortalAccess();
+  const errors = saveProfile.fieldErrors;
+  const passwordErrors = savePassword.fieldErrors;
+  const resetProfileErrors = saveProfile.reset;
 
   useEffect(() => {
     if (!profile) {
@@ -166,120 +119,8 @@ export function ProfilePage() {
     }
     appliedSelection.current = key;
     setForm(profile.form);
-    setErrors({});
-  }, [profile]);
-
-  const saveProfile = useMutation({
-    mutationFn: async (body: ProfileForm) => {
-      const id = profile?.selectedPatientId;
-      if (!id) {
-        throw new Error('No profile selected');
-      }
-      const response = await api.put<SaveResponse>(`/patient/profile/${encodeURIComponent(id)}`, body);
-      return response.data;
-    },
-    onSuccess: (result) => {
-      queryClient.setQueryData(queryKeys.patient.profile(selectedId), result.data);
-      setForm(result.data.form);
-      setErrors({});
-      if (result.status === 'no_changes') {
-        toast({ title: t('patient.profile_page.no_changes_to_save'), status: 'info' });
-        return;
-      }
-      if (result.status === 'needs_phone_transfer' && result.phoneTransfer) {
-        setTransfer(result.phoneTransfer);
-        if (result.otherFieldsSaved) {
-          toast({
-            title: t('patient.profile_page.profile_updated'),
-            body: t('patient.profile_page.confirm_the_phone_transfer_to_finish_moving_portal'),
-            status: 'info',
-          });
-        }
-        return;
-      }
-      toast({ title: t('patient.profile_page.profile_updated_successfully'), status: 'success' });
-    },
-    onError: (error: unknown) => {
-      const fields = axiosFieldErrors(error);
-      if (Object.keys(fields).length > 0) {
-        setErrors(fields);
-        return;
-      }
-      toast({ title: t('patient.profile_page.profile_could_not_be_saved'), status: 'danger' });
-    },
-  });
-
-  const savePassword = useMutation({
-    mutationFn: async () => {
-      await api.put('/me/password', {
-        current_password: currentPassword,
-        password: newPassword,
-        password_confirmation: confirmPassword,
-      });
-    },
-    onSuccess: () => {
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      setPasswordErrors({});
-      toast({ title: t('patient.profile_page.password_updated_successfully'), status: 'success' });
-    },
-    onError: (error: unknown) => {
-      const fields = axiosFieldErrors(error);
-      if (Object.keys(fields).length > 0) {
-        setPasswordErrors(fields);
-        return;
-      }
-      toast({ title: t('patient.profile_page.password_could_not_be_updated'), status: 'danger' });
-    },
-  });
-
-  const saveReminders = useMutation({
-    mutationFn: async (enabled: boolean) => {
-      const id = profile?.selectedPatientId;
-      if (!id) {
-        throw new Error('No profile selected');
-      }
-      await api.put(`/patient/profile/${encodeURIComponent(id)}/reminders`, { enabled });
-      return enabled;
-    },
-    onSuccess: (enabled) => {
-      queryClient.setQueryData(queryKeys.patient.profile(selectedId), (current: ProfilePayload | undefined) =>
-        current ? { ...current, remindersEnabled: enabled } : current,
-      );
-      toast({
-        title: enabled ? t('patient.profile_page.appointment_reminders_are_on') : t('patient.profile_page.appointment_reminders_are_off'),
-        status: 'success',
-      });
-    },
-    onError: () => {
-      toast({ title: t('patient.profile_page.reminders_could_not_be_updated'), status: 'danger' });
-    },
-  });
-
-  const confirmTransfer = useMutation({
-    mutationFn: async () => {
-      const id = profile?.selectedPatientId;
-      if (!id || !transfer) {
-        throw new Error('No transfer');
-      }
-      await api.post(`/patient/profile/${encodeURIComponent(id)}/transfer-access`, { phone: transfer.new });
-    },
-    onSuccess: async () => {
-      setTransfer(null);
-      appliedSelection.current = null;
-      setSelectedId(null);
-      await queryClient.invalidateQueries({ queryKey: ['patient', 'profile'] });
-      toast({
-        title: t('patient.profile_page.access_transferred'),
-        body: t('patient.profile_page.portal_access_has_moved_to_the_patient_s'),
-        status: 'success',
-      });
-    },
-    onError: () => {
-      toast({ title: t('patient.profile_page.access_could_not_be_transferred'), status: 'danger' });
-    },
-  });
+    resetProfileErrors();
+  }, [profile, resetProfileErrors]);
 
   const patch = (partial: Partial<ProfileForm>) => {
     setForm((current) => (current ? { ...current, ...partial } : current));
@@ -287,17 +128,53 @@ export function ProfilePage() {
 
   const onSaveProfile = (event: FormEvent) => {
     event.preventDefault();
-    if (!form) {
+    const patientId = profile?.selectedPatientId;
+    if (!form || !patientId) {
       return;
     }
-    setErrors({});
-    saveProfile.mutate(form);
+    saveProfile.mutate({ patientId, form }, {
+      onSuccess: (result) => {
+        setForm(result.data.form);
+        if (result.status === 'needs_phone_transfer' && result.phoneTransfer) {
+          setTransfer(result.phoneTransfer);
+        }
+      },
+    });
   };
 
   const onSavePassword = (event: FormEvent) => {
     event.preventDefault();
-    setPasswordErrors({});
-    savePassword.mutate();
+    savePassword.mutate(
+      { current_password: currentPassword, password: newPassword, password_confirmation: confirmPassword },
+      {
+        onSuccess: () => {
+          setCurrentPassword('');
+          setNewPassword('');
+          setConfirmPassword('');
+        },
+      },
+    );
+  };
+
+  const onToggleReminders = (enabled: boolean) => {
+    const patientId = profile?.selectedPatientId;
+    if (patientId) {
+      saveReminders.mutate({ patientId, enabled });
+    }
+  };
+
+  const onConfirmTransfer = () => {
+    const patientId = profile?.selectedPatientId;
+    if (!patientId || !transfer) {
+      return;
+    }
+    confirmTransfer.mutate({ patientId, phone: transfer.new }, {
+      onSuccess: () => {
+        setTransfer(null);
+        appliedSelection.current = null;
+        setSelectedId(null);
+      },
+    });
   };
 
   const endAccess = profile && form ? canEndGuardianAccess(profile.isGuardian, profile.guardianLink, form.phone) : false;
@@ -461,7 +338,7 @@ export function ProfilePage() {
           id="profile-reminders"
           checked={profile?.remindersEnabled ?? true}
           disabled={saveReminders.isPending || !profile?.selectedPatientId}
-          onChange={(enabled) => saveReminders.mutate(enabled)}
+          onChange={onToggleReminders}
           label={t('patient.profile_page.reminders')}
         />
       </SettingsSection>
@@ -502,7 +379,7 @@ export function ProfilePage() {
             setTransfer(null);
           }
         }}
-        onConfirm={() => confirmTransfer.mutate()}
+        onConfirm={onConfirmTransfer}
         confirmLabel={t('patient.profile_page.confirm_transfer')}
         busy={confirmTransfer.isPending}
         busyLabel={t('patient.profile_page.transferring')}

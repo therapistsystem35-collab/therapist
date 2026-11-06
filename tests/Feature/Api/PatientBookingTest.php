@@ -35,6 +35,31 @@ describe('patient booking API', function (): void {
             ->assertJsonPath('data.copy.noneTitle', 'No clinic is taking online bookings for you right now.');
     });
 
+    it('keeps the 422 field names and offers no days at a location the viewer cannot book', function (): void {
+        [$therapist, $locations] = createRequestSetUp();
+        $patient = createRequestPatient($therapist, '71 123 457');
+        $viewer = User::query()->findOrFail($patient->user_id);
+        $stranger = User::factory()->patient()->create(['is_active' => true]);
+
+        $this->actingAs($viewer)
+            ->getJson('/api/patient/booking/slots?date=11-04-2026')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['therapistId', 'locationId', 'date']);
+
+        $this->actingAs($viewer)
+            ->postJson('/api/patient/booking', ['time' => '10am'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['therapistId', 'locationId', 'date', 'time', 'consent', 'idempotencyKey']);
+
+        $this->actingAs($stranger)
+            ->getJson('/api/patient/booking/days?'.http_build_query([
+                'therapistId' => EncryptedId::encode((int) $therapist->id),
+                'locationId' => EncryptedId::encode((int) $locations[0]->id),
+            ]))
+            ->assertOk()
+            ->assertJsonPath('data.days', []);
+    });
+
     it('lists days and slots, confirms a booking, and cancels the appointment', function (): void {
         [$therapist, $locations] = createRequestSetUp();
         $patient = createRequestPatient($therapist, '71 123 456');
@@ -42,7 +67,11 @@ describe('patient booking API', function (): void {
 
         $options = $this->actingAs($viewer)->getJson('/api/patient/booking/options')->assertOk();
         $options->assertJsonPath('data.copy.heading', 'Book an appointment')
-            ->assertJsonPath('data.therapists.0.name', $therapist->fullName());
+            ->assertJsonPath('data.therapists.0.name', $therapist->fullName())
+            ->assertJsonStructure(['data' => [
+                'therapists' => [['id', 'name', 'patients' => [['id', 'name', 'fileNo', 'label']], 'locations' => [['id', 'name']]]],
+                'copy' => ['title', 'home', 'back', 'heading', 'day', 'noDays', 'lengthZone', 'consent', 'confirm', 'bookingsTitle', 'cancelRequest', 'cancelAppointment'],
+            ]]);
 
         expect(EncryptedId::decode($options->json('data.therapists.0.id')))->toBe((int) $therapist->id)
             ->and(EncryptedId::decode($options->json('data.therapists.0.locations.0.id')))->toBe((int) $locations[0]->id)
@@ -55,7 +84,7 @@ describe('patient booking API', function (): void {
         $days = $this->getJson('/api/patient/booking/days?'.http_build_query([
             'therapistId' => $therapistId,
             'locationId' => $locationId,
-        ]))->assertOk();
+        ]))->assertOk()->assertJsonStructure(['data' => ['days' => [['date', 'label']]]]);
 
         expect(collect($days->json('data.days'))->pluck('date'))->toContain('2026-11-04');
 
@@ -63,7 +92,7 @@ describe('patient booking API', function (): void {
             'therapistId' => $therapistId,
             'locationId' => $locationId,
             'date' => '2026-11-04',
-        ]))->assertOk();
+        ]))->assertOk()->assertJsonStructure(['data' => ['zone', 'duration', 'slots' => [['start', 'label']]]]);
 
         expect(collect($slots->json('data.slots'))->pluck('start'))->toContain('10:00');
 
@@ -90,11 +119,15 @@ describe('patient booking API', function (): void {
         ])->assertOk()
             ->assertJsonPath('data.status', 'ok')
             ->assertJsonPath('data.message', 'Your appointment is confirmed. It is in the list below.')
-            ->assertJsonPath('data.clearConsent', true);
+            ->assertJsonPath('data.clearConsent', true)
+            ->assertJsonStructure(['data' => ['status', 'message', 'clearTime', 'clearConsent']]);
 
         $mine = $this->getJson('/api/patient/booking/mine')->assertOk()
             ->assertJsonPath('data.rows.0.statusText', 'Confirmed')
-            ->assertJsonPath('data.rows.0.canCancelAppointment', true);
+            ->assertJsonPath('data.rows.0.canCancelAppointment', true)
+            ->assertJsonStructure(['data' => ['rows' => [[
+                'requestId', 'when', 'forName', 'meta', 'state', 'statusText', 'insideCutoff', 'canCancelRequest', 'canCancelAppointment',
+            ]]]]);
 
         $this->postJson('/api/patient/booking/requests/'.rawurlencode((string) $mine->json('data.rows.0.requestId')).'/cancel-appointment')
             ->assertOk()

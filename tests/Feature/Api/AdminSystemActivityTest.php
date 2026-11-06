@@ -50,7 +50,12 @@ it('lists system activity for an admin and encrypts row and actor ids', function
 
     $response = $this->actingAs($admin)
         ->getJson('/api/admin/system-activity')
-        ->assertOk();
+        ->assertOk()
+        ->assertJsonStructure([
+            'data' => [['id', 'timestamp', 'time_ago', 'time_exact', 'time_iso', 'actor', 'actor_role', 'action', 'action_label', 'description', 'about', 'entity_type', 'entity_id', 'details', 'changes']],
+            'meta' => ['per_page', 'count', 'next_cursor', 'prev_cursor', 'has_more', 'fell_back', 'timezone'],
+            'options' => ['panels', 'actions', 'actors', 'entities'],
+        ]);
 
     $rows = collect($response->json('data'));
     $match = $rows->firstWhere('action', 'admin.analytics_exported');
@@ -95,6 +100,13 @@ it('lists system activity for an admin and encrypts row and actor ids', function
     $this->actingAs($admin)
         ->getJson('/api/admin/system-activity?cursor=not-a-cursor')
         ->assertOk();
+});
+
+it('rejects a malformed system activity date with the field name', function (): void {
+    $this->actingAs(User::factory()->admin()->create())
+        ->getJson('/api/admin/system-activity?date_preset=custom&date_from=01/10/2026')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['date_from']);
 });
 
 it('refuses system activity to a therapist', function (): void {

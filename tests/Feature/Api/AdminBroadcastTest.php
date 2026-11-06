@@ -17,6 +17,10 @@ it('refuses the broadcast endpoints to a therapist', function (): void {
     $this->actingAs($therapist)
         ->getJson('/api/admin/notifications/broadcast')
         ->assertForbidden();
+
+    $this->actingAs($therapist)
+        ->postJson('/api/admin/notifications/broadcast', ['audience' => 'all_users', 'title' => 'x', 'message' => 'y'])
+        ->assertForbidden();
 });
 
 it('lists active plans and previews a recipient count without numeric ids', function (): void {
@@ -27,6 +31,13 @@ it('lists active plans and previews a recipient count without numeric ids', func
         ->getJson('/api/admin/notifications/broadcast')
         ->assertOk()
         ->assertJsonStructure(['data' => ['plans']]);
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/notifications/broadcast/preview', [
+            'audience' => 'specific_user',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.count', 0);
 
     $this->actingAs($admin)
         ->postJson('/api/admin/notifications/broadcast/preview', [
@@ -48,7 +59,8 @@ it('searches users by encrypted id and queues a specific-user broadcast', functi
 
     $search = $this->actingAs($admin)
         ->getJson('/api/admin/notifications/broadcast/users?q=Nora')
-        ->assertOk();
+        ->assertOk()
+        ->assertJsonStructure(['data' => [['id', 'name', 'role', 'phone', 'phone_display', 'email']]]);
 
     $id = $search->json('data.0.id');
 
@@ -79,5 +91,20 @@ it('rejects a broadcast with no title', function (): void {
             'message' => 'Hello',
         ])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['title']);
+        ->assertJsonPath('errors.title.0', 'Enter a title.');
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/notifications/broadcast', ['title' => 'Hi', 'message' => 'Hello'])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.audience.0', 'Choose an audience.');
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/notifications/broadcast', [
+            'audience' => 'therapists_by_plan',
+            'title' => 'Hi',
+            'message' => 'Hello',
+            'plan_id' => EncryptedId::encode(999999),
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.plan_id.0', 'Selected plan is invalid.');
 });

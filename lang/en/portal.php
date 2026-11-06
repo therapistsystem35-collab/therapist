@@ -235,6 +235,14 @@ return [
         'all_2' => 'all ',
         'notification' => 'Notification',
         'no_additional_message_provided' => 'No additional message provided.',
+        'toasts' => [
+            'marked_read' => 'Marked as read',
+            'mark_read_failed' => 'Could not mark as read',
+            'all_marked_read' => 'All notifications marked as read',
+            'deleted' => 'Notifications deleted',
+            'delete_failed' => 'Could not delete the notifications',
+            'open_failed' => 'Could not open the notification',
+        ],
     ],
     'patient_shell' => [
         'treatment' => 'Treatment',

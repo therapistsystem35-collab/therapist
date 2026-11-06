@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Shared;
 
 use App\Core\Spa\SpaShellBuilder;
 use App\Domains\Users\Models\User;
+use App\Http\Resources\Shared\Shell\ShellResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -22,6 +23,6 @@ final class ShellController
 
         $panel = (string) $request->route()?->defaults['panel'];
 
-        return response()->json(['data' => $builder->build($panel, $user)]);
+        return (new ShellResource($builder->build($panel, $user)))->response();
     }
 }

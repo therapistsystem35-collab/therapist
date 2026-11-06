@@ -24,6 +24,21 @@ final class ChangeOwnPasswordRules
     }
 
     /**
+     * PUT /api/me/password (patient portal). The current password is checked afterwards so a wrong one
+     * answers "The current password is incorrect." on `current_password`.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function portalRules(): array
+    {
+        return [
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', Password::min(8)],
+            'password_confirmation' => ['required', 'string', 'same:password'],
+        ];
+    }
+
+    /**
      * @return array<string, string>
      */
     public static function attributes(): array

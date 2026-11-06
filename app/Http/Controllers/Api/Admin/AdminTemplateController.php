@@ -7,16 +7,17 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Core\Support\EncryptedId;
 use App\Domains\Templates\DTO\CreateAdminTemplateData;
 use App\Domains\Templates\DTO\UpdateAdminTemplateData;
-use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\Template;
+use App\Domains\Templates\Requests\AdminTemplateRules;
 use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
-use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Http\Resources\Admin\Templates\AdminTemplateCardResource;
+use App\Http\Resources\Admin\Templates\AdminTemplateOptionsResource;
+use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -24,77 +25,32 @@ use Illuminate\Validation\ValidationException;
  */
 final class AdminTemplateController
 {
-    public function index(TemplateService $templates): JsonResponse
+    public function __construct(
+        private readonly TemplateService $templates,
+        private readonly TherapistUserSelectRepository $therapists,
+    ) {}
+
+    public function index(): JsonResponse
     {
         Gate::authorize('viewAny', Template::class);
 
-        return response()->json([
-            'data' => $templates->listAllForAdmin()->map(function (Template $template): array {
-                $owner = $template->user;
-                $isAdminOwner = $owner?->isAdmin() ?? (bool) $template->is_default;
-                $type = $template->type instanceof TemplateType
-                    ? $template->type
-                    : TemplateType::tryFrom((string) $template->type);
-                $applies = collect([
-                    $template->applies_to_case ? 'Case' : null,
-                    $template->applies_to_session ? 'Session' : null,
-                ])->filter()->implode(', ');
-                $ownerName = $owner?->fullName() ?? '';
-
-                return [
-                    'id' => EncryptedId::encode((int) $template->id),
-                    'name' => (string) $template->name,
-                    'desc' => (string) ($template->desc ?? ''),
-                    'is_default' => (bool) $template->is_default,
-                    'type' => $type?->value ?? (string) $template->type,
-                    'type_label' => $type?->label() ?? ucfirst((string) $template->type),
-                    'applies_to' => $applies !== '' ? $applies : 'None',
-                    'fields_count' => (int) ($template->fields_count ?? 0),
-                    'owner_label' => $owner === null
-                        ? 'Unassigned'
-                        : ($owner->isAdmin() ? $ownerName.' (Admin)' : $ownerName),
-                    'edit' => [
-                        'owner_type' => $isAdminOwner ? 'admin' : 'therapist',
-                        'therapist_id' => $isAdminOwner || $owner === null ? '' : EncryptedId::encode((int) $owner->id),
-                        'name' => (string) $template->name,
-                        'desc' => (string) ($template->desc ?? ''),
-                        'type' => $type?->value ?? (string) $template->type,
-                        'applies_to_case' => (bool) $template->applies_to_case,
-                        'applies_to_session' => (bool) $template->applies_to_session,
-                    ],
-                ];
-            })->values()->all(),
-        ]);
+        return AdminTemplateCardResource::collection($this->templates->listAllForAdmin()->values())->response();
     }
 
-    public function options(TherapistUserSelectRepository $therapists): JsonResponse
+    public function options(): JsonResponse
     {
         Gate::authorize('viewAny', Template::class);
 
-        return response()->json([
-            'data' => [
-                'types' => collect(TemplateType::cases())->map(static fn (TemplateType $type): array => [
-                    'value' => $type->value,
-                    'label' => $type->label(),
-                ])->all(),
-                'therapists' => array_map(static fn (array $row): array => [
-                    'id' => EncryptedId::encode((int) $row['user_id']),
-                    'label' => (string) $row['label'],
-                ], $therapists->activeTherapistsForAdminSelectOrderedByLabel()),
-            ],
-        ]);
+        return (new AdminTemplateOptionsResource($this->therapists->activeTherapistsForAdminSelectOrderedByLabel()))->response();
     }
 
-    public function store(Request $request, TemplateService $templates): JsonResponse
+    public function store(Request $request): JsonResponse
     {
         Gate::authorize('create', Template::class);
-        $validated = $this->validated($request);
-        $admin = $request->user();
-        abort_unless($admin instanceof User, 403);
+        [$validated, $ownerId, $isAdminOwner] = $this->validated($request);
 
-        $isAdminOwner = $validated['owner_type'] === 'admin';
-        $created = $templates->createAdminTemplate(new CreateAdminTemplateData(
-            userId: $isAdminOwner ? (int) $admin->id : EncryptedId::decode((string) $validated['therapist_id']),
+        $created = $this->templates->createAdminTemplate(new CreateAdminTemplateData(
+            userId: $ownerId,
             name: trim($validated['name']),
             description: trim($validated['desc']),
             type: $validated['type'],
@@ -103,22 +59,19 @@ final class AdminTemplateController
             isDefault: $isAdminOwner,
         ));
 
-        return response()->json(['data' => ['id' => EncryptedId::encode((int) $created->id)]], 201);
+        return MutationResultResource::created((int) $created->id);
     }
 
-    public function update(Request $request, string $template, TemplateService $templates): JsonResponse
+    public function update(Request $request, string $template): JsonResponse
     {
-        $record = Template::query()->find(EncryptedId::decode($template));
+        $record = $this->templates->findWithFields(EncryptedId::decode($template));
         abort_if($record === null, 404);
         Gate::authorize('update', $record);
-        $validated = $this->validated($request);
-        $admin = $request->user();
-        abort_unless($admin instanceof User, 403);
+        [$validated, $ownerId, $isAdminOwner] = $this->validated($request);
 
-        $isAdminOwner = $validated['owner_type'] === 'admin';
-        $templates->updateAdminTemplate(new UpdateAdminTemplateData(
+        $this->templates->updateAdminTemplate(new UpdateAdminTemplateData(
             templateId: (int) $record->id,
-            userId: $isAdminOwner ? (int) $admin->id : EncryptedId::decode((string) $validated['therapist_id']),
+            userId: $ownerId,
             name: trim($validated['name']),
             description: trim($validated['desc']),
             type: $validated['type'],
@@ -127,47 +80,33 @@ final class AdminTemplateController
             isDefault: $isAdminOwner,
         ));
 
-        return response()->json(['data' => ['updated' => true]]);
+        return MutationResultResource::updated();
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{0: array<string, mixed>, 1: int, 2: bool} validated fields, owner user id, admin-owned
      */
     private function validated(Request $request): array
     {
-        $validated = $request->validate([
-            'owner_type' => ['required', 'string', Rule::in(['admin', 'therapist'])],
-            'therapist_id' => ['nullable', 'string', 'required_if:owner_type,therapist'],
-            'name' => ['required', 'string', 'min:1', 'max:255'],
-            'desc' => ['required', 'string', 'min:1', 'max:5000'],
-            'type' => ['required', 'string', Rule::in(TemplateType::values())],
-            'applies_to_case' => ['boolean'],
-            'applies_to_session' => ['boolean'],
-        ], [
-            'owner_type.required' => 'Please choose who owns this template.',
-            'therapist_id.required_if' => 'Please select an active therapist.',
-            'name.required' => 'Template name is required.',
-            'desc.required' => 'Description is required.',
-            'type.required' => 'Please select a template type.',
-        ]);
+        $validated = $request->validate(AdminTemplateRules::rules(), AdminTemplateRules::messages());
 
         if (! ($validated['applies_to_case'] ?? false) && ! ($validated['applies_to_session'] ?? false)) {
             throw ValidationException::withMessages(['applies_to_case' => 'Select at least one template context.']);
         }
 
-        if ($validated['owner_type'] === 'therapist') {
-            $userId = EncryptedId::decode((string) $validated['therapist_id']);
-            $active = User::query()
-                ->whereKey($userId)
-                ->where('is_active', true)
-                ->where('role', UserRole::Therapist->value)
-                ->exists();
+        $admin = $request->user();
+        abort_unless($admin instanceof User, 403);
 
-            if (! $active) {
-                throw ValidationException::withMessages(['therapist_id' => 'Selected therapist is invalid or inactive.']);
-            }
+        if ($validated['owner_type'] === 'admin') {
+            return [$validated, (int) $admin->id, true];
         }
 
-        return $validated;
+        $therapistId = EncryptedId::decode((string) $validated['therapist_id']);
+
+        if (! $this->therapists->isActiveTherapistUser($therapistId)) {
+            throw ValidationException::withMessages(['therapist_id' => 'Selected therapist is invalid or inactive.']);
+        }
+
+        return [$validated, $therapistId, false];
     }
 }

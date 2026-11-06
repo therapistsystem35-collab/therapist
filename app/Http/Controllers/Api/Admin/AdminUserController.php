@@ -14,9 +14,11 @@ use App\Domains\Users\Exceptions\AdminUserNotFoundException;
 use App\Domains\Users\Exceptions\InvalidAdminUserDataException;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Repositories\AdminUserRepository;
+use App\Domains\Users\Requests\AdminUserListRules;
 use App\Domains\Users\Requests\StoreAdminUserRules;
 use App\Domains\Users\Requests\UpdateAdminUserRules;
 use App\Http\Resources\AdminUserResource;
+use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -35,22 +37,16 @@ final class AdminUserController
     {
         Gate::authorize('viewAny', User::class);
 
-        $validated = $request->validate([
-            'page' => ['sometimes', 'integer', 'min:1'],
-        ]);
+        $validated = $request->validate(AdminUserListRules::rules());
 
         $paginator = $users->paginateAdmins((int) ($validated['page'] ?? 1));
 
-        return response()->json([
-            'data' => AdminUserResource::collection($paginator->getCollection())->resolve(),
-            'meta' => [
-                'total' => $paginator->total(),
-                'per_page' => $paginator->perPage(),
-                'current_page' => $paginator->currentPage(),
-                'last_page' => $paginator->lastPage(),
-            ],
-            'phone_countries' => PhoneCountryHelper::options(),
-        ]);
+        return AdminUserResource::collection(collect($paginator->items()))
+            ->additional([
+                'meta' => NumberedPageMeta::of($paginator),
+                'phone_countries' => PhoneCountryHelper::options(),
+            ])
+            ->response();
     }
 
     public function store(Request $request, CreateAdminUserAction $action): JsonResponse

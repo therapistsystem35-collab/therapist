@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Icon, ServerIcon } from '@/components/common/icons';
-import { useQuery } from '@tanstack/react-query';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
 import { SearchInput } from '@/components/common/SearchInput';
@@ -17,35 +16,9 @@ import { Pagination } from '@/components/common/Pagination';
 import { SettingsSection } from '@/components/common/SettingsSection';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
-import type { PageMeta } from '../../lib/api/types';
+import { useStorageOverview, type StorageRow } from '../../lib/api/admin/system';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
-
-type StorageRow = {
-  id: string;
-  name: string;
-  initial: string;
-  email: string | null;
-  file_count: number;
-  used_label: string;
-  quota_label: string;
-  used_percent: number;
-  used_percent_label: string;
-  status: 'normal' | 'warning' | 'full';
-};
-
-type StoragePayload = {
-  data: {
-    total_used_label: string;
-    total_therapists: number;
-    near_limit_count: number;
-    at_limit_count: number;
-    therapists: StorageRow[];
-  };
-  meta: PageMeta;
-};
 
 const QUOTA_PRESETS: Array<[number, string]> = [[1024, '1 GB'], [2048, '2 GB'], [5120, '5 GB'], [10240, '10 GB'], [20480, '20 GB']];
 
@@ -70,10 +43,7 @@ export function StoragePage() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  const list = useQuery({
-    queryKey: queryKeys.admin.storage(debounced, page),
-    queryFn: async () => (await api.get<StoragePayload>('/admin/storage', { params: { search: debounced || undefined, page } })).data,
-  });
+  const list = useStorageOverview(debounced, page);
 
   const data = list.data?.data;
   const rows = data?.therapists ?? [];

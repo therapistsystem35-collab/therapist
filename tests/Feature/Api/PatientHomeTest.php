@@ -72,7 +72,22 @@ describe('patient home API', function (): void {
         $response->assertJsonPath('data.stats.therapists', 2)
             ->assertJsonPath('data.relationships.0.therapist.name', 'Jane Doe')
             ->assertJsonPath('data.relationships.0.status', 'approved')
-            ->assertJsonPath('data.guardian', null);
+            ->assertJsonPath('data.guardian', null)
+            ->assertJsonStructure(['data' => [
+                'guardian',
+                'notices',
+                'canBook',
+                'stats' => ['therapists', 'active', 'files'],
+                'relationships' => [[
+                    'encryptedId',
+                    'status',
+                    'therapist' => ['name', 'type', 'phone', 'phoneDisplay', 'email'],
+                    'isActive',
+                    'caseCount',
+                    'countdown',
+                    'expired',
+                ]],
+            ]]);
 
         expect($response->json('data.relationships'))->toHaveCount(1)
             ->and(EncryptedId::decode($response->json('data.relationships.0.encryptedId')))->toBe((int) $approved->id);
@@ -108,7 +123,8 @@ describe('patient home API', function (): void {
 
         $this->actingAs($patientUser)
             ->postJson(patientHomeUrl((int) $patient->id, 'decline'))
-            ->assertNoContent();
+            ->assertOk()
+            ->assertJsonPath('data.updated', true);
 
         expect($patient->fresh()->reports_access_status)->toBe(PatientReportsAccessStatus::Declined);
 
@@ -153,7 +169,8 @@ describe('patient home API', function (): void {
 
         $this->actingAs($patientUser)
             ->postJson(patientHomeUrl((int) $patient->id, 'dismiss-notice'))
-            ->assertNoContent();
+            ->assertOk()
+            ->assertJsonPath('data.updated', true);
 
         expect($patient->fresh()->care_team_notice_dismissed_at)->not->toBeNull();
 
@@ -164,7 +181,7 @@ describe('patient home API', function (): void {
 
         $this->actingAs($patientUser)
             ->postJson(patientHomeUrl((int) $other->id, 'dismiss-notice'))
-            ->assertNoContent();
+            ->assertOk();
 
         expect($other->fresh()->care_team_notice_dismissed_at)->toBeNull();
     });

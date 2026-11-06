@@ -30,7 +30,10 @@ it('previews then applies visibility to every exercise matching the filter', fun
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['is_active']);
 
-    $this->postJson('/api/physio/exercises/active/preview', $body)->assertOk()->assertJsonPath('data.custom_count', 1);
+    $this->postJson('/api/physio/exercises/active/preview', $body)
+        ->assertOk()
+        ->assertJsonStructure(['data' => ['default_count', 'custom_count', 'total', 'library_mode_changed']])
+        ->assertJsonPath('data.custom_count', 1);
     expect($match->fresh()->is_active)->toBeTrue();
 
     $this->postJson('/api/physio/exercises/active/filter', $body)->assertOk();

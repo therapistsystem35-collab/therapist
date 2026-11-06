@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { ChartColumnIcon, ChartPieIcon, CpuIcon } from '@/components/common/icons';
-import { useQuery } from '@tanstack/react-query';
 import type { ChartConfiguration } from 'chart.js';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { Field } from '@/components/common/Field';
@@ -18,57 +17,13 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
-import type { NumberedPageMeta } from '../../lib/api/types';
+import { useAiUsage, type AiUsageRequestRow } from '../../lib/api/admin/aiUsage';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { cssVar, withHexAlpha } from '../../lib/theme/cssVar';
 import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
-
-type Summary = {
-  request_count: number;
-  success_count: number;
-  failed_count: number;
-  prompt_tokens: number;
-  completion_tokens: number;
-  total_tokens: number;
-  therapist_count: number;
-  request_trend: string;
-  request_trend_up: boolean;
-  token_trend: string;
-  token_trend_up: boolean;
-};
-type Daily = { has_data: boolean; labels: string[]; prompt: number[]; completion: number[]; requests: number[] };
-type Split = { has_data: boolean; donut_data: Array<{ label: string; value: number; color: string }> };
-type RequestRow = {
-  id: string;
-  created_at: string;
-  created_at_full: string;
-  therapist_name: string;
-  label_display: string;
-  status: string;
-  status_display: string;
-  model: string;
-  prompt_tokens: number;
-  completion_tokens: number;
-  total_tokens: number;
-  duration_label: string;
-};
-type Payload = {
-  data: {
-    summary: Summary;
-    charts: { daily_tokens: Daily; label_split: Split };
-    requests: RequestRow[];
-    has_any_requests: boolean;
-    cache: { label: string };
-    filters: { has_active_filters: boolean };
-    period_label: string;
-  };
-  meta: NumberedPageMeta;
-};
 
 const count = (value: number) => Number(value).toLocaleString('en-US');
 
@@ -97,12 +52,7 @@ export function AiUsagePage() {
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(1);
 
-  const query = useQuery({
-    queryKey: queryKeys.admin.aiUsage({ period, dateFrom, dateTo, label, status, page }),
-    queryFn: async () => (await api.get<Payload>('/admin/ai-usage', {
-      params: { period, date_from: dateFrom, date_to: dateTo, label, status, page },
-    })).data,
-  });
+  const query = useAiUsage({ period, dateFrom, dateTo, label, status, page });
 
   const summary = query.data?.data.summary;
   const charts = query.data?.data.charts;
@@ -200,7 +150,7 @@ export function AiUsagePage() {
     setPage(1);
   };
 
-  const columns: DataTableColumn<RequestRow>[] = [
+  const columns: DataTableColumn<AiUsageRequestRow>[] = [
     {
       key: 'when',
       header: t('admin.ai_usage.when'),

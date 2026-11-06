@@ -6,84 +6,85 @@ namespace App\Http\Controllers\Api\Patient;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Booking\Services\BookingPortalService;
-use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
-use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\PatientPortal\Services\PatientPortalService;
-use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Users\Models\User;
+use App\Http\Controllers\Api\Patient\Support\PatientRecords;
+use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\Patient\Home\PatientHomeResource;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 
 /**
- * Patient home. Authorize, then the existing portal service.
+ * Patient home. Authorize, then the existing portal service. Approve answers the refreshed home.
  */
 final class PatientHomeController
 {
-    public function show(
-        Request $request,
-        PatientPortalService $portal,
-        BookingPortalService $booking,
-        PhoneDisplayFormatter $phones,
-    ): JsonResponse {
-        $viewer = $this->viewer($request);
-        $this->promoteOncePerSession($viewer, $portal);
+    public function __construct(
+        private readonly PatientPortalService $portal,
+        private readonly BookingPortalService $booking,
+        private readonly PhoneDisplayFormatter $phones,
+    ) {}
 
-        return response()->json(['data' => $this->payload($viewer, $portal, $booking, $phones)]);
+    public function show(): JsonResponse
+    {
+        $viewer = PatientRecords::viewer();
+        $this->promoteOncePerSession($viewer);
+
+        return $this->home($viewer);
     }
 
-    public function approve(Request $request, string $patient, PatientPortalService $portal, BookingPortalService $booking, PhoneDisplayFormatter $phones): JsonResponse
+    public function approve(string $patient): JsonResponse
     {
-        $viewer = $this->viewer($request);
-        $record = $this->relationship($portal, $patient);
+        $viewer = PatientRecords::viewer();
+        $record = $this->relationship($patient);
         Gate::authorize('updateReportsAccess', $record);
 
-        $portal->approveReportsAccess((int) $record->id, (int) $viewer->id);
+        $this->portal->approveReportsAccess((int) $record->id, (int) $viewer->id);
 
-        return response()->json(['data' => $this->payload($viewer, $portal, $booking, $phones)]);
+        return $this->home($viewer);
     }
 
-    public function decline(Request $request, string $patient, PatientPortalService $portal): Response
+    public function decline(string $patient): JsonResponse
     {
-        $viewer = $this->viewer($request);
-        $record = $this->relationship($portal, $patient);
+        $viewer = PatientRecords::viewer();
+        $record = $this->relationship($patient);
         Gate::authorize('updateReportsAccess', $record);
 
-        $portal->declineReportsAccess((int) $record->id, (int) $viewer->id);
+        $this->portal->declineReportsAccess((int) $record->id, (int) $viewer->id);
 
-        return response()->noContent();
+        return MutationResultResource::updated();
     }
 
-    public function dismissNotice(Request $request, string $patient, PatientPortalService $portal): Response
+    /** A notice of a relationship the viewer can't see is a no-op. */
+    public function dismissNotice(string $patient): JsonResponse
     {
-        $viewer = $this->viewer($request);
+        $viewer = PatientRecords::viewer();
         $id = EncryptedId::decode($patient);
-        $visible = $portal->listVisiblePatientsForViewer((int) $viewer->id);
 
-        if (! $visible->contains('id', $id)) {
-            return response()->noContent();
+        if (! $this->portal->listVisiblePatientsForViewer((int) $viewer->id)->contains('id', $id)) {
+            return MutationResultResource::updated();
         }
 
-        $record = $portal->findPatientWithUser($id);
+        $record = $this->portal->findPatientWithUser($id);
         Gate::authorize('updateReportsAccess', $record);
-        $portal->dismissCareTeamNotice($id, (int) $viewer->id);
+        $this->portal->dismissCareTeamNotice($id, (int) $viewer->id);
 
-        return response()->noContent();
+        return MutationResultResource::updated();
     }
 
-    private function viewer(Request $request): User
+    private function home(User $viewer): JsonResponse
     {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->isPatient(), 403);
-
-        return $user;
+        return (new PatientHomeResource(
+            $this->portal->home((int) $viewer->id),
+            $viewer,
+            canBook: (bool) config('booking.enabled') && $this->booking->hasBookableTherapist($viewer),
+            phones: $this->phones,
+        ))->response();
     }
 
-    private function promoteOncePerSession(User $viewer, PatientPortalService $portal): void
+    private function promoteOncePerSession(User $viewer): void
     {
         $sessionKey = 'patient_portal_promoted_'.$viewer->id;
 
@@ -92,107 +93,11 @@ final class PatientHomeController
         }
 
         session()->put($sessionKey, true);
-        $portal->promoteNotApplicableReportsAccessForPortalViewer((int) $viewer->id);
+        $this->portal->promoteNotApplicableReportsAccessForPortalViewer((int) $viewer->id);
     }
 
-    private function relationship(PatientPortalService $portal, string $encrypted): Patient
+    private function relationship(string $encrypted): Patient
     {
-        return $portal->findPatientWithUser(EncryptedId::decode($encrypted));
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function payload(User $viewer, PatientPortalService $portal, BookingPortalService $booking, PhoneDisplayFormatter $phones): array
-    {
-        $visible = $portal->listVisiblePatientsForViewer((int) $viewer->id);
-        $visible->loadMissing(['user', 'therapist.therapistProfile']);
-
-        $activeIds = $portal->activeRelationshipPatientIds($visible);
-        $caseCounts = $portal->injuryCountsByPatientId($visible);
-        $owns = app(PatientPortalRepository::class);
-
-        $relationships = $visible
-            ->filter(fn (Patient $patient): bool => $patient->reports_access_status !== PatientReportsAccessStatus::Declined)
-            ->sortByDesc(fn (Patient $patient): bool => in_array((int) $patient->id, $activeIds, true))
-            ->values()
-            ->map(function (Patient $patient) use ($viewer, $activeIds, $caseCounts, $phones, $owns): array {
-                $status = $patient->reports_access_status;
-                $therapist = $patient->therapist;
-                $name = trim(collect([$therapist?->first_name, $therapist?->last_name])->filter()->implode(' '));
-                $countdown = $status === PatientReportsAccessStatus::Pending
-                    ? $this->countdown($patient, (int) $viewer->id, $owns)
-                    : null;
-
-                return [
-                    'encryptedId' => EncryptedId::encode((int) $patient->id),
-                    'status' => $status->value,
-                    'therapist' => [
-                        'name' => $name !== '' ? Str::title($name) : 'Your therapist',
-                        'type' => $therapist?->therapistProfile?->type?->value,
-                        'phone' => $therapist?->phone,
-                        'phoneDisplay' => $phones->format($therapist?->phone),
-                        'email' => $therapist?->email,
-                    ],
-                    'isActive' => in_array((int) $patient->id, $activeIds, true),
-                    'caseCount' => (int) ($caseCounts[(int) $patient->id] ?? 0),
-                    'countdown' => $countdown,
-                    'expired' => $countdown === 'Expired',
-                ];
-            })
-            ->all();
-
-        $ward = $visible->first(fn (Patient $patient): bool => (int) $patient->user_id !== (int) $viewer->id);
-        $firstName = trim((string) ($ward?->user?->first_name ?? ''));
-
-        $notices = $portal->pendingCareTeamNoticesForPatients($visible, (int) $viewer->id)
-            ->map(fn (array $item): array => [
-                'patientId' => EncryptedId::encode((int) $item['patient']->id),
-                'title' => (string) $item['notice']->title,
-                'message' => (string) ($item['notice']->message ?? ''),
-            ])
-            ->all();
-
-        return [
-            'guardian' => $firstName !== '' ? ['firstName' => $firstName] : null,
-            'notices' => $notices,
-            'canBook' => (bool) config('booking.enabled') && $booking->hasBookableTherapist($viewer),
-            'stats' => [
-                'therapists' => $visible->count(),
-                'active' => count($activeIds),
-                'files' => $portal->totalFilesCountForPatients($visible),
-            ],
-            'relationships' => $relationships,
-        ];
-    }
-
-    private function countdown(Patient $patient, int $viewerId, PatientPortalRepository $repository): ?string
-    {
-        if (! $repository->userOwnsPatient($viewerId, (int) $patient->id) || $patient->pending_since === null) {
-            return null;
-        }
-
-        $expiresAt = $patient->pending_since->copy()->addDays(AutoDeclineStalePendingReportsAccessJob::STALE_AFTER_DAYS);
-
-        if (now()->greaterThanOrEqualTo($expiresAt)) {
-            return 'Expired';
-        }
-
-        $diffSeconds = (int) now()->diffInSeconds($expiresAt);
-        $diffMinutes = (int) ceil($diffSeconds / 60);
-
-        if ($diffMinutes < 60) {
-            return $diffMinutes.' minute'.($diffMinutes === 1 ? '' : 's').' remaining to approve';
-        }
-
-        $diffHours = (int) ceil($diffSeconds / 3600);
-
-        if ($diffHours < 48) {
-            return $diffHours.' hour'.($diffHours === 1 ? '' : 's').' remaining to approve';
-        }
-
-        $diffDays = (int) ceil($diffSeconds / 86400);
-
-        return $diffDays.' day'.($diffDays === 1 ? '' : 's').' remaining to approve';
+        return $this->portal->findPatientWithUser(EncryptedId::decode($encrypted));
     }
 }

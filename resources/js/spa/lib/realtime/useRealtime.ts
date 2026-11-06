@@ -1,8 +1,8 @@
 import { t } from '@/lib/i18n/t';
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { api } from '../api/client';
 import { queryKeys } from '../api/queryKeys';
+import { fetchExportDownloadUrl, INBOX_UPDATED_WINDOW_EVENT } from '../api/shared/notifications';
 import { clientToast } from '../toast/toast';
 import type { Panel } from '../spaConfig';
 import { getEcho, listenInbox, type InboxUpdatedPayload } from './echo';
@@ -15,7 +15,7 @@ import { getEcho, listenInbox, type InboxUpdatedPayload } from './echo';
  *  - join the `online` presence channel (members feed the Admin dashboard "Live" card via
  *    window.__theralinkPresenceOnline + `theralink:presence-online`).
  */
-export const INBOX_UPDATED_WINDOW_EVENT = 'notification-inbox-updated';
+export { INBOX_UPDATED_WINDOW_EVENT };
 
 type Card = { id?: number | string; type?: string; title?: string; body?: string } | null;
 
@@ -156,9 +156,8 @@ export function useShellRealtime(panel: Panel, inboxChannel: string | undefined)
         const id = Number(card.id);
         if (Number.isFinite(id) && id > 0 && !downloadedExportIds.has(id)) {
           downloadedExportIds.add(id);
-          void api
-            .post<{ data: { url: string | null } }>(`/${panel}/notifications/${id}/export-download`)
-            .then((response) => openExportDownloadUrl(response.data.data.url))
+          void fetchExportDownloadUrl(panel, id)
+            .then(openExportDownloadUrl)
             .catch(() => undefined);
         }
       }

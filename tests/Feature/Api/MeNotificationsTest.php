@@ -46,7 +46,14 @@ describe('shared notifications API', function (): void {
         $user = User::factory()->patient()->create(['is_active' => true]);
         $notification = notificationFor($user);
 
-        $response = $this->actingAs($user)->getJson('/api/me/notifications')->assertOk();
+        $response = $this->actingAs($user)->getJson('/api/me/notifications')
+            ->assertOk()
+            ->assertJsonStructure(['data' => [
+                'rows' => [['id', 'title', 'preview', 'from', 'type', 'unread', 'createdAt', 'dateLabel', 'fullDate', 'group', 'exportReady', 'exportFailed']],
+                'total', 'page', 'lastPage',
+                'counts' => ['total', 'unread', 'system', 'activity'],
+                'globalUnread',
+            ]]);
 
         $response->assertJsonPath('data.rows.0.title', 'Portal update')
             ->assertJsonPath('data.rows.0.preview', 'Your report is ready')
@@ -68,10 +75,30 @@ describe('shared notifications API', function (): void {
         $this->actingAs($owner)
             ->getJson(notificationUrl((int) $notification->id))
             ->assertOk()
+            ->assertJsonStructure(['data' => [
+                'notification' => ['id', 'title', 'body', 'subtitle', 'type'],
+                'downloadUrl', 'actionUrl', 'actionExpired',
+            ]])
             ->assertJsonPath('data.notification.title', 'Portal update')
+            ->assertJsonPath('data.actionExpired', false)
             ->assertJsonPath('data.downloadUrl', null);
 
         expect($notification->fresh()->read_at)->not->toBeNull();
+    });
+
+    it('answers an expired export link as expired, without a download url', function (): void {
+        $user = User::factory()->therapist()->create();
+        $notification = notificationFor($user, [
+            'type' => 'export_ready',
+            'metadata' => ['action_url' => 'https://example.test/export.pdf', 'action_expires_at' => now()->subHour()->toIso8601String()],
+        ]);
+
+        $this->actingAs($user)
+            ->getJson(notificationUrl((int) $notification->id))
+            ->assertOk()
+            ->assertJsonPath('data.downloadUrl', null)
+            ->assertJsonPath('data.actionUrl', 'https://example.test/export.pdf')
+            ->assertJsonPath('data.actionExpired', true);
     });
 
     it('marks selected notifications read and marks every unread notification read', function (): void {
@@ -83,12 +110,15 @@ describe('shared notifications API', function (): void {
             ->postJson('/api/me/notifications/read', [
                 'ids' => [EncryptedId::encode((int) $first->id)],
             ])
-            ->assertNoContent();
+            ->assertOk()
+            ->assertJsonPath('data.updated', true);
 
         expect($first->fresh()->read_at)->not->toBeNull()
             ->and($second->fresh()->read_at)->toBeNull();
 
-        $this->actingAs($user)->postJson('/api/me/notifications/read-all')->assertNoContent();
+        $this->actingAs($user)->postJson('/api/me/notifications/read-all')
+            ->assertOk()
+            ->assertJsonPath('data.updated', true);
 
         expect($second->fresh()->read_at)->not->toBeNull();
     });
@@ -108,7 +138,8 @@ describe('shared notifications API', function (): void {
             ->deleteJson('/api/me/notifications', [
                 'ids' => [EncryptedId::encode((int) $notification->id)],
             ])
-            ->assertNoContent();
+            ->assertOk()
+            ->assertJsonPath('data.deleted', true);
 
         $this->actingAs($owner)
             ->getJson('/api/me/notifications')
@@ -169,7 +200,8 @@ describe('shared notifications API', function (): void {
                     'search' => '',
                 ],
             ])
-            ->assertNoContent();
+            ->assertOk()
+            ->assertJsonPath('data.updated', true);
 
         expect($gone->fresh()->read_at)->not->toBeNull()
             ->and($keep->fresh()->read_at)->toBeNull();
@@ -184,10 +216,37 @@ describe('shared notifications API', function (): void {
                     'search' => '',
                 ],
             ])
-            ->assertNoContent();
+            ->assertOk()
+            ->assertJsonPath('data.deleted', true);
 
         expect(Notification::query()->whereKey($gone->id)->exists())->toBeFalse()
             ->and(Notification::query()->whereKey($keep->id)->exists())->toBeTrue();
+    });
+
+    it('rejects unknown filters on their field names', function (): void {
+        $user = User::factory()->patient()->create(['is_active' => true]);
+
+        $this->actingAs($user)
+            ->getJson('/api/me/notifications?tab=archived&range=forever&page=0')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['tab', 'range', 'page']);
+
+        $this->actingAs($user)
+            ->postJson('/api/me/notifications/read', ['allFiltered' => ['tab' => 'archived']])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['allFiltered.tab']);
+    });
+
+    it('shows the page past the end as the last page', function (): void {
+        $user = User::factory()->patient()->create(['is_active' => true]);
+        notificationFor($user);
+
+        $this->actingAs($user)
+            ->getJson('/api/me/notifications?page=9')
+            ->assertOk()
+            ->assertJsonPath('data.page', 1)
+            ->assertJsonPath('data.lastPage', 1)
+            ->assertJsonPath('data.rows.0.title', 'Portal update');
     });
 
     it('ignores a one-character search', function (): void {

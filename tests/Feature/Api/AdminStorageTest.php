@@ -35,6 +35,13 @@ it('lists storage usage for an admin', function (): void {
     $response = $this->actingAs($admin)
         ->getJson('/api/admin/storage')
         ->assertOk()
+        ->assertJsonStructure([
+            'data' => [
+                'total_used_label', 'total_therapists', 'near_limit_count', 'at_limit_count',
+                'therapists' => [['id', 'name', 'initial', 'email', 'file_count', 'used_label', 'quota_label', 'used_percent', 'used_percent_label', 'status']],
+            ],
+            'meta' => ['total', 'per_page', 'current_page', 'has_more'],
+        ])
         ->assertJsonPath('data.total_therapists', 2)
         ->assertJsonPath('data.total_used_label', '2.0 KB')
         ->assertJsonPath('data.near_limit_count', 0)
@@ -58,6 +65,13 @@ it('lists storage usage for an admin', function (): void {
         ->assertOk()
         ->assertJsonPath('data.therapists.0.name', 'Storage Hidden')
         ->assertJsonCount(1, 'data.therapists');
+});
+
+it('rejects a bad storage page with the field name', function (): void {
+    $this->actingAs(User::factory()->admin()->create())
+        ->getJson('/api/admin/storage?page=0')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['page']);
 });
 
 it('refuses the storage overview to a therapist', function (): void {

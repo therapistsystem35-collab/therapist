@@ -45,6 +45,7 @@ it('lists only the requested admin and therapist accounts, with the viewer marke
             'ids' => [$viewer->id, $other->id, $patient->id],
         ])
         ->assertOk()
+        ->assertJsonStructure(['data' => [['name', 'role', 'is_you']]])
         ->assertJsonCount(2, 'data')
         ->assertJsonPath('data.0.is_you', true)
         ->assertJsonPath('data.0.role', 'admin')

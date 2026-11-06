@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * GET /api/admin/contact-submissions/unviewed-count — the Contact Submissions sidebar badge
@@ -13,8 +13,8 @@ use Illuminate\Http\JsonResponse;
  */
 final class ContactSubmissionUnviewedCountController
 {
-    public function __invoke(ContactSubmissionAdminService $submissions): JsonResponse
+    public function __invoke(ContactSubmissionAdminService $submissions): JsonResource
     {
-        return response()->json(['data' => ['unviewed_count' => $submissions->getUnviewedCount()]]);
+        return new JsonResource(['unviewed_count' => $submissions->getUnviewedCount()]);
     }
 }

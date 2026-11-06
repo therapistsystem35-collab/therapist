@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
-import { isAxiosError } from 'axios';
 import { Button } from '@/components/common/Button';
 import { DropdownMenu, DropdownMenuRadioGroup } from '@/components/common/DropdownMenu';
-import { api } from '../../lib/api/client';
+import { useSavePatientTheme, useSavePhysioPanelTheme, type PatientThemePreference } from '../../lib/api/shared/shell';
 import { PANEL_THEMES, useTheme, type PanelTheme } from '../../lib/theme/useTheme';
-import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
 
 /**
@@ -13,7 +11,7 @@ import { t } from '@/lib/i18n/t';
  * The visual theme is written to `document.documentElement[data-theme]` as colored, white, or dark.
  */
 
-type ThemePreference = 'system' | 'light' | 'dark' | 'colored';
+type ThemePreference = PatientThemePreference;
 type VisualTheme = 'colored' | 'white' | 'dark';
 
 const PHYSIO_LABELS: Record<PanelTheme, string> = { colored: 'Colored', white: 'White', dark: 'Dark' };
@@ -73,6 +71,7 @@ export function ThemeSelector({ panel }: { panel: 'physio' | 'patient' }) {
 
 function PhysioThemeSelector() {
   const { theme, setTheme } = useTheme('physio');
+  const save = useSavePhysioPanelTheme();
 
   const apply = (value: PanelTheme) => {
     const previous = theme;
@@ -81,12 +80,11 @@ function PhysioThemeSelector() {
     }
     writeDataTheme(value);
     setTheme(value);
-    api.put<{ data: { theme: PanelTheme } }>('/physio/panel-theme', { theme: value }).catch((error: unknown) => {
-      if (isAxiosError(error)) {
+    save.mutate(value, {
+      onError: () => {
         writeDataTheme(previous);
         setTheme(previous);
-        toast({ title: t('portal.shared_theme_selector.theme_save_failed'), body: t('portal.shared_theme_selector.something_went_wrong_while_saving_your_theme_please'), status: 'danger' });
-      }
+      },
     });
   };
 
@@ -115,6 +113,7 @@ function PhysioThemeSelector() {
 
 function PatientThemeSelector() {
   const [preference, setPreference] = useState<ThemePreference>(readPreference);
+  const save = useSavePatientTheme();
 
   useEffect(() => {
     const onApplied = (event: Event) => {
@@ -143,13 +142,12 @@ function PatientThemeSelector() {
     setPreference(value);
     writeDataTheme(visualTheme(value));
     patientManager()?.setTheme(value);
-    api.put('/patient/theme', { theme: value }).catch((error: unknown) => {
-      if (isAxiosError(error)) {
+    save.mutate(value, {
+      onError: () => {
         writeDataTheme(visualTheme(previous));
         patientManager()?.setTheme(previous);
         setPreference(previous);
-        toast({ title: t('portal.shared_theme_selector.theme_save_failed'), body: t('portal.shared_theme_selector.something_went_wrong_while_saving_your_theme_please'), status: 'danger' });
-      }
+      },
     });
   };
 

@@ -44,6 +44,7 @@ it('lists a therapist template and hides another therapist custom template', fun
 
     $this->actingAs($owner)->getJson('/api/physio/templates')
         ->assertOk()
+        ->assertJsonStructure(['data' => [['id', 'name', 'description', 'is_system', 'is_active', 'publication', 'publication_label', 'icon', 'action', 'can_edit']]])
         ->assertJsonFragment(['name' => 'Knee intake', 'description' => 'First visit', 'action' => 'Delete']);
 
     $this->actingAs($other)->getJson('/api/physio/templates')
@@ -87,7 +88,15 @@ it('rejects a guest on the patient list and hides another therapist patient', fu
     $this->actingAs($owner)->getJson('/api/physio/patients')
         ->assertOk()
         ->assertJsonFragment(['name' => $patient->fullName()])
-        ->assertJsonStructure(['data', 'meta', 'stats', 'phone_countries']);
+        ->assertJsonStructure([
+            'data' => [
+                'rows' => [['id', 'name', 'initials', 'phone', 'email', 'portal_label', 'portal_variant', 'has_open_case', 'is_pinned']],
+                'stats' => ['caseload', 'open_cases', 'closed_cases', 'pinned_count', 'pin_limit'],
+                'pin_sort',
+                'phone_countries',
+            ],
+            'meta' => ['per_page', 'total', 'next_cursor', 'prev_cursor', 'has_more', 'has_prev'],
+        ]);
 
     $this->actingAs($other)->getJson('/api/physio/patients')
         ->assertOk()
@@ -108,6 +117,16 @@ it('pins a patient and rejects a one-field patient search', function (): void {
         ->assertJsonPath('data.pinned', true);
 
     expect($patient->fresh()->is_pinned)->toBeTrue();
+
+    $this->actingAs(physioTherapist())
+        ->postJson('/api/physio/patients/'.$encoded.'/pin')
+        ->assertNotFound();
+    $this->postJson('/api/physio/patients/pins', ['ids' => [EncryptedId::encode((int) $patient->id)]])
+        ->assertNotFound();
+    $this->postJson('/api/physio/patients/pins', [])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['ids']);
+    $this->actingAs($owner);
 
     $this->postJson('/api/physio/patients/search', [
         'addForm_firstName' => 'Nora',
@@ -199,7 +218,8 @@ it('searches patients and links an existing user onto the caseload', function ()
             'addForm_isClinicPatient' => true,
         ])
         ->assertOk()
-        ->assertJsonPath('state', 'results')
+        ->assertJsonStructure(['data' => ['state', 'results']])
+        ->assertJsonPath('data.state', 'results')
         ->assertJsonFragment(['full_name' => $existing->fullName()]);
 
     $this->actingAs($owner)
@@ -210,7 +230,16 @@ it('searches patients and links an existing user onto the caseload', function ()
             'addForm_isClinicPatient' => true,
         ])
         ->assertOk()
-        ->assertJsonPath('state', 'notfound');
+        ->assertJsonPath('data.state', 'notfound');
+
+    $this->actingAs($owner)
+        ->postJson('/api/physio/patients/search', [
+            'addForm_phone' => $phone,
+            'addForm_isClinicPatient' => false,
+            'addForm_isPrivatePatient' => false,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['addForm_isClinicPatient']);
 
     $linked = $this->actingAs($owner)
         ->postJson('/api/physio/patients/link', [

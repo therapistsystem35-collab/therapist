@@ -109,6 +109,27 @@ final class UpdatePhysioPatientProfileRules
     }
 
     /**
+     * Patient portal profile form: identity and contact fields, with the phone required on the patient's own profile.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function patientPortalRules(int $targetUserId, bool $phoneRequired): array
+    {
+        return array_merge(
+            self::patientPortalIdentityRules($targetUserId, $phoneRequired),
+            self::patientPortalContactRules(),
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function patientPortalMessages(): array
+    {
+        return ['phone.regex' => PhoneNumberRules::invalidMessage()];
+    }
+
+    /**
      * @return array<string, array<int, mixed>>
      */
     public static function identityRules(int $patientId): array

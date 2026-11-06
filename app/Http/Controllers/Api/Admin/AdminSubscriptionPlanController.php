@@ -13,6 +13,7 @@ use App\Domains\Subscriptions\DTO\ListSubscriptionPlansData;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
+use App\Domains\Subscriptions\Requests\AdminSubscriptionPlanRules;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
@@ -34,10 +35,7 @@ final class AdminSubscriptionPlanController
     public function index(Request $request, SubscriptionPlanRepository $plans, AddonCatalogRepository $addons): JsonResponse
     {
         Gate::authorize('viewAny', SubscriptionPlan::class);
-        $validated = $request->validate([
-            'status' => ['sometimes', 'string', 'in:all,active,inactive'],
-            'billing' => ['sometimes', 'string', 'in:all,1,12'],
-        ]);
+        $validated = $request->validate(AdminSubscriptionPlanRules::listFilters());
         $status = (string) ($validated['status'] ?? 'all');
         $billing = (string) ($validated['billing'] ?? 'all');
 
@@ -89,11 +87,7 @@ final class AdminSubscriptionPlanController
     {
         $record = $addons->findById(EncryptedId::decode($addon));
         Gate::authorize('update', $record);
-        $constraints = SubscriptionPlanFormMapper::planFieldConstraints();
-        $validated = $request->validate([
-            'price' => ['required', 'numeric', 'min:'.$constraints['price_min'], 'lt:'.$constraints['price_lt']],
-            'is_active' => ['boolean'],
-        ]);
+        $validated = $request->validate(AdminSubscriptionPlanRules::addon());
 
         $action->execute(new UpdateAddonCatalogData(
             catalogId: (int) $record->id,
@@ -109,29 +103,13 @@ final class AdminSubscriptionPlanController
      */
     private function validatedPlan(Request $request, ?int $ignoreId = null): array
     {
-        $constraints = SubscriptionPlanFormMapper::planFieldConstraints();
         $payload = SubscriptionPlanFormMapper::normalizeDurationDaysFields($request->all());
         $payload = SubscriptionPlanFormMapper::normalizeFeaturesFields($payload);
         if (! array_key_exists('features', $payload)) {
             $payload['features'] = SubscriptionPlanFormMapper::featuresToEditFormData(null);
         }
 
-        $nameRule = ['required', 'string', 'min:'.$constraints['name_min'], 'max:'.$constraints['name_max'], 'unique:subscription_plans,name'];
-        if ($ignoreId !== null) {
-            $nameRule = ['required', 'string', 'min:'.$constraints['name_min'], 'max:'.$constraints['name_max'], 'unique:subscription_plans,name,'.$ignoreId];
-        }
-
-        $validated = validator($payload, [
-            'name' => $nameRule,
-            'price' => ['required', 'numeric', 'min:'.$constraints['price_min'], 'lt:'.$constraints['price_lt']],
-            'max_patients' => ['required', 'integer', 'min:0', 'lt:'.$constraints['max_patients_lt']],
-            'max_storage_gb' => ['required', 'integer', 'min:0', 'max:'.$constraints['max_storage_gb_max']],
-            'desc' => ['nullable', 'string', 'max:'.$constraints['desc_max']],
-            'is_active' => ['boolean'],
-            'has_1_month' => ['boolean'],
-            'has_12_month' => ['boolean'],
-            'duration_days' => ['nullable', 'integer', 'min:'.$constraints['duration_days_min'], 'max:'.$constraints['duration_days_max']],
-        ])->validate();
+        $validated = validator($payload, AdminSubscriptionPlanRules::plan($ignoreId))->validate();
 
         $validated['features'] = $payload['features'];
 

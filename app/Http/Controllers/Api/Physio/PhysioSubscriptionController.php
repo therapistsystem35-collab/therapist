@@ -137,7 +137,7 @@ final class PhysioSubscriptionController
         $subscription->loadMissing('plan');
         $profile->refresh();
 
-        return (new SubscriptionCheckoutResource($subscription, $profile))->response();
+        return (new SubscriptionCheckoutResource($subscription, $profile))->response()->setStatusCode(200);
     }
 
     public function cancel(Request $request, SubscriptionRepository $subscriptions, TherapistSubscriptionCancellationService $action): JsonResponse

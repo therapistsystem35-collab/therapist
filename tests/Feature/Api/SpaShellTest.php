@@ -177,8 +177,12 @@ it('describes the pending physio popups and accepts their dismissals', function 
         ->assertJsonStructure(['data' => ['referral_gift', 'expiry_notice', 'daily_briefing_seen_today']])
         ->assertJsonPath('data.daily_briefing_seen_today', false);
 
-    $this->actingAs($physio)->postJson('/api/physio/popups/referral-gift/dismiss')->assertNoContent();
-    $this->actingAs($physio)->postJson('/api/physio/popups/expiry-notice/dismiss')->assertNoContent();
+    $this->actingAs($physio)->postJson('/api/physio/popups/referral-gift/dismiss')
+        ->assertOk()
+        ->assertJsonPath('data.updated', true);
+    $this->actingAs($physio)->postJson('/api/physio/popups/expiry-notice/dismiss')
+        ->assertOk()
+        ->assertJsonPath('data.updated', true);
 });
 
 it('opens the daily briefing and marks it seen for today', function (): void {
@@ -205,4 +209,7 @@ it('keeps the physio-only endpoints away from other roles', function (): void {
     $this->actingAs($patient)->putJson('/api/physio/panel-theme', ['theme' => 'dark'])->assertForbidden();
     $this->actingAs($patient)->postJson('/api/physio/daily-briefing')->assertForbidden();
     $this->actingAs($patient)->getJson('/api/physio/popups')->assertForbidden();
+    $this->actingAs($patient)->postJson('/api/physio/popups/referral-gift/dismiss')->assertForbidden();
+    $this->actingAs($patient)->getJson('/api/physio/brief-usage')->assertForbidden();
+    $this->actingAs($patient)->postJson('/api/physio/notifications/1/export-download')->assertForbidden();
 });

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { Select } from '@/components/common/Select';
@@ -14,64 +13,22 @@ import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { api } from '../../lib/api/client';
-import { queryKeys } from '../../lib/api/queryKeys';
+import {
+  useBookAppointment,
+  useBookingDays,
+  useBookingOptions,
+  useBookingSlots,
+  useCancelBooking,
+  useMyBookings,
+  type BookingOutcome,
+  type BookingRow,
+} from '../../lib/api/patient/booking';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
 
 /**
  * Patient book appointment. Kit components own the look. Labels come from the API (booking_portal lang).
  */
-
-type Copy = {
-  title: string;
-  home: string;
-  back: string;
-  noneTitle: string;
-  noneLead: string;
-  heading: string;
-  therapist: string;
-  with: string;
-  who: string;
-  fileNumber: string;
-  location: string;
-  at: string;
-  day: string;
-  noDays: string;
-  pickDay: string;
-  lengthZone: string;
-  consent: string;
-  confirm: string;
-  bookingsTitle: string;
-  forName: string;
-  startsSoon: string;
-  cancelRequest: string;
-  cancelRequestConfirm: string;
-  cancelAppointment: string;
-  cancelAppointmentConfirm: string;
-};
-
-type Choice = { id: string; name: string };
-type PatientChoice = Choice & { fileNo: string; label: string };
-type TherapistOption = { id: string; name: string; patients: PatientChoice[]; locations: Choice[] };
-type OptionsPayload = { therapists: TherapistOption[]; copy: Copy };
-type Day = { date: string; label: string };
-type Slot = { start: string; label: string };
-type SlotsPayload = { zone: string; duration: number; slots: Slot[] };
-type Outcome = { status: 'ok' | 'warn' | 'error'; message: string };
-type BookResult = Outcome & { clearTime: boolean; clearConsent: boolean };
-type BookingRow = {
-  requestId: string;
-  when: string | null;
-  forName: string | null;
-  meta: string;
-  state: string;
-  statusText: string;
-  insideCutoff: boolean;
-  canCancelRequest: boolean;
-  canCancelAppointment: boolean;
-};
 
 function fill(template: string, values: Record<string, string | number>): string {
   return Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`:${key}`, String(value)), template);
@@ -79,11 +36,7 @@ function fill(template: string, values: Record<string, string | number>): string
 
 export function BookAppointmentPage() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const optionsQuery = useQuery({
-    queryKey: queryKeys.patient.bookingOptions,
-    queryFn: async () => (await api.get<{ data: OptionsPayload }>('/patient/booking/options')).data.data,
-  });
+  const optionsQuery = useBookingOptions();
   const options = optionsQuery.data;
   const copy = options?.copy;
 
@@ -102,10 +55,12 @@ export function BookAppointmentPage() {
   const [time, setTime] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState('');
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [booking, setBooking] = useState(false);
+  const [outcome, setOutcome] = useState<BookingOutcome | null>(null);
   const [cancelTarget, setCancelTarget] = useState<{ row: BookingRow; appointment: boolean } | null>(null);
-  const [cancelling, setCancelling] = useState(false);
+  const book = useBookAppointment();
+  const cancel = useCancelBooking();
+  const booking = book.isPending;
+  const cancelling = cancel.isPending;
 
   if (options && options.therapists.length > 0 && therapistId === null) {
     const first = options.therapists[0];
@@ -117,34 +72,13 @@ export function BookAppointmentPage() {
   const selected = options?.therapists.find((item) => item.id === therapistId) ?? null;
   const chosenPatient = selected?.patients.find((item) => item.id === patientId) ?? null;
 
-  const daysQuery = useQuery({
-    queryKey: queryKeys.patient.bookingDays(therapistId ?? '', locationId ?? ''),
-    enabled: therapistId !== null && locationId !== null,
-    queryFn: async () =>
-      (
-        await api.get<{ data: { days: Day[] } }>('/patient/booking/days', {
-          params: { therapistId, locationId },
-        })
-      ).data.data.days,
-  });
+  const daysQuery = useBookingDays(therapistId, locationId);
   const days = daysQuery.data ?? [];
 
-  const slotsQuery = useQuery({
-    queryKey: queryKeys.patient.bookingSlots(therapistId ?? '', locationId ?? '', date),
-    enabled: therapistId !== null && locationId !== null && date !== '',
-    queryFn: async () =>
-      (
-        await api.get<{ data: SlotsPayload }>('/patient/booking/slots', {
-          params: { therapistId, locationId, date },
-        })
-      ).data.data,
-  });
+  const slotsQuery = useBookingSlots(therapistId, locationId, date);
   const slots = slotsQuery.data;
 
-  const mineQuery = useQuery({
-    queryKey: queryKeys.patient.bookingMine,
-    queryFn: async () => (await api.get<{ data: { rows: BookingRow[] } }>('/patient/booking/mine')).data.data.rows,
-  });
+  const mineQuery = useMyBookings();
 
   const chooseTherapist = (id: string) => {
     const option = options?.therapists.find((item) => item.id === id);
@@ -156,53 +90,35 @@ export function BookAppointmentPage() {
     setOutcome(null);
   };
 
-  const confirm = async () => {
+  const confirm = () => {
     if (!therapistId || !locationId || !date || !time || booking) {
       return;
     }
-    setBooking(true);
-    try {
-      const { data } = await api.post<{ data: BookResult }>('/patient/booking', {
-        therapistId,
-        locationId,
-        patientId,
-        date,
-        time,
-        consent,
-        idempotencyKey: idempotencyKey || crypto.randomUUID(),
-      });
-      setOutcome({ status: data.data.status, message: data.data.message });
-      if (data.data.clearConsent) {
-        setTime(null);
-        setConsent(false);
-        setIdempotencyKey('');
-      } else if (data.data.clearTime) {
-        setTime(null);
-      }
-      await queryClient.invalidateQueries({ queryKey: queryKeys.patient.bookingMine });
-      await queryClient.invalidateQueries({ queryKey: ['patient', 'booking', 'days'] });
-      await queryClient.invalidateQueries({ queryKey: ['patient', 'booking', 'slots'] });
-    } finally {
-      setBooking(false);
-    }
+    book.mutate(
+      { therapistId, locationId, patientId, date, time, consent, idempotencyKey: idempotencyKey || crypto.randomUUID() },
+      {
+        onSuccess: (result) => {
+          setOutcome({ status: result.status, message: result.message });
+          if (result.clearConsent) {
+            setTime(null);
+            setConsent(false);
+            setIdempotencyKey('');
+          } else if (result.clearTime) {
+            setTime(null);
+          }
+        },
+      },
+    );
   };
 
-  const runCancel = async () => {
+  const runCancel = () => {
     if (!cancelTarget) {
       return;
     }
-    setCancelling(true);
-    try {
-      const path = cancelTarget.appointment ? 'cancel-appointment' : 'cancel';
-      const { data } = await api.post<{ data: { title: string; status: 'success' | 'warning' } }>(
-        `/patient/booking/requests/${encodeURIComponent(cancelTarget.row.requestId)}/${path}`,
-      );
-      toast({ title: data.data.title, status: data.data.status === 'success' ? 'success' : 'warning' });
-      setCancelTarget(null);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.patient.bookingMine });
-    } finally {
-      setCancelling(false);
-    }
+    cancel.mutate(
+      { requestId: cancelTarget.row.requestId, appointment: cancelTarget.appointment },
+      { onSuccess: () => setCancelTarget(null) },
+    );
   };
 
   const rows = mineQuery.data ?? [];
@@ -345,7 +261,7 @@ export function BookAppointmentPage() {
                   <Checkbox checked={consent} onCheckedChange={(checked) => setConsent(checked)} />
                   <span>{copy.consent}</span>
                 </label>
-                <Button variant="primary" type="button" busy={booking} onClick={() => void confirm()}>
+                <Button variant="primary" type="button" busy={booking} onClick={confirm}>
                   {copy.confirm}
                 </Button>
               </div>
@@ -409,7 +325,7 @@ export function BookAppointmentPage() {
             setCancelTarget(null);
           }
         }}
-        onConfirm={() => void runCancel()}
+        onConfirm={runCancel}
         confirmLabel={cancelTarget?.appointment ? copy?.cancelAppointment ?? t('patient.book_appointment_page.cancel_appointment') : copy?.cancelRequest ?? t('patient.book_appointment_page.cancel_request')}
         busy={cancelling}
         busyLabel={t('patient.book_appointment_page.cancelling')}

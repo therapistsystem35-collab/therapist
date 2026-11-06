@@ -6,12 +6,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Requests\ChangeOwnPasswordRules;
 use App\Domains\Users\Services\UserService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -26,11 +26,7 @@ final class MePasswordController
 
         Gate::authorize('updatePassword', $user);
 
-        $validated = $request->validate([
-            'current_password' => ['required', 'string'],
-            'password' => ['required', 'string', Password::min(8)],
-            'password_confirmation' => ['required', 'string', 'same:password'],
-        ]);
+        $validated = $request->validate(ChangeOwnPasswordRules::portalRules());
 
         if (! Hash::check((string) $validated['current_password'], $user->password)) {
             throw ValidationException::withMessages([
