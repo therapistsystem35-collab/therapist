@@ -1,9 +1,6 @@
 import { useState } from 'react';
 import { Icon, ServerIcon } from '@/components/common/icons';
-import { Field } from '@/components/common/Field';
-import { Input } from '@/components/common/Input';
 import { SearchInput } from '@/components/common/SearchInput';
-import { FormModal } from '@/components/common/modal/FormModal';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button, ButtonLink } from '@/components/common/Button';
@@ -13,15 +10,12 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
-import { SettingsSection } from '@/components/common/SettingsSection';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { useStorageOverview, type StorageRow } from '../../lib/api/admin/system';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
-
-const QUOTA_PRESETS: Array<[number, string]> = [[1024, '1 GB'], [2048, '2 GB'], [5120, '5 GB'], [10240, '10 GB'], [20480, '20 GB']];
 
 function statusTone(status: StorageRow['status']): BadgeTone {
   if (status === 'full') return 'danger';
@@ -136,27 +130,6 @@ export function StoragePage() {
           busy={list.isFetching}
         />
       ) : null}
-
-      <FormModal title={t('admin.storage.adjust_storage_quota')} subtitle={t('admin.storage.therapist_2')} dialogId="adjust-storage-quota" open={false} onClose={() => undefined} size="narrow">
-        <fieldset className="flex flex-col gap-4" disabled>
-          <p>{t('admin.storage.current_quota')}<strong>{t('admin.storage.n0_mb')}</strong></p>
-          <SettingsSection title={t('admin.storage.set_to')}>
-            <span className="flex flex-wrap gap-2">
-              {QUOTA_PRESETS.map(([mb, label]) => <Button key={mb} variant="secondary" type="button">{label}</Button>)}
-            </span>
-          </SettingsSection>
-          <SettingsSection title={t('admin.storage.add_to_current')}>
-            <span className="flex flex-wrap gap-2">
-              <Button variant="secondary" type="button">{t('admin.storage.n1_gb')}</Button>
-              <Button variant="secondary" type="button">{t('admin.storage.n2_gb')}</Button>
-              <Button variant="secondary" type="button">{t('admin.storage.n5_gb')}</Button>
-            </span>
-          </SettingsSection>
-          <Field id="adjust-storage-quota-mb" label={t('admin.storage.custom_value_mb')}>
-            <Input id="adjust-storage-quota-mb" type="number" defaultValue="" min={1024} max={102400} step={1024} placeholder={t('admin.storage.e_g_5120')} readOnly />
-          </Field>
-        </fieldset>
-      </FormModal>
     </Page>
   );
 }

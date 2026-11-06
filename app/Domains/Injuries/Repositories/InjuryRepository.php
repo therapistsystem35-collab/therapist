@@ -6,6 +6,7 @@ namespace App\Domains\Injuries\Repositories;
 
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\Models\Injury;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class InjuryRepository
@@ -53,23 +54,23 @@ class InjuryRepository
 
     public function listForPatient(int $patientUserId, int $therapistUserId): Collection
     {
-        return Injury::query()
-            ->select(self::CASE_LIST_COLUMNS)
-            ->with('formEntries.template')
-            ->where('user_id', $patientUserId)
-            ->where('therapist_id', $therapistUserId)
-            ->orderByDesc('id')
-            ->get();
+        return $this->patientCases($patientUserId, $therapistUserId)->select(self::CASE_LIST_COLUMNS)->get();
     }
 
+    /** Every column, for the profile's case table and its edit modal (diagnosis, notes, discharge summary). */
     public function listForPatientProfile(int $patientUserId, int $therapistUserId): Collection
+    {
+        return $this->patientCases($patientUserId, $therapistUserId)->get();
+    }
+
+    /** @return Builder<Injury> */
+    private function patientCases(int $patientUserId, int $therapistUserId): Builder
     {
         return Injury::query()
             ->with('formEntries.template')
             ->where('user_id', $patientUserId)
             ->where('therapist_id', $therapistUserId)
-            ->orderByDesc('id')
-            ->get();
+            ->orderByDesc('id');
     }
 
     /**

@@ -43,7 +43,6 @@ import { useAnalyticsExport, useAnalyticsMeta, useAnalyticsSections, useAnalytic
 import type * as Payload from '../../lib/api/admin/analytics';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { formatCount, formatMoney, formatPrevious, formatRevenueCard, people } from './analyticsFormat';
 import { aiChart, funnelChart, growthChart, histogramChart, mrrChart, segmentsChart, sessionsChart, sliceToken, sparkChart, statusChart, usageDaysChart, usageHoursChart, weeklyChart, whatsappChart, type AnalyticsChartConfig } from './analyticsCharts';
 import { DatePicker } from '@/components/common/DatePicker';
@@ -196,10 +195,6 @@ export function AnalyticsPage() {
   const visibleSuggestions = query.trim() === '' ? [] : therapists.data ?? [];
   const activeSection = useActiveSection();
   const toggleSlice = useCallback((next: Payload.Slice) => setSlice((current) => (current?.key === next.key ? null : next)), []);
-
-  useEffect(() => {
-    if (loadError) toast({ title: t('admin.analytics.check_the_analytics_filters'), body: loadError, status: 'warning' });
-  }, [loadError]);
 
   const choosePeriod = (period: string) => {
     const next = { ...draft, period, dateFrom: '', dateTo: '' };

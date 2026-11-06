@@ -45,7 +45,6 @@ import {
   type TherapistDetail,
 } from '../../lib/api/admin/therapists';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
@@ -498,12 +497,7 @@ function PlanModal({ id, open, onClose }: { id: string; open: boolean; onClose: 
   const [extra, setExtra] = useState('');
   const options = useTherapistFormOptions(open);
   const save = useAssignTherapistPlan(id);
-  const submit = () => save.mutate({ plan_id: tierId, duration_months: duration, extra_days: extra }, {
-    onSuccess: (result) => {
-      if (result.data.extra_days_failed) toast({ title: t('admin.therapist_details.subscription_assigned_but_extra_days_failed'), status: 'warning' });
-      onClose();
-    },
-  });
+  const submit = () => save.mutate({ plan_id: tierId, duration_months: duration, extra_days: extra }, { onSuccess: onClose });
   const tier = options.data?.plans.find((item) => item.id === tierId);
 
   return (

@@ -109,7 +109,9 @@ export function useStartWhishTestCheckout() {
     mutationFn: async () =>
       (await api.post<{ data: { external_id: string; collect_url: string } }>('/admin/whish-pay/test-checkout')).data.data,
     invalidates: refreshArea,
-    success: t('admin.whish_pay.redirecting_to_whish'),
+    success: (_variables, result) => (result.collect_url !== ''
+      ? t('admin.whish_pay.redirecting_to_whish')
+      : { title: t('admin.whish_pay.whish_checkout_failed'), body: t('admin.whish_pay.whish_did_not_return_a_collect_url'), status: 'danger' }),
     failure: t('admin.whish_pay.whish_checkout_failed'),
   });
 }

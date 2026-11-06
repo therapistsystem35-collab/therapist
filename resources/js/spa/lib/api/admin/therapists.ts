@@ -210,7 +210,9 @@ export function useCreateTherapist() {
   return useApiMutation({
     mutationFn: async (fields: CreateTherapistFields) => (await api.post<Created>(BASE, fields)).data,
     invalidates: refreshArea,
-    success: t('admin.therapist_create_modal.therapist_created_successfully'),
+    success: (fields) => (fields.password.trim() === ''
+      ? t('admin.therapist_create_modal.an_activation_link_will_be_sent_by_whats')
+      : t('admin.therapist_create_modal.therapist_created_successfully')),
     failure: t('admin.therapist_create_modal.could_not_create_therapist'),
     form: true,
   });
@@ -269,7 +271,9 @@ export function useAssignTherapistPlan(id: string) {
     mutationFn: async (fields: { plan_id: string; duration_months: string; extra_days: string }) =>
       (await api.post<{ data: { assigned: true; extra_days_failed: boolean } }>(`${therapistUrl(id)}/subscriptions`, { ...fields, include_discount: '0' })).data,
     invalidates: refreshArea,
-    success: t('admin.therapist_details.subscription_assigned_successfully'),
+    success: (_fields, result) => (result.data.extra_days_failed
+      ? { title: t('admin.therapist_details.subscription_assigned_but_extra_days_failed'), status: 'warning' }
+      : t('admin.therapist_details.subscription_assigned_successfully')),
     failure: t('admin.therapist_details.could_not_assign_the_subscription'),
   });
 }

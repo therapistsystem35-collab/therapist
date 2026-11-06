@@ -10,7 +10,6 @@ import { Select } from '@/components/common/Select';
 import { Grid, Stack } from '@/components/common/layout/layout';
 import { useCreateTherapist, useTherapistFormOptions } from '../../lib/api/admin/therapists';
 import type { PhoneCountryOption } from '../../lib/phone';
-import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
@@ -73,12 +72,10 @@ export function TherapistCreateModal({
   const create = useCreateTherapist();
   const errors = create.fieldErrors;
   const submit = () => {
-    const passwordBlank = fields.password.trim() === '';
     create.mutate(
       { ...fields, custom_discount_percent: fields.duration_months.startsWith('c:') ? fields.custom_discount_percent : null },
       {
         onSuccess: () => {
-          if (passwordBlank) toast({ title: t('admin.therapist_create_modal.an_activation_link_will_be_sent_by_whats'), status: 'success' });
           setFields(BLANK);
           onCreated();
         },

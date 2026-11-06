@@ -61,10 +61,8 @@ final class AdminWhishPayController
                     'source' => 'admin_whish_pay_page',
                 ],
             ));
-        } catch (DomainException $exception) {
-            throw ValidationException::withMessages(['checkout' => $exception->getMessage()]);
         } catch (Throwable $exception) {
-            report($exception);
+            $this->reportUnexpected($exception);
 
             throw ValidationException::withMessages(['checkout' => $exception->getMessage()]);
         }
@@ -86,10 +84,8 @@ final class AdminWhishPayController
 
         try {
             $intent = $checkout->refreshStatus($externalId);
-        } catch (DomainException $exception) {
-            throw ValidationException::withMessages(['external_id' => $exception->getMessage()]);
         } catch (Throwable $exception) {
-            report($exception);
+            $this->reportUnexpected($exception);
 
             throw ValidationException::withMessages(['external_id' => $exception->getMessage()]);
         }
@@ -121,5 +117,13 @@ final class AdminWhishPayController
         $flash = session('whish_flash');
 
         return is_array($flash) ? $flash : null;
+    }
+
+    /** A DomainException is Whish's own refusal; anything else is a failure worth a system error. */
+    private function reportUnexpected(Throwable $exception): void
+    {
+        if (! $exception instanceof DomainException) {
+            report($exception);
+        }
     }
 }

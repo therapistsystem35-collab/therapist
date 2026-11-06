@@ -35,7 +35,7 @@ final class CaseBriefHistoryEntryResource extends JsonResource
 
         return [
             'id' => EncryptedId::encode((int) $brief->id),
-            'when' => $brief->created_at?->timezone((string) config('app.timezone'))->format('j M Y H:i') ?? '',
+            'when' => $brief->created_at?->format('j M Y H:i') ?? '',
             'can_delete' => $brief->status === CaseAgentBriefStatus::Archived,
             'sections' => $this->sections,
         ];

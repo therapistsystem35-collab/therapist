@@ -21,6 +21,7 @@ use App\Http\Resources\Physio\Income\IncomeStatementResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+
 /**
  * Physio income statement (F15). Statement totals come from IncomeStatementReportService.
  * The transactions list is a cursor page.

@@ -10,15 +10,13 @@ let shown: string;
 let settleNow: (next: string) => void;
 const settled = vi.fn<(next: string) => void>();
 
-function Harness({ value }: { value: string }) {
-  const [debounced, now] = useDebouncedValue(value, settled);
-  shown = debounced;
-  settleNow = now;
+function Harness({ value, report }: { value: string; report: (state: [string, (next: string) => void]) => void }) {
+  report(useDebouncedValue(value, settled));
   return null;
 }
 
 function render(value: string) {
-  act(() => root.render(<Harness value={value} />));
+  act(() => root.render(<Harness value={value} report={([debounced, now]) => { shown = debounced; settleNow = now; }} />));
 }
 
 beforeEach(() => {

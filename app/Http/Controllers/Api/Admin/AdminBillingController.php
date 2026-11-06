@@ -12,7 +12,7 @@ use App\Domains\Subscriptions\Repositories\PaymentRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Requests\AdminBillingRules;
 use App\Domains\Subscriptions\Services\AdminBillingService;
-use App\Http\Resources\Admin\Billing\PaymentRowResource;
+use App\Http\Resources\Admin\Billing\PaymentPageResource;
 use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,13 +38,7 @@ final class AdminBillingController
             'plan_id' => $plan === '' || $plan === 'all' ? 'all' : (string) EncryptedId::decode($plan),
         ], self::PER_PAGE, (int) ($validated['page'] ?? 1));
 
-        return PaymentRowResource::collection(collect($paginator->items()))
-            ->additional([
-                'stats' => PaymentRowResource::stats($billing->statsGlobal()),
-                'meta' => PaymentRowResource::meta($paginator, $billing->countAll()),
-                'plans' => PaymentRowResource::planOptions($plans->listAll()),
-            ])
-            ->response();
+        return (new PaymentPageResource($paginator, $billing->statsGlobal(), $billing->countAll(), $plans->listAll()))->response();
     }
 
     public function updateAmount(Request $request, string $payment, PaymentRepository $payments, UpdatePaymentAmountAction $action): JsonResponse

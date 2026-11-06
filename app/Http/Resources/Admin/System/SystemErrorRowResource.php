@@ -39,7 +39,7 @@ final class SystemErrorRowResource extends JsonResource
 
         return [
             'id' => EncryptedId::encode((int) $error->id),
-            'datetime_full' => $error->created_at?->timezone((string) config('app.timezone'))->format('Y-m-d H:i:s') ?? '—',
+            'datetime_full' => $error->created_at?->format('Y-m-d H:i:s') ?? '—',
             'url' => $url,
             'url_preview' => Str::limit($url, 48),
             'user' => $userLabel,

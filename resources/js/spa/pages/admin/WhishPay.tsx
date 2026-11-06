@@ -12,7 +12,6 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { axiosMessage } from '@/lib/api/errors';
 import { useRefreshWhishIntent, useStartWhishTestCheckout, useWhishPay } from '../../lib/api/admin/billing';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
 
 export function WhishPayPage() {
@@ -44,11 +43,7 @@ export function WhishPayPage() {
   const pay = useStartWhishTestCheckout();
   const startCheckout = () => pay.mutate(undefined, {
     onSuccess: (result) => {
-      if (result.collect_url !== '') {
-        window.location.assign(result.collect_url);
-        return;
-      }
-      toast({ title: t('admin.whish_pay.whish_checkout_failed'), body: t('admin.whish_pay.whish_did_not_return_a_collect_url'), status: 'danger' });
+      if (result.collect_url !== '') window.location.assign(result.collect_url);
     },
     onError: showNewest,
   });
