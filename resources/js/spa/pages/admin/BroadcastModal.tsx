@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Icon, XIcon } from '@/components/common/icons';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
@@ -19,6 +19,7 @@ import {
   type BroadcastAudience,
 } from '../../lib/api/admin/broadcast';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
 
 /**
@@ -45,7 +46,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
   const [message, setMessage] = useState('');
   const [planId, setPlanId] = useState('');
   const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useDebouncedValue(search);
   const [selected, setSelected] = useState<SelectedUser[]>([]);
   const [localErrors, setLocalErrors] = useState<Record<string, string>>(EMPTY_ERRORS);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -61,11 +62,6 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
     onSuccess: () => { reset(); onClose(); },
     onError: () => setConfirmOpen(false),
   });
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearch(search), 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
 
   const reset = () => {
     setAudience('all_users');

@@ -137,7 +137,7 @@ export function useSubscribeToPlan() {
 
 export function useCancelSubscription() {
   return useApiMutation({
-    mutationFn: async () => (await api.post<{ data: { ends_at_label: string; message: string } }>(`${BASE}/cancel`)).data.data,
+    mutationFn: async () => (await api.post<{ data: { ends_at_label: string } }>(`${BASE}/cancel`)).data.data,
     invalidates: refreshArea,
     success: t('physio.subscription.subscription_cancelled'),
     failure: t('physio.subscription.unable_to_cancel_subscription'),

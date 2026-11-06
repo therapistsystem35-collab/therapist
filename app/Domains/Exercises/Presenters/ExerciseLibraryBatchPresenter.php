@@ -41,22 +41,10 @@ final class ExerciseLibraryBatchPresenter
 
     /**
      * @param  'import'|'backfill'|'wipe'  $kind
-     * @return array{kind: string, queued: int, jobs: int, message: string}
+     * @return array{kind: string, queued: int, jobs: int}
      */
     public static function queued(string $kind, int $count, int $jobs): array
     {
-        $message = match ($kind) {
-            'backfill' => $count === 0
-                ? 'No imported exercises are missing cover images.'
-                : "Queued cover attach for {$count} exercise(s) across {$jobs} job(s).",
-            'wipe' => $count === 0
-                ? 'No matching exercises available to delete (session-linked rows are kept).'
-                : "Queued delete for {$count} exercise(s) across {$jobs} job(s).",
-            default => $count === 0
-                ? 'No matching rows found for that selection.'
-                : "Queued {$count} exercises across {$jobs} job(s). Already imported rows will be skipped.",
-        };
-
-        return ['kind' => $kind, 'queued' => $count, 'jobs' => $jobs, 'message' => $message];
+        return ['kind' => $kind, 'queued' => $count, 'jobs' => $jobs];
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Physio;
 
+use App\Core\Support\EncodedCursor;
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Patient\CheckPatientPhoneDuplicateAction;
 use App\Domains\Patients\Actions\Patient\CreatePatientAction;
@@ -39,7 +40,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -72,7 +72,7 @@ final class PhysioPatientsController
         Gate::authorize('viewAny', Patient::class);
 
         $filters = $this->filters($request);
-        $cursor = $this->cursor($request->query('cursor'));
+        $cursor = EncodedCursor::read($request->query('cursor'));
         $page = $this->lists->listForTherapist((int) $user->id, $filters, self::PER_PAGE, $cursor);
 
         return (new PhysioPatientListResource($page, $this->lists->summaryForTherapist((int) $user->id), $filters->isDefault()))
@@ -141,10 +141,7 @@ final class PhysioPatientsController
             abort(422, $exception->getMessage());
         }
 
-        return MutationResultResource::of([
-            'id' => EncryptedId::encode((int) $patient->id),
-            'message' => 'Patient added to your list',
-        ], 201);
+        return MutationResultResource::created((int) $patient->id);
     }
 
     public function togglePin(Request $request, string $patient): JsonResponse
@@ -267,10 +264,7 @@ final class PhysioPatientsController
             };
         }
 
-        return MutationResultResource::of([
-            'id' => EncryptedId::encode((int) $patient->id),
-            'message' => 'Patient created',
-        ], 201);
+        return MutationResultResource::created((int) $patient->id);
     }
 
     private function filters(Request $request): PhysioPatientListFilterData
@@ -290,19 +284,6 @@ final class PhysioPatientsController
             accountStatusFilter: in_array($account, ['active', 'not_activated'], true) ? $account : null,
             practiceTypeFilter: in_array($practice, ['clinic', 'private', 'both'], true) ? $practice : null,
         );
-    }
-
-    private function cursor(mixed $encoded): ?Cursor
-    {
-        if (! is_string($encoded) || $encoded === '') {
-            return null;
-        }
-
-        try {
-            return Cursor::fromEncoded($encoded);
-        } catch (Throwable) {
-            abort(422, 'That page link is no longer valid.');
-        }
     }
 
     private function owned(string $encrypted, int $therapistId): Patient

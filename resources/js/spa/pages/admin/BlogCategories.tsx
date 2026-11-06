@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { TagIcon } from '@/components/common/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -28,18 +28,14 @@ import {
 } from '../../lib/api/admin/blog';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
 
 export function BlogCategoriesPage() {
   usePageMeta({ title: t('admin.blog_categories.blog_categories'), breadcrumbs: [{ url: null, label: t('admin.blog_categories.blog_categories') }] });
   const [search, setSearch] = useState('');
-  const [debounced, setDebounced] = useState('');
+  const [debounced] = useDebouncedValue(search.trim());
   const [pendingDelete, setPendingDelete] = useState<Category | null>(null);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(search.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
 
   const list = useBlogCategories(debounced);
   const toggle = useSetBlogCategoryActive();

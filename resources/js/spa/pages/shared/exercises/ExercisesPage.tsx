@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -29,6 +29,7 @@ import {
   type PhysioExerciseCard,
 } from '@/lib/api/physio/exercises';
 import type { ExerciseOption, ExercisePanel } from '@/lib/api/shared/exercises';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { t } from '@/lib/i18n/t';
 import { PanelLink } from '@/lib/navigation/PanelLink';
@@ -79,7 +80,7 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
   });
 
   const [search, setSearch] = useState('');
-  const [debounced, setDebounced] = useState('');
+  const [debounced] = useDebouncedValue(search);
   const [library, setLibrary] = useState('all');
   const [bodyArea, setBodyArea] = useState('');
   const [muscle, setMuscle] = useState('');
@@ -93,11 +94,6 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState<Row[]>([]);
   const [loadingEdit, setLoadingEdit] = useState<string | null>(null);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(search), admin ? 300 : 200);
-    return () => window.clearTimeout(timer);
-  }, [search, admin]);
 
   const filterKey = JSON.stringify([debounced, library, bodyArea, muscle, difficulty, status, sort]);
   const [pageFilterKey, setPageFilterKey] = useState(filterKey);

@@ -72,7 +72,7 @@ it('deletes an unused custom template from the library action', function (): voi
     $this->actingAs($owner)
         ->postJson('/api/physio/templates/'.templateId((int) $template->id).'/action')
         ->assertOk()
-        ->assertJsonPath('data.message', 'Template deleted.');
+        ->assertExactJson(['data' => ['updated' => true]]);
 
     expect(Template::query()->find($template->id))->toBeNull();
 });
@@ -160,11 +160,11 @@ it('shows the profile to the owner and saves a case', function (): void {
             'severity' => 'mild',
         ],
     ])->assertCreated()
-        ->assertJsonPath('data.message', 'Case created');
+        ->assertJsonStructure(['data' => ['id']]);
 
     $this->putJson('/api/physio/patients/'.$encoded.'/reminders', ['enabled' => false])
         ->assertOk()
-        ->assertJsonPath('data.message', 'Appointment reminders are off. Scheduled reminders were cancelled.');
+        ->assertExactJson(['data' => ['updated' => true]]);
 
     expect($patient->fresh()->appointment_reminders_enabled)->toBeFalse();
 });
@@ -190,8 +190,7 @@ it('creates a patient for the acting therapist and rejects an incomplete payload
             'addForm_isPrivatePatient' => false,
         ])
         ->assertCreated()
-        ->assertJsonPath('data.message', 'Patient created')
-        ->assertJsonStructure(['data' => ['id', 'message']]);
+        ->assertJsonStructure(['data' => ['id']]);
 
     $patientId = EncryptedId::decode((string) $created->json('data.id'));
     expect(Patient::query()->whereKey($patientId)->where('therapist_id', $owner->id)->exists())->toBeTrue();
@@ -249,7 +248,7 @@ it('searches patients and links an existing user onto the caseload', function ()
             'addForm_isPrivatePatient' => false,
         ])
         ->assertCreated()
-        ->assertJsonPath('data.message', 'Patient added to your list');
+        ->assertJsonStructure(['data' => ['id']]);
 
     $linkedId = EncryptedId::decode((string) $linked->json('data.id'));
     expect(Patient::query()->whereKey($linkedId)->where('therapist_id', $owner->id)->exists())->toBeTrue();

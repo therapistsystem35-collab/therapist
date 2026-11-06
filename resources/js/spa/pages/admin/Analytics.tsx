@@ -48,6 +48,7 @@ import { formatCount, formatMoney, formatPrevious, formatRevenueCard, people } f
 import { aiChart, funnelChart, growthChart, histogramChart, mrrChart, segmentsChart, sessionsChart, sliceToken, sparkChart, statusChart, usageDaysChart, usageHoursChart, weeklyChart, whatsappChart, type AnalyticsChartConfig } from './analyticsCharts';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Combobox } from '@/components/common/Combobox';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
 
 const PRESETS: Array<[string, string]> = [
@@ -184,7 +185,7 @@ export function AnalyticsPage() {
   const [applied, setApplied] = useState<AnalyticsFilters>(initialFilters);
   const [slice, setSlice] = useState<Payload.Slice | null>(null);
   const [query, setQuery] = useState('');
-  const [term, setTerm] = useState('');
+  const [term] = useDebouncedValue(query.trim());
   const [therapistName, setTherapistName] = useState('');
   const [exporting, setExporting] = useState(false);
   const metaQuery = useAnalyticsMeta(applied);
@@ -199,11 +200,6 @@ export function AnalyticsPage() {
   useEffect(() => {
     if (loadError) toast({ title: t('admin.analytics.check_the_analytics_filters'), body: loadError, status: 'warning' });
   }, [loadError]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setTerm(query.trim()), 250);
-    return () => window.clearTimeout(timer);
-  }, [query]);
 
   const choosePeriod = (period: string) => {
     const next = { ...draft, period, dateFrom: '', dateTo: '' };

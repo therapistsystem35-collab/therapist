@@ -1,6 +1,20 @@
 import { useEffect, useRef, type CanvasHTMLAttributes } from 'react';
 import type { Chart, ChartConfiguration, ChartType, DefaultDataPoint } from 'chart.js';
+import { cssVar } from '@/lib/theme/cssVar';
+import { useDocumentTheme } from '@/lib/theme/useDocumentTheme';
 import { loadChart } from './loadChart';
+
+/** Axis text and grid lines for every chart that does not set its own, from the current theme's chart tokens. */
+function applyThemeDefaults(ChartClass: typeof Chart): void {
+  const tick = cssVar('--chart-tick');
+  const grid = cssVar('--chart-grid');
+  if (tick !== '') {
+    ChartClass.defaults.color = tick;
+  }
+  if (grid !== '') {
+    ChartClass.defaults.borderColor = grid;
+  }
+}
 
 /**
  * ChartJs — wrapper for Chart.js 4.4.1, loaded on the first chart (see loadChart).
@@ -10,7 +24,8 @@ import { loadChart } from './loadChart';
  * - `lazy`: build only when the canvas scrolls into view (IntersectionObserver, rootMargin 120px),
  *   like the case-detail pain chart.
  * - Theme colors: read CSS variables in the page before building the config (getComputedStyle),
- *   so the three Physio/Patient themes restyle charts.
+ *   so the three Physio/Patient themes restyle charts. A theme switch (html[data-theme]) rebuilds the
+ *   chart; a page that bakes token colors into `config` re-reads them on the same switch (useDocumentTheme).
  */
 export interface ChartJsProps<TType extends ChartType = ChartType, TData = DefaultDataPoint<TType>, TLabel = unknown>
   extends Omit<CanvasHTMLAttributes<HTMLCanvasElement>, 'children'> {
@@ -24,6 +39,7 @@ export function ChartJs<TType extends ChartType = ChartType, TData = DefaultData
   ...canvasProps
 }: ChartJsProps<TType, TData, TLabel>) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const theme = useDocumentTheme();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -37,6 +53,7 @@ export function ChartJs<TType extends ChartType = ChartType, TData = DefaultData
     const build = () => {
       void loadChart().then((ChartClass) => {
         if (!disposed) {
+          applyThemeDefaults(ChartClass);
           chart = new ChartClass(canvas, config);
         }
       });
@@ -62,7 +79,7 @@ export function ChartJs<TType extends ChartType = ChartType, TData = DefaultData
       observer?.disconnect();
       chart?.destroy();
     };
-  }, [config, lazy]);
+  }, [config, lazy, theme]);
 
   return <canvas ref={canvasRef} {...canvasProps} />;
 }

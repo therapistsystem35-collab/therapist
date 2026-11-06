@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Physio;
 
+use App\Core\Support\EncodedCursor;
 use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Finance\DTO\IncomeStatementPeriodCriteria;
 use App\Domains\Finance\Models\Transaction;
@@ -19,10 +20,7 @@ use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\Physio\Income\IncomeStatementResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
-
 /**
  * Physio income statement (F15). Statement totals come from IncomeStatementReportService.
  * The transactions list is a cursor page.
@@ -47,7 +45,7 @@ final class PhysioIncomeStatementController
         $criteria = new IncomeStatementPeriodCriteria($period, $dateFrom, $dateTo);
         $range = $this->periods->resolve($criteria);
         $profile = auth()->user()?->therapistProfile;
-        $cursor = $this->cursor($request->input('cursor'));
+        $cursor = EncodedCursor::read($request->input('cursor'));
 
         return (new IncomeStatementResource(
             statement: $this->report->execute($therapistId, $criteria),
@@ -89,20 +87,5 @@ final class PhysioIncomeStatementController
         PhysioUiPrefs::rememberDefaultPeriod((string) $data['period']);
 
         return MutationResultResource::of(['period' => (string) $data['period']]);
-    }
-
-    private function cursor(mixed $encoded): ?Cursor
-    {
-        if (! is_string($encoded) || $encoded === '') {
-            return null;
-        }
-
-        try {
-            return Cursor::fromEncoded($encoded);
-        } catch (\Throwable) {
-            throw ValidationException::withMessages([
-                'cursor' => 'That page is no longer available.',
-            ]);
-        }
     }
 }

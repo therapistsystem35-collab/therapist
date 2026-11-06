@@ -99,7 +99,8 @@ it('lists system activity for an admin and encrypts row and actor ids', function
 
     $this->actingAs($admin)
         ->getJson('/api/admin/system-activity?cursor=not-a-cursor')
-        ->assertOk();
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['cursor']);
 });
 
 it('rejects a malformed system activity date with the field name', function (): void {

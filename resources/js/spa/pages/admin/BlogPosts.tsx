@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { NewspaperIcon } from '@/components/common/icons';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { SearchInput } from '@/components/common/SearchInput';
@@ -14,29 +14,17 @@ import { Toolbar } from '@/components/common/layout/Toolbar';
 import { useBlogPosts, type BlogPostRow as PostRow } from '../../lib/api/admin/blog';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
 
 export function BlogPostsPage() {
   usePageMeta({ title: t('admin.blog_posts.blog_posts'), breadcrumbs: [{ url: null, label: t('admin.blog_posts.blog_posts') }] });
   const [search, setSearch] = useState('');
-  const [debounced, setDebounced] = useState('');
   const [status, setStatus] = useState('');
   const [locale, setLocale] = useState('');
   const [category, setCategory] = useState('');
   const [page, setPage] = useState(1);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const next = search.trim();
-      setDebounced((current) => {
-        if (current !== next) {
-          setPage(1);
-        }
-        return next;
-      });
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
+  const [debounced] = useDebouncedValue(search.trim(), () => setPage(1));
 
   const list = useBlogPosts({ search: debounced, status, locale, category, page });
 

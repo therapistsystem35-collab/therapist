@@ -92,7 +92,7 @@ export type LibraryImportPage = {
 
 export type LibraryWipeFilters = { active_status: string; body_area: string; target_muscle: string };
 
-type LibraryJob = { kind: 'import' | 'backfill' | 'wipe'; queued: number; jobs: number; message: string };
+type LibraryJob = { kind: 'import' | 'backfill' | 'wipe'; queued: number; jobs: number };
 
 const EXERCISES = '/admin/exercises';
 const IMPORT = '/admin/exercise-library-import';

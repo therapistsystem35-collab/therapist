@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
+use App\Core\Support\EncryptedId;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Http\Resources\Admin\Analytics\AnalyticsMetaResource;
 use App\Http\Resources\Admin\Analytics\AnalyticsSectionResource;
 use App\Http\Resources\Admin\Analytics\AnalyticsTherapistOptionResource;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
 
 final class AdminAnalyticsController extends Controller
@@ -77,20 +76,10 @@ final class AdminAnalyticsController extends Controller
             return null;
         }
 
-        try {
-            $decoded = Crypt::decryptString($value);
-        } catch (DecryptException) {
-            $decoded = '';
-        }
-
-        if (! ctype_digit($decoded) || (int) $decoded <= 0) {
-            throw ValidationException::withMessages([
-                $field => $field === 'planId'
-                    ? 'Choose a valid current plan.'
-                    : 'Choose a valid therapist.',
-            ]);
-        }
-
-        return (int) $decoded;
+        return EncryptedId::tryDecode($value) ?? throw ValidationException::withMessages([
+            $field => $field === 'planId'
+                ? 'Choose a valid current plan.'
+                : 'Choose a valid therapist.',
+        ]);
     }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { DownloadIcon, Icon, InboxIcon } from '@/components/common/icons';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
@@ -29,6 +29,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
 
 type EnquiryOption = Option;
@@ -57,7 +58,6 @@ export function ContactSubmissionsPage() {
   usePageMeta({ title: t('admin.contact_submissions.contact_submissions'), breadcrumbs: [{ url: null, label: t('admin.contact_submissions.contact_submissions') }] });
 
   const [search, setSearch] = useState('');
-  const [debounced, setDebounced] = useState('');
   const [enquiry, setEnquiry] = useState('all');
   const [datePreset, setDatePreset] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
@@ -68,19 +68,7 @@ export function ContactSubmissionsPage() {
   const [open, setOpen] = useState(false);
   const [viewing, setViewing] = useState<Detail | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const next = search.trim();
-      setDebounced((current) => {
-        if (current !== next) {
-          setPage(1);
-        }
-        return next;
-      });
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
+  const [debounced, settleSearch] = useDebouncedValue(search.trim(), () => setPage(1));
 
   const dateActive = datePreset !== 'all' && (datePreset !== 'custom' || (appliedFrom !== '' && appliedTo !== ''));
   const filtered = debounced !== '' || enquiry !== 'all' || dateActive;
@@ -139,7 +127,7 @@ export function ContactSubmissionsPage() {
 
   function clearFilters(): void {
     setSearch('');
-    setDebounced('');
+    settleSearch('');
     setEnquiry('all');
     setDatePreset('all');
     setDateFrom('');

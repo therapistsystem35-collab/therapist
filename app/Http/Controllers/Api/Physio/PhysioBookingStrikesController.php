@@ -66,9 +66,6 @@ final class PhysioBookingStrikesController
 
     private function result(int $removed): JsonResponse
     {
-        return MutationResultResource::of([
-            'removed' => $removed,
-            'message' => $removed > 0 ? __('booking.sheet.notify_strikes_reset') : __('booking.sheet.notify_no_strikes'),
-        ]);
+        return MutationResultResource::of(['removed' => $removed]);
     }
 }

@@ -4,7 +4,7 @@ import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
-import type { Deleted } from '../types';
+import type { Created, Deleted, Updated } from '../types';
 
 /**
  * Physio patient profile: header, cases, reminders, activation, unlink and global documents
@@ -76,8 +76,6 @@ export type CaseFields = {
   end_date: string;
 };
 
-type Message = { data: { message: string } };
-
 const patientUrl = (patientId: string) => `/physio/patients/${encodeURIComponent(patientId)}`;
 const documentUrl = (patientId: string, file: PatientDocumentFile) =>
   `${patientUrl(patientId)}/documents/${file.kind}/${encodeURIComponent(file.id)}`;
@@ -116,7 +114,7 @@ export async function fetchPatientDocumentUrl(patientId: string, file: PatientDo
 export function useCreateCase(patientId: string) {
   return useApiMutation({
     mutationFn: async (caseForm: CaseFields) =>
-      (await api.post<{ data: { id: string; message: string } }>(`${patientUrl(patientId)}/cases`, { caseForm })).data,
+      (await api.post<Created>(`${patientUrl(patientId)}/cases`, { caseForm })).data,
     invalidates: refreshArea,
     success: t('physio.patients_patient_profile_page.case_created'),
     failure: t('physio.patients_patient_profile_page.could_not_save_the_case'),
@@ -127,7 +125,7 @@ export function useCreateCase(patientId: string) {
 export function useUpdateCase(patientId: string) {
   return useApiMutation({
     mutationFn: async ({ id, ...caseForm }: CaseFields & { id: string }) =>
-      (await api.put<Message>(`${patientUrl(patientId)}/cases/${encodeURIComponent(id)}`, { caseForm })).data,
+      (await api.put<Updated>(`${patientUrl(patientId)}/cases/${encodeURIComponent(id)}`, { caseForm })).data,
     invalidates: refreshArea,
     success: t('physio.patients_patient_profile_page.case_updated'),
     failure: t('physio.patients_patient_profile_page.could_not_save_the_case'),
@@ -137,7 +135,7 @@ export function useUpdateCase(patientId: string) {
 
 export function useSetPatientReminders(patientId: string) {
   return useApiMutation({
-    mutationFn: async (enabled: boolean) => (await api.put<Message>(`${patientUrl(patientId)}/reminders`, { enabled })).data,
+    mutationFn: async (enabled: boolean) => (await api.put<Updated>(`${patientUrl(patientId)}/reminders`, { enabled })).data,
     invalidates: refreshArea,
     success: (enabled) => (enabled
       ? t('physio.patients_patient_profile_page.reminders_turned_on')
@@ -149,7 +147,7 @@ export function useSetPatientReminders(patientId: string) {
 /** A refused removal answers 422 with every reason under `reasons`: read them with `unlinkBlockedReasons`. */
 export function useUnlinkPatient(patientId: string) {
   return useApiMutation({
-    mutationFn: async () => (await api.post<Message>(`${patientUrl(patientId)}/unlink`, { confirm: 'DELETE' })).data,
+    mutationFn: async () => (await api.post<Deleted>(`${patientUrl(patientId)}/unlink`, { confirm: 'DELETE' })).data,
     invalidates: refreshArea,
     success: t('physio.patients_patient_profile_page.patient_removed_from_your_list'),
     failure: t('physio.patients_patient_profile_page.could_not_remove_this_patient'),
@@ -165,7 +163,7 @@ export function unlinkBlockedReasons(error: unknown): string[] {
 
 export function useSendPatientActivation(patientId: string) {
   return useApiMutation({
-    mutationFn: async () => (await api.post<{ data: { message: string; detail: string } }>(`${patientUrl(patientId)}/activation`)).data,
+    mutationFn: async () => (await api.post<{ data: { sent: true } }>(`${patientUrl(patientId)}/activation`)).data,
     invalidates: refreshArea,
     success: t('physio.patients_patient_profile_page.activation_link_sent'),
     failure: t('physio.patients_patient_profile_page.could_not_send_the_activation_link'),
@@ -179,7 +177,7 @@ export function useUploadPatientDocument(patientId: string) {
       const body = new FormData();
       body.append('group', group);
       body.append('files[]', file);
-      return (await api.post<{ data: { saved: number; message: string } }>(`${patientUrl(patientId)}/documents`, body)).data;
+      return (await api.post<{ data: { saved: number } }>(`${patientUrl(patientId)}/documents`, body)).data;
     },
     invalidates: refreshArea,
     success: t('physio.patients_patient_profile_page.file_added'),
@@ -198,7 +196,7 @@ export function useDeletePatientDocument(patientId: string) {
 
 export function useResetPatientStrikes(patientId: string) {
   return useApiMutation({
-    mutationFn: async () => (await api.post<{ data: { removed: number; message: string } }>(`${patientUrl(patientId)}/booking-strikes/reset`)).data,
+    mutationFn: async () => (await api.post<{ data: { removed: number } }>(`${patientUrl(patientId)}/booking-strikes/reset`)).data,
     invalidates: refreshArea,
     success: t('physio.booking_strikes.reset_done'),
     failure: t('physio.booking_strikes.reset_failed'),

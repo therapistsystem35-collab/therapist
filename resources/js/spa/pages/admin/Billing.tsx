@@ -1,6 +1,6 @@
 import { ErrorState } from '@/components/common/ErrorState';
 import { Button } from '@/components/common/Button';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { BanknoteIcon, Icon, PencilIcon } from '@/components/common/icons';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -19,6 +19,7 @@ import { Pagination } from '@/components/common/Pagination';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { usePayments, useUpdatePaymentAmount, type Payment } from '../../lib/api/admin/billing';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -34,15 +35,11 @@ function badgeTone(variant: string): BadgeTone {
 export function BillingPage() {
   usePageMeta({ title: t('admin.billing.billing'), breadcrumbs: [{ url: null, label: t('admin.billing.billing') }] });
   const [search, setSearch] = useState('');
-  const [debounced, setDebounced] = useState('');
+  const [debounced] = useDebouncedValue(search.trim());
   const [status, setStatus] = useState('all');
   const [plan, setPlan] = useState('all');
   const [order, setOrder] = useState('newest');
   const [page, setPage] = useState(1);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(search.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
   const filterKey = JSON.stringify([debounced, status, plan, order]);
   const [pageFilterKey, setPageFilterKey] = useState(filterKey);
   if (filterKey !== pageFilterKey) {

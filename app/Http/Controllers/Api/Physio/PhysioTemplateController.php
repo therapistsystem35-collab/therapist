@@ -61,23 +61,18 @@ final class PhysioTemplateController
             if ($record->type === TemplateType::System) {
                 if ($templates->isSystemTemplateHiddenForTherapist($record, (int) $user->id)) {
                     $templates->unhideSystemTemplateForTherapist($record, (int) $user->id);
-                    $message = 'Template activated.';
                 } else {
                     $templates->hideSystemTemplateForTherapist($record, (int) $user->id);
-                    $message = 'Template deactivated.';
                 }
             } elseif (! $active) {
                 Gate::authorize('update', $record);
                 $templates->activateTemplate($record, (int) $user->id);
-                $message = 'Template activated.';
             } elseif ((bool) $row['canHardDelete']) {
                 Gate::authorize('delete', $record);
                 $templates->deleteCustomTemplate($record);
-                $message = 'Template deleted.';
             } else {
                 Gate::authorize('update', $record);
                 $templates->deactivateTemplate($record, (int) $user->id);
-                $message = 'Template deactivated.';
             }
         } catch (AuthorizationException|HttpException $exception) {
             throw $exception;
@@ -86,6 +81,6 @@ final class PhysioTemplateController
             abort(422, $text !== '' ? $text : 'Template action could not be completed.');
         }
 
-        return MutationResultResource::of(['message' => $message]);
+        return MutationResultResource::updated();
     }
 }

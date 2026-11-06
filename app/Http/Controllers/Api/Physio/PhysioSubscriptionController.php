@@ -154,9 +154,6 @@ final class PhysioSubscriptionController
             abort(422, $exception->getMessage());
         }
 
-        return MutationResultResource::of([
-            'ends_at_label' => $newEndsAt->format('M j, Y'),
-            'message' => 'Your access continues until '.$newEndsAt->format('M j, Y').' so you can renew or choose another plan.',
-        ]);
+        return MutationResultResource::of(['ends_at_label' => $newEndsAt->format('M j, Y')]);
     }
 }

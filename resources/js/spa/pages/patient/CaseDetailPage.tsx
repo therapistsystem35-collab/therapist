@@ -26,6 +26,7 @@ import {
   type PainChartPoint as PainPoint,
 } from '../../lib/api/patient/cases';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { useDocumentTheme } from '@/lib/theme/useDocumentTheme';
 import { t } from '@/lib/i18n/t';
 
 /**
@@ -232,11 +233,12 @@ export function CaseDetailPage() {
   const points = useMemo(() => detail?.pain.points ?? [], [detail]);
   const chartConfig = useMemo(() => painChartConfig(points, theme), [points, theme]);
   const hasChart = detail?.pain.hasChart === true;
+  const documentTheme = useDocumentTheme();
   useLayoutEffect(() => {
     if (chartCardRef.current) {
       setTheme(readChartTheme(chartCardRef.current));
     }
-  }, [hasChart]);
+  }, [hasChart, documentTheme]);
 
   const [exercisesOpen, setExercisesOpen] = useState(false);
   const [viewingSession, setViewingSession] = useState<string | null>(null);

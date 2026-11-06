@@ -240,7 +240,7 @@ final class PhysioCalendarController
             throw ValidationException::withMessages(['request' => $result->message]);
         }
 
-        return MutationResultResource::of(['result' => $result->status, 'message' => $result->message]);
+        return MutationResultResource::of(['result' => $result->status]);
     }
 
     public function rejectRequests(Request $request): JsonResponse

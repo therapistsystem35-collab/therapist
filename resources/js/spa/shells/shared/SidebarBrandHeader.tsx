@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { useSidebarCollapsed } from '@/components/common/layout/Sidebar';
+import { useDocumentTheme } from '@/lib/theme/useDocumentTheme';
 import type { ShellData } from '../../lib/shell/types';
 import { ShellLink } from './ShellLink';
 import { t } from '@/lib/i18n/t';
@@ -7,19 +7,6 @@ import { t } from '@/lib/i18n/t';
 /** Full logo when the sidebar is expanded, square icon when it is collapsed. Light artwork when the theme is white. */
 const LOGO_WIDTH = 703;
 const LOGO_HEIGHT = 497;
-
-function useDocumentTheme(): string {
-  const [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') ?? 'colored');
-
-  useEffect(() => {
-    const sync = () => setTheme(document.documentElement.getAttribute('data-theme') ?? 'colored');
-    const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => observer.disconnect();
-  }, []);
-
-  return theme;
-}
 
 export function SidebarBrandHeader({ shell }: { shell: ShellData }) {
   const collapsed = useSidebarCollapsed();

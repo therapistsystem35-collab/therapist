@@ -73,7 +73,7 @@ it('edits an open case, refuses a closed one on `case`, and another therapist', 
 
     $this->putJson($caseUrl($open), $form)
         ->assertOk()
-        ->assertJsonPath('data.message', 'Case updated');
+        ->assertExactJson(['data' => ['updated' => true]]);
 
     expect($open->fresh()->title)->toBe('Right knee');
 });
@@ -84,7 +84,7 @@ it('creates a case answering its id under data', function (): void {
     $id = $this->actingAs($owner)->postJson($url.'/cases', [
         'caseForm' => ['title' => 'Ankle', 'body_area' => 'Ankle', 'injury_date' => now()->toDateString()],
     ])->assertCreated()
-        ->assertJsonStructure(['data' => ['id', 'message']])
+        ->assertJsonStructure(['data' => ['id']])
         ->json('data.id');
 
     expect(Injury::query()->whereKey(EncryptedId::decode((string) $id))->where('therapist_id', $owner->id)->exists())->toBeTrue();
@@ -107,14 +107,14 @@ it('asks for DELETE before removing, and lists every reason when the patient has
     expect(Patient::query()->whereKey($patient->id)->exists())->toBeTrue();
 });
 
-it('turns reminders off and answers the message under data', function (): void {
+it('turns reminders off and answers updated under data', function (): void {
     [$owner, $patient, $url] = profileSetUp();
 
     $this->actingAs(profileOutsider())->putJson($url.'/reminders', ['enabled' => false])->assertForbidden();
 
     $this->actingAs($owner)->putJson($url.'/reminders', ['enabled' => false])
         ->assertOk()
-        ->assertJsonStructure(['data' => ['message']]);
+        ->assertExactJson(['data' => ['updated' => true]]);
 
     expect($patient->fresh()->appointment_reminders_enabled)->toBeFalse();
 });

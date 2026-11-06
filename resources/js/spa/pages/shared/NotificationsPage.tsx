@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { BellIcon, DownloadIcon, Icon, MegaphoneIcon, SlidersHorizontalIcon, TriangleAlertIcon } from '@/components/common/icons';
 import { Checkbox } from '@/components/common/Checkbox';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
@@ -36,6 +36,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { spaConfig } from '../../lib/spaConfig';
 import { BroadcastModal } from '../admin/BroadcastModal';
 import { DatePicker } from '@/components/common/DatePicker';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
 
 /**
@@ -94,23 +95,15 @@ export function NotificationsPage() {
   const [markAllOpen, setMarkAllOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
-  const appliedSearch = useRef(searchInput);
 
   useClickOutside(filterRef, filtersOpen, () => setFiltersOpen(false));
   useEscapeKey(filtersOpen, () => setFiltersOpen(false));
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      if (appliedSearch.current === searchInput) {
-        return;
-      }
-      appliedSearch.current = searchInput;
-      setSelected([]);
-      setSelectAll(false);
-      setFilters((current) => ({ ...current, search: searchInput, page: 1 }));
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [searchInput]);
+  useDebouncedValue(searchInput, (search) => {
+    setSelected([]);
+    setSelectAll(false);
+    setFilters((current) => ({ ...current, search, page: 1 }));
+  });
 
   const inboxQuery = useNotificationInbox(filters);
   const inbox = inboxQuery.data;

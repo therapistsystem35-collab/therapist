@@ -70,15 +70,4 @@ final class TemplateEditorPresenter
             'links' => ['library' => '/physio-dashboard/templates'],
         ];
     }
-
-    /** The toast after a save, from the publication before and after it. */
-    public function savedMessage(TemplatePublicationStatus $status, string $previous): string
-    {
-        return match (true) {
-            $status === TemplatePublicationStatus::Published && $previous === TemplatePublicationStatus::Published->value => 'Changes saved.',
-            $status === TemplatePublicationStatus::Published => 'Template published.',
-            $previous === TemplatePublicationStatus::Published->value => 'Template returned to draft.',
-            default => 'Draft saved.',
-        };
-    }
 }

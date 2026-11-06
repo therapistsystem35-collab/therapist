@@ -6,13 +6,13 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Core\Audit\Requests\SystemActivityListRules;
 use App\Core\Audit\Services\SystemActivityAdminService;
+use App\Core\Support\EncodedCursor;
+use App\Core\Support\EncryptedId;
 use App\Http\Resources\Admin\System\SystemActivityRowResource;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Cursor;
-use Illuminate\Support\Facades\Crypt;
 
 /**
  * Admin system activity.
@@ -51,7 +51,7 @@ final class AdminSystemActivityController
         }
 
         $perPage = $this->perPage($validated['per_page'] ?? null);
-        $cursor = $this->cursor(isset($validated['cursor']) ? (string) $validated['cursor'] : null);
+        $cursor = EncodedCursor::read($validated['cursor'] ?? null);
 
         $load = fn (?Cursor $at): CursorPaginator => $activity->paginate(
             perPage: $perPage,
@@ -93,13 +93,9 @@ final class AdminSystemActivityController
             return $value;
         }
 
-        try {
-            $plain = Crypt::decryptString($value);
-        } catch (DecryptException) {
-            return 'all';
-        }
+        $id = EncryptedId::tryDecode($value);
 
-        return array_key_exists($plain, $actors) ? $plain : 'all';
+        return $id !== null && array_key_exists($id, $actors) ? (string) $id : 'all';
     }
 
     private function perPage(mixed $value): int
@@ -107,14 +103,5 @@ final class AdminSystemActivityController
         $candidate = filter_var($value, FILTER_VALIDATE_INT);
 
         return is_int($candidate) && in_array($candidate, self::PER_PAGE_OPTIONS, true) ? $candidate : 100;
-    }
-
-    private function cursor(?string $encoded): ?Cursor
-    {
-        if ($encoded === null || $encoded === '') {
-            return null;
-        }
-
-        return Cursor::fromEncoded($encoded);
     }
 }

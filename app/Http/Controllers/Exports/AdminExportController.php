@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Exports;
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Exports\Actions\RequestAdminExportAction;
 use App\Domains\Exports\DTO\RequestAdminExportData;
 use App\Domains\Exports\Enums\AdminExportType;
 use App\Domains\Exports\Exceptions\AdminExportAlreadyInProgressException;
 use App\Domains\Exports\Models\AdminExportRequest;
 use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\Rule;
 
 final class AdminExportController extends Controller
@@ -105,14 +104,9 @@ final class AdminExportController extends Controller
                 continue;
             }
 
-            try {
-                $id = Crypt::decryptString($value);
-            } catch (DecryptException) {
-                continue;
-            }
-
-            if (ctype_digit($id) && (int) $id > 0) {
-                $merged[$field] = (int) $id;
+            $id = EncryptedId::tryDecode($value);
+            if ($id !== null) {
+                $merged[$field] = $id;
             }
         }
 

@@ -6,7 +6,7 @@ import { api } from '../client';
 import { axiosFieldErrors } from '../errors';
 import { mutationFailure, useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
-import type { PageMeta } from '../types';
+import type { Created, PageMeta } from '../types';
 
 /**
  * Physio patients list and the add-patient modal (/api/physio/patients*; PhysioPatientsController).
@@ -76,9 +76,6 @@ export type AddPatientFields = {
   addForm_guardianRelationship: string;
 };
 
-/** Create and link answer the new patient id. */
-type AddedPatient = { data: { id: string; message: string } };
-
 const BASE = '/physio/patients';
 const refreshArea = [queryKeys.physio.patientsRoot] as const;
 
@@ -110,7 +107,7 @@ export function useSearchPatients() {
 
 export function useCreatePatient() {
   return useApiMutation({
-    mutationFn: async (fields: AddPatientFields) => (await api.post<AddedPatient>(BASE, fields)).data,
+    mutationFn: async (fields: AddPatientFields) => (await api.post<Created>(BASE, fields)).data,
     invalidates: refreshArea,
     success: t('physio.practice_toasts.patient_created'),
     failure: t('physio.practice_toasts.could_not_add_patient'),
@@ -122,7 +119,7 @@ export function useCreatePatient() {
 export function useLinkPatient() {
   return useApiMutation({
     mutationFn: async ({ userId, fields }: { userId: string; fields: AddPatientFields }) =>
-      (await api.post<AddedPatient>(`${BASE}/link`, { ...fields, encrypted_user_id: userId })).data,
+      (await api.post<Created>(`${BASE}/link`, { ...fields, encrypted_user_id: userId })).data,
     invalidates: refreshArea,
     success: t('physio.practice_toasts.patient_linked'),
     failure: t('physio.practice_toasts.could_not_add_patient'),

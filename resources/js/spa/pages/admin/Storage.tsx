@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Icon, ServerIcon } from '@/components/common/icons';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
@@ -18,6 +18,7 @@ import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { useStorageOverview, type StorageRow } from '../../lib/api/admin/system';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
 
 const QUOTA_PRESETS: Array<[number, string]> = [[1024, '1 GB'], [2048, '2 GB'], [5120, '5 GB'], [10240, '10 GB'], [20480, '20 GB']];
@@ -32,16 +33,8 @@ export function StoragePage() {
   usePageMeta({ title: t('admin.storage.storage'), breadcrumbs: [{ url: null, label: t('admin.storage.storage') }] });
 
   const [search, setSearch] = useState('');
-  const [debounced, setDebounced] = useState('');
   const [page, setPage] = useState(1);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebounced(search.trim());
-      setPage(1);
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
+  const [debounced, settleSearch] = useDebouncedValue(search.trim(), () => setPage(1));
 
   const list = useStorageOverview(debounced, page);
 
@@ -114,7 +107,7 @@ export function StoragePage() {
 
       <Toolbar
         search={<SearchInput value={search} placeholder={t('admin.storage.search_by_name_email_phone')} onChange={setSearch} />}
-        filters={<Button variant="secondary" type="button" onClick={() => { setSearch(''); setDebounced(''); setPage(1); }}>{t('admin.storage.clear_filters')}</Button>}
+        filters={<Button variant="secondary" type="button" onClick={() => { setSearch(''); settleSearch(''); setPage(1); }}>{t('admin.storage.clear_filters')}</Button>}
       />
 
       {listFailed ? (

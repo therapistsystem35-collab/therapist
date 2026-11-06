@@ -219,10 +219,10 @@ it('creates a template and reopens the same questions', function (): void {
             'grid_input' => ['type' => 'number', 'min' => 0, 'max' => 100, 'suffix' => null],
         ]],
     ])->assertCreated()
-        ->assertJsonPath('data.message', 'Draft saved.')
-        ->assertJsonPath('data.template.newTemplate_name', 'Ankle Check');
+        ->assertJsonPath('data.newTemplate_name', 'Ankle Check')
+        ->assertJsonMissingPath('data.message');
 
-    $id = (string) $saved->json('data.template.id');
+    $id = (string) $saved->json('data.id');
     $this->getJson('/api/physio/templates/editor?template_id='.rawurlencode($id))
         ->assertOk()
         ->assertJsonPath('data.newTemplate_fields.0.label', 'Pain today');

@@ -75,9 +75,6 @@ final class PhysioTemplateEditorController
             SaveCustomTemplateRules::messages(),
         );
 
-        $previous = $existing?->status instanceof TemplatePublicationStatus
-            ? $existing->status->value
-            : TemplatePublicationStatus::Draft->value;
         $fields = $this->templates->normalizeCustomTemplateFields($request->input('newTemplate_fields', []));
         $description = $this->blank($validated['newTemplate_desc'] ?? null);
 
@@ -112,10 +109,9 @@ final class PhysioTemplateEditorController
             abort(422, $message !== '' ? $message : 'Template could not be saved.');
         }
 
-        return (new TemplateEditorResource(
-            $this->editor->draft($template, $userId),
-            $this->editor->savedMessage($status, $previous),
-        ))->response()->setStatusCode($existing === null ? 201 : 200);
+        return (new TemplateEditorResource($this->editor->draft($template, $userId)))
+            ->response()
+            ->setStatusCode($existing === null ? 201 : 200);
     }
 
     private function therapistId(Request $request): int

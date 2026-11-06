@@ -4,6 +4,7 @@ import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
+import type { Updated } from '../types';
 
 /**
  * Physio form templates: the library and its one menu action (/api/physio/templates*;
@@ -123,7 +124,7 @@ export function usePhysioTemplates() {
 export function useTemplateLibraryAction() {
   return useApiMutation({
     mutationFn: async (template: PhysioTemplateCard) =>
-      (await api.post<{ data: { message: string } }>(`${BASE}/${encodeURIComponent(template.id)}/action`)).data,
+      (await api.post<Updated>(`${BASE}/${encodeURIComponent(template.id)}/action`)).data,
     invalidates: refreshArea,
     success: (template) => (template.action === 'Delete'
       ? t('physio.practice_toasts.template_deleted')
@@ -161,11 +162,11 @@ export function useSaveTemplateEditor() {
 
   return useApiMutation({
     mutationFn: async ({ source, publication, fields }: { source: TemplateEditor; publication: TemplatePublication; fields: TemplateEditorFields }) => {
-      const saved = (await api.post<{ data: { message: string; template: TemplateEditor } }>(`${BASE}/editor`, {
+      const saved = (await api.post<{ data: TemplateEditor }>(`${BASE}/editor`, {
         template_id: source.id,
         publication,
         ...fields,
-      })).data.data.template;
+      })).data.data;
       queryClient.setQueryData(queryKeys.physio.templateEditor(saved.id ?? ''), saved);
       return saved;
     },

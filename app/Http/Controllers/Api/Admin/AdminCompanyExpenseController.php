@@ -20,7 +20,6 @@ use App\Domains\CompanyExpenses\Repositories\CompanyExpenseRepository;
 use App\Domains\CompanyExpenses\Repositories\ExpenseCategoryRepository;
 use App\Domains\CompanyExpenses\Requests\CompanyExpenseRules;
 use App\Domains\CompanyExpenses\Support\CompanyExpenseDateWindow;
-use App\Domains\CompanyExpenses\Support\ExpenseCategoryId;
 use App\Http\Resources\Admin\CompanyExpenses\CompanyExpenseListResource;
 use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\NumberedPageMeta;
@@ -181,7 +180,7 @@ final class AdminCompanyExpenseController extends Controller
         $description = trim((string) ($validated['description'] ?? ''));
 
         return new CompanyExpenseData(
-            expenseCategoryId: (int) ExpenseCategoryId::tryDecode((string) $validated['expense_category_id']),
+            expenseCategoryId: (int) EncryptedId::tryDecode((string) $validated['expense_category_id']),
             payee: trim((string) $validated['payee']),
             description: $description === '' ? null : $description,
             amount: (float) $validated['amount'],
@@ -223,7 +222,7 @@ final class AdminCompanyExpenseController extends Controller
             return null;
         }
 
-        return ExpenseCategoryId::tryDecode($value) ?? throw ValidationException::withMessages([
+        return EncryptedId::tryDecode($value) ?? throw ValidationException::withMessages([
             'category' => 'Please select a valid category.',
         ]);
     }

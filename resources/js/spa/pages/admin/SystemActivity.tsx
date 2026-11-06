@@ -35,6 +35,7 @@ import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/custo
 import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Combobox } from '@/components/common/Combobox';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
 
 const DATE_PRESETS: Option[] = [
@@ -57,7 +58,6 @@ export function SystemActivityPage() {
 
   const feedRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState('');
-  const [debounced, setDebounced] = useState('');
   const [panel, setPanel] = useState('all');
   const [action, setAction] = useState('all');
   const [actor, setActor] = useState('all');
@@ -76,19 +76,7 @@ export function SystemActivityPage() {
     setCursor(null);
     setOffset(0);
   };
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const next = search.trim();
-      setDebounced((current) => {
-        if (current !== next) {
-          resetCursor();
-        }
-        return next;
-      });
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
+  const [debounced, settleSearch] = useDebouncedValue(search.trim(), resetCursor);
 
   useEffect(() => {
     const close = (event: MouseEvent) => {
@@ -174,7 +162,7 @@ export function SystemActivityPage() {
 
   const clearFilters = () => {
     setSearch('');
-    setDebounced('');
+    settleSearch('');
     setPanel('all');
     setAction('all');
     setActor('all');

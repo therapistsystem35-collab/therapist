@@ -272,7 +272,7 @@ export function useRememberCalendarView() {
 /** Resets the no-shows of a request's phone number (PhysioBookingStrikesController). */
 export function useResetRequestStrikes() {
   return useApiMutation({
-    mutationFn: async (id: string) => (await api.post<{ data: { removed: number; message: string } }>(`${requestUrl(id)}/reset-strikes`)).data,
+    mutationFn: async (id: string) => (await api.post<{ data: { removed: number } }>(`${requestUrl(id)}/reset-strikes`)).data,
     invalidates: refreshArea,
     success: t('physio.appointments_page.toasts.no_shows_reset'),
     failure: t('physio.appointments_page.toasts.could_not_reset_no_shows'),
@@ -283,7 +283,7 @@ export function useResetRequestStrikes() {
 export function useAcceptBookingRequest() {
   return useApiMutation({
     mutationFn: async ({ id, ...fields }: { id: string; choice: string; full_name: string }) =>
-      (await api.post<{ data: { result: string; message: string } }>(`${requestUrl(id)}/accept`, fields)).data,
+      (await api.post<{ data: { result: string } }>(`${requestUrl(id)}/accept`, fields)).data,
     invalidates: refreshArea,
     success: t('physio.appointments_page.toasts.request_accepted'),
     failure: t('physio.appointments_page.toasts.could_not_accept'),

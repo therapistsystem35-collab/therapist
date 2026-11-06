@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { TriangleAlertIcon } from '@/components/common/icons';
 import { SearchInput } from '@/components/common/SearchInput';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -14,30 +14,18 @@ import { Pagination } from '@/components/common/Pagination';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { useClearSystemErrors, useDeleteSystemError, useSystemErrors, type SystemErrorRow as ErrorRow } from '../../lib/api/admin/system';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
 
 export function SystemErrorsPage() {
   usePageMeta({ title: t('admin.system_errors.system_errors'), breadcrumbs: [{ url: null, label: t('admin.system_errors.system_errors') }] });
 
   const [search, setSearch] = useState('');
-  const [debounced, setDebounced] = useState('');
   const [page, setPage] = useState(1);
+  const [debounced] = useDebouncedValue(search.trim(), () => setPage(1));
   const [viewing, setViewing] = useState<ErrorRow | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ErrorRow | null>(null);
   const [clearOpen, setClearOpen] = useState(false);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const next = search.trim();
-      setDebounced((current) => {
-        if (current !== next) {
-          setPage(1);
-        }
-        return next;
-      });
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
 
   const list = useSystemErrors({ search: debounced, page });
 

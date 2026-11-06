@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -35,6 +35,7 @@ import {
   type PhysioExerciseUsageRow,
 } from '@/lib/api/physio/exercises';
 import type { ExercisePanel } from '@/lib/api/shared/exercises';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { t } from '@/lib/i18n/t';
 import { usePageMeta } from '@/lib/shell/pageMeta';
@@ -65,7 +66,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
   const [search, setSearch] = useState('');
-  const [debounced, setDebounced] = useState('');
+  const [debounced] = useDebouncedValue(search);
   const [therapist, setTherapist] = useState('');
   const [patientId, setPatientId] = useState('');
   const [injuryId, setInjuryId] = useState('');
@@ -73,11 +74,6 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(search), 200);
-    return () => window.clearTimeout(timer);
-  }, [search]);
 
   const adminDetail = useAdminExercise(id, admin);
   const physioDetail = usePhysioExercise(id, !admin);

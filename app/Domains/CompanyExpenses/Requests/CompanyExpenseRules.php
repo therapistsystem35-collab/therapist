@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\CompanyExpenses\Requests;
 
-use App\Domains\CompanyExpenses\Support\ExpenseCategoryId;
+use App\Core\Support\EncryptedId;
 use Closure;
 
 /**
@@ -20,7 +20,7 @@ final class CompanyExpenseRules
     {
         return [
             'expense_category_id' => ['required', 'string', static function (string $attribute, mixed $value, Closure $fail) use ($categoryIds): void {
-                $id = is_string($value) ? ExpenseCategoryId::tryDecode($value) : null;
+                $id = is_string($value) ? EncryptedId::tryDecode($value) : null;
 
                 if ($id === null || ! in_array($id, $categoryIds, true)) {
                     $fail('Please select a valid category.');

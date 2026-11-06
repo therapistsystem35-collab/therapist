@@ -33,7 +33,7 @@ const axisGrid = { display: false };
 const yAxis = {
   beginAtZero: true,
   border: { display: false },
-  grid: { color: 'rgba(0,0,0,0.06)', drawTicks: false },
+  grid: { drawTicks: false },
   ticks: { padding: 6 },
 };
 const xAxis = { grid: axisGrid, border: { display: false } };

@@ -483,7 +483,7 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 - Full Pest in parallel, Unit and Feature: 5097 passed, 0 failed, including `tests/Feature/Mail` and `tests/Feature/Site`.
 - Real-renderer group: 77 passed. `generated/tokens.json` carries the new values, so mail now inlines the new success colour.
 - **Not done:** the human review. Nobody has looked at the new colours rendered (rule 10). Please check badges, alerts, stat-card tones and destructive buttons in Admin, Physio colored, white and dark, and Patient light and dark, plus one email with a success colour.
-- **Known limit, not fixed:** charts read their colours once with `getComputedStyle`, so a chart that is already drawn keeps the old theme's colours until it redraws (reload or navigate).
+- **Charts follow a live theme switch.** At first, a chart that was already drawn kept the old theme's colours until a reload. Fixed in a follow-up: the new `lib/theme/useDocumentTheme` watches `html[data-theme]`, `ChartJs` rebuilds on a switch and takes its default axis text and grid colours from `--chart-tick` and `--chart-grid`, and the Patient case pain chart re-reads its colours on the same switch. The Physio y-axis no longer hardcodes a black grid line. `SidebarBrandHeader` uses the same hook instead of its own copy. Test: `canvas/charts/ChartJs.test.tsx`.
 
 ### Phase 3 — Upgrade existing kit components
 

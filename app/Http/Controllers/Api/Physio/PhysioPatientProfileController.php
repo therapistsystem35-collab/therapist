@@ -105,11 +105,7 @@ final class PhysioPatientProfileController
 
         $this->patients->forgetFindForTherapistMemo((int) $record->id, (int) auth()->id());
 
-        return MutationResultResource::of([
-            'message' => $enabled
-                ? 'Appointment reminders are back on for upcoming appointments.'
-                : 'Appointment reminders are off. Scheduled reminders were cancelled.',
-        ]);
+        return MutationResultResource::updated();
     }
 
     /**
@@ -131,7 +127,7 @@ final class PhysioPatientProfileController
             throw ValidationException::withMessages(['reasons' => $reasons !== [] ? $reasons : [$exception->getMessage()]]);
         }
 
-        return MutationResultResource::of(['message' => 'Patient removed from your list.']);
+        return MutationResultResource::deleted();
     }
 
     public function sendActivation(string $patient): JsonResponse
@@ -162,10 +158,7 @@ final class PhysioPatientProfileController
             throw ValidationException::withMessages(['activation' => 'This patient has already logged in.']);
         }
 
-        return MutationResultResource::of([
-            'message' => 'Activation link sent',
-            'detail' => 'The patient will receive a WhatsApp message with a link to set their password.',
-        ]);
+        return MutationResultResource::of(['sent' => true]);
     }
 
     public function storeCase(Request $request, string $patient): JsonResponse
@@ -190,10 +183,7 @@ final class PhysioPatientProfileController
             status: 'active',
         ));
 
-        return MutationResultResource::of([
-            'id' => EncryptedId::encode((int) $case->id),
-            'message' => 'Case created',
-        ], 201);
+        return MutationResultResource::created((int) $case->id);
     }
 
     public function updateCase(Request $request, string $patient, string $case): JsonResponse
@@ -223,7 +213,7 @@ final class PhysioPatientProfileController
             dischargeSummary: $this->blank($form['discharge_summary'] ?? null),
         ));
 
-        return MutationResultResource::of(['message' => 'Case updated']);
+        return MutationResultResource::updated();
     }
 
     public function documents(string $patient): JsonResponse
@@ -277,12 +267,7 @@ final class PhysioPatientProfileController
             throw ValidationException::withMessages(['files' => $exception->getMessage()]);
         }
 
-        $label = $case === null ? 'General' : 'the case';
-
-        return MutationResultResource::of([
-            'saved' => $saved,
-            'message' => $saved === 1 ? '1 file added to '.$label : $saved.' files added to '.$label,
-        ]);
+        return MutationResultResource::of(['saved' => $saved]);
     }
 
     public function documentUrl(string $patient, string $kind, string $document): JsonResponse
