@@ -24,7 +24,6 @@ import { SettingsSection } from '@/components/common/SettingsSection';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Timeline } from '@/components/common/Timeline';
 import { Toolbar } from '@/components/common/layout/Toolbar';
-import { UploadZone } from '@/components/common/UploadZone';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
@@ -40,7 +39,7 @@ const ROWS = [
 ];
 
 /**
- * Living examples of the Stage 2b components.
+ * Living examples of the kit's page components.
  * A page passes only the props named on each component.
  */
 export function StageTwoKit() {
@@ -52,7 +51,6 @@ export function StageTwoKit() {
   const [page, setPage] = useState(1);
   const [picked, setPicked] = useState('Nour Haddad');
   const [drawer, setDrawer] = useState(false);
-  const [progress, setProgress] = useState<number | undefined>(undefined);
   const [files, setFiles] = useState([
     { id: 'report', name: 'Intake report.pdf', meta: t('dev.stage_two_kit.1_2_mb'), href: '#' },
   ]);
@@ -158,7 +156,6 @@ export function StageTwoKit() {
       </List>
 
       <FileList files={files.map((file) => ({ ...file, onRemove: () => setFiles((current) => current.filter((item) => item.id !== file.id)) }))} />
-      <UploadZone accept="application/pdf,image/*" progress={progress} onUpload={() => setProgress(40)} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <PricingCard

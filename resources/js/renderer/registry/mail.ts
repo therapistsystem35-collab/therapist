@@ -7,7 +7,7 @@ import { AccountLockedMail, ResetCodeMail, accountLockedFixture, accountLockedSc
 import { mailTranslator } from '@mail/translate';
 import { defineEntry, type Registry } from './types';
 
-/** Track E: React Email templates. Every entry needs `subject`; a Mailable's envelope subject wins. */
+/** React Email templates. Every entry needs `subject`; a Mailable's envelope subject wins. */
 export const registry: Registry = {
     'booking-therapist': defineEntry({
         component: BookingTherapistMail,

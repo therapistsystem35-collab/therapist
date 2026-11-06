@@ -166,7 +166,7 @@ test('only ui/sonner and the lib/toast facade import sonner, and next-themes sta
         ->and($dependencies)->not->toContain('cn');
 });
 
-test('the page-owned popover parts stay deleted and InfoTip is a Popover', function (): void {
+test('the page-owned popover parts stay deleted', function (): void {
     $spa = dirname(__DIR__, 3).'/resources/js/spa/';
     $hits = [];
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($spa, FilesystemIterator::SKIP_DOTS));
@@ -184,6 +184,5 @@ test('the page-owned popover parts stay deleted and InfoTip is a Popover', funct
 
     sort($hits);
 
-    expect($hits)->toBe([])
-        ->and(overlayPrimitiveSource('InfoTip.tsx'))->toContain("from './Popover'");
+    expect($hits)->toBe([]);
 });

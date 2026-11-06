@@ -13,7 +13,7 @@ export function escapeHtml(text: string): string {
 }
 
 /**
- * Page margins for a report, and its one-line footer on every page (the Blade reports' fixed `div.footer`),
+ * Page margins for a report, and its one-line footer on every page,
  * drawn by Chromium in the bottom margin so it never covers the content. `pageOf` is the
  * "Page {page} of {pages}" pattern, already translated.
  */

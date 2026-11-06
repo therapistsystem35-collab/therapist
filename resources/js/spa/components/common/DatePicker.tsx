@@ -38,7 +38,7 @@ export interface DatePickerProps {
 }
 
 /**
- * Date field on shadcn's Calendar in a Popover (Q4). Month and year dropdowns, because some
+ * Date field on shadcn's Calendar in a Popover. Month and year dropdowns, because some
  * dates are decades back (date of birth). Optional fields get a Clear button.
  */
 export function DatePicker({

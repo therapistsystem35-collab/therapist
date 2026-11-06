@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from 'react';
 const LTR_SPAN = /<span dir="ltr">([\s\S]*?)<\/span>/g;
 
 /**
- * A translation line that the Blade pages printed raw ({!! !!}). The only markup in
+ * A translation line with inline markup. The only markup in
  * lang/{en,ar}/marketing.php is `<span dir="ltr">…</span>` (TheraLink and the email inside
  * Arabic copy), so that one pattern becomes an element and everything else stays text.
  */

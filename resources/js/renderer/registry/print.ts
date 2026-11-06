@@ -9,7 +9,7 @@ import { PatientRecord, patientRecordFixture, patientRecordSchema } from '@print
 import { PatientSessionReport, patientSessionReportFixture, patientSessionReportSchema } from '@print/PatientSessionReport';
 import { defineEntry, type Registry } from './types';
 
-/** Track F: PDF templates. The name is the export's (tests/Fixtures/pdf/{name}.json). */
+/** PDF templates. The name is the export's (tests/Fixtures/pdf/{name}.json). */
 export const registry: Registry = {
     'income-statement-report': defineEntry({
         component: IncomeStatementReport,

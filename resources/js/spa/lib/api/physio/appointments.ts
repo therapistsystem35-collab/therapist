@@ -1,0 +1,320 @@
+import type { EventInput } from '@fullcalendar/core';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { t } from '../../i18n/t';
+import { api } from '../client';
+import { useApiMutation } from '../mutation';
+import { queryKeys } from '../queryKeys';
+import type { Created, Deleted, Option } from '../types';
+
+/**
+ * Physio appointments: the calendar and its booking requests drawer (/api/physio/calendar/*,
+ * /api/physio/booking-requests/*; PhysioCalendarController, PhysioAppointmentStatusController) and one
+ * patient's visits (/api/physio/patients/{patient}/appointments; PhysioAppointmentsChainController).
+ * Resources in app/Http/Resources/Physio/Appointments. Every write refreshes the whole area.
+ *
+ * A clinic time over the booking capacity answers 422 on `confirm_capacity`; repeat the write with
+ * `confirm_capacity: true` once the therapist agrees.
+ */
+
+/** BookingFormOptionsResource: the pickers of a booking modal. */
+export type BookingFormOptions = {
+  locations: Array<{ id: string; name: string }>;
+  default_location_id: string;
+  requires_clinic_location: boolean;
+  durations: Record<string, string>;
+  types: Record<string, string>;
+};
+
+/** The detail modal of a calendar event (AppointmentDetailPayload, trimmed by CalendarFeedResource). */
+export type CalendarAppointmentDetail = {
+  id: string;
+  patientName: string;
+  dateLabel: string;
+  timeLabel: string;
+  durationMinutes: number;
+  timezoneFriendlyName: string | null;
+  timezoneMismatchNote: string | null;
+  typeLabel: string;
+  typeClass: string;
+  locationLabel: string;
+  statusLabel: string;
+  statusValue: string;
+  displayStatusValue: string;
+  canRevertToScheduled: boolean;
+  phone: string | null;
+  phoneDisplay: string | null;
+  notes: string | null;
+  remindersEnabled: boolean;
+};
+
+export type CalendarEvent = EventInput & {
+  extendedProps?: {
+    appointment_id?: string;
+    request_id?: string;
+    pending_request?: boolean;
+    detail?: CalendarAppointmentDetail;
+    duration_minutes?: number;
+  };
+};
+
+export type CalendarFeed = BookingFormOptions & {
+  events: CalendarEvent[];
+  labels: { onlineBooked: string; requestStatus: string; requestOpen: string };
+  now: string;
+  stats: { today: number; remaining_week: number; missed_week: number };
+  booking_enabled: boolean;
+};
+
+export type CalendarFilters = { status: string; location: string; source: string; patient: string; guest: string };
+
+export type CalendarView = 'day' | 'week' | 'month';
+
+export type CalendarSearchHit = { key: string; kind: 'patient' | 'guest'; id: string; name: string; phone: string | null };
+
+export type BookingRequestChoice = { value: string; label: string; hint: string; needsName: boolean; needsRelationship: boolean };
+
+export type BookingRequestRow = {
+  id: string;
+  name: string;
+  typeLabel: string;
+  dateLabel: string;
+  timeLabel: string;
+  durationLabel: string;
+  locationName: string;
+  phone: string;
+  conflictText: string | null;
+  strikes: number;
+  strikesLabel: string;
+  canAccept: boolean;
+  needsChoice: boolean;
+  timeLeft: string;
+  accept: { lead: string; choices: BookingRequestChoice[]; name: string };
+};
+
+export type BookingRequestSheet = { rows: BookingRequestRow[]; reasons: Option[] };
+
+/** The calendar booking modal; the field names are the 422 keys. */
+export type CalendarBookingFields = {
+  newDate: string;
+  newTimeHour: string;
+  newTimeMinute: string;
+  newTimePeriod: 'AM' | 'PM';
+  newDuration: string;
+  newType: string;
+  newLocationType: 'clinic' | 'private';
+  newTherapistLocationId: string;
+  newNotes: string;
+  selectedPatientId: string;
+  newPatient: string;
+};
+
+export type AppointmentStatusChoice = 'completed' | 'missed' | 'cancelled' | 'scheduled';
+
+/** PatientAppointmentsResource: the detail modal of one visit. */
+export type PatientAppointmentDetail = {
+  patient_name: string;
+  date_label: string;
+  time_label: string;
+  duration_minutes: number;
+  timezone_name: string | null;
+  timezone_note: string | null;
+  type_label: string;
+  type_class: string;
+  location_label: string;
+  is_private: boolean;
+  status_label: string;
+  status_value: string;
+  is_online: boolean;
+  phone: string | null;
+  phone_display: string | null;
+  notes: string | null;
+  reminders_enabled: boolean;
+};
+
+export type PatientAppointment = {
+  id: string;
+  date: string;
+  date_label: string;
+  time_label: string | null;
+  status_value: string;
+  status_label: string;
+  type_label: string;
+  type_class: string;
+  duration: number;
+  location_label: string;
+  is_private: boolean;
+  injury_title: string | null;
+  notes: string | null;
+  is_today: boolean;
+  is_upcoming: boolean;
+  is_past: boolean;
+  detail: PatientAppointmentDetail;
+};
+
+export type PatientAppointments = BookingFormOptions & {
+  patient_id: string;
+  name: string;
+  file_no: string | null;
+  initials: string;
+  reminders_enabled: boolean;
+  today: string;
+  seed: { year: number; month: number };
+  /** Visits per `yyyy-MM-dd`. */
+  counts: Record<string, number>;
+  appointments: PatientAppointment[];
+};
+
+/** The patient chain booking modal; the field names are the 422 keys. */
+export type PatientBookingFields = {
+  bookingDate: string;
+  bookingTimeHour: string;
+  bookingTimeMinute: string;
+  bookingTimePeriod: 'AM' | 'PM';
+  bookingDuration: string;
+  bookingType: string;
+  bookingLocationType: 'clinic' | 'private';
+  bookingTherapistLocationId: string;
+  bookingNotes: string;
+};
+
+type Saved = { data: { saved: true } };
+
+const CALENDAR = '/physio/calendar';
+const REQUESTS = '/physio/booking-requests';
+const appointmentUrl = (id: string) => `${CALENDAR}/appointments/${encodeURIComponent(id)}`;
+const requestUrl = (id: string) => `${REQUESTS}/${encodeURIComponent(id)}`;
+const patientUrl = (patientId: string) => `/physio/patients/${encodeURIComponent(patientId)}/appointments`;
+const refreshArea = [queryKeys.physio.appointmentsRoot] as const;
+
+/**
+ * One visible range of the calendar. FullCalendar owns the event cache and asks again on every
+ * navigation, filter change and `refetchEvents()`, so this is a plain request, not a query.
+ */
+export async function fetchCalendarFeed(range: { start: string; end: string }, filters: CalendarFilters): Promise<CalendarFeed> {
+  return (await api.get<{ data: CalendarFeed }>(CALENDAR, { params: { ...range, ...filters } })).data.data;
+}
+
+export function useCalendarPatientSearch(term: string) {
+  return useQuery({
+    queryKey: queryKeys.physio.calendarPatients(term),
+    enabled: term.trim().length >= 2,
+    queryFn: async () => (await api.get<{ data: { results: CalendarSearchHit[] } }>(`${CALENDAR}/patients`, { params: { q: term } })).data.data.results,
+  });
+}
+
+export function useBookingRequests(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.physio.bookingRequests,
+    enabled,
+    queryFn: async () => (await api.get<{ data: BookingRequestSheet }>(REQUESTS)).data.data,
+  });
+}
+
+export function usePatientAppointments(patientId: string) {
+  return useQuery({
+    queryKey: queryKeys.physio.patientAppointments(patientId),
+    enabled: patientId !== '',
+    queryFn: async () => (await api.get<{ data: PatientAppointments }>(patientUrl(patientId))).data.data,
+  });
+}
+
+export function useCreateCalendarAppointment() {
+  return useApiMutation({
+    mutationFn: async (fields: CalendarBookingFields & { confirm_capacity: boolean }) => (await api.post<Saved>(`${CALENDAR}/appointments`, fields)).data,
+    invalidates: refreshArea,
+    success: t('physio.appointments_page.toasts.appointment_saved'),
+    failure: t('physio.appointments_page.toasts.could_not_save'),
+    form: true,
+  });
+}
+
+/** Drag or resize; `duration` stays null on a drag. */
+export function useMoveCalendarAppointment() {
+  return useApiMutation({
+    mutationFn: async ({ id, ...fields }: { id: string; date: string; time: string; duration: number | null; confirm_capacity: boolean }) =>
+      (await api.post<Saved>(`${appointmentUrl(id)}/move`, fields)).data,
+    invalidates: refreshArea,
+    success: t('physio.appointments_page.toasts.appointment_moved'),
+    failure: t('physio.appointments_page.toasts.could_not_move'),
+    form: true,
+  });
+}
+
+export function useDeleteCalendarAppointment() {
+  return useApiMutation({
+    mutationFn: async (id: string) => (await api.delete<Deleted>(appointmentUrl(id))).data,
+    invalidates: refreshArea,
+    success: t('physio.appointments_page.toasts.appointment_deleted'),
+    failure: t('physio.appointments_page.toasts.could_not_delete'),
+  });
+}
+
+export function useSetAppointmentStatus() {
+  return useApiMutation({
+    mutationFn: async ({ id, status }: { id: string; status: AppointmentStatusChoice }) => (await api.post<Saved>(`${appointmentUrl(id)}/status`, { status })).data,
+    invalidates: refreshArea,
+    success: ({ status }) => t(`physio.appointment_status.done_${status}`),
+    failure: t('physio.appointments_page.toasts.could_not_update_status'),
+  });
+}
+
+/**
+ * Remembers the day / week / month choice for the next visit. A preference, not an edit: no toast
+ * either way, and nothing to refresh.
+ */
+export function useRememberCalendarView() {
+  return useMutation({
+    mutationFn: async (view: CalendarView) => (await api.post<Saved>(`${CALENDAR}/view`, { view })).data,
+    onError: () => undefined,
+  });
+}
+
+/** Resets the no-shows of a request's phone number (PhysioBookingStrikesController). */
+export function useResetRequestStrikes() {
+  return useApiMutation({
+    mutationFn: async (id: string) => (await api.post<{ removed: number; message: string }>(`${requestUrl(id)}/reset-strikes`)).data,
+    invalidates: refreshArea,
+    success: t('physio.appointments_page.toasts.no_shows_reset'),
+    failure: t('physio.appointments_page.toasts.could_not_reset_no_shows'),
+  });
+}
+
+/** A request that cannot be accepted (handled, expired, slot full, …) fails with the reason on `request`. */
+export function useAcceptBookingRequest() {
+  return useApiMutation({
+    mutationFn: async ({ id, ...fields }: { id: string; choice: string; full_name: string }) =>
+      (await api.post<{ data: { result: string; message: string } }>(`${requestUrl(id)}/accept`, fields)).data,
+    invalidates: refreshArea,
+    success: t('physio.appointments_page.toasts.request_accepted'),
+    failure: t('physio.appointments_page.toasts.could_not_accept'),
+  });
+}
+
+export function useRejectBookingRequests() {
+  return useApiMutation({
+    mutationFn: async (fields: { ids: string[]; reason: string; text: string }) =>
+      (await api.post<{ data: { rejected: number; skipped: number; expired: number } }>(`${REQUESTS}/reject`, fields)).data,
+    invalidates: refreshArea,
+    success: t('physio.appointments_page.toasts.request_rejected'),
+    failure: t('physio.appointments_page.toasts.could_not_reject'),
+  });
+}
+
+export function useBookPatientAppointment(patientId: string) {
+  return useApiMutation({
+    mutationFn: async (fields: PatientBookingFields) => (await api.post<Created>(patientUrl(patientId), fields)).data,
+    invalidates: refreshArea,
+    success: t('physio.appointments_page.toasts.appointment_saved'),
+    failure: t('physio.appointments_page.toasts.could_not_save'),
+    form: true,
+  });
+}
+
+export function useDeletePatientAppointment(patientId: string) {
+  return useApiMutation({
+    mutationFn: async (id: string) => (await api.delete<Deleted>(`${patientUrl(patientId)}/${encodeURIComponent(id)}`)).data,
+    invalidates: refreshArea,
+    success: t('physio.appointments_page.toasts.appointment_deleted'),
+    failure: t('physio.appointments_page.toasts.could_not_delete'),
+  });
+}

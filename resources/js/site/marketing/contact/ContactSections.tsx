@@ -239,7 +239,7 @@ export function ContactForm({ form }: { form: Form }) {
 }
 
 function Row({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-2 gap-3 max-[640px]:grid-cols-1">{children}</div>;
+  return <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">{children}</div>;
 }
 
 function InfoBlock({ icon, title, children }: { icon: Parameters<typeof Icon>[0]['icon']; title: string; children: ReactNode }) {
@@ -263,8 +263,8 @@ export function ContactAside({ email }: { email: string }) {
   return (
     <aside aria-labelledby="contact-details-heading" className={`${PANEL} sticky top-20 flex flex-col px-[1.15rem] py-[1.1rem] max-[900px]:static`}>
       <div className="mb-[0.35rem]">
-        <p className="m-0 mb-2 text-[0.6875rem] font-extrabold uppercase leading-[1.3] tracking-[0.14em] text-primary">{t('marketing.contact.aside_eyebrow')}</p>
-        <h2 id="contact-details-heading" className="m-0 text-[1.05rem] font-bold leading-[1.25] tracking-[-0.02em] text-primary">{t('marketing.contact.aside_heading')}</h2>
+        <p className="m-0 mb-2 text-caption font-extrabold uppercase leading-[1.3] tracking-[0.14em] text-primary">{t('marketing.contact.aside_eyebrow')}</p>
+        <h2 id="contact-details-heading" className="m-0 text-[1.05rem] font-bold leading-tight tracking-[-0.02em] text-primary">{t('marketing.contact.aside_heading')}</h2>
       </div>
       <InfoBlock icon={MailIcon} title={t('marketing.contact.aside_email_title')}>
         <a href={`mailto:${email}`} className="text-control font-semibold text-primary"><span dir="ltr">{email}</span></a>
@@ -284,10 +284,10 @@ export function ContactHeader() {
   const { t } = useT();
 
   return (
-    <header className="mb-6 max-w-[36rem]">
-      <p className="m-0 mb-2 text-[0.6875rem] font-extrabold uppercase leading-[1.3] tracking-[0.14em] text-primary">{t('marketing.contact.eyebrow')}</p>
+    <header className="mb-6 max-w-xl">
+      <p className="m-0 mb-2 text-caption font-extrabold uppercase leading-[1.3] tracking-[0.14em] text-primary">{t('marketing.contact.eyebrow')}</p>
       <h1 id="contact-form-heading" className="m-0 text-balance text-[clamp(1.5rem,3vw,1.875rem)] font-bold leading-[1.2] tracking-[-0.03em] text-primary">{t('marketing.contact.page_title')}</h1>
-      <p className="mt-2 mb-0 max-w-[40ch] text-[0.9375rem] leading-[1.55] text-muted-foreground">{t('marketing.contact.header_lead')}</p>
+      <p className="mt-2 mb-0 max-w-[40ch] text-body-sm leading-[1.55] text-muted-foreground">{t('marketing.contact.header_lead')}</p>
     </header>
   );
 }

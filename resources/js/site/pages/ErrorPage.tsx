@@ -33,7 +33,7 @@ const PAGES: Record<ErrorCode, { key: string; icon: IconComponent; tone: StatusT
 };
 
 /**
- * Every HTTP error page and the maintenance page (was resources/views/errors/*.blade.php).
+ * Every HTTP error page and the maintenance page.
  * Every action is a link or a form, so the page works before (and without) JavaScript:
  * the 500/502/503 pages are prerendered with no script at all.
  */

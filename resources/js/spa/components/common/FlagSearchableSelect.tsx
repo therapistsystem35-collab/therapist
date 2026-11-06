@@ -22,7 +22,6 @@ export function FlagSearchableSelect({ options, selectedIso, onSelect, renderDia
   placeholder ??= t('kit.select');
   return (
     <SearchableSelect
-      variant="flag"
       options={options}
       valueKey="iso"
       value={selectedIso}

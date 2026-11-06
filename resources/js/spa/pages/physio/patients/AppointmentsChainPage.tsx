@@ -1,6 +1,6 @@
 import { ErrorState } from '@/components/common/ErrorState';
 import { Text } from '@/components/common/Text';
-import { isNotFound, axiosMessageOr } from '@/lib/api/errors';
+import { isNotFound } from '@/lib/api/errors';
 import { Textarea } from '@/components/common/Textarea';
 import { Select } from '@/components/common/Select';
 import { Input } from '@/components/common/Input';
@@ -13,8 +13,7 @@ import { LegendGroup } from '@/components/common/LegendGroup';
 import { MetaItem } from '@/components/common/MetaItem';
 import { Popover } from '@/components/common/Popover';
 import { Button } from '@/components/common/Button';
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Building2Icon, CalendarDaysIcon, ClockIcon, FileTextIcon, HouseIcon, Icon, InfoIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -24,8 +23,14 @@ import { Badge } from '@/components/common/Badge';
 import { Card } from '@/components/common/Card';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { EmptyState } from '@/components/common/EmptyState';
-import { api } from '../../../lib/api/client';
-import { queryKeys } from '../../../lib/api/queryKeys';
+import {
+  useBookPatientAppointment,
+  useDeletePatientAppointment,
+  usePatientAppointments,
+  type PatientAppointment,
+  type PatientBookingFields,
+} from '@/lib/api/physio/appointments';
+import { useFormModal } from '@/lib/hooks/useFormModal';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Timeline } from '@/components/common/Timeline';
@@ -34,74 +39,6 @@ import { PatientRecordNav } from './PatientRecordNav';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
-
-type AppointmentDetail = {
-  patient_name: string;
-  date_label: string;
-  time_label: string;
-  duration_minutes: number;
-  timezone_name: string | null;
-  timezone_note: string | null;
-  type_label: string;
-  type_class: string;
-  location_label: string;
-  is_private: boolean;
-  status_label: string;
-  status_value: string;
-  is_online: boolean;
-  phone: string | null;
-  phone_display: string | null;
-  notes: string | null;
-  reminders_enabled: boolean;
-};
-
-type ChainAppointment = {
-  id: string;
-  date: string;
-  date_label: string;
-  time_label: string | null;
-  status_value: string;
-  status_label: string;
-  type_label: string;
-  type_class: string;
-  duration: number;
-  location_label: string;
-  is_private: boolean;
-  injury_title: string | null;
-  notes: string | null;
-  is_today: boolean;
-  is_upcoming: boolean;
-  is_past: boolean;
-  detail: AppointmentDetail;
-};
-
-type ChainPayload = {
-  name: string;
-  file_no: string | null;
-  initials: string;
-  reminders_enabled: boolean;
-  today: string;
-  seed: { year: number; month: number };
-  counts: Record<string, number>;
-  appointments: ChainAppointment[];
-  locations: { id: string; name: string }[];
-  default_location_id: string;
-  requires_clinic_location: boolean;
-  durations: Record<string, string>;
-  types: Record<string, string>;
-};
-
-type BookingForm = {
-  bookingDate: string;
-  bookingTimeHour: string;
-  bookingTimeMinute: string;
-  bookingTimePeriod: 'AM' | 'PM';
-  bookingDuration: string;
-  bookingType: string;
-  bookingLocationType: 'clinic' | 'private';
-  bookingTherapistLocationId: string;
-  bookingNotes: string;
-};
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -130,7 +67,7 @@ function monthCells(year: number, month: number, counts: Record<string, number>,
   });
 }
 
-const blankBooking = (today: string, locationId: string): BookingForm => ({
+const blankBooking = (today: string, locationId: string): PatientBookingFields => ({
   bookingDate: today,
   bookingTimeHour: '9',
   bookingTimeMinute: '00',
@@ -153,44 +90,17 @@ export function AppointmentsChainPage(): ReactNode {
       { url: null, label: t('physio.patients_appointments_chain_page.appointments') },
     ],
   });
-  const queryClient = useQueryClient();
-  const query = useQuery({
-    queryKey: queryKeys.physio.appointments(patientId),
-    enabled: patientId !== '',
-    queryFn: async () => (await api.get<ChainPayload>(`/physio/patients/${encodeURIComponent(patientId)}/appointments`)).data,
-  });
+  const query = usePatientAppointments(patientId);
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterDate, setFilterDate] = useState<string | null>(null);
   const [cal, setCal] = useState<{ year: number; month: number } | null>(null);
-  const [bookingOpen, setBookingOpen] = useState(false);
-  const [booking, setBooking] = useState<BookingForm | null>(null);
-  const [detail, setDetail] = useState<ChainAppointment | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<ChainAppointment | null>(null);
-  const [error, setError] = useState('');
-  const save = useMutation({
-    mutationFn: async (form: BookingForm) => (
-      await api.post<ChainPayload>(`/physio/patients/${encodeURIComponent(patientId)}/appointments`, form)
-    ).data,
-    onSuccess: async (payload) => {
-      setBookingOpen(false);
-      setError('');
-      queryClient.setQueryData(queryKeys.physio.appointments(patientId), payload);
-    },
-    onError: (reason: unknown) => setError(axiosMessageOr(reason, t('kit.request_failed.save'))),
+  const [detail, setDetail] = useState<PatientAppointment | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PatientAppointment | null>(null);
+  const booking = useFormModal(useBookPatientAppointment(patientId), {
+    empty: () => blankBooking('', ''),
+    variables: (fields) => fields,
   });
-
-  const remove = useMutation({
-    mutationFn: async (id: string) => (
-      await api.delete<ChainPayload>(`/physio/patients/${encodeURIComponent(patientId)}/appointments/${encodeURIComponent(id)}`)
-    ).data,
-    onSuccess: async (payload) => {
-      setPendingDelete(null);
-      setDetail(null);
-      setError('');
-      queryClient.setQueryData(queryKeys.physio.appointments(patientId), payload);
-    },
-    onError: (reason: unknown) => setError(axiosMessageOr(reason, t('kit.request_failed.save'))),
-  });
+  const remove = useDeletePatientAppointment(patientId);
 
   if (patientId === '') {
     return (
@@ -225,7 +135,8 @@ export function AppointmentsChainPage(): ReactNode {
     ? 'Filter by date'
     : new Date(`${filterDate}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   const filteredCount = filterDate === null ? 0 : (data.counts[filterDate] ?? 0);
-  const form = booking ?? blankBooking(data.today, data.default_location_id);
+  const form = booking.fields;
+  const errors = booking.errors;
 
   const shiftMonth = (step: number): void => {
     const next = new Date(year, month - 1 + step, 1);
@@ -233,14 +144,7 @@ export function AppointmentsChainPage(): ReactNode {
   };
 
   const openBooking = (): void => {
-    setError('');
-    setBooking(blankBooking(data.today, data.default_location_id));
-    setBookingOpen(true);
-  };
-
-  const submitBooking = (event: FormEvent): void => {
-    event.preventDefault();
-    save.mutate(form);
+    booking.openWith(blankBooking(data.today, data.default_location_id));
   };
 
   const statusTone = (value: string): 'neutral' | 'success' | 'warning' | 'danger' => {
@@ -334,8 +238,6 @@ export function AppointmentsChainPage(): ReactNode {
           )}
         />
 
-        {error !== '' && !bookingOpen ? <Alert tone="danger">{error}</Alert> : null}
-
         {data.appointments.length === 0 ? (
           <EmptyState
             title={t('physio.patients_appointments_chain_page.no_appointments_yet')}
@@ -392,99 +294,91 @@ export function AppointmentsChainPage(): ReactNode {
           title={t('physio.patients_appointments_chain_page.new_appointment')}
           subtitle={t('physio.patients_appointments_chain_page.schedule_a_session_for_this_patient')}
           dialogId="patient-booking-appointment"
-          open={bookingOpen}
-          locked={save.isPending}
-          onClose={() => setBookingOpen(false)}
           size="wide"
+          submitLabel={t('physio.patients_appointments_chain_page.save_appointment')}
+          cancelLabel={t('physio.patients_appointments_chain_page.cancel')}
+          busyLabel={t('physio.patients_appointments_chain_page.saving')}
+          {...booking.modal}
         >
-          <form onSubmit={submitBooking}>
-            <Fieldset disabled={save.isPending}>
-              <Stack gap="4">
-                <Card title={t('physio.patients_appointments_chain_page.patient')} subtitle={t('physio.patients_appointments_chain_page.patient_is_pre_filled_for_this_visit')}>
-                  <Stack gap="3">
-                    <Cluster>
-                      <Avatar size="md" tone="primary" fallback={data.initials} />
-                      <div className="min-w-0">
-                        <Text weight="medium" truncate>{data.name}</Text>
-                        {data.file_no ? <Text tone="muted">{data.file_no}</Text> : null}
-                      </div>
-                    </Cluster>
-                    {!data.reminders_enabled ? <Alert tone="warning">{t('physio.patients_appointments_chain_page.reminders_are_off_for_this_patient')}</Alert> : null}
-                  </Stack>
-                </Card>
+          <Fieldset disabled={booking.pending}>
+            <Stack gap="4">
+              <Card title={t('physio.patients_appointments_chain_page.patient')} subtitle={t('physio.patients_appointments_chain_page.patient_is_pre_filled_for_this_visit')}>
+                <Stack gap="3">
+                  <Cluster>
+                    <Avatar size="md" tone="primary" fallback={data.initials} />
+                    <div className="min-w-0">
+                      <Text weight="medium" truncate>{data.name}</Text>
+                      {data.file_no ? <Text tone="muted">{data.file_no}</Text> : null}
+                    </div>
+                  </Cluster>
+                  {!data.reminders_enabled ? <Alert tone="warning">{t('physio.patients_appointments_chain_page.reminders_are_off_for_this_patient')}</Alert> : null}
+                </Stack>
+              </Card>
 
-                <Grid>
-                  <Field id="booking-date" label={t('physio.patients_appointments_chain_page.date')} required>
-                    <DatePicker id="booking-date" required value={form.bookingDate} onChange={(value) => setBooking({ ...form, bookingDate: value })} />
-                  </Field>
-                  <Field id="booking-time" label={t('physio.patients_appointments_chain_page.time')} required>
-                    <Cluster>
-                      <Input id="booking-time-hour" type="text" inputMode="numeric" maxLength={2} placeholder="9" required aria-label={t('physio.patients_appointments_chain_page.hour')} value={form.bookingTimeHour} onChange={(event) => setBooking({ ...form, bookingTimeHour: event.target.value })} />
-                      <span aria-hidden="true">:</span>
-                      <Input id="booking-time-minute" type="text" inputMode="numeric" maxLength={2} placeholder="00" required aria-label={t('physio.patients_appointments_chain_page.minute')} value={form.bookingTimeMinute} onChange={(event) => setBooking({ ...form, bookingTimeMinute: event.target.value })} />
-                      <div role="group" aria-label={t('physio.patients_appointments_chain_page.am_or_pm')} className="flex gap-1">
-                        {(['AM', 'PM'] as const).map((period) => (
-                          <Button
-                            key={period}
-                            variant={form.bookingTimePeriod === period ? 'primary' : 'secondary'}
-                            type="button"
-                            onClick={() => setBooking({ ...form, bookingTimePeriod: period })}
-                          >
-                            {period}
-                          </Button>
-                        ))}
-                      </div>
-                    </Cluster>
-                  </Field>
-                  <Field id="booking-dur" label={t('physio.patients_appointments_chain_page.duration')} required>
-                    <Select id="booking-dur" required value={form.bookingDuration} onChange={(event) => setBooking({ ...form, bookingDuration: event.target.value })}>
-                      {Object.entries(data.durations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                    </Select>
-                  </Field>
-                  <Field id="booking-location" label={t('physio.patients_appointments_chain_page.location')} required>
-                    <Stack gap="2">
-                      <div role="group" aria-label={t('physio.patients_appointments_chain_page.location')} className="flex flex-wrap gap-2">
-                        <Button variant={form.bookingLocationType === 'clinic' ? 'primary' : 'secondary'} type="button" onClick={() => setBooking({ ...form, bookingLocationType: 'clinic' })}>{t('physio.patients_appointments_chain_page.clinic_2')}</Button>
-                        <Button variant={form.bookingLocationType === 'private' ? 'primary' : 'secondary'} type="button" onClick={() => setBooking({ ...form, bookingLocationType: 'private', bookingTherapistLocationId: '' })}>{t('physio.patients_appointments_chain_page.private_2')}</Button>
-                      </div>
-                      {form.bookingLocationType === 'clinic' && (data.locations.length > 1 || data.requires_clinic_location) ? (
-                        <Select id="booking-location-id" aria-label={t('physio.patients_appointments_chain_page.clinic_location')} value={form.bookingTherapistLocationId} onChange={(event) => setBooking({ ...form, bookingTherapistLocationId: event.target.value })}>
-                          <option value="">{t('physio.patients_appointments_chain_page.select')}</option>
-                          {data.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
-                        </Select>
-                      ) : null}
-                    </Stack>
-                  </Field>
-                  <Field id="booking-type" label={t('physio.patients_appointments_chain_page.appointment_type')} full>
-                    <div role="radiogroup" aria-label={t('physio.patients_appointments_chain_page.appointment_type')} className="flex flex-wrap gap-2">
-                      {Object.entries(data.types).map(([value, label]) => (
+              <Grid>
+                <Field id="booking-date" label={t('physio.patients_appointments_chain_page.date')} required error={errors.bookingDate}>
+                  <DatePicker id="booking-date" required value={form.bookingDate} onChange={(value) => booking.set({ bookingDate: value })} />
+                </Field>
+                <Field id="booking-time" label={t('physio.patients_appointments_chain_page.time')} required error={errors.bookingTimeHour ?? errors.bookingTimeMinute ?? errors.bookingTimePeriod ?? errors.bookingTime}>
+                  <Cluster>
+                    <Input id="booking-time-hour" type="text" inputMode="numeric" maxLength={2} placeholder="9" required aria-label={t('physio.patients_appointments_chain_page.hour')} value={form.bookingTimeHour} onChange={(event) => booking.set({ bookingTimeHour: event.target.value })} />
+                    <span aria-hidden="true">:</span>
+                    <Input id="booking-time-minute" type="text" inputMode="numeric" maxLength={2} placeholder="00" required aria-label={t('physio.patients_appointments_chain_page.minute')} value={form.bookingTimeMinute} onChange={(event) => booking.set({ bookingTimeMinute: event.target.value })} />
+                    <div role="group" aria-label={t('physio.patients_appointments_chain_page.am_or_pm')} className="flex gap-1">
+                      {(['AM', 'PM'] as const).map((period) => (
                         <Button
-                          key={value}
-                          variant={form.bookingType === value ? 'primary' : 'secondary'}
+                          key={period}
+                          variant={form.bookingTimePeriod === period ? 'primary' : 'secondary'}
                           type="button"
-                          role="radio"
-                          aria-checked={form.bookingType === value}
-                          onClick={() => setBooking({ ...form, bookingType: value })}
+                          onClick={() => booking.set({ bookingTimePeriod: period })}
                         >
-                          {label}
+                          {period}
                         </Button>
                       ))}
                     </div>
-                  </Field>
-                  <Field id="booking-notes" label={t('physio.patients_appointments_chain_page.pre_session_notes')} full>
-                    <Textarea id="booking-notes" rows={3} maxLength={5000} placeholder={t('physio.patients_appointments_chain_page.pre_session_notes_or_reminders')} value={form.bookingNotes} onChange={(event) => setBooking({ ...form, bookingNotes: event.target.value })} />
-                  </Field>
-                </Grid>
-
-                {error !== '' ? <Alert tone="danger">{error}</Alert> : null}
-
-                <Cluster>
-                  <Button variant="secondary" type="button" disabled={save.isPending} onClick={() => setBookingOpen(false)}>{t('physio.patients_appointments_chain_page.cancel')}</Button>
-                  <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('physio.patients_appointments_chain_page.saving')}>{t('physio.patients_appointments_chain_page.save_appointment')}</Button>
-                </Cluster>
-              </Stack>
-            </Fieldset>
-          </form>
+                  </Cluster>
+                </Field>
+                <Field id="booking-dur" label={t('physio.patients_appointments_chain_page.duration')} required error={errors.bookingDuration}>
+                  <Select id="booking-dur" required value={form.bookingDuration} onChange={(event) => booking.set({ bookingDuration: event.target.value })}>
+                    {Object.entries(data.durations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </Select>
+                </Field>
+                <Field id="booking-location" label={t('physio.patients_appointments_chain_page.location')} required error={errors.bookingLocationType ?? errors.bookingTherapistLocationId}>
+                  <Stack gap="2">
+                    <div role="group" aria-label={t('physio.patients_appointments_chain_page.location')} className="flex flex-wrap gap-2">
+                      <Button variant={form.bookingLocationType === 'clinic' ? 'primary' : 'secondary'} type="button" onClick={() => booking.set({ bookingLocationType: 'clinic' })}>{t('physio.patients_appointments_chain_page.clinic_2')}</Button>
+                      <Button variant={form.bookingLocationType === 'private' ? 'primary' : 'secondary'} type="button" onClick={() => booking.set({ bookingLocationType: 'private', bookingTherapistLocationId: '' })}>{t('physio.patients_appointments_chain_page.private_2')}</Button>
+                    </div>
+                    {form.bookingLocationType === 'clinic' && (data.locations.length > 1 || data.requires_clinic_location) ? (
+                      <Select id="booking-location-id" aria-label={t('physio.patients_appointments_chain_page.clinic_location')} value={form.bookingTherapistLocationId} onChange={(event) => booking.set({ bookingTherapistLocationId: event.target.value })}>
+                        <option value="">{t('physio.patients_appointments_chain_page.select')}</option>
+                        {data.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
+                      </Select>
+                    ) : null}
+                  </Stack>
+                </Field>
+                <Field id="booking-type" label={t('physio.patients_appointments_chain_page.appointment_type')} full error={errors.bookingType}>
+                  <div role="radiogroup" aria-label={t('physio.patients_appointments_chain_page.appointment_type')} className="flex flex-wrap gap-2">
+                    {Object.entries(data.types).map(([value, label]) => (
+                      <Button
+                        key={value}
+                        variant={form.bookingType === value ? 'primary' : 'secondary'}
+                        type="button"
+                        role="radio"
+                        aria-checked={form.bookingType === value}
+                        onClick={() => booking.set({ bookingType: value })}
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                </Field>
+                <Field id="booking-notes" label={t('physio.patients_appointments_chain_page.pre_session_notes')} full error={errors.bookingNotes}>
+                  <Textarea id="booking-notes" rows={3} maxLength={5000} placeholder={t('physio.patients_appointments_chain_page.pre_session_notes_or_reminders')} value={form.bookingNotes} onChange={(event) => booking.set({ bookingNotes: event.target.value })} />
+                </Field>
+              </Grid>
+            </Stack>
+          </Fieldset>
         </FormModal>
 
         <FormModal
@@ -534,7 +428,12 @@ export function AppointmentsChainPage(): ReactNode {
           open={pendingDelete !== null}
           locked={remove.isPending}
           onClose={() => setPendingDelete(null)}
-          onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)}
+          onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id, {
+            onSuccess: () => {
+              setPendingDelete(null);
+              setDetail(null);
+            },
+          })}
           confirmLabel={t('physio.patients_appointments_chain_page.delete')}
           busy={remove.isPending}
           busyLabel={t('physio.patients_appointments_chain_page.deleting')}

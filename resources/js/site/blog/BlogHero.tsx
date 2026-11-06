@@ -12,7 +12,7 @@ export function BlogHero({ heading, description, action, query }: { heading: str
 
   return (
     <section aria-labelledby="blog-hero-heading" className="bg-hero-gradient py-section-sm text-site-on-solid">
-      <div className="mx-auto grid w-[min(100%_-_2.5rem,72rem)] gap-4">
+      <div className="mx-auto grid w-site gap-4">
         <p className="text-label font-semibold uppercase tracking-widest text-site-accent-bright">{t('blog.label')}</p>
         <h1 id="blog-hero-heading" className="text-display-sm font-extrabold tracking-tight">{heading ?? t('blog.heading')}</h1>
         <p className="max-w-2xl text-lead text-site-on-solid/85">{description}</p>

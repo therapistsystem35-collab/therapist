@@ -21,7 +21,7 @@ export interface LandingProps extends BookingProps {
   chosen: 'new' | 'returning' | null;
 }
 
-/** New or returning patient (booking/landing.blade.php). Each choice says its own next free time. */
+/** New or returning patient. Each choice says its own next free time. */
 export function LandingScreen({ payload }: { payload: BookingPayload }): ReactNode {
   const { t } = useT();
   const { submit, pending } = useBookingActions();

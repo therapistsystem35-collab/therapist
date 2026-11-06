@@ -133,7 +133,7 @@ async function handleRender(kind: RenderKind, req: IncomingMessage, res: ServerR
     deps.log.info('rendered', { kind, template, locale, ms: Date.now() - started });
 }
 
-/** The fixture props of one template, for the Laravel /_dev/mail and /_dev/print previews (S4.5). */
+/** The fixture props of one template, for the Laravel /_dev/mail and /_dev/print previews. */
 function handleFixture(path: string, req: IncomingMessage, res: ServerResponse, config: RendererConfig, deps: RendererDeps): void {
     if (req.method !== 'GET') {
         throw new HttpError(405, 'Use GET.', { allow: 'GET' });

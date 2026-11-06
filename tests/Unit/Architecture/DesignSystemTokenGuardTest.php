@@ -404,27 +404,36 @@ test('each portal sets only its primary color, and physio themes swap surfaces',
 
     $admin = (string) file_get_contents($root.'/admin.css');
     expect($admin)->toContain('[data-portal="admin"]')
-        ->and($admin)->toContain('--primary: #3e6ab3;')
+        ->and($admin)->toContain('--primary: var(--brand-admin);')
         ->and($admin)->not->toContain('--background:')
         ->and($admin)->not->toMatch($oldName);
 
     $patient = (string) file_get_contents($root.'/patient.css');
     preg_match('/\[data-portal="patient"\]\s*\{([^}]*)\}/', $patient, $patientBase);
     expect($patient)->toContain('[data-portal="patient"]')
-        ->and($patient)->toContain('--primary: #0369a1;')
+        ->and($patient)->toContain('--primary: var(--brand-patient);')
         ->and($patientBase[1] ?? '')->not->toContain('--background:')
         ->and($patient)->toContain('[data-portal="patient"][data-theme="dark"]')
-        ->and($patient)->toContain('--background: #0f172a;')
+        ->and($patient)->toContain("@import './dark-theme.css';")
         ->and($patient)->not->toMatch($oldName);
 
+    $palette = (string) file_get_contents($root.'/palette.css');
+    expect($palette)->toContain('--brand: #1a6b9e;')
+        ->and($palette)->toContain('--brand-admin: #3e6ab3;')
+        ->and($palette)->toContain('--brand-patient: #0369a1;')
+        ->and($palette)->toContain('--dark-primary-physio: #2a7ac0;')
+        ->and($palette)->toContain('--dark-page: #0f172a;');
+
+    expect((string) file_get_contents($root.'/dark-theme.css'))->toContain('--background: var(--dark-page);');
+
     $physio = (string) file_get_contents($root.'/physio.css');
-    expect($physio)->toContain('--primary: #1a6b9e;')
+    expect($physio)->toContain('--primary: var(--brand);')
         ->and($physio)->toContain('[data-theme="colored"]')
         ->and($physio)->toContain('[data-theme="white"]')
         ->and($physio)->toContain('[data-theme="dark"]')
-        ->and($physio)->toContain('--primary: #2a7ac0;')
+        ->and($physio)->toContain('--primary: var(--dark-primary-physio);')
         ->and($physio)->toContain('--background: #ffffff;')
-        ->and($physio)->toContain('--background: #0f172a;')
+        ->and($physio)->toContain("@import './dark-theme.css';")
         ->and($physio)->toContain('--border:')
         ->and($physio)->toContain('--muted-foreground:')
         ->and($physio)->not->toMatch($oldName)
@@ -484,9 +493,18 @@ function designSystemTokenValue(string $css, string $selector, string $name): ?s
         return null;
     }
 
-    return preg_match('/(?<![\w-])'.preg_quote($name, '/').':\s*(#[0-9a-fA-F]{6})\s*;/', $block[1], $value) === 1
-        ? strtolower($value[1])
-        : null;
+    if (preg_match('/(?<![\w-])'.preg_quote($name, '/').':\s*(#[0-9a-fA-F]{6}|var\(--[\w-]+\))\s*;/', $block[1], $value) !== 1) {
+        return null;
+    }
+
+    if (preg_match('/^var\((--[\w-]+)\)$/', $value[1], $reference) !== 1) {
+        return strtolower($value[1]);
+    }
+
+    // Portal sheets name a color from the one place it is spelled out.
+    $palette = (string) file_get_contents(dirname(__DIR__, 3).'/resources/js/spa/styles/palette.css');
+
+    return designSystemTokenValue($palette, ':root', $reference[1]);
 }
 
 /** WCAG 2.x contrast ratio of two #rrggbb colors. */

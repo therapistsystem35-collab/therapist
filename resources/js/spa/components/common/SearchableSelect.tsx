@@ -3,8 +3,8 @@ import { onFlagError, optionMatchesQuery } from '@/lib/phone';
 import { Combobox } from './Combobox';
 
 /**
- * Shared core of FlagSearchableSelect (variant "flag") and TimezoneSelect (variant "timezone"), on Combobox.
- * This file only picks the option key, the search rule, and how a flag, dial code, name, or timezone renders.
+ * Shared core of FlagSearchableSelect, on Combobox.
+ * This file only picks the option key, the search rule, and how a flag, dial code or name renders.
  */
 export interface SearchableOption {
   name: string;
@@ -17,7 +17,6 @@ export interface SearchableOption {
 }
 
 interface SearchableSelectProps<T extends SearchableOption> {
-  variant: 'flag' | 'timezone';
   options: T[];
   valueKey: keyof T & string;
   value: string;
@@ -34,7 +33,6 @@ function Flag({ option }: { option: SearchableOption }) {
 }
 
 export function SearchableSelect<T extends SearchableOption>({
-  variant,
   options,
   valueKey,
   value,
@@ -45,9 +43,7 @@ export function SearchableSelect<T extends SearchableOption>({
   disabled = false,
   invalid = false,
 }: SearchableSelectProps<T>) {
-  const isTimezone = variant === 'timezone';
   const getKey = useCallback((option: T) => String(option[valueKey]), [valueKey]);
-  const showFlag = (option: T) => !isTimezone || Boolean(option.flag);
 
   return (
     <Combobox
@@ -56,32 +52,22 @@ export function SearchableSelect<T extends SearchableOption>({
       value={value}
       onChange={onChange}
       matches={optionMatchesQuery}
-      isPinned={isTimezone ? undefined : (option) => Boolean(option.pinned)}
+      isPinned={(option) => Boolean(option.pinned)}
       placeholder={placeholder}
       searchPlaceholder={searchPlaceholder}
       disabled={disabled}
       invalid={invalid}
       renderValue={(option) => (
         <>
-          {showFlag(option) && <Flag option={option} />}
-          {isTimezone ? (
-            <span className="truncate">{option.label}</span>
-          ) : renderDial ? (
-            <span>{`+${option.dial ?? ''}`}</span>
-          ) : (
-            <span className="truncate">{option.name}</span>
-          )}
+          <Flag option={option} />
+          {renderDial ? <span>{`+${option.dial ?? ''}`}</span> : <span className="truncate">{option.name}</span>}
         </>
       )}
       renderOption={(option) => (
         <>
-          {showFlag(option) && <Flag option={option} />}
+          <Flag option={option} />
           <span className="min-w-0 flex-1 truncate">{option.name}</span>
-          {isTimezone ? (
-            <span className="text-label text-muted-foreground">{option.meta}</span>
-          ) : (
-            renderDial && <span className="text-label text-muted-foreground">{`+${option.dial ?? ''}`}</span>
-          )}
+          {renderDial && <span className="text-label text-muted-foreground">{`+${option.dial ?? ''}`}</span>}
         </>
       )}
     />

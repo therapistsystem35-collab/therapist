@@ -11,7 +11,7 @@ export interface MarketingHeadCopy {
 }
 
 /**
- * The head the Blade marketing pages printed: verification, theme color, title, description,
+ * The marketing page head: verification, theme color, title, description,
  * canonical, hreflang, Open Graph (with the alternate locale), Twitter, and the font preloads.
  * No robots tag (the pages are indexable by default). React 19 hoists these into <head>.
  */

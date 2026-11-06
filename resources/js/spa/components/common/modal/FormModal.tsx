@@ -18,7 +18,7 @@ import { useT } from '@/lib/i18n/I18nProvider';
  * without closing, pass `dirty` instead.
  */
 /**
- * The modal body owns the layout of what a page puts in it (before Phase 9 a Physio-only stylesheet did this):
+ * The modal body owns the layout of what a page puts in it:
  * a 1rem column; plain <form> / <fieldset> stack the same way; a plain <label> stacks its text over its control;
  * a plain <table> is a label/value sheet. Kit components carry their own classes and are not affected.
  */

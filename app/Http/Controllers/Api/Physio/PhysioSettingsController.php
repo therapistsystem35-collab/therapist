@@ -66,6 +66,7 @@ use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Support\PasswordChangeGuard;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\PhoneNumberRules;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -79,7 +80,7 @@ final class PhysioSettingsController
 {
     public function show(Request $request): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         $profile = $user->therapistProfile;
         $section = $this->sectionFromQuery($request->query('section'), $user);
 
@@ -115,7 +116,7 @@ final class PhysioSettingsController
 
     public function updateProfile(Request $request, UpdateAuthenticatedUserProfileAction $action): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         Gate::authorize('updateProfile', $user);
 
         if ($request->has('phone')) {
@@ -140,7 +141,7 @@ final class PhysioSettingsController
 
     public function updatePhoto(Request $request, UpdateTherapistPhotoAction $action): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         $request->validate([
             'photo' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ], [
@@ -158,14 +159,14 @@ final class PhysioSettingsController
 
     public function deletePhoto(RemoveTherapistPhotoAction $action): JsonResponse
     {
-        $action->execute($this->therapist());
+        $action->execute(PhysioRecords::therapist(requireActive: true));
 
         return response()->json(['data' => ['photo_url' => null]]);
     }
 
     public function updateCurrency(Request $request, UpdateTherapistCurrencyAction $action): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         $profile = $user->therapistProfile;
         abort_if($profile === null, 403);
         Gate::authorize('update', $profile);
@@ -191,7 +192,7 @@ final class PhysioSettingsController
 
     public function updateTimezone(Request $request, UpdateTherapistTimezoneAction $action): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         $profile = $user->therapistProfile;
         abort_if($profile === null, 403);
         Gate::authorize('update', $profile);
@@ -218,7 +219,7 @@ final class PhysioSettingsController
 
     public function updatePassword(Request $request, UserService $users): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         Gate::authorize('updatePassword', $user);
 
         try {
@@ -247,7 +248,7 @@ final class PhysioSettingsController
 
     public function revokeDevice(Request $request, string $device, RevokeDeviceSessionAction $action): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         $id = EncryptedId::decode($device);
 
         try {
@@ -271,7 +272,7 @@ final class PhysioSettingsController
 
     public function destroyLocation(string $location, TherapistLocationService $locations): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         $row = $this->ownedLocation($user, EncryptedId::decode($location));
         abort_if($row === null, 404);
         Gate::authorize('delete', $row);
@@ -287,7 +288,7 @@ final class PhysioSettingsController
 
     public function defaultLocation(string $location, TherapistLocationService $locations): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         $row = $this->ownedLocation($user, EncryptedId::decode($location));
         abort_if($row === null, 404);
         Gate::authorize('update', $row);
@@ -298,7 +299,7 @@ final class PhysioSettingsController
 
     public function pinFromMaps(Request $request): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         $url = trim((string) $request->input('maps_url', ''));
 
         if ($url === '' || mb_strlen($url) > 2048 || ! RateLimiter::attempt('physio-location-maps-pin:'.$user->id, 30, fn (): bool => true, 60)) {
@@ -319,7 +320,7 @@ final class PhysioSettingsController
 
     public function updateLibrary(Request $request, SetDefaultLibraryModeAction $action): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         abort_unless(ExerciseRateLimiter::attemptApi('setDefaultLibraryMode', 20), 429);
 
         $enabled = $request->boolean('enabled');
@@ -334,13 +335,13 @@ final class PhysioSettingsController
 
         return response()->json(['data' => [
             'type' => $type,
-            'rows' => $this->categoryRows((int) $this->therapist()->id, $type),
+            'rows' => $this->categoryRows((int) PhysioRecords::therapist(requireActive: true)->id, $type),
         ]]);
     }
 
     public function storeCategory(Request $request, TransactionCategoryService $categories): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         Gate::authorize('create', TransactionCategory::class);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -357,7 +358,7 @@ final class PhysioSettingsController
 
     public function updateCategory(Request $request, string $category, TransactionCategoryService $categories): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         $row = $categories->findById(EncryptedId::decode($category));
         abort_if($row === null, 404);
         Gate::authorize('update', $row);
@@ -372,7 +373,7 @@ final class PhysioSettingsController
 
     public function destroyCategory(string $category, TransactionCategoryService $categories): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         $row = $categories->findById(EncryptedId::decode($category));
         abort_if($row === null, 404);
         Gate::authorize('delete', $row);
@@ -390,7 +391,7 @@ final class PhysioSettingsController
 
     public function updateReminders(Request $request, UpdateTherapistReminderSettingsAction $action): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         abort_unless(app(FeatureAccessService::class)->hasAutomation((int) $user->id), 403);
         $profile = $user->therapistProfile;
         abort_if($profile === null, 403);
@@ -411,7 +412,7 @@ final class PhysioSettingsController
 
     public function booking(Request $request): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         $settings = app(BookingSetupService::class)->bootstrap($user);
         $links = app(BookingLinkBuilder::class);
 
@@ -444,7 +445,7 @@ final class PhysioSettingsController
         SaveLocationSettingsAction $locationsAction,
         SaveWorkingHoursAction $hoursAction,
     ): JsonResponse {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         $payload = $request->validate([
             'form' => ['required', 'array'],
             'form.enabled' => ['required', 'boolean'],
@@ -490,7 +491,7 @@ final class PhysioSettingsController
 
     public function resetBookingLink(ResetBookingLinkAction $action): JsonResponse
     {
-        $this->therapist();
+        PhysioRecords::therapist(requireActive: true);
         $settings = $action->execute();
         $links = app(BookingLinkBuilder::class);
 
@@ -502,7 +503,7 @@ final class PhysioSettingsController
 
     public function storeBookingBlock(Request $request, CreateBookingBlockAction $action): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         $data = $request->validate([
             'kind' => ['required', 'string'],
             'start_date' => ['required', 'date'],
@@ -528,7 +529,7 @@ final class PhysioSettingsController
 
     public function destroyBookingBlock(string $block, DeleteBookingBlockAction $action): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         $action->execute(EncryptedId::decode($block));
 
         return response()->json(['data' => ['blocks' => $this->bookingBlocks($user)]]);
@@ -538,7 +539,7 @@ final class PhysioSettingsController
     {
         $format = (string) $request->query('format', 'png');
         abort_unless(in_array($format, ['png', 'svg'], true), 404);
-        $settings = app(BookingSetupService::class)->bootstrap($this->therapist());
+        $settings = app(BookingSetupService::class)->bootstrap(PhysioRecords::therapist(requireActive: true));
         $url = app(BookingLinkBuilder::class)->url((string) $settings->slug);
         $body = $format === 'png' ? BookingQrCode::png($url) : BookingQrCode::svg($url);
 
@@ -671,7 +672,7 @@ final class PhysioSettingsController
 
     private function saveLocation(Request $request, TherapistLocationService $locations, ?int $locationId): JsonResponse
     {
-        $user = $this->therapist();
+        $user = PhysioRecords::therapist(requireActive: true);
         $profile = $user->therapistProfile;
         abort_if($profile === null, 403);
 
@@ -788,14 +789,6 @@ final class PhysioSettingsController
             'booking' => $booking ? 'booking' : 'profile',
             default => 'profile',
         };
-    }
-
-    private function therapist(): User
-    {
-        $user = request()->user();
-        abort_unless($user instanceof User && $user->isPhysioTherapist() && (bool) $user->is_active, 403);
-
-        return $user;
     }
 
     private function parseLbpRate(string $value): float

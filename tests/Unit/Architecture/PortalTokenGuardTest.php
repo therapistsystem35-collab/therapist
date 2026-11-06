@@ -237,7 +237,8 @@ function portalTokenDarkSidebarGaps(): array
         preg_match_all('/([^{}]*data-theme="dark"[^{}]*)\{([^{}]*)\}/', (string) file_get_contents($file), $blocks, PREG_SET_ORDER);
 
         foreach ($blocks as [, $selector, $body]) {
-            if (preg_match('/^\s*--[\w-]+\s*:/m', $body) !== 1) {
+            // A portal's own dark block only sets its accent; dark-theme.css defines the surfaces.
+            if (preg_match('/^\s*--(?:background|sidebar)\s*:/m', $body) !== 1) {
                 continue;
             }
 

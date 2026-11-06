@@ -453,10 +453,13 @@ test('submit rate limit response is identical for valid and invalid tokens when 
     $validTokenPayload = passwordResetMismatchPayload($credentials);
     exhaustPasswordResetSubmitLimit($validTokenPayload, assertPasswordErrors: false);
 
-    $validTokenThrottled = $this->from(route('password'.'.'.'reset', ['token' => $credentials['token']]))
+    // The same form for both, so any difference comes from the token and not from where it was sent.
+    $form = route('password'.'.'.'reset', ['token' => 'reset-form']);
+
+    $validTokenThrottled = $this->from($form)
         ->post(route('password'.'.'.'update'), $validTokenPayload);
 
-    $validTokenThrottled->assertSessionHasErrors([
+    $validTokenThrottled->assertRedirect()->assertSessionHasErrors([
         'email' => PasswordResetSubmitGuard::RATE_LIMIT_MESSAGE,
     ]);
 
@@ -467,10 +470,10 @@ test('submit rate limit response is identical for valid and invalid tokens when 
     ]);
     exhaustPasswordResetSubmitLimit($invalidTokenPayload, assertPasswordErrors: false);
 
-    $invalidTokenThrottled = $this->from(route('password'.'.'.'reset', ['token' => 'invalid-reset-token']))
+    $invalidTokenThrottled = $this->from($form)
         ->post(route('password'.'.'.'update'), $invalidTokenPayload);
 
-    $invalidTokenThrottled->assertSessionHasErrors([
+    $invalidTokenThrottled->assertRedirect()->assertSessionHasErrors([
         'email' => PasswordResetSubmitGuard::RATE_LIMIT_MESSAGE,
     ]);
 

@@ -8,7 +8,7 @@ import { CtaLink } from '../ui';
 type IconComponent = Parameters<typeof Icon>[0]['icon'];
 type Tone = 'blue' | 'green';
 
-const CONTAINER = 'mx-auto w-[min(100%_-_40px,1240px)] max-[768px]:w-[min(100%_-_28px,1240px)] max-[480px]:w-[min(100%_-_24px,1240px)]';
+const CONTAINER = 'mx-auto w-[min(100%_-_40px,1240px)] max-md:w-[min(100%_-_28px,1240px)] max-phone-lg:w-[min(100%_-_24px,1240px)]';
 const EYEBROW = 'm-0 mb-3 text-[0.76rem] font-extrabold uppercase leading-[1.35] tracking-[0.16em] text-primary';
 const BADGE: Record<Tone, string> = {
   blue: 'border-primary/15 bg-primary/10 text-primary',
@@ -22,9 +22,9 @@ function withPlaceholders(line: string, nodes: Record<string, ReactNode>): React
 
 function GlanceHeading({ id, eyebrow, heading, children, legal = false }: { id: string; eyebrow: string; heading: string; children: ReactNode; legal?: boolean }) {
   return (
-    <div className={`mx-auto text-center ${legal ? 'mb-8 max-w-[820px]' : 'mb-5 max-w-[720px]'}`}>
+    <div className={`mx-auto text-center ${legal ? 'mb-8 max-w-205' : 'mb-5 max-w-180'}`}>
       <p className={EYEBROW}>{eyebrow}</p>
-      <h2 id={id} className="m-0 text-[clamp(1.2rem,2.2vw,1.45rem)] leading-[1.2] tracking-[-0.025em] text-primary">{heading}</h2>
+      <h2 id={id} className="m-0 text-[clamp(1.2rem,2.2vw,1.45rem)] leading-[1.2] tracking-tight text-primary">{heading}</h2>
       {children}
     </div>
   );
@@ -37,7 +37,7 @@ function GlanceCard({ icon, tone, title, children }: { icon: IconComponent; tone
         <Icon icon={icon} size="sm" />
       </div>
       <h3 className="m-0 mb-[0.35rem] text-[0.9rem] font-bold leading-[1.3] text-foreground">{title}</h3>
-      <p className="m-0 text-[0.8125rem] leading-normal text-muted-foreground [&_a]:font-[650] [&_a]:text-primary [&_a]:underline [&_a]:decoration-1 [&_a]:underline-offset-[3px]">{children}</p>
+      <p className="m-0 text-small leading-normal text-muted-foreground [&_a]:font-[650] [&_a]:text-primary [&_a]:underline [&_a]:decoration-1 [&_a]:underline-offset-[3px]">{children}</p>
     </article>
   );
 }
@@ -63,10 +63,10 @@ export function PoliciesGlance({ contactUrl, email }: { contactUrl: string; emai
   return (
     <>
       <h1 id="policies-title" className="sr-only">{t('marketing.policies.page_title')}</h1>
-      <section aria-labelledby="policy-glance-title" className="relative z-[1] bg-background pt-16 pb-6">
+      <section aria-labelledby="policy-glance-title" className="relative z-1 bg-background pt-16 pb-6">
         <div className={CONTAINER}>
           <GlanceHeading id="policy-glance-title" eyebrow={t('marketing.policies.glance_eyebrow')} heading={t('marketing.policies.glance_heading')}>
-            <p className="mt-[0.65rem] mb-0 text-[0.8125rem] leading-[1.4] text-muted-foreground">
+            <p className="mt-[0.65rem] mb-0 text-small leading-[1.4] text-muted-foreground">
               <span>{t('marketing.policies.last_updated_label')}:</span>{' '}
               <time dateTime={updated} className="tabular-nums">{updated}</time>
             </p>
@@ -75,7 +75,7 @@ export function PoliciesGlance({ contactUrl, email }: { contactUrl: string; emai
             </p>
           </GlanceHeading>
 
-          <div className="grid grid-cols-4 gap-3 max-[1080px]:grid-cols-2 max-[768px]:grid-cols-1">
+          <div className="grid grid-cols-4 gap-3 max-desktop-sm:grid-cols-2 max-md:grid-cols-1">
             <GlanceCard icon={DatabaseIcon} tone="blue" title={t('marketing.policies.glance_1_title')}>{t('marketing.policies.glance_1_copy')}</GlanceCard>
             <GlanceCard icon={LockIcon} tone="green" title={t('marketing.policies.glance_2_title')}>{t('marketing.policies.glance_2_copy')}</GlanceCard>
             <GlanceCard icon={Building2Icon} tone="blue" title={t('marketing.policies.glance_3_title')}><RichText text={t('marketing.policies.glance_3_copy')} /></GlanceCard>
@@ -89,7 +89,7 @@ export function PoliciesGlance({ contactUrl, email }: { contactUrl: string; emai
 
 function SubHeading({ children }: { children: ReactNode }) {
   return (
-    <div className="mt-[clamp(1.9rem,4vw,2.8rem)] mb-4 flex items-center gap-[0.85rem] after:h-px after:flex-auto after:bg-linear-to-r after:from-primary/25 after:via-site-accent/15 after:to-transparent after:content-[''] max-[768px]:mt-8 max-[768px]:flex-col max-[768px]:items-start max-[768px]:gap-3 max-[768px]:after:w-full max-[768px]:after:flex-none">
+    <div className="mt-[clamp(1.9rem,4vw,2.8rem)] mb-4 flex items-center gap-[0.85rem] after:h-px after:flex-auto after:bg-linear-to-r after:from-primary/25 after:via-site-accent/15 after:to-transparent after:content-[''] max-md:mt-8 max-md:flex-col max-md:items-start max-md:gap-3 max-md:after:w-full max-md:after:flex-none">
       <h3 className="m-0 text-[clamp(1.2rem,1.8vw,1.42rem)] leading-[1.35] tracking-[-0.012em] text-foreground">{children}</h3>
     </div>
   );
@@ -113,18 +113,18 @@ export function PoliciesLegal() {
   }));
 
   return (
-    <section aria-labelledby="security-privacy-title" className="relative z-[1] bg-background pt-[clamp(2rem,4vw,3rem)] pb-[clamp(2.5rem,5vw,3.5rem)]">
+    <section aria-labelledby="security-privacy-title" className="relative z-1 bg-background pt-[clamp(2rem,4vw,3rem)] pb-[clamp(2.5rem,5vw,3.5rem)]">
       <div className={CONTAINER}>
         <GlanceHeading id="security-privacy-title" eyebrow={t('marketing.policies.security_eyebrow')} heading={t('marketing.policies.security_heading')} legal>
           <p className="mx-auto mt-[0.4rem] mb-0 max-w-[62ch] text-control leading-normal text-muted-foreground">{t('marketing.policies.security_lead')}</p>
         </GlanceHeading>
 
-        <section id="security-and-privacy" aria-labelledby="security-privacy-title" className="scroll-mt-24 max-[768px]:pt-5">
+        <section id="security-and-privacy" aria-labelledby="security-privacy-title" className="scroll-mt-24 max-md:pt-5">
           <SubHeading>{t('marketing.policies.protection_heading')}</SubHeading>
-          <div aria-label={t('marketing.policies.protection_list_aria_label')} className="mb-[26px] grid gap-3">
+          <div aria-label={t('marketing.policies.protection_list_aria_label')} className="mb-6.5 grid gap-3">
             {PROTECTIONS.map(([icon, tone], index) => (
-              <article key={index} className="grid min-w-0 grid-cols-[2.6rem_minmax(0,1fr)] items-start gap-[1.05rem] rounded-xl border border-muted-foreground/20 bg-background px-[1.1rem] py-4 shadow-card max-[480px]:grid-cols-[2.35rem_minmax(0,1fr)] max-[480px]:gap-[0.85rem] max-[480px]:p-[0.95rem]">
-                <div aria-hidden="true" className={`grid size-[2.6rem] place-items-center rounded-[0.65rem] border max-[480px]:size-[2.35rem] ${BADGE[tone]}`}>
+              <article key={index} className="grid min-w-0 grid-cols-[2.6rem_minmax(0,1fr)] items-start gap-[1.05rem] rounded-xl border border-muted-foreground/20 bg-background px-[1.1rem] py-4 shadow-card max-phone-lg:grid-cols-[2.35rem_minmax(0,1fr)] max-phone-lg:gap-[0.85rem] max-phone-lg:p-[0.95rem]">
+                <div aria-hidden="true" className={`grid size-[2.6rem] place-items-center rounded-[0.65rem] border max-phone-lg:size-[2.35rem] ${BADGE[tone]}`}>
                   <Icon icon={icon} size="md" />
                 </div>
                 <div className="min-w-0">
@@ -142,10 +142,10 @@ export function PoliciesLegal() {
               mainEntity: scenarios.map((item) => ({ '@type': 'Question', name: item.question, acceptedAnswer: { '@type': 'Answer', text: item.answer.replace(/<[^>]+>/g, '') } })),
             }}
           />
-          <div aria-label={t('marketing.policies.scenarios_aria_label')} className="mb-[26px] border-t border-muted-foreground/20">
+          <div aria-label={t('marketing.policies.scenarios_aria_label')} className="mb-6.5 border-t border-muted-foreground/20">
             {scenarios.map((item) => (
               <details key={item.question} className="group border-b border-muted-foreground/20">
-                <summary className="relative flex min-h-[3.75rem] cursor-pointer list-none items-center py-4 ps-1 pe-12 text-base font-[750] leading-[1.4] text-foreground focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-primary/25 [&::-webkit-details-marker]:hidden">
+                <summary className="relative flex min-h-15 cursor-pointer list-none items-center py-4 ps-1 pe-12 text-base font-[750] leading-[1.4] text-foreground focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-primary/25 [&::-webkit-details-marker]:hidden">
                   {item.question}
                   <span aria-hidden="true" className="absolute end-1 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full border border-primary/20 bg-primary/10 text-[1.1rem] font-[650] leading-none text-primary group-open:bg-site-accent/10">
                     <span className="group-open:hidden">+</span>
@@ -177,15 +177,15 @@ export function PoliciesContact({ contactUrl, homeUrl }: { contactUrl: string; h
   const { t } = useT();
 
   return (
-    <section aria-labelledby="policies-contact-title" className="relative z-[1] bg-background pt-[clamp(0.5rem,1.5vw,1rem)] pb-[clamp(2.5rem,5vw,3.5rem)]">
+    <section aria-labelledby="policies-contact-title" className="relative z-1 bg-background pt-[clamp(0.5rem,1.5vw,1rem)] pb-[clamp(2.5rem,5vw,3.5rem)]">
       <div className={CONTAINER}>
-        <div className="mx-auto flex w-[min(100%,1080px)] items-center justify-between gap-8 rounded-xl border border-primary/20 bg-primary/10 p-[clamp(26px,4vw,38px)] shadow-card max-[768px]:flex-col max-[768px]:items-start max-[768px]:gap-[22px]">
-          <div className="max-w-[650px]">
+        <div className="mx-auto flex w-[min(100%,1080px)] items-center justify-between gap-8 rounded-xl border border-primary/20 bg-primary/10 p-[clamp(26px,4vw,38px)] shadow-card max-md:flex-col max-md:items-start max-md:gap-5.5">
+          <div className="max-w-162.5">
             <p className={EYEBROW}>{t('marketing.policies.contact_eyebrow')}</p>
-            <h2 id="policies-contact-title" className="m-0 mb-2 text-[clamp(1.65rem,2.6vw,2.3rem)] leading-[1.18] tracking-[-0.025em] text-foreground">{t('marketing.policies.contact_heading')}</h2>
+            <h2 id="policies-contact-title" className="m-0 mb-2 text-[clamp(1.65rem,2.6vw,2.3rem)] leading-[1.18] tracking-tight text-foreground">{t('marketing.policies.contact_heading')}</h2>
             <p className="m-0 leading-[1.65] text-muted-foreground"><RichText text={t('marketing.policies.contact_copy')} /></p>
           </div>
-          <div className="flex flex-none gap-2.5 max-[768px]:w-full max-[480px]:flex-col">
+          <div className="flex flex-none gap-2.5 max-md:w-full max-phone-lg:flex-col">
             <CtaLink href={contactUrl}>{t('site.nav.contact')}</CtaLink>
             <CtaLink href={homeUrl} variant="secondary">{t('site.nav.back_to_home')}</CtaLink>
           </div>

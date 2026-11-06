@@ -20,11 +20,11 @@ use App\Domains\Exercises\Actions\UpdateExerciseAction;
 use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
-use App\Domains\Exercises\DTO\SetExerciseVisibilityForFilterData;
 use App\Domains\Exercises\DTO\ListExerciseLibraryData;
 use App\Domains\Exercises\DTO\ListExerciseSessionUsagePayloadData;
 use App\Domains\Exercises\DTO\PinExerciseData;
 use App\Domains\Exercises\DTO\SetExerciseVisibilityData;
+use App\Domains\Exercises\DTO\SetExerciseVisibilityForFilterData;
 use App\Domains\Exercises\DTO\SetExerciseVisibilityForManyData;
 use App\Domains\Exercises\DTO\UnpinExerciseData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
@@ -48,6 +48,7 @@ use App\Domains\Sessions\DTO\ListExerciseSessionUsageData;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Users\Models\User;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -67,7 +68,7 @@ final class PhysioExerciseController
 
     public function index(Request $request, ListExerciseLibraryAction $action): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         Gate::authorize('viewAny', Exercise::class);
 
         $query = ExerciseLibraryQueryData::fromPhysioInput(
@@ -93,7 +94,7 @@ final class PhysioExerciseController
 
     public function store(Request $request, CreateExerciseAction $action): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         Gate::authorize('create', Exercise::class);
         $this->guardRate('createExercise', 30);
 
@@ -124,7 +125,7 @@ final class PhysioExerciseController
 
     public function show(string $exercise, ExerciseRepository $exercises): JsonResponse
     {
-        $user = $this->therapist(request());
+        $user = PhysioRecords::therapist();
         $record = $this->visibleExercise($exercise, $exercises, $user);
         $row = ExerciseLibraryRowPresenter::toPhysioDetailsArray($record, (int) $user->id);
         $legacy = ExerciseFormRules::offCatalogChoices($record->only(ExerciseFormRules::CHOICE_COLUMNS));
@@ -149,7 +150,7 @@ final class PhysioExerciseController
 
     public function update(Request $request, string $exercise, ExerciseRepository $exercises, UpdateExerciseAction $action): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         $record = $this->ownedExercise($exercise, $exercises);
         Gate::authorize('update', $record);
         $this->guardRate('updateExercise', 30);
@@ -177,7 +178,7 @@ final class PhysioExerciseController
 
     public function destroy(string $exercise, ExerciseRepository $exercises, DeleteExerciseAction $action): JsonResponse
     {
-        $this->therapist(request());
+        PhysioRecords::therapist();
         $record = $this->ownedExercise($exercise, $exercises);
         Gate::authorize('delete', $record);
 
@@ -194,7 +195,7 @@ final class PhysioExerciseController
 
     public function pin(string $exercise, ExerciseRepository $exercises): JsonResponse
     {
-        $user = $this->therapist(request());
+        $user = PhysioRecords::therapist();
         $this->guardRate('togglePin', 30);
         $record = $this->ownedExercise($exercise, $exercises);
         Gate::authorize('update', $record);
@@ -224,7 +225,7 @@ final class PhysioExerciseController
 
     public function active(Request $request, string $exercise): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         $this->guardRate('setExerciseActive', 60);
         $validated = $request->validate(['is_active' => ['required', 'boolean']]);
 
@@ -235,7 +236,7 @@ final class PhysioExerciseController
 
     public function activeMany(Request $request): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         $this->guardRate('setSelectedExercisesActive', 20);
         $validated = $request->validate([
             'ids' => ['required', 'array', 'min:1'],
@@ -251,7 +252,7 @@ final class PhysioExerciseController
 
     public function previewActive(Request $request): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         $this->guardRate('previewFilteredExercisesActive', 60);
         $validated = $request->validate(['is_active' => ['required', 'boolean']]);
         $change = app(SetExerciseVisibilityForFilterAction::class)->preview(
@@ -265,7 +266,7 @@ final class PhysioExerciseController
 
     public function activeForFilter(Request $request): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         $this->guardRate('setFilteredExercisesActive', 10);
         $validated = $request->validate(['is_active' => ['required', 'boolean']]);
 
@@ -280,7 +281,7 @@ final class PhysioExerciseController
 
     public function storeDocument(Request $request, string $exercise, ExerciseRepository $exercises, UploadExerciseDocumentFileAction $action): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         $record = $this->ownedExercise($exercise, $exercises);
         Gate::authorize('update', $record);
         $this->guardRate('uploadExerciseDocument', 30);
@@ -314,7 +315,7 @@ final class PhysioExerciseController
 
     public function destroyDocument(string $exercise, string $document, ExerciseRepository $exercises, ExerciseDocumentService $documents, DeleteExerciseDocumentFileAction $action): JsonResponse
     {
-        $user = $this->therapist(request());
+        $user = PhysioRecords::therapist();
         $record = $this->ownedExercise($exercise, $exercises);
         Gate::authorize('update', $record);
         $this->guardRate('deleteExerciseDocument', 30);
@@ -328,7 +329,7 @@ final class PhysioExerciseController
 
     public function usage(Request $request, string $exercise, ExerciseRepository $exercises, ListExerciseSessionUsageAction $action): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         $record = $this->visibleExercise($exercise, $exercises, $user);
         $validated = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1', 'max:100'],
@@ -373,14 +374,6 @@ final class PhysioExerciseController
         }, $result['injury_filter_options'] ?? []);
 
         return response()->json(['data' => $result]);
-    }
-
-    private function therapist(Request $request): User
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->isPhysioTherapist(), 403);
-
-        return $user;
     }
 
     private function visibleExercise(string $encrypted, ExerciseRepository $exercises, User $user): Exercise

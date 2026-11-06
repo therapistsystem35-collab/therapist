@@ -136,7 +136,7 @@ final class ErrorPageResponder
             return null;
         }
 
-        return new Response((string) file_get_contents($path), $status, ['Content-Type' => 'text/html; charset=UTF-8']);
+        return response((string) file_get_contents($path), $status, ['Content-Type' => 'text/html; charset=UTF-8']);
     }
 
     private function withOriginalHeaders(Response $page, Response $original): Response

@@ -49,7 +49,7 @@ it('validates the status', function (): void {
 it('moves an appointment through the statuses the detail modal offers', function (string $status, AppointmentStatus $expected): void {
     [$owner, $appointment, $url] = statusFixture();
 
-    $this->actingAs($owner)->postJson($url, ['status' => $status])->assertOk()->assertJsonPath('saved', true);
+    $this->actingAs($owner)->postJson($url, ['status' => $status])->assertOk()->assertJsonPath('data.saved', true);
 
     expect($appointment->fresh()->status)->toBe($expected);
 })->with([
@@ -85,6 +85,6 @@ it('sends the status fields the modal reads with each calendar event', function 
 
     $this->actingAs($owner)->getJson('/api/physio/calendar?'.http_build_query(['start' => $date.'T00:00:00', 'end' => $date.'T23:59:59']))
         ->assertOk()
-        ->assertJsonPath('events.0.extendedProps.detail.statusValue', 'scheduled')
-        ->assertJsonPath('events.0.extendedProps.detail.canRevertToScheduled', true);
+        ->assertJsonPath('data.events.0.extendedProps.detail.statusValue', 'scheduled')
+        ->assertJsonPath('data.events.0.extendedProps.detail.canRevertToScheduled', true);
 });

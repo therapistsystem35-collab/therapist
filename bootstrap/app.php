@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
-        // JSON API for the React SPA (migration Phase 1.4): Sanctum stateful, same session as the panels.
+        // JSON API for the React SPA: Sanctum stateful, same session as the panels.
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         channels: __DIR__.'/../routes/channels.php',
@@ -77,7 +77,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // React SPA: requests from APP_URL / SANCTUM_STATEFUL_DOMAINS get session cookies + CSRF, so the
-        // Blade login session works on /api/* (Sanctum stateful mode, no tokens).
+        // The web login session works on /api/* (Sanctum stateful mode, no tokens).
         $middleware->statefulApi();
 
         $middleware->api(append: [
@@ -106,7 +106,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
 
-        // HTML error pages are React (Track D): ErrorPageResponder swaps Laravel's page for errors.{code}
+        // HTML error pages are React : ErrorPageResponder swaps Laravel's page for errors.{code}
         // or the prerendered 5xx page. Auth middleware throws before the response unwinds to
         // PreventSensitiveResponseCaching, so it runs here too.
         $exceptions->respond(function (Response $response, \Throwable $exception, Request $request): Response {

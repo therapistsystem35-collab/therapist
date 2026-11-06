@@ -81,7 +81,7 @@ function countryOf(e164: string, options: PhoneCountryOption[]): string {
   return match?.iso ?? options[0]?.iso ?? '';
 }
 
-/** Your details (booking/details.blade.php): name and phone, or file number and phone for a returning patient. */
+/** Your details: name and phone, or file number and phone for a returning patient. */
 export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNode {
   const { t } = useT();
   const { submit, pending } = useBookingActions();

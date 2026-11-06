@@ -17,27 +17,27 @@ interface MapNode {
 }
 
 const NODES: MapNode[] = [
-  { key: 'patient', label: 'marketing.about.map_patient', icon: CircleUserIcon, person: true, position: 'top-[9%] left-[4%] max-[480px]:top-[8%] max-[480px]:left-[2%]' },
-  { key: 'therapist', label: 'marketing.about.map_therapist', icon: UsersIcon, person: true, position: 'right-[4%] bottom-[9%] max-[480px]:right-[2%] max-[480px]:bottom-[8%]' },
+  { key: 'patient', label: 'marketing.about.map_patient', icon: CircleUserIcon, person: true, position: 'top-[9%] left-[4%] max-phone-lg:top-[8%] max-phone-lg:left-[2%]' },
+  { key: 'therapist', label: 'marketing.about.map_therapist', icon: UsersIcon, person: true, position: 'right-[4%] bottom-[9%] max-phone-lg:right-[2%] max-phone-lg:bottom-[8%]' },
   { key: 'appointments', label: 'marketing.about.map_appointments', icon: CalendarDaysIcon, person: false, position: 'top-[9.5%] left-1/2 -translate-x-1/2' },
-  { key: 'records', label: 'marketing.about.map_records', icon: FileTextIcon, person: false, position: 'top-1/2 right-[2%] -translate-y-1/2 max-[480px]:right-[1%]' },
+  { key: 'records', label: 'marketing.about.map_records', icon: FileTextIcon, person: false, position: 'top-1/2 right-[2%] -translate-y-1/2 max-phone-lg:right-[1%]' },
   { key: 'sessions', label: 'marketing.about.map_sessions', icon: ClipboardListIcon, person: false, position: 'bottom-[7.5%] left-1/2 -translate-x-1/2' },
-  { key: 'reports', label: 'marketing.about.map_reports', icon: ChartColumnIcon, person: false, position: 'top-1/2 left-[2%] -translate-y-1/2 max-[480px]:left-[1%]' },
+  { key: 'reports', label: 'marketing.about.map_reports', icon: ChartColumnIcon, person: false, position: 'top-1/2 left-[2%] -translate-y-1/2 max-phone-lg:left-[1%]' },
 ];
 
 const MAP_VARS = [
   '[--map-hub:clamp(92px,23vw,142px)] [--map-node-h:clamp(38px,6vw,46px)] [--map-pad-y:clamp(6px,1.4vw,9px)] [--map-pad-x:clamp(8px,1.8vw,12px)]',
   '[--map-radius:clamp(9px,1.6vw,12px)] [--map-font:clamp(0.68rem,1.55vw,0.8125rem)] [--map-gap:clamp(4px,1vw,7px)]',
-  'max-[1080px]:mx-auto max-[1080px]:w-[min(100%,620px)] max-[1080px]:[--map-hub:clamp(118px,20vw,136px)] max-[1080px]:[--map-font:clamp(0.75rem,1.45vw,0.8125rem)] max-[1080px]:[--map-node-h:clamp(42px,5.4vw,46px)]',
-  'max-[768px]:w-[min(100%,560px)] max-[768px]:[--map-hub:clamp(98px,25vw,122px)] max-[768px]:[--map-node-h:clamp(38px,6vw,44px)] max-[768px]:[--map-font:clamp(0.68rem,1.8vw,0.76rem)] max-[768px]:[--map-pad-y:clamp(6px,1.4vw,8px)] max-[768px]:[--map-pad-x:clamp(7px,1.6vw,10px)]',
-  'max-[480px]:[--map-hub:clamp(90px,27vw,104px)] max-[480px]:[--map-node-h:38px] max-[480px]:[--map-font:clamp(0.625rem,2.8vw,0.7rem)] max-[480px]:[--map-pad-y:5px] max-[480px]:[--map-pad-x:6px] max-[480px]:[--map-gap:3px]',
-  'max-[380px]:[--map-hub:88px] max-[380px]:[--map-font:0.62rem] max-[380px]:[--map-pad-x:5px]',
+  'max-desktop-sm:mx-auto max-desktop-sm:w-[min(100%,620px)] max-desktop-sm:[--map-hub:clamp(118px,20vw,136px)] max-desktop-sm:[--map-font:clamp(0.75rem,1.45vw,0.8125rem)] max-desktop-sm:[--map-node-h:clamp(42px,5.4vw,46px)]',
+  'max-md:w-[min(100%,560px)] max-md:[--map-hub:clamp(98px,25vw,122px)] max-md:[--map-node-h:clamp(38px,6vw,44px)] max-md:[--map-font:clamp(0.68rem,1.8vw,0.76rem)] max-md:[--map-pad-y:clamp(6px,1.4vw,8px)] max-md:[--map-pad-x:clamp(7px,1.6vw,10px)]',
+  'max-phone-lg:[--map-hub:clamp(90px,27vw,104px)] max-phone-lg:[--map-node-h:38px] max-phone-lg:[--map-font:clamp(0.625rem,2.8vw,0.7rem)] max-phone-lg:[--map-pad-y:5px] max-phone-lg:[--map-pad-x:6px] max-phone-lg:[--map-gap:3px]',
+  'max-phone-sm:[--map-hub:88px] max-phone-sm:[--map-font:0.62rem] max-phone-sm:[--map-pad-x:5px]',
 ].join(' ');
 
 const NODE_CLASS =
-  'absolute z-[2] flex min-h-(--map-node-h) min-w-0 items-center justify-center gap-(--map-gap) whitespace-normal rounded-(--map-radius) border border-foreground/10 bg-background px-(--map-pad-x) py-(--map-pad-y) text-center text-(length:--map-font) font-[750] leading-[1.15] shadow-elevated-soft max-[768px]:max-w-[clamp(76px,20vw,108px)] max-[480px]:max-w-[clamp(70px,25vw,86px)] max-[380px]:max-w-[78px]';
+  'absolute z-2 flex min-h-(--map-node-h) min-w-0 items-center justify-center gap-(--map-gap) whitespace-normal rounded-(--map-radius) border border-foreground/10 bg-background px-(--map-pad-x) py-(--map-pad-y) text-center text-(length:--map-font) font-[750] leading-[1.15] shadow-elevated-soft max-md:max-w-[clamp(76px,20vw,108px)] max-phone-lg:max-w-[clamp(70px,25vw,86px)] max-phone-sm:max-w-19.5';
 
-const PERSON_CLASS = 'min-w-[clamp(82px,20vw,112px)] text-foreground max-[768px]:min-w-[clamp(76px,20vw,102px)] max-[480px]:min-w-[clamp(72px,25vw,86px)] max-[380px]:min-w-[74px]';
+const PERSON_CLASS = 'min-w-[clamp(82px,20vw,112px)] text-foreground max-md:min-w-[clamp(76px,20vw,102px)] max-phone-lg:min-w-[clamp(72px,25vw,86px)] max-phone-sm:min-w-18.5';
 
 interface Layout {
   width: number;
@@ -269,7 +269,7 @@ export function ConnectionMap() {
       <div
         ref={hubRef}
         aria-hidden="true"
-        className="absolute top-1/2 left-1/2 z-[2] flex size-(--map-hub) -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-site-accent/35 bg-background shadow-lg ring-12 shadow-primary/20 ring-background/70"
+        className="absolute top-1/2 left-1/2 z-2 flex size-(--map-hub) -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-site-accent/35 bg-background shadow-lg ring-12 shadow-primary/20 ring-background/70"
       >
         <img className="size-[clamp(78px,calc(var(--map-hub)*0.76),112px)] object-contain" src="/Images/Logo-dashboards.webp" alt={t('site.nav.logo_alt')} decoding="async" />
       </div>

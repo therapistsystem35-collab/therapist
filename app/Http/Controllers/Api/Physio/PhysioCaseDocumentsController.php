@@ -15,10 +15,9 @@ use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Injuries\Services\InjuryDocumentService;
-use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Storage\Models\FileUsage;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -30,8 +29,7 @@ use Illuminate\Validation\ValidationException;
 final class PhysioCaseDocumentsController
 {
     public function __construct(
-        private readonly PatientService $patients,
-        private readonly InjuryService $injuries,
+        private readonly PhysioRecords $records,
         private readonly PhysioCaseSessionGuard $guard,
         private readonly InjuryDocumentService $documents,
         private readonly UploadInjuryDocumentFileAction $upload,
@@ -40,12 +38,12 @@ final class PhysioCaseDocumentsController
 
     public function show(string $patient, string $case): JsonResponse
     {
-        return response()->json($this->payload($this->case($patient, $case)));
+        return response()->json($this->payload($this->records->case($patient, $case)));
     }
 
     public function store(Request $request, string $patient, string $case): JsonResponse
     {
-        $record = $this->case($patient, $case, update: true);
+        $record = $this->records->case($patient, $case, 'update');
         $this->assertOpen($record);
         abort_unless(auth()->user()?->can('create', FileUsage::class) ?? false, 403);
 
@@ -75,7 +73,7 @@ final class PhysioCaseDocumentsController
 
     public function destroy(string $patient, string $case, string $document): JsonResponse
     {
-        $record = $this->case($patient, $case, update: true);
+        $record = $this->records->case($patient, $case, 'update');
         $this->assertOpen($record);
         $row = $this->document($record, $document);
 
@@ -102,7 +100,7 @@ final class PhysioCaseDocumentsController
 
     public function download(string $patient, string $case, string $document): JsonResponse
     {
-        $record = $this->case($patient, $case);
+        $record = $this->records->case($patient, $case);
         $row = $this->document($record, $document);
 
         try {
@@ -145,28 +143,6 @@ final class PhysioCaseDocumentsController
                 ];
             })->values()->all(),
         ];
-    }
-
-    private function case(string $patient, string $case, bool $update = false): Injury
-    {
-        $patientId = EncryptedId::decode($patient);
-        $caseId = EncryptedId::decode($case);
-        $therapistId = (int) auth()->id();
-        $this->guard->authorizePatientOwnership($patientId, $therapistId);
-
-        $record = $this->patients->findForTherapist($patientId, $therapistId);
-        abort_if($record === null, 404);
-        $record->loadMissing('user');
-        abort_unless(auth()->user()?->can($update ? 'update' : 'view', $record) ?? false, 403);
-        $this->guard->authorizeCaseOwnership($caseId, (int) $record->user_id, $therapistId);
-
-        $injury = $this->injuries->findForPatient($caseId, (int) $record->user_id);
-        abort_if($injury === null, 404);
-        abort_unless((int) $injury->therapist_id === $therapistId, 403);
-        abort_unless(auth()->user()?->can($update ? 'update' : 'view', $injury) ?? false, 403);
-        $injury->setRelation('patient', $record);
-
-        return $injury;
     }
 
     private function document(Injury $case, string $encrypted): InjuryDocument

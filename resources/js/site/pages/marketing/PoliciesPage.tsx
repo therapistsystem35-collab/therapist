@@ -3,7 +3,7 @@ import { MarketingLayout } from '@site/marketing/MarketingLayout';
 import { PoliciesContact, PoliciesGlance, PoliciesLegal } from '@site/marketing/policies/PoliciesSections';
 import type { MarketingPageProps } from '@site/marketing/schema';
 
-/** /{locale}/policies (was resources/views/public/policies.blade.php). */
+/** /{locale}/policies. */
 export function PoliciesPage({ chrome, seo }: MarketingPageProps) {
   const { t } = useT();
   const { home, contact } = chrome.links;

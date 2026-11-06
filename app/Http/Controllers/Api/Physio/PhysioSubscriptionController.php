@@ -22,6 +22,7 @@ use App\Domains\Therapists\Repositories\QuotaLimitRepository;
 use App\Domains\Therapists\Services\TherapistUsageService;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Users\Models\User;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Support\Localization\PublicTranslator;
 use DomainException;
 use Illuminate\Http\JsonResponse;
@@ -44,7 +45,7 @@ final class PhysioSubscriptionController
         SubscriptionRenewalGate $renewalGate,
         QuotaLimitRepository $quotaLimitRepository,
     ): JsonResponse {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist(requireActive: true);
         $account = $accountService->buildAccountContext($user);
         $usage = $usageService->snapshotForTherapist((int) $user->id);
         $trends = $usageService->trendsForTherapist((int) $user->id, 30);
@@ -79,7 +80,7 @@ final class PhysioSubscriptionController
 
     public function history(Request $request, TherapistSubscriptionHistoryService $history): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist(requireActive: true);
         $validated = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1'],
             'order' => ['sometimes', 'string', 'in:newest,oldest'],
@@ -118,7 +119,7 @@ final class PhysioSubscriptionController
 
     public function store(Request $request, TherapistSelfSubscriptionService $action, SubscriptionRenewalGate $renewalGate, AdminSettingService $settings): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist(requireActive: true);
         Gate::authorize('subscribe', SubscriptionModel::class);
 
         if (! $settings->isPlansPurchaseEnabled()) {
@@ -182,7 +183,7 @@ final class PhysioSubscriptionController
 
     public function cancel(Request $request, SubscriptionRepository $subscriptions, TherapistSubscriptionCancellationService $action): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist(requireActive: true);
         $subscription = $subscriptions->findLatestCancellablePlanSubscriptionForTherapist((int) $user->id);
 
         if ($subscription === null) {
@@ -203,14 +204,6 @@ final class PhysioSubscriptionController
                 'message' => 'Your access continues until '.$newEndsAt->format('M j, Y').' so you can renew or choose another plan.',
             ],
         ]);
-    }
-
-    private function therapist(Request $request): User
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->isPhysioTherapist() && (bool) $user->is_active, 403);
-
-        return $user;
     }
 
     /**

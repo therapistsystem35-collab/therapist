@@ -11,7 +11,7 @@ export function SiteFooter({ links, contact, current }: Pick<SiteChrome, 'links'
 
   return (
     <footer className="mt-section bg-site-navy text-site-on-solid" aria-label={t('site.footer.site_footer_aria_label')}>
-      <div className="mx-auto grid w-[min(100%_-_2.5rem,72rem)] gap-10 py-section-sm">
+      <div className="mx-auto grid w-site gap-10 py-section-sm">
         <div className="grid gap-10 md:grid-cols-3">
           <div className="grid content-start gap-3">
             <a href={links.home} className="w-44">

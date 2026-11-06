@@ -33,6 +33,7 @@ use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Users\Models\User;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -66,7 +67,7 @@ final class PhysioPatientsController
 
     public function index(Request $request): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         Gate::authorize('viewAny', Patient::class);
 
         $filters = $this->filters($request);
@@ -104,7 +105,7 @@ final class PhysioPatientsController
 
     public function searchPatients(Request $request): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         Gate::authorize('viewAny', Patient::class);
 
         $validated = $request->validate([
@@ -162,7 +163,7 @@ final class PhysioPatientsController
 
     public function store(Request $request): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         Gate::authorize('create', Patient::class);
 
         return $this->created($request, $user, linkingUserId: null, direct: true);
@@ -170,7 +171,7 @@ final class PhysioPatientsController
 
     public function link(Request $request): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         Gate::authorize('link', Patient::class);
 
         $encrypted = (string) $request->input('encrypted_user_id', '');
@@ -217,7 +218,7 @@ final class PhysioPatientsController
 
     public function togglePin(Request $request, string $patient): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         $record = $this->owned($patient, (int) $user->id);
         Gate::authorize('update', $record);
 
@@ -242,7 +243,7 @@ final class PhysioPatientsController
 
     public function reorderPins(Request $request): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         $encoded = $request->validate([
             'ids' => ['required', 'array'],
             'ids.*' => ['required', 'string'],
@@ -421,14 +422,6 @@ final class PhysioPatientsController
         }
 
         return $patient;
-    }
-
-    private function therapist(Request $request): User
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->isPhysioTherapist(), 403);
-
-        return $user;
     }
 
     private function blank(mixed $value): ?string

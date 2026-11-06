@@ -8,7 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Booking\Actions\CreateBlockAndRejectRequestsAction;
 use App\Domains\Booking\DTO\CreateBookingBlockData;
 use App\Domains\Booking\Services\BookingBlockImpactService;
-use App\Domains\Users\Models\User;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -20,7 +20,7 @@ final class PhysioBookingBlockImpactController
 {
     public function preview(Request $request, BookingBlockImpactService $impact): JsonResponse
     {
-        $preview = $impact->preview($this->therapist($request), $this->data($request));
+        $preview = $impact->preview(PhysioRecords::therapist(), $this->data($request));
 
         return response()->json(['data' => [
             'appointments' => $preview['appointments'],
@@ -33,18 +33,10 @@ final class PhysioBookingBlockImpactController
 
     public function storeAndReject(Request $request, CreateBlockAndRejectRequestsAction $action): JsonResponse
     {
-        $this->therapist($request);
+        PhysioRecords::therapist();
         $result = $action->execute($this->data($request));
 
         return response()->json(['rejected' => count($result->rejectedIds)], 201);
-    }
-
-    private function therapist(Request $request): User
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->isPhysioTherapist(), 403);
-
-        return $user;
     }
 
     private function data(Request $request): CreateBookingBlockData

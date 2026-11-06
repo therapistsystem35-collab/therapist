@@ -15,9 +15,7 @@ use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Support\CurrencyHelper;
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\DTO\UpdateSessionData;
@@ -32,6 +30,7 @@ use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Services\TemplateService;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -44,8 +43,7 @@ use Illuminate\Validation\ValidationException;
 final class PhysioCaseSessionController
 {
     public function __construct(
-        private readonly PatientService $patients,
-        private readonly InjuryService $injuries,
+        private readonly PhysioRecords $records,
         private readonly PhysioCaseSessionGuard $guard,
         private readonly SessionService $sessions,
         private readonly SessionExerciseService $exercises,
@@ -57,8 +55,8 @@ final class PhysioCaseSessionController
 
     public function show(string $patient, string $case, string $session): JsonResponse
     {
-        $record = $this->case($patient, $case);
-        $row = $this->session($record, $session);
+        $record = $this->records->case($patient, $case);
+        $row = $this->records->session($record, $session);
 
         return response()->json($this->payload($record, $row));
     }
@@ -98,7 +96,7 @@ final class PhysioCaseSessionController
     public function update(Request $request, string $patient, string $case, string $session): JsonResponse
     {
         $record = $this->open($patient, $case, 'This case is closed. Reopen the case to make changes.');
-        $row = $this->session($record, $session, update: true);
+        $row = $this->records->session($record, $session, 'update');
         if ($request->input('sessionEdit_duration') === 0 || $request->input('sessionEdit_duration') === '0') {
             $request->merge(['sessionEdit_duration' => null]);
         }
@@ -131,7 +129,7 @@ final class PhysioCaseSessionController
     public function destroy(Request $request, string $patient, string $case, string $session): JsonResponse
     {
         $record = $this->open($patient, $case, 'This case is closed. Reopen the case to make changes.');
-        $row = $this->session($record, $session, update: true);
+        $row = $this->records->session($record, $session, 'update');
         if ((string) $request->input('confirm') !== 'DELETE') {
             return response()->json([
                 'message' => 'Type DELETE to confirm.',
@@ -148,7 +146,7 @@ final class PhysioCaseSessionController
     public function saveTreatment(Request $request, string $patient, string $case, string $session): JsonResponse
     {
         $record = $this->open($patient, $case, 'This case is closed. Reopen the case to make changes.');
-        $row = $this->session($record, $session, update: true);
+        $row = $this->records->session($record, $session, 'update');
         $validated = $request->validate([
             'sessionTreatmentDraft' => SessionFormRules::treatmentRule(),
         ]);
@@ -172,7 +170,7 @@ final class PhysioCaseSessionController
     public function storeExercise(Request $request, string $patient, string $case, string $session): JsonResponse
     {
         $record = $this->open($patient, $case, 'This case is closed. Reopen the case to make changes.');
-        $row = $this->session($record, $session, update: true);
+        $row = $this->records->session($record, $session, 'update');
         $rules = SessionFormRules::exerciseFormRules('exerciseForm');
         $rules['exerciseForm_exercise_id'] = ['required', 'string'];
         $validated = $request->validate($rules, SessionFormRules::exerciseFormMessages('exerciseForm'));
@@ -207,7 +205,7 @@ final class PhysioCaseSessionController
     public function storePayment(Request $request, string $patient, string $case, string $session): JsonResponse
     {
         $record = $this->open($patient, $case, 'This case is closed. Reopen the case to make changes.');
-        $row = $this->session($record, $session, update: true);
+        $row = $this->records->session($record, $session, 'update');
         Gate::authorize('create', Transaction::class);
         $owner = $record->patient;
         abort_if($owner === null, 404);
@@ -248,7 +246,7 @@ final class PhysioCaseSessionController
     public function assignTemplate(Request $request, string $patient, string $case, string $session): JsonResponse
     {
         $record = $this->open($patient, $case, 'This case is closed. Reopen the case to make changes.');
-        $row = $this->session($record, $session, update: true);
+        $row = $this->records->session($record, $session, 'update');
         $validated = $request->validate([
             'template_id' => ['required', 'string'],
         ]);
@@ -324,7 +322,7 @@ final class PhysioCaseSessionController
 
     private function open(string $patient, string $case, string $message): Injury
     {
-        $record = $this->case($patient, $case, update: true);
+        $record = $this->records->case($patient, $case, 'update');
         try {
             $this->guard->assertCaseOpen($record, $message);
         } catch (InvalidCaseStateException $exception) {
@@ -332,37 +330,6 @@ final class PhysioCaseSessionController
         }
 
         return $record;
-    }
-
-    private function case(string $patient, string $case, bool $update = false): Injury
-    {
-        $patientId = EncryptedId::decode($patient);
-        $caseId = EncryptedId::decode($case);
-        $therapistId = (int) auth()->id();
-        $this->guard->authorizePatientOwnership($patientId, $therapistId);
-
-        $record = $this->patients->findForTherapist($patientId, $therapistId);
-        abort_if($record === null, 404);
-        $record->loadMissing('user');
-        abort_unless(auth()->user()?->can($update ? 'update' : 'view', $record) ?? false, 403);
-        $this->guard->authorizeCaseOwnership($caseId, (int) $record->user_id, $therapistId);
-
-        $injury = $this->injuries->findForPatient($caseId, (int) $record->user_id);
-        abort_if($injury === null, 404);
-        abort_unless((int) $injury->therapist_id === $therapistId, 403);
-        abort_unless(auth()->user()?->can($update ? 'update' : 'view', $injury) ?? false, 403);
-        $injury->setRelation('patient', $record);
-
-        return $injury;
-    }
-
-    private function session(Injury $case, string $encrypted, bool $update = false): WorkoutSession
-    {
-        $session = $this->sessions->findById(EncryptedId::decode($encrypted));
-        abort_if($session === null || (int) $session->injury_id !== (int) $case->id, 404);
-        abort_unless(auth()->user()?->can($update ? 'update' : 'view', $session) ?? false, 403);
-
-        return $session;
     }
 
     private function exerciseId(string $value): int

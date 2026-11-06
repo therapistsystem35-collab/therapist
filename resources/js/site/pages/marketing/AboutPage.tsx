@@ -3,7 +3,7 @@ import { AboutAudience, AboutCapabilities, AboutFaq, AboutFinal, AboutHero, Abou
 import { MarketingLayout } from '@site/marketing/MarketingLayout';
 import type { MarketingPageProps } from '@site/marketing/schema';
 
-/** /{locale}/about (was resources/views/public/about.blade.php). */
+/** /{locale}/about. */
 export function AboutPage({ chrome, seo }: MarketingPageProps) {
   const { t } = useT();
   const { home, contact } = chrome.links;

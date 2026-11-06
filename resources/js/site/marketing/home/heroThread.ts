@@ -1,5 +1,5 @@
 /**
- * The hero's single connector thread (was public/js/public-home.js, section 1): one smooth
+ * The hero's single connector thread: one smooth
  * Catmull-Rom curve through a junction on each feature card, with a lead-in from above.
  */
 export interface Point {

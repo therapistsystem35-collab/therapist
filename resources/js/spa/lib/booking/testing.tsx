@@ -114,29 +114,8 @@ export async function mountBookingScreen(payload: BookingPayload, actions: Parti
   };
 }
 
-/** Clicks an element inside act(). */
-export async function press(element: Element | null): Promise<void> {
-  if (!(element instanceof HTMLElement)) {
-    throw new Error('Nothing to press.');
-  }
-  const { act } = await import('react');
-  await act(async () => {
-    element.click();
-  });
-}
-
-/** Types into a React controlled input (the native setter, then an input event), inside act(). */
-export async function typeInto(element: Element | null, value: string): Promise<void> {
-  if (!(element instanceof HTMLInputElement)) {
-    throw new Error('Nothing to type into.');
-  }
-  const { act } = await import('react');
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-  await act(async () => {
-    setter?.call(element, value);
-    element.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-}
+// press() and typeInto() are the shared page-test helpers (spa/test/dom.ts); booking tests keep importing them from here.
+export { press, typeInto } from '@/test/dom';
 
 /** The visible text of rendered HTML, whitespace collapsed (for "the screen says …" checks). */
 export function textOf(html: string): string {

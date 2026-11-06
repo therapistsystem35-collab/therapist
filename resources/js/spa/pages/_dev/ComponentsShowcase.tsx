@@ -20,8 +20,6 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { Pagination } from '@/components/common/Pagination';
-import { InfoTip } from '@/components/common/InfoTip';
-import { CharLimitHint } from '@/components/common/CharLimitHint';
 import { fieldA11y } from '@/components/common/FormFieldError';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
@@ -42,7 +40,6 @@ import { Stack, Grid, Cluster } from '@/components/common/layout/layout';
 import { Table } from '@/components/common/Table';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { NationalitySelect } from '@/components/common/NationalitySelect';
-import { PracticeTimezoneInput } from '@/components/common/PracticeTimezoneInput';
 import { SearchableSelect } from '@/components/common/SearchableSelect';
 import { Toaster } from '@/components/common/Toaster';
 import { toast } from '../../lib/toast/toast';
@@ -54,11 +51,11 @@ import { Skeleton } from '@/components/common/Skeleton';
 import { Page } from '@/components/common/layout/Page';
 import { StageTwoKit } from './StageTwoKit';
 import { SiteKit } from './SiteKit';
+import { TemplateGallery } from './TemplateGallery';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { Calendar } from '@/components/common/canvas/calendar/Calendar';
 import { SurveyForm, type SurveySchema } from '@/components/common/canvas/survey/SurveyForm';
 import type { PhoneCountryOption } from '../../lib/phone';
-import type { TimezoneOption } from '@/components/common/TimezoneSelect';
 import { t } from '@/lib/i18n/t';
 
 /* Kit showcase uses the panel Vite stylesheet from the SPA host. */
@@ -82,12 +79,6 @@ const NATIONALITY_OPTIONS: PhoneCountryOption[] = [
   { iso: 'LB', name: 'Lebanese', dial: '', flag: flag('LB'), pinned: true },
   { iso: 'FR', name: 'French', dial: '', flag: flag('FR') },
   { iso: 'SY', name: 'Syrian', dial: '', flag: flag('SY') },
-];
-
-const TIMEZONE_OPTIONS: TimezoneOption[] = [
-  { id: 'Asia/Beirut', get label() { return t('dev.components_showcase.beirut_lebanon_gmt_3'); }, name: 'Beirut, Lebanon', get meta() { return t('dev.components_showcase.gmt_3'); }, iso: 'LB', flag: flag('LB'), get searchText() { return t('dev.components_showcase.beirut_lebanon_asia_beirut_gmt_3'); } },
-  { id: 'Asia/Dubai', get label() { return t('dev.components_showcase.dubai_united_arab_emirates_gmt_4'); }, name: 'Dubai, United Arab Emirates', get meta() { return t('dev.components_showcase.gmt_4'); }, iso: 'AE', flag: flag('AE'), get searchText() { return t('dev.components_showcase.dubai_uae_asia_dubai_gmt_4'); } },
-  { id: 'Europe/Paris', get label() { return t('dev.components_showcase.paris_france_gmt_1'); }, name: 'Paris, France', get meta() { return t('dev.components_showcase.gmt_1'); }, iso: 'FR', flag: flag('FR'), get searchText() { return t('dev.components_showcase.paris_france_europe_paris_gmt_1'); } },
 ];
 
 const SURVEY: SurveySchema = {
@@ -155,7 +146,6 @@ function DesignContract() {
   const [page, setPage] = useState(1);
   const [phone, setPhone] = useState('+96170123456');
   const [nationality, setNationality] = useState('Lebanese');
-  const [timezone, setTimezone] = useState('Asia/Beirut');
   const [country, setCountry] = useState('Lebanon');
 
   return (
@@ -190,7 +180,6 @@ function DesignContract() {
 
         <ContractRow name="SearchableSelect" allowed="id, value, options, disabled, invalid, placeholder, onChange">
           <SearchableSelect
-            variant="flag"
             options={[{ name: 'Lebanon', flag: flag('LB') }, { name: 'France', flag: flag('FR') }]}
             valueKey="name"
             value={country}
@@ -228,9 +217,6 @@ function DesignContract() {
           <NationalitySelect id="contract-nationality" options={NATIONALITY_OPTIONS} value={nationality} onChange={setNationality} />
         </ContractRow>
 
-        <ContractRow name="PracticeTimezoneInput" allowed="id, value, disabled, invalid, onChange. Same height and focus as Input.">
-          <PracticeTimezoneInput id="contract-timezone" options={TIMEZONE_OPTIONS} value={timezone} onChange={setTimezone} />
-        </ContractRow>
 
         <ContractRow name="Field" allowed="id, label, required, hint, error, full">
           <Field id="contract-given" label={t('dev.components_showcase.full_name')} required hint={t('dev.components_showcase.as_it_appears_on_the_file')} error={name === '' ? 'The full name field is required.' : null}>
@@ -350,8 +336,6 @@ export function ComponentsShowcase() {
   const [page, setPage] = useState(3);
   const [phone, setPhone] = useState('+96170123456');
   const [nationality, setNationality] = useState('Lebanese');
-  const [timezone, setTimezone] = useState('Asia/Beirut');
-  const [notes, setNotes] = useState('Patient reports morning stiffness.');
   const [nameError, setNameError] = useState<string | null>('The first name field is required.');
   const [visit, setVisit] = useState('clinic');
   const [reminders, setReminders] = useState(true);
@@ -398,6 +382,7 @@ export function ComponentsShowcase() {
       <DesignContract />
       <StageTwoKit />
       <SiteKit />
+      <TemplateGallery />
 
       <Section title={t('dev.components_showcase.modals_pattern_a')}>
         <Button type="button" variant="primary" onClick={() => setFormOpen(true)}>{t('dev.components_showcase.formmodal')}</Button>
@@ -516,11 +501,6 @@ export function ComponentsShowcase() {
         <Breadcrumb items={[{ label: t('dev.components_showcase.home'), url: '/patient-dashboard' }, { label: t('dev.components_showcase.dr_demo'), url: '/patient-dashboard/therapist/x' }, { label: t('dev.components_showcase.shoulder_rehabilitation') }]} truncate />
         <Pagination variant="numbered" total={240} perPage={25} currentPage={page} lastPage={10} onPage={setPage} label={t('dev.components_showcase.patients_2')} />
         <Pagination variant="footer" total={240} perPage={50} currentPage={2} hasMore hasPrev onNext={() => undefined} onPrev={() => undefined} label={t('dev.components_showcase.notifications')} />
-        <InfoTip label={t('dev.components_showcase.about_reminders')}>{t('dev.components_showcase.whatsapp_reminders_are_sent_24_hours_before')}</InfoTip>
-        <div style={{ width: 320 }}>
-          <Textarea value={notes} maxLength={40} onChange={(e) => setNotes(e.target.value)} />
-          <CharLimitHint value={notes} max={40} />
-        </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 20 }}>
           {ICON_NAMES.map((name) => (
             <span key={name} title={name}>
@@ -611,13 +591,9 @@ export function ComponentsShowcase() {
           <NationalitySelect id="demo-nationality" options={NATIONALITY_OPTIONS} value={nationality} onChange={setNationality} />
           <p>{t('dev.components_showcase.value')}{nationality}</p>
         </div>
-        <div style={{ width: 320 }}>
-          <PracticeTimezoneInput id="demo-timezone" options={TIMEZONE_OPTIONS} value={timezone} onChange={setTimezone} />
-          <p>{t('dev.components_showcase.value')}{timezone}</p>
-        </div>
       </Section>
 
-      <Section title={t('dev.components_showcase.laralcn_primitives')}>
+      <Section title={t('dev.components_showcase.primitives')}>
         <Avatar fallback="P" />
         <Avatar src="/Images/icon.png" alt={t('dev.components_showcase.theralink')} />
         {(['primary', 'secondary', 'danger', 'ghost'] as const).map((variant) => (
@@ -631,7 +607,7 @@ export function ComponentsShowcase() {
           <DropdownMenuItem>{t('dev.components_showcase.sign_out')}</DropdownMenuItem>
         </DropdownMenu>
         <div style={{ width: 240 }}>
-          <Collapsible defaultOpen persistKey="laralcn.demo.collapsible">
+          <Collapsible defaultOpen persistKey="kit.demo.collapsible">
             <Collapsible.Trigger>{t('dev.components_showcase.clinical')}</Collapsible.Trigger>
             <Collapsible.Content>
               <p>{t('dev.components_showcase.dashboard_patients_appointments')}</p>

@@ -68,7 +68,7 @@ it('resets no-shows from a request row and never another therapist\'s', function
     $this->actingAs($other)->postJson($url)->assertOk()->assertJsonPath('removed', 0);
     expect(BookingStrike::query()->count())->toBe(1);
 
-    $row = $this->actingAs($therapist)->getJson('/api/physio/booking-requests')->assertOk()->json('rows.0');
+    $row = $this->actingAs($therapist)->getJson('/api/physio/booking-requests')->assertOk()->json('data.rows.0');
     expect($row['strikes'])->toBe(1);
 
     $this->postJson($url)->assertOk()->assertJsonPath('removed', 1);

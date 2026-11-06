@@ -28,7 +28,7 @@ These are defects, not style preferences. All are confirmed in the code and list
 
 | Step | What happens | Why in this order |
 |---|---|---|
-| 0 | Baseline and test harness | Almost no page has a UI test today |
+| 0 ✅ | Baseline and test harness | Almost no page had a UI test |
 | 1 | Fix defects using the existing kit | Users benefit now, and no design decisions are needed |
 | 2 | Tokens and theme | Everything else inherits from them |
 | 3–4 | Upgrade the kit, then add the missing patterns | One change fixes many pages |
@@ -125,6 +125,8 @@ Counts are from the working tree at audit time, so treat them as measured but mo
 | 10 | **Header and page content don't line up.** The header uses `px-4 md:px-6`, the body `p-3 sm:p-4`. | `AppShell.tsx` | Left edges differ on every panel page | Phase 5 |
 | 11 | **Dead guard.** `InlineStylesGuardTest` scans `resources/views`, which no longer exists. | 17 `style=` props remain in Analytics, Storage and Appointments | Inline styles are unprotected | Phase 8 |
 | 12 | **Stale rule text.** The rules name `SubjectiveInfoPage` as the reference for `dirtyKey`. It has no `FormModal`, and no page passes `dirtyKey` or `beforeClose`. | `.cursor/rules/theralink.mdc` | Misleads implementers | Phase 8 |
+| 13 | **Button inside a button.** In the phone list of physio Patients, the Pin button sits inside the row's own button (`ListRow` with `onClick` renders a `<button>`). Found by Phase 0 tests (React logs the warning). | `pages/physio/Patients.tsx`, `components/common/List.tsx` | Invalid HTML and a double tab stop. The Pin click has to call `stopPropagation` to avoid opening the row | Phase 3 (a row with an actions slot) |
+| 14 | **Block inside a paragraph.** `DetailHeader` wraps `meta` in a `<p>`, and PatientProfilePage passes a `Cluster` (a `<div>`). React warns that a `<div>` cannot be a descendant of `<p>`. Found by Phase 0 tests. | `layout/DetailHeader.tsx`, `PatientProfilePage.tsx` | Invalid HTML and a hydration warning | Phase 3 (`EntityHeader` meta slot) |
 
 ### 4.2 Visual design
 
@@ -147,7 +149,7 @@ Counts are from the working tree at audit time, so treat them as measured but mo
 | **Clear filters** | In `Toolbar.filters` or `Toolbar.actions`, depending on the page | One place in `FilterBar` |
 | **Date range filter** | `PeriodPicker` plus From, To, Apply, Clear, rebuilt on 8 pages | One `DateRangeFilter` |
 | **Single choice** | `variant={x ? 'primary' : 'secondary'}` buttons on 8 screens, next to `SegmentedControl` and `RadioGroup` | Kit controls only |
-| **File upload** | 10 hand-placed file inputs. `UploadZone` and `UploadProgress` have 0 page uses, though the rules require them | `FileField` on `UploadZone` |
+| **File upload** | 10 hand-placed file inputs. `UploadProgress` has 0 page uses, though the rules require it. `UploadZone` has since been deleted | `FileField` on `Input` and `UploadProgress` |
 | **Password field** | 3 versions: `settings/fields.tsx`, `SystemSettings.tsx`, patient `ProfilePage.tsx` | One `PasswordInput` |
 | **Book appointment form** | 3 versions: AppointmentsPage, AppointmentsChainPage, PatientProfilePage | One shared form |
 | **Modal footer** | 14 files with `FormModal` don't use `submitLabel`. Some build their own footer, and many in CaseDetailPage have no Cancel | `FormModal` footer always |
@@ -156,7 +158,7 @@ Counts are from the working tree at audit time, so treat them as measured but mo
 | **Status label** | Each page maps status to badge tone itself | One `StatusBadge` map per domain |
 | **Loading** | At least 4 styles: `SectionOverlay`, muted text, a bare `<p>`, nothing | `PageSkeleton` plus `DataTable` states |
 
-**Kit components with no page users.** Each needs a verdict: adopt or delete. `Table`, `UploadZone`, `UploadProgress`, `TableOverlay`, `StatGridSkeleton`, `Tooltip`, `InfoTip`, `CharLimitHint`, `PracticeTimezoneInput`, `DraftRestoredNote`, `SettingsPasswordConfirmModal`, `DevicesRevokeConfirmModal`, `HeartbeatLoader`, `LogoLoader`. Several are named in `ComponentKitGuardTest`, so deleting them needs a guard change.
+**Kit components with no page users.** Each needs a verdict: adopt or delete. `Table`, `UploadProgress`, `TableOverlay`, `StatGridSkeleton`, `Tooltip`, `DraftRestoredNote`, `SettingsPasswordConfirmModal`, `DevicesRevokeConfirmModal`, `HeartbeatLoader`, `LogoLoader`. Several are named in `ComponentKitGuardTest`, so deleting them needs a guard change. Five more (`UploadZone`, `InfoTip`, `CharLimitHint`, `PracticeTimezoneInput`, `TimezoneSelect`) were already deleted from the working tree by the [other session](#81-work-already-in-progress) after this audit.
 
 ### 4.4 Layout and UX
 
@@ -236,7 +238,7 @@ All go in `components/common`, take no `className`, are added to `ComponentKitGu
 | `FormSection` | `SettingsSection` in modals, `<p>` headings | `Stack`, `Grid` |
 | `StickySaveBar` | Hand-built save rows on long forms | `Button` |
 | `PasswordInput` | 3 versions | `Input`, `Button` |
-| `FileField` | 10 raw inputs | `UploadZone`, `UploadProgress` |
+| `FileField` | 10 raw inputs | `Input`, `UploadProgress` |
 | `TimeField` | Hour, minute and AM/PM inputs | `Input`, `SegmentedControl` |
 | `ChoiceGroup` | Ternary-variant buttons | `RadioGroup` |
 | `QueryBoundary` | Repeated loading and error branches | `ErrorState`, skeletons |
@@ -246,7 +248,9 @@ All go in `components/common`, take no `className`, are added to `ComponentKitGu
 
 Each phase ends with the checks from [section 8.3](#83-automated-checks) and, where it changes appearance, the human review in [section 8.4](#84-human-visual-review).
 
-### Phase 0 — Baseline and safety net
+### Phase 0 — Baseline and safety net ✅
+
+**Status.** Done on 2026-11-06. See [Result](#phase-0-result) at the end of this phase.
 
 **Objective.** Make it possible to detect a regression before changing anything.
 
@@ -256,17 +260,17 @@ Each phase ends with the checks from [section 8.3](#83-automated-checks) and, wh
 
 **Pages affected.** None visibly. Tests target the Phase 7 high-risk pages.
 
-**Issues addressed.** The audit recorded very thin page test coverage. Today 23 SPA test files exist, and only 2 cover pages or their logic outside booking.
+**Issues addressed.** The audit recorded very thin page test coverage. Before this phase, 23 SPA test files existed, and only 2 covered pages or their logic outside booking.
 
 **Steps.**
-1. Decisions are settled ([section 2](#2-decisions)).
-2. Wait for the [in-progress work](#81-work-already-in-progress) to land.
-3. Generalise the helpers in `lib/booking/testing.tsx` into a `renderPage()` harness: query client, router, i18n, stubbed `api`. Rules forbid Testing Library, so stay on `createRoot` and `act`.
-4. Write behaviour records (template below) for all pages rated High risk in the inventory.
-5. Write characterisation tests for the 6 highest-risk pages: CaseDetailPage, PatientProfilePage, AppointmentsPage, TherapistDetails, physio Patients, Analytics. Assert requests, payloads and visible roles and text, never class names.
-6. Add a template gallery section to the dev showcase, with a theme switcher.
+1. ✅ Decisions are settled ([section 2](#2-decisions)).
+2. ✅ The [in-progress work](#81-work-already-in-progress) partly landed (commits `430c500a`, `facbd1d2`); the rest is still moving, so the tests were written against the current tree.
+3. ✅ Generalised the helpers in `lib/booking/testing.tsx` into a `renderPage()` harness: query client, router, i18n, stubbed `api`. Rules forbid Testing Library, so it stays on `createRoot` and `act`.
+4. ✅ Wrote behaviour records for all 20 pages rated High complexity in the inventory.
+5. ✅ Wrote characterisation tests for the 6 highest-risk pages: CaseDetailPage, PatientProfilePage, AppointmentsPage, TherapistDetails, physio Patients, Analytics. They assert requests, payloads and visible roles and text, never class names.
+6. ✅ Added a template gallery section to the dev showcase, with a theme switcher.
 
-**Behaviour record template.** One per page, stored in the PR description:
+**Behaviour record template.** One per page (stored in [behaviour-records.md](behaviour-records.md); in later phases, copy a page's record into its PR description):
 
 ```
 Page and route:
@@ -287,6 +291,70 @@ Keyboard behaviour (Enter submits? Esc?):
 **Expected outcome.** High-risk pages have tests that pass before and must pass after.
 
 **Verification.** New tests pass on the unchanged pages. A deliberately broken payload makes a test fail.
+
+<a id="phase-0-result"></a>
+#### Phase 0 result
+
+**Verification (all met).**
+- All 77 new tests pass on the unchanged pages, and the whole SPA suite passes: 35 files, 254 tests.
+- **A deliberately broken payload makes a test fail.** Six were tried, one per page (the Analytics one through the shared `queuePanelExport` helper, because `Analytics.tsx` had uncommitted edits from the other session). Each failed exactly the test that pins that request, and the sources were restored with no diff:
+
+  | Broken | Failed |
+  |---|---|
+  | Patients: search sent without the first name | "searches with the whole form…" |
+  | Appointments: status sent as `missed` | "sets the status with the appointment id…" |
+  | Profile: `caseForm` not nested | both case-form tests |
+  | Case: close sent `end_date` instead of `closeCaseForm_end_date` | "closes the case with an end date" |
+  | Therapist: quota sent `type: 'storage'` | "adds patient quota as type=patients…" |
+  | Export helper: body dropped | "queues the export with the applied filters…" |
+- Also green: `tsc --noEmit`, Oxlint (0 errors), the 108 architecture guards, the language parity and i18n tests (22), and `hardcoded_strings` / `hardcoded_props` at 0.
+
+**What was delivered.**
+
+| Piece | Where |
+|---|---|
+| DOM helpers: `press` (mousedown, mouseup, click, because Radix tabs act on mousedown), `typeInto`, `choose`, `key`, `submit`, `waitFor`, role and label queries | [test/dom.ts](../../../resources/js/spa/test/dom.ts) |
+| API stub: replaces the axios adapter (both `api` and the global axios used by panel exports), records requests, answers by route, `reply()`, `invalid()`, `bodyOf()` | [test/api.ts](../../../resources/js/spa/test/api.ts) |
+| `renderPage(element, { path, routes, panel })`: memory router, query client, page-meta context, full English copy; returns `api`, `location()`, `meta()`, `visit()` | [test/renderPage.tsx](../../../resources/js/spa/test/renderPage.tsx) |
+| `lib/booking/testing.tsx` now re-exports the shared `press` and `typeInto` | [lib/booking/testing.tsx](../../../resources/js/spa/lib/booking/testing.tsx) |
+| Behaviour records, 20 pages | [behaviour-records.md](behaviour-records.md) |
+| Template gallery: the six templates in Colored, White and Dark, in the dev showcase at `/_components` | [pages/_dev/TemplateGallery.tsx](../../../resources/js/spa/pages/_dev/TemplateGallery.tsx), copy in `lang/{en,ar}/dev.php` |
+
+| Characterisation test | Tests |
+|---|---|
+| [physio/Patients.test.tsx](../../../resources/js/spa/pages/physio/Patients.test.tsx) | 11 |
+| [physio/AppointmentsPage.test.tsx](../../../resources/js/spa/pages/physio/AppointmentsPage.test.tsx) | 15 |
+| [physio/patients/PatientProfilePage.test.tsx](../../../resources/js/spa/pages/physio/patients/PatientProfilePage.test.tsx) | 15 |
+| [physio/patients/CaseDetailPage.test.tsx](../../../resources/js/spa/pages/physio/patients/CaseDetailPage.test.tsx) | 15 |
+| [admin/TherapistDetails.test.tsx](../../../resources/js/spa/pages/admin/TherapistDetails.test.tsx) | 13 |
+| [admin/Analytics.test.tsx](../../../resources/js/spa/pages/admin/Analytics.test.tsx) | 7 |
+| [_dev/TemplateGallery.test.tsx](../../../resources/js/spa/pages/_dev/TemplateGallery.test.tsx) | 1 |
+
+**Run them.** Vitest runs in Docker (see the project rules). Mount the repo read-only and give Vitest writable scratch space:
+
+```bash
+docker run --rm -v "$PWD":/app:ro \
+  --tmpfs /app/node_modules/.vite-temp --tmpfs /app/node_modules/.vite --tmpfs /app/node_modules/.vitest-cache \
+  -w /app node:22-bookworm node node_modules/.bin/vitest run --config vitest.config.ts resources/js/spa
+```
+
+The i18n JSON the tests read is generated, and root-owned files in it stop a host `php artisan i18n:export`. Run the export in the app container: `docker exec <app-container> sh -c 'cd /var/www/html && php artisan i18n:export'`.
+
+**Limits to know about.**
+- **Only 6 of the 20 records are pinned by tests.** The other 14 were extracted from code by script and are marked as such. Phase 7 still writes those tests before each page moves (its step 3).
+- **Not covered, even on the six tested pages.** Calendar drag and resize (FullCalendar needs real pointer geometry), pin drag-to-reorder in physio Patients, the pain map, the case brief generate and compare flow, case referral and activity modals, document upload, the Analytics section bodies and the therapist search-as-you-type (Chart.js is stubbed because jsdom has no canvas), and Enter and Esc inside modals. Add these when the page they belong to is redesigned.
+- **Load sensitivity.** Run alone, the AppointmentsPage tests pass. In one full run, while the other session used the machine, 10 of them timed out. The harness now waits up to 10 s per query and allows 30 s per test; they only wait as long as needed.
+- **The gallery is only the Physio themes.** The showcase host loads the Physio stylesheet, so Admin's and Patient's own primaries and Patient's dark block aren't shown. Check those on the real panels (section 8.4).
+- **The gallery uses today's kit.** It shows the six templates assembled by hand. Phase 4 replaces the hand-assembled rows with the new components, so reviewers can compare before and after.
+
+**New findings (added to [section 4.1](#41-confirmed-defects)).** Defects 13 and 14: a button inside a button in the phone list, and a block inside a paragraph in `DetailHeader`. Both were found because the tests print React's warnings.
+
+**Facts learned that later phases rely on.**
+- Table rows with `onRowClick` have `role="link"`, and the accessible name comes from `rowProps` (`aria-label`).
+- Apply and Clear in physio Patients are disabled while the list fetches, and clearing returns to an already-cached query.
+- Deleting a case needs `DELETE` typed exactly; removing a patient accepts any case.
+- The profile's case form posts `{ caseForm }` with error keys like `caseForm.title`; the case page prefixes keys per form (`sessionForm_*`, `caseEdit_*`).
+- Search-then-create in physio Patients posts the whole form twice (search, then create or link).
 
 ### Phase 1 — Fix defects with the existing kit
 
@@ -349,7 +417,7 @@ Keyboard behaviour (Enter submits? Esc?):
 
 **Files.** `components/common/*`, plus `components/ui/*` only where unavoidable, with an `// app:` comment.
 
-**Issues addressed.** Defects 5 and 9, plus the component gaps in [section 4.5](#45-architecture-and-maintainability).
+**Issues addressed.** Defects 5, 9, 13 and 14, plus the component gaps in [section 4.5](#45-architecture-and-maintainability).
 
 **Steps.** One PR per component.
 1. **`DataTable`:** built-in `TableOverlay` on refetch, `error` and `onRetry` props, a `pagination` prop covering both page and cursor modes, a `mobile` row renderer, optional selection.
@@ -413,7 +481,7 @@ Keyboard behaviour (Enter submits? Esc?):
 
 **Depends on.** Phases 2 and 4.
 
-**Risks.** `ShellSidebarGuardTest` protects the sidebar. Cookie and localStorage keys must not be renamed (`sidebar_state`, `admin_sidebar_state`, `patient_sidebar_state`, `{cookie}_desktop_open`). `adminAnalyticsRuntime.js` looks up `header.sticky, [data-sidebar-header]`, so shell markup changes can affect Analytics.
+**Risks.** `ShellSidebarGuardTest` protects the sidebar. Cookie and localStorage keys must not be renamed (`sidebar_state`, `admin_sidebar_state`, `patient_sidebar_state`, `{cookie}_desktop_open`). Analytics no longer has a runtime script: its section nav is plain React now (it only reads the header height to place its scroll observer), so shell changes have less effect on it than the audit first found.
 
 **Expected outcome.** Every page sits in the same frame with one trail.
 
@@ -460,7 +528,7 @@ Keyboard behaviour (Enter submits? Esc?):
 | 7A | Admin simple lists: Admins, Billing, CompanyExpenses, CaseBriefLimits, ContactSubmissions, SystemErrors, BlogPosts, BlogCategories, Storage | List | Low | Mechanical after the pilot |
 | 7B | Admin complex lists: Therapists, Patients, SystemActivity, admin Exercises | List | Medium | Active toggles, unlink and delete rules, activity feed, grid view |
 | 7C | Admin details: TherapistDetails, PlanDetails, ExerciseDetails, SubscriptionPlans, ViewMode | Detail | Medium | Split TherapistDetails by tab |
-| 7D | Admin overview and tools: Dashboard, AiUsage, Analytics, WhishPay, Seeds, ExerciseLibraryImport, admin Templates, BlogPostForm | Overview, Form | High for Analytics | Analytics last, with `data-*` hooks kept |
+| 7D | Admin overview and tools: Dashboard, AiUsage, Analytics, WhishPay, Seeds, ExerciseLibraryImport, admin Templates, BlogPostForm | Overview, Form | High for Analytics | Analytics last, with its section anchors kept |
 | 7E | Physio lists and overview: Patients, Exercises, Templates, Analysis, Income, Notifications | List, Overview | Medium | Pin drag, selection, bulk preview |
 | 7F | Physio settings and billing: Settings tabs, Subscription | Settings | Medium | Payment flows, plan locks |
 | 7G | Patient record: Profile, History, Intake, Visits, Files, then Case | Detail | **High** | One page per PR. Case is split: header, then sessions, then modals |
@@ -491,7 +559,7 @@ Found in the code. Each is easy to break without noticing.
 | Item | Where | Why |
 |---|---|---|
 | `#section-cases` | PatientProfilePage | `/patients/cases` redirects here and scrolls to it |
-| `data-aa-*`, `data-spa-metrics`, `spa-metrics-data-*` | Analytics | `adminAnalyticsRuntime.js` makes about 25 DOM lookups, so those elements can't be renamed or moved freely |
+| Section ids `aa-overview` … `aa-therapists`, `data-card` | Analytics | The section nav links to the ids as `#aa-*` anchors, and KPI cards carry `data-card`. (The `adminAnalyticsRuntime.js` script that read many `data-aa-*` hooks has been deleted since the audit.) |
 | `data-ops-activity` | SystemActivity | Read back to manage open `<details>` |
 | `data-book-appointment-link`, `data-panel-broadcast`, `data-notifications-mark-all-read` | Patient home, Notifications | Hooks for the page |
 | `data-screen`, `data-section`, `data-times*`, `data-cal-*`, `data-turnstile-*` | Booking | Used by booking tests and screen behaviour |
@@ -548,7 +616,7 @@ Found in the code. Each is easy to break without noticing.
 
 ### 8.1 Work already in progress
 
-Another process was changing this working tree during the audit, with files still being written minutes before this report. About 168 paths were uncommitted at the last check, and the count is still rising.
+Another process has been changing this working tree throughout the audit and Phase 0. Its first batch landed in commits `430c500a` and `facbd1d2`. A second batch was uncommitted at the last check (about 115 paths) and may still grow.
 
 It overlaps this plan in these ways:
 
@@ -560,9 +628,11 @@ It overlaps this plan in these ways:
 | New `CssReachabilityGuardTest` | Its comment confirms defect 1's cause: Appointments lost the wrappers its CSS expected. It will also constrain Phase 7H |
 | `lib/api/types.ts` shared page metadata, used across admin lists | Helps the `DataTable` pagination work |
 | `ErrorState` added to 21 pages, with new `QueryErrorStateGuardTest` | Resolves almost all of defect 2 |
+| Deleted `UploadZone`, `InfoTip`, `CharLimitHint`, `PracticeTimezoneInput`, `TimezoneSelect` (uncommitted) | The verdicts in [section 4.3](#43-component-standardization) for these are made. `FileField` no longer builds on `UploadZone` |
+| Deleted `adminAnalyticsRuntime.js`; Analytics loads metadata then each section | Changes the Analytics regression risks. See its behaviour record and the updated list in Phase 7 |
 | Scripted pass converting hardcoded copy to `t()`, adding keys to `lang/{en,ar}` | Removes the translation question from redesign PRs. New copy still goes through `t()`. Expect large merge conflicts if page work starts before it lands |
 
-**Before Phase 0 begins, let this work land and re-check the numbers here.** Line references in this report may have moved.
+**Phase 0 ran against this moving tree and its tests passed at the end.** One full-suite run failed only because of machine load, not because of these changes (see the Phase 0 result). Before each later phase, re-check the line references and counts in this report: they may have moved.
 
 ### 8.2 Sequencing with the API rollout
 
@@ -638,7 +708,7 @@ These checks can't be automated under rule 10.
 | Billing `/billing` — `Billing.tsx` | 4 `StatCard`, 3 filters, `DataTable`, `FormModal` | stats above table | List, All | Med | Light | Payment edit rules | P2 |
 | Whish Pay `/whish-pay` — `WhishPay.tsx` | 3 `Card`, `List`, `DescriptionList` | master-detail built by hand | Detail | Med | Light | `?external_id`, live test checkout, refresh | P3 |
 | Company expenses `/company-expenses` — `CompanyExpenses.tsx` | `Toolbar`, `DataTable`, 3 `FormModal`, inline category editing in a modal | modal has its own mini-CRUD | List, All | Med | Restructure | Category deactivate rules, 6 mutations | P3 |
-| Analytics `/analytics` — `Analytics.tsx` (871) | `Card` as filter shell, `StatCard`, `ChartCard`, `TableFrame`, runtime JS, 15 `style=` | Inline bars, heatmap styles, filter card, 20 bare `<p>` | Overview, `Meter`, `DateRangeFilter` | High | Restructure | About 25 DOM lookups in `adminAnalyticsRuntime.js`, `data-aa-*`, section loading, heat cell colours | P2 |
+| Analytics `/analytics` — `Analytics.tsx` (871) | `Card` as filter shell, `StatCard`, `ChartCard`, `TableFrame`, 15 `style=` | Inline bars, heatmap styles, filter card, 20 bare `<p>` | Overview, `Meter`, `DateRangeFilter` | High | Restructure | Section anchors, metadata-then-sections loading with abort on filter change, heat cell colours | P2 |
 | AI usage `/ai-usage` — `AiUsage.tsx` | Filter card, 6 `StatCard`, 3 `ChartCard`, `DataTable` | Filter card, bare chart loading `<p>` | Overview, `DateRangeFilter` | Med | Light | Date Apply rule | P3 |
 | AI brief limits `/ai-brief-limits` — `CaseBriefLimits.tsx` | `Toolbar`, `DataTable`, 2 `FormModal`, `ConfirmModal` | text row actions | List, All | Low | Light | Toggle confirmation | P3 |
 | Leads `/leads` — `Leads.tsx` | `Toolbar`, `DataTable`, 2 `FormModal`, `ConfirmModal` | Pilot. Apply and Clear, red icon | List, All | Low | Restructure | Filters | P2 |

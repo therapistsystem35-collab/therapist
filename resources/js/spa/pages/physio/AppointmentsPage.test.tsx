@@ -1,0 +1,305 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { invalid, type RecordedRequest } from '@/test/api';
+import { allByRole, byLabel, byRole, choose, flush, hasText, press, typeInto, waitFor } from '@/test/dom';
+import { renderPage } from '@/test/renderPage';
+import { AppointmentsPage } from './AppointmentsPage';
+
+/*
+ * Characterisation test (UI standardization, Phase 0) for the Physio calendar page. FullCalendar renders
+ * in jsdom, so events are real DOM; they are the one thing found by FullCalendar's own class (`.fc-event`),
+ * because the library draws them. Everything else is found by role and name.
+ */
+
+const URL = '/physio-dashboard/appointments?date=2026-06-10';
+const FEED = 'GET /physio/calendar';
+
+const detail = (extra: Record<string, unknown> = {}) => ({
+  id: 'a1',
+  patientName: 'Ali Haddad',
+  dateLabel: 'Wed, 10 Jun 2026',
+  timeLabel: '9:00 AM',
+  durationMinutes: 45,
+  timezoneFriendlyName: null,
+  timezoneMismatchNote: null,
+  typeLabel: 'Follow-up',
+  typeClass: 'followup',
+  locationLabel: 'Clinic',
+  statusLabel: 'Scheduled',
+  statusValue: 'scheduled',
+  displayStatusValue: 'scheduled',
+  canRevertToScheduled: false,
+  phone: null,
+  phoneDisplay: null,
+  notes: null,
+  remindersEnabled: true,
+  ...extra,
+});
+
+const requestSheet = (rows: unknown[]) => ({
+  data: { rows, reasons: [{ value: 'time_unavailable', label: 'Time no longer available' }, { value: 'other', label: 'Other' }] },
+});
+
+function feed(extra: Record<string, unknown> = {}, events: unknown[] | null = null) {
+  return { data: {
+    events: events ?? [
+      { id: 'a1', title: 'Ali Haddad', start: '2026-06-10T09:00:00', end: '2026-06-10T09:45:00', extendedProps: { appointment_id: 'a1', detail: detail() } },
+    ],
+    now: '2026-06-10T08:00:00',
+    stats: { today: 3, remaining_week: 7, missed_week: 1 },
+    booking_enabled: true,
+    locations: [{ id: 'L1', name: 'Hamra clinic' }],
+    default_location_id: 'L1',
+    requires_clinic_location: true,
+    durations: { '30': '30 min', '45': '45 min' },
+    types: { followup: 'Follow-up', assessment: 'Assessment' },
+    ...extra,
+  } };
+}
+
+async function open(extra: Record<string, unknown> = {}, path = URL) {
+  const page = await renderPage(<AppointmentsPage />, {
+    path,
+    routes: {
+      [FEED]: feed(extra),
+      'POST /physio/calendar/view': { data: { saved: true } },
+      'GET /physio/booking-requests': requestSheet([]),
+    },
+  });
+  await waitFor(() => page.root.querySelector('.fc-event'), 'the calendar event');
+  return page;
+}
+
+describe('physio appointments: calendar feed', () => {
+  it('loads the visible range with the active filters, and shows the stats from the answer', async () => {
+    const page = await open();
+
+    const request = page.api.last(FEED);
+    expect(request?.params).toMatchObject({ status: 'all', location: 'all', source: 'all', patient: '', guest: '' });
+    expect(String(request?.params?.start)).toContain('2026-06-10');
+    expect(hasText(page.root, 'Ali Haddad')).toBe(true);
+    expect(byRole(page.root, 'group', 'Appointment summary')?.textContent).toMatch(/3.*7.*1/);
+  });
+
+  it('tells the server which view was chosen, and moves the calendar to it', async () => {
+    const page = await open();
+
+    await press(byRole(page.root, 'tab', 'Week'));
+
+    expect(page.api.last('POST /physio/calendar/view')?.data).toEqual({ view: 'week' });
+    expect(byRole(page.root, 'tab', 'Week')?.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('keeps its filters in a panel the Filters button opens', async () => {
+    const page = await open();
+
+    expect(byLabel(page.root, 'Filter by status')).toBeNull();
+    await press(byRole(page.root, 'button', 'Filters'));
+    expect(byLabel(page.root, 'Filter by status')).not.toBeNull();
+    expect(byLabel(page.root, 'Filter by location')).not.toBeNull();
+    // Source is only offered when online booking is on.
+    expect(byLabel(page.root, 'Source')).not.toBeNull();
+  });
+
+  it('applies a status filter to the next feed request', async () => {
+    const page = await open();
+    await press(byRole(page.root, 'button', 'Filters'));
+
+    await choose(byLabel(page.root, 'Filter by status'), 'missed');
+    await flush();
+
+    await waitFor(() => page.api.calls(FEED).some((request) => request.params?.status === 'missed'), 'a feed request with status=missed');
+  });
+});
+
+describe('physio appointments: new appointment', () => {
+  async function openForm() {
+    const page = await open();
+    await press(byRole(page.root, 'button', 'New appointment'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog'));
+    return { page, dialog };
+  }
+
+  it('posts the whole form with the page defaults', async () => {
+    const { page, dialog } = await openForm();
+    page.api.on('POST /physio/calendar/appointments', { data: { saved: true } });
+
+    await typeInto(byLabel(dialog, /^Patient/), 'Walk-in Wael');
+    await typeInto(byLabel(dialog, 'Notes'), 'First visit');
+    await press(byRole(dialog, 'button', 'Save appointment'));
+
+    await waitFor(() => page.api.last('POST /physio/calendar/appointments'));
+    expect(page.api.last('POST /physio/calendar/appointments')?.data).toMatchObject({
+      newPatient: 'Walk-in Wael',
+      selectedPatientId: '',
+      newTimeHour: '9',
+      newTimeMinute: '00',
+      newTimePeriod: 'AM',
+      newDuration: '45',
+      newType: 'followup',
+      newLocationType: 'clinic',
+      newTherapistLocationId: 'L1',
+      newNotes: 'First visit',
+      confirm_capacity: false,
+    });
+    await waitFor(() => byRole(page.root, 'dialog') === null, 'the modal to close');
+  });
+
+  it('keeps the modal open and shows the server message when the save fails', async () => {
+    const { page, dialog } = await openForm();
+    page.api.on('POST /physio/calendar/appointments', invalid({ newPatient: ['Choose a patient.'] }, 'Choose a patient.'));
+
+    await press(byRole(dialog, 'button', 'Save appointment'));
+
+    await waitFor(() => hasText(page.root, 'Choose a patient.'));
+    expect(byRole(page.root, 'dialog')).not.toBeNull();
+  });
+
+  it('asks before saving over the clinic capacity, then repeats the request as confirmed', async () => {
+    const { page, dialog } = await openForm();
+    page.api.on('POST /physio/calendar/appointments', (request: RecordedRequest) => ((request.data as { confirm_capacity?: boolean }).confirm_capacity
+      ? { data: { saved: true } }
+      : invalid({ confirm_capacity: ['This time is over the clinic booking capacity.'] })));
+
+    await typeInto(byLabel(dialog, /^Patient/), 'Walk-in Wael');
+    await press(byRole(dialog, 'button', 'Save appointment'));
+    const ask = await waitFor(() => allByRole(page.root, 'alertdialog')[0] ?? null, 'the capacity confirmation');
+    expect(hasText(ask, 'This time is over the clinic booking capacity.')).toBe(true);
+
+    await press(byRole(ask, 'button', 'Confirm'));
+    await waitFor(() => page.api.calls('POST /physio/calendar/appointments').length === 2, 'the confirmed request');
+    expect(page.api.last('POST /physio/calendar/appointments')?.data).toMatchObject({ confirm_capacity: true, newPatient: 'Walk-in Wael' });
+    await waitFor(() => byRole(page.root, 'dialog') === null, 'the booking modal to close');
+  });
+});
+
+describe('physio appointments: one appointment', () => {
+  async function openDetail() {
+    const page = await open();
+    await press(page.root.querySelector('.fc-event'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog'), 'the appointment dialog');
+    return { page, dialog };
+  }
+
+  it('opens the details of the appointment that was clicked', async () => {
+    const { dialog } = await openDetail();
+
+    expect(hasText(dialog, 'Ali Haddad')).toBe(true);
+    expect(hasText(dialog, 'Follow-up')).toBe(true);
+    expect(hasText(dialog, 'Clinic')).toBe(true);
+  });
+
+  it('offers every status except the current one, and only reverting when allowed', async () => {
+    const { dialog } = await openDetail();
+
+    expect(byRole(dialog, 'button', 'Complete')).not.toBeNull();
+    expect(byRole(dialog, 'button', 'Missed')).not.toBeNull();
+    expect(byRole(dialog, 'button', 'Cancel appointment')).not.toBeNull();
+    expect(byRole(dialog, 'button', 'Scheduled')).toBeNull();
+  });
+
+  it('sets the status with the appointment id, then closes and reloads the feed', async () => {
+    const { page, dialog } = await openDetail();
+    page.api.on('POST /physio/calendar/appointments/:id/status', { data: { saved: true } });
+    const before = page.api.calls(FEED).length;
+
+    await press(byRole(dialog, 'button', 'Complete'));
+
+    await waitFor(() => page.api.last('POST /physio/calendar/appointments/:id/status'));
+    expect(page.api.last('POST /physio/calendar/appointments/:id/status')?.url).toBe('/physio/calendar/appointments/a1/status');
+    expect(page.api.last('POST /physio/calendar/appointments/:id/status')?.data).toEqual({ status: 'completed' });
+    await waitFor(() => page.api.calls(FEED).length > before, 'a feed reload');
+    await waitFor(() => byRole(page.root, 'dialog') === null, 'the dialog to close');
+  });
+
+  it('deletes only after a confirmation', async () => {
+    const { page, dialog } = await openDetail();
+    page.api.on('DELETE /physio/calendar/appointments/:id', { data: { deleted: true } });
+
+    await press(byRole(dialog, 'button', 'Delete'));
+    expect(page.api.calls('DELETE /physio/calendar/appointments/:id')).toHaveLength(0);
+
+    const ask = await waitFor(() => allByRole(page.root, 'alertdialog')[0] ?? null, 'the delete confirmation');
+    await press(byRole(ask, 'button', 'Delete'));
+    await waitFor(() => page.api.last('DELETE /physio/calendar/appointments/:id'));
+    expect(page.api.last('DELETE /physio/calendar/appointments/:id')?.url).toBe('/physio/calendar/appointments/a1');
+  });
+});
+
+describe('physio appointments: booking requests', () => {
+  const row = (extra: Record<string, unknown> = {}) => ({
+    id: 'r1',
+    name: 'Rima Khoury',
+    typeLabel: 'Follow-up',
+    dateLabel: 'Fri, 12 Jun',
+    timeLabel: '10:00 AM',
+    durationLabel: '45 min',
+    locationName: 'Hamra clinic',
+    phone: '+961 70 000 000',
+    conflictText: null,
+    strikes: 2,
+    strikesLabel: '2',
+    canAccept: true,
+    needsChoice: false,
+    timeLeft: '23h left',
+    accept: { lead: 'Rima Khoury', choices: [], name: 'Rima Khoury' },
+    ...extra,
+  });
+
+  async function drawer(rows: unknown[]) {
+    const page = await renderPage(<AppointmentsPage />, {
+      path: `${URL}&booking_requests=1`,
+      routes: {
+        [FEED]: feed(),
+        'GET /physio/booking-requests': requestSheet(rows),
+      },
+    });
+    const panel = await waitFor(() => byRole(page.root, 'dialog', 'Booking requests'), 'the requests drawer');
+    return { page, panel };
+  }
+
+  it('opens from the URL and lists the waiting requests', async () => {
+    const { page, panel } = await drawer([row()]);
+
+    await waitFor(() => hasText(panel, 'Rima Khoury'));
+    expect(page.api.calls('GET /physio/booking-requests')).toHaveLength(1);
+  });
+
+  it('accepts a request with its id and an empty choice when none is needed', async () => {
+    const { page, panel } = await drawer([row()]);
+    page.api.on('POST /physio/booking-requests/:id/accept', { data: { result: 'accepted', message: 'Accepted.' } });
+
+    await press(await waitFor(() => byRole(panel, 'button', 'Accept')));
+
+    await waitFor(() => page.api.last('POST /physio/booking-requests/:id/accept'));
+    expect(page.api.last('POST /physio/booking-requests/:id/accept')?.url).toBe('/physio/booking-requests/r1/accept');
+    expect(page.api.last('POST /physio/booking-requests/:id/accept')?.data).toEqual({ choice: '', full_name: 'Rima Khoury' });
+  });
+
+  it('rejects with the reason the therapist picked', async () => {
+    const { page, panel } = await drawer([row()]);
+    page.api.on('POST /physio/booking-requests/reject', { data: { rejected: 1, skipped: 0, expired: 0 } });
+
+    await press(await waitFor(() => byRole(panel, 'button', 'Reject')));
+    const ask = await waitFor(() => allByRole(page.root, 'alertdialog')[0] ?? null, 'the reject confirmation');
+    await choose(byLabel(ask, 'Reason'), 'other');
+    await typeInto(byRole(ask, 'textbox'), 'Fully booked');
+    await press(byRole(ask, 'button', 'Reject'));
+
+    await waitFor(() => page.api.last('POST /physio/booking-requests/reject'));
+    expect(page.api.last('POST /physio/booking-requests/reject')?.data).toEqual({ ids: ['r1'], reason: 'other', text: 'Fully booked' });
+  });
+
+  it('offers a no-show reset only for a request with strikes', async () => {
+    const { page, panel } = await drawer([row({ id: 'r1', strikes: 2 }), row({ id: 'r2', name: 'Zed Aoun', strikes: 0, strikesLabel: '0' })]);
+    page.api.on('POST /physio/booking-requests/:id/reset-strikes', { removed: 2, message: 'Reset.' });
+
+    await waitFor(() => hasText(panel, 'Zed Aoun'));
+    const resets = allByRole(panel, 'button', 'Reset no-shows');
+    expect(resets).toHaveLength(1);
+
+    await press(resets[0]);
+    await waitFor(() => page.api.last('POST /physio/booking-requests/:id/reset-strikes'));
+    expect(page.api.last('POST /physio/booking-requests/:id/reset-strikes')?.url).toBe('/physio/booking-requests/r1/reset-strikes');
+  });
+});

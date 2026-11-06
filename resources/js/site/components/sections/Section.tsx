@@ -33,7 +33,7 @@ export function Section({
 
   return (
     <section id={id} aria-labelledby={heading !== undefined ? headingId : undefined} className={`py-section ${TONE[tone]}`}>
-      <div className={`mx-auto grid gap-10 ${width === 'prose' ? 'w-[min(100%_-_2.5rem,46rem)]' : 'w-[min(100%_-_2.5rem,72rem)]'}`}>
+      <div className={`mx-auto grid gap-10 ${width === 'prose' ? 'w-[min(100%_-_2.5rem,46rem)]' : 'w-site'}`}>
         {heading !== undefined ? (
           <div className="mx-auto grid max-w-3xl gap-3 text-center">
             {kicker !== undefined ? <p className={`text-label font-semibold uppercase tracking-widest ${tone === 'solid' ? 'text-site-on-solid/80' : 'text-primary'}`}>{kicker}</p> : null}

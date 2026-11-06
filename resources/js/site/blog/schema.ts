@@ -36,7 +36,7 @@ export const blogHeadSchema = z.object({
   fonts: z.array(z.string()),
 });
 
-/** Structured data nodes, built on the server exactly as the Blade components did. */
+/** Structured data nodes, built on the server. */
 export const jsonLdNodesSchema = z.array(z.looseObject({ '@type': z.string() }));
 
 /** App\Http\Resources\Blog\BlogImageResource. */

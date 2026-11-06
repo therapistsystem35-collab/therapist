@@ -46,7 +46,6 @@ function designSystemComponentNames(): array
         'PageHeader',
         'Pagination',
         'PhoneCountryInput',
-        'PracticeTimezoneInput',
         'RadioGroup',
         'SearchableSelect',
         'Select',

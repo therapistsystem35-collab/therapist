@@ -116,7 +116,7 @@ export function blogArticleFixture(): BlogArticleProps {
     };
 }
 
-/** Track C: blog pages. */
+/** Blog pages. */
 export const registry: Registry = {
     'blog.index': defineEntry({ component: BlogIndexPage, schema: blogIndexSchema, fixture: blogIndexFixture() }),
     'blog.article': defineEntry({ component: BlogArticlePage, schema: blogArticleSchema, fixture: blogArticleFixture() }),

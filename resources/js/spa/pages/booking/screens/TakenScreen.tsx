@@ -26,7 +26,7 @@ function byDay(slots: Slot[]): Array<[string, Slot[]]> {
   return [...days.entries()];
 }
 
-/** "This time was just taken" (booking/taken.blade.php): the nearest free times instead. */
+/** "This time was just taken": the nearest free times instead. */
 export function TakenScreen({ payload }: { payload: BookingPayload }): ReactNode {
   const { t } = useT();
   const { submit, pending } = useBookingActions();

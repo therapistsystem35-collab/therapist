@@ -26,7 +26,7 @@ export interface LocationProps extends BookingProps {
   soonestId: number | string | null;
 }
 
-/** Which location (booking/location.blade.php). Choosing one goes straight on. */
+/** Which location. Choosing one goes straight on. */
 export function LocationScreen({ payload }: { payload: BookingPayload }): ReactNode {
   const { t } = useT();
   const { submit, pending } = useBookingActions();

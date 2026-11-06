@@ -1,6 +1,5 @@
 /*
- * Auth host stylesheet (Stage 8). Kit components need Tailwind + tokens.
- * Accent matches the former public/css/login.css primary.
+ * Auth host stylesheet. Kit components need Tailwind + tokens.
  */
 @import './app.css';
 

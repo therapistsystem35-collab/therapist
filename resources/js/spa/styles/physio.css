@@ -52,7 +52,7 @@
 }
 
 [data-portal="physio"][data-theme="dark"] {
-    /* Q6: white text on it 4.52:1 (#5ba4e0 was 2.7:1); as text on the dark page 3.95:1 (no blue reaches 4.5 on both). */
+    /* white text on it 4.52:1 (#5ba4e0 was 2.7:1); as text on the dark page 3.95:1 (no blue reaches 4.5 on both). */
     --primary: var(--dark-primary-physio);
     --tl-panel-frame-gradient: var(--dark-rail);
     --tl-panel-sidebar-bg: var(--dark-rail);

@@ -11,7 +11,7 @@ const TONE: Record<StatusTone, string> = {
 
 /**
  * A full-height page with one centred card and no site nav: the HTTP error and maintenance pages
- * (was resources/views/errors/layout.blade.php). `title` is the page's <h1>. Renders on the server
+ *. `title` is the page's <h1>. Renders on the server
  * and needs no JavaScript, so the prerendered 500/502/503 pages use it too.
  */
 export function StatusLayout({

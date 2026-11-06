@@ -25,7 +25,7 @@ function sharedObserver(): IntersectionObserver {
 }
 
 /**
- * Scroll reveal (was public/js/public-home.js, section 2): one shared IntersectionObserver, each
+ * Scroll reveal: one shared IntersectionObserver, each
  * element revealed once. The server HTML is visible; only an element that starts below the fold
  * is hidden on mount and faded up when it enters, so nothing on screen ever blinks.
  *

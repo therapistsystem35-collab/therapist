@@ -20,7 +20,7 @@ export interface ReviewProps extends BookingProps {
   idempotencyKey: string;
 }
 
-/** Check your booking, agree, send (booking/review.blade.php). */
+/** Check your booking, agree, send. */
 export function ReviewScreen({ payload }: { payload: BookingPayload }): ReactNode {
   const { t } = useT();
   const { submit } = useBookingActions();

@@ -9,7 +9,7 @@ use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Services\TemplateService;
-use App\Domains\Users\Models\User;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -26,7 +26,7 @@ final class PhysioTemplateController
 {
     public function index(Request $request, TemplateService $templates): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
         Gate::authorize('viewAny', Template::class);
 
         $rows = $templates->listVisibleToTherapist((int) $user->id);
@@ -42,7 +42,7 @@ final class PhysioTemplateController
 
     public function action(Request $request, string $template, TemplateService $templates): JsonResponse
     {
-        $user = $this->therapist($request);
+        $user = PhysioRecords::therapist();
 
         $record = $templates->findVisibleToTherapist(EncryptedId::decode($template), (int) $user->id);
         abort_if($record === null, 404);
@@ -119,13 +119,5 @@ final class PhysioTemplateController
             'action' => $action,
             'can_edit' => $templates->canEditCustomTemplateMetadata($template, $therapistId),
         ];
-    }
-
-    private function therapist(Request $request): User
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->isPhysioTherapist(), 403);
-
-        return $user;
     }
 }

@@ -1,5 +1,5 @@
 /**
- * Feature wheel rotation (was public/js/public-home.js, section 5): the selected spoke sits at
+ * Feature wheel rotation: the selected spoke sits at
  * angle 0 (the pointer on the right), drags keep their angular velocity, and inertia decays
  * by 5% a frame until the wheel settles on the nearest spoke.
  */

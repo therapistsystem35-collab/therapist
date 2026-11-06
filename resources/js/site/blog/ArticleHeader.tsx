@@ -10,7 +10,7 @@ export function ArticleHeader({ article }: { article: BlogArticleProps }) {
 
   return (
     <header className="bg-primary/5 py-section-sm">
-      <div className="mx-auto grid w-[min(100%_-_2.5rem,72rem)] gap-4">
+      <div className="mx-auto grid w-site gap-4">
         {article.preview ? (
           <p role="note" className="rounded-md border border-warning bg-warning/10 px-3 py-2 text-control text-foreground">
             {t('blog.preview_notice')}

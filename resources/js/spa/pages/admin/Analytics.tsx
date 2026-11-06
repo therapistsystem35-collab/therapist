@@ -1,6 +1,7 @@
 import { axiosMessageOr } from '@/lib/api/errors';
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
+import { ChartFrame, ChartSwatch, HeatCell, HeatDayLabel, HeatHourLabel, cohortFill, type ChartHeight } from '@/components/common/canvas/charts/parts';
 import {
   ArrowUpDownIcon,
   BanknoteIcon,
@@ -83,26 +84,7 @@ const NAV = [
   ['aa-therapists', 'Therapists'],
 ] as const;
 
-const CHART_HEIGHT = { spark: 'h-9', sm: 'h-[150px]', md: 'h-[200px]', lg: 'h-[280px]', xl: 'h-80' } as const;
 const ATTENTION_PREVIEW = 8;
-// Spelled out so Tailwind generates them.
-const HEAT_FILL = ['bg-(--chart-heat-0)', 'bg-(--chart-heat-1)', 'bg-(--chart-heat-2)', 'bg-(--chart-heat-3)', 'bg-(--chart-heat-4)', 'bg-(--chart-heat-5)'];
-const COHORT_FILL = ['bg-(--chart-cohort-0)', 'bg-(--chart-cohort-1)', 'bg-(--chart-cohort-2)', 'bg-(--chart-cohort-3)', 'bg-(--chart-cohort-4)', 'bg-(--chart-cohort-5)'];
-const SWATCH_FILL: Record<string, string> = {
-  '--chart-teal': 'bg-(--chart-teal)',
-  '--chart-teal-soft': 'bg-(--chart-teal-soft)',
-  '--chart-teal-deep': 'bg-(--chart-teal-deep)',
-  '--chart-slate': 'bg-(--chart-slate)',
-  '--chart-slate-soft': 'bg-(--chart-slate-soft)',
-  '--chart-amber': 'bg-(--chart-amber)',
-  '--chart-amber-soft': 'bg-(--chart-amber-soft)',
-  '--chart-danger': 'bg-(--chart-danger)',
-};
-
-function Swatch({ color }: { color: string }) {
-  return <span aria-hidden="true" className={`size-2.5 rounded-xs ${SWATCH_FILL[sliceToken(color)] ?? 'bg-(--chart-slate)'}`} />;
-}
-
 type Filters = { period: string; dateFrom: string; dateTo: string; compare: boolean; plan: string; therapist: string };
 type Plan = { id: string; name: string };
 type Meta = { summary: string; cache: { label: string }; plans: Plan[]; selected_therapist: string; sections: string[] };
@@ -127,13 +109,13 @@ function paramsOf(filters: Filters) {
   };
 }
 
-function AnalyticsChart<Data>({ build, data, label, height = 'lg' }: { build: (data: Data) => AnalyticsChartConfig; data: Data; label: string; height?: keyof typeof CHART_HEIGHT }) {
+function AnalyticsChart<Data>({ build, data, label, height }: { build: (data: Data) => AnalyticsChartConfig; data: Data; label: string; height?: ChartHeight }) {
   const config = useMemo(() => build(data), [build, data]);
 
   return (
-    <div className={`w-full min-w-0 ${CHART_HEIGHT[height]}`}>
+    <ChartFrame height={height}>
       <ChartJs config={config} role="img" aria-label={label} />
-    </div>
+    </ChartFrame>
   );
 }
 
@@ -531,7 +513,7 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
                         const cell = row.cells[index] ?? null;
                         if (cell === null) return <td key={index} aria-label={t('admin.analytics.not_reached_yet')} />;
                         const level = Math.min(5, Math.ceil(cell.percent / 20));
-                        return <td key={index} title={`${cell.count} of ${row.size} still paying`} className={COHORT_FILL[level]}>{formatCount(cell.percent, 0)}%</td>;
+                        return <td key={index} title={`${cell.count} of ${row.size} still paying`} className={cohortFill(level)}>{formatCount(cell.percent, 0)}%</td>;
                       })}
                     </tr>
                   ))}
@@ -568,7 +550,7 @@ const GrowthSection = memo(function GrowthSection({ data, selected, onSlice }: {
                   <li key={slice.key}>
                     <Button type="button" variant={selected?.key === slice.key ? 'primary' : 'secondary'} aria-pressed={selected?.key === slice.key} onClick={() => onSlice(slice)}>
                       <span className="flex items-center gap-2">
-                        <Swatch color={slice.color} />
+                        <ChartSwatch token={sliceToken(slice.color)} />
                         <span>{slice.label}</span>
                         <span>{formatCount(slice.value)} · {formatCount(slice.percent, 1)}%</span>
                       </span>
@@ -606,7 +588,7 @@ const EngagementSection = memo(function EngagementSection({ data, usage, distrib
                   {data.segments.slices.map((slice) => (
                     <li key={slice.key} className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-2">
-                          <Swatch color={slice.color} />
+                          <ChartSwatch token={sliceToken(slice.color)} />
                         <span>{slice.label}</span>
                       </span>
                       <span>{formatCount(slice.value)} · {formatCount(slice.percent, 1)}%</span>
@@ -727,6 +709,7 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
   const filtering = wanted.length > 0;
   const rows = attention?.rows ?? [];
   const visibleRows = rows.filter((row, index) => (filtering ? wanted.some((reason) => row.reasons?.includes(reason)) : expanded || index < ATTENTION_PREVIEW));
+  const canExpand = !filtering && rows.length > ATTENTION_PREVIEW;
   const metric = top?.metrics[measure];
   const topMax = Math.max(1, ...(metric?.rows ?? []).map((row) => Number(row.value)));
   const hidden = therapistFiltered || top?.hidden;
@@ -794,7 +777,7 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
             </div>
             <footer className="flex flex-wrap items-center gap-2">
               <span>{t('admin.analytics.showing_count', { shown: visibleRows.length, total: formatCount(attention.total) })}</span>
-              {!filtering && rows.length > ATTENTION_PREVIEW ? <Button type="button" variant="secondary" onClick={() => setExpanded((open) => !open)}>{expanded ? t('admin.analytics.show_fewer') : t('admin.analytics.view_all')}</Button> : null}
+              {canExpand ? <Button type="button" variant="secondary" onClick={() => setExpanded((open) => !open)}>{expanded ? t('admin.analytics.show_fewer') : t('admin.analytics.view_all')}</Button> : null}
               {filtering ? <Button type="button" variant="secondary" onClick={onClearSlice}>{t('admin.analytics.clear_filter')}</Button> : null}
             </footer>
           </div>
@@ -811,25 +794,18 @@ function Heatmap({ rows, hours, caption, noun = 'sessions', singular = 'session'
         <div className="flex flex-col gap-1" aria-hidden="true">
           <div className="flex gap-1">
             <span className="sr-only">{t('admin.analytics.day')}</span>
-            <span className="w-10" />
-            {hours.map((hour) => <span key={hour} className="w-[18px] text-[10px]">{String(hour).padStart(2, '0')}</span>)}
-            {hasOther ? <span className="w-[18px] text-[10px]">+</span> : null}
+            <HeatDayLabel />
+            {hours.map((hour) => <HeatHourLabel key={hour}>{String(hour).padStart(2, '0')}</HeatHourLabel>)}
+            {hasOther ? <HeatHourLabel>+</HeatHourLabel> : null}
           </div>
           {rows.map((row) => (
             <div key={row.day} className="flex gap-1 items-center">
-              <span className="w-10 text-[11px]">{String(row.day).slice(0, 3)}</span>
+              <HeatDayLabel>{String(row.day).slice(0, 3)}</HeatDayLabel>
               {row.cells.map((cell) => (
-                <span
-                  key={cell.hour}
-                  title={`${row.day} ${String(cell.hour).padStart(2, '0')}:00, ${formatCount(cell.value)} ${cell.value === 1 ? singular : noun}`}
-                  className={`size-[18px] rounded-xs ${HEAT_FILL[cell.level]}`}
-                />
+                <HeatCell key={cell.hour} level={cell.level} title={`${row.day} ${String(cell.hour).padStart(2, '0')}:00, ${formatCount(cell.value)} ${cell.value === 1 ? singular : noun}`} />
               ))}
               {hasOther ? (
-                <span
-                  title={t('admin.analytics.day_other_hours_value_noun', { day: row.day, value: formatCount(row.other.value), noun })}
-                  className={`size-[18px] rounded-xs ${HEAT_FILL[row.other.level]}`}
-                />
+                <HeatCell level={row.other.level} title={t('admin.analytics.day_other_hours_value_noun', { day: row.day, value: formatCount(row.other.value), noun })} />
               ) : null}
             </div>
           ))}

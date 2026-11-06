@@ -81,9 +81,13 @@ export const queryKeys = {
     popups: ['physio', 'popups'] as const,
     subjective: (patientId: string) => ['physio', 'subjective', patientId] as const,
     caseDocuments: (patientId: string, caseId: string) => ['physio', 'case-documents', patientId, caseId] as const,
+    /** Prefix of every appointments key (lib/api/physio/appointments.ts): invalidating it refreshes the calendar search, the booking requests and every patient's visits. */
+    appointmentsRoot: ['physio', 'appointments'] as const,
+    /** PatientProfilePage's booking modal; it still reads the unwrapped chain answer, so it keeps its own key. */
     appointments: (patientId: string) => ['physio', 'appointments', patientId] as const,
-    calendarPatients: (term: string) => ['physio', 'calendar', 'patients', term] as const,
-    bookingRequests: ['physio', 'booking-requests'] as const,
+    patientAppointments: (patientId: string) => ['physio', 'appointments', 'chain', patientId] as const,
+    calendarPatients: (term: string) => ['physio', 'appointments', 'calendar-patients', term] as const,
+    bookingRequests: ['physio', 'appointments', 'booking-requests'] as const,
     subscription: ['physio', 'subscription'] as const,
     settings: ['physio', 'settings'] as const,
     settingsCategories: (type: string) => ['physio', 'settings', 'categories', type] as const,

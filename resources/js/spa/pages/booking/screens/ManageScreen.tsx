@@ -53,7 +53,7 @@ const NOTICES: Record<string, { key: string; tone: AlertTone }> = {
   not_allowed: { key: 'notice_not_allowed', tone: 'warning' },
 };
 
-/** The patient's private booking page (booking/manage.blade.php): the status in plain words, then what it offers. */
+/** The patient's private booking page: the status in plain words, then what it offers. */
 function Manage({ props }: { props: ManageProps }): ReactNode {
   const { t } = useT();
   const inPlace = useInPlace();
@@ -131,7 +131,7 @@ function Manage({ props }: { props: ManageProps }): ReactNode {
   );
 }
 
-/** Cancel the request or the appointment? (booking/manage-confirm.blade.php) */
+/** Cancel the request or the appointment? */
 function ManageConfirm({ props }: { props: ManageProps }): ReactNode {
   const { t } = useT();
   const { submit, pending } = useBookingActions();

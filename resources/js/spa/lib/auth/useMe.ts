@@ -25,7 +25,7 @@ export type Me = {
   } | null;
 };
 
-/** useMe() — current user + role from the API (Phase 1.4). */
+/** useMe() — current user + role from the API. */
 export function useMe() {
   return useQuery({
     queryKey: queryKeys.me,

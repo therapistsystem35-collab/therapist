@@ -1,5 +1,5 @@
 /**
- * The three clinical-record drawings (was resources/views/public/partials/clinical-record.blade.php),
+ * The three clinical-record drawings,
  * generated from its static SVG: circles are [cx, cy, r, opacity], lines [x1, y1, x2, y2, opacity].
  */
 export interface RecordDrawing {

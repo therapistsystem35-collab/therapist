@@ -28,7 +28,7 @@ export function ClinicalRecordShowcase({
 
   return (
     <section id={id} aria-labelledby={headingId} className="py-section">
-      <div className="mx-auto grid w-[min(100%_-_2.5rem,72rem)] gap-10">
+      <div className="mx-auto grid w-site gap-10">
         <header className="mx-auto grid max-w-3xl gap-3 text-center">
           <h2 id={headingId} className="text-display-sm font-bold tracking-tight">{heading}</h2>
           {lead !== undefined ? <p className="text-lead text-muted-foreground">{lead}</p> : null}

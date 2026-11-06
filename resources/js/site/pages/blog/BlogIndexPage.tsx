@@ -10,7 +10,7 @@ import { FeaturedPost } from '@site/blog/FeaturedPost';
 import { PostGrid } from '@site/blog/PostGrid';
 import type { BlogIndexProps } from '@site/blog/schema';
 
-/** `blog.index`: /{locale}/blog and /{locale}/blog/category/{slug} (was public/blog/index.blade.php). */
+/** `blog.index`: /{locale}/blog and /{locale}/blog/category/{slug}. */
 export function BlogIndexPage(props: BlogIndexProps) {
   const { t } = useT();
   const { search, featured, posts, pagination } = props;

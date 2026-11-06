@@ -97,7 +97,7 @@ function FeatureMedia({ feature, title, active, eager }: { feature: Feature; tit
       <span
         ref={skeletonRef}
         aria-hidden="true"
-        className={`absolute inset-0 z-[1] bg-linear-110 from-muted from-35% via-background via-50% to-muted to-65% bg-[length:200%_100%] transition-opacity duration-200 ${ready ? 'pointer-events-none opacity-0' : ''}`}
+        className={`absolute inset-0 z-1 bg-linear-110 from-muted from-35% via-background via-50% to-muted to-65% bg-[length:200%_100%] transition-opacity duration-200 ${ready ? 'pointer-events-none opacity-0' : ''}`}
       />
       <img
         ref={imageRef}
@@ -306,10 +306,10 @@ export function FeatureWheel() {
   return (
     <div
       onKeyDown={onKeyDown}
-      className="mx-auto flex w-full max-w-[72rem] flex-nowrap items-center justify-center gap-[clamp(4.5rem,10vw,8rem)] [--stage:min(100%,28rem)] [--wheel:min(22rem,86vw)] max-[960px]:flex-wrap max-[960px]:gap-4 max-[600px]:[--wheel:min(19.5rem,92vw)]"
+      className="mx-auto flex w-full max-w-6xl flex-nowrap items-center justify-center gap-[clamp(4.5rem,10vw,8rem)] [--stage:min(100%,28rem)] [--wheel:min(22rem,86vw)] max-tablet:flex-wrap max-tablet:gap-4 max-tablet-sm:[--wheel:min(19.5rem,92vw)]"
     >
-      <div className="relative w-(--wheel) flex-none max-[960px]:w-[min(100%,var(--wheel))]">
-        <span aria-hidden="true" className="pointer-events-none absolute top-1/2 -right-[0.15rem] z-[6] size-0 -translate-y-1/2 border-y-[0.55rem] border-e-[0.85rem] border-y-transparent border-e-site-accent drop-shadow-sm" />
+      <div className="relative w-(--wheel) flex-none max-tablet:w-[min(100%,var(--wheel))]">
+        <span aria-hidden="true" className="pointer-events-none absolute top-1/2 -right-[0.15rem] z-6 size-0 -translate-y-1/2 border-y-[0.55rem] border-e-[0.85rem] border-y-transparent border-e-site-accent drop-shadow-sm" />
 
         <div
           ref={viewportRef}
@@ -329,7 +329,7 @@ export function FeatureWheel() {
             <span className="absolute inset-[28%] rounded-full border border-site-accent/20" />
           </div>
 
-          <div className="pointer-events-none absolute inset-[34%] z-[4] grid place-items-center rounded-full border border-foreground/10 bg-radial-[circle_at_35%_30%] from-background via-muted via-55% to-border shadow-overlay">
+          <div className="pointer-events-none absolute inset-[34%] z-4 grid place-items-center rounded-full border border-foreground/10 bg-radial-[circle_at_35%_30%] from-background via-muted via-55% to-border shadow-overlay">
             <div
               role="button"
               tabIndex={0}
@@ -338,8 +338,8 @@ export function FeatureWheel() {
               onClick={spin}
               className="pointer-events-auto flex size-full cursor-pointer flex-col items-center justify-center gap-[0.2rem] rounded-full p-3 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary"
             >
-              <span className="text-[0.625rem] font-extrabold uppercase tracking-[0.14em] text-primary">{t('marketing.features.spin_label')}</span>
-              <span className="max-w-[7ch] text-center text-xs font-bold leading-[1.25] text-foreground">{title(active)}</span>
+              <span className="text-micro font-extrabold uppercase tracking-[0.14em] text-primary">{t('marketing.features.spin_label')}</span>
+              <span className="max-w-[7ch] text-center text-xs font-bold leading-tight text-foreground">{title(active)}</span>
             </div>
           </div>
 
@@ -356,35 +356,35 @@ export function FeatureWheel() {
                 tabIndex={selected ? 0 : -1}
                 data-feature-index={index}
                 style={{ transform: spokeTransform(index, COUNT, rotation, RADIUS) }}
-                className={`absolute top-1/2 left-1/2 flex min-h-[4.35rem] w-[4.75rem] cursor-pointer flex-col items-center justify-center gap-[0.3rem] rounded-[0.9rem] border px-[0.35rem] py-[0.45rem] will-change-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-[600px]:min-h-[3.9rem] max-[600px]:w-[4.2rem] ${motion} ${
-                  selected ? 'z-[7] border-site-accent/45 bg-linear-160 from-site-accent/15 to-background to-60% shadow-lg ring-3 shadow-site-accent/20 ring-site-accent/15' : 'z-[5] border-foreground/10 bg-muted shadow-card'
+                className={`absolute top-1/2 left-1/2 flex min-h-[4.35rem] w-19 cursor-pointer flex-col items-center justify-center gap-[0.3rem] rounded-[0.9rem] border px-[0.35rem] py-[0.45rem] will-change-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-tablet-sm:min-h-[3.9rem] max-tablet-sm:w-[4.2rem] ${motion} ${
+                  selected ? 'z-7 border-site-accent/45 bg-linear-160 from-site-accent/15 to-background to-60% shadow-lg ring-3 shadow-site-accent/20 ring-site-accent/15' : 'z-5 border-foreground/10 bg-muted shadow-card'
                 }`}
               >
                 <span aria-hidden="true" className={`pointer-events-none inline-flex size-[1.85rem] items-center justify-center rounded-[0.55rem] ${selected ? 'bg-site-accent/20 text-site-accent brightness-75' : 'bg-primary/12 text-primary'}`}>
                   <Icon icon={feature.icon} size="sm" />
                 </span>
-                <span className="pointer-events-none block max-w-[4.4rem] text-center text-[0.625rem] font-bold leading-[1.2] tracking-[0.01em] text-foreground">{title(index)}</span>
+                <span className="pointer-events-none block max-w-[4.4rem] text-center text-micro font-bold leading-[1.2] tracking-[0.01em] text-foreground">{title(index)}</span>
               </div>
             );
           })}
         </div>
 
-        <div className="mt-4 hidden rounded-2xl border border-foreground/10 bg-linear-165 from-site-accent/10 to-background/90 to-60% px-4 pt-[0.95rem] pb-4 shadow-card max-[960px]:block">
-          <p className="m-0 mb-[0.45rem] text-[0.625rem] font-extrabold uppercase tracking-[0.12em] text-primary">{t('marketing.features.selected_feature_kicker')}</p>
-          <h3 className="m-0 mb-[0.3rem] text-[0.95rem] font-bold leading-[1.25] text-foreground">{title(active)}</h3>
+        <div className="mt-4 hidden rounded-2xl border border-foreground/10 bg-linear-165 from-site-accent/10 to-background/90 to-60% px-4 pt-[0.95rem] pb-4 shadow-card max-tablet:block">
+          <p className="m-0 mb-[0.45rem] text-micro font-extrabold uppercase tracking-[0.12em] text-primary">{t('marketing.features.selected_feature_kicker')}</p>
+          <h3 className="m-0 mb-[0.3rem] text-[0.95rem] font-bold leading-tight text-foreground">{title(active)}</h3>
           <p className="m-0 text-control leading-[1.55] text-muted-foreground">{copy(active)}</p>
         </div>
 
         <p className="mt-[0.85rem] mb-0 text-center text-xs text-muted-foreground">{t('marketing.features.wheel_hint')}</p>
       </div>
 
-      <div aria-live="polite" className="relative min-h-80 w-(--stage) min-w-0 flex-none max-[960px]:min-h-0">
+      <div aria-live="polite" className="relative min-h-80 w-(--stage) min-w-0 flex-none max-tablet:min-h-0">
         {FEATURES.map((feature, index) => (
           <div key={feature.slug} id={`tl-feature-panel-${feature.slug}`} hidden={index !== active} className="flex size-full flex-col items-stretch gap-4">
             <FeatureMedia feature={feature} title={title(index)} active={index === active} eager={index === 0} />
             <div className="w-full">
               <h3 className="m-0 mb-[0.35rem] text-lg font-bold tracking-[-0.02em] text-foreground">{title(index)}</h3>
-              <p className="m-0 text-[0.9375rem] leading-[1.6] text-muted-foreground">{copy(index)}</p>
+              <p className="m-0 text-body-sm leading-[1.6] text-muted-foreground">{copy(index)}</p>
             </div>
           </div>
         ))}

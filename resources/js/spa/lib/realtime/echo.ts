@@ -3,7 +3,7 @@
  *
  * Config comes from the server (window.__theralinkSpa.echo = config('broadcasting.echo')).
  * Private/presence channels authorise through
- * the web route /broadcasting/auth with the session cookie + csrf meta of spa.blade.php.
+ * the web route /broadcasting/auth with the session cookie + csrf meta of the host document.
  */
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';

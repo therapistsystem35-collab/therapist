@@ -19,9 +19,9 @@ export default defineConfig(({ isSsrBuild }) => ({
     plugins: [
         laravel({
             input: [
-                // React SPA (migration Phase 1.2).
+                // React SPA.
                 'resources/js/spa/main.tsx',
-                // SPA panel CSS (Phase 1.3): base layers, then the panel list.
+                // SPA panel CSS: base layers, then the panel list.
                 // Linked separately by the host view so page CSS can sit between them.
                 'resources/js/spa/styles/admin.css',
                 'resources/js/spa/styles/physio.css',
@@ -29,10 +29,10 @@ export default defineConfig(({ isSsrBuild }) => ({
                 'resources/js/spa/styles/auth.css',
                 'resources/js/spa/styles/booking.css',
                 'resources/js/spa/styles/public.css',
-                // React-only frontend plan S3: the site (marketing, blog, site errors). print.css is not
+                // The site (marketing, blog, site errors). print.css is not
                 // a browser asset: PrintLayout inlines it (`?inline`) in the renderer bundle.
                 'resources/js/spa/styles/site.css',
-                // S4.1: hydrates the server-rendered site pages (App\Core\Render\SitePage).
+                // Hydrates the server-rendered site pages (App\Core\Render\SitePage).
                 'resources/js/site/entry-client.tsx',
             ],
             // Node renderer service: `vite build --ssr` → bootstrap/ssr/renderer.mjs.

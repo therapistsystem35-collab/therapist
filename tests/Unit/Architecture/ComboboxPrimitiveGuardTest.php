@@ -46,13 +46,9 @@ test('searchable select is a thin preset over combobox', function (): void {
 });
 
 test('the picker presets keep going through searchable select', function (): void {
-    foreach (['FlagSearchableSelect.tsx', 'TimezoneSelect.tsx'] as $file) {
-        expect(comboboxPrimitiveSource($file))->toContain("from './SearchableSelect'");
-    }
+    expect(comboboxPrimitiveSource('FlagSearchableSelect.tsx'))->toContain("from './SearchableSelect'");
 
     foreach (['NationalitySelect.tsx', 'PhoneCountryInput.tsx'] as $file) {
         expect(comboboxPrimitiveSource($file))->toContain("from './FlagSearchableSelect'");
     }
-
-    expect(comboboxPrimitiveSource('PracticeTimezoneInput.tsx'))->toContain("from './TimezoneSelect'");
 });

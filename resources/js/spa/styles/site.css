@@ -8,13 +8,34 @@
  */
 @import './app.css';
 
-/* Only the site and the kit it builds on; the portals' pages, shells and Blade views are not scanned. */
+/* Only the site and the kit it builds on; the portals' pages and shells are not scanned. */
 @source not '../pages';
 @source not '../shells';
 @source not '../../mail';
 @source not '../../print';
 @source not '../../renderer';
-@source not '../../../views';
+
+@theme {
+    /* The site's own layout steps, beside Tailwind's sm and md. */
+    --breakpoint-phone-sm: 23.75rem;
+    --breakpoint-phone: 26.875rem;
+    --breakpoint-phone-lg: 30rem;
+    --breakpoint-tablet-sm: 37.5rem;
+    --breakpoint-tablet: 60rem;
+    --breakpoint-desktop-sm: 67.5rem;
+    --breakpoint-desktop: 70rem;
+
+    --text-micro: 0.625rem;
+    --text-caption: 0.6875rem;
+    --text-small: 0.8125rem;
+    --text-body-sm: 0.9375rem;
+    --text-body-lg: 1.0625rem;
+}
+
+/* The page column of a marketing section. */
+@utility w-site {
+    width: min(100% - 2.5rem, 72rem);
+}
 
 :root,
 [data-portal='site'] {

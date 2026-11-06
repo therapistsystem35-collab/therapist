@@ -46,7 +46,7 @@ export function Hero({
         />
       ) : null}
 
-      <div className="mx-auto grid w-[min(100%_-_2.5rem,72rem)] items-center gap-10 py-section lg:grid-cols-2">
+      <div className="mx-auto grid w-site items-center gap-10 py-section lg:grid-cols-2">
         <div className="grid gap-6">
           {eyebrow !== undefined ? <p className="text-label font-semibold uppercase tracking-widest text-site-accent-bright">{eyebrow}</p> : null}
           <h1 id={headingId} className="grid text-display font-extrabold tracking-tight">

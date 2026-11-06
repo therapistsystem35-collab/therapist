@@ -118,7 +118,7 @@ function Times({ props }: { props: TimeProps }): ReactNode {
   );
 }
 
-/** Pick a day and a time (booking/time.blade.php). */
+/** Pick a day and a time. */
 export function TimeScreen({ payload }: { payload: BookingPayload }): ReactNode {
   const { t } = useT();
   const { loadTimes, timesLoading, go } = useBookingActions();

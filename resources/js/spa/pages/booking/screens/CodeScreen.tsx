@@ -50,7 +50,7 @@ function Resend({ props }: { props: CodeProps }): ReactNode {
   );
 }
 
-/** The six digit code (booking/code.blade.php), only with booking.otp_enabled for new patients. */
+/** The six digit code, only with booking.otp_enabled for new patients. */
 export function CodeScreen({ payload }: { payload: BookingPayload }): ReactNode {
   const { t } = useT();
   const { submit, pending } = useBookingActions();

@@ -136,10 +136,16 @@ it('keeps the debug page when debug is on', function (): void {
     config(['app.debug' => true]);
     // Built at runtime: the debug page prints this file's source lines.
     $marker = strrev('egap-dereneerp-tset');
+    // Without this, the debug page's stack trace shows the marker as a call argument.
+    $ignoreArgs = ini_set('zend.exception_ignore_args', '1');
 
-    withPrerenderedErrorPage('500', "<h1>{$marker}</h1>", function () use ($marker): void {
-        expect((string) $this->get('/_test/boom')->assertStatus(500)->getContent())->not->toContain($marker);
-    });
+    try {
+        withPrerenderedErrorPage('500', "<h1>{$marker}</h1>", function () use ($marker): void {
+            expect((string) $this->get('/_test/boom')->assertStatus(500)->getContent())->not->toContain($marker);
+        });
+    } finally {
+        ini_set('zend.exception_ignore_args', (string) $ignoreArgs);
+    }
 });
 
 it('serves the prerendered 503 page for a 503 and in maintenance mode', function (): void {

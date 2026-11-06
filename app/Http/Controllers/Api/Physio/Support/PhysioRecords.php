@@ -10,19 +10,35 @@ use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
+use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Services\SessionService;
+use App\Domains\Users\Models\User;
 
 /**
- * Resolves the `{patient}` and `{case}` route ids of the physio API within the acting therapist's
- * own records, then runs the policy for `$ability`. Not a global route binding: admin and patient
- * routes reuse the `{patient}` name with other scoping.
+ * Resolves the `{patient}`, `{case}` and `{session}` route ids of the physio API within the acting
+ * therapist's own records, then runs the policy for `$ability`. Not a global route binding: admin and
+ * patient routes reuse the `{patient}` name with other scoping.
  */
 final class PhysioRecords
 {
     public function __construct(
         private readonly PatientService $patients,
         private readonly InjuryService $injuries,
+        private readonly SessionService $sessions,
         private readonly PhysioCaseSessionGuard $guard,
     ) {}
+
+    /** The signed-in physiotherapist; 403 for anyone else, and for an inactive one when `$requireActive`. */
+    public static function therapist(bool $requireActive = false): User
+    {
+        $user = request()->user();
+        abort_unless(
+            $user instanceof User && $user->isPhysioTherapist() && (! $requireActive || (bool) $user->is_active),
+            403,
+        );
+
+        return $user;
+    }
 
     public function patient(string $patient, string $ability = 'view'): Patient
     {
@@ -52,5 +68,15 @@ final class PhysioRecords
         $injury->setRelation('patient', $owner);
 
         return $injury;
+    }
+
+    /** A session of `$case`, already resolved through `case()`; 404 when it belongs to another case. */
+    public function session(Injury $case, string $session, string $ability = 'view'): WorkoutSession
+    {
+        $row = $this->sessions->findById(EncryptedId::decode($session));
+        abort_if($row === null || (int) $row->injury_id !== (int) $case->id, 404);
+        abort_unless(auth()->user()?->can($ability, $row) ?? false, 403);
+
+        return $row;
     }
 }

@@ -30,7 +30,6 @@ use App\Domains\Injuries\Support\CaseUpdateDataBuilder;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
@@ -40,6 +39,7 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -51,7 +51,7 @@ use Illuminate\Validation\ValidationException;
 final class PhysioCaseDetailController
 {
     public function __construct(
-        private readonly PatientService $patients,
+        private readonly PhysioRecords $records,
         private readonly InjuryService $injuries,
         private readonly PhysioCaseSessionGuard $guard,
         private readonly SessionService $sessions,
@@ -69,7 +69,7 @@ final class PhysioCaseDetailController
 
     public function show(string $patient, string $case): JsonResponse
     {
-        return response()->json($this->payload($this->case($patient, $case)));
+        return response()->json($this->payload($this->records->case($patient, $case)));
     }
 
     public function updateInfo(Request $request, string $patient, string $case): JsonResponse
@@ -211,7 +211,7 @@ final class PhysioCaseDetailController
 
     public function reopen(string $patient, string $case): JsonResponse
     {
-        $record = $this->case($patient, $case, update: true);
+        $record = $this->records->case($patient, $case, 'update');
         Gate::authorize('reopen', $record);
         $saved = $this->injuries->updateCase($record, CaseUpdateDataBuilder::fromInjury($record, [
             'status' => 'active',
@@ -309,14 +309,14 @@ final class PhysioCaseDetailController
 
     public function brief(string $patient, string $case): JsonResponse
     {
-        $record = $this->case($patient, $case);
+        $record = $this->records->case($patient, $case);
 
         return response()->json($this->briefPayload($record));
     }
 
     public function startBrief(string $patient, string $case): JsonResponse
     {
-        $record = $this->case($patient, $case, update: true);
+        $record = $this->records->case($patient, $case, 'update');
         if ($this->guard->isCaseClosed($record)) {
             return response()->json(['message' => 'This case is closed.'], 422);
         }
@@ -547,7 +547,7 @@ final class PhysioCaseDetailController
 
     private function open(string $patient, string $case, string $message): Injury
     {
-        $record = $this->case($patient, $case, update: true);
+        $record = $this->records->case($patient, $case, 'update');
         try {
             $this->guard->assertCaseOpen($record, $message);
         } catch (InvalidCaseStateException $exception) {
@@ -555,28 +555,6 @@ final class PhysioCaseDetailController
         }
 
         return $record;
-    }
-
-    private function case(string $patient, string $case, bool $update = false): Injury
-    {
-        $patientId = EncryptedId::decode($patient);
-        $caseId = EncryptedId::decode($case);
-        $therapistId = (int) auth()->id();
-        $this->guard->authorizePatientOwnership($patientId, $therapistId);
-
-        $record = $this->patients->findForTherapist($patientId, $therapistId);
-        abort_if($record === null, 404);
-        $record->loadMissing('user');
-        abort_unless(auth()->user()?->can($update ? 'update' : 'view', $record) ?? false, 403);
-        $this->guard->authorizeCaseOwnership($caseId, (int) $record->user_id, $therapistId);
-
-        $injury = $this->injuries->findForPatient($caseId, (int) $record->user_id);
-        abort_if($injury === null, 404);
-        abort_unless((int) $injury->therapist_id === $therapistId, 403);
-        abort_unless(auth()->user()?->can($update ? 'update' : 'view', $injury) ?? false, 403);
-        $injury->setRelation('patient', $record);
-
-        return $injury;
     }
 
     private function blank(mixed $value): ?string

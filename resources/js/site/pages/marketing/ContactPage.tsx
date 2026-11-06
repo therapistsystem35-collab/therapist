@@ -3,7 +3,7 @@ import { ContactAside, ContactForm, ContactSection } from '@site/marketing/conta
 import { MarketingLayout } from '@site/marketing/MarketingLayout';
 import type { ContactPageProps } from '@site/marketing/schema';
 
-/** /{locale}/contact (was resources/views/public/contact.blade.php). */
+/** /{locale}/contact. */
 export function ContactPage({ chrome, seo, form }: ContactPageProps) {
   const { t } = useT();
 

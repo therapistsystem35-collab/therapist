@@ -5,7 +5,7 @@ import { ClinicalRecord, FeaturesSection, HomeClose, HomeFaq, HomePlans, HomeStr
 import { MarketingLayout } from '@site/marketing/MarketingLayout';
 import type { HomePageProps } from '@site/marketing/schema';
 
-/** /{locale}/home (was resources/views/public/home.blade.php and its partials). */
+/** /{locale}/home. */
 export function HomePage({ chrome, seo, plans, waitingList }: HomePageProps) {
   const { t } = useT();
   const { home, contact } = chrome.links;

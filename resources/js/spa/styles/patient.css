@@ -8,11 +8,11 @@
 @source not '../../renderer';
 
 [data-portal="patient"] {
-    /* Q6: a deeper sky so white text on it passes WCAG AA (5.9:1; #0ea5e9 was 2.8:1). */
+    /* a deeper sky so white text on it passes WCAG AA (5.9:1; #0ea5e9 was 2.8:1). */
     --primary: var(--brand-patient);
 }
 
-/* Dark (also "system" on a dark OS): Physio dark's surfaces (Q5), with a sky accent that keeps white text at AA (Q6). */
+/* Dark (also "system" on a dark OS): Physio dark's surfaces, with a sky accent that keeps white text at AA. */
 [data-portal="patient"][data-theme="dark"] {
     /* White on it 4.54:1; as text on the dark page 3.93:1 (no blue reaches 4.5 on both). */
     --primary: var(--dark-primary-patient);

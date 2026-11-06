@@ -9,7 +9,7 @@ import { defineEntry, type Registry } from './types';
  */
 const STATIC_CODES: readonly ErrorCode[] = ['500', '502', '503'];
 
-/** Track D: one page template per HTTP status, `errors.{code}`. */
+/** One page template per HTTP status, `errors.{code}`. */
 export const registry: Registry = Object.fromEntries(
     ERROR_CODES.map((code) => {
         const schema = errorPageSchema.extend({ code: z.literal(code) }) as z.ZodType<ErrorPageProps>;

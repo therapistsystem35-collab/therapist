@@ -142,6 +142,7 @@ class AppointmentRepository
         return AppointmentSchedule::query()
             ->select('appointment_schedules.*')
             ->with([
+                'patient.user',
                 'injury:id,title',
                 'therapistLocation' => static fn ($query) => $query->withTrashed()->select('id', 'name'),
             ])

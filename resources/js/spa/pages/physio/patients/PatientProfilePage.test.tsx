@@ -1,0 +1,313 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { bodyOf, invalid, reply } from '@/test/api';
+import { allByRole, byLabel, byRole, choose, hasText, key, press, typeInto, waitFor } from '@/test/dom';
+import { renderPage } from '@/test/renderPage';
+import { PatientProfilePage } from './PatientProfilePage';
+
+/*
+ * Characterisation test (UI standardization, Phase 0) for the patient profile (overview) page:
+ * the cases table, the "more actions" menu with its reminder, activation and removal rules, and the
+ * schedule, export and documents modals. Menus open with the keyboard (Radix opens on Enter).
+ */
+
+const PID = 'enc/pat 1';
+const URL = `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(PID)}`;
+const PROFILE = `GET /physio/patients/:id/profile`;
+
+const caseRow = (id: string, title: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  title,
+  cause: null,
+  body_area: 'Knee',
+  severity: 'mild',
+  status: 'active',
+  injury_date: '2026-05-01',
+  end_date: null,
+  diagnose: null,
+  injury_type: null,
+  notes: null,
+  discharge_summary: null,
+  assessment: '—',
+  closed: false,
+  href: `/physio-dashboard/patients/case?patient_id=p&case_id=${id}`,
+  ...extra,
+});
+
+function profile(extra: Record<string, unknown> = {}) {
+  return {
+    patient_id: PID,
+    name: 'Ali Haddad',
+    initials: 'AH',
+    file_no: 'F-1001',
+    reminders_enabled: true,
+    reminders_locked_by: null,
+    can_remove: true,
+    activation: { can_send: false, can_resend: false, phone: '+961 70 111 222' },
+    age: '34',
+    gender: 'Male',
+    phone: '+961 70 111 222',
+    email: 'ali@example.test',
+    active_cases: 1,
+    total_cases: 2,
+    next_appointment: null,
+    folders: [],
+    links: { appointments: '/physio-dashboard/patients/appointments?patient_id=p', patients: '/physio-dashboard/patients' },
+    cases: [caseRow('c1', 'Knee sprain'), caseRow('c2', 'Old shoulder', { status: 'closed', closed: true })],
+    body_areas: ['Knee', 'Shoulder'],
+    ...extra,
+  };
+}
+
+async function open(extra: Record<string, unknown> = {}, routes: Record<string, unknown> = {}) {
+  const page = await renderPage(<PatientProfilePage />, {
+    path: URL,
+    routes: {
+      [PROFILE]: profile(extra),
+      'GET /physio/cases/suggestions': { titles: [], injury_types: [], causes: [] },
+      ...routes,
+    } as never,
+  });
+  await waitFor(() => hasText(page.root, 'Patient information'));
+  return page;
+}
+
+/** Opens the "More actions" menu with the keyboard and returns it. */
+async function menu(page: Awaited<ReturnType<typeof open>>) {
+  await key(byRole(page.root, 'button', 'More actions'), 'Enter');
+  return waitFor(() => byRole(page.root, 'menu'), 'the actions menu');
+}
+
+describe('physio patient profile: loading', () => {
+  it('reads the patient from ?patient_id and titles the page with the name', async () => {
+    const page = await open();
+
+    expect(page.api.last(PROFILE)?.url).toBe(`/physio/patients/${encodeURIComponent(PID)}/profile`);
+    expect(page.meta().title).toBe('Ali Haddad');
+    expect(page.meta().breadcrumbs).toEqual([
+      { url: '/physio-dashboard/patients', label: 'Patients' },
+      { url: null, label: 'Ali Haddad' },
+    ]);
+    expect(hasText(page.root, 'F-1001')).toBe(true);
+  });
+
+  it('asks for a patient, and sends no request, when the URL has none', async () => {
+    const page = await renderPage(<PatientProfilePage />, { path: '/physio-dashboard/patients/profile', routes: {} });
+
+    expect(hasText(page.root, 'Choose a patient.')).toBe(true);
+    expect(page.api.requests).toEqual([]);
+  });
+});
+
+describe('physio patient profile: cases', () => {
+  it('searches cases by title on the client, with different empty copy for no cases and no match', async () => {
+    const page = await open();
+
+    await typeInto(byRole(page.root, 'textbox', 'Search by case title…'), 'zzz');
+    await waitFor(() => hasText(page.root, 'No cases match your search'));
+    expect(page.api.calls(PROFILE)).toHaveLength(1);
+    page.unmount();
+
+    const none = await open({ cases: [], active_cases: 0, total_cases: 0 });
+    expect(hasText(none.root, 'No cases yet')).toBe(true);
+  });
+
+  it('opens a case on a row click, and offers editing only for an open case', async () => {
+    const page = await open();
+
+    expect(allByRole(page.root, 'button', 'Edit case')).toHaveLength(1);
+    await press(byRole(page.root, 'link', 'View case Knee sprain'));
+    expect(page.location().pathname).toBe('/physio-dashboard/patients/case');
+    expect(page.location().search).toContain('case_id=c1');
+  });
+
+  it('creates a case with the form nested under caseForm, and shows field errors from a 422', async () => {
+    const page = await open();
+    page.api.on('POST /physio/patients/:id/cases', invalid({ 'caseForm.title': ['The title is required.'] }));
+
+    await press(byRole(page.root, 'button', 'New case'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'New case'));
+    await press(byRole(dialog, 'button', 'Save changes'));
+
+    await waitFor(() => hasText(dialog, 'The title is required.'));
+    expect(page.api.last('POST /physio/patients/:id/cases')?.url).toBe(`/physio/patients/${encodeURIComponent(PID)}/cases`);
+    expect(Object.keys(page.api.last('POST /physio/patients/:id/cases')?.data as object)).toEqual(['caseForm']);
+
+    page.api.on('POST /physio/patients/:id/cases', {});
+    await typeInto(byLabel(dialog, 'Title'), 'Ankle sprain');
+    await choose(byLabel(dialog, 'Severity'), 'moderate');
+    await press(byRole(dialog, 'button', 'Save changes'));
+
+    await waitFor(() => page.api.calls('POST /physio/patients/:id/cases').length === 2);
+    expect(bodyOf<{ caseForm: Record<string, string> }>(page.api.last('POST /physio/patients/:id/cases')).caseForm).toMatchObject({
+      title: 'Ankle sprain',
+      severity: 'moderate',
+      status: 'active',
+      end_date: '',
+    });
+    await waitFor(() => byRole(page.root, 'dialog') === null, 'the modal to close');
+  });
+
+  it('edits a case with PUT, and only asks for an end date once the status is closed', async () => {
+    const page = await open();
+    page.api.on('PUT /physio/patients/:id/cases/:case', {});
+
+    await press(byRole(page.root, 'button', 'Edit case'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit case'));
+    expect(byLabel(dialog, 'Title') instanceof HTMLInputElement && (byLabel(dialog, 'Title') as HTMLInputElement).value).toBe('Knee sprain');
+    expect(hasText(dialog, 'End date')).toBe(false);
+
+    await choose(byLabel(dialog, 'Status'), 'closed');
+    expect(hasText(dialog, 'End date')).toBe(true);
+    await press(byRole(dialog, 'button', 'Save changes'));
+
+    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case'));
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case')?.url).toBe(`/physio/patients/${encodeURIComponent(PID)}/cases/c1`);
+    expect(bodyOf<{ caseForm: Record<string, string> }>(page.api.last('PUT /physio/patients/:id/cases/:case')).caseForm.status).toBe('closed');
+  });
+});
+
+describe('physio patient profile: more actions', () => {
+  it('turns reminders off after a confirmation, sending enabled=false', async () => {
+    const page = await open();
+    page.api.on('PUT /physio/patients/:id/reminders', { data: { message: 'Reminders off.' } });
+
+    await menu(page);
+    await press(byRole(page.root, 'menuitem', 'Turn off appointment reminders'));
+    const ask = await waitFor(() => allByRole(page.root, 'alertdialog')[0] ?? null);
+    expect(page.api.calls('PUT /physio/patients/:id/reminders')).toHaveLength(0);
+
+    await press(byRole(ask, 'button', 'Confirm'));
+    await waitFor(() => page.api.last('PUT /physio/patients/:id/reminders'));
+    expect(page.api.last('PUT /physio/patients/:id/reminders')?.data).toEqual({ enabled: false });
+  });
+
+  it('shows who turned reminders off, and keeps them locked, when someone else did', async () => {
+    const page = await open({ reminders_enabled: false, reminders_locked_by: 'the clinic' });
+
+    await menu(page);
+    const locked = byRole(page.root, 'menuitem', /Turned off by the clinic/);
+    expect(locked?.getAttribute('aria-disabled') ?? locked?.hasAttribute('data-disabled')).toBeTruthy();
+    expect(byRole(page.root, 'menuitem', 'Turn on appointment reminders')).toBeNull();
+  });
+
+  it('offers activation only when it can be sent, and resend when it can be resent', async () => {
+    const none = await open();
+    await menu(none);
+    expect(byRole(none.root, 'menuitem', /activation link/)).toBeNull();
+    none.unmount();
+
+    const send = await open({ activation: { can_send: true, can_resend: false, phone: '+961 70 111 222' } });
+    send.api.on('POST /physio/patients/:id/activation', { data: { message: 'Sent.', detail: '' } });
+    await menu(send);
+    await press(byRole(send.root, 'menuitem', 'Send activation link'));
+    const ask = await waitFor(() => allByRole(send.root, 'alertdialog')[0] ?? null);
+    expect(hasText(ask, '+961 70 111 222')).toBe(true);
+    await press(byRole(ask, 'button', 'Send'));
+    await waitFor(() => send.api.last('POST /physio/patients/:id/activation'));
+    send.unmount();
+
+    const resend = await open({ activation: { can_send: false, can_resend: true, phone: '' } });
+    await menu(resend);
+    expect(byRole(resend.root, 'menuitem', 'Resend activation link')).not.toBeNull();
+  });
+
+  it('removes the patient only after DELETE is typed, and lists why when the server refuses', async () => {
+    const page = await open();
+    page.api.on('POST /physio/patients/:id/unlink', reply(422, { reasons: ['Open case: Knee sprain', 'Unpaid balance'] }));
+
+    await menu(page);
+    await press(byRole(page.root, 'menuitem', 'Remove from list'));
+    const ask = await waitFor(() => allByRole(page.root, 'alertdialog')[0] ?? null);
+    const confirm = () => byRole(ask, 'button', 'Remove') as HTMLButtonElement;
+    expect(confirm().disabled).toBe(true);
+
+    await typeInto(byLabel(ask, 'Type DELETE'), 'delete');
+    expect(confirm().disabled).toBe(false);
+    await press(confirm());
+
+    await waitFor(() => hasText(page.root, 'Cannot remove this patient'));
+    expect(page.api.last('POST /physio/patients/:id/unlink')?.data).toEqual({ confirm: 'DELETE' });
+    expect(hasText(page.root, 'Open case: Knee sprain')).toBe(true);
+    expect(hasText(page.root, 'Unpaid balance')).toBe(true);
+  });
+
+  it('hides removal when the patient cannot be removed', async () => {
+    const page = await open({ can_remove: false });
+
+    await menu(page);
+    expect(byRole(page.root, 'menuitem', 'Remove from list')).toBeNull();
+  });
+});
+
+describe('physio patient profile: schedule, export, documents', () => {
+  it('books an appointment with the booking fields and the default clinic location', async () => {
+    const page = await open({}, {
+      'GET /physio/patients/:id/appointments': {
+        name: 'Ali Haddad', initials: 'AH', file_no: null, reminders_enabled: true,
+        locations: [{ id: 'L1', name: 'Hamra clinic' }], default_location_id: 'L1', durations: { '45': '45 min' }, types: { followup: 'Follow-up' },
+      },
+      'POST /physio/patients/:id/appointments': {},
+    });
+
+    await press(byRole(page.root, 'button', 'Schedule'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Schedule'));
+    await waitFor(() => byLabel(dialog, 'Clinic location'));
+    await typeInto(byLabel(dialog, 'Notes'), 'Bring MRI');
+    await press(byRole(dialog, 'button', 'Book appointment'));
+
+    await waitFor(() => page.api.last('POST /physio/patients/:id/appointments'));
+    expect(page.api.last('POST /physio/patients/:id/appointments')?.data).toMatchObject({
+      bookingTimeHour: '9',
+      bookingTimeMinute: '00',
+      bookingTimePeriod: 'AM',
+      bookingDuration: '45',
+      bookingType: 'followup',
+      bookingLocationType: 'clinic',
+      bookingTherapistLocationId: 'L1',
+      bookingNotes: 'Bring MRI',
+    });
+  });
+
+  it('queues the export with the sections for the chosen scope', async () => {
+    const page = await open({}, { 'POST /physio-dashboard/exports/patient-record': { status: 'queued', title: 'Export queued.' } });
+
+    await menu(page);
+    await press(byRole(page.root, 'menuitem', 'Export record'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Export patient record'));
+    await press(byRole(dialog, 'button', 'Cases only'));
+    await press(byRole(dialog, 'button', 'Generate PDF'));
+
+    await waitFor(() => page.api.last('POST /physio-dashboard/exports/patient-record'));
+    expect(page.api.last('POST /physio-dashboard/exports/patient-record')?.data).toEqual({ patient_id: PID, sections: ['cases', 'notes'] });
+  });
+
+  it('lists global documents and deletes one only after a confirmation', async () => {
+    const page = await open({}, {
+      'GET /physio/patients/:id/documents': { data: [{ key: 'general', title: 'General', open: true, files: [{ id: 'f1', kind: 'global', name: 'mri.pdf', category: null, size: '1 MB', date: '2026-05-01', can_delete: true }] }] },
+      'DELETE /physio/patients/:id/documents/:kind/:file': {},
+    });
+
+    await menu(page);
+    await press(byRole(page.root, 'menuitem', 'Global documents'));
+    const docs = await waitFor(() => byRole(page.root, 'dialog', 'Global documents'));
+    await waitFor(() => hasText(docs, 'mri.pdf'));
+
+    await press(byRole(docs, 'button', 'Delete'));
+    const ask = await waitFor(() => allByRole(page.root, 'alertdialog')[0] ?? null);
+    expect(page.api.calls('DELETE /physio/patients/:id/documents/:kind/:file')).toHaveLength(0);
+    await press(byRole(ask, 'button', 'Delete'));
+
+    await waitFor(() => page.api.last('DELETE /physio/patients/:id/documents/:kind/:file'));
+    expect(page.api.last('DELETE /physio/patients/:id/documents/:kind/:file')?.url).toBe(`/physio/patients/${encodeURIComponent(PID)}/documents/global/f1`);
+  });
+});
+
+describe('physio patient profile: failure', () => {
+  it('shows an error rather than a blank page when the profile fails to load', async () => {
+    const page = await renderPage(<PatientProfilePage />, { path: URL, routes: { [PROFILE]: reply(500, {}) } });
+
+    await waitFor(() => page.api.calls(PROFILE).length > 0);
+    await waitFor(() => hasText(page.root, 'This patient could not be opened.') || byRole(page.root, 'alert'), 'a visible failure');
+  });
+});

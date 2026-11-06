@@ -16,7 +16,7 @@ export function BlogLayout({ chrome, head, jsonLd, children }: { chrome: SiteChr
 
 /** The blog's content column (`.tl-blog-container`), with the section rhythm above and below. */
 export function BlogContainer({ children }: { children?: ReactNode }) {
-  return <div className="mx-auto grid w-[min(100%_-_2.5rem,72rem)] gap-8 py-section-sm">{children}</div>;
+  return <div className="mx-auto grid w-site gap-8 py-section-sm">{children}</div>;
 }
 
 /** A visible results heading inside the content column ("Results for …"). */

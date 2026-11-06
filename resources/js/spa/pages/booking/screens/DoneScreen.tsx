@@ -29,7 +29,7 @@ function pathOf(url: string): string {
   }
 }
 
-/** Request sent or booking confirmed (booking/done.blade.php), with the private manage link. */
+/** Request sent or booking confirmed, with the private manage link. */
 export function DoneScreen({ payload }: { payload: BookingPayload }): ReactNode {
   const { t } = useT();
   const inPlace = useInPlace();

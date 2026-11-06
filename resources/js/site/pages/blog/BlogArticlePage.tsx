@@ -8,7 +8,7 @@ import { BlogContainer, BlogLayout } from '@site/blog/BlogLayout';
 import { PostGrid } from '@site/blog/PostGrid';
 import type { BlogArticleProps } from '@site/blog/schema';
 
-/** `blog.article`: /{locale}/blog/{slug} and the admin preview (was public/blog/show.blade.php). */
+/** `blog.article`: /{locale}/blog/{slug} and the admin preview. */
 export function BlogArticlePage(props: BlogArticleProps) {
   const { t } = useT();
 

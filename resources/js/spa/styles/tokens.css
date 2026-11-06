@@ -115,7 +115,7 @@
     --text-error: 0.73rem;
     --text-error--line-height: 1rem;
 
-    /* Marketing and blog type scale (from public/css/site/home.css). */
+    /* Marketing and blog type scale. */
     --text-display: clamp(2.2rem, 4vw, 3.6rem);
     --text-display--line-height: 1.05;
     --text-display-sm: clamp(2rem, 4vw, 3rem);

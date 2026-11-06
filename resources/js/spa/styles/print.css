@@ -11,7 +11,6 @@
 @source not '../../site';
 @source not '../../mail';
 @source not '../../renderer';
-@source not '../../../views';
 
 @theme {
     --text-print-body: 13px;
